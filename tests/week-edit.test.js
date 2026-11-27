@@ -224,10 +224,11 @@ test('Heute nicht pendeln: geteilte Intervalle behalten Kern, Ein- und Ausfahren
   a.$("S.plan[4] = splitComDay(S.p, {...D('sst', 'Sweet Spot 3×12', 71, 88, 94, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:94, cd:10}}, 4)");
   ok(a.$('S.plan[4].parts') && a.$('S.plan[4].m') > 90, 'geteilt, länger als 1:30 (' + a.$('S.plan[4].m') + ')'); const orig = a.$('JSON.stringify(S.plan[4])');
   a.$('toggleCom(4)'); const v = a.$('S.plan[4].iv'); eq(a.$('S.plan[4].m'), 90, 'auf 1:30 gekappt'); eq([v.wu, v.reps, v.work, v.rest], [15, 3, 12, 5], 'Kern und Einfahren unverändert'); eq(v.cd, 10 + 19, 'nur das Ausfahren verlängert (19 Min. statt des Rückwegs)');
-  ok(/kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt/.test(a.$('S.log[0].text')), 'Hinweis');
+  ok(/Das ist 36 Min\. kürzer als geplant, damit dein Long Ride die längste Fahrt der Woche bleibt/.test(a.$('S.log[0].text')), 'Hinweis ' + a.$('S.log[0].text'));
   await a.w.i18nLoad(); const e = a.w.trText(a.$('S.log[0].text')) + a.w.trText(a.$('S.plan[4].st')); ok(!/[äöüß]|kürzer|fährst/.test(e), 'Englisch: ' + e);
   a.$('toggleCom(4)'); eq(a.$('JSON.stringify(S.plan[4])'), orig, 'Rückgängig');
-  lrcLR(a, 75); a.$('toggleCom(4)'); eq(a.$('S.plan[4].m'), 71, 'Einheit länger als die Grenze: bleibt wie sie ist'); eq(a.$('S.plan[4].iv.cd'), 10);
+  lrcLR(a, 75); a.$('toggleCom(4)'); eq(a.$('S.plan[4].m'), 71, 'Einheit länger als die Grenze: bleibt wie sie ist'); eq(a.$('S.plan[4].iv.cd'), 10); ok(/Das ist 55 Min\. kürzer als geplant/.test(a.$('S.log[0].text')), 'Grenze hat gekürzt: Meldung');
+  a.$('toggleCom(4)'); lrcLR(a, 180); a.$('toggleCom(4)'); eq(a.$('S.plan[4].m'), 126, 'Grenze greift nicht: gleich lang'); ok(/gleich lang wie geplant/.test(a.$('S.log[0].text')) && !/kürzer als geplant/.test(a.$('S.log[0].text')), 'ohne Kürzung keine Kürzungsmeldung');
   a.$('toggleCom(4)'); a.$("S.plan[6] = {...REST}; S.plan[4] = splitComDay(S.p, {...D('long', 'Long Ride', 150, 56, 75, '85–95 U/min', 'x', 'y')}, 4)"); a.$('toggleCom(4)'); eq(a.$('S.plan[4].m'), a.$('S.plan[4].orig.m'), 'geteilter Long Ride: keine Grenze');
   a.noErrors();
 });

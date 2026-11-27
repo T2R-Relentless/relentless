@@ -116,7 +116,7 @@ test('Long Ride und Pendeln: Erholungswoche unverändert, Hinweis am Pendeltag',
   const a = await boot(); makePlan(a, lrcDat({})); const w = [1, 2, 3, 4, 5, 6, 7, 8].find(q => a.$(`recWk(S.p, ${q})`)); ok(w, 'Erholungswoche gefunden');
   const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`));
   eq(P.map(x => [x.t, x.m, x.n]), P0.map(x => [x.t, x.m, x.n]), 'Einheiten wie bisher'); const c = P.find(x => x.t === 'com');
-  ok(lrcLong(P).m <= c.m, 'Long Ride nicht länger als der Pendeltag'); ok(/Hin- und Rückweg zählen als zwei kurze Fahrten und ersetzen keinen Long Ride\./.test(c.tip), 'Hinweis am Pendeltag');
+  ok(lrcLong(P).m <= c.m, 'Long Ride nicht länger als der Pendeltag'); ok(/Hin- und Rückweg zählen als zwei getrennte Fahrten und ersetzen keinen Long Ride\./.test(c.tip), 'Hinweis am Pendeltag');
   ok(!/Etwas länger/.test(lrcLong(P).tip), 'kein Hinweis am Long Ride');
   await a.w.i18nLoad(); const L1 = lrcLong(a.$('genWeek(S.p, 2)')); for (const t of ['Tipp: ' + c.tip, 'Tipp: ' + L1.tip, L1.st]) ok(!/[äöüß]|Fahrt|zählen/.test(a.w.trText(t)), 'Englisch: ' + a.w.trText(t)); a.noErrors();
 });
@@ -134,4 +134,12 @@ test('Long Ride und Pendeln: Umweg an Pendeltagen höchstens bis Long Ride − 1
   ok(n >= 3, 'Umweg bleibt, wo er passt (' + n + ')');
   a.$('S.p.commuteMin = 55'); for (let w = 2; w <= 3; w++) { const P = a.$(`genWeek(S.p, ${w})`); ok(!P.some(x => x.n === 'Pendeln mit Umweg'), `Woche ${w}: 2 × Weg zu lang, kein Umweg`); }
   a.noErrors();
+});
+test('Long Ride und Pendeln: Wochenziel gilt (7,5 Std., Woche 1 und Testwoche), Hinweis auch an verteilten Einheiten, Umweg nach dem letzten Schritt', async () => {
+  const a = await boot(); makePlan(a, lrcDat({hours:7.5})); const tw = a.$('testWeeks(S.p)').find(w => !a.$(`recWk(S.p, ${w})`));
+  for (const w of [1, tw]) { const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), tg = a.$(`S.p.hours * 60 * rampOf(S.p, ${w})`);
+    ok(lrcSum(P) <= Math.max(tg, lrcSum(P0)) + 5, `Woche ${w}: ${lrcSum(P)} Min. bei Wochenziel ${Math.round(tg)} (vorher ${lrcSum(P0)})`); }
+  const R = a.$("lrcWeek([{...D('long', 'Long Ride', 100, 56, 75, '', '', 't')}, {...D('sst', 'Sweet Spot', 105, 88, 94, '', '', 's'), parts:[{m:55}, {m:50}]}, lrcDetour(comSes(S.p, 3), 30), REST, REST, REST, REST], {...S.p, longDay:0}, null)");
+  ok(/zwei getrennte Fahrten/.test(R[1].tip), 'verteilte Einheit ≥ Long Ride: Hinweis'); ok(!/getrennte/.test(R[0].tip), 'nicht am Long Ride');
+  eq([R[2].n, R[2].m], ['Pendeln mit dem Rad', 110], 'Umweg entfällt, wenn der Long Ride kürzer ist'); a.noErrors();
 });
