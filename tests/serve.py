@@ -8,6 +8,8 @@ Startet einen Webserver im Projektordner (nicht nur public/), damit die Testseit
 Bildschirmfotos für Berichte nimmt er als PUT /claude/bilder/<name>.png entgegen (nur PNG, nur von 127.0.0.1).
 Zusätzlich nimmt er Vergleichsstände (Snapshots) der Tests entgegen: PUT /tests/snapshots/<name>.json schreibt die
 Datei. Das geht nur von diesem Rechner aus (127.0.0.1) und nur für Dateinamen aus Buchstaben, Ziffern und Bindestrich.
+Für die Probetexte des Coachs (tests/coach-probe.html) nimmt er PUT /claude/probe/pakete.json, antworten.json und
+probetexte.md entgegen, ebenfalls nur von 127.0.0.1.
 Ohne Abhängigkeiten, Python ab 3.7.
 """
 import http.server
@@ -21,6 +23,8 @@ SNAP_DIR = os.path.join(ROOT, 'tests', 'snapshots')
 SNAP_RE = re.compile(r'^/tests/snapshots/([a-z0-9-]{1,60})\.json$')
 SHOT_DIR = os.path.join(ROOT, 'claude', 'bilder')
 SHOT_RE = re.compile(r'^/claude/bilder/([a-z0-9-]{1,80})\.png$')
+PROBE_DIR = os.path.join(ROOT, 'claude', 'probe')
+PROBE_RE = re.compile(r'^/claude/probe/(pakete\.json|antworten\.json|probetexte\.md)$')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 
 
@@ -65,6 +69,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             os.makedirs(SHOT_DIR, exist_ok=True)
             with open(os.path.join(SHOT_DIR, shot.group(1) + '.png'), 'wb') as f:
                 f.write(body)
+            self.send_response(204)
+            self.end_headers()
+            return
+        probe = PROBE_RE.match(self.path)
+        if probe and self.client_address[0] in ('127.0.0.1', '::1'):
+            n = int(self.headers.get('Content-Length') or 0)
+            if n <= 0 or n > 5_000_000:
+                self.send_error(413, 'Ungültige Größe')
+                return
+            body = self.rfile.read(n)
+            try:
+                text = body.decode('utf-8')
+                if probe.group(1).endswith('.json'):
+                    json.loads(text)
+            except ValueError:
+                self.send_error(400, 'Ungültiger Inhalt')
+                return
+            os.makedirs(PROBE_DIR, exist_ok=True)
+            with open(os.path.join(PROBE_DIR, probe.group(1)), 'w', encoding='utf-8') as f:
+                f.write(text)
             self.send_response(204)
             self.end_headers()
             return
