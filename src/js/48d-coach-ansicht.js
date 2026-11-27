@@ -35,7 +35,7 @@ function coCard(){
     ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}${coKiHint(coMemo)}</section>`;
 }
 /* 18c: steht ein KI-Text, holt „Neu formulieren“ einmal am Tag einen neuen (2. Aufruf); bis dahin bleibt der alte stehen */
-function coAlt(){ S.coach = S.coach || {on:false}; S.coach.alt = {d:iso(0), n:1}; try { if (coMemo && coMemo.ki && coMemo.ki.st === 'ki') { const t = coKiTag(); if (t.n < 2) t.neu = true; } } catch (e) { elog(e); } save(); render(); }
+function coAlt(){ S.coach = S.coach || {on:false}; S.coach.alt = {d:iso(0), n:1}; try { if (coKiOn()) { const t = coKiTag(); if (t.rep && t.st === 'ki' && t.n < 2) t.neu = true; } } catch (e) { elog(e); } save(); render(); }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
   S.coach = S.coach || {on:false};

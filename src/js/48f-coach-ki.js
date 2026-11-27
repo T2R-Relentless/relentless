@@ -32,7 +32,7 @@ function coKiVerlauf(hist, L){
 }
 /* Paket, Pflichtsatz, 18b-Bericht und Schlüssel der Lage; null im ruhigen Modus */
 function coKiPrep(pk, r){
-  if (!pk || !r || r.calm || /^R[0-2]/.test(r.id) || pk.krankOderVerletzt) return null;
+  if (!pk || !r || r.calm || /^R0/.test(r.id) || r.id === 'R1' || r.id === 'R2' || pk.krankOderVerletzt) return null; /* R10a/R10b sind kein ruhiger Modus */
   const cap = {}, rep = coReport(pk, r, {cap}); if (!rep || !(rep.insight || rep.einheit)) return null;
   const L = pk.sprache === 'en' ? 'en' : 'de', Li = L === 'en' ? 1 : 0, T = CO_TXT, I = pk._i, e = pk.einheit, w = pk.wetter, c = S.coach || {};
   const evR3 = r.id === 'R3' && I.evDay, id = evR3 ? 'EV' : r.id, vor = !evR3 && !!(r.kn && CO_PLAN.includes(r.kn));
@@ -55,7 +55,8 @@ function coKiPrep(pk, r){
     gestern:{verpasst:I.yd && I.yd.miss && I.yd.titel ? tn(coTr(I.yd.titel, L)) : null, hart:I.yd ? {over:'über Plan', extra:'Zusatzfahrt', hard:'hart'}[I.yd.hard] || null : null},
     spruch:{erlaubt:!!lage, lage, anrede:cap.anr ? cap.anr[L] : null, erf7:cap.erf ? erf7 : null, datentag:lage === 'NEU' ? pk.datentage : null},
     verlauf:coKiVerlauf(c.hist, L)};
-  const key = JSON.stringify([L, paket.ton, paket.vorname, id, vor, statt, paket.tagesart, e ? [paket.einheit.titel, e.dauerMin, art] : null, paket.befinden, paket.morgen && paket.morgen.titel]);
+  /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
+  const key = [L, paket.ton, paket.vorname, id, vor, statt, paket.tagesart, e ? paket.einheit.titel + '/' + e.dauerMin + '/' + art : '', paket.befinden, paket.morgen && paket.morgen.titel].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|');
   return {paket, pflicht:pf, rep, key};
 }
 function coPackKI(pk, r){ try { pk = pk || coPack(); r = r || coRule(pk); const p = coKiPrep(pk, r); return p ? p.paket : null; } catch (e) { elog(e); return null; } }
@@ -152,7 +153,7 @@ function coKiCheck(antwort, paket){
     if ((!/^steigt/.test(tr) && coKiAny(n15, ['gewachsen', 'gestiegen', 'fitter', 'zugelegt', 'nach oben', 'grown', 'risen', 'gone up']).length)
       || (!/^sinkt/.test(tr) && coKiAny(n15, ['gesunken', 'zurückgegangen', 'weniger fit', 'dropped', 'dipped', 'less fit']).length)
       || (!tr && coKiAny(n15, ['grundfitness', 'fitness']).length)
-      || (tr !== 'steigt deutlich' && coKiSz(t).some(s => { const q = coKiN(s).replace(/ fitness check/g, ' '); return coKiHas(q, 'fitness') && coKiAny(q, ['deutlich', 'clearly', 'noticeably']).length; }))
+      || (tr !== 'steigt deutlich' && coKiSz(t).some(s => { const q = coKiN(s).replace(/ fitness check/g, ' '); return q.includes('fitness') && coKiAny(q, ['deutlich', 'clearly', 'noticeably']).length; }))
       || (!(['frisch', 'sehr frisch', 'noch offen'].includes(fo) || ins.morgen || pl.startForm) && coKiAny(n15, ['ausgeruht', 'frisch', 'erholt', 'rested', 'fresh']).length)
       || (!(['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(fo) || P.befinden) && coKiAny(n15, ['müde', '=schwer', '=schwere', 'ermüdet', 'tired', 'heavy']).length)
       || (['frisch', 'sehr frisch'].includes(fo) && coKiAny(n15, ['zusätzlich', '=extra', 'noch eine runde', 'mehr trainieren', 'more training']).length)) err('PR-16', f);
@@ -218,7 +219,7 @@ function coKiSoll(m){
   try {
     if (!m || !m.ki || !m.ki.key || coKiBusy || !coKiOn() || !coKiTeam()) return false;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-    const t = coKiTag(); if (t.n >= 2 || coKiTried.has(m.ki.key + '|' + t.n)) return false;
+    const t = coKiTag(); if (t.n >= 2 || coKiTried.has(t.d + '|' + m.ki.key + '|' + t.n)) return false;
     return !!t.neu || !t.keys.includes(m.ki.key);
   } catch (e) { elog(e); return false; }
 }
@@ -235,7 +236,7 @@ function coKiZeigen(m){
 async function coKiHol(m){
   if (!coKiSoll(m)) return null;
   const t = coKiTag(), key = m.ki.key, d = copuDev(true); if (!d) return null;
-  coKiBusy = true; const neu = !!t.neu; t.neu = false; t.keys = [...t.keys.filter(k => k !== key), key].slice(-6); coKiTried.add(key + '|' + t.n);
+  coKiBusy = true; const neu = !!t.neu; t.neu = false; t.keys = [...t.keys.filter(k => k !== key), key].slice(-6); coKiTried.add(t.d + '|' + key + '|' + t.n);
   let st = 0, j = null;
   try {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) { elog(e); } }, 30e3);
