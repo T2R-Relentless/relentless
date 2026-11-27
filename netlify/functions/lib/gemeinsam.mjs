@@ -1,4 +1,4 @@
-/* Gemeinsame Grundlage für die Coach-Funktionen (/api/push, später /api/coach).
+/* Gemeinsame Grundlage für die Coach-Funktionen (/api/push, /api/coach).
    Konzept: claude/coach-konzept-technik.md §4 (Origin-Prüfung, Team-Code, Größenprüfung, Protokolle aus).
    Nur WebCrypto und Web-Standard-Objekte (Request, Response, TextEncoder), keine node:-Importe: läuft in Node 22 und
    im Browser (Testseite). Keine console-Ausgaben; Antworten enthalten nie Inhalte aus der Anfrage. */
@@ -12,7 +12,7 @@ export class GmFehler extends Error { constructor(status, code){ super(code); th
 export function gmJson(status, body){
   return new Response(JSON.stringify(body), {status, headers:{'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff'}});
 }
-const GM_TXT = {method:'Nicht erlaubt.', origin:'Nicht erlaubt.', team:'Team-Code fehlt oder stimmt nicht.', input:'Ungültige Anfrage.', size:'Anfrage zu groß.', rate:'Zu viele Anfragen. Bitte später noch einmal.', none:'Kein Eintrag vorhanden.', config:'Der Dienst ist noch nicht eingerichtet.', push:'Die Benachrichtigung konnte nicht zugestellt werden.', gone:'Dieses Gerät ist beim Push-Dienst nicht mehr angemeldet.', server:'Interner Fehler.'};
+const GM_TXT = {method:'Nicht erlaubt.', origin:'Nicht erlaubt.', team:'Team-Code fehlt oder stimmt nicht.', input:'Ungültige Anfrage.', size:'Anfrage zu groß.', rate:'Zu viele Anfragen. Bitte später noch einmal.', none:'Kein Eintrag vorhanden.', config:'Der Dienst ist noch nicht eingerichtet.', push:'Die Benachrichtigung konnte nicht zugestellt werden.', gone:'Dieses Gerät ist beim Push-Dienst nicht mehr angemeldet.', budget:'Das Monatsbudget ist erreicht.', ki:'Der Bericht konnte nicht erzeugt werden.', server:'Interner Fehler.'};
 export const gmErr = (status, code) => gmJson(status, {error:code, message:GM_TXT[code] || GM_TXT.server});
 
 /* Aufrufe nur aus der App selbst (wie garmin.mjs): Origin derselben Adresse oder Sec-Fetch-Site same-origin */
