@@ -164,7 +164,7 @@ const CO_BAN = {
     d:['wimp', '=lazy', '=weak', 'weakness', 'loser', 'shame', 'no pain', 'push through', 'no excuses'],
     s:['sleep', 'tired', 'wiped', '=cold', 'pain']}};
 /* erlaubte Wendungen aus der Vorgabe („harte Arbeit“ ist keine Ursache aus dem Alltag; „two hard days in a row“ ist keine Serie) */
-const CO_OK = ['harte arbeit', 'wochen arbeit', 'hard work', 'of work', 'two hard days in a row', 'ein anderer tag', 'anderer tag', 'resting heart rate', 'work on', 'to work', 'only work'];
+const CO_OK = ['harte arbeit', 'wochen arbeit', 'hard work', 'of work', 'two hard days in a row', 'ein anderer tag', 'anderer tag', 'resting heart rate', 'work on', 'to work', 'only work', 'rückenwind', 'anderen tag', 'kinderspiel']; /* 18c (PR-17): Fehlalarme im freien KI-Text */
 function coBanHits(text, L, opt){
   opt = opt || {}; const B = CO_BAN[L === 'en' ? 'en' : 'de'], low = ' ' + String(text || '').toLowerCase().replace(/[.,:;!?“”„"()–-]/g, ' ').replace(/\s+/g, ' ') + ' ';
   let s = low; CO_OK.forEach(q => { s = s.split(' ' + q + ' ').join(' ~ '); });
@@ -236,16 +236,20 @@ function coReport(pk, r, o){
     const d = f.fitness - f.fitnessVor28Tagen; let k = coFT(d); if (k === 'pp' && I.noData) k = 'p';
     const r01 = c.r01 && ddiff(c.r01, today) <= 21;
     const arr = k === 'm' && quiet ? T.ft.mg : k === 'm' && r01 ? T.ft.mp : gt(T.ft[k], tk);
+    if (o.cap) o.cap.trend = {pp:'steigt deutlich', p:'steigt leicht', 0:'hält'}[k] || (quiet ? 'sinkt gewollt' : r01 ? 'sinkt nach Pause' : 'sinkt');
     s1 = g(vv('ft', arr)); if (rest && tk === 'k' && (k === 'pp' || k === 'p')) s1 = s1.replace(/\.$/, g(T.rtStay));
-  } else if (dt >= 14 && pk.zeit && pk.zeit.stdLetzteWoche != null) s1 = coFill(g(gt(T.zeit, tk)), {std:coNum(pk.zeit.stdDieseWoche, Lc), stdVor:coNum(pk.zeit.stdLetzteWoche, Lc)});
+  } else if (dt >= 14 && pk.zeit && pk.zeit.stdLetzteWoche != null) { if (o.cap) o.cap.stunden = {diese:coR(pk.zeit.stdDieseWoche, 2), letzte:coR(pk.zeit.stdLetzteWoche, 2)}; s1 = coFill(g(gt(T.zeit, tk)), {std:coNum(pk.zeit.stdDieseWoche, Lc), stdVor:coNum(pk.zeit.stdLetzteWoche, Lc)}); }
   if (!I.lucke && dt >= 7) {
+    const FW = {5:'sehr frisch', 4:'frisch', 3:'ausgewogen', 2:'müde', 1:'sehr müde'};
+    if (o.cap) o.cap.form = dt < 28 || stg == null ? 'noch offen' : stg <= 2 && lim84 ? 'fordernd, noch unsicher' : FW[stg];
+    if (o.cap && dt >= 28 && stg != null && !(stg <= 2 && lim84) && dt <= 41 && r.id !== 'R6') o.cap.formZusatz = 'erste Einschätzung';
     if (dt < 28 || stg == null) s2 = g(T.fog);
     else if (r.id === 'R6') s2 = '';
     else if (stg <= 2 && lim84) s2 = g(T.fs5);
     else { const arr = stg === 1 && tk === 'a' ? T.fs[1].s : gt(T.fs[stg], tk); s2 = g(vv('fs', arr)); if (stg === 5 && tk === 's' && !quiet) s2 += ' ' + g(T.fs5s); if (dt <= 41) s2a = g(T.fs2); }
-    if (rest && dt >= 28 && stg != null && f.frischeMorgen != null && !(stg <= 2 && lim84)) { const sm = coFS(f.frischeMorgen); const M = sm > stg ? T.mo.up : sm === stg ? T.mo.eq : null; if (M) s2b = coFill(g(M[tk]), {mstufe:T.mst[sm] ? g(T.mst[sm]) : null}); }
+    if (rest && dt >= 28 && stg != null && f.frischeMorgen != null && !(stg <= 2 && lim84)) { const sm = coFS(f.frischeMorgen); const M = sm > stg ? T.mo.up : sm === stg ? T.mo.eq : null; if (M && o.cap) o.cap.morgen = sm > stg ? 'frischer' : 'weiter erholt'; if (M) s2b = coFill(g(M[tk]), {mstufe:T.mst[sm] ? g(T.mst[sm]) : null}); }
   }
-  if (V.evTage != null) { s3 = coFill(g(gt(T.ev, tk)), V); if (dt >= 42 && evT <= 14 && pk.plan.formAmEvent != null) { const se = coFS(pk.plan.formAmEvent); if (se >= 4) s3 += ' ' + g(T.evf.hi); else if (se === 3) s3 += ' ' + g(T.evf.mid); } }
+  if (V.evTage != null) { s3 = coFill(g(gt(T.ev, tk)), V); if (dt >= 42 && evT <= 14 && pk.plan.formAmEvent != null) { const se = coFS(pk.plan.formAmEvent); if (o.cap && se >= 3) o.cap.startForm = se >= 4 ? 'frisch' : 'ausgeruht'; if (se >= 4) s3 += ' ' + g(T.evf.hi); else if (se === 3) s3 += ' ' + g(T.evf.mid); } }
   else s3 = coFill(g(T.ziel), V);
   /* Teile mit Rolle: 1 Trend/Neuling/Stunden, 2 Form und Morgen, 3 Ausblick, 0 Einleitung am Ruhetag */
   let parts;
@@ -265,10 +269,12 @@ function coReport(pk, r, o){
     let kern = null, titel = titelR;
     if (e.test) kern = g(T.kwTest);
     else if (e.iv && !e.iv.seq && e.iv.reps > 0) { const kw = coKw(e.iv.lo, e.iv.hi), wk = e.iv.work, sek = wk < 1, n = (e.iv.sets || 1) > 1 ? e.iv.sets + ' × ' + e.iv.reps : e.iv.reps;
-      kern = coFill(g(sek ? T.ivSek : T.ivMin), {reps:n, work:sek ? Math.round(wk * 60) : coNum(wk, Lc), wort:kw ? kw[1 + L] : null}) + (aTone === 's' && e.iv.rest >= 1 ? coFill(g(T.ivRest), {rest:coNum(e.iv.rest, Lc)}) : '');
+      const kb = coFill(g(sek ? T.ivSek : T.ivMin), {reps:n, work:sek ? Math.round(wk * 60) : coNum(wk, Lc), wort:kw ? kw[1 + L] : null}), kr = e.iv.rest >= 1 ? coFill(g(T.ivRest), {rest:coNum(e.iv.rest, Lc)}) : '';
+      kern = kb + (aTone === 's' ? kr : ''); if (o.cap) o.cap.kern = kb ? kb + kr : null;
       titel = String(titel || '').replace(/\s+\d+(?:\s*[×x/]\s*\d+)+(?:\s*(?:Sek\.|Min\.|sec|min|s))?\s*$/, '') || titel; }
     else if (e.iv && e.iv.lo) { const kw = coKw(e.iv.lo, e.iv.hi); kern = kw ? kw[1 + L] : null; }
     else if (e.lo > 0 && e.hi > 0 && e.t !== 'race') { const kw = coKw(e.lo, e.hi); kern = kw ? kw[1 + L] : null; }
+    if (o.cap) { o.cap.titel = titel || null; if (o.cap.kern === undefined) o.cap.kern = kern || null; }
     titel = qq(titel);
     if (r.id !== 'R5') ein.push(kern ? coFill(g(T.e0[aTone]), {titel, kernWort:kern, dauer:e.dauerMin}) : coFill(g(T.e0n[aTone]), {titel, dauer:e.dauerMin}));
   } else {
@@ -277,6 +283,8 @@ function coReport(pk, r, o){
   }
   const w = pk.wetter || {}, wxw = w.gewitter ? g(T.wxG) : coFill(g(T.wxB), {boeen:w.boeen});
   const add = s => { if (s) ein.push(s); };
+  if (o.cap) o.cap.neu = neu;
+  if (r.id === 'R3' && I.evDay && o.cap) o.cap.pflicht = coFill(g(T.r3ev), {wx:wxw});
   if (r.id === 'R3') add(I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
   else if (r.id === 'R4a') { add(r.mk && r.mk[0] ? g(T.r4a[r.mk[0]]) + ' ' + coFill(g(T.r4aK), {titel:titel0}) : ''); add(g(T.r4aT[tk])); }
   else if (r.id === 'R4b') add(coFill(g(T.r4b), {neu, titel:titel0}));
@@ -291,6 +299,7 @@ function coReport(pk, r, o){
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
   else if (r.id === 'VL4') add(g(T.vl4));
   if (r.id === 'R5a') add(g(T.frage));
+  if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? T.vl4 : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
   const sug = act || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = [];
   const kind = !e ? '' : e.test ? 'check' : e.eventTag ? 'event' : e.hart ? 'hart' : 'locker';
@@ -310,6 +319,7 @@ function coReport(pk, r, o){
   const hN = hist.map(nk), lastUse = s => { const q = nk(s).slice(0, 30); let k = -1; hN.forEach((h, i) => { if (h.includes(q)) k = i; }); return k; };
   const press = /^R(3|4|6|7|8|9|10)/.test(r.id), vals = {erf7:pk.erfuellung.letzte7Tage, datentage:dt >= 1 ? dt : null};
   const anr = coAnr(pk, r, hist);
+  if (o.cap) Object.assign(o.cap, {lage:cands[0] || null, erf:cands.includes('erf'), anr:anr && cands[0] !== 'vor' && cands[0] !== 'verp' ? anr : null});
   const one = (L1, v) => { const o = v[2] || {}; if ((o.r9 && r.id !== 'R9') || (o.r3 && r.id !== 'R3')) return ''; let s = g(v);
     if (/\{[Aa]nr\}/.test(s) || o.fix) { const ok = anr && L1 !== 'vor' && L1 !== 'verp' && (!o.fix || anr.free.includes(o.fix) && CO_ANR.de.includes(o.fix));
       if (!ok) { if (o.A || o.fix) return ''; s = s.replace(/,\s*\{[Aa]nr\}/g, ''); if (/\{[Aa]nr\}/.test(s)) return ''; }

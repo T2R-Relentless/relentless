@@ -237,8 +237,8 @@ function copuSec(){
     <p class="mt-1 text-sm" style="color:var(--mute)">Jeden Morgen zur gewählten Uhrzeit eine kurze Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Absender ist „Relentless Coach“, ohne deinen Namen.</p>${hint}
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${co ? '' : ';opacity:.55'}"><input id="copuOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${co && !copuBusy ? '' : 'disabled'} onchange="copuSchalter(this.checked)"> Morgens benachrichtigen</label>
     ${co ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Coach einschalten.</p>'}
-    <div class="mt-3 grid gap-3" style="grid-template-columns:1fr 1fr">${field('Uhrzeit', `<select id="copuH" class="inp" style="min-height:44px" onchange="copuStunde(this.value)">${opts}</select>`)}${field('Team-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code bekommst du von deinem Team. Er bleibt auf diesem Gerät.</p>
+    <div class="mt-3">${field('Uhrzeit', `<select id="copuH" class="inp" style="min-height:44px" onchange="copuStunde(this.value)">${opts}</select>`)}</div>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code trägst du oben ein.</p>
     ${on ? `<button class="ghost mt-3 w-full text-sm" style="min-height:44px" ${copuBusy ? 'disabled' : ''} onclick="copuTest()">Test-Benachrichtigung</button>` : ''}
     ${copuMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(copuMsg)}</p>` : ''}
     <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
