@@ -7684,5 +7684,17 @@
 "An Erkältung anpassen": "Adjust for the cold",
 "Vorheriger Stand gesichert.": "Previous state saved.",
 "Persön­licher Coach": "Personal coach",
-"Du kannst dich in ganzen Sätzen unterhalten": "You can talk in full sentences"
+"Du kannst dich in ganzen Sätzen unterhalten": "You can talk in full sentences",
+"Etwas länger, damit dein Long Ride die längste Fahrt der Woche bleibt.": "A little longer so that your long ride stays the longest ride of the week.",
+"Hin- und Rückweg zählen als zwei kurze Fahrten und ersetzen keinen Long Ride.": "The rides there and back count as two short rides and do not replace a long ride.",
+"Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "A little shorter than commuting so that your long ride stays the longest ride of the week.",
+"Statt Hin- und Rückweg fährst du {0} Std. am Stück locker in Zone {1}.": "Instead of the way there and back you ride {0} h in one go, easy in zone {1}.",
+"Statt Hin- und Rückweg fährst du {0} Min. am Stück locker in Zone {1}.": "Instead of the way there and back you ride {0} min in one go, easy in zone {1}.",
+"Das ist {0} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "That is {0} min shorter than commuting so that your long ride stays the longest ride of the week.",
+"{0} fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt ({1} Std.).": "So you ride {0} in one go instead of split across the way there and back ({1} h).",
+"{0} fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt ({1} Min.).": "So you ride {0} in one go instead of split across the way there and back ({1} min).",
+"Insgesamt {0} Std.": "{0} h in total.",
+"Insgesamt {0} Min.": "{0} min in total.",
+"Statt Hin- und Rückweg fährst du {0} Std. am Stück locker in Zone {1}. Das ist {2} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "Instead of the way there and back you ride {0} h in one go, easy in zone {1}. That is {2} min shorter than commuting so that your long ride stays the longest ride of the week.",
+"Statt Hin- und Rückweg fährst du {0} Min. am Stück locker in Zone {1}. Das ist {2} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "Instead of the way there and back you ride {0} min in one go, easy in zone {1}. That is {2} min shorter than commuting so that your long ride stays the longest ride of the week."
 }

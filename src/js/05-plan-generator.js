@@ -384,8 +384,11 @@ function genWeekCore(p, w, base){
     out.forEach((x, i) => { if (!x || !x.iv || x.parts || !HARD.includes(x.t) || sum >= target - 10) return; const add = Math.floor(Math.min(20, cap(i) - x.m, target - sum) / 5) * 5;
       if (add >= 10) { const iv = {...x.iv, cd:x.iv.cd + add}; out[i] = {...x, iv, m:x.m + add, st:'Heute mit längerem Ausfahren in Zone 2, so nutzt du deine Wochenzeit. ' + ivText(iv)}; sum += add; } });
   }
+  /* Long Ride und Pendeln (Fachregeln R1 bis R4): In Belastungswochen ist der Long Ride mindestens 15 Min. länger als der längste Pendeltag */
+  const lrc = lrcRaise(out, p, p0, w, {rec, k, reE, cm, cap, ty, lcap, sum, blk:blkW === w && !rec && nDays >= 5 && !reE}); sum += lrc.ds;
   if (p.perDay) cm.forEach((c, i) => { const x = out[i]; if (!c || !x || x.t !== 'com' || !x.parts) return; const ex = Math.floor((cap(i) - x.m) / 5) * 5; if (ex < 15 || sum >= target - 15) return;
-    const add = Math.min(ex, 120, Math.max(15, Math.round((target - sum) / 5) * 5)); out[i] = {...x, m:x.m + add, n:'Pendeln mit Umweg', parts:[x.parts[0], {...x.parts[1], m:x.parts[1].m + add, st:`Locker nach Hause mit einem Umweg von etwa ${add} Min. in Zone 2 (Gespräch muss möglich sein).`}], st:`Hinweg locker, auf dem Heimweg ein Umweg von etwa ${add} Min. in Zone 2.`, tip:'So nutzt du die zusätzliche Zeit an diesem Tag ohne extra Fahrt.'}; sum += add; });
+    const lm = lrcLongM(out, p), add = Math.min(ex, 120, Math.max(15, Math.round((target - sum) / 5) * 5), lm ? Math.floor((lm - 15 - x.m) / 5) * 5 : 999); if (add < 15) return; /* R5: Pendeltag bleibt mindestens 15 Min. kürzer als der Long Ride */
+    out[i] = {...x, m:x.m + add, n:'Pendeln mit Umweg', parts:[x.parts[0], {...x.parts[1], m:x.parts[1].m + add, st:`Locker nach Hause mit einem Umweg von etwa ${add} Min. in Zone 2 (Gespräch muss möglich sein).`}], st:`Hinweg locker, auf dem Heimweg ein Umweg von etwa ${add} Min. in Zone 2.`, tip:'So nutzt du die zusätzliche Zeit an diesem Tag ohne extra Fahrt.'}; sum += add; });
   let res = out.map(x => x || {...REST});
   if (ev && k === 'taper' && w === P.to && p.eventDate && (!P.ev || P.ev.main)) {
     const e = (dOnly(p.eventDate).getDay() + 6) % 7, tm = /^(\d+):(\d{1,2})$/.exec(String(p.targetTime).trim()), em = tm ? +tm[1] * 60 + +tm[2] : prof && prof.tev > 0 ? Math.round(prof.tev / 5) * 5 : 480; /* M2: ohne Zielzeit die geschätzte Eventdauer statt pauschal 8 Std. */
@@ -400,7 +403,40 @@ function genWeekCore(p, w, base){
   /* M6: Urlaubstage kennzeichnen */
   res = res.map((x, j) => vacDay(p0, w, j) && !x.m ? {...REST, n:'Urlaub', st:'Keine Einheit geplant. Bewegung nach Lust und Laune, zum Beispiel Wandern oder Schwimmen.', tip:'Erholung gehört zum Training.', vac:1} : x);
   if (reE) res = res.map(x => x.m && (x.t === 'base' || x.t === 'long' || HARD.includes(x.t)) && !/^Eventtag|^Aktivierung/.test(x.n || '') ? {...x, tip:(x.tip || '') + (reE.src === 'vac' ? ' Wiedereinstieg nach dem Urlaub: weniger Umfang, damit du gut reinkommst.' : ' Wiedereinstieg nach der Pause: weniger Umfang, damit du gut reinkommst.')} : x);
-  return applyCyc(blkWeek(snWeek(placeTest(applySubs(fitBudget(res, p), p, w), p, w), p0, w), p, w, k, rec, prof, p0), p, w);
+  return applyCyc(lrcWeek(blkWeek(snWeek(placeTest(applySubs(fitBudget(res, p), p, w), p, w), p0, w), p, w, k, rec, prof, p0), p, lrc), p, w);
+}
+/* ---------- Long Ride und Pendeln (Fehlerkorrektur) ----------
+   Pendeltage sind fest 2 × Arbeitsweg. Damit der Long Ride die längste Fahrt der Woche bleibt, wird er in Belastungswochen auf mindestens
+   2 × Arbeitsweg + 15 Min. angehoben (R1, auf 15 Min. aufgerundet). Nicht in Erholungs-, Tapering-, Event- und Wiedereinstiegswochen, nicht in
+   Wochen mit Zwischenevent und nicht, wenn der Long Ride selbst auf einem Pendeltag liegt (R2). Grenzen haben Vorrang: Tageszeit, sanfter
+   Einstieg, VO2max-Block, eigene Long-Ride-Dauer, 6:30 bzw. 8 Std. und höchstens +30 Min. pro Woche (R3). Die Zusatzzeit kommt aus
+   Grundlagenfahrten (bis 45 Min., keine Fahrt entfällt), der Rest nur, solange das Wochenbudget reicht (R4). */
+function lrcSubW(p, w){ if (!p || !p.start) return false; const a0 = (w - 1) * 7; return (p.subs || []).some(s => { if (!s.date || s.date >= (p.eventDate || '9999')) return false; const d = absDay(p, s.date) - a0; return d >= -6 && d <= 9; }); }
+function lrcRaise(out, p, p0, w, o){
+  const li = p.longDay, L = li >= 0 ? out[li] : null, r = {up:0, g:L ? L.m : 0, ds:0};
+  if (!L || L.t !== 'long' || L.parts || o.cm[li] || o.rec || o.k === 'taper' || o.reE || lrcSubW(p0, w)) return r;
+  const leg = Math.max(0, ...o.cm.map((c, i) => c && i !== li ? legOf(p, i) : 0)); if (!leg) return r;
+  const T = Math.ceil((2 * leg + 15) / 15) * 15, sl = snLongLim(p0, w);
+  const lim = Math.min(o.cap(li), o.ty === 'ultra' ? 480 : 390, o.blk ? 120 : 9999, o.lcap, sl || 9999, L.m + 30), need = Math.floor(Math.min(T, lim) / 15) * 15 - L.m;
+  if (need <= 0) return r;
+  let got = 0;
+  while (got < need) { const c = out.map((x, i) => [x, i]).filter(([x, i]) => i !== li && x && x.t === 'base' && !x.parts && x.m - 15 >= 45).sort((a, b) => b[0].m - a[0].m || a[1] - b[1])[0]; if (!c) break; out[c[1]] = {...c[0], m:c[0].m - 15}; got += 15; }
+  const bud = Math.round(p.perDay && p.dayMin ? dsum(p) : p.hours * 60), room = Math.max(got, bud > 0 ? bud - (o.sum - got) : 0);
+  const up = room >= need ? need : Math.floor(room / 15) * 15;
+  if (up <= 0) return r;
+  const m = L.m + up, st = L.m < 120 && m >= 120 && !/Kohlenhydrate/.test(L.st || '') ? (L.st || '') + ' Ab der ersten Stunde 30–60 g Kohlenhydrate pro Std.' : L.st;
+  out[li] = {...L, m, st}; r.up = up; r.ds = up - got; return r;
+}
+/* Long Ride der Woche (ohne Eventtag und Zieltour) */
+function lrcLongM(res, p){ const L = p.longDay >= 0 ? res[p.longDay] : null; return L && L.t === 'long' && !/^Eventtag|^Deine Zieltour/.test(L.n || '') ? L.m : 0; }
+/* Letzter Schritt: Hinweise am angehobenen Long Ride (R10) und an Pendeltagen, die trotzdem nicht kürzer sind (R12) */
+function lrcWeek(res, p, c){
+  let out = res;
+  const li = p.longDay, L = li >= 0 ? res[li] : null;
+  if (c && c.up > 0 && L && L.t === 'long' && !L.parts && !/^Eventtag|^Deine Zieltour|^Wochenend-Block/.test(L.n || '') && L.m > c.g) { out = res.slice(); out[li] = {...L, tip:(L.tip || '') + ' Etwas länger, damit dein Long Ride die längste Fahrt der Woche bleibt.'}; }
+  const lm = Math.max(0, ...out.map(x => x && x.t === 'long' && !/^Eventtag|^Deine Zieltour/.test(x.n || '') ? x.m : 0));
+  if (lm > 0 && out.some(x => x && x.t === 'com' && x.m >= lm)) out = out.map(x => x && x.t === 'com' && x.m >= lm ? {...x, tip:(x.tip || '') + ' Hin- und Rückweg zählen als zwei kurze Fahrten und ersetzen keinen Long Ride.'} : x);
+  return out;
 }
 /* Paket C, Punkt 4 (Fachregel 4.5): „2–3 lange Wochenend-Blöcke“ (p.wkBlk, nur nach Zustimmung im Plan-Check, im laufenden Plan ab
    p.wkBlkFrom). Nur in der letzten Belastungswoche vor einer Entlastungswoche (einmal pro Belastungsblock), höchstens 3 im Plan, der letzte
