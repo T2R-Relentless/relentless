@@ -359,3 +359,26 @@ test('/api/coach: 2 Aufrufe je Gerät und Tag, Grenze je IP, Monatsbudget (ohne 
   const ip = {ip:'10.9.9.9'}, codes = []; for (let k = 0; k < 22; k++) { const r = await K.kiAnfrage(ckReq({body:{...ckPk(), v:1}}), ip, deps); codes.push(r.status); }
   eq(codes.slice(0, 20).every(c => c === 400) && codes.slice(20).every(c => c === 429), true, 'höchstens 20 je IP und Stunde: ' + codes.join(','));
 });
+
+test('Fachabnahme: Druck/Ursachen auch bei R5 (nicht R5a), müde nur außerhalb des Spruchs, PR-14 ohne Dauer bei R4b/R6/R7/VL4, Pflichtsatz R3 am Eventtag', async () => {
+  const a = await ckApp(), rg = id => ({id, vorschlag:false, statt:null, neu:null, grund:[], wortBudget:[60, 80]});
+  const r5 = ckPk({regel:rg('R5'), wetter:null, befinden:'etwas müde', spruch:{erlaubt:true, lage:'LOCKER', anrede:null, erf7:null, datentag:null}});
+  const r5ok = {...CK_OK, einheit:'Du hast dich etwas müde eingetragen, der Plan ist schon angepasst: heute ruhig, 75 Minuten insgesamt, ohne Druck und in Ruhe.', spruch:'Ruhig rollen ist heute genau richtig.'};
+  ok(ckHas(ckChk(a, {...r5ok, spruch:'Keine Ausreden, nur ruhig rollen.'}, r5), 'PR-4', 'spruch'), 'R5: Druckliste');
+  ok(!ckHas(ckChk(a, {...r5ok, spruch:'Keine Ausreden, nur ruhig rollen.'}, {...r5, regel:rg('R5a')}), 'PR-4'), 'R5a: keine Druckliste');
+  ok(ckHas(ckChk(a, {...r5ok, insight:r5ok.insight.replace('Deine Form ist ausgewogen,', 'Weil du dranbleibst, ist deine Form ausgewogen,')}, r5), 'PR-17', 'insight'), 'R5: Ursache nur im Satz zur Regel');
+  ok(!ckHas(ckChk(a, {...r5ok, einheit:r5ok.einheit.replace('der Plan', 'weil du müde bist, ist der Plan')}, r5), 'PR-17'), 'R5: weil im Satz zur Regel erlaubt');
+  ok(!ckHas(ckChk(a, r5ok, r5), 'PR-16'), 'müde in der Einheit bei Befinden erlaubt');
+  ok(ckHas(ckChk(a, {...r5ok, spruch:'Müde Beine rollen heute ruhig.'}, r5), 'PR-16', 'spruch'), 'müde im Spruch bleibt gesperrt');
+  ok(ckHas(ckChk(a, {...r5ok, einheit:r5ok.einheit.replace(', 75 Minuten insgesamt', '')}, r5), 'PR-14'), 'R5: Dauer bleibt Pflicht');
+  const r7 = ckPk({regel:{id:'R7', vorschlag:true, statt:'Sweet Spot', neu:null, grund:['eine Zusatzfahrt'], wortBudget:[60, 80]}, einheit:{titel:'Sweet Spot', art:'hart', kern:null, dauerMin:75, draussen:true}, wetter:null, gestern:{verpasst:null, hart:'Zusatzfahrt'}, spruch:{erlaubt:true, lage:'VOR', anrede:null, erf7:null, datentag:null}});
+  const r7e = 'Gestern war schon eine Zusatzfahrt. Nach intensiver Belastung braucht die Erholung etwa ein bis zwei Tage. Vorschlag: heute locker statt Sweet Spot, nachholen musst du nichts und du kannst ganz entspannt bleiben.';
+  for (const id of ['R7', 'R6', 'R4b', 'VL4']) ok(!ckHas(ckChk(a, {...CK_OK, einheit:r7e, spruch:'Wer heute klug fährt, fährt morgen stark.'}, {...r7, regel:{...r7.regel, id}}), 'PR-14'), id + ': Dauer nicht Pflicht');
+  ok(!ckHas(ckChk(a, {...CK_OK, einheit:r7e.replace('locker', '45 Minuten locker')}, {...r7, regel:{...r7.regel, id:'R6', neu:'45 Minuten locker'}}), 'PR-6'), 'Zahl aus regel.neu erlaubt');
+  /* R3 am Eventtag: Regel EV ohne Wetter, Pflichtsatz r3ev mit Gewitter */
+  const b = await ckApp({kiOn:true, team:'x'});
+  const {id, p} = ckPrep(b, `pk => { pk.datentage = 160; pk._i.evDay = true; pk.einheit.eventTag = true; pk.wetter = {tempC:18, tmax:20, gefuehlt:18, regenProzent:60, nass:false, wind:'mäßig', boeen:40, gewitter:true, wxVon:14, wxBis:16, src:'api'}; pk._i.wxOk = true; }`);
+  eq(id, 'R3'); eq([p.paket.regel.id, p.paket.wetter, p.paket.regel.vorschlag], ['EV', null, false]); eq(p.pflicht, 'Laut Vorhersage Gewitter. Achte auf die Hinweise des Veranstalters.');
+  ok(p.paket.regel.wortBudget[0] === 60 - b.$('coWords')(p.pflicht), 'kleineres Wortbudget');
+  a.noErrors(); b.noErrors();
+});

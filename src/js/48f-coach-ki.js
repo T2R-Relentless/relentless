@@ -75,8 +75,8 @@ const coKiSz = s => String(s || '').split(/(?<=[.!?])\s+/).map(x => x.trim()).fi
 const coKiRx = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const coKiOhne = (t, L) => L.filter(Boolean).reduce((s, x) => s.replace(new RegExp(coKiRx(x), 'gi'), ' '), String(t || ''));
 const coKiZahlen = s => (String(s || '').match(/(?<![\d:.,])\d+(?:[.,]\d+)?/g) || []).map(x => +x.replace(',', '.'));
-/* Regeln mit Auslöser (wie 18b: R3, R4, R6–R10, dazu VL4; R5/R5a nicht): Druckliste, Ursachen nur im Satz zur Regel */
-const CO_KI_PRESS = /^(R(3|4|6|7|8|9|10)|VL4)/;
+/* Regeln mit Auslöser (wie 18b: R3–R10 mit R5, dazu VL4; R5a nicht): Druckliste, Ursachen nur im Satz zur Regel */
+const CO_KI_PRESS = /^(R(3|4|6|7|8|9|10)|R5$|VL4)/;
 const CO_KI_NEG = /\b(nicht|nichts|kein|keine|keinen|no|not|don't|dont|do not|needn't|never|nie)\b/i;
 function coKiCheck(antwort, paket){
   const out = {ok:false, voll:false, codes:[], fehler:[], fix:{spruch:null, teaser:null}, a:null};
@@ -155,7 +155,7 @@ function coKiCheck(antwort, paket){
       || (!tr && coKiAny(n15, ['grundfitness', 'fitness']).length)
       || (tr !== 'steigt deutlich' && coKiSz(t).some(s => { const q = coKiN(s).replace(/ fitness check/g, ' '); return q.includes('fitness') && coKiAny(q, ['deutlich', 'clearly', 'noticeably']).length; }))
       || (!(['frisch', 'sehr frisch', 'noch offen'].includes(fo) || ins.morgen || pl.startForm) && coKiAny(n15, ['ausgeruht', 'frisch', 'erholt', 'rested', 'fresh']).length)
-      || (!(['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(fo) || P.befinden) && coKiAny(n15, ['müde', '=schwer', '=schwere', 'ermüdet', 'tired', 'heavy']).length)
+      || (!(['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(fo) || (P.befinden && f !== 'spruch')) && coKiAny(n15, ['müde', '=schwer', '=schwere', 'ermüdet', 'tired', 'heavy']).length)
       || (['frisch', 'sehr frisch'].includes(fo) && coKiAny(n15, ['zusätzlich', '=extra', 'noch eine runde', 'mehr trainieren', 'more training']).length)) err('PR-16', f);
     /* PR-17 Ursachen nur im Satz zur Regel */
     if (coKiAny(n, ['=weil', '=wegen', 'liegt an', 'because', 'due to']).length && !(f === 'einheit' && CO_KI_PRESS.test(id))) err('PR-17', f);
@@ -174,7 +174,7 @@ function coKiCheck(antwort, paket){
   if (id === 'R4c') p14 = coKiAny(ie, ['fitness check']).length > 0 && coKiAny(ie, ['verschieb', 'move']).length > 0;
   if (id === 'R10a') p14 = neg(/nachhol|make up/);
   if (id === 'R10b') p14 = coKiAny(ie, ['musst du nicht', "don't have to", 'do not have to']).length > 0;
-  if (p14 && ei && ei.dauerMin && id !== 'RT' && !coKiZahlen(A.einheit).includes(ei.dauerMin)) p14 = false;
+  if (p14 && ei && ei.dauerMin && !['RT', 'R4b', 'R6', 'R7', 'VL4'].includes(id) && !coKiZahlen(A.einheit).includes(ei.dauerMin)) p14 = false;
   if (!p14) err('PR-14', '*');
   /* PR-13 Vorschlag: Einleitung und Inhalt */
   if (rg.vorschlag && (!(L === 'en' ? /suggestion:/i : /vorschlag:/i).test(A.einheit) || (rg.neu && !A.einheit.toLowerCase().includes(rg.neu.toLowerCase()) && !coKiAny(coKiN(A.einheit), ['locker', 'easy']).length))) err('PR-13', 'einheit');

@@ -317,7 +317,7 @@ function coReport(pk, r, o){
   /* Vergleich ohne Anrede: „Ruhetag, Rakete. …“ und tags darauf „Ruhetag. …“ sind derselbe Spruch */
   const aw = [...CO_ANR.de, ...CO_ANR.en, 'Rakete', 'Maschine', 'Granate', 'rocket', 'machine', 'legend'].join('|'), nk = s => String(s).replace(new RegExp(',?\\s*\\b(' + aw + ')s?\\b', 'gi'), '').replace(/\s+/g, ' ');
   const hN = hist.map(nk), lastUse = s => { const q = nk(s).slice(0, 30); let k = -1; hN.forEach((h, i) => { if (h.includes(q)) k = i; }); return k; };
-  const press = /^R(3|4|6|7|8|9|10)/.test(r.id), vals = {erf7:pk.erfuellung.letzte7Tage, datentage:dt >= 1 ? dt : null};
+  const press = /^(R(3|4|6|7|8|9|10)|R5$)/.test(r.id), vals = {erf7:pk.erfuellung.letzte7Tage, datentage:dt >= 1 ? dt : null};
   const anr = coAnr(pk, r, hist);
   if (o.cap) Object.assign(o.cap, {lage:cands[0] || null, erf:cands.includes('erf'), anr:anr && cands[0] !== 'vor' && cands[0] !== 'verp' ? anr : null});
   const one = (L1, v) => { const o = v[2] || {}; if ((o.r9 && r.id !== 'R9') || (o.r3 && r.id !== 'R3')) return ''; let s = g(v);

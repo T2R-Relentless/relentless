@@ -92,7 +92,7 @@ test('Verbotene Wörter (§5) in allen Bausteinen, Fehlalarm-Liste', async () =>
   ok(hit('Für dein Alter gut', 'de').length && hit('Das Gewicht sinkt', 'de').length && hit('better than others', 'en').length, 'Treffer werden erkannt');
   for (const lg of ['de', 'en']) { a.$(`S.lang = '${lg}'`); if (lg === 'en') await a.w.i18nLoad();
     for (const ton of ['kumpel', 'antreiber', 'sachlich']) { a.$(`S.coach.ton = '${ton}'`);
-      for (const [k, mod] of Object.entries(CO_SC)) { const {r, rep} = coRun(a, mod), press = /^R(3|4|6|7|8|9|10)/.test(r.id);
+      for (const [k, mod] of Object.entries(CO_SC)) { const {r, rep} = coRun(a, mod), press = /^(R(3|4|6|7|8|9|10)|R5$)/.test(r.id);
         const h1 = hit(rep.insight + ' ' + rep.einheit, lg, {press}), h2 = hit(rep.spruch, lg, {spruch:true, press});
         if (h1.length || h2.length) bad.push(`${lg}/${ton}/${k}: ${[...h1, ...h2].join(', ')}`); } } }
   /* alle Sprüche und alle Varianten der Form- und Trend-Tabellen */
