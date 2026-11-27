@@ -15,6 +15,7 @@ function render(){
   document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + bkUndoBar() + mfUndoBar() + evUndoBar() + ((S.p && S.step === 0) ? dashboard() : onboarding()) + wkModal() + exModal() + sqView() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
   try { document.documentElement.classList.toggle('modal-open', !!document.querySelector('#app .exov')); } catch (e) { elog(e); }
   flashIdx = null; fkAfter(_fk, _fs);
+  try { copuSoon(); } catch (e) { elog(e); } /* 18d: Push-Sätze nach Start und Planänderung abgleichen (gebündelt) */
 }
 (function(){ try { const lib = readLib(), ids = Object.keys(lib.plans);
   if (!S.p && !S.newFrom && ids.length && S.step === 1) { const e = lib.plans[lib.active] || lib.plans[ids[0]]; applySnap(e.snap); S.pid = e.id; S.pname = e.name; S.step = 0; }

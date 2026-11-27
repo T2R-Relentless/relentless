@@ -37,7 +37,7 @@ function coAlt(){ S.coach = S.coach || {on:false}; S.coach.alt = {d:iso(0), n:1}
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
   S.coach = S.coach || {on:false};
-  if (k === 'on') S.coach.on = !!v;
+  if (k === 'on') { S.coach.on = !!v; if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
   else if (k === 'name') S.coach.name = String(v || '').replace(/[^\p{L}\p{M} .’'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
   else if (k === 'ton' && CO_TON.includes(v)) S.coach.ton = v;
   if (k === 'on' && v && !S.coach.ton) S.coach.ton = 'kumpel';
@@ -50,7 +50,7 @@ function coSetPage(){
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} onchange="coSet('on', this.checked)"> Coach auf Heute zeigen</label>
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
-    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet nur auf deinem Gerät, es verlassen keine Daten das Gerät. Form und Fitness beschreibt er in Worten. Bei Krankheit oder Schmerzen gibt es keine Sprüche und keinen Leistungsdruck, nur einen ruhigen Hinweis zur Erholung.</p></section>`;
+    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet nur auf deinem Gerät, es verlassen keine Daten das Gerät, außer du schaltest unten die Morgen-Benachrichtigung ein. Form und Fitness beschreibt er in Worten. Bei Krankheit oder Schmerzen gibt es keine Sprüche und keinen Leistungsdruck, nur einen ruhigen Hinweis zur Erholung.</p></section>${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();
 SET_T['set-coach'] = '<span class="co-tt">Persön&shy;licher Coach</span>'; /* bricht bei 320 pt sauber um */
