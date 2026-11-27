@@ -76,6 +76,8 @@ const DYK = [
   ['team', 'Neuigkeiten, Ausfahrten und Termine des Teams findest du auf teamrelentlessriders.de, verlinkt unter Mehr → Team.', 'Zur Homepage', "dykTeam()", () => true],
   /* F39: persönlicher Coach ohne Server */
   ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor, die du mit einem Tipp annimmst. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !(S.coach && S.coach.on)],
+  /* Teil 18d: Morgen-Benachrichtigung des Coachs */
+  ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && !!(S.coach && S.coach.on) && !copuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
