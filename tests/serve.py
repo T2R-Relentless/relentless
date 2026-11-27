@@ -25,6 +25,9 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # Server-Kern der Netlify-Funktionen (.mjs) lädt die Testseite als Modul: braucht einen JavaScript-Typ
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
+
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
 
