@@ -50,7 +50,7 @@ test('Impressum und Datenschutz vorerst ausgeblendet (RL_LEGAL_ON): kein Zugang,
   ok(!/Impressum|Datenschutzerklärung/.test(all()), 'nichts auf dem Startbildschirm');
   a.w.lglOpen('imp'); eq(a.$('lglShow'), null, 'lglOpen tut nichts'); ok(!/Impressum/.test(all()), 'kein Fenster');
   const ds = a.w.lglDs(); ['Netlify', 'GoatCounter', 'Open-Meteo', '/api/garmin', 'Art. 77', 'Speicherdauer', 'Widerspruch'].forEach(w => ok(ds.includes(w), 'Datenschutztext nennt weiter ' + w));
-  ok(/Vertreten durch/.test(a.w.lglImp()), 'Impressumstext bleibt in der Datei');
+  ok(/Teamrelentlessriders/.test(a.w.lglImp()), 'Impressumstext bleibt in der Datei');
   makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
   for (const k of ['more', 'settings', 'set-priv', null]) { a.page(k); ok(!/Impressum|Datenschutzerklärung/.test(all()), 'kein Verweis auf ' + (k || 'Heute')); }
   ok(!/Impressum|Datenschutzerklärung/.test(a.$(`trAskModal()`) + a.$(`DYK.map(t => t[1]).join(' ')`) + JSON.stringify(a.$('WN_DATA[String(APP_VERSION)]'))), 'Abfrage, Hinweise und Neuigkeiten ohne Verweis');
