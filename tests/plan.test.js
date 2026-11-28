@@ -156,3 +156,10 @@ test('Long Ride und Pendeln: Nutzerprofil Event 7 Std., Pendeln Do und Fr (55 Mi
   ok(n >= 5, 'Belastungswochen geprüft'); a.noErrors();
 });
 const HARD_T = ['sst', 'thr', 'vo2', 'test'];
+test('Long Ride und Pendeln: ohne Anhebung wird die Woche nicht länger (4 Std., 30 Min. Weg)', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'RM', eventDate:'2027-06-20', dist:150, hm:2000, ftp:230, weight:75, hours:4, commuter:true, commute:[false, true, false, true, true, false, false], commuteMin:30, longDay:5});
+  for (let w = 1; w <= 12; w++) { const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), L = lrcLong(P), L0 = lrcLong(P0);
+    if (!(L && L0 && L.m > L0.m)) eq(lrcSum(P), lrcSum(P0), `Woche ${w}: Wochensumme ohne Anhebung gleich`);
+    else ok(lrcSum(P) <= Math.max(240, lrcSum(P0)) + 30 && L.m >= 75, `Woche ${w}: angehoben auf ${L.m}, Summe ${lrcSum(P)}`); }
+  a.noErrors();
+});
