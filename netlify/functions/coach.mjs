@@ -1,6 +1,6 @@
-/* /api/coach: Coach-Bericht von der KI (Teil 18c, claude/coach-ki-regeln.md, claude/coach-konzept-technik.md §3–§4).
-   POST mit Kopfzeilen x-coach-team (Team-Code) und x-coach-geraet (zufällige Geräte-Kennung), Körper: Paket v2.
-   Antwort: {insight, einheit, spruch, teaser} oder ein Fehlercode ohne Inhalte. Logik in lib/coach.mjs.
+/* /api/coach: Spruch des Coachs von der KI (Teil 18c, claude/coach-ki-regeln.md, claude/coach-konzept-technik.md §3–§4).
+   POST mit Kopfzeilen x-coach-team (Team-Code) und x-coach-geraet (zufällige Geräte-Kennung), Körper: Paket v3.
+   Antwort: {spruch} oder ein Fehlercode ohne Inhalte. Logik in lib/coach.mjs.
    Umgebung: ANTHROPIC_API_KEY, COACH_TEAM_CODE, optional COACH_BUDGET_TOKENS (Standard 10 Mio. Tokens je Monat).
    Keine console-Ausgaben, kein Fehler verlässt die Funktion unbehandelt, nichts wird gespeichert außer dem Token-Zähler. */
 import {kiAnfrage} from './lib/coach.mjs';
