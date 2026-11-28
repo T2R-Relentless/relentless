@@ -288,7 +288,7 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, Body ohne thinkin
   let r = await K.kiAufruf(pk, {key:'sk-test', fetch:async (u, o) => { got = {u, o}; return ckResp(ok200); }});
   eq(got.u, 'https://api.anthropic.com/v1/messages'); eq(got.o.method, 'POST');
   eq(got.o.headers, {'content-type':'application/json', 'x-api-key':'sk-test', 'anthropic-version':'2026-10-21'}, 'Kopfzeilen');
-  eq(JSON.parse(got.o.body), {model:'claude-haiku-5-5', max_tokens:2000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
+  eq(JSON.parse(got.o.body), {model:'claude-haiku-5-5', max_tokens:4000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
     output_config:{effort:'low', format:{type:'json_schema', schema:{type:'object', properties:{insight:{type:'string'}, einheit:{type:'string'}, spruch:{type:'string'}, teaser:{type:'string'}}, required:['insight', 'einheit', 'spruch', 'teaser'], additionalProperties:false}}}}, 'Body exakt');
   ok(!/thinking|temperature|top_p|cache_control/.test(got.o.body), 'kein thinking, keine temperature/top_p, kein Caching'); ok(got.o.signal, 'mit Zeitlimit (AbortSignal)');
   eq(r, {ok:true, antwort:CK_OK, tokens:2160}, 'Antwort und Tokens');

@@ -14,6 +14,7 @@ AUSGABE: Nur dieses JSON, ohne Text davor oder danach, ohne Markdown, ohne Zeile
 - insight: 1 bis 3 Sätze. Reihenfolge: Trend oder Stunden oder Neuling, dann Form (am Ruhetag mit "morgen"), dann
   Ausblick (Event-Countdown oder Planwoche). Der Vorname steht genau einmal, im ersten Satz. Ohne Vorname keine Anrede.
 - einheit: 1 bis 3 Sätze zur heutigen Einheit bzw. zum Ruhetag und, falls vorhanden, der Satz zur Regel.
+  Gibt es eine Einheit, nennt einheit immer ihre Dauer aus einheit.dauerMin in Minuten.
 - spruch: ein kurzer Satz, höchstens zwei, höchstens 15 Wörter. Leer (""), wenn spruch.erlaubt false ist.
 - teaser: höchstens 70 Zeichen über "morgen" (z. B. "Morgen: Grundlage, 90 Minuten."). Leer, wenn "morgen" null ist.
   Ohne Namen, ohne Anrede.
