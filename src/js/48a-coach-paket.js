@@ -65,7 +65,7 @@ function coPack(){
   const L = lang(), t = todayIdx(), today = iso(0), x = S.plan[t] || REST, o = pOrig(S.plan, t) || x, c = S.coach || {};
   const ph = (() => { try { return phases(p); } catch (e) { elog(e); return []; } })(), P = ph.find(q => S.wk >= q.from && S.wk <= q.to) || ph[ph.length - 1] || {};
   const ride = x.m > 0 && x.t !== 'rest', evDay = x.t === 'race' || /^(Eventtag|Aktivierung)/.test(x.n || ''), ev = p.goal === 'event' && p.eventDate;
-  const evTy = (() => { try { const r = evProfile(p); return r ? r.ty : null; } catch (e) { elog(e); return null; } })();
+  const evTy = (() => { try { const r = evProfile(p); return r && r.race ? 'race' : null; } catch (e) { elog(e); return null; } })(); /* Rennen oder allgemein Event, nicht nach Gelände */
   /* Form und Fitness aus der Formkurve (vzRows), Zahlen bleiben im Paket */
   let form = null; try { const R = vzRows(); if (R) { const at = d => R.rows.find(r => r.day === d); const a = at(today), m = at(iso(1)), b28 = at(iso(-28)), b56 = at(iso(-56)), e = ev ? at(p.eventDate) : null;
     if (a) form = {fitness:coR(a.ctl), fitnessVor28Tagen:b28 ? coR(b28.ctl) : null, fitnessVor56Tagen:b56 ? coR(b56.ctl) : null, ermuedung:coR(a.atl), frische:coR(a.tsb), frischeMorgen:m ? coR(m.tsb) : null, formAmEvent:e ? coR(e.tsb) : null}; } } catch (e) { elog(e); }

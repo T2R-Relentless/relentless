@@ -100,7 +100,7 @@ Paket-Lage: Sweet Spot, R9 (kalt, Regen), trend "steigt deutlich", form "ausgewo
 - kumpel: "Alex, deine Grundfitness ist in den letzten vier Wochen spürbar gewachsen. … Bei 4 Grad und 70 % Regenrisiko
   ist die Rolle heute die bessere Straße." Spruch: "Die Rolle hat noch nie über Gegenwind geklagt."
 - antreiber: "Alex, vier Wochen dran, und das sieht man: Deine Grundfitness ist klar nach oben gegangen. … 38 Tage bis
-  zum Radmarathon, die Uhr läuft." Spruch: "Drinnen gibt es keinen Gegenwind. Nur dich und die Intervalle."
+  zum Event, die Uhr läuft." Spruch: "Drinnen gibt es keinen Gegenwind. Nur dich und die Intervalle."
 - sachlich: "Deine Grundfitness ist in den letzten vier Wochen deutlich gestiegen, der Aufbau wirkt. … Bei 4 °C und
   70 % Regenwahrscheinlichkeit besser auf der Rolle fahren, die Einheit bleibt gleich." Spruch: "Das Wetter bestimmt
   den Ort, nicht das Training."

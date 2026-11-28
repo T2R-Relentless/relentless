@@ -56,7 +56,7 @@ test('Paket v2: keine Zahlen zu Form, Fitness, TSS, Prozent; ohne _i, Gewicht, A
   /* Pflichtsatz R5a (V-3): kleineres Wortbudget, die App hängt ihn an */
   const r5 = ckPrep(a, `pk => { pk.datentage = 160; ${ckF(-13, -4, 17)} pk.plan.eventInTagen = 38; }`).p; eq(r5.paket.regel.id, 'R5a'); ok(/^Wie fühlst du dich\?/.test(r5.pflicht)); const pw = a.$('coWords')(r5.pflicht); eq(r5.paket.regel.wortBudget, [60 - pw, 80 - pw], 'Wortbudget ohne Pflichtsatz');
   /* Englisch: Paket in Englisch, Aufzählungen bleiben fest */
-  a.$("S.lang = 'en'"); await a.w.i18nLoad(); const en = ckPrep(a, CK_SC.r9).p.paket; eq(en.sprache, 'en'); eq(en.plan.event, 'sportive'); ok(/just below your threshold/.test(en.einheit.kern)); eq(en.insight.form, 'ausgewogen');
+  a.$("S.lang = 'en'"); await a.w.i18nLoad(); const en = ckPrep(a, CK_SC.r9).p.paket; eq(en.sprache, 'en'); eq(en.plan.event, 'event'); ok(/just below your threshold/.test(en.einheit.kern)); eq(en.insight.form, 'ausgewogen');
   a.noErrors();
 });
 

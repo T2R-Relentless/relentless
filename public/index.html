@@ -14578,7 +14578,7 @@ function coPack(){
   const L = lang(), t = todayIdx(), today = iso(0), x = S.plan[t] || REST, o = pOrig(S.plan, t) || x, c = S.coach || {};
   const ph = (() => { try { return phases(p); } catch (e) { elog(e); return []; } })(), P = ph.find(q => S.wk >= q.from && S.wk <= q.to) || ph[ph.length - 1] || {};
   const ride = x.m > 0 && x.t !== 'rest', evDay = x.t === 'race' || /^(Eventtag|Aktivierung)/.test(x.n || ''), ev = p.goal === 'event' && p.eventDate;
-  const evTy = (() => { try { const r = evProfile(p); return r ? r.ty : null; } catch (e) { elog(e); return null; } })();
+  const evTy = (() => { try { const r = evProfile(p); return r && r.race ? 'race' : null; } catch (e) { elog(e); return null; } })(); /* Rennen oder allgemein Event, nicht nach Gelände */
   /* Form und Fitness aus der Formkurve (vzRows), Zahlen bleiben im Paket */
   let form = null; try { const R = vzRows(); if (R) { const at = d => R.rows.find(r => r.day === d); const a = at(today), m = at(iso(1)), b28 = at(iso(-28)), b56 = at(iso(-56)), e = ev ? at(p.eventDate) : null;
     if (a) form = {fitness:coR(a.ctl), fitnessVor28Tagen:b28 ? coR(b28.ctl) : null, fitnessVor56Tagen:b56 ? coR(b56.ctl) : null, ermuedung:coR(a.atl), frische:coR(a.tsb), frischeMorgen:m ? coR(m.tsb) : null, formAmEvent:e ? coR(e.tsb) : null}; } } catch (e) { elog(e); }
@@ -14811,7 +14811,7 @@ const CO_TXT = {
   vl4:['Erste Fahrt nach Schmerzen: besser locker. Wird es beim Fahren schlimmer, hör auf.', 'First ride after pain: keep it easy. If riding makes it worse, stop.'],
   neuMin:['{m} Minuten locker', '{m} minutes easy'],
   teaser:['Morgen: {next}, {nextDauer} Minuten.', 'Tomorrow: {next}, {nextDauer} minutes.'],
-  evArt:{alpin:['Radmarathon', 'sportive'], huegel:['Radmarathon', 'sportive'], punch:['Rennen', 'race'], flach:['Rennen', 'race'], ultra:['Ultra-Event', 'ultra event'], event:['Event', 'event']},
+  evArt:{race:['Rennen', 'race'], event:['Event', 'event']},
   /* §6.6 Sprüche: Lage → Ton */
   /* §6.6 und §6.8 Sprüche: Lage → Ton → Varianten (SP-1: erste in 7 Tagen unbenutzte Variante) */
   sp:{
