@@ -1966,7 +1966,7 @@ function genWeekCore(p, w, base){
    2 × Arbeitsweg + 15 Min. angehoben (R1, auf 15 Min. aufgerundet). Nicht in Erholungs-, Tapering-, Event- und Wiedereinstiegswochen, nicht in
    Wochen mit Zwischenevent und nicht, wenn der Long Ride selbst auf einem Pendeltag liegt (R2). Grenzen haben Vorrang: Tageszeit, sanfter
    Einstieg, VO2max-Block, eigene Long-Ride-Dauer, 6:30 bzw. 8 Std. und höchstens +30 Min. pro Woche (R3). Die Zusatzzeit kommt aus
-   Grundlagenfahrten (bis 45 Min., keine Fahrt entfällt), der Rest nur, solange das Wochenziel reicht (R4). */
+   Grundlagenfahrten (bis 45 Min., keine Fahrt entfällt), dann freie Zeit im Wochenziel, zuletzt höchstens 30 Min. über dem Wochenziel (R4, Variante C). */
 /* Pendeln mit Umweg auf dem Heimweg (x: Pendeltag ohne Umweg) */
 const lrcDetour = (x, add) => ({...x, m:x.m + add, n:'Pendeln mit Umweg', parts:[x.parts[0], {...x.parts[1], m:x.parts[1].m + add, st:`Locker nach Hause mit einem Umweg von etwa ${add} Min. in Zone 2 (Gespräch muss möglich sein).`}], st:`Hinweg locker, auf dem Heimweg ein Umweg von etwa ${add} Min. in Zone 2.`, tip:'So nutzt du die zusätzliche Zeit an diesem Tag ohne extra Fahrt.'});
 function lrcSubW(p, w){ if (!p || !p.start) return false; const a0 = (w - 1) * 7; return (p.subs || []).some(s => { if (!s.date || s.date >= (p.eventDate || '9999')) return false; const d = absDay(p, s.date) - a0; return d >= -6 && d <= 9; }); }
@@ -1975,15 +1975,18 @@ function lrcRaise(out, p, p0, w, o){
   if (!L || L.t !== 'long' || L.parts || o.cm[li] || o.rec || o.k === 'taper' || o.reE || lrcSubW(p0, w)) return r;
   const leg = Math.max(0, ...o.cm.map((c, i) => c && i !== li ? legOf(p, i) : 0)); if (!leg) return r;
   const T = Math.ceil((2 * leg + 15) / 15) * 15, sl = snLongLim(p0, w);
-  const lim = Math.min(o.cap(li), o.ty === 'ultra' ? 480 : 390, o.blk ? 120 : 9999, o.lcap, sl || 9999, L.m + 30), need = Math.floor(Math.min(T, lim) / 15) * 15 - L.m;
-  if (need <= 0) return r;
+  const lim = Math.min(o.cap(li), o.ty === 'ultra' ? 480 : 390, o.blk ? 120 : 9999, o.lcap, sl || 9999, L.m + 30), G = Math.floor(Math.min(T, lim) / 15) * 15, need = G - L.m;
+  /* Reihenfolge (Nutzerentscheidung Variante C): erst Grundlagenfahrten kürzen (bis 45 Min.), dann freie Zeit im Wochenziel, erst dann
+     höchstens 30 Min. über Wochenziel bzw. bisherige Wochensumme hinaus (need ist höchstens 30). */
   let got = 0;
   while (got < need) { const c = out.map((x, i) => [x, i]).filter(([x, i]) => i !== li && x && x.t === 'base' && !x.parts && x.m - 15 >= 45).sort((a, b) => b[0].m - a[0].m || a[1] - b[1])[0]; if (!c) break; out[c[1]] = {...c[0], m:c[0].m - 15}; got += 15; }
-  const room = Math.max(got, Math.floor(o.target - (o.sum - got))); /* Rest nur im Wochenziel (Wochenstunden × Steigerung, auch bei startH und Wiedereinstieg) */
-  const up = room >= need ? need : Math.floor(room / 15) * 15;
-  if (up <= 0) return r;
-  const m = L.m + up, st = L.m < 120 && m >= 120 && !/Kohlenhydrate/.test(L.st || '') ? (L.st || '') + ' Ab der ersten Stunde 30–60 g Kohlenhydrate pro Std.' : L.st;
-  out[li] = {...L, m, st}; r.up = up; r.ds = up - got; return r;
+  if (need > 0) { const m = L.m + need, st = L.m < 120 && m >= 120 && !/Kohlenhydrate/.test(L.st || '') ? (L.st || '') + ' Ab der ersten Stunde 30–60 g Kohlenhydrate pro Std.' : L.st;
+    out[li] = {...L, m, st}; r.up = need; r.ds = need - got; }
+  /* Überschreitung der Wochenzeit, die nötig ist, damit der Long Ride das Ziel G hält (nach Grundlagenfahrten bis 45 Min. und der Zeit über G):
+     höchstens 30 Min. Der Long Ride merkt sie sich (lrcX), fitBudget kürzt ihn dann nicht wieder darunter. */
+  const bud = Math.round(p.perDay && p.dayMin ? dsum(p) : p.hours * 60), S = o.sum + r.ds, bc = out.reduce((q, x, i) => q + (i !== li && x && x.t === 'base' && !x.parts ? Math.max(0, x.m - 45) : 0), 0);
+  const X = bud > 0 ? Math.min(30, Math.max(0, S - bud - bc - Math.max(0, out[li].m - G))) : 0; if (X > 0) { out[li] = {...out[li], lrcX:X}; r.x = X; }
+  return r;
 }
 /* Long Ride der Woche (ohne Eventtag und Zieltour) */
 function lrcLongM(res, p){ const L = p.longDay >= 0 ? res[p.longDay] : null; return L && L.t === 'long' && !/^Eventtag|^Deine Zieltour/.test(L.n || '') ? L.m : 0; }
@@ -1992,7 +1995,7 @@ function lrcLongM(res, p){ const L = p.longDay >= 0 ? res[p.longDay] : null; ret
 function lrcWeek(res, p, c){
   let out = res;
   const li = p.longDay, L = li >= 0 ? res[li] : null;
-  if (c && c.up > 0 && L && L.t === 'long' && !L.parts && !/^Eventtag|^Deine Zieltour|^Wochenend-Block/.test(L.n || '') && L.m > c.g) { out = res.slice(); out[li] = {...L, tip:(L.tip || '') + ' Etwas länger, damit dein Long Ride die längste Fahrt der Woche bleibt.'}; }
+  if (c && (c.up > 0 || c.x > 0) && L && L.t === 'long' && !L.parts && !/^Eventtag|^Deine Zieltour|^Wochenend-Block/.test(L.n || '') && (L.m > c.g || (c.x > 0 && L.lrcX))) { out = res.slice(); out[li] = {...L, tip:(L.tip || '') + ' Etwas länger, damit dein Long Ride die längste Fahrt der Woche bleibt.'}; }
   const lm = Math.max(0, ...out.map(x => x && x.t === 'long' && !/^Eventtag|^Deine Zieltour/.test(x.n || '') ? x.m : 0));
   if (lm > 0 && out.some(x => x && x.t === 'com' && x.n === 'Pendeln mit Umweg' && x.m > lm - 15)) out = out.map((x, i) => {
     if (!x || x.t !== 'com' || x.n !== 'Pendeln mit Umweg' || x.m <= lm - 15 || !x.parts) return x;
@@ -2039,7 +2042,7 @@ function blkWeek(res, p, w, k, rec, prof, p0){
 function fitBudget(res, p){
   /* M2: Eventtag, Zieltour und A-Events zählen nicht zum Wochenbudget, sonst würden in der Rennwoche die Auffrischungseinheiten gestrichen */
   const evDay = x => /^Eventtag|^Deine Zieltour/.test(x.n || '') || (x.t === 'race' && x.subPrio === 'A');
-  const cap = Math.round(p.perDay && p.dayMin ? dsum(p) : p.hours * 60); let sum = res.reduce((q, x) => q + (evDay(x) ? 0 : x.m || 0), 0); if (!(cap > 0) || sum <= cap) return res;
+  const cap = Math.round(p.perDay && p.dayMin ? dsum(p) : p.hours * 60) + res.reduce((q, x) => q + (x && x.lrcX || 0), 0); /* + Zusatzzeit des Long Rides (lrcRaise, höchstens 30 Min.) */ let sum = res.reduce((q, x) => q + (evDay(x) ? 0 : x.m || 0), 0); if (!(cap > 0) || sum <= cap) return res;
   const out = res.map(x => ({...x})), fixed = x => !x.m || x.parts || x.t === 'com' || x.t === 'race' || /^Eventtag|^Deine Zieltour|^Aktivierung/.test(x.n || '');
   const cut = (t, min) => { let ch = true; while (sum > cap && ch) { ch = false; for (const x of out) { if (sum <= cap) break; if (fixed(x) || x.t !== t || x.m - 15 < min) continue; x.m -= 15; sum -= 15; x.cut = 1; ch = true; } } };
   cut('base', 30);

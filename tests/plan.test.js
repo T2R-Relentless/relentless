@@ -138,8 +138,21 @@ test('Long Ride und Pendeln: Umweg an Pendeltagen höchstens bis Long Ride − 1
 test('Long Ride und Pendeln: Wochenziel gilt (7,5 Std., Woche 1 und Testwoche), Hinweis auch an verteilten Einheiten, Umweg nach dem letzten Schritt', async () => {
   const a = await boot(); makePlan(a, lrcDat({hours:7.5})); const tw = a.$('testWeeks(S.p)').find(w => !a.$(`recWk(S.p, ${w})`));
   for (const w of [1, tw]) { const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), tg = a.$(`S.p.hours * 60 * rampOf(S.p, ${w})`);
-    ok(lrcSum(P) <= Math.max(tg, lrcSum(P0)) + 5, `Woche ${w}: ${lrcSum(P)} Min. bei Wochenziel ${Math.round(tg)} (vorher ${lrcSum(P0)})`); }
+    ok(lrcSum(P) <= Math.max(tg, lrcSum(P0)) + 30, `Woche ${w}: ${lrcSum(P)} Min. bei Wochenziel ${Math.round(tg)} (vorher ${lrcSum(P0)})`); }
   const R = a.$("lrcWeek([{...D('long', 'Long Ride', 100, 56, 75, '', '', 't')}, {...D('sst', 'Sweet Spot', 105, 88, 94, '', '', 's'), parts:[{m:55}, {m:50}]}, lrcDetour(comSes(S.p, 3), 30), REST, REST, REST, REST], {...S.p, longDay:0}, null)");
   ok(/zwei getrennte Fahrten/.test(R[1].tip), 'verteilte Einheit ≥ Long Ride: Hinweis'); ok(!/getrennte/.test(R[0].tip), 'nicht am Long Ride');
   eq([R[2].n, R[2].m], ['Pendeln mit dem Rad', 110], 'Umweg entfällt, wenn der Long Ride kürzer ist'); a.noErrors();
 });
+test('Long Ride und Pendeln: Nutzerprofil Event 7 Std., Pendeln Do und Fr (55 Min.), Long Ride So, Kraft Mi, Stabilität (Variante C)', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'Radmarathon', eventDate:'2027-06-20', dist:150, hm:2000, ftp:250, weight:75, hours:7, commuter:true, commute:[false, false, false, true, true, false, false], commuteMin:55, longDay:6, strN:1, strDays:[false, false, true, false, false, false, false], mobN:1});
+  let n = 0;
+  for (let w = 1; w <= 8; w++) {
+    const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), L = lrcLong(P), tg = a.$(`S.p.hours * 60 * rampOf(S.p, ${w})`);
+    eq(P.filter(x => x.t === 'com').map(x => x.m), [110, 110], `Woche ${w}: Pendeln bleibt`); eq(P.filter(x => HARD_T.includes(x.t)).map(x => [x.t, x.m]), P0.filter(x => HARD_T.includes(x.t)).map(x => [x.t, x.m]), `Woche ${w}: harte Einheiten bleiben`);
+    ok(lrcSum(P) <= Math.max(tg, lrcSum(P0)) + 30, `Woche ${w}: Wochensumme ${lrcSum(P)} (vorher ${lrcSum(P0)}, Ziel ${Math.round(tg)})`);
+    if (a.$(`recWk(S.p, ${w})`)) { eq(L.m, lrcLong(P0).m, `Woche ${w}: Erholungswoche unverändert`); continue; }
+    ok(L.m >= Math.min(135, a.$('capOf(S.p, 6)')), `Woche ${w}: Long Ride ${L.m} Min. mindestens 2 × 55 + 15`); n++;
+  }
+  ok(n >= 5, 'Belastungswochen geprüft'); a.noErrors();
+});
+const HARD_T = ['sst', 'thr', 'vo2', 'test'];
