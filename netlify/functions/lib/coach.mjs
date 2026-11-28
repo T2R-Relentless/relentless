@@ -55,9 +55,10 @@ export function kiPaket(o){
 }
 
 /* ---------- Aufruf der KI (reine Funktion, fetch austauschbar) ---------- */
-export function kiBody(paket, prompt){
+/* F41: Schema der Antwort als Parameter (Wunsch-Weg); ohne Angabe gilt das Spruch-Schema (F40 unverändert) */
+export function kiBody(paket, prompt, schema){
   return {model:KI_MODELL, max_tokens:KI_MAX_TOKENS, system:prompt || KI_PROMPT, messages:[{role:'user', content:JSON.stringify(paket)}],
-    output_config:{effort:KI_EFFORT, format:{type:'json_schema', schema:KI_ANTWORT_SCHEMA}}};
+    output_config:{effort:KI_EFFORT, format:{type:'json_schema', schema:schema || KI_ANTWORT_SCHEMA}}};
 }
 /* Form der Antwort: genau das Feld spruch als Text, gekürzt. Inhalt prüft die App. */
 export function kiAntwort(a){
@@ -67,11 +68,12 @@ export function kiAntwort(a){
 }
 const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = (+u.input_tokens || 0) + (+u.output_tokens || 0); return isFinite(n) && n > 0 ? n : 0; };
 /* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz.
-   Bei zeit und netz ist tokens die Pauschale KI_PAUSCHAL. */
+   Bei zeit und netz ist tokens die Pauschale KI_PAUSCHAL. F41: o.schema und o.antwort (Formprüfung) als Parameter,
+   ohne Angabe Spruch-Schema und kiAntwort. */
 export async function kiAufruf(paket, o){
   o = o || {}; const f = o.fetch || globalThis.fetch, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.frist || KI_FRIST);
   try {
-    const r = await f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, o.prompt)), signal:ctl.signal});
+    const r = await f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, o.prompt, o.schema)), signal:ctl.signal});
     let j = null; try { j = await r.json(); } catch (e) { j = null; }
     const tokens = kiTokens(j);
     if (!r.ok) return {ok:false, code:r.status === 429 ? 'ki-rate' : r.status >= 500 ? 'ki-server' : 'http', tokens};
@@ -82,7 +84,7 @@ export async function kiAufruf(paket, o){
     const b = (Array.isArray(j.content) ? j.content : []).find(c => c && c.type === 'text' && typeof c.text === 'string');
     if (!b) return {ok:false, code:'format', tokens};
     let a; try { a = JSON.parse(b.text); } catch (e) { return {ok:false, code:'format', tokens}; }
-    const antwort = kiAntwort(a); if (!antwort) return {ok:false, code:'format', tokens};
+    const antwort = (o.antwort || kiAntwort)(a); if (!antwort) return {ok:false, code:'format', tokens};
     return {ok:true, antwort, tokens};
   } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:KI_PAUSCHAL}; }
   finally { clearTimeout(tm); }
@@ -98,25 +100,29 @@ export function kiBudget(v){ const n = Math.floor(+v); return isFinite(n) && n >
    Grenzen bestmöglich im Arbeitsspeicher: 2 Aufrufe je Gerät und Kalendertag (UTC, wie der Tageszähler der App nach
    Datum und nicht als gleitende 24 Stunden), 20 je IP und Stunde. Harte Grenze: Monatsbudget. */
 const kiIpRate = gmRate(20, 36e5), kiGerRate = gmRate(2, 864e5);
-export async function kiAnfrage(req, context, deps){
-  try { return await kiHandle(req, context, deps || {}); }
+/* Einstellungen eines Wegs: Spruch (F40) oder Wunsch (F41, lib/coach-wunsch.mjs). Budget und Zähler sind gemeinsam. */
+const KI_SPRUCH = {paket:kiPaket, ipRate:kiIpRate, gerRate:kiGerRate, tag:'coach-ki'};
+export async function kiAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_SPRUCH); }
+/* cfg: {paket (Whitelist), ipRate, gerRate, tag (Schlüssel der Gerätegrenze), prompt?, schema?, antwort? (Formprüfung)} */
+export async function kiAnfrageMit(req, context, deps, cfg){
+  try { return await kiHandle(req, context, deps || {}, cfg || KI_SPRUCH); }
   catch (e) { return e instanceof GmFehler ? gmErr(e.status, e.code) : gmErr(500, 'server'); }
 }
-async function kiHandle(req, context, deps){
+async function kiHandle(req, context, deps, cfg){
   const env = deps.env || {}, now = deps.now != null ? deps.now : Date.now(), st = deps.store;
   if (!gmSameOrigin(req)) return gmErr(403, 'origin');
   if (req.method !== 'POST') return gmErr(405, 'method');
-  if (kiIpRate(gmIp(req, context), now)) return gmErr(429, 'rate');
+  if (cfg.ipRate(gmIp(req, context), now)) return gmErr(429, 'rate');
   if (!env.team || !env.key || !st) return gmErr(503, 'config');
   if (!(await gmTeamOk(req.headers.get('x-coach-team'), env.team))) return gmErr(403, 'team');
   const id = req.headers.get('x-coach-geraet'); if (!gmIdOk(id)) return gmErr(400, 'input');
-  const paket = kiPaket(await gmLies(req));
+  const paket = cfg.paket(await gmLies(req));
   if (!paket) return gmErr(400, 'input');
-  if (kiGerRate(await gmHash('coach-ki:' + id + ':' + new Date(now).toISOString().slice(0, 10)), now)) return gmErr(429, 'rate');
+  if (cfg.gerRate(await gmHash(cfg.tag + ':' + id + ':' + new Date(now).toISOString().slice(0, 10)), now)) return gmErr(429, 'rate');
   const k = kiMonat(now), max = kiBudget(env.budget);
   let used = 0; try { const v = await st.get(k); used = v && isFinite(+v.tokens) ? +v.tokens : 0; } catch (e) { return gmErr(503, 'budget'); }
   if (used >= max) return gmErr(503, 'budget');
-  const r = await kiAufruf(paket, {key:env.key, fetch:deps.fetch, frist:deps.frist});
+  const r = await kiAufruf(paket, {key:env.key, fetch:deps.fetch, frist:deps.frist, prompt:cfg.prompt, schema:cfg.schema, antwort:cfg.antwort});
   if (r.tokens > 0) { try { const v = await st.get(k); await st.set(k, {tokens:(v && isFinite(+v.tokens) ? +v.tokens : used) + r.tokens}); } catch (e) { /* Zähler bestmöglich */ } }
   if (!r.ok) return gmJson(502, {error:'ki', grund:r.code});
   return gmJson(200, r.antwort);
