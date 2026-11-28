@@ -95,3 +95,71 @@ test('Einheit erledigt markieren und wieder zurück', async () => {
   const a = await boot(); makePlan(a, SCEN[0].d); const i = a.$('todayIdx()');
   a.w.tick(i); eq(!!a.$('S.done')[i], true); a.w.tick(i); eq(!!a.$('S.done')[i], false); a.noErrors();
 });
+
+/* Long Ride und Pendeln (Fehlerkorrektur, Fachregeln R1 bis R5, R10, R12): Weg 55 Min., Pendeltag 1:50 */
+const lrcDat = d => ({goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-03-28', hours:8, commuter:true, commute:[true, false, false, true, false, false, false], commuteMin:55, ...d});
+const lrcSum = P => P.reduce((q, x) => q + (x.m || 0), 0), lrcLong = P => P.find(x => x.t === 'long');
+const lrcOff = (a, f) => { const k = a.w.lrcRaise; a.w.lrcRaise = () => ({up:0, g:0, ds:0}); try { return f(); } finally { a.w.lrcRaise = k; } };
+test('Long Ride und Pendeln: in Belastungswochen mindestens 2 × Weg + 15 Min., Wochensumme bleibt', async () => {
+  const a = await boot(); makePlan(a, lrcDat({})); let n = 0;
+  for (let w = 1; w <= 9; w++) {
+    if (a.$(`recWk(S.p, ${w})`)) continue;
+    const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), L = lrcLong(P), L0 = lrcLong(P0);
+    ok(P.some(x => x.t === 'com' && x.m === 110), `Woche ${w}: Pendeltag 1:50`);
+    ok(L && L.m >= 125, `Woche ${w}: Long Ride ${L && L.m} Min. mindestens 2 × 55 + 15`); ok(L.m - L0.m <= 30, `Woche ${w}: höchstens +30 Min.`);
+    ok(lrcSum(P) <= lrcSum(P0) + 5, `Woche ${w}: Wochensumme ${lrcSum(P)} statt ${lrcSum(P0)}`);
+    if (L.m > L0.m) { n++; ok(/Etwas länger, damit dein Long Ride die längste Fahrt der Woche bleibt\./.test(L.tip), `Woche ${w}: Hinweis am Long Ride`); ok(P.filter(x => x.t === 'base').every(x => x.m >= 45), 'Grundlage nicht unter 45 Min.'); eq(P.filter(x => x.m > 0).length, P0.filter(x => x.m > 0).length, `Woche ${w}: keine Fahrt gestrichen`); }
+  }
+  ok(n >= 3, 'in mehreren Wochen angehoben (' + n + ')'); a.noErrors();
+});
+test('Long Ride und Pendeln: Erholungswoche unverändert, Hinweis am Pendeltag', async () => {
+  const a = await boot(); makePlan(a, lrcDat({})); const w = [1, 2, 3, 4, 5, 6, 7, 8].find(q => a.$(`recWk(S.p, ${q})`)); ok(w, 'Erholungswoche gefunden');
+  const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`));
+  eq(P.map(x => [x.t, x.m, x.n]), P0.map(x => [x.t, x.m, x.n]), 'Einheiten wie bisher'); const c = P.find(x => x.t === 'com');
+  ok(lrcLong(P).m <= c.m, 'Long Ride nicht länger als der Pendeltag'); ok(/Hin- und Rückweg zählen als zwei getrennte Fahrten und ersetzen keinen Long Ride\./.test(c.tip), 'Hinweis am Pendeltag');
+  ok(!/Etwas länger/.test(lrcLong(P).tip), 'kein Hinweis am Long Ride');
+  await a.w.i18nLoad(); const L1 = lrcLong(a.$('genWeek(S.p, 2)')); for (const t of ['Tipp: ' + c.tip, 'Tipp: ' + L1.tip, L1.st]) ok(!/[äöüß]|Fahrt|zählen/.test(a.w.trText(t)), 'Englisch: ' + a.w.trText(t)); a.noErrors();
+});
+test('Long Ride und Pendeln: sanfter Einstieg und Tageszeit haben Vorrang', async () => {
+  const a = await boot(); makePlan(a, lrcDat({})); a.$("S.p.sanft = 1; S.p.lvl = 'new'");
+  const lim = a.$('snLongLim(S.p, 1)'); ok(lim > 0 && lim < 125, 'Grenze im sanften Einstieg ' + lim); ok(lrcLong(a.$('genWeek(S.p, 1)')).m <= lim, 'Long Ride in Woche 1 höchstens ' + lim);
+  const b = await boot(); makePlan(b, lrcDat({perDay:true, avail:[true, false, true, true, false, true, true], dayMin:[110, 0, 60, 110, 0, 115, 90], longDay:5}));
+  b.$('S.p.commuteMin = 55'); for (let w = 2; w <= 3; w++) { const L = lrcLong(b.$(`genWeek(S.p, ${w})`)); ok(L && L.m <= 115, `Woche ${w}: Tageszeit 115 Min. gilt (${L && L.m})`); }
+  a.noErrors(); b.noErrors();
+});
+test('Long Ride und Pendeln: Umweg an Pendeltagen höchstens bis Long Ride − 15 Min. (R5)', async () => {
+  const a = await boot(); makePlan(a, {goal:'fitness', ffocus:'health', endDate:'2027-03-03', perDay:true, avail:[false, true, false, true, false, true, true], dayMin:[60, 200, 60, 75, 60, 120, 90], longDay:5, commuter:true, commute:[false, true, false, false, false, false, false]});
+  a.$('S.p.commuteMin = 40'); let n = 0;
+  for (let w = 1; w <= 9; w++) { const P = a.$(`genWeek(S.p, ${w})`), L = lrcLong(P); P.forEach(x => { if (x.n === 'Pendeln mit Umweg') { n++; ok(L && x.m <= L.m - 15, `Woche ${w}: Umweg ${x.m} Min. bei Long Ride ${L && L.m}`); } }); }
+  ok(n >= 3, 'Umweg bleibt, wo er passt (' + n + ')');
+  a.$('S.p.commuteMin = 55'); for (let w = 2; w <= 3; w++) { const P = a.$(`genWeek(S.p, ${w})`); ok(!P.some(x => x.n === 'Pendeln mit Umweg'), `Woche ${w}: 2 × Weg zu lang, kein Umweg`); }
+  a.noErrors();
+});
+test('Long Ride und Pendeln: Wochenziel gilt (7,5 Std., Woche 1 und Testwoche), Hinweis auch an verteilten Einheiten, Umweg nach dem letzten Schritt', async () => {
+  const a = await boot(); makePlan(a, lrcDat({hours:7.5})); const tw = a.$('testWeeks(S.p)').find(w => !a.$(`recWk(S.p, ${w})`));
+  for (const w of [1, tw]) { const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), tg = a.$(`S.p.hours * 60 * rampOf(S.p, ${w})`);
+    ok(lrcSum(P) <= Math.max(tg, lrcSum(P0)) + 30, `Woche ${w}: ${lrcSum(P)} Min. bei Wochenziel ${Math.round(tg)} (vorher ${lrcSum(P0)})`); }
+  const R = a.$("lrcWeek([{...D('long', 'Long Ride', 100, 56, 75, '', '', 't')}, {...D('sst', 'Sweet Spot', 105, 88, 94, '', '', 's'), parts:[{m:55}, {m:50}]}, lrcDetour(comSes(S.p, 3), 30), REST, REST, REST, REST], {...S.p, longDay:0}, null)");
+  ok(/zwei getrennte Fahrten/.test(R[1].tip), 'verteilte Einheit ≥ Long Ride: Hinweis'); ok(!/getrennte/.test(R[0].tip), 'nicht am Long Ride');
+  eq([R[2].n, R[2].m], ['Pendeln mit dem Rad', 110], 'Umweg entfällt, wenn der Long Ride kürzer ist'); a.noErrors();
+});
+test('Long Ride und Pendeln: Nutzerprofil Event 7 Std., Pendeln Do und Fr (55 Min.), Long Ride So, Kraft Mi, Stabilität (Variante C)', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'Radmarathon', eventDate:'2027-06-20', dist:150, hm:2000, ftp:250, weight:75, hours:7, commuter:true, commute:[false, false, false, true, true, false, false], commuteMin:55, longDay:6, strN:1, strDays:[false, false, true, false, false, false, false], mobN:1});
+  let n = 0;
+  for (let w = 1; w <= 8; w++) {
+    const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), L = lrcLong(P), tg = a.$(`S.p.hours * 60 * rampOf(S.p, ${w})`);
+    eq(P.filter(x => x.t === 'com').map(x => x.m), [110, 110], `Woche ${w}: Pendeln bleibt`); eq(P.filter(x => HARD_T.includes(x.t)).map(x => [x.t, x.m]), P0.filter(x => HARD_T.includes(x.t)).map(x => [x.t, x.m]), `Woche ${w}: harte Einheiten bleiben`);
+    ok(lrcSum(P) <= Math.max(tg, lrcSum(P0)) + 30, `Woche ${w}: Wochensumme ${lrcSum(P)} (vorher ${lrcSum(P0)}, Ziel ${Math.round(tg)})`);
+    if (a.$(`recWk(S.p, ${w})`)) { eq(L.m, lrcLong(P0).m, `Woche ${w}: Erholungswoche unverändert`); continue; }
+    ok(L.m >= Math.min(135, a.$('capOf(S.p, 6)')), `Woche ${w}: Long Ride ${L.m} Min. mindestens 2 × 55 + 15`); n++;
+  }
+  ok(n >= 5, 'Belastungswochen geprüft'); a.noErrors();
+});
+const HARD_T = ['sst', 'thr', 'vo2', 'test'];
+test('Long Ride und Pendeln: ohne Anhebung wird die Woche nicht länger (4 Std., 30 Min. Weg)', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'RM', eventDate:'2027-06-20', dist:150, hm:2000, ftp:230, weight:75, hours:4, commuter:true, commute:[false, true, false, true, true, false, false], commuteMin:30, longDay:5});
+  for (let w = 1; w <= 12; w++) { const P = a.$(`genWeek(S.p, ${w})`), P0 = lrcOff(a, () => a.$(`genWeek(S.p, ${w})`)), L = lrcLong(P), L0 = lrcLong(P0);
+    if (!(L && L0 && L.m > L0.m)) eq(lrcSum(P), lrcSum(P0), `Woche ${w}: Wochensumme ohne Anhebung gleich`);
+    else ok(lrcSum(P) <= Math.max(240, lrcSum(P0)) + 30 && L.m >= 75, `Woche ${w}: angehoben auf ${L.m}, Summe ${lrcSum(P)}`); }
+  a.noErrors();
+});

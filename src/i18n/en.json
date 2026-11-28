@@ -7746,5 +7746,18 @@
 "Nur wenn du die Benachrichtigung einschaltest, speichert der Server der App (Netlify, Rechenzentrum in Frankfurt): die Push-Adresse dieses Geräts, die Uhrzeit, deine Zeitzone, die Sprache und bis zu {0} kurze Sätze zu deinem Plan, etwa „Heute {1} Minuten locker.": "Only if you switch on the notification does the app's server (Netlify, data centre in Frankfurt) store: the push address of this device, the time, your time zone, the language and up to {0} short sentences about your plan, such as “Today: {1} minutes easy.",
 "Dein Bericht wartet.“ Kein Name, kein Befinden, keine weiteren Trainingsdaten.": "Your report is ready.” No name, nothing about how you feel, no other training data.",
 "Ausschalten löscht den Eintrag sofort.": "Switching off deletes the entry immediately.",
-"Öffnest du die App {0} Tage nicht, kommt keine Nachricht mehr, nach {1} Tagen löscht der Server den Eintrag.": "If you don't open the app for {0} days, no more messages arrive; after {1} days the server deletes the entry."
+"Öffnest du die App {0} Tage nicht, kommt keine Nachricht mehr, nach {1} Tagen löscht der Server den Eintrag.": "If you don't open the app for {0} days, no more messages arrive; after {1} days the server deletes the entry.",
+"Etwas länger, damit dein Long Ride die längste Fahrt der Woche bleibt.": "A little longer so that your long ride stays the longest ride of the week.",
+"Hin- und Rückweg zählen als zwei getrennte Fahrten und ersetzen keinen Long Ride.": "The rides there and back count as two separate rides and do not replace a long ride.",
+"Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "A little shorter than commuting so that your long ride stays the longest ride of the week.",
+"Statt Hin- und Rückweg fährst du {0} Std. am Stück locker in Zone {1}.": "Instead of the way there and back you ride {0} h in one go, easy in zone {1}.",
+"Statt Hin- und Rückweg fährst du {0} Min. am Stück locker in Zone {1}.": "Instead of the way there and back you ride {0} min in one go, easy in zone {1}.",
+"Das ist {0} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "That is {0} min shorter than commuting so that your long ride stays the longest ride of the week.",
+"{0} fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt ({1} Std.).": "So you ride {0} in one go instead of split across the way there and back ({1} h).",
+"{0} fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt ({1} Min.).": "So you ride {0} in one go instead of split across the way there and back ({1} min).",
+"Insgesamt {0} Std.": "{0} h in total.",
+"Insgesamt {0} Min.": "{0} min in total.",
+"Statt Hin- und Rückweg fährst du {0} Std. am Stück locker in Zone {1}. Das ist {2} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "Instead of the way there and back you ride {0} h in one go, easy in zone {1}. That is {2} min shorter than commuting so that your long ride stays the longest ride of the week.",
+"Statt Hin- und Rückweg fährst du {0} Min. am Stück locker in Zone {1}. Das ist {2} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.": "Instead of the way there and back you ride {0} min in one go, easy in zone {1}. That is {2} min shorter than commuting so that your long ride stays the longest ride of the week.",
+"Das ist {0} Min. kürzer als geplant, damit dein Long Ride die längste Fahrt der Woche bleibt.": "That is {0} min shorter than planned so that your long ride stays the longest ride of the week."
 }
