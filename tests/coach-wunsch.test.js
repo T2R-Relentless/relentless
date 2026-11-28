@@ -141,7 +141,7 @@ test('W1, W7, W8, A8, A10: Zeitraum, vor dem Event, Tapering, Reise, Erholungswo
   b.$('S.p.recW = [S.wk + 1]'); r = cwP(b, cwA('erholungswoche')); ok(!r.ok && /schon eine Erholungswoche/.test(r.grund));
   r = cwP(b, cwA('keine', '', '', 0, 'Mehr Umfang über einen Wunsch geht nicht.')); ok(!r.ok); eq(r.grund, 'Mehr Umfang über einen Wunsch geht nicht.', 'Grund der KI');
   r = cwP(b, cwA('keine', '', '', 0, 'Hol das am Samstag einfach nach.')); eq(r.grund, 'Dafür finde ich keine passende Änderung am Plan.', 'Grund mit „nachholen“: fester Satz');
-  r = cwP(b, cwA('verschieben', 'diese:So', 'diese:Sa', 0, 'Zusätzlich noch eine Runde.')); ok(r.ok); eq(r.grund, 'Die Einheit wandert auf einen anderen Tag, die Woche bleibt gleich.', 'Grund mit „zusätzlich“: fester Satz');
+  r = cwP(b, cwA('verschieben', 'diese:So', 'diese:Sa', 0, 'Zusätzlich noch eine Runde.')); ok(r.ok); eq(r.grund, 'Die Einheiten tauschen die Tage, die Woche bleibt gleich.', 'Grund mit „zusätzlich“: fester Satz (Sa belegt, also Tausch)');
   r = cwP(b, cwA('verschieben', 'diese:So', 'diese:Sa', 0, 'Achte auf dein Knie.')); ok(!/Knie/.test(r.grund), 'Gesundheitswort im Grund: fester Satz');
   r = cwP(b, {...cwA('kuerzen', 'diese:Di', '', 45), extra:1}); ok(!r.ok && /nicht verstanden/.test(r.grund), 'falsche Form');
   a.noErrors(); b.noErrors();

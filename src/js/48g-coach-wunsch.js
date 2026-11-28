@@ -264,7 +264,7 @@ function coWuPruef(ant0, o){
   }
   const lbl = A === 'check_verschieben' ? 'Fitness-Check' : x.t === 'long' ? 'Long Ride' : 'Einheit';
   return res(W, P, B, {k:'mv', w:W.w, i, j, mode, easy:ez}, {ziel:[ds, coWuDs(W, j)], hw:ez != null ? 1 : 0, j, hin,
-    titel:mode === 'swap' ? `${coWuTagTxt(W, i)} und ${DAYS[j]} tauschen` : `${lbl} auf ${DAYS[j]}${W.cur ? '' : ' (nächste Woche)'} legen`, grund:ez != null ? `Damit keine zwei harten Tage aufeinander folgen, wird ${DAYS[ez]} locker.` : ''});
+    titel:mode === 'swap' ? `${coWuTagTxt(W, i)} und ${DAYS[j]} tauschen` : `${lbl} auf ${DAYS[j]}${W.cur ? '' : ' (nächste Woche)'} legen`, grund:ez != null ? `Damit keine zwei harten Tage aufeinander folgen, wird ${DAYS[ez]} locker.` : mode === 'swap' && A !== 'tauschen' ? coWuGrund(a.grund, schutz) || CO_WU_FIX.tauschen : ''});
 }
 
 /* ---------- Senden, Übernehmen, Verwerfen ---------- */
@@ -344,7 +344,7 @@ function coWuUi(){
   const st = coWuSt, T = coWuTag(), rest = Math.max(0, CO_WU_N - T.n), busy = st.st === 'sendet';
   const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC, 18)}</span><label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Wunsch an den Coach</label></div>`;
   if (CO_WU_VAR === 'b' && !st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px"><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span class="inline-flex items-center gap-2"><span aria-hidden="true" style="display:flex;color:var(--teal)">${svgI(CO_WU_IC, 18)}</span><span>Wunsch sagen</span></span></button></div>`;
-  const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="z. B. Morgen habe ich nur 45 Minuten" value="${esc(st.txt || '')}" ${busy || !rest ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
+  const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="z. B. Morgen nur 45 Minuten" value="${esc(st.txt || '')}" ${busy || !rest ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
     <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="Wunsch senden" ${busy || !rest ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
   let body = '';
   if (busy) body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deinen Wunsch …</p>`;
