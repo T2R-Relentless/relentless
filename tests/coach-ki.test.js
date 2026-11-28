@@ -270,9 +270,9 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort low, 2000 
   let r = await K.kiAufruf(pk, {key:'sk-test', fetch:async (u, o) => { got = {u, o}; return ckResp(ok200); }});
   eq(got.u, 'https://api.anthropic.com/v1/messages'); eq(got.o.method, 'POST');
   eq(got.o.headers, {'content-type':'application/json', 'x-api-key':'sk-test', 'anthropic-version':'2026-10-21'}, 'Kopfzeilen');
-  eq(JSON.parse(got.o.body), {model:'claude-haiku-5-5', max_tokens:2000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
-    output_config:{effort:'low', format:{type:'json_schema', schema:{type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false}}}}, 'Body exakt');
-  eq(K.KI_FELDER, ['spruch']); eq(K.KI_EFFORT, 'low');
+  eq(JSON.parse(got.o.body), {model:'claude-opus-5-5', max_tokens:4000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
+    output_config:{effort:'medium', format:{type:'json_schema', schema:{type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false}}}}, 'Body exakt');
+  eq(K.KI_FELDER, ['spruch']); eq(K.KI_EFFORT, 'medium');
   ok(!/thinking|temperature|top_p|cache_control/.test(got.o.body), 'kein thinking, keine temperature/top_p, kein Caching'); ok(got.o.signal, 'mit Zeitlimit (AbortSignal)');
   eq(r, {ok:true, antwort:CK_OK, tokens:1260}, 'Antwort und Tokens');
   r = await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CK_OK)}]})}); ok(r.ok && r.antwort.spruch === CK_OK.spruch, 'Denk-Block vor dem Text wird übersprungen');
@@ -285,7 +285,7 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort low, 2000 
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => { throw new TypeError('x'); }})).code, 'netz');
   const slow = (u, o) => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); });
   eq((await K.kiAufruf(pk, {key:'k', frist:30, fetch:slow})).code, 'zeit', 'Zeitlimit');
-  eq(K.KI_FRIST, 20e3, 'Zeitlimit 20 s'); eq(K.kiBudget(''), 10e6, 'Standardbudget 10 Mio. Tokens'); eq(K.kiBudget('2500000'), 2500000);
+  eq(K.KI_FRIST, 20e3, 'Zeitlimit 20 s'); eq(K.kiBudget(''), 1.5e6, 'Standardbudget 1,5 Mio. Tokens'); eq(K.kiBudget('2500000'), 2500000);
   ok(KI_PROMPT.startsWith('Du schreibst den Spruch des Tages für den Trainings-Coach der Rennrad-App Relentless.') && KI_PROMPT.endsWith('{"spruch":"The bike has the day off. So do you."}') && KI_PROMPT.includes('STILVORLAGE (stil.spruch)') && KI_PROMPT.includes('Ist ruhig true: nie Härte'), 'Systemprompt aus §1');
   ok(!/[`\\]|\$\{/.test(KI_PROMPT), 'Prompt ohne Backticks, Backslashes, Dollar-Klammer');
   /* Probeskript schickt denselben Body, je Lage mit effort low und medium */

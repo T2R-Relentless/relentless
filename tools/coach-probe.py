@@ -40,8 +40,8 @@ URL = 'https://api.anthropic.com/v1/messages'
 SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}},"required":["spruch"],"additionalProperties":false}''')
 # Denkaufwand je Lauf: die App schickt low (KI_EFFORT), medium nur zum Vergleich
 EFFORTS = ('low', 'medium')
-# Preise Claude Haiku 5.5 in US-Dollar je 1 Mio. Tokens (coach-konzept-technik.md §3)
-PREIS_EIN, PREIS_AUS = 0.10, 0.50
+# Preise Claude Opus 5.5 in US-Dollar je 1 Mio. Tokens
+PREIS_EIN, PREIS_AUS = 4.00, 20.00
 # Modellvergleich (--modelle): Kennung -> (Modell, effort, Preis Eingabe, Preis Ausgabe je 1 Mio. Tokens, max_tokens)
 VARIANTEN = {'haiku-medium': ('claude-haiku-5-5', 'medium', 0.10, 0.50, 4000),
              'sonnet-medium': ('claude-sonnet-5-5', 'medium', 2.00, 10.00, 4000),

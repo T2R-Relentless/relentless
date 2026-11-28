@@ -1,4 +1,4 @@
-/* Kern von /api/coach (Teil 18c, Variante B): Spruch des Tages von der KI (Claude Haiku 5.5).
+/* Kern von /api/coach (Teil 18c, Variante B): Spruch des Tages von der KI (Claude Opus 5.5; Entscheidung des Nutzers nach dem Modellvergleich vom 28.11.2026).
    Regeln: claude/coach-ki-regeln.md §0 (Paket v3), §1 (Systemprompt), claude/coach-konzept-technik.md §3 (Budget), §4
    (Datenschutz, Missbrauchsschutz, Protokolle aus). Alles hier ist mit austauschbarem fetch und Speicher gebaut, damit es
    im Browser testbar ist (tests/coach-ki.test.js). Nur Web-Standard-Objekte, keine node:-Importe, keine console-Ausgaben.
@@ -9,16 +9,17 @@ import {gmJson, gmErr, gmSameOrigin, gmTeamOk, gmHash, gmIdOk, gmLies, gmText, g
 import {KI_PROMPT} from './coach-prompt.mjs';
 
 export const KI_URL = 'https://api.anthropic.com/v1/messages';
-export const KI_MODELL = 'claude-haiku-5-5';
+export const KI_MODELL = 'claude-opus-5-5';
 export const KI_VERSION = '2026-10-21';
-export const KI_MAX_TOKENS = 2000; /* Denken (adaptiv) zählt mit; ein Spruch braucht wenig, bezahlt wird nur, was genutzt wird (Messung: tools/coach-probe.py) */
+export const KI_MAX_TOKENS = 4000; /* Denken (adaptiv) zählt mit; ein Spruch braucht wenig, bezahlt wird nur, was genutzt wird (Messung: tools/coach-probe.py) */
 export const KI_FRIST = 20e3;
-/* Monatsbudget in Tokens (Eingabe + Ausgabe). 5 $ bei Haiku 5.5 (0,10 $ Eingabe, 0,50 $ Ausgabe je 1 Mio.):
-   10 Mio. Tokens kosten höchstens 5 $, selbst wenn alles Ausgabe wäre (üblich sind etwa 1,5 $). */
-export const KI_BUDGET_STD = 10e6;
+/* Monatsbudget in Tokens (Eingabe + Ausgabe). Opus 5.5 kostet 4 $ Eingabe und 20 $ Ausgabe je 1 Mio. Tokens.
+   Ein Spruch braucht gemessen etwa 3.200 Tokens Eingabe und 400 Ausgabe (2,1 Cent). 1,5 Mio. Tokens sind bei dieser
+   Mischung etwa 9 $ und reichen für rund 400 Sprüche im Monat. Die harte Grenze ist das Ausgabenlimit in der Console. */
+export const KI_BUDGET_STD = 1.5e6;
 export const KI_ANTWORT_SCHEMA = {type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false};
 export const KI_FELDER = ['spruch'];
-export const KI_EFFORT = 'low';
+export const KI_EFFORT = 'medium';
 
 /* ---------- Paket v3 prüfen: nur feste Felder, Aufzählungen, Zahlenbereiche, Texte gekürzt ---------- */
 const E = {
