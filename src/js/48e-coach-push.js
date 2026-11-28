@@ -77,10 +77,10 @@ function copuWoche(p, w, plan){
   let recw = false; try { const P = phases(p).find(q => w >= q.from && w <= q.to) || {}; recw = !!((p.recW || []).includes(w) || recWk(p, w) || P.rec); } catch (e) { elog(e); }
   return {plan, recw, kr:i => sm[i] ? 'str' : mb[i] ? (mb[i].n === 'Mobilität' ? 'mob' : 'stab') : ''};
 }
-/* Ohne Plan oder während der Einrichtung (S.step !== 0): null. Dann wird nichts gesendet, damit die auf dem Server
+/* Während der Einrichtung (S.step !== 0): null. Dann wird nichts gesendet, damit die auf dem Server
    gespeicherten Sätze nicht mit einer leeren Liste überschrieben werden. */
 function copuTeasers(){
-  const p = S.p; if (!p || !S.plan || S.step !== 0) return null;
+  const p = S.p; if (S.step !== 0) return null; if (!p || !S.plan) return []; /* ohne Plan leere Liste: der Server schickt dann den neutralen Satz statt alter Plansätze */
   const L = lang(), T = COPU_TXT[L], t0 = todayIdx(), out = [];
   /* PU-1, PU-3: ruhiger Modus (R0 krank/erkältet/verletzt, R1 Pause, R2 Überlastung) → alle 7 Tage der neutrale Satz */
   let ruhig = false;

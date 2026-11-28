@@ -36,7 +36,22 @@ function coKiWx(w, id, Li){
 const coKiEvT = e => !!e && (e.t === 'race' || /^(Eventtag|A-Event|Zwischenevent)/.test(String(e.titel || '')));
 /* Tage rund um ein Zwischenevent tragen dessen Namen im Titel („Aktivierung vor …“, „Locker vor/nach …“, „Mini-Tapering vor …“):
    ins Netz geht der Titel mit „dem Event“ statt des Namens */
-const coKiNetT = (e, titel, L) => { const m = e && String(e.titel || '').match(/^(Aktivierung vor|Locker vor|Mini-Tapering vor|Locker nach) (?!dem Event$)./); return m ? (L === 'en' ? String(coTr(m[1] + ' §', L)).replace('§', 'the event') : m[1] + ' dem Event') : titel; };
+const CO_KI_NT = {'Aktivierung vor':'Activation before', 'Locker vor':'Easy before', 'Mini-Tapering vor':'Mini taper before', 'Locker nach':'Easy after', 'Ausrollen nach':'Cool-down after', 'Erholung nach':'Recovery after'};
+const coKiNamen = () => { const p = S.p || {}, d = S.d || {}; return [p.eventName, d.eventName, ...(p.subs || []).map(x => x && x.name), ...(d.subs || []).map(x => x && x.name)].map(x => String(x || '').trim()).filter(x => x.length >= 2).sort((x, y) => y.length - x.length); };
+/* Jeder Teil eines (auch zusammengelegten, „a + b“) Titels einzeln; zuletzt alle bekannten Eventnamen überall ersetzen */
+const coKiNetT = (e, titel, L, evW) => {
+  const en = L === 'en', wort = en ? 'the event' : 'dem Event', roh = String((e && e.titel) || '');
+  let aend = false;
+  const teile = roh.split(' + ').map(t => {
+    if (/^(Eventtag|A-Event|Zwischenevent)/.test(t)) { aend = true; return evW || (en ? 'event' : 'Event'); }
+    const m = t.match(/^(Aktivierung vor|Locker vor|Mini-Tapering vor|Locker nach|Ausrollen nach|Erholung nach) ./);
+    if (m) { aend = true; return (en ? CO_KI_NT[m[1]] : m[1]) + ' ' + wort; }
+    return String(coTr(t, L) || t);
+  });
+  let out = aend ? teile.join(' + ') : String(titel || '');
+  coKiNamen().forEach(n => { out = out.replace(new RegExp(coKiRx(n), 'giu'), wort); });
+  return out;
+};
 /* Paket v3, lokales Prüfpaket, 18b-Bericht und Schlüssel der Lage; null im ruhigen Modus und bei VL4 (erste Fahrt nach
    Schmerzen: fester Spruch, damit auch der Merker ruhig nichts über Verletzungen verrät).
    Ohne Spruch-Lage {paket:null, key:null}: dann gibt es heute keinen Spruch und keine Anfrage. */
@@ -57,7 +72,7 @@ function coKiPrep(pk, r){
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
   /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
   const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);
-  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : coKiNetT(e, titel, L), art} : null,
+  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : coKiNetT(e, titel, L, evW), art} : null,
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
@@ -111,7 +126,7 @@ const CO_KI_ZW = {zwei:2, drei:3, vier:4, 'fünf':5, sechs:6, sieben:7, acht:8, 
 const CO_KI_SPR = {de:['=du', '=dein', '=deine', '=heute', '=und', '=ist', '=die', '=der', '=das', '=den', '=dem', '=nicht', '=kein', '=keine', '=ein', '=eine', '=mit', '=wer', '=im', '=zu', '=auf', '=sich', '=es'],
   en:['=you', '=your', '=today', '=and', '=is', '=the', '=a', '=to', '=it', '=of', '=on', '=with', '=not', '=no', '=who']};
 /* Normalform wie coBanHits: klein, Satzzeichen zu Leerzeichen, an beiden Enden ein Leerzeichen */
-const coKiN = s => ' ' + String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,:;!?“”„"()–—‚\-/]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+const coKiN = s => ' ' + String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,:;!?“”„"()–—‚\-/…«»‹›]/g, ' ').replace(/(^|\s)'|'(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
 const coKiHas = (n, w) => { const c = w[0], q = c === '=' || c === '*' ? w.slice(1) : w; return c === '=' ? n.includes(' ' + q + ' ') : c === '*' ? n.includes(q) : n.includes(' ' + q); };
 const coKiAny = (n, L) => L.filter(w => coKiHas(n, w));
 const coKiSz = s => String(s || '').split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);

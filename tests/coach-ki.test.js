@@ -442,6 +442,17 @@ test('W1, C4, C1: ruhig bei R5, R7p, Befinden müde/platt und NEU; VL4 sendet ni
   x = ckPrep(a, `pk => { ${ohne} pk.plan.eventArt = null; pk.plan.eventInTagen = null; pk.einheit = {...pk.einheit, titel:'Zwischenevent (C): Geheimrennen Süd', t:'race', eventTag:true, hart:true, test:false, iv:null}; pk._i.evDay = true; }`);
   eq([x.p.paket.einheit.titel, x.p.pruef.plan.event], ['Event', 'Event']); ok(!/Geheimrennen/.test(JSON.stringify(x.p.paket)));
   ok(!ckHas(ckSp(a, 'Dein Event wartet, ruhig anrollen.', x.p.pruef), 'PR-15'), 'Spruch darf das feste Wort verwenden');
+  /* Nachprüfung: weitere Titel mit Namen, zusammengelegte Einheiten („a + b“) und bekannte Namen an beliebiger Stelle */
+  for (const [titel, soll] of [['Ausrollen nach Geheimrennen Süd', 'Ausrollen nach dem Event'], ['Erholung nach Geheimrennen Süd', 'Erholung nach dem Event'], ['Sweet Spot 3 × 12 + Locker vor Geheimrennen Süd', null], ['Grundlage Z2 + Eventtag: Testrennen Nord', null], ['Locker vor Geheimrennen Süd + Grundlage Z2', null]]) {
+    x = ckPrep(a, `pk => { ${ohne} pk.einheit = {...pk.einheit, titel:${JSON.stringify(titel)}, eventTag:false, t:'base'}; }`);
+    const J = JSON.stringify(x.p.paket); ok(!/Testrennen|Geheimrennen|Nord|Süd|Eventtag/.test(J), titel + ': Name nie im Paket: ' + J); if (soll) eq(x.p.paket.einheit.titel, soll, titel);
+    if (/ \+ /.test(titel)) ok(/ \+ /.test(x.p.paket.einheit.titel), titel + ': beide Teile bleiben: ' + J);
+  }
+  a.$(`S.p = {...S.p, eventName:'Rund um Köln', subs:[{id:'z1', name:'Albgold Cup', date:'2099-01-01'}]}`);
+  for (const titel of ['Vorbelastung Albgold Cup', 'Rund um Köln – Streckentest']) {
+    x = ckPrep(a, `pk => { ${ohne} pk.einheit = {...pk.einheit, titel:${JSON.stringify(titel)}, eventTag:false, t:'base'}; }`);
+    ok(!/Albgold|Köln/.test(JSON.stringify(x.p.paket)), titel + ': bekannter Name überall ersetzt: ' + JSON.stringify(x.p.paket.einheit));
+  }
   /* echter Plan mit Eventtag am heutigen Tag, auch auf Englisch */
   a.$("S.plan[3] = D('long', 'Eventtag: Testrennen Nord', 300, 60, 85, '85–95 U/min', 'x', 'y'); save()");
   let P = a.$('coPackKI()'); ok(P && !/Testrennen|Nord|Eventtag/.test(JSON.stringify(P)) && ['Rennen', 'Event'].includes(P.einheit.titel), 'echter Plan: ' + JSON.stringify(P));

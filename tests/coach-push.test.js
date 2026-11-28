@@ -310,7 +310,7 @@ test('C6: ohne Plan oder während der Einrichtung werden die gespeicherten Sätz
   a.$('S.step = 1'); eq(a.w.copuTeasers(), null, 'während der Einrichtung: keine Liste'); eq(await a.w.copuSync(), null); eq(f.api(), [], 'Einrichtung: kein Abgleich');
   a.setNow(cpThu + 7 * 36e5); eq(await a.w.copuSync(), null); eq(f.api(), [], 'auch nach 6 Std. nichts');
   await a.w.copuStunde('5'); eq(f.api(), ['an'], 'Stunde ändern meldet neu an'); ok(!('teaser' in f.log.find(x => x.b).b), 'ohne Feld teaser, damit der Server die Sätze behält');
-  f.log.length = 0; a.$('S.step = 0; window.cpP = S.p; S.p = null'); eq(a.w.copuTeasers(), null, 'ohne Plan: keine Liste'); eq(await a.w.copuSync(), null); eq(f.api(), []);
+  f.log.length = 0; a.$('S.step = 0; window.cpP = S.p; S.p = null'); eq(a.w.copuTeasers(), [], 'ohne Plan: leere Liste'); await a.w.copuSync(); eq(f.api(), ['aktualisieren'], 'ohne Plan werden die alten Sätze geleert'); eq(f.log[0].b.teaser, []); f.log.length = 0;
   a.$('S.p = cpP'); await a.w.copuSync(); eq(f.api(), ['aktualisieren'], 'mit Plan wieder Abgleich'); ok(f.log[0].b.teaser.length === 7);
   /* Server: fehlt das Feld teaser, bleiben die gespeicherten Sätze */
   const P = await cpLib('push'), st = cpStore(), now = cpU('2026-11-27T05:30:00Z'), deps = {store:st, env:CP_ENV, now}, T = [{datum:'2026-11-27', text:'Heute ist Ruhetag. Dein Bericht wartet.'}];
