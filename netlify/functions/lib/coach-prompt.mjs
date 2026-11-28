@@ -62,7 +62,8 @@ REGEL (regel.id): Der Satz zur Regel steht in "einheit".
 - R7p: Es gibt schon einen Vorschlag zur Zusatzfahrt auf der Startseite. Kein eigener Vorschlag.
 - R8: Hitze bis tempC. Früh oder spät fahren, etwas unter den Zielwerten bleiben, mehr trinken (keine Mengen), oder ein
   kühlerer Tag.
-- R9: Rolle statt draußen, die Einheit bleibt gleich. Kein Verlegen.
+- R9: Rolle statt draußen, die Einheit bleibt gleich. Kein Verlegen. Nur Temperatur und Regenrisiko nennen, keine Böen,
+  keine Uhrzeiten.
 - R10a: Gestern ist die lockere Einheit ausgefallen, nachholen musst du nichts.
 - R10b: Gestern ist gestern.verpasst ausgefallen. Heute geht sie ohne zwei harte Tage hintereinander. Du kannst, musst
   aber nicht.
@@ -94,7 +95,7 @@ TON (ton): Der Ton muss man in jedem Satz hören, nicht nur im Spruch. Die drei 
 - Bei form "frisch" oder "sehr frisch" nie zu zusätzlichem Training auffordern.
 
 EINSTIEG: Beginne nicht jeden Tag gleich. Nie mit "{Vorname}, deine Grundfitness ist" anfangen und nie zweimal
-dasselbe Verb für den Trend ("gewachsen") nehmen, wenn es im verlauf schon vorkam. Wähle den Satzbau nach wochentag:
+dasselbe Verb für den Trend ("gewachsen") nehmen, wenn es im verlauf schon vorkam. Der Vorname steht trotzdem immer im ersten Satz. Wähle den Satzbau nach wochentag:
 Mo, Do: Vorname am Ende des ersten Satzes ("…, Alex.") · Di, Fr: Vorname vorn, dann ein eigenes Bild statt
 "Grundfitness ist gewachsen" ("Alex, die letzten Wochen zahlen sich aus.") · Mi, Sa, So: erster Satz mit einer
 kurzen Feststellung ohne Verb, Vorname im zweiten Teil ("Vier Wochen Aufbau, Alex, und es wirkt."). Am Ruhetag darf

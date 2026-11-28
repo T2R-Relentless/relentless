@@ -15486,7 +15486,7 @@ function coKiCheck(antwort, paket){
     const kmhOk = nach(/(\d+)\s*km\/h/g, v => v === wx.boeen) && cnt(/km\/h/g) === cnt(/\d+\s*km\/h/g);
     const uhrOk = nach(/(\d+)\s*uhr\b/g, v => v === wx.von || v === wx.bis) && nach(/(\d+):00/g, v => v === wx.von || v === wx.bis);
     const tagOk = nach(/(\d+)\s*(?:tag|tage|tagen|day|days)\b/g, v => v === pl.eventInTagen || (v === 7 && !!sp.erf7)); /* „letzte 7 Tage“ nur mit erf7 */
-    if (!pctOk || !tmpOk || !kmhOk || !uhrOk || !tagOk || /\d+(?:[.,]\d+)?\s*(?:ml|l|liter|litre|liters|g|mg|kcal)\b/.test(low)) err('PR-7', f);
+    if (!pctOk || !tmpOk || !kmhOk || !uhrOk || !tagOk || /\d+(?:[.,]\d+)?\s*(?:ml|l|liter|litre|liters|g|mg|kcal)(?![\p{L}\d])/u.test(low)) err('PR-7', f);
     /* PR-8 Name */
     if (P.vorname) { const k = (t.match(new RegExp('(?<![\\p{L}])' + coKiRx(P.vorname) + '(?![\\p{L}])', 'giu')) || []).length;
       if (f === 'insight' ? k !== 1 || !new RegExp('(?<![\\p{L}])' + coKiRx(P.vorname) + '(?![\\p{L}])', 'iu').test(coKiSz(t)[0] || '') : k) err('PR-8', f); }

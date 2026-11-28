@@ -119,6 +119,7 @@ test('Prüfung: PR-6 Zahlen und Zahlwörter, PR-7 Einheiten, PR-8 Name, PR-9 Anr
   r = ckChk(a, {...CK_OK, einheit:CK_OK.einheit.replace('70 % Regenrisiko', '70 Prozent Regenrisiko')}); ok(!ckHas(r, 'PR-7'), '„70 Prozent“ nach regenProzent');
   for (const [alt, neu] of [['70 % Regenrisiko', '75 % Regenrisiko'], ['4 Grad', '75 Grad'], ['die bessere Straße', 'die bessere Straße bis 17 km/h'], ['die Einheit bleibt gleich', 'trink 2 Liter'], ['Bei 4 Grad', 'Bis 75 Uhr bei 4 Grad']]) { r = ckChk(a, {...CK_OK, einheit:CK_OK.einheit.replace(alt, neu)}); ok(ckHas(r, 'PR-7', 'einheit'), 'PR-7: ' + neu); }
   ok(!ckHas(ckChk(a, {...CK_OK, einheit:CK_OK.einheit.replace('Bei 4 Grad', 'Zwischen 17 und 19 Uhr bei 4 Grad')}), 'PR-7'), 'Uhrzeit aus von/bis');
+  ok(!ckHas(ckChk(a, {...CK_OK, insight:CK_OK.insight + ' Woche 1 von 24 läuft.'}), 'PR-7'), '„24 läuft“ ist keine Literangabe');
   ok(!ckHas(ckChk(a, {...CK_OK, insight:CK_OK.insight.replace('Noch 38 Tage bis zum Radmarathon.', '38 Tage bis zum Radmarathon, die Uhr läuft.')}), 'PR-7'), '„die Uhr läuft“ ist keine Uhrzeit');
   r = ckChk(a, {...CK_OK, insight:CK_OK.insight.replace('Noch 38 Tage', 'Noch 37 Tage')}); ok(ckHas(r, 'PR-7', 'insight') || ckHas(r, 'PR-6', 'insight'), 'Countdown falsch');
   r = ckChk(a, {...CK_OK, insight:CK_OK.insight + ' Weiter so, Alex.'}); ok(ckHas(r, 'PR-8', 'insight'), 'Name zweimal');
