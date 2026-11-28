@@ -13,19 +13,17 @@ const lglH = t => `<h4 class="hd mt-4 text-lg font-semibold">${t}</h4>`;
 const lglP = t => `<p class="mt-1 text-sm" style="line-height:1.5">${t}</p>`;
 function lglImp(){
   return lglH('Angaben nach § 5 Digitale-Dienste-Gesetz')
-    + lglP(lglPh('Name bzw. Name des Vereins'))
-    + lglP(lglPh('Straße und Hausnummer') + '<br>' + lglPh('Postleitzahl und Ort'))
-    + lglH('Vertreten durch') + lglP(lglPh('Vertretungsberechtigte, z. B. Vorstand'))
-    + lglH('Kontakt') + lglP('E-Mail: ' + lglPh('E-Mail-Adresse'))
-    + lglH('Registereintrag') + lglP(lglPh('Vereinsregister, Registergericht und Nummer, falls vorhanden'))
-    + lglH('Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV') + lglP(lglPh('Name und Anschrift'))
+    + lglP('Jannik Lieb' + ' für Teamrelentlessriders (kein eingetragener Verein)')
+    + lglP('Bergstraße 58<br>70771 Leinfelden-Echterdingen')
+    + lglH('Kontakt') + lglP('E-Mail: jannik.lieb@googlemail.com')
+    + lglH('Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV') + lglP('Jannik Lieb' + ', Bergstraße 58, 70771 Leinfelden-Echterdingen')
     + lglH('Hinweis zu den Trainingsplänen') + lglP('Die App erstellt Trainingsvorschläge automatisch. Sie ersetzen keine ärztliche Untersuchung und keine persönliche Trainingsberatung.');
 }
 function lglDs(){
   return lglH('1. Verantwortlich')
-    + lglP(lglPh('Name bzw. Verein, Anschrift') + ', E-Mail: ' + lglPh('E-Mail-Adresse') + '. Einen Datenschutzbeauftragten gibt es ' + lglPh('nicht bzw. Name und Kontakt') + '.')
+    + lglP('Jannik Lieb' + ' für Teamrelentlessriders, Bergstraße 58, 70771 Leinfelden-Echterdingen, E-Mail: jannik.lieb@googlemail.com' + '. Einen Datenschutzbeauftragten gibt es nicht.')
     + lglH('2. Grundsatz: Deine Daten bleiben im Gerät')
-    + lglP('Die App hat kein Konto und keinen Server, der deine Pläne, Fahrten oder Werte speichert. Alles liegt im Speicher deines Browsers auf diesem Gerät (Local Storage und IndexedDB). Das ist nötig, damit die App funktioniert. Sicherungsdateien speicherst du selbst, sie gehen nirgendwohin.')
+    + lglP('Die App hat kein Konto. Deine Pläne, Fahrten und Werte liegen im Speicher deines Browsers auf diesem Gerät (Local Storage und IndexedDB). Das ist nötig, damit die App funktioniert. Sicherungsdateien speicherst du selbst, sie gehen nirgendwohin. Daten verlassen das Gerät nur in den Fällen, die in den Abschnitten 3 bis 8 stehen. Die Abschnitte 4 bis 8 gelten nur, wenn du die jeweilige Funktion einschaltest.')
     + lglH('3. Bereitstellung der App (Netlify)')
     + lglP('Die App wird von Netlify, Inc. (USA) ausgeliefert. Beim Aufruf verarbeitet Netlify technisch notwendige Daten wie IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browsertyp, um die Seite auszuliefern und vor Missbrauch zu schützen. Dazu gehört auch die regelmäßige Abfrage, ob es eine neue Version gibt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser Interesse an einem sicheren Betrieb. Für die Übermittlung in die USA gilt ' + lglPh('EU-US Data Privacy Framework bzw. Standardvertragsklauseln') + '. Speicherdauer bei Netlify: ' + lglPh('laut Netlify bzw. Tarif') + '.')
     + lglH('4. Anonyme Statistik (GoatCounter), nur mit Zustimmung')
@@ -35,12 +33,19 @@ function lglDs(){
     + lglH('6. Garmin Connect, nur wenn du es verbindest')
     + lglP('Deinen persönlichen Garmin-Schlüssel speichert die App nur auf diesem Gerät. Bei jedem Abruf schickt sie ihn verschlüsselt an den Vermittler dieser App (eine Funktion bei Netlify unter /api/garmin). Der Vermittler holt damit bei Garmin (' + lglPh('Garmin-Gesellschaft und Sitz') + ') deine Aktivitätsliste und die Originaldateien und gibt sie direkt an dein Gerät weiter. Er speichert weder Schlüssel noch Fahrten und schreibt sie in kein Protokoll. Nur ein kurzlebiges Zugangstoken von Garmin hält er bis zu seinem Ablauf im Arbeitsspeicher, zusammen mit einem Prüfwert des Schlüssels, nicht mit dem Schlüssel selbst. Für die Begrenzung zu vieler Abrufe zählt er kurz die Aufrufe je IP-Adresse.')
     + lglP('Die Fahrten enthalten Puls und Strecke. Puls kann ein Gesundheitsdatum sein. Rechtsgrundlage ist ' + lglPh('Art. 6 Abs. 1 lit. a bzw. b und Art. 9 Abs. 2 lit. a DSGVO') + '. Unter Einstellungen → Garmin Connect trennst du die Verbindung und löschst den Schlüssel. Widerrufe ihn zusätzlich bei Garmin.')
-    + lglH('7. Speicherdauer')
-    + lglP('Daten im Gerät bleiben, bis du sie löschst: unter Einstellungen → Gefahrenzone mit „Alles zurücksetzen“ oder über die Browserdaten. Zur Speicherdauer bei Netlify und GoatCounter siehe oben.')
-    + lglH('8. Deine Rechte')
-    + lglP('Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3). Da wir deine Trainingsdaten nicht erhalten, kannst du sie in der App selbst einsehen, sichern und löschen.')
-    + lglH('9. Beschwerderecht')
-    + lglP('Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei ' + lglPh('zuständige Aufsichtsbehörde') + '.')
+    + lglH('7. Spruch von der KI (Anthropic), nur wenn du ihn einschaltest')
+    + lglP('Schaltest du unter Einstellungen → Persönlicher Coach den Spruch von der KI ein, schreibt eine KI (Claude von Anthropic, PBC, USA) den Spruch am Ende deines täglichen Berichts. Dafür schickt die App in der Regel höchstens zweimal am Tag ein kleines Paket an den Vermittler dieser App (eine Funktion bei Netlify unter /api/coach), der es an Anthropic weitergibt. Das Paket enthält: Sprache, Ton, Wochentag, ob Trainings- oder Ruhetag ist, Name und Art der heutigen Einheit, die Lage für den Spruch (zum Beispiel Ruhetag oder Wetter), dein gewähltes Anrede-Wort, bei passender Lage die Zahl der erledigten Einheiten der letzten sieben Tage oder den Tag seit dem Start mit der App, das Wetter als ein Wort, einen Merker, ob der Spruch zurückhaltend sein soll, den Spruch aus den festen Bausteinen als Vorlage und bis zu sieben frühere Sprüche.')
+    + lglP('Nicht im Paket stehen: dein Name, Form und Fitness, Befinden, Morgenwerte, Gewicht, Alter, Geschlecht, Leistungswerte, Ort, Datum, der Name deines Events, dein Plan und deine Fahrten. Hast du Krankheit, Schmerzen oder eine Verletzung eingetragen, sendet die App nichts. Der Merker für einen zurückhaltenden Spruch kann unter anderem gesetzt sein, wenn die letzten Tage belastend waren. Er sagt nicht, warum.')
+    + lglP('Zusätzlich verarbeitet der Vermittler deine IP-Adresse, den Team-Code und eine zufällige Geräte-Kennung, um Missbrauch und zu viele Abrufe zu verhindern. Er speichert weder das Paket noch den Spruch und schreibt sie in kein Protokoll. Dauerhaft speichert er nur einen Monatszähler der verbrauchten Rechenmenge ohne Bezug zu dir. Anthropic nutzt die Anfragen nach eigenen Angaben nicht zum Training seiner Modelle und speichert sie für ' + lglPh('Frist laut Anthropic') + ', um Missbrauch zu erkennen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du widerrufst sie, indem du den Spruch von der KI ausschaltest. Für die Übermittlung in die USA gilt ' + lglPh('EU-US Data Privacy Framework bzw. Standardvertragsklauseln') + '.')
+    + lglH('8. Morgen-Benachrichtigung, nur wenn du sie einschaltest')
+    + lglP('Schaltest du unter Einstellungen → Persönlicher Coach die Morgen-Benachrichtigung ein, speichert der Server dieser App (Netlify, USA) einen Eintrag für dein Gerät: die Push-Adresse deines Browsers mit den zugehörigen Schlüsseln, die gewünschte Stunde, deine Zeitzone, die Sprache und für die nächsten sieben Tage je einen kurzen Satz zur geplanten Einheit, zum Beispiel „Heute 90 Minuten locker, dein Bericht wartet“. Der Eintrag liegt unter einem Prüfwert einer zufälligen Geräte-Kennung. Name, Befinden und weitere Trainingsdaten speichert der Server nicht.')
+    + lglP('Zugestellt wird die Benachrichtigung über den Push-Dienst deines Browsers bzw. Betriebssystems, je nach Gerät Apple, Google oder Mozilla, teils in den USA. Der Inhalt ist auf dem Weg dorthin verschlüsselt. Öffnest du die App sieben Tage nicht, kommt keine Benachrichtigung mehr. Nach 30 Tagen löscht der Server den Eintrag. Schaltest du die Benachrichtigung aus oder setzt du die App zurück, wird er gelöscht, sobald dein Gerät online ist. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).')
+    + lglH('9. Speicherdauer')
+    + lglP('Daten im Gerät bleiben, bis du sie löschst: unter Einstellungen → Gefahrenzone mit „Alles zurücksetzen“ oder über die Browserdaten. Zur Speicherdauer bei Netlify, GoatCounter, Anthropic und für die Morgen-Benachrichtigung siehe oben.')
+    + lglH('10. Deine Rechte')
+    + lglP('Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3). Deine Trainingsdaten liegen im Gerät, du kannst sie in der App selbst einsehen, sichern und löschen.')
+    + lglH('11. Beschwerderecht')
+    + lglP('Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg, Lautenschlagerstraße 20, 70173 Stuttgart.')
     + lglP('Stand: ' + lglPh('Datum'));
 }
 function lglModal(){

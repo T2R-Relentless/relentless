@@ -9,7 +9,7 @@
    F16: Sprachdateien (/audio/voice/*.mp3) sind nicht Teil der Installation. Sie landen beim ersten Gebrauch in einem
    eigenen Cache (cache-first) und gehen danach auch offline. Das Manifest kommt zuerst aus dem Netz. Beim Aktivieren
    bleibt nur der aktuelle Voice-Cache; daraus werden Dateien entfernt, die das aktuelle Manifest nicht mehr nennt. */
-const V = 'relentless-v64', VOICE = 'relentless-voice-v1', VDIR = '/audio/voice/';
+const V = 'relentless-v65', VOICE = 'relentless-voice-v1', VDIR = '/audio/voice/';
 const ICONS = ['/icons/icon-192.png?v=3', '/icons/icon-512.png?v=3', '/icons/icon-maskable-512.png?v=3', '/icons/apple-touch-icon.png?v=3'];
 const SHELL = ['/', '/manifest.webmanifest', ...ICONS];
 const NEVER = p => p.startsWith('/api/') || p === '/version.json' || p === '/sw.js';
@@ -52,4 +52,20 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(r)
     .then(res => { if (res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(V).then(c => c.put(key, cp)).catch(() => {}); } return res; })
     .catch(() => caches.match(key).then(m => m || Response.error())));
+});
+/* Teil 18d: Morgen-Push des Coachs. Jede Push zeigt eine Mitteilung (iOS verlangt das), auch wenn der Inhalt fehlt.
+   Antippen öffnet die App bzw. holt das offene Fenster nach vorn und zeigt Heute. */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = {}; }
+  const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 60) : 'Relentless Coach';
+  const body = typeof d.body === 'string' ? d.body.slice(0, 200) : '';
+  e.waitUntil(self.registration.showNotification(title, {body, icon:'/icons/icon-192.png?v=3', badge:'/icons/icon-192.png?v=3', tag:'coach', renotify:false, data:{url:'/'}}));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(list => {
+    const w = list.find(c => { try { return new URL(c.url).origin === self.location.origin; } catch (x) { return false; } });
+    if (w) { try { w.postMessage({typ:'coach-heute'}); } catch (x) {} return w.focus(); }
+    return self.clients.openWindow('/');
+  }).catch(() => {}));
 });

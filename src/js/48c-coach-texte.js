@@ -101,7 +101,7 @@ const CO_TXT = {
   vl4:['Erste Fahrt nach Schmerzen: besser locker. Wird es beim Fahren schlimmer, hör auf.', 'First ride after pain: keep it easy. If riding makes it worse, stop.'],
   neuMin:['{m} Minuten locker', '{m} minutes easy'],
   teaser:['Morgen: {next}, {nextDauer} Minuten.', 'Tomorrow: {next}, {nextDauer} minutes.'],
-  evArt:{alpin:['Radmarathon', 'sportive'], huegel:['Radmarathon', 'sportive'], punch:['Rennen', 'race'], flach:['Rennen', 'race'], ultra:['Ultra-Event', 'ultra event'], event:['Event', 'event']},
+  evArt:{race:['Rennen', 'race'], event:['Event', 'event']},
   /* §6.6 Sprüche: Lage → Ton */
   /* §6.6 und §6.8 Sprüche: Lage → Ton → Varianten (SP-1: erste in 7 Tagen unbenutzte Variante) */
   sp:{
@@ -111,21 +111,22 @@ const CO_TXT = {
     neu:{k:[['Noch keine Ausreden gesammelt. Starker Anfang.', 'No excuses collected yet. Strong start.'], ["Die ersten Tage bringen die meisten Fragen. Gut, dass du hier bist.", "The first days bring the most questions. Good to have you here."], ["Du und der Plan lernt euch gerade kennen. Läuft.", "You and the plan are just getting to know each other. So far so good."]], a:[['Tag {datentage}, null Ausreden. Dein Plan ist beeindruckt, und der ist schwer zu beeindrucken.', "Day {datentage}, zero excuses. Your plan is impressed, and it's hard to impress."], ["Der Anfang ist gemacht. Jetzt wird daraus ein Plan, der gefahren wird.", "You've started. Now let's make it a plan that gets ridden."], ["Woche eins. Die wichtigste Einheit ist die nächste.", "Week one. The most important session is the next one."]], s:[['Der Anfang ist der wichtigste Teil der Gewohnheit.', 'The start is the most important part of a habit.'], ["Am Anfang zählt Regelmäßigkeit mehr als Tempo.", "At the start, regularity matters more than pace."], ["In den ersten Wochen lieber etwas zu locker als zu hart.", "In the first weeks, rather a bit too easy than too hard."]]},
     verp:{k:[['Die Einheit von gestern schreibt noch an ihrer Entschuldigung.', "Yesterday's session is still writing its apology."], ["Gestern hatte das Rad frei. Heute geht es weiter.", "Yesterday the bike had a day off. Today it's back on."]], a:[['Gestern war gestern. Der Plan fragt nur nach heute.', 'Yesterday was yesterday. The plan only asks about today.'], ["Ein Tag fehlt, der Plan steht noch.", "One day missing, the plan still stands."]], s:[['Eine verpasste Einheit ändert wenig, die nächste zählt.', 'One missed session changes little, the next one counts.'], ["Ein ausgefallener Tag ändert an deinem Trainingsstand praktisch nichts.", "One missed day makes practically no difference to your fitness."]]},
     erf:{k:[['{erf7} Einheiten. Die Statistik grinst.', '{erf7} sessions. The stats are grinning.'], ["{erf7} Einheiten geschafft. Der Plan fühlt sich ernst genommen.", "{erf7} sessions done. The plan feels taken seriously."]], a:[['{erf7} Einheiten in sieben Tagen. Heute ist ein guter Tag, das so zu halten.', '{erf7} sessions in seven days. Good day to keep it that way.'], ["{erf7} Einheiten. So sieht ein Plan aus, der gefahren wird.", "{erf7} sessions. That's what a plan looks like when it's ridden."]], s:[['Konstanz schlägt Heldentaten. {erf7} Einheiten zeigen, dass du das verstanden hast.', 'Consistency beats heroics. {erf7} sessions show you get it.'], ["{erf7} Einheiten erledigt. Regelmäßigkeit bringt im Ausdauertraining am meisten.", "{erf7} sessions done. Regularity pays off most in endurance training."]]},
-    hart:{k:[['Die Intervalle wissen noch nicht, was auf sie zukommt.', "The intervals have no idea what's coming."], ["Harte Einheit heute. Das Gute: Sie dauert nicht ewig.", "Hard session today. The good news: it doesn't last forever."], ["Zwischen den Intervallen ist Pause. Die ist eingeplant, nicht nur geduldet.", "There's rest between the intervals. It's planned, not just tolerated."]], a:[['Heute wird die Zahl im Plan zur Zahl in der Datei.', 'Today the number in the plan becomes the number in the file.'], ["Heute zählt Qualität. Jedes Intervall sauber, das letzte genauso wie das erste.", "Quality counts today. Every interval clean, the last one just like the first."], ["Du hast dich für diesen Plan entschieden. Heute zeigt er, was er kann.", "You chose this plan. Today it shows what it can do."]], s:[['Qualität vor Menge, heute zählt jedes Intervall.', 'Quality over quantity, every interval counts today.'], ["Harte Einheiten wirken nur mit ausreichender Erholung davor und danach.", "Hard sessions only work with enough recovery before and after."], ["Gleichmäßig fahren: das erste Intervall nicht zu schnell beginnen.", "Pace evenly: don't start the first interval too fast."]]},
+    hart:{k:[['Die Intervalle wissen noch nicht, was auf sie zukommt.', "The intervals have no idea what's coming.", {gs:1}], ["Harte Einheit heute. Das Gute: Sie dauert nicht ewig.", "Hard session today. The good news: it doesn't last forever."], ["Zwischen den Intervallen ist Pause. Die ist eingeplant, nicht nur geduldet.", "There's rest between the intervals. It's planned, not just tolerated."]], a:[['Heute wird die Zahl im Plan zur Zahl in der Datei.', 'Today the number in the plan becomes the number in the file.'], ["Heute zählt Qualität. Jedes Intervall sauber, das letzte genauso wie das erste.", "Quality counts today. Every interval clean, the last one just like the first."], ["Du hast dich für diesen Plan entschieden. Heute zeigt er, was er kann.", "You chose this plan. Today it shows what it can do."]], s:[['Qualität vor Menge, heute zählt jedes Intervall.', 'Quality over quantity, every interval counts today.'], ["Harte Einheiten wirken nur mit ausreichender Erholung davor und danach.", "Hard sessions only work with enough recovery before and after."], ["Gleichmäßig fahren: das erste Intervall nicht zu schnell beginnen.", "Pace evenly: don't start the first interval too fast."]]},
     locker:{k:[['Locker heißt locker. Auch wenn der Wattmesser anderer Meinung ist.', 'Easy means easy. Even if the power meter disagrees.'], ["Wer heute überholt wird, macht alles richtig.", "If you get overtaken today, you're doing it right."], ["Heute ist Kaffeepausen-Tempo erlaubt. Ausdrücklich.", "Coffee-stop pace is allowed today. Officially."]], a:[['Heute langsam fahren ist die Kunst. Zeig, dass du sie kannst.', "Riding slow is the skill today. Show you've got it."], ["Locker fahren ist schwerer, als es klingt. Beweis das Gegenteil.", "Easy riding is harder than it sounds. Prove it isn't."], ["Heute gewinnt, wer sich bremsen kann.", "Today the winner is whoever can hold back."]], s:[['Lockere Einheiten bauen die Grundlage, auf der die harten wirken.', 'Easy rides build the base the hard ones work on.'], ["Locker heißt: Du könntest dich die ganze Zeit unterhalten.", "Easy means you could chat the whole time."], ["Der größte Teil der Trainingszeit ist locker. Genau dort entsteht die Ausdauer.", "Most training time is easy. That's where endurance is built."]]},
     check:{k:[['Heute misst du nur, was schon da ist. Kein Grund für Nervosität.', "Today you only measure what's already there. No need for nerves."]], a:[['Heute siehst du, was die letzten Wochen gebracht haben. Gleichmäßig einteilen.', 'Today you see what the last few weeks brought. Pace it evenly.']], s:[['Gleichmäßig einteilen gibt beim Fitness-Check das genaueste Ergebnis.', 'Even pacing gives the most accurate fitness check result.']]},
     event:{k:[['Heute ist der Tag, für den du trainiert hast. Genieß ihn.', 'Today is the day you trained for. Enjoy it.']], a:[['Das Training ist gemacht. Heute holst du es ab.', 'The training is done. Today you collect.']], s:[['Ruhig beginnen, früh verpflegen, den Rest erledigt das Training.', 'Start calmly, fuel early, the training does the rest.']]}}
 };
 /* §6.9 Radsport-Sprüche mit Anrede (Ton K und A). Drittes Feld: A = Anrede fest im Satz (ohne erlaubte Anrede überspringen),
-   fix = festes Anrede-Wort im Satz, r9/r3 = nur bei dieser Regel. „, {anr}“ fällt ohne erlaubte Anrede einfach weg (AN-5). */
+   fix = festes Anrede-Wort im Satz, r9/r3 = nur bei dieser Regel, gs = großspurig (Lage hart: entfällt bei Form müde,
+   sehr müde oder „fordernd, noch unsicher“, dann bleiben nur die plangebundenen Varianten; auch in sp.hart oben). „, {anr}“ fällt ohne erlaubte Anrede einfach weg (AN-5). */
 const CO_ANR = {de:['Rakete', 'Maschine', 'Granate'], en:['rocket', 'machine', 'legend']}; /* Wort entfernen: an derselben Stelle in de und en streichen */
 const CO_SP2 = {
   rt:{k:[['Rad an den Haken, Füße hoch. Auch eine {Anr} braucht Boxenstopp.', 'Bike on the hook, feet up. Even a {anr} needs a pit stop.', {A:1}], ['Heute werden Körner gesammelt, nicht verbrannt.', 'Today you save matches. No burning allowed.'], ['Die einzige Kurbel, die sich heute dreht, gehört zur Kaffeemühle.', 'The only crank turning today is on the coffee grinder.']],
     a:[['Ruhetag, {anr}. Kein Bolzen, kein „nur mal kurz“ aufs Rad.', 'Rest day, {anr}. No hammering, no “just a quick spin”.'], ['Heute wird die Maschine gewartet, nicht gefahren.', 'Today the machine gets serviced, not ridden.', {fix:'Maschine'}], ['Die Körner von heute brauchst du am nächsten harten Tag.', "Today's matches are for the next hard day."]]},
   locker:{k:[['Locker rollen, Kaffee im Blick. Watt sind heute Nebensache.', "Spin the legs, eyes on the coffee stop. Watts don't matter today."], ['Lockere Grundlage ist wie Zinsen: unspektakulär, aber sie kommt, {anr}.', 'Base miles are like interest: boring, but they add up, {anr}.'], ['Kette links ist heute kein Makel, sondern Plan.', "Small ring today isn't a flaw. It's the plan."]],
     a:[['Auch eine {Anr} fährt mal im Schongang. Heute ist so ein Tag.', "Even a {anr} has an easy gear. Today's the day.", {A:1}], ['Wer heute ballert, hat am harten Tag nichts mehr übrig.', "Hammer today, and there's nothing left for the hard day."], ['Plaudertempo, {anr}. Kannst du nicht mehr reden, bist du zu schnell.', "Chatting pace, {anr}. If you can't talk, you're too fast."]]},
-  hart:{k:[['Heute darf die Kette rechts liegen, aber nur in den Intervallen.', 'Big ring today, but only in the intervals.'], ['Die Körner für heute sind eingeplant. Für die Intervalle, nicht fürs Einrollen.', "Today's matches are budgeted. For the intervals, not the warm-up."], ['Intervalltag, {anr}. Der Wattmesser ist schon ganz nervös.', 'Interval day, {anr}. The power meter is already nervous.']],
-    a:[['Zeit, Watt zu drücken, {anr}. Genau so viele, wie im Plan stehen.', 'Time to put the power down, {anr}. Exactly what the plan says.'], ['Heute wird gebolzt, aber nach Plan. Die Pausen gehören dazu.', 'Today we go hard, by the book. The rests are part of it.'], ['Die Maschine ist warm. Jetzt zeigt sie, was im Plan steht.', "The machine is warmed up. Now it shows what's in the plan.", {fix:'Maschine'}]]},
+  hart:{k:[['Heute darf die Kette rechts liegen, aber nur in den Intervallen.', 'Big ring today, but only in the intervals.', {gs:1}], ['Die Körner für heute sind eingeplant. Für die Intervalle, nicht fürs Einrollen.', "Today's matches are budgeted. For the intervals, not the warm-up."], ['Intervalltag, {anr}. Der Wattmesser ist schon ganz nervös.', 'Interval day, {anr}. The power meter is already nervous.', {gs:1}]],
+    a:[['Zeit, Watt zu drücken, {anr}. Genau so viele, wie im Plan stehen.', 'Time to put the power down, {anr}. Exactly what the plan says.', {gs:1}], ['Heute wird gebolzt, aber nach Plan. Die Pausen gehören dazu.', 'Today we go hard, by the book. The rests are part of it.', {gs:1}], ['Die Maschine ist warm. Jetzt zeigt sie, was im Plan steht.', "The machine is warmed up. Now it shows what's in the plan.", {fix:'Maschine', gs:1}]]},
   wetter:{k:[['Rolle statt Regenjacke. Kein Spritzwasser, kein Gegenwind, {anr}.', 'Trainer over rain jacket. No spray, no headwind, {anr}.', {r9:1}], ['Das Rad bleibt sauber, du bleibst trocken. Klingt nach einem guten Deal.', 'The bike stays clean, you stay dry. Sounds like a deal.', {r9:1}], ['Das Wetter hat heute Vorfahrt. Dein Training kommt danach.', 'The weather has right of way today. Your session comes after.', {r3:1}]],
     a:[['Wetter egal, {anr}. Die Rolle hat heute geöffnet.', "Weather doesn't matter, {anr}. The trainer is open.", {r9:1}], ['Auch eine Maschine läuft drinnen. Heute ist Hallenbetrieb.', "Machines run indoors too. Today it's indoor season.", {r9:1, fix:'Maschine'}], ['Heldentum bei Gewitter gibt es nicht. Nur verlegte Einheiten.', 'There are no heroics in a thunderstorm. Just rescheduled sessions.', {r3:1}]]},
   check:{k:[['Heute wird gemessen, nicht gewertet. Gleichmäßig losrollen, {anr}.', 'Today is for measuring, not judging. Roll out steady, {anr}.'], ['Ruhig anfangen. Die Körner gehören ans Ende, nicht in die erste Minute.', 'Start calm. Save your matches for the end, not the first minute.']],
@@ -164,7 +165,7 @@ const CO_BAN = {
     d:['wimp', '=lazy', '=weak', 'weakness', 'loser', 'shame', 'no pain', 'push through', 'no excuses'],
     s:['sleep', 'tired', 'wiped', '=cold', 'pain']}};
 /* erlaubte Wendungen aus der Vorgabe („harte Arbeit“ ist keine Ursache aus dem Alltag; „two hard days in a row“ ist keine Serie) */
-const CO_OK = ['harte arbeit', 'wochen arbeit', 'hard work', 'of work', 'two hard days in a row', 'ein anderer tag', 'anderer tag', 'resting heart rate', 'work on', 'to work', 'only work'];
+const CO_OK = ['harte arbeit', 'wochen arbeit', 'hard work', 'of work', 'two hard days in a row', 'ein anderer tag', 'anderer tag', 'resting heart rate', 'work on', 'to work', 'only work', 'rückenwind', 'anderen tag', 'kinderspiel', 'die waage', 'the scales']; /* 18c (PR-17): Fehlalarme im freien KI-Text */
 function coBanHits(text, L, opt){
   opt = opt || {}; const B = CO_BAN[L === 'en' ? 'en' : 'de'], low = ' ' + String(text || '').toLowerCase().replace(/[.,:;!?“”„"()–-]/g, ' ').replace(/\s+/g, ' ') + ' ';
   let s = low; CO_OK.forEach(q => { s = s.split(' ' + q + ' ').join(' ~ '); });
@@ -236,16 +237,20 @@ function coReport(pk, r, o){
     const d = f.fitness - f.fitnessVor28Tagen; let k = coFT(d); if (k === 'pp' && I.noData) k = 'p';
     const r01 = c.r01 && ddiff(c.r01, today) <= 21;
     const arr = k === 'm' && quiet ? T.ft.mg : k === 'm' && r01 ? T.ft.mp : gt(T.ft[k], tk);
+    if (o.cap) o.cap.trend = {pp:'steigt deutlich', p:'steigt leicht', 0:'hält'}[k] || (quiet ? 'sinkt gewollt' : r01 ? 'sinkt nach Pause' : 'sinkt');
     s1 = g(vv('ft', arr)); if (rest && tk === 'k' && (k === 'pp' || k === 'p')) s1 = s1.replace(/\.$/, g(T.rtStay));
-  } else if (dt >= 14 && pk.zeit && pk.zeit.stdLetzteWoche != null) s1 = coFill(g(gt(T.zeit, tk)), {std:coNum(pk.zeit.stdDieseWoche, Lc), stdVor:coNum(pk.zeit.stdLetzteWoche, Lc)});
+  } else if (dt >= 14 && pk.zeit && pk.zeit.stdLetzteWoche != null) { if (o.cap) o.cap.stunden = {diese:coR(pk.zeit.stdDieseWoche, 2), letzte:coR(pk.zeit.stdLetzteWoche, 2)}; s1 = coFill(g(gt(T.zeit, tk)), {std:coNum(pk.zeit.stdDieseWoche, Lc), stdVor:coNum(pk.zeit.stdLetzteWoche, Lc)}); }
   if (!I.lucke && dt >= 7) {
+    const FW = {5:'sehr frisch', 4:'frisch', 3:'ausgewogen', 2:'müde', 1:'sehr müde'};
+    if (o.cap) o.cap.form = dt < 28 || stg == null ? 'noch offen' : stg <= 2 && lim84 ? 'fordernd, noch unsicher' : FW[stg];
+    if (o.cap && dt >= 28 && stg != null && !(stg <= 2 && lim84) && dt <= 41 && r.id !== 'R6') o.cap.formZusatz = 'erste Einschätzung';
     if (dt < 28 || stg == null) s2 = g(T.fog);
     else if (r.id === 'R6') s2 = '';
     else if (stg <= 2 && lim84) s2 = g(T.fs5);
     else { const arr = stg === 1 && tk === 'a' ? T.fs[1].s : gt(T.fs[stg], tk); s2 = g(vv('fs', arr)); if (stg === 5 && tk === 's' && !quiet) s2 += ' ' + g(T.fs5s); if (dt <= 41) s2a = g(T.fs2); }
-    if (rest && dt >= 28 && stg != null && f.frischeMorgen != null && !(stg <= 2 && lim84)) { const sm = coFS(f.frischeMorgen); const M = sm > stg ? T.mo.up : sm === stg ? T.mo.eq : null; if (M) s2b = coFill(g(M[tk]), {mstufe:T.mst[sm] ? g(T.mst[sm]) : null}); }
+    if (rest && dt >= 28 && stg != null && f.frischeMorgen != null && !(stg <= 2 && lim84)) { const sm = coFS(f.frischeMorgen); const M = sm > stg ? T.mo.up : sm === stg ? T.mo.eq : null; if (M && o.cap) o.cap.morgen = sm > stg ? 'frischer' : 'weiter erholt'; if (M) s2b = coFill(g(M[tk]), {mstufe:T.mst[sm] ? g(T.mst[sm]) : null}); }
   }
-  if (V.evTage != null) { s3 = coFill(g(gt(T.ev, tk)), V); if (dt >= 42 && evT <= 14 && pk.plan.formAmEvent != null) { const se = coFS(pk.plan.formAmEvent); if (se >= 4) s3 += ' ' + g(T.evf.hi); else if (se === 3) s3 += ' ' + g(T.evf.mid); } }
+  if (V.evTage != null) { s3 = coFill(g(gt(T.ev, tk)), V); if (dt >= 42 && evT <= 14 && pk.plan.formAmEvent != null) { const se = coFS(pk.plan.formAmEvent); if (o.cap && se >= 3) o.cap.startForm = se >= 4 ? 'frisch' : 'ausgeruht'; if (se >= 4) s3 += ' ' + g(T.evf.hi); else if (se === 3) s3 += ' ' + g(T.evf.mid); } }
   else s3 = coFill(g(T.ziel), V);
   /* Teile mit Rolle: 1 Trend/Neuling/Stunden, 2 Form und Morgen, 3 Ausblick, 0 Einleitung am Ruhetag */
   let parts;
@@ -265,10 +270,12 @@ function coReport(pk, r, o){
     let kern = null, titel = titelR;
     if (e.test) kern = g(T.kwTest);
     else if (e.iv && !e.iv.seq && e.iv.reps > 0) { const kw = coKw(e.iv.lo, e.iv.hi), wk = e.iv.work, sek = wk < 1, n = (e.iv.sets || 1) > 1 ? e.iv.sets + ' × ' + e.iv.reps : e.iv.reps;
-      kern = coFill(g(sek ? T.ivSek : T.ivMin), {reps:n, work:sek ? Math.round(wk * 60) : coNum(wk, Lc), wort:kw ? kw[1 + L] : null}) + (aTone === 's' && e.iv.rest >= 1 ? coFill(g(T.ivRest), {rest:coNum(e.iv.rest, Lc)}) : '');
+      const kb = coFill(g(sek ? T.ivSek : T.ivMin), {reps:n, work:sek ? Math.round(wk * 60) : coNum(wk, Lc), wort:kw ? kw[1 + L] : null}), kr = e.iv.rest >= 1 ? coFill(g(T.ivRest), {rest:coNum(e.iv.rest, Lc)}) : '';
+      kern = kb + (aTone === 's' ? kr : ''); if (o.cap) o.cap.kern = kb ? kb + kr : null;
       titel = String(titel || '').replace(/\s+\d+(?:\s*[×x/]\s*\d+)+(?:\s*(?:Sek\.|Min\.|sec|min|s))?\s*$/, '') || titel; }
     else if (e.iv && e.iv.lo) { const kw = coKw(e.iv.lo, e.iv.hi); kern = kw ? kw[1 + L] : null; }
     else if (e.lo > 0 && e.hi > 0 && e.t !== 'race') { const kw = coKw(e.lo, e.hi); kern = kw ? kw[1 + L] : null; }
+    if (o.cap) { o.cap.titel = titel || null; if (o.cap.kern === undefined) o.cap.kern = kern || null; }
     titel = qq(titel);
     if (r.id !== 'R5') ein.push(kern ? coFill(g(T.e0[aTone]), {titel, kernWort:kern, dauer:e.dauerMin}) : coFill(g(T.e0n[aTone]), {titel, dauer:e.dauerMin}));
   } else {
@@ -277,6 +284,8 @@ function coReport(pk, r, o){
   }
   const w = pk.wetter || {}, wxw = w.gewitter ? g(T.wxG) : coFill(g(T.wxB), {boeen:w.boeen});
   const add = s => { if (s) ein.push(s); };
+  if (o.cap) o.cap.neu = neu;
+  if (r.id === 'R3' && I.evDay && o.cap) o.cap.pflicht = coFill(g(T.r3ev), {wx:wxw});
   if (r.id === 'R3') add(I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
   else if (r.id === 'R4a') { add(r.mk && r.mk[0] ? g(T.r4a[r.mk[0]]) + ' ' + coFill(g(T.r4aK), {titel:titel0}) : ''); add(g(T.r4aT[tk])); }
   else if (r.id === 'R4b') add(coFill(g(T.r4b), {neu, titel:titel0}));
@@ -291,9 +300,11 @@ function coReport(pk, r, o){
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
   else if (r.id === 'VL4') add(g(T.vl4));
   if (r.id === 'R5a') add(g(T.frage));
+  if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? T.vl4 : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
   const sug = act || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = [];
-  const kind = !e ? '' : e.test ? 'check' : e.eventTag ? 'event' : e.hart ? 'hart' : 'locker';
+  /* F4: „Aktivierung vor dem Event“ (Vortag) bleibt für die Regeln ein geschützter Tag (I.evDay), der Spruch hat aber Lage locker, nicht event */
+  const kind = !e ? '' : e.test ? 'check' : e.eventTag && !e.vortag ? 'event' : e.hart ? 'hart' : 'locker';
   if (sug) cands.push(/^R(3|9)/.test(r.id) ? 'wetter' : 'vor');
   if (rest) cands.push('rt');
   if (dt < 7) cands.push('neu');
@@ -308,14 +319,17 @@ function coReport(pk, r, o){
   /* Vergleich ohne Anrede: „Ruhetag, Rakete. …“ und tags darauf „Ruhetag. …“ sind derselbe Spruch */
   const aw = [...CO_ANR.de, ...CO_ANR.en, 'Rakete', 'Maschine', 'Granate', 'rocket', 'machine', 'legend'].join('|'), nk = s => String(s).replace(new RegExp(',?\\s*\\b(' + aw + ')s?\\b', 'gi'), '').replace(/\s+/g, ' ');
   const hN = hist.map(nk), lastUse = s => { const q = nk(s).slice(0, 30); let k = -1; hN.forEach((h, i) => { if (h.includes(q)) k = i; }); return k; };
-  const press = /^R(3|4|6|7|8|9|10)/.test(r.id), vals = {erf7:pk.erfuellung.letzte7Tage, datentage:dt >= 1 ? dt : null};
+  const press = /^(R(3|4|6|7|8|9|10)|R5$)/.test(r.id), vals = {erf7:pk.erfuellung.letzte7Tage, datentage:dt >= 1 ? dt : null};
   const anr = coAnr(pk, r, hist);
+  if (o.cap) Object.assign(o.cap, {lage:cands[0] || null, erf:cands.includes('erf'), anr:anr && cands[0] !== 'vor' && cands[0] !== 'verp' ? anr : null});
   const one = (L1, v) => { const o = v[2] || {}; if ((o.r9 && r.id !== 'R9') || (o.r3 && r.id !== 'R3')) return ''; let s = g(v);
     if (/\{[Aa]nr\}/.test(s) || o.fix) { const ok = anr && L1 !== 'vor' && L1 !== 'verp' && (!o.fix || anr.free.includes(o.fix) && CO_ANR.de.includes(o.fix));
       if (!ok) { if (o.A || o.fix) return ''; s = s.replace(/,\s*\{[Aa]nr\}/g, ''); if (/\{[Aa]nr\}/.test(s)) return ''; }
       else if (!o.fix) s = s.replace(/\{[Aa]nr\}/g, anr[Lc]); }
     return coFill(s, vals); };
-  const vars = L0 => ((T.sp[L0] || {})[tk] || []).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length));
+  /* Fachabnahme: in Lage hart bei müder Form keine großspurigen Varianten (gs), analog zum Druck-Filter */
+  const mued = dt >= 28 && stg != null && stg <= 2;
+  const vars = L0 => ((T.sp[L0] || {})[tk] || []).filter(v => !(mued && L0 === 'hart' && v[2] && v[2].gs)).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length));
   const SP2 = {vor:['wetter'], wetter:['vor'], verp:['vor'], erf:[kind], neu:[kind === 'hart' || kind === 'locker' ? kind : '']};
   const L0 = cands[0]; let spr = '';
   if (L0) { spr = vars(L0).find(s => lastUse(s) < 0) || '';

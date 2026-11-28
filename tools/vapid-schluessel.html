@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>Relentless – Push-Schlüssel erzeugen</title>
+<style>
+  body{margin:0;padding:20px;max-width:760px;font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;background:#f5f9fa;color:#0b1c49}
+  @media (prefers-color-scheme:dark){body{background:#071747;color:#e6f0f5} .box{background:#0b1c49!important;border-color:#2a3d6b!important} p.m{color:#9fb3c8!important}}
+  h1{font-size:20px;margin:0 0 8px} p.m{color:#5b6f80;margin:4px 0 12px}
+  button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border:1px solid #0b1c49;background:#0b1c49;color:#fff;cursor:pointer;margin:0 8px 8px 0}
+  .box{background:#fff;border:1px solid #d3e1e5;padding:12px;margin:10px 0}
+  .k{font-weight:700;font-family:ui-monospace,Menlo,monospace;font-size:13px} textarea{width:100%;box-sizing:border-box;font:13px ui-monospace,Menlo,monospace;min-height:64px;resize:vertical}
+</style>
+</head>
+<body>
+<h1>Push-Schlüssel (VAPID) erzeugen</h1>
+<p class="m">Diese Seite erzeugt in deinem Browser ein Schlüsselpaar für die Morgen-Push des Coachs (P-256, wie RFC 8292 es verlangt). Nichts wird verschickt: Die Seite darf keine Verbindungen aufbauen. Am besten direkt als Datei öffnen (Doppelklick).</p>
+<p class="m">Danach in Netlify eintragen: Site → Site configuration → Environment variables. Den privaten Schlüssel niemand anderem zeigen und nirgends sonst speichern. Wird er geändert, müssen alle die Benachrichtigung einmal neu einschalten.</p>
+<button id="go">Schlüsselpaar erzeugen</button>
+<div id="out"></div>
+<script>
+'use strict';
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function row(name, value, hint){
+  const d = document.createElement('div'); d.className = 'box';
+  const k = document.createElement('div'); k.className = 'k'; k.textContent = name;
+  const t = document.createElement('textarea'); t.readOnly = true; t.value = value; t.setAttribute('aria-label', name);
+  const p = document.createElement('p'); p.className = 'm'; p.textContent = hint;
+  const c = document.createElement('button'); c.textContent = 'Kopieren'; c.onclick = () => { t.select(); navigator.clipboard ? navigator.clipboard.writeText(t.value).catch(() => document.execCommand('copy')) : document.execCommand('copy'); c.textContent = 'Kopiert'; setTimeout(() => { c.textContent = 'Kopieren'; }, 1500); };
+  d.append(k, t, p, c); return d;
+}
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out'); out.textContent = '';
+  try {
+    const kp = await crypto.subtle.generateKey({name:'ECDSA', namedCurve:'P-256'}, true, ['sign', 'verify']);
+    const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    out.append(
+      row('VAPID_PUBLIC_KEY', pub, 'Öffentlicher Schlüssel, 65 Byte unkomprimiert, base64url (87 Zeichen). Die App holt ihn selbst von /api/push.'),
+      row('VAPID_PRIVATE_KEY', jwk.d, 'Privater Schlüssel, rohe 32 Byte, base64url (43 Zeichen). Geheim halten.'),
+      row('VAPID_SUBJECT', 'mailto:', 'Kontaktadresse für die Push-Dienste, z. B. mailto:coach@example.org (eine echte Adresse eintragen, Apple lehnt sonst ab).'),
+      row('COACH_TEAM_CODE', '', 'Selbst ausdenken: ein Code, den dein Team in der App einmal eingibt.'));
+  } catch (e) { out.textContent = 'Dieser Browser kann keine Schlüssel erzeugen. Bitte einen aktuellen Browser nehmen.'; }
+};
+</script>
+</body>
+</html>

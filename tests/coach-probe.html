@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relentless – Probesprüche Coach-KI</title>
+<link rel="icon" href="data:,">
+<style>
+  body{margin:0;padding:16px;background:#f5f9fa;color:#0b1c49;font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+  h1{font-size:20px;margin:0 0 6px} p,li{color:#33475b} code{background:#fff;border:1px solid #d3e1e5;padding:1px 4px}
+  button{font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border:1px solid #0b1c49;background:#0b1c49;color:#fff;cursor:pointer;margin:6px 8px 6px 0}
+  #sum{font-weight:700;margin:10px 0}
+  #stage{position:fixed;left:-2000px;top:0;width:390px;height:844px;overflow:hidden}
+  #stage iframe{width:390px;height:844px;border:0}
+</style>
+</head>
+<body>
+<h1>Probesprüche: Spruch des Coachs von der KI</h1>
+<p>Die App läuft hier abgeschottet wie in den Tests. Ergebnisse landen in <code>claude/probe/</code> (nur mit <code>python3 tests/serve.py</code>).</p>
+<ol>
+  <li><button id="b1">1. Pakete erzeugen</button> ein Paket v3 je Spruch-Lage (10 Lagen, Töne im Wechsel) mit 18b-Spruch und lokalem Prüfpaket → <code>pakete.json</code></li>
+  <li>Im eigenen Terminal: <code>export ANTHROPIC_API_KEY='…'</code> und <code>python3 tools/coach-probe.py</code> (je Paket effort low und medium) → <code>antworten.json</code></li>
+  <li><button id="b3">3. Auswerten</button> Spruch 18b | KI low | KI medium mit Prüfergebnis, Tokens, Kosten, Laufzeit → <code>probetexte.md</code></li>
+</ol>
+<div id="sum"></div>
+<div id="stage"></div>
+<script src="lib/harness.js"></script>
+<script src="coach-probe.js"></script>
+<script>
+  const cpbRun = f => f().catch(e => cpbSay('Fehler: ' + (e && e.message || e)));
+  document.getElementById('b1').onclick = () => cpbRun(cpbPakete);
+  document.getElementById('b3').onclick = () => cpbRun(cpbAuswerten);
+</script>
+</body>
+</html>

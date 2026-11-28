@@ -58,14 +58,14 @@ function coIll(){
   out.injOk = inj.ok && ddiff(inj.ok, t0) <= 1 && ddiff(inj.ok, t0) >= 0 ? inj.ok : null;
   return out;
 }
-function coInjMark(ds){ S.coach = S.coach || {on:false}; S.coach.inj = {last:ds}; } /* neuer Eintrag hebt ein früheres „Heute geht es wieder“ auf */
+function coInjMark(ds){ S.coach = S.coach || {}; S.coach.inj = {last:ds}; } /* neuer Eintrag hebt ein früheres „Heute geht es wieder“ auf */
 
 function coPack(){
   const p = S.p; if (!p || !S.plan || !hasStarted(p)) return null;
   const L = lang(), t = todayIdx(), today = iso(0), x = S.plan[t] || REST, o = pOrig(S.plan, t) || x, c = S.coach || {};
   const ph = (() => { try { return phases(p); } catch (e) { elog(e); return []; } })(), P = ph.find(q => S.wk >= q.from && S.wk <= q.to) || ph[ph.length - 1] || {};
   const ride = x.m > 0 && x.t !== 'rest', evDay = x.t === 'race' || /^(Eventtag|Aktivierung)/.test(x.n || ''), ev = p.goal === 'event' && p.eventDate;
-  const evTy = (() => { try { const r = evProfile(p); return r ? r.ty : null; } catch (e) { elog(e); return null; } })();
+  const evTy = (() => { try { const r = evProfile(p); return r && r.race ? 'race' : null; } catch (e) { elog(e); return null; } })(); /* Rennen oder allgemein Event, nicht nach Gelände */
   /* Form und Fitness aus der Formkurve (vzRows), Zahlen bleiben im Paket */
   let form = null; try { const R = vzRows(); if (R) { const at = d => R.rows.find(r => r.day === d); const a = at(today), m = at(iso(1)), b28 = at(iso(-28)), b56 = at(iso(-56)), e = ev ? at(p.eventDate) : null;
     if (a) form = {fitness:coR(a.ctl), fitnessVor28Tagen:b28 ? coR(b28.ctl) : null, fitnessVor56Tagen:b56 ? coR(b56.ctl) : null, ermuedung:coR(a.atl), frische:coR(a.tsb), frischeMorgen:m ? coR(m.tsb) : null, formAmEvent:e ? coR(e.tsb) : null}; } } catch (e) { elog(e); }
@@ -83,7 +83,7 @@ function coPack(){
   return {v:1, sprache:L, vorname:(c.name || '').trim() || null, ton:CO_TON.includes(c.ton) ? c.ton : 'kumpel', wochentag:CO_WD[t], tagesart:ride ? 'training' : 'ruhetag',
     krankOderVerletzt:!!(ill.lv || ill.inj || x.feel === 'inj'), datentage:dt,
     plan:{phase:P.name || null, phaseKey:P.key || null, woche:S.wk, wochenGesamt:ph.length ? ph[ph.length - 1].to : null, eventArt:ev ? (evTy || 'event') : null, eventInTagen:ev ? ddiff(today, p.eventDate) : null, formAmEvent:form ? form.formAmEvent : null},
-    einheit:ride ? {titel:x.n, dauerMin:Math.round(x.m / 5) * 5, tss:tss(x), t:x.t, lo:x.lo, hi:x.hi, iv:x.iv ? {reps:x.iv.reps, sets:x.iv.sets || 1, work:x.iv.work, rest:x.iv.rest, lo:x.iv.lo, hi:x.iv.hi, seq:!!x.iv.seq} : null, hart:hard, lang:long, test:x.t === 'test', draussen:!indoor, angepasst:!!x.adapted, eventTag:evDay} : null,
+    einheit:ride ? {titel:x.n, dauerMin:Math.round(x.m / 5) * 5, tss:tss(x), t:x.t, lo:x.lo, hi:x.hi, iv:x.iv ? {reps:x.iv.reps, sets:x.iv.sets || 1, work:x.iv.work, rest:x.iv.rest, lo:x.iv.lo, hi:x.iv.hi, seq:!!x.iv.seq} : null, hart:hard, lang:long, test:x.t === 'test', draussen:!indoor, angepasst:!!x.adapted, eventTag:evDay, vortag:/^Aktivierung/.test(x.n || '')} : null,
     einheitPlan:o && o !== x && o.m > 0 ? {titel:o.n, t:o.t} : null, kraft,
     naechste:nx, form, erfuellung:erf.n7 ? {letzte7Tage:erf.d7 + ' von ' + erf.n7, n7:erf.n7, d7:erf.d7, letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null} : {letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null},
     zeit, befinden:x.feel || null, befindenWarum:x.feelWhy || null, wetter:wx, garmin:null, morgen:mor, vorschlag:null,

@@ -1,0 +1,11 @@
+{
+  "name": "relentless",
+  "private": true,
+  "description": "Relentless: statische App (python3 tools/build.py) plus Netlify-Funktionen. Einzige Abhängigkeit: Speicher für die Push-Einträge des Coachs.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.12"
+  }
+}

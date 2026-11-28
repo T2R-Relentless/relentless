@@ -41,6 +41,8 @@ Ohne Klicken (Terminal, Claude Code, GitHub-CI): `node tools/test.mjs` startet S
 | `datenschutz.test.js` | F36: Statistik erst nach Zustimmung (keine GoatCounter-Anfrage vorher, Altdaten, Sicherung), Impressum und Datenschutz, Garmin-Daten löschen, Build-Datum getrennt von der Reihenfolge-ID, Installationshinweis ab dem 3. Besuch, einmalige Sicherungs-Erinnerung |
 | `uebungssequenz.test.js` | Übungssequenz auf Zeit: Seite je Zeitpunkt und Seitenansage, Spiegelung auf Seite 2 mit Ausnahmen, Ablauf ohne Antippen bis „Geschafft“, „Fertig“ früher weiter, Aussprache englischer Namen, Hinweis-Zeitplan, Satz- und Rumpfpausen, Englisch, Altdaten |
 | `paketc.test.js` | F35: Herkunft von FTP und Gewicht (Ableitung, Altdaten, Sicherung), sanfter Einstieg bei geschätztem FTP (Test am 2. Trainingstag, bis 85 %, Einsteiger Woche 3, Rampentest), Gewicht als Pflichtfeld, „geschätzt“ an vier Stellen, Sweet-Spot-Etikett, Eventtag-Abschlag (Ötztaler, Köln) |
+| `coach-push.test.js` | Teil 18d: Morgen-Push. Server-Kern im Browser: RFC-8291-Prüfwert, VAPID-JWT, Versand, Auswahl (Zeitzone, Zeitumstellung, Fallback, 7/30 Tage, keine Doppelten), `/api/push` mit Speicher im Arbeitsspeicher, stündlicher Lauf; App: Push-Sätze (Liste, PU-1 bis PU-9), Einstellungen, Anmelden, Abgleich, Ausschalten, Altdaten |
+| `coach-ki.test.js` | Teil 18c (Variante B): Spruch von der KI. Paket v3 ohne Namen, Form, Plan, Regel und Gesundheit (`coKiPrep`/`coPackKI`), lokales Prüfpaket, kein Aufruf ohne Spruch-Lage und im ruhigen Modus, Prüfung nur des Spruchs mit Gegenproben (Rückenwind, Kinderspiel, erf7, Datentag), Spruch über dem 18b-Bericht (`coKiZeigen`), Ablauf in der Karte (höchstens 2 Aufrufe, offline, Budget, Team-Code, Kennzeichnung am Spruch), Einstellungen; Server-Kern `lib/coach.mjs` mit nachgebautem fetch (Body exakt mit effort low, Schema nur `spruch`, refusal, max_tokens, Denk-Block, Zeitlimit) und `/api/coach` (Herkunft, Team-Code, Größe, nur v3, feste Felder, Grenzen, Budget) |
 
 Die App läuft dabei in einem abgeschotteten Rahmen: eigener Speicher (deine echten Daten bleiben unberührt), angehaltene
 Uhr (Mittwoch, 11.11.2026, 9:30), reproduzierbarer Zufall, keine Aufrufe ins Internet, Downloads werden nur mitgeschrieben.
@@ -53,6 +55,11 @@ zeigt der Test die erste Abweichung.
 - **Ungewollte Abweichung:** Fehler im Code, beheben.
 - **Gewollte Änderung** (z. B. neuer Text): **Vergleichsstände neu schreiben** klicken und mit `git diff tests/snapshots`
   prüfen, dass sich genau das Gewollte geändert hat. Die Änderung zusammen mit dem Code committen.
+
+## Probetexte des Coach-Berichts (Teil 18c)
+
+`tests/coach-probe.html` (über `python3 tests/serve.py`) erzeugt 9 Pakete nach `claude/probe/pakete.json` und wertet
+die Antworten von `python3 tools/coach-probe.py` zu `claude/probe/probetexte.md` aus. Kein Test, läuft nicht in der CI.
 
 ## Bildschirmfotos für Berichte
 

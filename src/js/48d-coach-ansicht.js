@@ -1,5 +1,5 @@
 /* ---------- F39 (18b): Persönlicher Coach, Teil 4: Karte auf Heute und Einstellungen ----------
-   Standardmäßig aus (S.coach fehlt oder on:false, ältere Sicherungen laden unverändert). Der Bericht entsteht bei jedem
+   Standardmäßig an (aus nur bei S.coach.on === false, also nach bewusstem Ausschalten). Der Bericht entsteht bei jedem
    Aufbau der Startseite neu (V-5); „Neu formulieren“ nimmt einmal pro Tag andere Varianten. Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
@@ -8,7 +8,7 @@ const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenz
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* Verlauf und Variantenstand für heute festhalten (nur bei Änderung speichern) */
 function coCommit(pk, r, rep){
-  const c = S.coach; if (!c) return; const today = iso(0), before = JSON.stringify([c.hist, c.lv, c.r01]);
+  const c = S.coach || (S.coach = {}); const today = iso(0), before = JSON.stringify([c.hist, c.lv, c.r01]);
   const kurz = `${pk.wochentag} | ${r.id}${pk.form && pk.form.frische != null ? ' F' + coFS(pk.form.frische) : ''}${rep.anr ? ' A:' + rep.anr : ''} | Spruch: ${rep.spruch || '–'}`.slice(0, 120);
   const H = (Array.isArray(c.hist) ? c.hist : []).filter(h => !String(h).startsWith(pk.wochentag + ' |')); c.hist = [...H, kurz].slice(-7);
   c.lv = {...(c.lv || {}), ...rep.used};
@@ -29,28 +29,30 @@ function coCard(){
   if (r.kn2 && !(c.inj && c.inj.ok === today) && !(pk._i.act && pk._i.act.k === 'ack' && /^R0[ke]/.test(r.id))) btns += coBtn(r.kn2, !r.kn);
   const alt = !rep.calm && !(c.alt && c.alt.d === today);
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
+  try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   return `<section class="panel p-4" id="fx-cocard" style="border-left:4px solid ${esc(rep.calm ? '#d9a400' : 'var(--teal)')}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p>${alt ? `<button class="text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0 4px" onclick="coAlt()">Neu formulieren</button>` : ''}</div>
     <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
     ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}</section>`;
 }
-function coAlt(){ S.coach = S.coach || {on:false}; S.coach.alt = {d:iso(0), n:1}; save(); render(); }
+/* 18c: steht ein KI-Spruch, holt „Neu formulieren“ einmal am Tag einen neuen (2. Aufruf); bis dahin bleibt der alte stehen */
+function coAlt(){ S.coach = S.coach || {}; S.coach.alt = {d:iso(0), n:1}; try { if (coKiOn()) { const t = coKiTag(); if (t.rep && t.st === 'ki' && t.n < 2) t.neu = true; } } catch (e) { elog(e); } save(); render(); }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
-  S.coach = S.coach || {on:false};
-  if (k === 'on') S.coach.on = !!v;
+  S.coach = S.coach || {};
+  if (k === 'on') { S.coach.on = !!v; if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
   else if (k === 'name') S.coach.name = String(v || '').replace(/[^\p{L}\p{M} .’'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
   else if (k === 'ton' && CO_TON.includes(v)) S.coach.ton = v;
   if (k === 'on' && v && !S.coach.ton) S.coach.ton = 'kumpel';
   save(); render();
 }
-function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Persönlicher Coach', c.on ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
+function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Persönlicher Coach', coOn() ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
 function coSetPage(){
-  const c = S.coach || {}, on = !!c.on, ton = CO_TON.includes(c.ton) ? c.ton : 'kumpel';
+  const c = S.coach || {}, on = coOn(), ton = CO_TON.includes(c.ton) ? c.ton : 'kumpel';
   return `<section class="panel p-4" id="fx-coach"><p class="text-sm" style="color:var(--mute)">Der Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Den Plan ändert er nur, wenn du auf den Knopf tippst, und du kannst es rückgängig machen.</p>
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} onchange="coSet('on', this.checked)"> Coach auf Heute zeigen</label>
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
-    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet nur auf deinem Gerät, es verlassen keine Daten das Gerät. Form und Fitness beschreibt er in Worten. Bei Krankheit oder Schmerzen gibt es keine Sprüche und keinen Leistungsdruck, nur einen ruhigen Hinweis zur Erholung.</p></section>`;
+    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet nur auf deinem Gerät, es verlassen keine Daten das Gerät, außer du schaltest unten den Spruch von der KI oder die Morgen-Benachrichtigung ein. Form und Fitness beschreibt er in Worten. Bei Krankheit oder Schmerzen gibt es keine Sprüche und keinen Leistungsdruck, nur einen ruhigen Hinweis zur Erholung.</p></section>${coTeamSec()}${coKiSec()}${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();
 SET_T['set-coach'] = '<span class="co-tt">Persön&shy;licher Coach</span>'; /* bricht bei 320 pt sauber um */

@@ -36,18 +36,20 @@ const coAllowed = pk => { const s = new Set(['24', '00']); const add = v => { if
   if (pk.zeit) { add(pk.zeit.stdDieseWoche); add(pk.zeit.stdLetzteWoche); } return s; };
 const coNums = t => (t.match(/[−+-]?\d+(?:[.,]\d+)?/g) || []);
 
-test('Coach aus: keine Karte, auch bei älterem Zustand ohne S.coach', async () => {
+test('Coach standardmäßig an, auch bei älterem Zustand ohne S.coach; aus nur nach Ausschalten', async () => {
   const a = await boot({now:coThu}); makePlan(a, coDat({}));
-  eq(a.$('S.coach'), undefined, 'standardmäßig kein Coach-Zustand'); ok(!/Dein Coach/.test(a.page(null)), 'keine Karte');
+  a.$('delete S.coach; save()'); ok(/Dein Coach/.test(a.page(null)), 'ohne S.coach: Karte (standardmäßig an)'); eq(a.$('coOn()'), true);
   a.$("S.coach = {on:false, name:'Alex'}; save()"); ok(!/Dein Coach/.test(a.page(null)), 'ausgeschaltet: keine Karte');
   a.w.coSet('on', true); ok(/Dein Coach/.test(a.page(null)), 'eingeschaltet: Karte'); eq(a.$('S.coach.ton'), 'kumpel', 'Standardton');
   a.noErrors();
 });
 
-test('Alte Sicherung ohne S.coach lädt, Coach bleibt aus; mit Coach bleibt er erhalten', async () => {
+test('Alte Sicherung ohne S.coach lädt, Coach ist an; ausgeschaltet bleibt aus; mit Coach bleibt er erhalten', async () => {
   const a = await boot({now:coThu}); makePlan(a, coDat({})); a.$('delete S.coach; save()');
-  const b = await boot({now:coThu, store:a.store()}); b.page(null); eq(b.$('coOn()'), false); ok(!/Dein Coach/.test(b.text())); b.noErrors();
-  const raw = JSON.parse(a.store()[a.$('K')]); ok(raw && raw.p && raw.coach === undefined, 'Zustand ohne coach');
+  const raw = JSON.parse(a.store()[a.$('K')]);
+  const b = await boot({now:coThu, store:a.store()}); b.page(null); eq(b.$('coOn()'), true); ok(/Dein Coach/.test(b.text())); b.noErrors();
+  b.w.coSet('on', false); const e = await boot({now:coThu, store:b.store()}); eq(e.$('coOn()'), false, 'ausgeschaltet bleibt nach Neustart aus'); ok(!/Dein Coach/.test(e.page(null))); e.noErrors();
+  ok(raw && raw.p && raw.coach === undefined, 'Zustand ohne coach');
   const o = a.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})); ok(o && o.state && !o.state.coach, 'Sicherung v4 ohne coach ist gültig');
   const c = await coApp({name:'Kim'}); const d = await boot({now:coThu, store:c.store()}); eq(d.$('S.coach.name'), 'Kim', 'Coach-Einstellungen überstehen den Neustart'); ok(/Dein Coach/.test(d.page(null))); d.noErrors();
 });
@@ -92,7 +94,7 @@ test('Verbotene Wörter (§5) in allen Bausteinen, Fehlalarm-Liste', async () =>
   ok(hit('Für dein Alter gut', 'de').length && hit('Das Gewicht sinkt', 'de').length && hit('better than others', 'en').length, 'Treffer werden erkannt');
   for (const lg of ['de', 'en']) { a.$(`S.lang = '${lg}'`); if (lg === 'en') await a.w.i18nLoad();
     for (const ton of ['kumpel', 'antreiber', 'sachlich']) { a.$(`S.coach.ton = '${ton}'`);
-      for (const [k, mod] of Object.entries(CO_SC)) { const {r, rep} = coRun(a, mod), press = /^R(3|4|6|7|8|9|10)/.test(r.id);
+      for (const [k, mod] of Object.entries(CO_SC)) { const {r, rep} = coRun(a, mod), press = /^(R(3|4|6|7|8|9|10)|R5$)/.test(r.id);
         const h1 = hit(rep.insight + ' ' + rep.einheit, lg, {press}), h2 = hit(rep.spruch, lg, {spruch:true, press});
         if (h1.length || h2.length) bad.push(`${lg}/${ton}/${k}: ${[...h1, ...h2].join(', ')}`); } } }
   /* alle Sprüche und alle Varianten der Form- und Trend-Tabellen */
