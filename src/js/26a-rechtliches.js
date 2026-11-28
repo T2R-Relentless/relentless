@@ -13,8 +13,8 @@ const lglH = t => `<h4 class="hd mt-4 text-lg font-semibold">${t}</h4>`;
 const lglP = t => `<p class="mt-1 text-sm" style="line-height:1.5">${t}</p>`;
 function lglImp(){
   return lglH('Angaben nach § 5 Digitale-Dienste-Gesetz')
-    + lglP(lglPh('Name bzw. Name des Vereins'))
-    + lglP(lglPh('Straße und Hausnummer') + '<br>' + lglPh('Postleitzahl und Ort'))
+    + lglP('Teamrelentlessriders')
+    + lglP('Bergstraße 58<br>70771 Leinfelden-Echterdingen')
     + lglH('Vertreten durch') + lglP(lglPh('Vertretungsberechtigte, z. B. Vorstand'))
     + lglH('Kontakt') + lglP('E-Mail: ' + lglPh('E-Mail-Adresse'))
     + lglH('Registereintrag') + lglP(lglPh('Vereinsregister, Registergericht und Nummer, falls vorhanden'))
@@ -23,7 +23,7 @@ function lglImp(){
 }
 function lglDs(){
   return lglH('1. Verantwortlich')
-    + lglP(lglPh('Name bzw. Verein, Anschrift') + ', E-Mail: ' + lglPh('E-Mail-Adresse') + '. Einen Datenschutzbeauftragten gibt es ' + lglPh('nicht bzw. Name und Kontakt') + '.')
+    + lglP('Teamrelentlessriders, Bergstraße 58, 70771 Leinfelden-Echterdingen, E-Mail: ' + lglPh('E-Mail-Adresse') + '. Einen Datenschutzbeauftragten gibt es nicht.')
     + lglH('2. Grundsatz: Deine Daten bleiben im Gerät')
     + lglP('Die App hat kein Konto und keinen Server, der deine Pläne, Fahrten oder Werte speichert. Alles liegt im Speicher deines Browsers auf diesem Gerät (Local Storage und IndexedDB). Das ist nötig, damit die App funktioniert. Sicherungsdateien speicherst du selbst, sie gehen nirgendwohin.')
     + lglH('3. Bereitstellung der App (Netlify)')
@@ -40,7 +40,7 @@ function lglDs(){
     + lglH('8. Deine Rechte')
     + lglP('Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3). Da wir deine Trainingsdaten nicht erhalten, kannst du sie in der App selbst einsehen, sichern und löschen.')
     + lglH('9. Beschwerderecht')
-    + lglP('Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei ' + lglPh('zuständige Aufsichtsbehörde') + '.')
+    + lglP('Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg, Lautenschlagerstraße 20, 70173 Stuttgart.')
     + lglP('Stand: ' + lglPh('Datum'));
 }
 function lglModal(){
