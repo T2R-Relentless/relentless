@@ -58,7 +58,7 @@ function coIll(){
   out.injOk = inj.ok && ddiff(inj.ok, t0) <= 1 && ddiff(inj.ok, t0) >= 0 ? inj.ok : null;
   return out;
 }
-function coInjMark(ds){ S.coach = S.coach || {on:false}; S.coach.inj = {last:ds}; } /* neuer Eintrag hebt ein früheres „Heute geht es wieder“ auf */
+function coInjMark(ds){ S.coach = S.coach || {}; S.coach.inj = {last:ds}; } /* neuer Eintrag hebt ein früheres „Heute geht es wieder“ auf */
 
 function coPack(){
   const p = S.p; if (!p || !S.plan || !hasStarted(p)) return null;

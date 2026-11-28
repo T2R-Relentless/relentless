@@ -119,7 +119,7 @@ function copuDev(make){
   const o = {id:copuB64u(crypto.getRandomValues(new Uint8Array(18))), h:'', at:0}; copuDevSet(o); return o;
 }
 function copuDevSet(o){ try { if (o) localStorage.setItem(COPU_K, JSON.stringify(o)); else localStorage.removeItem(COPU_K); } catch (e) { elog(e); } }
-const copuOn = () => { try { return coOn() && !!(S.coach.push && S.coach.push.on) && !!copuDev(false); } catch (e) { elog(e); return false; } };
+const copuOn = () => { try { return coOn() && !!(S.coach && S.coach.push && S.coach.push.on) && !!copuDev(false); } catch (e) { elog(e); return false; } };
 const copuStd = () => { const h = S.coach && S.coach.push ? S.coach.push.stunde : null; return Number.isInteger(h) && h >= 0 && h <= 23 ? h : 7; };
 const copuZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { elog(e); return 'UTC'; } };
 const copuIos = () => { try { return /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { elog(e); return false; } };
@@ -155,7 +155,7 @@ function copuMerk(){ const d = copuDev(false); if (d) copuDevSet({...d, h:copuHa
 /* ---------- Einschalten, Ausschalten, Stunde, Team-Code, Test ---------- */
 function copuSay(m){ copuMsg = m; copuBusy = false; render(); }
 async function copuAn(){
-  if (copuBusy) return; S.coach = S.coach || {on:false};
+  if (copuBusy) return; S.coach = S.coach || {};
   if (!coOn()) return copuSay('Zuerst den Coach einschalten.');
   if (!String(S.coach.team || '').trim()) return copuSay('Bitte zuerst den Team-Code eingeben.');
   const su = copuSupport();
@@ -180,7 +180,7 @@ async function copuAn(){
 }
 /* Ausschalten (auch beim Ausschalten des Coachs): Eintrag auf dem Server sofort löschen, Abo im Browser beenden */
 async function copuAb(quiet){
-  S.coach = S.coach || {on:false}; const was = !!(S.coach.push && S.coach.push.on);
+  S.coach = S.coach || {}; const was = !!(S.coach.push && S.coach.push.on);
   S.coach.push = {...(S.coach.push || {}), on:false}; save();
   if (!copuDev(false)) { if (!quiet) copuSay(''); return; }
   const r = await copuApi('ab');
@@ -191,10 +191,10 @@ async function copuAb(quiet){
 function copuSchalter(on){ return on ? copuAn() : copuAb(false); }
 async function copuStunde(v){
   const h = +v; if (!Number.isInteger(h) || h < 0 || h > 23) return;
-  S.coach = S.coach || {on:false}; S.coach.push = {...(S.coach.push || {}), stunde:h}; save(); render();
+  S.coach = S.coach || {}; S.coach.push = {...(S.coach.push || {}), stunde:h}; save(); render();
   if (copuOn()) await copuNeuAn();
 }
-function copuTeam(v){ S.coach = S.coach || {on:false}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); copuMsg = ''; save(); render(); }
+function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); copuMsg = ''; save(); render(); }
 /* Bestehendes Abo erneut melden (Stunde geändert, Eintrag auf dem Server abgelaufen) */
 async function copuNeuAn(){
   try { const reg = await copuReg(), sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;

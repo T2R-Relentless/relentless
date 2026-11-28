@@ -253,7 +253,7 @@ test('Karte: offline, Netzfehler, Budget, Team-Code falsch, KI aus, ohne Team-Co
 });
 
 test('Einstellungen: Schalter #coKiOn mit Erklärung, getrennt von der Push, gemeinsamer Team-Code; 44 pt; Englisch; Hinweis mit Anker', async () => {
-  const a = await boot({now:ckThu}); makePlan(a, ckDat);
+  const a = await boot({now:ckThu}); makePlan(a, ckDat); a.$('S.coach = {on:false}; save()');
   let t = a.page('set-coach'), d = a.w.document; ok(/Bericht von der KI/.test(t) && d.getElementById('coKiOn').disabled, 'ohne Coach gesperrt');
   a.w.coSet('on', true); t = a.page('set-coach'); d = a.w.document; const s = d.getElementById('fx-coki'), x = s.textContent;
   ok(!d.getElementById('coKiOn').disabled && !d.getElementById('coKiOn').checked, 'standardmäßig aus');

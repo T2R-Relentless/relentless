@@ -13,7 +13,7 @@ test('M5: Fahrt ohne Leistung: Belastung aus Puls, sonst aus Empfinden', async (
 
 test('M6: Pause erkennen, Wiedereinstieg nur nach Zustimmung', async () => {
   const a = await boot({now:at(2026, 12, 9)}); makePlan(a, mEv({startDate:'2026-11-09'}));
-  a.$("S.p.start = '2026-11-09'; S.p.startDate = '2026-11-09'; S.wk = curWeek(S.p); S.plan = genWeek(S.p, S.wk); S.man = [{id:'m1', day:'2026-11-25', ts:'2026-11-25T08:00:00Z', sec:3600, km:30, tss:50}]; save()");
+  a.$("S.p.start = '2026-11-09'; S.p.startDate = '2026-11-09'; S.wk = curWeek(S.p); S.plan = genWeek(S.p, S.wk); S.man = [{id:'m1', day:'2026-11-25', ts:'2026-11-25T08:00:00Z', sec:3600, km:30, tss:50}]; S.coach = {on:false}; save()");
   let t = a.page(null); ok(/Längere Pause\?/.test(t) && /\(13 Tage\)/.test(t), 'Karte mit 13 Tagen Pause');
   const min0 = a.$('S.plan').reduce((s, x) => s + (x.m || 0), 0); eq(a.$('S.p.reent'), undefined, 'ohne Zustimmung keine Änderung');
   a.w.reentGo(); const r = a.$('S.p.reent'); eq(r.length, 1); eq(r[0].f, [.7]); ok(a.$('S.plan').filter(mHard).length <= 1, 'eine harte Einheit');

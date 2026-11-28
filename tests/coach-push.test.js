@@ -232,7 +232,7 @@ test('Push-Sätze: krank/verletzt → alle 7 Tage neutral (PU-1, PU-2), Urlaub �
 });
 
 test('Einstellungen: Abschnitt mit Schalter #copuOn, Uhrzeit, Team-Code, Erklärung; ohne Coach gesperrt; Hinweis springt zum Schalter', async () => {
-  const a = await boot({now:cpThu}); makePlan(a, cpDat);
+  const a = await boot({now:cpThu}); makePlan(a, cpDat); a.$('S.coach = {on:false}; save()');
   let t = a.page('set-coach'); ok(/Morgen-Benachrichtigung/.test(t) && /Morgens benachrichtigen/.test(t) && /Zuerst oben den Coach einschalten/.test(t));
   ok(a.w.document.getElementById('copuOn').disabled, 'ohne Coach gesperrt');
   a.w.coSet('on', true); t = a.page('set-coach'); const d = a.w.document;

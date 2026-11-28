@@ -69,7 +69,7 @@ function coR10(pk){
 }
 /* Karten mit derselben Regel ausblenden (Entscheidung D) */
 let coMemo = null;
-const coOn = () => !!(S.coach && S.coach.on);
+const coOn = () => !(S.coach && S.coach.on === false); /* Coach ist standardmäßig an, aus nur nach bewusstem Ausschalten */
 function coPrep(){ coMemo = null; if (!coOn() || !S.p || !hasStarted(S.p)) return null; try { const pk = coPack(), r = coRule(pk);
   /* 18c: mit eingeschalteter KI dasselbe 18b-Ergebnis plus Paket v2; ein für diese Lage gespeicherter KI-Text ersetzt es (coKiZeigen) */
   const kiOn = r && coKiOn(), ki = kiOn && !r.calm ? coKiPrep(pk, r) : null, rep = ki ? ki.rep : r ? coReport(pk, r) : null;
@@ -78,7 +78,7 @@ const coHide = id => { try { return !!(coMemo && coMemo.r && (coMemo.r.id === id
 /* Knopf beim Tipp: Regel neu prüfen (V2), Schnappschuss vorher (V1), Herkunft Coach markieren (B3) */
 function coTake(kn){
   const pk = coPack(), r = coRule(pk), t = todayIdx(), today = iso(0);
-  S.coach = S.coach || {on:false};
+  S.coach = S.coach || {};
   if (!r || (r.kn !== kn && r.kn2 !== kn && kn !== 'keep')) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   const plan = CO_PLAN.includes(kn);
   if (plan && pk._i.act && !/^R0/.test(r.id)) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }

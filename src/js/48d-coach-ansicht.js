@@ -1,5 +1,5 @@
 /* ---------- F39 (18b): Persönlicher Coach, Teil 4: Karte auf Heute und Einstellungen ----------
-   Standardmäßig aus (S.coach fehlt oder on:false, ältere Sicherungen laden unverändert). Der Bericht entsteht bei jedem
+   Standardmäßig an (aus nur bei S.coach.on === false, also nach bewusstem Ausschalten). Der Bericht entsteht bei jedem
    Aufbau der Startseite neu (V-5); „Neu formulieren“ nimmt einmal pro Tag andere Varianten. Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
@@ -8,7 +8,7 @@ const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenz
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* Verlauf und Variantenstand für heute festhalten (nur bei Änderung speichern) */
 function coCommit(pk, r, rep){
-  const c = S.coach; if (!c) return; const today = iso(0), before = JSON.stringify([c.hist, c.lv, c.r01]);
+  const c = S.coach || (S.coach = {}); const today = iso(0), before = JSON.stringify([c.hist, c.lv, c.r01]);
   const kurz = `${pk.wochentag} | ${r.id}${pk.form && pk.form.frische != null ? ' F' + coFS(pk.form.frische) : ''}${rep.anr ? ' A:' + rep.anr : ''} | Spruch: ${rep.spruch || '–'}`.slice(0, 120);
   const H = (Array.isArray(c.hist) ? c.hist : []).filter(h => !String(h).startsWith(pk.wochentag + ' |')); c.hist = [...H, kurz].slice(-7);
   c.lv = {...(c.lv || {}), ...rep.used};
@@ -35,19 +35,19 @@ function coCard(){
     ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}${coKiHint(coMemo)}</section>`;
 }
 /* 18c: steht ein KI-Text, holt „Neu formulieren“ einmal am Tag einen neuen (2. Aufruf); bis dahin bleibt der alte stehen */
-function coAlt(){ S.coach = S.coach || {on:false}; S.coach.alt = {d:iso(0), n:1}; try { if (coKiOn()) { const t = coKiTag(); if (t.rep && t.st === 'ki' && t.n < 2) t.neu = true; } } catch (e) { elog(e); } save(); render(); }
+function coAlt(){ S.coach = S.coach || {}; S.coach.alt = {d:iso(0), n:1}; try { if (coKiOn()) { const t = coKiTag(); if (t.rep && t.st === 'ki' && t.n < 2) t.neu = true; } } catch (e) { elog(e); } save(); render(); }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
-  S.coach = S.coach || {on:false};
+  S.coach = S.coach || {};
   if (k === 'on') { S.coach.on = !!v; if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
   else if (k === 'name') S.coach.name = String(v || '').replace(/[^\p{L}\p{M} .’'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
   else if (k === 'ton' && CO_TON.includes(v)) S.coach.ton = v;
   if (k === 'on' && v && !S.coach.ton) S.coach.ton = 'kumpel';
   save(); render();
 }
-function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Persönlicher Coach', c.on ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
+function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Persönlicher Coach', coOn() ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
 function coSetPage(){
-  const c = S.coach || {}, on = !!c.on, ton = CO_TON.includes(c.ton) ? c.ton : 'kumpel';
+  const c = S.coach || {}, on = coOn(), ton = CO_TON.includes(c.ton) ? c.ton : 'kumpel';
   return `<section class="panel p-4" id="fx-coach"><p class="text-sm" style="color:var(--mute)">Der Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Den Plan ändert er nur, wenn du auf den Knopf tippst, und du kannst es rückgängig machen.</p>
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} onchange="coSet('on', this.checked)"> Coach auf Heute zeigen</label>
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>

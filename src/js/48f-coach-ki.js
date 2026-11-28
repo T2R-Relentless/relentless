@@ -19,7 +19,7 @@ const CO_KI_KERN = {OK:['Einheit nach Plan', 'session as planned'], RT:['Ruhetag
 const CO_KI_LAGE = {vor:'VOR', wetter:'WETTER', rt:'RT', neu:'NEU', verp:'VERP', erf:'ERF', hart:'HART', locker:'LOCKER', check:'CHECK', event:'EVENT'};
 let coKiBusy = false;
 const coKiTried = new Set();
-const coKiOn = () => { try { return coOn() && !!S.coach.kiOn; } catch (e) { elog(e); return false; } };
+const coKiOn = () => { try { return coOn() && !!(S.coach || {}).kiOn; } catch (e) { elog(e); return false; } };
 const coKiTeam = () => String((S.coach && S.coach.team) || '').trim();
 
 /* ---------- Paket v2 (coach-ki-regeln.md §0) ---------- */
@@ -209,7 +209,7 @@ function coKiMerge(prep, chk){
 
 /* ---------- Ablauf in der Karte ---------- */
 function coKiTag(){
-  S.coach = S.coach || {on:false}; const d = iso(0);
+  S.coach = S.coach || {}; const d = iso(0);
   if (!S.coach.kiTag || S.coach.kiTag.d !== d) S.coach.kiTag = {d, n:0, keys:[]};
   if (!Array.isArray(S.coach.kiTag.keys)) S.coach.kiTag.keys = [];
   return S.coach.kiTag;
@@ -264,7 +264,7 @@ const coKiHint = m => m && m.ki && (m.ki.st === '18b' || m.ki.st === 'ruhig') ? 
 
 /* ---------- Einstellungen ---------- */
 function coKiSet(v){
-  S.coach = S.coach || {on:false}; S.coach.kiOn = !!v;
+  S.coach = S.coach || {}; S.coach.kiOn = !!v;
   if (!v && S.coach.kiTag) { S.coach.kiTag.rep = null; S.coach.kiTag.k = null; }
   save(); render();
 }
