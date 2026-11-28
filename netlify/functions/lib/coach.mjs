@@ -10,7 +10,7 @@ import {KI_PROMPT} from './coach-prompt.mjs';
 export const KI_URL = 'https://api.anthropic.com/v1/messages';
 export const KI_MODELL = 'claude-haiku-5-5';
 export const KI_VERSION = '2026-10-21';
-export const KI_MAX_TOKENS = 4000; /* Denken (adaptiv) zählt mit; 2000 reichte in der Probe 2 von 9 Mal nicht */
+export const KI_MAX_TOKENS = 8000; /* Denken (adaptiv) zählt mit; bei effort medium mehr Spielraum, bezahlt wird nur, was genutzt wird */
 export const KI_FRIST = 20e3;
 /* Monatsbudget in Tokens (Eingabe + Ausgabe). 5 $ bei Haiku 5.5 (0,10 $ Eingabe, 0,50 $ Ausgabe je 1 Mio.):
    10 Mio. Tokens kosten höchstens 5 $, selbst wenn alles Ausgabe wäre (üblich sind etwa 1,5 $). */
@@ -64,7 +64,7 @@ export function kiPaket(o){
 /* ---------- Aufruf der KI (reine Funktion, fetch austauschbar) ---------- */
 export function kiBody(paket, prompt){
   return {model:KI_MODELL, max_tokens:KI_MAX_TOKENS, system:prompt || KI_PROMPT, messages:[{role:'user', content:JSON.stringify(paket)}],
-    output_config:{effort:'low', format:{type:'json_schema', schema:KI_ANTWORT_SCHEMA}}};
+    output_config:{effort:'medium', format:{type:'json_schema', schema:KI_ANTWORT_SCHEMA}}};
 }
 /* Form der Antwort: genau die 4 Felder als Text, Steuerzeichen raus, gekürzt. Inhalt prüft die App. */
 export function kiAntwort(a){

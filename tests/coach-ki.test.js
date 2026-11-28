@@ -297,8 +297,8 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, Body ohne thinkin
   let r = await K.kiAufruf(pk, {key:'sk-test', fetch:async (u, o) => { got = {u, o}; return ckResp(ok200); }});
   eq(got.u, 'https://api.anthropic.com/v1/messages'); eq(got.o.method, 'POST');
   eq(got.o.headers, {'content-type':'application/json', 'x-api-key':'sk-test', 'anthropic-version':'2026-10-21'}, 'Kopfzeilen');
-  eq(JSON.parse(got.o.body), {model:'claude-haiku-5-5', max_tokens:4000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
-    output_config:{effort:'low', format:{type:'json_schema', schema:{type:'object', properties:{insight:{type:'string'}, einheit:{type:'string'}, spruch:{type:'string'}, teaser:{type:'string'}}, required:['insight', 'einheit', 'spruch', 'teaser'], additionalProperties:false}}}}, 'Body exakt');
+  eq(JSON.parse(got.o.body), {model:'claude-haiku-5-5', max_tokens:8000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
+    output_config:{effort:'medium', format:{type:'json_schema', schema:{type:'object', properties:{insight:{type:'string'}, einheit:{type:'string'}, spruch:{type:'string'}, teaser:{type:'string'}}, required:['insight', 'einheit', 'spruch', 'teaser'], additionalProperties:false}}}}, 'Body exakt');
   ok(!/thinking|temperature|top_p|cache_control/.test(got.o.body), 'kein thinking, keine temperature/top_p, kein Caching'); ok(got.o.signal, 'mit Zeitlimit (AbortSignal)');
   eq(r, {ok:true, antwort:CK_OK, tokens:2160}, 'Antwort und Tokens');
   r = await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CK_OK)}]})}); ok(r.ok && r.antwort.spruch === CK_OK.spruch, 'Denk-Block vor dem Text wird übersprungen');
@@ -315,7 +315,7 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, Body ohne thinkin
   /* Probeskript schickt denselben Body */
   const py = await (await fetch('../tools/coach-probe.py', {cache:'no-store'})).text();
   eq(JSON.parse(py.match(/SCHEMA = json\.loads\('''(.*)'''\)/)[1]), K.KI_ANTWORT_SCHEMA, 'Probeskript: gleiche Antwortform');
-  ok(/coach-prompt\.mjs/.test(py) && /KI_MODELL/.test(py) && /KI_MAX_TOKENS/.test(py) && /'effort': 'low'/.test(py) && /os\.environ\.get\('ANTHROPIC_API_KEY'/.test(py) && !/print\([^)]*key\b/.test(py), 'Probeskript: Prompt und Werte aus der Funktion, Schlüssel nur aus der Umgebung');
+  ok(/coach-prompt\.mjs/.test(py) && /KI_MODELL/.test(py) && /KI_MAX_TOKENS/.test(py) && /'effort': 'medium'/.test(py) && /os\.environ\.get\('ANTHROPIC_API_KEY'/.test(py) && !/print\([^)]*key\b/.test(py), 'Probeskript: Prompt und Werte aus der Funktion, Schlüssel nur aus der Umgebung');
 });
 
 /* ---------- Server: /api/coach ---------- */

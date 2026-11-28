@@ -69,7 +69,7 @@ def body(paket, system, k):
     """Gleicher Aufbau wie kiBody() in lib/coach.mjs: kein thinking, keine temperature/top_p, kein Prompt-Caching."""
     return {'model': k['KI_MODELL'], 'max_tokens': k['KI_MAX_TOKENS'], 'system': system,
             'messages': [{'role': 'user', 'content': json.dumps(paket, ensure_ascii=False, separators=(',', ':'))}],
-            'output_config': {'effort': 'low', 'format': {'type': 'json_schema', 'schema': SCHEMA}}}
+            'output_config': {'effort': 'medium', 'format': {'type': 'json_schema', 'schema': SCHEMA}}}
 
 
 def kosten(u):
