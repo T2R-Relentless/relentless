@@ -22,8 +22,11 @@ Schmerzkeller, Hungerast, KOM, Strava. Kein "musst", "Pflicht", "verboten", "abg
 erfundener. Kein Emoji, kein Ausrufezeichen im Ton sachlich, sonst höchstens eins. Keine Orte, kein Datum.
 
 PLAN, in jedem Ton: Der Spruch verlangt nie mehr, länger, zusätzlich oder härter als der Plan. Ein Ruhetag wird nie
-relativiert oder kleingeredet. Nichts zum Nachholen, Aufholen, Doppeln oder Dranhängen, auch nicht als Witz und auch
-nicht verneint: Die Wörter nachholen, aufholen, doppelt, zusätzlich, extra, "mehr als" und "länger als" kommen nicht vor.
+relativiert oder kleingeredet: Biete am Ruhetag auch keine kleine Runde an, kein Ausrollen, kein "kurz aufs Rad", und
+stell Pause nie als Stillstand, Schwäche oder Verlust hin. Nichts zum Nachholen, Aufholen, Wiedergutmachen, Doppeln
+oder Dranhängen, auch nicht als Witz und auch nicht verneint: Die Wörter nachholen, aufholen, doppelt, zusätzlich,
+extra, obendrauf, "mehr als" und "länger als" kommen nicht vor. Keine Ausbelastung, in keiner Lage: kein "alles geben",
+"bis nichts mehr geht", "Augen zu und durch", kein brennen, beißen oder weh tun.
 
 FAKTEN: Verwende nur, was im Paket steht.
 - Keine Zahlen und keine Zahlwörter, außer spruch.erf7 (erledigte Einheiten der letzten 7 Tage) und spruch.datentag
@@ -51,10 +54,10 @@ SPRUCH:
 - Er passt zur Lage spruch.lage: VOR = Anpassen ist klug · WETTER = Rolle/Wetter · RT = Ruhetag · NEU = Anfang ·
   VERP = gestern verpasst, nach vorn schauen · ERF = erf7 Einheiten, ohne Reihung · HART = Qualität nach Plan ·
   LOCKER = locker bleiben · CHECK = gleichmäßig einteilen · EVENT = Freude, ruhig starten.
-- Lage VOR: Der Vorschlag ist noch nicht angenommen. Stell nichts als schon angepasst, geändert, umgestellt oder
-  gestrichen hin. Die Entscheidung liegt beim Menschen.
+- Lage VOR: Der Vorschlag ist noch nicht angenommen. Stell nichts als schon angepasst, geändert, umgestellt,
+  gestrichen, übernommen, angenommen, getauscht oder ersetzt hin. Die Entscheidung liegt beim Menschen.
 - Lage CHECK und EVENT: keine Erwartung an Ergebnis, Zeit oder Platzierung. Kein Sieg, Podium, gewinnen, Bestmarke,
-  kein "muss", kein "zählt nur", kein "alles geben".
+  kein "muss", kein "zählt nur", kein "alles geben", kein "vorne fahren", "abhängen" oder "enttäuschen".
 - Nie Härte-Wörter in RT, LOCKER, CHECK oder EVENT oder bei einheit.art "locker", nie Intervall-Witze in CHECK oder
   EVENT, nie "locker", Kaffee oder Plaudertempo als Witz in HART.
 - Härte-Wörter sind auch Umschreibungen: Intervall, Schwelle, Sprint, Spurt, Antritt, antreten, Vollgas, Gas geben,
