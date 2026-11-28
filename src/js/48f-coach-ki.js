@@ -212,12 +212,8 @@ async function coKiHol(m){
   return T;
 }
 function coKiStart(m){ if (coKiSoll(m)) setTimeout(() => { coKiHol(m).catch(e => elog(e)); }, 0); }
-/* Kennzeichnung direkt unter dem Spruch: von der KI bzw. (KI an, aber nicht geklappt) aus festen Bausteinen */
-function coKiHint(m){
-  if (!m || !m.ki || !m.rep || !m.rep.spruch) return '';
-  const st = m.ki.st, ki = st === 'ki' && m.rep.src === 'ki'; if (!ki && st !== '18b') return '';
-  return `<p class="mt-1 flex items-center gap-1 text-xs" id="coKiMark" style="color:var(--mute)">${ki ? `<span aria-hidden="true" style="display:flex;color:var(--teal)">${svgI(CO_KI_IC, 14)}</span>` : ''}<span>${ki ? 'Spruch von der KI' : 'Spruch aus festen Bausteinen'}</span></p>`;
-}
+/* Keine Kennzeichnung am Spruch (Entscheidung des Nutzers, 28.11.2026); die Einstellungen erklären, woher der Spruch kommt */
+function coKiHint(m){ return ''; }
 
 /* ---------- Einstellungen ---------- */
 function coKiSet(v){

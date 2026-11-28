@@ -184,7 +184,7 @@ test('Karte: erst 18b, dann KI-Spruch über dem 18b-Bericht; Kopfzeilen und Pake
   eq(q.m, 'POST'); eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet']), 'Geräte-Kennung'); eq(q.b.v, 3, 'Paket v3');
   ok(!('_i' in q.b) && !('form' in q.b) && !('vorname' in q.b) && !('regel' in q.b) && !/Alex/.test(JSON.stringify(q.b)), 'ohne _i, Form, Vorname, Regel');
   t = a.text(); ok(/KI-Spruch für heute/.test(t), 'KI-Spruch angezeigt: ' + t); ok(t.includes(R18.insight) && t.includes(R18.einheit), 'Einschätzung und Einheit bleiben aus 18b');
-  ok(!t.includes(R18.spruch), '18b-Spruch ersetzt'); ok(/Spruch von der KI/.test(t) && a.w.document.getElementById('coKiMark'), 'Kennzeichnung am Spruch');
+  ok(!t.includes(R18.spruch), '18b-Spruch ersetzt'); ok(!/Spruch von der KI|Spruch aus festen Bausteinen/.test(t) && !a.w.document.getElementById('coKiMark'), 'keine Kennzeichnung am Spruch');
   eq(a.$('S.coach.kiTag.rep'), {spruch:'KI-Spruch für heute, ganz ohne Eile.'}, 'gespeichert wird nur der Spruch');
   eq(a.$('S.coach.kiTag.n'), 1); ok(/KI-Spruch/.test(a.$('S.coach.hist[S.coach.hist.length - 1]')), 'Verlauf mit dem angezeigten Spruch');
   a.page(null); await a.tick(40); eq(f.n(), 1, 'neu aufbauen: kein zweiter Aufruf');
@@ -196,7 +196,7 @@ test('Karte: erst 18b, dann KI-Spruch über dem 18b-Bericht; Kopfzeilen und Pake
   const b2 = await boot({now:ckThu + 864e5, store:a.store()}); ckFake(b2); b2.$('coDataDays = () => 160'); ok(/KI-Spruch für heute/.test(b2.page(null)), 'nach Neustart: gespeicherter KI-Spruch für heute'); b2.noErrors();
   /* Prüfung nicht bestanden: 18b-Spruch bleibt, Code wird gezählt, kein zweiter Versuch */
   const c = await ckApp({kiOn:true, team:'x'}); c.$('coDataDays = () => 160'); const g = ckFake(c, () => ({status:200, body:{spruch:'Dein Gewicht sinkt, Alex.'}}));
-  c.page(null); const s18 = c.$('coPrep().rep.spruch'); await c.tick(40); eq(g.n(), 1); t = c.text(); ok(/Spruch aus festen Bausteinen/.test(t) && !/Gewicht sinkt/.test(t) && t.includes(s18), 'durchgefallen: 18b-Spruch mit Hinweis');
+  c.page(null); const s18 = c.$('coPrep().rep.spruch'); await c.tick(40); eq(g.n(), 1); t = c.text(); ok(!/Spruch aus festen Bausteinen/.test(t) && !/Gewicht sinkt/.test(t) && t.includes(s18), 'durchgefallen: 18b-Spruch ohne Hinweis');
   ok(c.$('S.coach.kiErr["PR-4"]') >= 1 && c.$('S.coach.kiErr["PR-8"]') >= 1, 'Fehlercodes lokal gezählt: ' + JSON.stringify(c.$('S.coach.kiErr')));
   c.page(null); await c.tick(40); eq(g.n(), 1, 'kein zweiter Versuch');
   /* alte Antwortform mit 4 Feldern: PR-1, 18b bleibt */
@@ -207,12 +207,12 @@ test('Karte: erst 18b, dann KI-Spruch über dem 18b-Bericht; Kopfzeilen und Pake
 
 test('Karte: offline, Netzfehler, Budget, Team-Code falsch, KI aus, ohne Team-Code → 18b ohne Fehlermeldung', async () => {
   let a = await ckApp({kiOn:true, team:'x'}); a.$('coDataDays = () => 160'); let f = ckFake(a, () => 'netz');
-  let t = a.page(null); await a.tick(40); eq(f.n(), 1); eq(a.$('S.coach.kiTag.n'), 0, 'Netzfehler zählt nicht'); t = a.text(); ok(/Spruch aus festen Bausteinen/.test(t) && !/Fehler|nicht geklappt/.test(t), 'Netzfehler: 18b, nur Hinweis');
+  let t = a.page(null); await a.tick(40); eq(f.n(), 1); eq(a.$('S.coach.kiTag.n'), 0, 'Netzfehler zählt nicht'); t = a.text(); ok(!/Spruch aus festen Bausteinen/.test(t) && !/Fehler|nicht geklappt/.test(t), 'Netzfehler: 18b, kein Hinweis');
   a.page(null); await a.tick(40); eq(f.n(), 1, 'in dieser Sitzung kein neuer Versuch');
-  a = await ckApp({kiOn:true, team:'x'}); f = ckFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await a.tick(40); eq(f.n(), 1); eq(a.$('S.coach.kiTag.n'), 2, 'Budget erreicht: heute keine Aufrufe mehr'); ok(/Spruch aus festen Bausteinen/.test(a.text()));
+  a = await ckApp({kiOn:true, team:'x'}); f = ckFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await a.tick(40); eq(f.n(), 1); eq(a.$('S.coach.kiTag.n'), 2, 'Budget erreicht: heute keine Aufrufe mehr'); ok(!/Spruch aus festen Bausteinen/.test(a.text()));
   a.w.coAlt(); await a.tick(40); eq(f.n(), 1, 'auch Neu formulieren fragt nicht mehr');
   a = await ckApp({kiOn:true, team:'falsch'}); f = ckFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await a.tick(40); eq(a.$('S.coach.kiTag.st'), 'team'); ok(!/Team-Code/.test(a.text()), 'Karte ohne Fehlermeldung'); ok(/Der Team-Code stimmt nicht/.test(a.page('set-coach')), 'Hinweis nur in den Einstellungen');
-  a = await ckApp({kiOn:true, team:'x'}); f = ckFake(a); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); a.page(null); await a.tick(40); eq(f.n(), 0, 'offline: kein Aufruf'); ok(/Spruch aus festen Bausteinen/.test(a.text()));
+  a = await ckApp({kiOn:true, team:'x'}); f = ckFake(a); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); a.page(null); await a.tick(40); eq(f.n(), 0, 'offline: kein Aufruf'); ok(!/Spruch aus festen Bausteinen/.test(a.text()));
   a = await ckApp({team:'x'}); f = ckFake(a); t = a.page(null); await a.tick(40); eq(f.n(), 0, 'KI aus: kein Aufruf'); ok(!/Spruch aus festen Bausteinen|Spruch von der KI/.test(t), 'KI aus: kein Hinweis');
   a = await ckApp({kiOn:true}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'ohne Team-Code: kein Aufruf'); ok(/Bitte unten den Team-Code eingeben/.test(a.page('set-coach')));
   a = await ckApp({kiOn:true, team:'x', on:false}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'Coach aus: kein Aufruf');
