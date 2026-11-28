@@ -32,7 +32,7 @@ function coCard(){
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   return `<section class="panel p-4" id="fx-cocard" style="border-left:4px solid ${esc(rep.calm ? '#d9a400' : 'var(--teal)')}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p>${alt ? `<button class="text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0 4px" onclick="coAlt()">Neu formulieren</button>` : ''}</div>
     <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
-    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}</section>`;
+    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}${coWuKarte()}</section>`;
 }
 /* 18c: steht ein KI-Spruch, holt „Neu formulieren“ einmal am Tag einen neuen (2. Aufruf); bis dahin bleibt der alte stehen */
 function coAlt(){ S.coach = S.coach || {}; S.coach.alt = {d:iso(0), n:1}; try { if (coKiOn()) { const t = coKiTag(); if (t.rep && t.st === 'ki' && t.n < 2) t.neu = true; } } catch (e) { elog(e); } save(); render(); }

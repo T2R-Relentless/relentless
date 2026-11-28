@@ -86,11 +86,7 @@ function coTake(kn){
   if (kn === 'feel') { heroTab = 'feel'; render(); try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } return; }
   const mvK = kn === 'mv' || kn === 'mvtest' || kn === 'mvmiss';
   if (!mvK) S.coach.act = {d:today, r:r.id, k:kn}; /* Verschieben zählt erst, wenn es im Dialog ausgeführt wird (mvDo) */
-  /* ein Schnappschuss mit Herkunft Coach, der innere der aufgerufenen Funktion entfällt (bkMute) */
-  const sig = () => JSON.stringify([S.plan, S.p && S.p.recW, S.p && S.p.reent]);
-  /* Schnappschuss nur bei echter Änderung: ändert die Funktion nichts, wird er verworfen und die vorige Leiste bleibt */
-  const run = f => { const u0 = bkUndo, s0 = sig(); let pr = null; try { pr = bkPre('Vom Coach vorgeschlagen: ' + CO_KN[kn]); } catch (e) { elog(e); } const mine = bkUndo; bkMute = true; try { f(); } finally { bkMute = false; }
-    if (sig() === s0 && mine && mine !== u0) { bkUndo = u0; try { Promise.resolve(pr).then(() => bkDel(mine.k)).catch(e => elog(e)); } catch (e) { elog(e); } } };
+  const run = f => coRun('Vom Coach vorgeschlagen: ' + CO_KN[kn], f);
   if (kn === 'keep' || kn === 'ack') { if (r.id === 'R2') S.ovlSeen = iso(0); save(); return render(); }
   if (kn === 'ok') { S.coach.inj = {...(S.coach.inj || {}), ok:today}; save(); return render(); }
   if (kn === 'rest') { run(() => feelDay(t, 'inj')); render(); return; }
@@ -103,3 +99,13 @@ function coTake(kn){
   render();
 }
 let coMsg = '';
+/* Gemeinsamer Ablauf für Coach-Knöpfe (coTake) und Wünsche (F41, coWuDo): ein Schnappschuss mit Herkunft, der innere der
+   aufgerufenen Funktion entfällt (bkMute). Schnappschuss nur bei echter Änderung: ändert die Funktion nichts, wird er
+   verworfen und die vorige Leiste bleibt. Ergebnis: true, wenn sich etwas geändert hat. */
+function coRun(why, f){
+  const sig = () => JSON.stringify([S.plan, S.p && S.p.recW, S.p && S.p.reent, S.ov, S.blocked]);
+  const u0 = bkUndo, s0 = sig(); let pr = null; try { pr = bkPre(why); } catch (e) { elog(e); } const mine = bkUndo; bkMute = true; try { f(); } finally { bkMute = false; }
+  const ch = sig() !== s0;
+  if (!ch && mine && mine !== u0) { bkUndo = u0; try { Promise.resolve(pr).then(() => bkDel(mine.k)).catch(e => elog(e)); } catch (e) { elog(e); } }
+  return ch;
+}
