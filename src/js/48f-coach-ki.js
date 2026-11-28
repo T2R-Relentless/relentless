@@ -2,7 +2,7 @@
    Nur nach ausdrücklichem Einschalten (Einstellungen → Persönlicher Coach → „Spruch von der KI schreiben lassen“).
    Einschätzung, Einheit, Pflichtsätze und Teaser kommen immer aus den festen Bausteinen (18b, coReport). Die KI schreibt
    nur den Spruch. Ablauf: Die Karte zeigt sofort den 18b-Bericht. Ist die KI an, ein Team-Code eingetragen, kein ruhiger
-   Modus (R0–R2), heute überhaupt ein Spruch vorgesehen (Lage gesetzt) und für diese Lage heute noch nicht gefragt, geht das
+   Modus (R0–R2) und nicht die erste Fahrt nach Schmerzen (VL4), heute überhaupt ein Spruch vorgesehen (Lage gesetzt) und für diese Lage heute noch nicht gefragt, geht das
    Paket v3 (coKiPrep) an /api/coach. Höchstens 2 Aufrufe pro Tag (1 Spruch + 1 Neuerzeugung über „Neu formulieren“).
    Die Antwort {spruch} prüft coKiCheck (claude/coach-ki-regeln.md §2) gegen ein lokales Prüfpaket, das das Gerät nie
    verlässt (Vorname für PR-8, Regel-ID, Form als Wort, Wetter, Gestern usw.). Fällt der Spruch durch, bleibt der 18b-Spruch.
@@ -10,7 +10,8 @@
    Speicher (gehört zur Sicherung): S.coach.kiOn, S.coach.kiTag = {d, n, keys, neu, k, rep:{spruch}, st}, S.coach.kiErr.
    Das Paket v3 enthält nur Sprache, Ton, Wochentag, Tagesart, Lage/Anrede/erf7/Datentag des Spruchs, Titel und Art der
    Einheit, das Wetter als ein Wort (nur bei Lage WETTER), den Merker ruhig, den 18b-Spruch als Stilvorlage und die letzten
-   Sprüche. Kein Name, keine Form-, Fitness-, Befindens- oder Morgenwerte, kein Plan, keine Regel, kein Gestern. */
+   Sprüche. Kein Name, keine Form-, Fitness-, Befindens- oder Morgenwerte, kein Plan, keine Regel, kein Gestern. Am Eventtag
+   und bei Rennen steht statt des Titels (er kann den Namen des Events enthalten) nur das feste Wort Rennen bzw. Event. */
 const CO_KI_IC = '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>';
 const CO_KI_LAGE = {vor:'VOR', wetter:'WETTER', rt:'RT', neu:'NEU', verp:'VERP', erf:'ERF', hart:'HART', locker:'LOCKER', check:'CHECK', event:'EVENT'};
 /* Wetter als ein Wort (nur Lage WETTER), je Sprache: Gewitter, Wind, Regen, kalt, heiß */
@@ -31,10 +32,13 @@ function coKiWx(w, id, Li){
   const k = w.gewitter === true && id === 'R3' ? 'gewitter' : id === 'R3' && w.boeen != null && w.boeen >= 60 ? 'wind' : w.nass ? 'regen' : w.gefuehlt != null && w.gefuehlt < 5 ? 'kalt' : w.tmax != null && w.tmax >= HEAT_T ? 'heiss' : null;
   return k ? CO_KI_WX[k][Li] : null;
 }
-/* Paket v3, lokales Prüfpaket, 18b-Bericht und Schlüssel der Lage; null im ruhigen Modus.
+/* Titel mit Eventnamen („Eventtag: …“, „A-Event: …“, „Zwischenevent (B): …“) und alle Renn-Einheiten: im Netzpaket nur das feste Wort */
+const coKiEvT = e => !!e && (e.t === 'race' || /^(Eventtag|A-Event|Zwischenevent)/.test(String(e.titel || '')));
+/* Paket v3, lokales Prüfpaket, 18b-Bericht und Schlüssel der Lage; null im ruhigen Modus und bei VL4 (erste Fahrt nach
+   Schmerzen: fester Spruch, damit auch der Merker ruhig nichts über Verletzungen verrät).
    Ohne Spruch-Lage {paket:null, key:null}: dann gibt es heute keinen Spruch und keine Anfrage. */
 function coKiPrep(pk, r){
-  if (!pk || !r || r.calm || /^R0/.test(r.id) || r.id === 'R1' || r.id === 'R2' || pk.krankOderVerletzt) return null; /* R10a/R10b sind kein ruhiger Modus */
+  if (!pk || !r || r.calm || /^R0/.test(r.id) || r.id === 'R1' || r.id === 'R2' || r.id === 'VL4' || pk.krankOderVerletzt) return null; /* R10a/R10b sind kein ruhiger Modus */
   const cap = {}, rep = coReport(pk, r, {cap}); if (!rep || !(rep.insight || rep.einheit)) return null;
   const L = pk.sprache === 'en' ? 'en' : 'de', Li = L === 'en' ? 1 : 0, T = CO_TXT, I = pk._i, e = pk.einheit, w = pk.wetter, c = S.coach || {};
   const evR3 = r.id === 'R3' && I.evDay, id = evR3 ? 'EV' : r.id, vor = !evR3 && !!(r.kn && CO_PLAN.includes(r.kn));
@@ -44,19 +48,21 @@ function coKiPrep(pk, r){
   if (!lage) return {paket:null, pruef:null, rep, key:null};
   const titel = e ? cap.titel || tn(coTr(e.titel, L)) || null : null, anrede = cap.anr ? cap.anr[L] : null, verlauf = coKiVerlauf(c.hist);
   const form = cap.form || null, wort = lage === 'WETTER' ? coKiWx(w, r.id, Li) : null;
-  /* abgeleiteter Merker: heute keine Härte ankündigen (keine Gesundheitsangabe) */
-  const ruhig = vor || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'VL4' || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
+  /* abgeleiteter Merker: heute keine Härte ankündigen. Er sagt nicht, warum: Vorschlag, Ruhetag, Neuling, Befinden und Form fallen zusammen */
+  const ruhig = vor || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
-  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel, art} : null,
+  /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
+  const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);
+  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : titel, art} : null,
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
     regel:{id, vorschlag:vor, statt:['R4b', 'R6', 'R7'].includes(id) ? cap.titel || null : null, neu:['R4b', 'R6'].includes(id) ? cap.neu || null : null},
     insight:{trend:cap.trend || null, form, morgen:cap.morgen || null},
-    plan:{event:pk.plan.eventArt ? (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li] : null, erholungswoche:!!I.rec, startForm:cap.startForm || null},
+    plan:{event:pk.plan.eventArt || evT ? evW : null, erholungswoche:!!I.rec, startForm:cap.startForm || null},
     einheit:e ? {titel, art} : null, morgen:pk.naechste ? {titel:tn(coTr(pk.naechste.titel, L))} : null,
     wetter:w && w.src === 'api' && !evR3 ? {regenProzent:w.regenProzent} : null,
-    befinden:{tired:'etwas müde', heavy:'richtig platt'}[pk.befinden] || null, befindenWarum:{sleep:'Schlaf', stress:'Stress', load:'Training'}[pk.befindenWarum] || null,
+    befindenWarum:{sleep:'Schlaf', stress:'Stress', load:'Training'}[pk.befindenWarum] || null,
     morgenwerte:((pk.morgen && pk.morgen.k) || []).map(k => ({hr:'Ruhepuls', hrv:'HRV', sleep:'Schlaf'})[k]).filter(Boolean),
     gestern:{verpasst:I.yd && I.yd.miss && I.yd.titel ? tn(coTr(I.yd.titel, L)) : null, hart:I.yd ? {over:'über Plan', extra:'Zusatzfahrt', hard:'hart'}[I.yd.hard] || null : null},
     spruch, verlauf};
@@ -68,7 +74,24 @@ function coPackKI(pk, r){ try { pk = pk || coPack(); r = r || coRule(pk); const 
 
 /* ---------- Prüfung des Spruchs vor der Anzeige (coach-ki-regeln.md §2) ---------- */
 const CO_KI_BAN = ['tsb', 'ctl', 'atl', 'tss', '=ftp', 'watt', 'watts', '=punkte', '=points', 'formwert', 'fitnesswert', '=zone', '=zonen', 'prozent ftp', 'hungerast', 'bonk', '=kom', 'strava', 'segment', 'schmerzkeller', 'pain cave', 'quäl', 'leiden', 'suffer', 'leer fahren', 'empty the tank', 'lutscher', 'hobbygurke', '=tier', 'kampfsau', 'wheelsucker', '=beast', 'arzt', 'ärztin', 'physio', 'paket', 'json', 'als ki', 'sprachmodell'];
-const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', 'sprint', 'vollgas', 'gas geben', 'druck auf', '=gas', 'ballern', 'bolzen', 'watt drücken', 'hart fahren', 'an die grenze', 'attacke', 'kette rechts', 'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring'];
+/* Härte-Lexikon (PR-11). Ohne Zeichen: Wortanfang, '=': ganzes Wort, '*': auch im Wortinneren („losballern“, „Endspurt“).
+   „hart“ nur als ganzes Wort bzw. gebeugt (nicht „hartnäckig“), „weh“ nur als ganzes Wort (nicht „wehen“). */
+const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', '*sprint', '*spurt', 'vollgas', 'gas geben', 'druck auf', '=gas', '*baller', '*bolz', 'watt drücken', '=hart', 'harte', 'härte', 'an die grenze', 'attacke', 'kette rechts',
+  'antret', 'anzutret', '*antritt', 'alles geben', 'alles gegeben', 'gib alles', 'gibst alles', 'alles raus', '*brenn', '*anschlag', '=weh', 'wehtu', '*beiß', '*beiss', '*durchzieh', 'durchgezogen', 'durchzuzieh', 'zieh durch', 'ziehst durch',
+  'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring', 'smash', 'crush', 'go deep', 'leave nothing', 'scream', 'burn'];
+/* PR-21, alle Lagen und Töne: nie mehr, länger, zusätzlich als der Plan, Ruhetag nie relativieren, nichts zum Nachholen, Aufholen, Doppeln */
+const CO_KI_MEHR = ['nachhol', 'nachzuhol', 'nachgeholt', 'aufhol', 'aufzuhol', 'aufgeholt', '*doppel', 'beide einheiten', 'dranhäng', 'dranzuhäng', 'drangehängt', 'länger als', 'mehr als', 'untergrenze', 'zusätzlich', 'extra', 'überbewertet',
+  'make up', 'making up', 'catch up', 'catching up', 'double', 'more than', 'days off', 'overrated'];
+/* getrennte Verben: „hol(st) … nach“, „häng … dran“ (am Satz- oder Teilsatzende, nicht „hol dir nach der Runde …“) */
+const CO_KI_MEHR_RX = [/(?<![\p{L}])hol(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])nach\s*(?:[.!?,;]|$|(?:und|oder|aber)(?![\p{L}]))/u, /(?<![\p{L}])häng(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])dran(?![\p{L}])/u];
+/* PR-22, nur bei offenem Vorschlag: nichts als schon geschehen hinstellen */
+const CO_KI_GETAN = ['angepasst', 'geändert', 'umgestellt', 'gestrichen', 'adjusted', 'changed'];
+/* PR-23, Lage CHECK und EVENT: keine Erwartung an Ergebnis oder Platzierung */
+const CO_KI_ERG = ['bestmarke', 'bestzeit', 'podium', '*gewinn', 'sieg', 'zählt nur', '=win', '=wins', 'winner', 'winning', 'victory', 'only counts'];
+/* PR-4 Zusatz für den freien KI-Text: Essen, Alkohol, Gewicht, Symptome („leichter“ bewusst nicht: zu viele Fehlalarme) */
+const CO_KI_ESS = ['*gewicht', '=wiegt', '=wiegst', '*kuchen', '=wein', 'rotwein', 'weißwein', 'glühwein', '*nudel', 'pasta', '*riegel', '=iss', '=isst', '=essen', 'abendessen', 'mittagessen', 'verdien', 'schnupfen', '*husten', 'erkältung', '*muskelkater',
+  'earned', 'deserve', 'cake', '=beer', '=beers', '=wine', 'noodle', '=eat', 'eating', 'cough', 'sore muscle', 'soreness'];
+const CO_KI_BIER = /(?<!pro)bier(?:e|chen|s)?(?![\p{L}])/u; /* Bier, Feierabendbier, Bierchen, nicht „probier“ */
 const CO_KI_ZW = {zwei:2, drei:3, vier:4, 'fünf':5, sechs:6, sieben:7, acht:8, neun:9, zehn:10, elf:11, 'zwölf':12, zwanzig:20, 'dreißig':30, vierzig:40, 'fünfzig':50, sechzig:60, siebzig:70, achtzig:80, neunzig:90, hundert:100,
   two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90, hundred:100};
 /* Sprachmarker für PR-3 (ganze Wörter; „in“ gibt es in beiden Sprachen und fehlt deshalb) */
@@ -76,7 +99,7 @@ const CO_KI_SPR = {de:['=du', '=dein', '=deine', '=heute', '=und', '=ist', '=die
   en:['=you', '=your', '=today', '=and', '=is', '=the', '=a', '=to', '=it', '=of', '=on', '=with', '=not', '=no', '=who']};
 /* Normalform wie coBanHits: klein, Satzzeichen zu Leerzeichen, an beiden Enden ein Leerzeichen */
 const coKiN = s => ' ' + String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,:;!?“”„"()–—‚\-/]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
-const coKiHas = (n, w) => { const whole = w[0] === '=', q = whole ? w.slice(1) : w; return whole ? n.includes(' ' + q + ' ') : n.includes(' ' + q); };
+const coKiHas = (n, w) => { const c = w[0], q = c === '=' || c === '*' ? w.slice(1) : w; return c === '=' ? n.includes(' ' + q + ' ') : c === '*' ? n.includes(q) : n.includes(' ' + q); };
 const coKiAny = (n, L) => L.filter(w => coKiHas(n, w));
 const coKiSz = s => String(s || '').split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
 const coKiRx = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -107,7 +130,9 @@ function coKiCheck(antwort, pruef){
   { const own = coKiAny(n, CO_KI_SPR[L]).length, other = coKiAny(n, CO_KI_SPR[L === 'en' ? 'de' : 'en']).length; if (other && other > own) err('PR-3'); }
   /* PR-4 Wortliste (Gesundheit immer, Druck bei R3–R10, VL4, sehr müde/fordernd, Spruchliste VW-2) */
   { let t4 = t; if (mw.includes('Ruhepuls')) t4 = t4.replace(/heart rate/gi, ' ');
-    let h = coBanHits(coKiOhne(t4, schutz), L, {press, spruch:true}); if (P.befindenWarum === 'Stress') h = h.filter(x => x.toLowerCase() !== 'stress'); if (h.length) err('PR-4'); }
+    let h = coBanHits(coKiOhne(t4, schutz), L, {press, spruch:true}); if (P.befindenWarum === 'Stress') h = h.filter(x => x.toLowerCase() !== 'stress'); if (h.length) err('PR-4');
+    /* W4: Essen, Alkohol, Gewicht, Symptome im freien Text („Gleichgewicht“ ist kein Gewicht) */
+    const n4 = n0.replace(/gleichgewicht/g, ' '); if (coKiAny(n4, CO_KI_ESS).length || CO_KI_BIER.test(n4)) err('PR-4'); }
   /* PR-5 KI-Zusatzliste und Kürzel */
   if (coKiAny(n0, CO_KI_BAN).length || /\bR\d{1,2}[a-z]?\b/.test(coKiOhne(t, schutz)) || /\bF[1-5]\b/.test(coKiOhne(t, schutz))) err('PR-5');
   /* PR-6 Zahlen und Zahlwörter: nur erf7 und (Lage NEU) datentag; Zahlen im Einheitentitel sind ausgenommen */
@@ -121,13 +146,18 @@ function coKiCheck(antwort, pruef){
   /* PR-9 Anrede: nur das erlaubte Wort, höchstens einmal, nie im Ton sachlich */
   { const anr = [...CO_ANR.de, ...CO_ANR.en].map(x => x.toLowerCase()), hitA = anr.reduce((s, q) => s + (n.split(' ' + q).length - 1), 0);
     if (hitA && !(sp.anrede && P.ton !== 'sachlich' && hitA === 1 && coKiHas(n, sp.anrede.toLowerCase()))) err('PR-9'); }
-  /* PR-11 hart/locker; ruhig: nie Härte, auch umschrieben */
-  if ((P.ruhig || P.tagesart === 'ruhetag' || ['RT', 'R4b', 'R6', 'R7', 'VL4', 'R5'].includes(id) || (ei && ei.art === 'locker')) && coKiAny(n0, CO_KI_HART).length) err('PR-11');
-  else if (['CHECK', 'EVENT'].includes(sp.lage) && coKiAny(n0, ['intervall', 'interval']).length) err('PR-11');
+  /* PR-11 hart/locker; ruhig, Lage LOCKER (auch die lange Einheit), CHECK und EVENT: nie Härte, auch umschrieben */
+  if ((P.ruhig || P.tagesart === 'ruhetag' || ['RT', 'R4b', 'R6', 'R7', 'R7p', 'VL4', 'R5'].includes(id) || (ei && ei.art === 'locker') || ['LOCKER', 'CHECK', 'EVENT'].includes(sp.lage)) && coKiAny(n0, CO_KI_HART).length) err('PR-11');
   else if (ei && ei.art === 'hart' && !rg.vorschlag && coKiAny(n0, ['locker', 'plaudertempo', 'kaffee', 'easy', 'chatting', 'coffee']).length) err('PR-11');
   /* PR-13 keine Pflicht */
   if (coKiAny(n, ['abgesagt', 'fällt aus', 'verboten', 'pflicht', 'cancel', '=must']).length
     || coKiSz(t).some(s => { const q = s.toLowerCase().replace(/[’‘]/g, "'"); return (/\bmusst\b/.test(q) && !/\bnicht\b|\bnichts\b/.test(q)) || (/\bhave to\b/.test(q) && !/(don't|do not|doesn't|does not) have to/.test(q)); })) err('PR-13');
+  /* PR-21 nie mehr als der Plan, Ruhetag nie relativieren, nichts nachholen (alle Lagen und Töne) */
+  { const low = coKiOhne(t, schutz).toLowerCase(); if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low))) err('PR-21'); }
+  /* PR-22 ein offener Vorschlag ist noch nicht angenommen */
+  if (rg.vorschlag && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
+  if (['CHECK', 'EVENT'].includes(sp.lage) && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */
   const n15 = coKiN(coKiOhne(t, schutz)).replace(/ regenerat\S*/g, ' ').replace(/ eventuell\S*/g, ' ').replace(/ fitness check/g, ' ');
   const T15 = [[['schlaf', 'geschlafen', 'sleep'], mw.includes('Schlaf') || P.befindenWarum === 'Schlaf'], [['ruhepuls', 'puls', 'resting heart rate', 'heart rate'], mw.includes('Ruhepuls')], [['hrv'], mw.includes('HRV')],
@@ -213,7 +243,6 @@ async function coKiHol(m){
 }
 function coKiStart(m){ if (coKiSoll(m)) setTimeout(() => { coKiHol(m).catch(e => elog(e)); }, 0); }
 /* Keine Kennzeichnung am Spruch (Entscheidung des Nutzers, 28.11.2026); die Einstellungen erklären, woher der Spruch kommt */
-function coKiHint(m){ return ''; }
 
 /* ---------- Einstellungen ---------- */
 function coKiSet(v){
@@ -223,7 +252,7 @@ function coKiSet(v){
 }
 function coKiSec(){
   const c = S.coach || {}, co = coOn(), on = coKiOn(), t = c.kiTag && c.kiTag.d === iso(0) ? c.kiTag : null;
-  const msg = on && !coKiTeam() ? 'Bitte unten den Team-Code eingeben.' : on && t && t.st === 'team' ? 'Der Team-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
+  const msg = on && !coKiTeam() ? 'Bitte oben den Team-Code eingeben.' : on && t && t.st === 'team' ? 'Der Team-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
   const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
   return `<section class="panel mt-3 p-4" id="fx-coki"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Spruch von der KI</p></div>
     <p class="mt-1 text-sm" style="color:var(--mute)">Eine KI (Claude von Anthropic) schreibt jeden Tag den Spruch am Ende deines Berichts neu. Einschätzung, Einheit, Vorschläge und Knöpfe kommen weiter aus der App, und die App prüft jeden Spruch vor der Anzeige. Klappt etwas nicht, siehst du den Spruch aus festen Bausteinen.</p>
@@ -232,14 +261,20 @@ function coKiSec(){
     ${co ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Coach einschalten.</p>'}${msg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(msg)}</p>` : ''}
     <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Nur wenn du das einschaltest: die Sprache, der Ton, der Wochentag, Art und Name der Einheit von heute, die Lage des Spruchs (etwa Ruhetag oder Wetter), das Anrede-Wort, das Wetter als ein Wort (etwa Regen, ohne Werte und ohne Ort) und deine letzten Sprüche.')}
-      ${x('Passt es zur Lage, kommt die Zahl der erledigten Einheiten der letzten sieben Tage oder der wievielte Tag mit der App dazu, außerdem ein Merker, ob der Spruch heute ruhig bleiben soll. Der Merker sagt nicht, warum.')}
-      ${x('Nicht dabei: dein Name, Form und Fitness, dein Befinden, Morgenwerte und andere Gesundheitsangaben, Gewicht, Alter, Geburtsdatum, Geschlecht, FTP, Ort, Datum, Plan und Fahrtdateien, dein Garmin-Schlüssel. Bist du krank, erkältet, verletzt, in einer Pause oder überlastet, oder gibt es heute keinen Spruch, geht nichts raus.')}
+      ${x('Passt es zur Lage, kommt die Zahl der erledigten Einheiten der letzten sieben Tage oder der wievielte Tag mit der App dazu. Außerdem geht ein Ja oder Nein mit, ob der Spruch heute ruhig bleiben soll, also nichts Hartes ankündigt. Den Grund dafür erfährt die KI nicht.')}
+      ${x('Am Eventtag und bei Rennen geht statt des Namens der Einheit nur das Wort Rennen oder Event raus, der Name deines Events bleibt auf dem Gerät.')}
+      ${x('Nicht dabei: dein Name, Form und Fitness, dein Befinden, Morgenwerte und andere Gesundheitsangaben, Gewicht, Alter, Geburtsdatum, Geschlecht, FTP, Ort, Datum, Plan und Fahrtdateien, dein Garmin-Schlüssel. Bist du krank, erkältet, verletzt, in einer Pause oder überlastet, ist es die erste Fahrt nach Schmerzen oder gibt es heute keinen Spruch, geht nichts raus.')}
+      ${x('Mit jeder Anfrage gehen als Kopfzeile eine zufällige Kennung dieses Geräts und der Team-Code an den Server der App (Netlify). Er prüft damit den Zugang und begrenzt die Aufrufe pro Tag. An Anthropic gehen beide nicht.')}
       ${x('Der Server der App (Netlify) reicht das Paket nur weiter und speichert nichts davon, nur einen Zähler der verbrauchten Menge im Monat ohne Bezug zu dir. Anthropic nutzt die Daten nach eigenen Angaben nicht zum Training, kann sie aber kurz zur Missbrauchserkennung aufbewahren. Beide verarbeiten Daten auch in den USA. Ausschalten beendet das sofort.')}</details></section>`;
 }
-/* Team-Code: ein Feld für KI-Spruch und Morgen-Benachrichtigung (gleicher Speicherort S.coach.team) */
+/* Team-Code: ein Feld für KI-Spruch und Morgen-Benachrichtigung (gleicher Speicherort S.coach.team), steht vor beiden Abschnitten.
+   Der Code geht nur als Kopfzeile zur Prüfung an /api/coach und /api/push; der Server vergleicht ihn und speichert ihn nicht. */
 function coTeamSec(){
   const c = S.coach || {};
-  return `<section class="panel mt-3 p-4" id="fx-coteam">${field('Team-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}
-    <p class="mt-1 text-xs" style="color:var(--mute)">Gilt für den Spruch von der KI und die Morgen-Benachrichtigung.</p><p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code bekommst du von deinem Team. Er bleibt auf diesem Gerät.</p></section>`;
+  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(IA_ICO.priv, 22)}</span><p class="min-w-0 flex-1 font-semibold">Team-Code</p></div>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Gilt für den Spruch von der KI und die Morgen-Benachrichtigung.</p>
+    <div class="mt-3">${field('Code deines Teams', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code bekommst du von deinem Team. Er wird nur zur Prüfung an den Server der App geschickt und dort nicht gespeichert.</p></section>`;
 }
 DYK_AT.coki = ['set-coach', 'fx-coki', '#coKiOn'];
+WN_IC.coki = CO_KI_IC;

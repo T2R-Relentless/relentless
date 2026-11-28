@@ -237,5 +237,9 @@ function tog(i){ open = open === i ? null : i; render(); }
 let askReset = false;
 function reset(){ askReset = true; render(); }
 function cancelReset(){ askReset = false; render(); }
-function doReset(){ bkPre('Vor dem Zurücksetzen'); try { localStorage.removeItem(LIBK); } catch (e) { elog(e); } try { gmKeySet(''); gmKeyIn = ''; } catch (e) { elog(e); } /* F36: auch den Garmin-Schlüssel */ S = load(true); save(); open = null; vw = null; askReset = false; render(); bkMirrorSoon(); }
+/* F40: vor dem Zurücksetzen den Morgen-Push abmelden (Eintrag auf dem Server löschen, Abo im Browser beenden). Läuft im
+   Hintergrund und fängt alle Fehler ab: offline blockiert das Zurücksetzen nicht, der Eintrag läuft dann nach 30 Tagen ab.
+   Ohne Push wird nur die zufällige Geräte-Kennung entfernt. */
+function coResetAb(){ try { if (S.coach && S.coach.push && S.coach.push.on) Promise.resolve(copuAb(true)).catch(e => elog(e)); else copuDevSet(null); } catch (e) { elog(e); } }
+function doReset(){ bkPre('Vor dem Zurücksetzen'); coResetAb(); try { localStorage.removeItem(LIBK); } catch (e) { elog(e); } try { gmKeySet(''); gmKeyIn = ''; } catch (e) { elog(e); } /* F36: auch den Garmin-Schlüssel */ S = load(true); save(); open = null; vw = null; askReset = false; render(); bkMirrorSoon(); }
 

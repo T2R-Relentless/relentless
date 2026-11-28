@@ -302,3 +302,44 @@ test('Ältere Daten ohne S.coach.push laden; Sicherung behält Einstellung und T
   const o = c.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})); eq(o.state.coach.push, {on:true, stunde:6}); eq(o.state.coach.team, 'Rot-Weiss-2027');
   c.noErrors();
 });
+
+/* ---------- Korrekturrunde 1 ---------- */
+test('C6: ohne Plan oder während der Einrichtung werden die gespeicherten Sätze nicht überschrieben (App und Server)', async () => {
+  const a = await cpApp({team:'Rot-Weiss-2027'}), f = cpFake(a); await a.w.copuSchalter(true); f.log.length = 0;
+  ok(Array.isArray(a.w.copuTeasers()) && a.w.copuTeasers().length === 7, 'mit Plan: 7 Sätze');
+  a.$('S.step = 1'); eq(a.w.copuTeasers(), null, 'während der Einrichtung: keine Liste'); eq(await a.w.copuSync(), null); eq(f.api(), [], 'Einrichtung: kein Abgleich');
+  a.setNow(cpThu + 7 * 36e5); eq(await a.w.copuSync(), null); eq(f.api(), [], 'auch nach 6 Std. nichts');
+  await a.w.copuStunde('5'); eq(f.api(), ['an'], 'Stunde ändern meldet neu an'); ok(!('teaser' in f.log.find(x => x.b).b), 'ohne Feld teaser, damit der Server die Sätze behält');
+  f.log.length = 0; a.$('S.step = 0; window.cpP = S.p; S.p = null'); eq(a.w.copuTeasers(), null, 'ohne Plan: keine Liste'); eq(await a.w.copuSync(), null); eq(f.api(), []);
+  a.$('S.p = cpP'); await a.w.copuSync(); eq(f.api(), ['aktualisieren'], 'mit Plan wieder Abgleich'); ok(f.log[0].b.teaser.length === 7);
+  /* Server: fehlt das Feld teaser, bleiben die gespeicherten Sätze */
+  const P = await cpLib('push'), st = cpStore(), now = cpU('2026-11-27T05:30:00Z'), deps = {store:st, env:CP_ENV, now}, T = [{datum:'2026-11-27', text:'Heute ist Ruhetag. Dein Bericht wartet.'}];
+  await cpCall(P, deps, {body:{aktion:'an', subscription:CP_SUB, stunde:6, zone:'Europe/Berlin', sprache:'de', teaser:T}});
+  await cpCall(P, deps, {body:{aktion:'aktualisieren', zone:'Europe/Berlin'}}); eq(JSON.parse([...st.m.values()][0]).teaser, T, 'aktualisieren ohne teaser: Sätze bleiben');
+  await cpCall(P, deps, {body:{aktion:'an', subscription:CP_SUB, stunde:5, zone:'Europe/Berlin', sprache:'de'}}); const e = JSON.parse([...st.m.values()][0]); eq([e.stunde, e.teaser], [5, T], 'an ohne teaser: neue Stunde, Sätze bleiben');
+  await cpCall(P, deps, {body:{aktion:'aktualisieren', teaser:[]}}); eq(JSON.parse([...st.m.values()][0]).teaser, [], 'ausdrücklich leere Liste gilt weiter');
+  a.noErrors();
+});
+
+test('C2: „Alles zurücksetzen“ meldet den Morgen-Push ab; offline blockiert das Zurücksetzen nicht', async () => {
+  const a = await cpApp({team:'Rot-Weiss-2027'}), f = cpFake(a); await a.w.copuSchalter(true); f.log.length = 0; ok(a.$('copuOn()'));
+  a.w.doReset(); await a.tick(60);
+  eq(f.api(), ['ab'], 'Eintrag auf dem Server gelöscht'); ok(f.log.includes('unsubscribe'), 'Abo im Browser beendet'); eq(a.store()[a.$('COPU_K')], undefined, 'Geräte-Kennung entfernt');
+  eq([a.$('S.p'), a.$('S.step'), a.$('copuOn()')], [null, 1, false], 'zurückgesetzt'); a.noErrors();
+  /* Server nicht erreichbar: Reset läuft trotzdem durch, kein Fehler */
+  const b = await cpApp({team:'Rot-Weiss-2027'}), g = cpFake(b); await b.w.copuSchalter(true);
+  b.w.fetch = async () => { throw new TypeError('offline'); };
+  b.w.doReset(); eq([b.$('S.p'), b.$('S.step')], [null, 1], 'offline: sofort zurückgesetzt'); await b.tick(60); eq(b.$('copuOn()'), false); b.noErrors();
+  /* ohne Push: keine Anfrage, eine vorhandene Kennung (vom KI-Spruch) verschwindet */
+  const c = await cpApp({team:'x'}), h = cpFake(c); c.$('copuDev(true)'); ok(c.store()[c.$('COPU_K')]); c.w.doReset(); await c.tick(60); eq(h.api(), [], 'ohne Push keine Anfrage'); eq(c.store()[c.$('COPU_K')], undefined); c.noErrors();
+});
+
+test('D4, D5: Erfolgsmeldung in Türkis, Hinweise und Fehler in Bernstein; „Zuerst oben den Coach einschalten.“ mit Übersetzung', async () => {
+  const a = await cpApp({team:'Rot-Weiss-2027'}); let code = 200; const f = cpFake(a, b => b && b.aktion === 'test' ? code : 200);
+  await a.w.copuSchalter(true); await a.w.copuTest(); a.page('set-coach');
+  let m = a.w.document.querySelector('#fx-copu [role=status]'); ok(/ist unterwegs/.test(m.textContent) && /var\(--teal\)/.test(m.getAttribute('style')) && !/9a6a00/.test(m.getAttribute('style')), 'Erfolg in Türkis: ' + m.getAttribute('style'));
+  code = 429; await a.w.copuTest(); a.page('set-coach'); m = a.w.document.querySelector('#fx-copu [role=status]'); ok(/Minuten warten/.test(m.textContent) && /#(9a6a00|e0b54a)/i.test(m.getAttribute('style')) && !/teal/.test(m.getAttribute('style')), 'Hinweis in Bernstein (hell #9a6a00, dunkel #e0b54a): ' + m.textContent + ' | ' + m.getAttribute('style'));
+  const b = await boot({now:cpThu}); makePlan(b, cpDat); b.$('S.coach = {on:false}; save()'); cpFake(b); await b.w.copuAn(); eq(b.$('copuMsg'), 'Zuerst oben den Coach einschalten.');
+  const en = await (await fetch('../src/i18n/en.json', {cache:'no-store'})).json(); eq(en['Zuerst oben den Coach einschalten.'], 'Switch on the coach above first.');
+  a.noErrors(); b.noErrors();
+});

@@ -31,7 +31,7 @@ function coCard(){
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   return `<section class="panel p-4" id="fx-cocard" style="border-left:4px solid ${esc(rep.calm ? '#d9a400' : 'var(--teal)')}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p>${alt ? `<button class="text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0 4px" onclick="coAlt()">Neu formulieren</button>` : ''}</div>
-    <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>${coKiHint(coMemo)}
+    <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
     ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}</section>`;
 }
 /* 18c: steht ein KI-Spruch, holt „Neu formulieren“ einmal am Tag einen neuen (2. Aufruf); bis dahin bleibt der alte stehen */
@@ -52,7 +52,7 @@ function coSetPage(){
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} onchange="coSet('on', this.checked)"> Coach auf Heute zeigen</label>
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
-    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet nur auf deinem Gerät, es verlassen keine Daten das Gerät, außer du schaltest unten den Spruch von der KI oder die Morgen-Benachrichtigung ein. Form und Fitness beschreibt er in Worten. Bei Krankheit oder Schmerzen gibt es keine Sprüche und keinen Leistungsdruck, nur einen ruhigen Hinweis zur Erholung.</p></section>${coKiSec()}${coTeamSec()}${copuSec()}`;
+    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet nur auf deinem Gerät, es verlassen keine Daten das Gerät, außer du schaltest unten den Spruch von der KI oder die Morgen-Benachrichtigung ein. Form und Fitness beschreibt er in Worten. Bei Krankheit oder Schmerzen gibt es keine Sprüche und keinen Leistungsdruck, nur einen ruhigen Hinweis zur Erholung.</p></section>${coTeamSec()}${coKiSec()}${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();
 SET_T['set-coach'] = '<span class="co-tt">Persön&shy;licher Coach</span>'; /* bricht bei 320 pt sauber um */
