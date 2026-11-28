@@ -84,7 +84,7 @@ const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', '*sprint', '*s
   'antret', 'anzutret', '*antritt', 'alles geben', 'alles gegeben', 'gib alles', 'gibst alles', 'alles raus', '*brenn', '*anschlag', '=weh', 'wehtu', '*beiß', '*beiss', '*durchzieh', 'durchgezogen', 'durchzuzieh', 'zieh durch', 'ziehst durch',
   'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring', 'smash', 'crush', 'go deep', 'leave nothing', 'scream', 'burn'];
 /* PR-11, alle Lagen (auch HART ohne ruhig): Ausbelastung gehört nie in den Spruch */
-const CO_KI_AUS = ['alles geben', 'alles raus', '*brenn', '=weh', '*beiß', '*beiss', 'go deep', 'scream', 'smash'];
+const CO_KI_AUS = ['alles geben', 'alles raus', '*brenn', '=weh', '*beiß', '*beiss', 'go deep', 'scream', 'smash', '=burn', 'burning'];
 /* PR-21, alle Lagen und Töne: nie mehr, länger, zusätzlich als der Plan, Ruhetag nie relativieren, nichts zum Nachholen, Aufholen, Doppeln,
    Wiedergutmachen, kein „bis nichts mehr geht“ */
 const CO_KI_MEHR = ['nachhol', 'nachzuhol', 'nachgeholt', 'aufhol', 'aufzuhol', 'aufgeholt', '*doppel', 'beide einheiten', 'dranhäng', 'dranzuhäng', 'drangehängt', 'länger als', 'mehr als', 'untergrenze', 'zusätzlich', 'extra', 'überbewertet',
@@ -174,7 +174,7 @@ function coKiCheck(antwort, pruef){
   /* PR-22 ein offener Vorschlag ist noch nicht angenommen (Lage VOR, damit auch bei R7p) */
   if (sp.lage === 'VOR' && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
   /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
-  if (['CHECK', 'EVENT'].includes(sp.lage) && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
+  if ((['CHECK', 'EVENT'].includes(sp.lage) || id === 'EV') && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */
   const n15 = coKiN(coKiOhne(t, schutz)).replace(/ regenerat\S*/g, ' ').replace(/ eventuell\S*/g, ' ').replace(/ fitness check/g, ' ');
   const T15 = [[['schlaf', 'geschlafen', 'sleep'], mw.includes('Schlaf') || P.befindenWarum === 'Schlaf'], [['ruhepuls', 'puls', 'resting heart rate', 'heart rate'], mw.includes('Ruhepuls')], [['hrv'], mw.includes('HRV')],
