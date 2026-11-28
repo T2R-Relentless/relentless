@@ -513,7 +513,7 @@ test('D1–D3, C4: Team-Code-Karte mit Überschrift und Symbol vor KI und Push; 
   const KS = await ckLib('coach'), st = ckStore(); await ckCall(KS, {store:st, env:CK_ENV, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async () => ckResp({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:1, output_tokens:1}})});
   ok(![...st.m.entries()].some(e => JSON.stringify(e).includes(CK_ENV.team)), 'Team-Code nicht im Speicher');
   /* Neuigkeiten 228 */
-  const W = a.$('WN_DATA[228]'); eq(W.map(w => [w.ic, w.go]), [['coach', 'set:set-coach'], ['copu', 'set:set-coach#copu'], ['coki', 'set:set-coach#coki']], 'eigenes Symbol und Sprungziel je Eintrag');
+  const W = a.$('WN_DATA[228]'); eq(W.map(w => [w.ic, w.go]), [['coach', 'set:set-coach'], ['copu', 'set:set-coach#copu'], ['coki', 'set:set-coach#coki'], ['bike', 'nav:week']], 'eigenes Symbol und Sprungziel je Eintrag');
   for (const w of W) for (const s of [w.de, w.en]) ok((s.match(/[.!?](\s|$)/g) || []).length <= 2, 'höchstens zwei Sätze: ' + s);
   ok(a.$('WN_IC.coki === CO_KI_IC && WN_IC.copu === COPU_IC'), 'Symbole wie in den Einstellungen');
   ok(/Team-Code deines Teams/.test(W[2].de) && /team's code/.test(W[2].en) && a.$("DYK.find(x => x[0] === 'coki')[1]").includes('Du brauchst den Team-Code deines Teams.'), 'Hinweis auf den Team-Code (D2)');
