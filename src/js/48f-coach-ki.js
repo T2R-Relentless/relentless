@@ -54,7 +54,8 @@ function coKiPrep(pk, r){
     morgenwerte:((pk.morgen && pk.morgen.k) || []).map(k => ({hr:'Ruhepuls', hrv:'HRV', sleep:'Schlaf'})[k]).filter(Boolean),
     gestern:{verpasst:I.yd && I.yd.miss && I.yd.titel ? tn(coTr(I.yd.titel, L)) : null, hart:I.yd ? {over:'über Plan', extra:'Zusatzfahrt', hard:'hart'}[I.yd.hard] || null : null},
     spruch:{erlaubt:!!lage, lage, anrede:cap.anr ? cap.anr[L] : null, erf7:cap.erf ? erf7 : null, datentag:lage === 'NEU' ? pk.datentage : null},
-    verlauf:coKiVerlauf(c.hist, L)};
+    verlauf:coKiVerlauf(c.hist, L),
+    stil:{insight:rep.insight || null, einheit:rep.einheit || null, spruch:rep.spruch || null}}; /* Ton-Vorlage: 18b-Bericht desselben Tages, keine neuen Daten */
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
   const key = [L, paket.ton, paket.vorname, id, vor, statt, paket.tagesart, e ? paket.einheit.titel + '/' + e.dauerMin + '/' + art : '', paket.befinden, paket.morgen && paket.morgen.titel].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|');
   return {paket, pflicht:pf, rep, key};

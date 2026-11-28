@@ -44,7 +44,7 @@ export function kiPaket(o){
   const ins = obj(o.insight) || {}, st = obj(ins.stunden), pl = obj(o.plan) || {}, ei = obj(o.einheit), mo = obj(o.morgen), wx = obj(o.wetter), ge = obj(o.gestern) || {}, sp = obj(o.spruch) || {};
   const vn = typeof o.vorname === 'string' ? o.vorname.replace(/[^\p{L}\p{M} .’'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30) : '';
   return {v:2, sprache, vorname:vn || null, ton, wochentag:wt, tagesart:ta,
-    regel:{id, vorschlag:ja(rg.vorschlag), statt:txt(rg.statt, 60), neu:txt(rg.neu, 60), grund:(Array.isArray(rg.grund) ? rg.grund : []).slice(0, 4).map(x => txt(x, 40)).filter(Boolean), wortBudget:wb[0] && wb[1] && wb[0] <= wb[1] ? wb : [60, 80]},
+    regel:{id, vorschlag:ja(rg.vorschlag), statt:txt(rg.statt, 60), neu:txt(rg.neu, 60), neuDauer:zahl(rg.neuDauer, 0, 300, true), grund:(Array.isArray(rg.grund) ? rg.grund : []).slice(0, 4).map(x => txt(x, 40)).filter(Boolean), wortBudget:wb[0] && wb[1] && wb[0] <= wb[1] ? wb : [60, 80]},
     insight:{trend:en(ins.trend, E.trend), form:en(ins.form, E.form), formZusatz:ins.formZusatz === 'erste Einschätzung' ? 'erste Einschätzung' : null, morgen:en(ins.morgen, E.morgen),
       stunden:st ? {diese:zahl(st.diese, 0, 80), letzte:zahl(st.letzte, 0, 80)} : null, neuling:ja(ins.neuling), luecke:ja(ins.luecke)},
     plan:{phase:txt(pl.phase, 30), woche:zahl(pl.woche, 0, 200, true), wochenGesamt:zahl(pl.wochenGesamt, 0, 200, true), event:txt(pl.event, 30), eventInTagen:zahl(pl.eventInTagen, 0, 1000, true),
@@ -57,6 +57,7 @@ export function kiPaket(o){
     morgenwerte:(Array.isArray(o.morgenwerte) ? o.morgenwerte : []).filter((x, i, a) => E.mw.includes(x) && a.indexOf(x) === i),
     gestern:{verpasst:txt(ge.verpasst, 60), hart:en(ge.hart, E.hart)},
     spruch:{erlaubt:ja(sp.erlaubt), lage:en(sp.lage, E.lage), anrede:en(sp.anrede, E.anrede), erf7:typeof sp.erf7 === 'string' && /^\d{1,2} (von|of) \d{1,2}$/.test(sp.erf7) ? sp.erf7 : null, datentag:zahl(sp.datentag, 0, 9999, true)},
+    stil:obj(o.stil) ? {insight:txt(o.stil.insight, 400), einheit:txt(o.stil.einheit, 400), spruch:txt(o.stil.spruch, 160)} : null,
     verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean)};
 }
 

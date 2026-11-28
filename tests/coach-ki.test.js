@@ -39,8 +39,9 @@ const ckHas = (r, c, f) => r.fehler.some(x => x.c === c && (!f || x.f === f));
 test('Paket v2: keine Zahlen zu Form, Fitness, TSS, Prozent; ohne _i, Gewicht, Alter, FTP, Ort, Datum, Eventname', async () => {
   const a = await ckApp({kiOn:true, team:'x', hist:['Mi | R9 F3 A:Rakete | Spruch: Wetter egal, Rakete. Die Rolle hat heute geöffnet.', 'Di | OK F2 | Spruch: –']});
   for (const [k, mod] of Object.entries(CK_SC)) {
-    const {p} = ckPrep(a, mod); ok(p && p.paket, k + ': Paket'); const P = p.paket, J = JSON.stringify(P);
-    eq(P.v, 2); eq(Object.keys(P), ['v', 'sprache', 'vorname', 'ton', 'wochentag', 'tagesart', 'regel', 'insight', 'plan', 'einheit', 'morgen', 'kraft', 'wetter', 'befinden', 'befindenWarum', 'morgenwerte', 'gestern', 'spruch', 'verlauf'], k + ': feste Felder');
+    const {p} = ckPrep(a, mod); ok(p && p.paket, k + ': Paket'); const P = p.paket, J = JSON.stringify({...P, stil:null});
+    eq(P.v, 2); eq(Object.keys(P), ['v', 'sprache', 'vorname', 'ton', 'wochentag', 'tagesart', 'regel', 'insight', 'plan', 'einheit', 'morgen', 'kraft', 'wetter', 'befinden', 'befindenWarum', 'morgenwerte', 'gestern', 'spruch', 'verlauf', 'stil'], k + ': feste Felder');
+    ok(!/Testrennen|\d{4}-\d{2}-\d{2}|TSS|FTP|Watt/.test(JSON.stringify(P.stil)), k + ': Stilvorlage ohne Eventname, Datum, Fachwörter');
     const keys = []; (function walk(o){ if (o && typeof o === 'object') Object.entries(o).forEach(([q, v]) => { if (!Array.isArray(o)) keys.push(q); walk(v); }); })(P);
     const bad = keys.filter(q => ['_i', 'fitness', 'fitnessVor28Tagen', 'frische', 'frischeMorgen', 'ermuedung', 'formAmEvent', 'tss', 'lo', 'hi', 'iv', 'letzte28TageProzent', 'erfuellung', 'datentage', 'krankOderVerletzt', 'garmin', 'gewicht', 'weight', 'ftp', 'alter', 'age', 'ort', 'eventDate', 'eventName', 't'].includes(q));
     eq(bad, [], k + ': keine verbotenen Felder'); ok(P.insight.form === null || typeof P.insight.form === 'string', 'Form als Wort');
@@ -284,6 +285,11 @@ test('Sicherung und Altdaten: ohne kiOn bleibt die KI aus; Einstellung und Zähl
 });
 
 /* ---------- Server-Kern: Aufruf der KI ---------- */
+test('lib/coach.mjs: kiPaket behält neuDauer und Stilvorlage', async () => {
+  const K = await ckLib('coach'), pk = ckPk(); pk.regel = {...pk.regel, neuDauer:60}; pk.stil = {insight:'Ruhetag, Alex.', einheit:'Heute kein Training.', spruch:'Das Rad hat frei.', extra:'x'};
+  const q = K.kiPaket(pk); eq(q.regel.neuDauer, 60, 'neuDauer'); eq(q.stil, {insight:'Ruhetag, Alex.', einheit:'Heute kein Training.', spruch:'Das Rad hat frei.'}, 'stil ohne fremde Felder');
+  eq(K.kiPaket(ckPk()).stil, null, 'ohne stil null');
+});
 const ckResp = (j, status) => new Response(JSON.stringify(j), {status:status || 200});
 test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, Body ohne thinking/temperature), Antwort, refusal, max_tokens, Denk-Block, Zeitlimit', async () => {
   const K = await ckLib('coach'), {KI_PROMPT} = await ckLib('coach-prompt'), pk = ckPk(); let got = null;

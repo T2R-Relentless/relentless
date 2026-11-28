@@ -77,6 +77,12 @@ REGEL (regel.id): Der Satz zur Regel steht in "einheit".
   umschrieben (Druck auf die Pedale, Gas, Feuer, Beine zeigen).
 - Planerfüllung ("läuft nach Plan", "Woche im Plan") nur, wenn spruch.erf7 gesetzt ist.
 
+STILVORLAGE (stil): So schreibt die App den Bericht heute mit ihren festen Textbausteinen, im gewählten Ton.
+- Das ist dein Maßstab für Ton, Witz und Bilder. Dein Text hat mindestens so viel Charakter wie stil, eher mehr.
+- Schreib eigene Sätze. Übernimm keinen Satz aus stil ganz, höchstens eine kurze Wendung. Der Spruch ist neu und anders
+  als stil.spruch.
+- Inhalt und Zahlen kommen weiter nur aus dem Paket. Steht in stil etwas, das die Regeln hier verbieten, lass es weg.
+
 TON (ton): Der Ton muss man in jedem Satz hören, nicht nur im Spruch. Die drei Töne klingen deutlich verschieden.
 - kumpel: locker, trockener Humor, Augenzwinkern, Alltagsbilder vom Rad (Kaffeestopp, Kette, Rolle, Windschatten),
   nie spöttisch. So klingt er: "Du hast gerade richtig Saft in den Beinen." · "Die letzten vier Wochen haben richtig
