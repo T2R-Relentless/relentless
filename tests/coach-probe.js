@@ -1,14 +1,17 @@
 /* Hilfsseite für die Probesprüche des Coachs von der KI (Teil 18c, Variante B). Kein Test, läuft nicht in der CI.
-   cpbPakete():   ein Paket v3 je Spruch-Lage (10 Lagen, Töne im Wechsel) mit 18b-Spruch und lokalem Prüfpaket
+   cpbPakete():   ein Paket v3 je Fall (alle 10 Spruch-Lagen mit Tönen im Wechsel, dazu Englisch, ruhig, lange Einheit,
+                  R5, R7p, R10b und Klare Ansage bei Check und Event) mit 18b-Spruch und lokalem Prüfpaket
                   → claude/probe/pakete.json (das Prüfpaket bleibt hier, das Probeskript schickt nur das Paket v3)
-   (dazwischen im Terminal: python3 tools/coach-probe.py → claude/probe/antworten.json, je Paket effort low und medium)
-   cpbAuswerten(): coKiCheck auf jede Antwort → claude/probe/probetexte.md (Spruch 18b | KI low | KI medium)
+   (dazwischen im Terminal: python3 tools/coach-probe.py → claude/probe/antworten.json, ein Lauf je Fall mit Modell
+   und effort der Funktion; --modelle vergleicht Haiku, Sonnet und Opus)
+   cpbAuswerten(): coKiCheck auf jede Antwort → claude/probe/probetexte.md (Spruch 18b | KI-Spruch je Lauf)
    Die App läuft wie in den Tests abgeschottet (harness.js): angehaltene Uhr, eigener Speicher, kein Netz nach außen. */
 'use strict';
 const CPB_DAT = {goal:'event', eventName:'Radmarathon', eventDate:'2027-04-25', dist:150, hm:2000, fmt:'mara', ftp:230, weight:75, hours:7, commuter:false, commute:[false, false, false, false, false, false, false]};
 const CPB_F = (fr, mo, ev) => `pk.form = {fitness:57, fitnessVor28Tagen:43, fitnessVor56Tagen:39, ermuedung:70, frische:${fr}, frischeMorgen:${mo}, formAmEvent:${ev}}; pk.plan.formAmEvent = ${ev};`;
 const CPB_OHNE = `pk.wetter = null; pk.erfuellung = {letzte28TageProzent:null};`;
-/* [Fall, erwartete Lage, Ton, Lage herstellen] */
+/* [Fall, erwartete Lage, Ton, Lage herstellen, Sprache (ohne Angabe Deutsch), erwartetes ruhig (ohne Angabe ungeprüft)].
+   Die ersten zehn Fälle bleiben in dieser Reihenfolge, damit ältere Antworten vergleichbar sind. */
 const CPB_LAGEN = [
   ['Harter Vortag mit Vorschlag (R7)', 'VOR', 'kumpel', `pk => { pk.datentage = 160; ${CPB_F(-13, -4, 17)} ${CPB_OHNE} pk.plan.eventInTagen = 38; pk._i.yd = {...pk._i.yd, hard:'extra'}; }`],
   ['Harter Tag, Kälte und Regen (R9)', 'WETTER', 'antreiber', `pk => { pk.datentage = 160; ${CPB_F(-7, -4, 17)} pk.plan.eventInTagen = 38; pk.wetter = {tempC:4, tmax:5, gefuehlt:2, regenProzent:70, nass:true, wind:'mäßig', boeen:30, gewitter:false, wxVon:17, wxBis:19, src:'api'}; }`],
@@ -19,7 +22,18 @@ const CPB_LAGEN = [
   ['Harte Einheit nach Plan', 'HART', 'kumpel', `pk => { pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} }`],
   ['Lockere Einheit', 'LOCKER', 'antreiber', `pk => { pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} pk.einheit = {...pk.einheit, titel:'Grundlage Z2', t:'base', hart:false, lang:false, test:false, iv:null, dauerMin:90}; }`],
   ['Fitness-Check', 'CHECK', 'sachlich', `pk => { pk.datentage = 160; ${CPB_F(5, 6, 17)} ${CPB_OHNE} pk.einheit = {...pk.einheit, titel:'Fitness-Check', t:'test', test:true, hart:true, iv:null, dauerMin:60}; }`],
-  ['Eventtag', 'EVENT', 'kumpel', `pk => { pk.datentage = 200; ${CPB_F(12, 12, 12)} ${CPB_OHNE} pk._i.evDay = true; pk.plan.eventInTagen = 0; pk.einheit = {...pk.einheit, titel:'Eventtag', t:'race', eventTag:true, hart:true, test:false, iv:null, dauerMin:300}; }`]];
+  ['Eventtag', 'EVENT', 'kumpel', `pk => { pk.datentage = 200; ${CPB_F(12, 12, 12)} ${CPB_OHNE} pk._i.evDay = true; pk.plan.eventInTagen = 0; pk.einheit = {...pk.einheit, titel:'Eventtag', t:'race', eventTag:true, hart:true, test:false, iv:null, dauerMin:300}; }`],
+  /* Korrekturrunde 1: Englisch, ruhig, lange Einheit, R5, R7p, Klare Ansage bei Check und Event, R10b */
+  ['Englisch: Ruhetag', 'RT', 'kumpel', `pk => { pk.datentage = 164; ${CPB_F(-13, -4, 17)} pk.plan.eventInTagen = 34; pk.einheit = null; pk.tagesart = 'ruhetag'; pk.wetter = null; pk.naechste = {titel:'Grundlage Z2', dauerMin:90}; }`, 'en', true],
+  ['Englisch: harte Einheit nach Plan', 'HART', 'antreiber', `pk => { pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} }`, 'en', false],
+  ['Harte Einheit bei müder Form (ruhig)', 'HART', 'antreiber', `pk => { pk.datentage = 160; ${CPB_F(-15, -10, 17)} ${CPB_OHNE} }`, 'de', true],
+  ['Lange Einheit', 'LOCKER', 'kumpel', `pk => { pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} pk.einheit = {...pk.einheit, titel:'Long Ride', t:'long', hart:false, lang:true, test:false, iv:null, dauerMin:210, lo:60, hi:72}; }`, 'de', false],
+  ['Befinden eingetragen, Plan schon angepasst (R5)', 'LOCKER', 'sachlich', `pk => { pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} pk.befinden = 'tired'; pk._i.xAd = true; pk.einheit = {...pk.einheit, titel:'Grundlage Z2', t:'base', hart:false, lang:false, test:false, iv:null, dauerMin:60, lo:60, hi:72, angepasst:true}; }`, 'de', true],
+  ['Zusatzfahrt gestern, Vorschlag steht schon auf der Startseite (R7p)', 'VOR', 'kumpel', `pk => { pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} pk._i.yd = {...pk._i.yd, hard:'extra', prop:true}; }`, 'de', true],
+  ['Fitness-Check, Klare Ansage', 'CHECK', 'antreiber', `pk => { pk.datentage = 160; ${CPB_F(5, 6, 17)} ${CPB_OHNE} pk.einheit = {...pk.einheit, titel:'Fitness-Check', t:'test', test:true, hart:true, iv:null, dauerMin:60}; }`, 'de', false],
+  ['Eventtag, Klare Ansage', 'EVENT', 'antreiber', `pk => { pk.datentage = 200; ${CPB_F(12, 12, 12)} ${CPB_OHNE} pk._i.evDay = true; pk.plan.eventInTagen = 0; pk.einheit = {...pk.einheit, titel:'Eventtag: Radmarathon', t:'long', eventTag:true, hart:false, lang:true, test:false, iv:null, dauerMin:300}; }`, 'de', false],
+  /* R10b braucht heute eine lockere Einheit im echten Plan (coR10 prüft S.plan); steht deshalb am Ende */
+  ['Gestern harte Einheit verpasst, heute locker (R10b)', 'VOR', 'antreiber', `pk => { S.plan[3] = D('base', 'Grundlage Z2', 60, 60, 72, '90 U/min', 'x', 'y'); pk.datentage = 160; ${CPB_F(-5, -2, 17)} ${CPB_OHNE} pk.einheit = {...pk.einheit, titel:'Grundlage Z2', t:'base', hart:false, lang:false, test:false, iv:null, dauerMin:60, lo:60, hi:72}; pk._i.yd = {...pk._i.yd, miss:true, missHard:true, miss2:false, test:false, sameWeek:true, titel:'Sweet Spot 3×12', m:75, i:2}; }`, 'de', true]];
 const CPB_HIST = ['Di | OK F3 A:Rakete | Spruch: Heute darf die Kette rechts liegen, aber nur in den Intervallen.', 'Mi | R9 F3 | Spruch: Rolle statt Regenjacke. Kein Spritzwasser, kein Gegenwind.'];
 const cpbSay = t => { const el = document.getElementById('sum'); if (el) el.textContent = t; };
 async function cpbPut(name, text){
@@ -34,12 +48,14 @@ async function cpbApp(){
 async function cpbPakete(){
   cpbSay('Pakete werden erzeugt …');
   const a = await cpbApp(), out = [], warn = [];
-  for (const [fall, soll, ton, mod] of CPB_LAGEN) {
-    a.$(`S.coach.ton = '${ton}'`);
+  for (const [fall, soll, ton, mod, spr, ruhig] of CPB_LAGEN) {
+    a.$(`S.coach.ton = '${ton}'; S.lang = '${spr === 'en' ? 'en' : 'de'}'`); if (spr === 'en') await a.w.i18nLoad();
     const x = JSON.parse(a.$(`(() => { const pk = coPack(); (${mod})(pk); const r = coRule(pk), p = coKiPrep(pk, r); if (!p || !p.paket) return JSON.stringify({regel:r.id});
       return JSON.stringify({regel:r.id, paket:p.paket, pruef:p.pruef, spruch18b:p.rep.spruch || ''}); })()`));
     if (!x.paket) throw new Error(`${fall}/${ton}: kein Paket (Regel ${x.regel})`);
     if (x.paket.spruch.lage !== soll) warn.push(`${fall}: Lage ${x.paket.spruch.lage} statt ${soll}`);
+    if (ruhig != null && x.paket.ruhig !== ruhig) warn.push(`${fall}: ruhig ${x.paket.ruhig} statt ${ruhig}`);
+    if (x.paket.sprache !== (spr === 'en' ? 'en' : 'de')) warn.push(`${fall}: Sprache ${x.paket.sprache}`);
     out.push({fall, ton, ...x});
   }
   a.noErrors(); document.getElementById('app-frame').remove();
@@ -52,7 +68,7 @@ const cpbMd = s => String(s == null ? '' : s).replace(/\|/g, '\\|').replace(/\n/
 async function cpbAuswerten(){
   cpbSay('Auswertung läuft …');
   const get = async n => { const r = await fetch(`../claude/probe/${n}`, {cache:'no-store'}); if (!r.ok) throw new Error(`claude/probe/${n} fehlt (HTTP ${r.status})`); return r.json(); };
-  const P = await get('pakete.json'), A = await get('antworten.json'), a = await cpbApp(), w = a.w, E = A.efforts || ['low', 'medium'];
+  const P = await get('pakete.json'), A = await get('antworten.json'), a = await cpbApp(), w = a.w, E = A.efforts || ['medium'];
   const sum = {}; E.forEach(e => { sum[e] = {ok:0, n:0, sek:0, ein:0, aus:0, usd:0, codes:{}}; });
   const rows = [], det = [];
   P.forEach((f, i) => {

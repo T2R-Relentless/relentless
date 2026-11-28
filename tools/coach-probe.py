@@ -8,19 +8,19 @@ Ablauf (alles im Projektordner):
   2. Im eigenen Terminal den Schlüssel setzen und dieses Skript starten:
          export ANTHROPIC_API_KEY='…'
          python3 tools/coach-probe.py
-     ->  claude/probe/antworten.json  (je Paket einmal mit effort low und einmal mit medium: Antwort, Laufzeit,
+     ->  claude/probe/antworten.json  (je Paket ein Lauf mit Modell und effort der Funktion: Antwort, Laufzeit,
      Tokens und Kosten)
   3. Auf derselben Seite „3. Auswerten“ tippen  ->  claude/probe/probetexte.md
-     (je Lage Spruch 18b | KI low | KI medium, Prüfergebnis, Tokens, Kosten, Laufzeit)
+     (je Lage Spruch 18b | KI-Spruch, Prüfergebnis, Tokens, Kosten, Laufzeit)
 
 Systemprompt und Anfrage sind dieselben wie in der Netlify-Funktion: Der Prompt kommt aus
-netlify/functions/lib/coach-prompt.mjs, Modell, API-Version und max_tokens aus netlify/functions/lib/coach.mjs.
+netlify/functions/lib/coach-prompt.mjs, Modell, effort, API-Version und max_tokens aus netlify/functions/lib/coach.mjs.
 Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie ausgegeben, nie gespeichert.
 
   --attrappe        ohne Schlüssel und ohne Netz eine erfundene Beispielantwort je Paket schreiben (prüft nur die Kette)
-  --effort=low      nur mit effort low (Standard: beide, low und medium)
-  --effort=medium   nur mit effort medium
-  --modelle         Modellvergleich statt effort-Vergleich: Haiku, Sonnet und Opus, je effort medium
+  (ohne Angabe)     ein Lauf je Lage mit dem Modell und dem effort der Funktion (KI_MODELL, KI_EFFORT)
+  --effort=low      stattdessen mit einem anderen effort (low, medium oder high), zum Vergleich
+  --modelle         Modellvergleich: Haiku, Sonnet und Opus, je effort medium
 
 Nur Python-Standardbibliothek, Python ab 3.7.
 """
@@ -38,8 +38,8 @@ PROBE = os.path.join(ROOT, 'claude', 'probe')
 URL = 'https://api.anthropic.com/v1/messages'
 # Antwortform, gleich wie KI_ANTWORT_SCHEMA in lib/coach.mjs (der Browser-Test vergleicht beide)
 SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}},"required":["spruch"],"additionalProperties":false}''')
-# Denkaufwand je Lauf: die App schickt low (KI_EFFORT), medium nur zum Vergleich
-EFFORTS = ('low', 'medium')
+# Denkaufwand: Standard ist KI_EFFORT aus lib/coach.mjs; andere Werte nur mit --effort=… zum Vergleich
+EFFORTS = ('low', 'medium', 'high')
 # Preise Claude Opus 5.5 in US-Dollar je 1 Mio. Tokens
 PREIS_EIN, PREIS_AUS = 4.00, 20.00
 # Modellvergleich (--modelle): Kennung -> (Modell, effort, Preis Eingabe, Preis Ausgabe je 1 Mio. Tokens, max_tokens)
@@ -64,7 +64,7 @@ def prompt():
 def konstanten():
     s = lies(os.path.join(LIB, 'coach.mjs'))
     k = {}
-    for name in ('KI_MODELL', 'KI_VERSION'):
+    for name in ('KI_MODELL', 'KI_VERSION', 'KI_EFFORT'):
         m = re.search(r"export const %s = '([^']+)';" % name, s)
         if not m:
             sys.exit('Fehler: %s in netlify/functions/lib/coach.mjs nicht gefunden.' % name)
@@ -77,7 +77,7 @@ def konstanten():
 
 
 def body(paket, system, k, effort):
-    """Gleicher Aufbau wie kiBody() in lib/coach.mjs (dort effort low): kein thinking, keine temperature/top_p, kein Prompt-Caching."""
+    """Gleicher Aufbau wie kiBody() in lib/coach.mjs: kein thinking, keine temperature/top_p, kein Prompt-Caching."""
     v = VARIANTEN.get(effort)
     return {'model': v[0] if v else k['KI_MODELL'], 'max_tokens': v[4] if v else k['KI_MAX_TOKENS'], 'system': system,
             'messages': [{'role': 'user', 'content': json.dumps(paket, ensure_ascii=False, separators=(',', ':'))}],
@@ -150,11 +150,9 @@ def main():
     args = sys.argv[1:]
     probe = '--attrappe' in args
     wahl = next((a[9:] for a in args if a.startswith('--effort=')), '')
-    efforts = EFFORTS if not wahl else tuple(e for e in EFFORTS if e == wahl)
-    if '--modelle' in args:
-        efforts = tuple(VARIANTEN)
-    if not efforts:
-        sys.exit('Fehler: --effort=low oder --effort=medium (ohne Angabe: beide).')
+    if wahl and wahl not in EFFORTS:
+        sys.exit('Fehler: --effort=low, --effort=medium oder --effort=high (ohne Angabe: effort der Funktion).')
+    modelle = '--modelle' in args
     key = os.environ.get('ANTHROPIC_API_KEY', '').strip()
     if not probe and not key:
         sys.exit('Fehler: Die Umgebungsvariable ANTHROPIC_API_KEY ist nicht gesetzt.\n'
@@ -169,6 +167,7 @@ def main():
     if any((f.get('paket') or {}).get('v') != 3 for f in faelle):
         sys.exit('Fehler: claude/probe/pakete.json enthält keine Pakete v3. Bitte „1. Pakete erzeugen“ neu tippen.')
     system, k = prompt(), konstanten()
+    efforts = tuple(VARIANTEN) if modelle else (wahl or k['KI_EFFORT'],)
     out = []
     for i, f in enumerate(faelle, 1):
         laeufe = {}
