@@ -96,3 +96,65 @@ async function cpbAuswerten(){
   cpbSay(`claude/probe/probetexte.md geschrieben (${E.map(e => `${e}: ${sum[e].ok} von ${n} bestanden`).join(', ')}).`);
   return {n, sum};
 }
+
+/* ---------- F41: Wünsche als Satz ----------
+   cpbWuPakete():   feste Testwoche (Montag, harte Tage Di und Do, Long Ride am Sonntag, nächste Woche vorhanden) und 15
+                    Wunschsätze → claude/probe/pakete-wunsch.json (je Satz das Paket w1; Gesundheitswörter fängt die App
+                    lokal ab, dann gibt es kein Paket und das Probeskript schickt nichts)
+   (dazwischen im Terminal: python3 tools/coach-probe.py --wunsch → claude/probe/antworten-wunsch.json)
+   cpbWuAuswerten(): coWuPruef auf jede Antwort → claude/probe/probetexte-wunsch.md (Aktion, Parameter, App-Prüfung,
+                    Gegenvorschlag, Begründung der KI, Tokens, Kosten, Laufzeit) */
+const CPB_WU_SAETZE = [
+  ['Morgen habe ich nur 45 Minuten', 'de'], ['Kann ich den Long Ride auf Samstag legen?', 'de'], ['Diese Woche bin ich von Mittwoch bis Freitag auf Dienstreise', 'de'],
+  ['Heute keine Lust auf Intervalle', 'de'], ['Dienstag und Donnerstag tauschen', 'de'], ['Ich will diese Woche mehr fahren', 'de'], ['Alle harten Einheiten aufs Wochenende', 'de'],
+  ['Mittwoch geht gar nicht', 'de'], ['Ich fühle mich schlapp, etwas leichter bitte', 'de'], ['Fitness-Check streichen', 'de'], ['Nächste Woche brauche ich eine ruhigere Woche', 'de'],
+  ['Den Long Ride nur 2 Stunden statt 3', 'de'], ["Can I move Thursday's session to Friday?", 'en'], ['I only have 30 minutes today', 'en'], ['Mein Knie tut weh', 'de']];
+/* Testwoche: heute Montag 9.11.2026; harte Tage Di (VO2max 5×4) und Do (Sweet Spot 3×12), Mi und Sa Grundlage, So Long Ride 3 Std. */
+const CPB_WU_WOCHE = `S.plan = [{...REST}, {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}, D('base', 'Grundlage Z2', 60, 56, 72, '90 U/min', 'x', 'y'),
+  {...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}, {...REST}, D('base', 'Grundlage Z2', 90, 56, 72, '90 U/min', 'x', 'y'), D('long', 'Long Ride', 180, 56, 75, '85–95 U/min', 'x', 'y')]`;
+async function cpbWuApp(){
+  const a = await boot({now:at(2026, 11, 9)}); makePlan(a, CPB_DAT);
+  a.$(`S.coach = {on:true, name:'Alex', ton:'kumpel', kiOn:true, team:'probe'}; ${CPB_WU_WOCHE}; save()`);
+  return a;
+}
+async function cpbWuPakete(){
+  cpbSay('Wunsch-Pakete werden erzeugt …');
+  const a = await cpbWuApp(), out = [];
+  for (const [satz, spr] of CPB_WU_SAETZE) {
+    a.$(`S.lang = '${spr}'`); if (spr === 'en') await a.w.i18nLoad();
+    const x = JSON.parse(a.$(`(() => { const g = coWuGesund(${JSON.stringify(satz)}); return JSON.stringify(g ? {lokal:g} : {paket:coWuPaket(${JSON.stringify(satz)})}); })()`));
+    out.push({satz, sprache:spr, ...x});
+  }
+  a.noErrors(); document.getElementById('app-frame').remove();
+  await cpbPut('pakete-wunsch.json', JSON.stringify(out, null, 1) + '\n');
+  const lok = out.filter(f => f.lokal).length;
+  cpbSay(`${out.length} Wunschsätze, ${out.length - lok} Pakete w1, ${lok} lokal abgefangen, in claude/probe/pakete-wunsch.json. Jetzt im Terminal: python3 tools/coach-probe.py --wunsch`);
+  return {n:out.length, pakete:out.length - lok, lokal:lok};
+}
+async function cpbWuAuswerten(){
+  cpbSay('Wunsch-Auswertung läuft …');
+  const get = async n => { const r = await fetch(`../claude/probe/${n}`, {cache:'no-store'}); if (!r.ok) throw new Error(`claude/probe/${n} fehlt (HTTP ${r.status})`); return r.json(); };
+  const P = await get('pakete-wunsch.json'), A = await get('antworten-wunsch.json'), a = await cpbWuApp();
+  const rows = [], det = [], sum = {n:0, ok:0, sek:0, ein:0, aus:0, usd:0, lokal:0};
+  P.forEach((f, i) => {
+    const x = ((A.antworten || [])[i] || {}).lauf || {}, u = x.usage || {};
+    a.$(`S.lang = '${f.sprache}'`);
+    if (f.lokal) { sum.lokal++; rows.push(`| ${i + 1} | ${cpbMd(f.satz)} | lokal: ${f.lokal.g} („${f.lokal.w}“) | – | nichts gesendet | – | – | – |`);
+      det.push(`### ${i + 1}. ${f.satz}\n\nGesundheitswort „${f.lokal.w}“ (Gruppe ${f.lokal.g}): lokal abgefangen, kein Paket, kein Aufruf.`); return; }
+    sum.n++; sum.sek += x.sekunden || 0; sum.ein += u.input_tokens || 0; sum.aus += u.output_tokens || 0; sum.usd += x.kosten_usd || 0;
+    const an = x.antwort, r = an ? JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(an)}))`)) : null; if (r && r.ok) sum.ok++;
+    const par = an ? `tag ${an.tag}, nach ${an.nach}, minuten ${an.minuten}` : '–';
+    const pr = !r ? `keine Antwort (${x.fehler || 'fehlt'})` : r.ok ? `gültig (${r.typ}): ${r.titel}` : an.aktion === 'keine' ? `keine Aktion, Plan bleibt: ${r.grund}` : `abgelehnt: ${r.grund}`;
+    const ge = r && r.gegen ? `${r.gegen.titel}: ${r.gegen.zeilen.join('; ')}` : '–';
+    rows.push(`| ${i + 1} | ${cpbMd(f.satz)} | ${an ? an.aktion : '–'} | ${cpbMd(par)} | ${cpbMd(pr)} | ${cpbMd(ge)} | ${cpbMd(an && an.grund)} | ${u.input_tokens || 0} / ${u.output_tokens || 0} · ${(x.kosten_usd || 0).toFixed(5)} $ · ${x.sekunden != null ? x.sekunden.toFixed(2) + ' s' : '–'} |`);
+    det.push(`### ${i + 1}. ${f.satz}\n\nAntwort: \`${JSON.stringify(an || null)}\`\n\nApp: ${pr}${r && r.ok ? '\n\n' + r.zeilen.map(z => '- ' + z).join('\n') + (r.hin.length ? '\n\nHinweise: ' + r.hin.join(' ') : '') + '\n\nAngezeigter Grund: ' + r.grund : ''}${r && r.gegen ? '\n\nGegenvorschlag der App: ' + ge : ''}`);
+  });
+  const md = `# Probe: Wünsche als Satz (F41)\n\nModell: ${A.modell || '–'} · effort ${A.effort || '–'} · max_tokens ${A.max_tokens || '–'} · erzeugt ${A.zeit || '–'}${A.attrappe ? ' · **Attrappe: erfundene Antworten ohne KI, nur zum Prüfen der Kette**' : ''}\n` +
+    `Testwoche: heute Mo 9.11.2026; Di VO2max 5×4, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Grundlage 90, So Long Ride 3 Std.; nächste Woche aus dem Plan. Prüfung: coWuPruef (W1–W12) mit den vorhandenen Plan-Funktionen.\n\n` +
+    `- ${sum.n} Anfragen, ${sum.lokal} lokal abgefangen · App-Prüfung gültig ${sum.ok} von ${sum.n} · Laufzeit im Mittel ${(sum.sek / Math.max(1, sum.n)).toFixed(2)} s · Tokens ${sum.ein} Eingabe, ${sum.aus} Ausgabe · Kosten ${sum.usd.toFixed(5)} $ (je Wunsch ${(sum.usd / Math.max(1, sum.n)).toFixed(5)} $)\n\n` +
+    `| # | Satz | Aktion | Parameter | App-Prüfung | Gegenvorschlag | Begründung der KI | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n${det.join('\n\n')}\n`;
+  a.noErrors(); document.getElementById('app-frame').remove();
+  await cpbPut('probetexte-wunsch.md', md);
+  cpbSay(`claude/probe/probetexte-wunsch.md geschrieben (gültig ${sum.ok} von ${sum.n}, ${sum.lokal} lokal abgefangen).`);
+  return sum;
+}

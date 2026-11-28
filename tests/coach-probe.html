@@ -22,6 +22,12 @@
   <li>Im eigenen Terminal: <code>export ANTHROPIC_API_KEY='…'</code> und <code>python3 tools/coach-probe.py</code> (je Paket effort low und medium) → <code>antworten.json</code></li>
   <li><button id="b3">3. Auswerten</button> Spruch 18b | KI low | KI medium mit Prüfergebnis, Tokens, Kosten, Laufzeit → <code>probetexte.md</code></li>
 </ol>
+<p><b>F41: Wünsche als Satz</b></p>
+<ol>
+  <li><button id="w1">Wunsch-Pakete erzeugen</button> feste Testwoche und 15 Wunschsätze, je ein Paket w1 (Gesundheitswörter lokal abgefangen) → <code>pakete-wunsch.json</code></li>
+  <li>Im eigenen Terminal: <code>python3 tools/coach-probe.py --wunsch</code> → <code>antworten-wunsch.json</code></li>
+  <li><button id="w3">Wunsch auswerten</button> Aktion, Parameter, App-Prüfung, Gegenvorschlag, Begründung, Tokens, Kosten, Laufzeit → <code>probetexte-wunsch.md</code></li>
+</ol>
 <div id="sum"></div>
 <div id="stage"></div>
 <script src="lib/harness.js"></script>
@@ -30,6 +36,8 @@
   const cpbRun = f => f().catch(e => cpbSay('Fehler: ' + (e && e.message || e)));
   document.getElementById('b1').onclick = () => cpbRun(cpbPakete);
   document.getElementById('b3').onclick = () => cpbRun(cpbAuswerten);
+  document.getElementById('w1').onclick = () => cpbRun(cpbWuPakete);
+  document.getElementById('w3').onclick = () => cpbRun(cpbWuAuswerten);
 </script>
 </body>
 </html>
