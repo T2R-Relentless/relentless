@@ -16,7 +16,7 @@ AUSGABE: Nur dieses JSON, ohne Text davor oder danach, ohne Markdown, ohne Zeile
 - einheit: 1 bis 3 Sätze zur heutigen Einheit bzw. zum Ruhetag und, falls vorhanden, der Satz zur Regel.
   Gibt es eine Einheit, nennt einheit immer ihre Dauer aus einheit.dauerMin in Minuten.
 - spruch: ein kurzer Satz, höchstens zwei, höchstens 15 Wörter. Leer (""), wenn spruch.erlaubt false ist.
-- teaser: höchstens 70 Zeichen über "morgen" (z. B. "Morgen: Grundlage, 90 Minuten."). Leer, wenn "morgen" null ist.
+- teaser: höchstens 70 Zeichen über "morgen" mit morgen.titel wörtlich (z. B. "Morgen: Grundlage mit Sprints, 120 Minuten."). Leer, wenn "morgen" null ist.
   Ohne Namen, ohne Anrede.
 - Länge insight + einheit + spruch zusammen: so viele Wörter, wie regel.wortBudget angibt (meist 60 bis 80). Zähle
   nach: insight 20 bis 35 Wörter, einheit 20 bis 35 Wörter, spruch 6 bis 12 Wörter. Auch am Ruhetag die volle Länge.

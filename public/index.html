@@ -15562,12 +15562,12 @@ function coKiCheck(antwort, paket){
   out.ok = out.voll && !out.fehler.length && !out.fix.spruch;
   return out;
 }
-/* Bestandene Antwort mit 18b-Ersatz für spruch/teaser und angehängtem Pflichtsatz (V-3) */
+/* Bestandene Antwort mit 18b-Ersatz für spruch/teaser und angehängtem Pflichtsatz (V-3); Teaser immer aus 18b, damit der Einheitenname nie gekürzt wird */
 function coKiMerge(prep, chk){
   if (!prep || !chk || !chk.voll || !chk.a) return null;
   const a = chk.a, r = prep.rep || {};
   const spruch = chk.fix.spruch === 'leer' ? '' : chk.fix.spruch === '18b' ? r.spruch || '' : a.spruch;
-  return {insight:a.insight, einheit:prep.pflicht ? (a.einheit + ' ' + prep.pflicht).trim() : a.einheit, spruch, teaser:chk.fix.teaser === '18b' ? r.teaser || '' : a.teaser};
+  return {insight:a.insight, einheit:prep.pflicht ? (a.einheit + ' ' + prep.pflicht).trim() : a.einheit, spruch, teaser:r.teaser || (chk.fix.teaser === '18b' ? '' : a.teaser)};
 }
 
 /* ---------- Ablauf in der Karte ---------- */
