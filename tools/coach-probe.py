@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""Probetexte für den Coach-Bericht von der KI (Teil 18c, Zwischenstand 1).
+"""Probesprüche für den Spruch des Coachs von der KI (Teil 18c, Variante B).
 
 Ablauf (alles im Projektordner):
   1. python3 tests/serve.py  und im Browser  http://localhost:8765/tests/coach-probe.html  öffnen,
-     „1. Pakete erzeugen“ tippen  ->  claude/probe/pakete.json  (9 Pakete v2: 3 Lagen x 3 Töne, je mit dem 18b-Bericht)
+     „1. Pakete erzeugen“ tippen  ->  claude/probe/pakete.json  (ein Paket v3 je Spruch-Lage, je mit dem 18b-Spruch
+     und dem lokalen Prüfpaket; geschickt wird nur das Paket v3)
   2. Im eigenen Terminal den Schlüssel setzen und dieses Skript starten:
          export ANTHROPIC_API_KEY='…'
          python3 tools/coach-probe.py
-     ->  claude/probe/antworten.json  (Antwort, Laufzeit, Tokens und Kosten je Paket)
+     ->  claude/probe/antworten.json  (je Paket einmal mit effort low und einmal mit medium: Antwort, Laufzeit,
+     Tokens und Kosten)
   3. Auf derselben Seite „3. Auswerten“ tippen  ->  claude/probe/probetexte.md
-     (je Fall 18b-Text und KI-Text nebeneinander, Wortzahl, Prüfergebnis PR-1 bis PR-20, Laufzeit, Kosten)
+     (je Lage Spruch 18b | KI low | KI medium, Prüfergebnis, Tokens, Kosten, Laufzeit)
 
 Systemprompt und Anfrage sind dieselben wie in der Netlify-Funktion: Der Prompt kommt aus
 netlify/functions/lib/coach-prompt.mjs, Modell, API-Version und max_tokens aus netlify/functions/lib/coach.mjs.
 Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie ausgegeben, nie gespeichert.
 
-  --attrappe   ohne Schlüssel und ohne Netz eine erfundene Beispielantwort je Paket schreiben (prüft nur die Kette)
+  --attrappe        ohne Schlüssel und ohne Netz eine erfundene Beispielantwort je Paket schreiben (prüft nur die Kette)
+  --effort=low      nur mit effort low (Standard: beide, low und medium)
+  --effort=medium   nur mit effort medium
 
 Nur Python-Standardbibliothek, Python ab 3.7.
 """
@@ -32,7 +36,9 @@ LIB = os.path.join(ROOT, 'netlify', 'functions', 'lib')
 PROBE = os.path.join(ROOT, 'claude', 'probe')
 URL = 'https://api.anthropic.com/v1/messages'
 # Antwortform, gleich wie KI_ANTWORT_SCHEMA in lib/coach.mjs (der Browser-Test vergleicht beide)
-SCHEMA = json.loads('''{"type":"object","properties":{"insight":{"type":"string"},"einheit":{"type":"string"},"spruch":{"type":"string"},"teaser":{"type":"string"}},"required":["insight","einheit","spruch","teaser"],"additionalProperties":false}''')
+SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}},"required":["spruch"],"additionalProperties":false}''')
+# Denkaufwand je Lauf: die App schickt low (KI_EFFORT), medium nur zum Vergleich
+EFFORTS = ('low', 'medium')
 # Preise Claude Haiku 5.5 in US-Dollar je 1 Mio. Tokens (coach-konzept-technik.md §3)
 PREIS_EIN, PREIS_AUS = 0.10, 0.50
 
@@ -65,11 +71,11 @@ def konstanten():
     return k
 
 
-def body(paket, system, k):
-    """Gleicher Aufbau wie kiBody() in lib/coach.mjs: kein thinking, keine temperature/top_p, kein Prompt-Caching."""
+def body(paket, system, k, effort):
+    """Gleicher Aufbau wie kiBody() in lib/coach.mjs (dort effort low): kein thinking, keine temperature/top_p, kein Prompt-Caching."""
     return {'model': k['KI_MODELL'], 'max_tokens': k['KI_MAX_TOKENS'], 'system': system,
             'messages': [{'role': 'user', 'content': json.dumps(paket, ensure_ascii=False, separators=(',', ':'))}],
-            'output_config': {'effort': 'medium', 'format': {'type': 'json_schema', 'schema': SCHEMA}}}
+            'output_config': {'effort': effort, 'format': {'type': 'json_schema', 'schema': SCHEMA}}}
 
 
 def kosten(u):
@@ -86,14 +92,14 @@ def auswerten(j):
                 a = json.loads(c['text'])
             except ValueError:
                 return None, 'format'
-            if isinstance(a, dict) and sorted(a) == ['einheit', 'insight', 'spruch', 'teaser'] and all(isinstance(a[x], str) for x in a):
+            if isinstance(a, dict) and sorted(a) == ['spruch'] and isinstance(a['spruch'], str):
                 return a, None
             return None, 'format'
     return None, 'format'
 
 
-def anfrage(paket, system, k, key):
-    data = json.dumps(body(paket, system, k), ensure_ascii=False).encode('utf-8')
+def anfrage(paket, system, k, key, effort):
+    data = json.dumps(body(paket, system, k, effort), ensure_ascii=False).encode('utf-8')
     req = urllib.request.Request(URL, data=data, method='POST', headers={
         'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': k['KI_VERSION']})
     t0 = time.perf_counter()
@@ -123,25 +129,22 @@ def anfrage(paket, system, k, key):
     return out
 
 
-def attrappe(paket):
+def attrappe(paket, effort):
     """Erfundene Antwort im richtigen Format, ohne Netz. Sie muss die Prüfung nicht bestehen."""
     en = paket.get('sprache') == 'en'
-    n = paket.get('vorname')
-    e = paket.get('einheit') or {}
-    m = paket.get('morgen') or {}
+    lage = (paket.get('spruch') or {}).get('lage') or ''
     if en:
-        ins = (n + ', ' if n else '') + 'your base fitness has grown over the last four weeks. The week is in your legs, which is normal in a build.'
-        ein = 'Today: %s, %s minutes in total.' % (e.get('titel'), e.get('dauerMin')) if e else 'No training today. Your body adapts while you rest.'
-        return {'insight': ins, 'einheit': ein, 'spruch': 'The trainer never complains about the weather.',
-                'teaser': 'Tomorrow: %s, %s minutes.' % (m.get('titel'), m.get('dauerMin')) if m else ''}
-    ins = (n + ', d' if n else 'D') + 'eine Grundfitness ist in den letzten vier Wochen gewachsen. Die Woche steckt in den Beinen, das gehört im Aufbau dazu.'
-    ein = 'Heute %s, %s Minuten insgesamt.' % (e.get('titel'), e.get('dauerMin')) if e else 'Heute kein Training. Dein Körper passt sich in der Pause an.'
-    return {'insight': ins, 'einheit': ein, 'spruch': 'Die Rolle hat sich noch nie über das Wetter beschwert.',
-            'teaser': 'Morgen: %s, %s Minuten.' % (m.get('titel'), m.get('dauerMin')) if m else ''}
+        return {'spruch': 'The trainer never complains, %s or not (%s).' % (lage.lower(), effort)}
+    return {'spruch': 'Die Rolle beschwert sich nie, Lage %s hin oder her (%s).' % (lage, effort)}
 
 
 def main():
-    probe = '--attrappe' in sys.argv[1:]
+    args = sys.argv[1:]
+    probe = '--attrappe' in args
+    wahl = next((a[9:] for a in args if a.startswith('--effort=')), '')
+    efforts = EFFORTS if not wahl else tuple(e for e in EFFORTS if e == wahl)
+    if not efforts:
+        sys.exit('Fehler: --effort=low oder --effort=medium (ohne Angabe: beide).')
     key = os.environ.get('ANTHROPIC_API_KEY', '').strip()
     if not probe and not key:
         sys.exit('Fehler: Die Umgebungsvariable ANTHROPIC_API_KEY ist nicht gesetzt.\n'
@@ -153,25 +156,32 @@ def main():
     if not os.path.isfile(pfad):
         sys.exit('Fehler: claude/probe/pakete.json fehlt. Zuerst auf http://localhost:8765/tests/coach-probe.html „1. Pakete erzeugen“ tippen.')
     faelle = json.loads(lies(pfad))
+    if any((f.get('paket') or {}).get('v') != 3 for f in faelle):
+        sys.exit('Fehler: claude/probe/pakete.json enthält keine Pakete v3. Bitte „1. Pakete erzeugen“ neu tippen.')
     system, k = prompt(), konstanten()
     out = []
     for i, f in enumerate(faelle, 1):
-        print('%d/%d %s, %s …' % (i, len(faelle), f.get('fall'), f.get('ton')), flush=True)
-        if probe:
-            r = {'sekunden': 0, 'status': 200, 'stop_reason': 'end_turn', 'usage': {'input_tokens': 0, 'output_tokens': 0}, 'kosten_usd': 0, 'antwort': attrappe(f['paket']), 'attrappe': True}
-        else:
-            r = anfrage(f['paket'], system, k, key)
-        out.append({'fall': f.get('fall'), 'ton': f.get('ton'), **r})
-        if r.get('fehler'):
-            print('   Fehler: ' + r['fehler'], flush=True)
+        laeufe = {}
+        for eff in efforts:
+            print('%d/%d %s, %s, effort %s …' % (i, len(faelle), f.get('fall'), f.get('ton'), eff), flush=True)
+            if probe:
+                r = {'sekunden': 0, 'status': 200, 'stop_reason': 'end_turn', 'usage': {'input_tokens': 0, 'output_tokens': 0}, 'kosten_usd': 0, 'antwort': attrappe(f['paket'], eff), 'attrappe': True}
+            else:
+                r = anfrage(f['paket'], system, k, key, eff)
+            laeufe[eff] = r
+            if r.get('fehler'):
+                print('   Fehler: ' + r['fehler'], flush=True)
+        out.append({'fall': f.get('fall'), 'ton': f.get('ton'), 'lage': (f.get('paket') or {}).get('spruch', {}).get('lage'), 'laeufe': laeufe})
     os.makedirs(PROBE, exist_ok=True)
     with open(os.path.join(PROBE, 'antworten.json'), 'w', encoding='utf-8') as fh:
-        json.dump({'modell': k['KI_MODELL'], 'attrappe': probe, 'zeit': time.strftime('%Y-%m-%d %H:%M'), 'antworten': out}, fh, ensure_ascii=False, indent=1)
+        json.dump({'modell': k['KI_MODELL'], 'max_tokens': k['KI_MAX_TOKENS'], 'efforts': list(efforts), 'attrappe': probe, 'zeit': time.strftime('%Y-%m-%d %H:%M'), 'antworten': out}, fh, ensure_ascii=False, indent=1)
         fh.write('\n')
-    ein = sum(x.get('usage', {}).get('input_tokens', 0) for x in out)
-    aus = sum(x.get('usage', {}).get('output_tokens', 0) for x in out)
-    print('Fertig: claude/probe/antworten.json (%d Antworten, %d Tokens Eingabe, %d Ausgabe, %.4f $).' % (len(out), ein, aus, sum(x.get('kosten_usd', 0) for x in out)))
-    print('Weiter: auf der Seite „3. Auswerten“ tippen.')
+    for eff in efforts:
+        L = [x['laeufe'][eff] for x in out]
+        ein = sum(x.get('usage', {}).get('input_tokens', 0) for x in L)
+        aus = sum(x.get('usage', {}).get('output_tokens', 0) for x in L)
+        print('effort %s: %d Antworten, %d Tokens Eingabe, %d Ausgabe, %.4f $.' % (eff, len(L), ein, aus, sum(x.get('kosten_usd', 0) for x in L)))
+    print('Fertig: claude/probe/antworten.json. Weiter: auf der Seite „3. Auswerten“ tippen.')
 
 
 if __name__ == '__main__':
