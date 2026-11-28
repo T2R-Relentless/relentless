@@ -79,7 +79,7 @@ const DYK = [
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
   ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && coOn() && !copuOn()],
   /* Teil 18c: Bericht von der KI */
-  ['coki', 'Dein Coach kann seinen Bericht auf Wunsch von einer KI schreiben lassen. Regeln und Vorschläge bleiben dieselben, die App prüft jeden Text, und bei Krankheit oder Schmerzen bleibt es beim festen Bericht.', 'KI-Bericht einschalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiOn()],
+  ['coki', 'Dein Coach kann den Spruch des Tages auf Wunsch von einer KI schreiben lassen. Einschätzung, Einheit und Vorschläge kommen weiter aus der App, die App prüft jeden Spruch, und bei Krankheit oder Schmerzen geht nichts raus.', 'KI-Spruch einschalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */

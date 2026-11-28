@@ -71,7 +71,7 @@ function coR10(pk){
 let coMemo = null;
 const coOn = () => !(S.coach && S.coach.on === false); /* Coach ist standardmäßig an, aus nur nach bewusstem Ausschalten */
 function coPrep(){ coMemo = null; if (!coOn() || !S.p || !hasStarted(S.p)) return null; try { const pk = coPack(), r = coRule(pk);
-  /* 18c: mit eingeschalteter KI dasselbe 18b-Ergebnis plus Paket v2; ein für diese Lage gespeicherter KI-Text ersetzt es (coKiZeigen) */
+  /* 18c: mit eingeschalteter KI dasselbe 18b-Ergebnis plus Paket v3; ein für diese Lage gespeicherter KI-Spruch ersetzt nur den Spruch (coKiZeigen) */
   const kiOn = r && coKiOn(), ki = kiOn && !r.calm ? coKiPrep(pk, r) : null, rep = ki ? ki.rep : r ? coReport(pk, r) : null;
   if (rep && (rep.insight || rep.einheit)) { coMemo = {pk, r, rep, ki:ki || (kiOn ? {st:'ruhig'} : null)}; if (ki) coKiZeigen(coMemo); } } catch (e) { elog(e); coMemo = null; } return coMemo; } /* nur mit fertigem Bericht blenden andere Karten sich aus */
 const coHide = id => { try { return !!(coMemo && coMemo.r && (coMemo.r.id === id || (id === 'R4' && /^R4/.test(coMemo.r.id)))); } catch (e) { elog(e); return false; } };
