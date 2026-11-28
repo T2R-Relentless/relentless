@@ -6875,17 +6875,15 @@ const lglH = t => `<h4 class="hd mt-4 text-lg font-semibold">${t}</h4>`;
 const lglP = t => `<p class="mt-1 text-sm" style="line-height:1.5">${t}</p>`;
 function lglImp(){
   return lglH('Angaben nach § 5 Digitale-Dienste-Gesetz')
-    + lglP('Teamrelentlessriders')
+    + lglP(lglPh('Vor- und Nachname') + ' für Teamrelentlessriders (kein eingetragener Verein)')
     + lglP('Bergstraße 58<br>70771 Leinfelden-Echterdingen')
-    + lglH('Vertreten durch') + lglP(lglPh('Vertretungsberechtigte, z. B. Vorstand'))
-    + lglH('Kontakt') + lglP('E-Mail: ' + lglPh('E-Mail-Adresse'))
-    + lglH('Registereintrag') + lglP(lglPh('Vereinsregister, Registergericht und Nummer, falls vorhanden'))
-    + lglH('Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV') + lglP(lglPh('Name und Anschrift'))
+    + lglH('Kontakt') + lglP('E-Mail: jannik.lieb@googlemail.com')
+    + lglH('Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV') + lglP(lglPh('Vor- und Nachname') + ', Bergstraße 58, 70771 Leinfelden-Echterdingen')
     + lglH('Hinweis zu den Trainingsplänen') + lglP('Die App erstellt Trainingsvorschläge automatisch. Sie ersetzen keine ärztliche Untersuchung und keine persönliche Trainingsberatung.');
 }
 function lglDs(){
   return lglH('1. Verantwortlich')
-    + lglP('Teamrelentlessriders, Bergstraße 58, 70771 Leinfelden-Echterdingen, E-Mail: ' + lglPh('E-Mail-Adresse') + '. Einen Datenschutzbeauftragten gibt es nicht.')
+    + lglP(lglPh('Vor- und Nachname') + ' für Teamrelentlessriders, Bergstraße 58, 70771 Leinfelden-Echterdingen, E-Mail: jannik.lieb@googlemail.com' + '. Einen Datenschutzbeauftragten gibt es nicht.')
     + lglH('2. Grundsatz: Deine Daten bleiben im Gerät')
     + lglP('Die App hat kein Konto und keinen Server, der deine Pläne, Fahrten oder Werte speichert. Alles liegt im Speicher deines Browsers auf diesem Gerät (Local Storage und IndexedDB). Das ist nötig, damit die App funktioniert. Sicherungsdateien speicherst du selbst, sie gehen nirgendwohin.')
     + lglH('3. Bereitstellung der App (Netlify)')
