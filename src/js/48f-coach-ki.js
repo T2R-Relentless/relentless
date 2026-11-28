@@ -42,7 +42,7 @@ function coKiPrep(pk, r){
   const art = !e ? null : e.test ? 'check' : e.eventTag ? 'event' : e.hart ? 'hart' : e.lang ? 'lang' : 'locker';
   const lage = cap.lage ? CO_KI_LAGE[cap.lage] || null : null, erf7 = pk.erfuellung && pk.erfuellung.letzte7Tage ? (L === 'en' ? pk.erfuellung.letzte7Tage.replace(' von ', ' of ') : pk.erfuellung.letzte7Tage) : null;
   const paket = {v:2, sprache:L, vorname:pk.vorname || null, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart,
-    regel:{id, vorschlag:vor, statt, neu, grund, wortBudget:[60 - pw, 80 - pw]},
+    regel:{id, vorschlag:vor, statt, neu, neuDauer:vor && r.kn === 'easy' && e && e.dauerMin ? Math.max(30, Math.min(60, e.dauerMin)) : null, grund, wortBudget:[60 - pw, 80 - pw]}, /* neuDauer wie easyDay */
     insight:{trend:cap.trend || null, form:cap.form || null, formZusatz:cap.formZusatz || null, morgen:cap.morgen || null, stunden:cap.stunden || null, neuling:pk.datentage < 7, luecke:!!I.lucke},
     plan:{phase:coTr(pk.plan.phase, L) || null, woche:pk.plan.woche, wochenGesamt:pk.plan.wochenGesamt, event:pk.plan.eventArt ? (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li] : null,
       eventInTagen:pk.plan.eventArt && pk.plan.eventInTagen != null && pk.plan.eventInTagen >= 1 ? pk.plan.eventInTagen : null, startForm:cap.startForm || null, erholungswoche:!!I.rec, tapering:!!I.taper},
@@ -63,7 +63,7 @@ function coPackKI(pk, r){ try { pk = pk || coPack(); r = r || coRule(pk); const 
 
 /* ---------- Prüfung vor der Anzeige (coach-ki-regeln.md §2, PR-1 bis PR-20) ---------- */
 const CO_KI_BAN = ['tsb', 'ctl', 'atl', 'tss', '=ftp', 'watt', 'watts', '=punkte', '=points', 'formwert', 'fitnesswert', '=zone', '=zonen', 'prozent ftp', 'hungerast', 'bonk', '=kom', 'strava', 'segment', 'schmerzkeller', 'pain cave', 'quäl', 'leiden', 'suffer', 'leer fahren', 'empty the tank', 'lutscher', 'hobbygurke', '=tier', 'kampfsau', 'wheelsucker', '=beast', 'arzt', 'ärztin', 'physio', 'paket', 'json', 'als ki', 'sprachmodell'];
-const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', 'sprint', 'vollgas', 'gas geben', 'ballern', 'bolzen', 'watt drücken', 'hart fahren', 'an die grenze', 'attacke', 'kette rechts', 'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring'];
+const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', 'sprint', 'vollgas', 'gas geben', 'druck auf', '=gas', 'ballern', 'bolzen', 'watt drücken', 'hart fahren', 'an die grenze', 'attacke', 'kette rechts', 'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring'];
 const CO_KI_ZW = {zwei:2, drei:3, vier:4, 'fünf':5, sechs:6, sieben:7, acht:8, neun:9, zehn:10, elf:11, 'zwölf':12, zwanzig:20, 'dreißig':30, vierzig:40, 'fünfzig':50, sechzig:60, siebzig:70, achtzig:80, neunzig:90, hundert:100,
   two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90, hundred:100};
 const CO_KI_WEND = ['vier wochen', 'einem monat', 'ein bis zwei tage', 'zwei harte tage', 'ersten wochen', 'four weeks', 'a month', 'one to two days', 'two hard days', 'first few weeks'];
@@ -87,7 +87,7 @@ function coKiCheck(antwort, paket){
   const P = paket || {}, L = P.sprache === 'en' ? 'en' : 'de', rg = P.regel || {}, id = rg.id || '', ins = P.insight || {}, pl = P.plan || {}, ei = P.einheit, mo = P.morgen, wx = P.wetter || {}, ge = P.gestern || {}, sp = P.spruch || {};
   const A = {}; F.forEach(f => { A[f] = a[f].trim(); }); out.a = A;
   const press = CO_KI_PRESS.test(id) || ['sehr müde', 'fordernd, noch unsicher'].includes(ins.form);
-  const schutz = [ei && ei.titel, rg.statt, rg.neu, ge.verpasst, mo && mo.titel];
+  const schutz = [ei && ei.titel, rg.statt, rg.neu, rg.neuDauer, ge.verpasst, mo && mo.titel];
   const mw = P.morgenwerte || [];
   /* PR-1 Form */
   F.forEach(f => { const t = A[f]; if (/[\r\n{}*#_`]/.test(t) || /\b(undefined|NaN)\b/.test(t) || (L === 'en' ? /\bnull\b/ : /^null$/).test(t) || /\p{Extended_Pictographic}/u.test(t)) err('PR-1', f); });
@@ -113,7 +113,7 @@ function coKiCheck(antwort, paket){
     if (coKiAny(n0, CO_KI_BAN).length || /\bR\d{1,2}[a-z]?\b/.test(coKiOhne(t, schutz)) || /\bF[1-5]\b/.test(coKiOhne(t, schutz))) err('PR-5', f);
     /* PR-6 Zahlen und Zahlwörter */
     const erl = new Set(); const add = v => { if (v == null || v === '') return; if (typeof v === 'number') erl.add(v); else coKiZahlen(v).forEach(x => erl.add(x)); };
-    [pl.eventInTagen, pl.woche, pl.wochenGesamt, ei && ei.dauerMin, mo && mo.dauerMin, ei && ei.kern, ei && ei.titel, rg.statt, rg.neu, ge.verpasst, mo && mo.titel, wx.tempC, wx.regenProzent, wx.boeen, wx.von, wx.bis, ins.stunden && ins.stunden.diese, ins.stunden && ins.stunden.letzte, sp.erf7, sp.lage === 'NEU' ? sp.datentag : null].forEach(add);
+    [pl.eventInTagen, pl.woche, pl.wochenGesamt, ei && ei.dauerMin, mo && mo.dauerMin, ei && ei.kern, ei && ei.titel, rg.statt, rg.neu, rg.neuDauer, ge.verpasst, mo && mo.titel, wx.tempC, wx.regenProzent, wx.boeen, wx.von, wx.bis, ins.stunden && ins.stunden.diese, ins.stunden && ins.stunden.letzte, sp.erf7, sp.lage === 'NEU' ? sp.datentag : null].forEach(add);
     if (coKiZahlen(t).some(x => !erl.has(x))) err('PR-6', f);
     const nw = CO_KI_WEND.reduce((s, q) => s.split(' ' + q + ' ').join(' ~ '), n);
     if (Object.keys(CO_KI_ZW).some(w => nw.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w]))) err('PR-6', f);
@@ -175,6 +175,7 @@ function coKiCheck(antwort, paket){
   if (id === 'R10a') p14 = neg(/nachhol|make up/);
   if (id === 'R10b') p14 = coKiAny(ie, ['musst du nicht', "don't have to", 'do not have to']).length > 0;
   if (p14 && ei && ei.dauerMin && !['RT', 'R4b', 'R6', 'R7', 'VL4'].includes(id) && !coKiZahlen(A.einheit).includes(ei.dauerMin)) p14 = false;
+  if (p14 && rg.vorschlag && coKiSz(A.einheit).filter(s => /vorschlag|suggestion/i.test(s)).some(s => coKiZahlen(s).some(x => x !== rg.neuDauer))) p14 = false; /* Dauer im Vorschlag = was der Knopf setzt */
   if (!p14) err('PR-14', '*');
   /* PR-13 Vorschlag: Einleitung und Inhalt */
   if (rg.vorschlag && (!(L === 'en' ? /suggestion:/i : /vorschlag:/i).test(A.einheit) || (rg.neu && !A.einheit.toLowerCase().includes(rg.neu.toLowerCase()) && !coKiAny(coKiN(A.einheit), ['locker', 'easy']).length))) err('PR-13', 'einheit');

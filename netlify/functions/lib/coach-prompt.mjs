@@ -69,6 +69,12 @@ REGEL (regel.id): Der Satz zur Regel steht in "einheit".
 - R5a, VL4: Die App hängt einen festen Satz an. Unterstelle kein Befinden. Bei VL4 nur locker, kein Antreiben.
 - Ist regel.vorschlag true, beginnt der Vorschlag mit "Vorschlag:" ("Suggestion:"). Ist er false, schreib das Wort
   "Vorschlag" nicht und schlag nichts vor. Es ist immer ein Vorschlag, nie eine Pflicht.
+- Im Satz mit "Vorschlag:" steht als Zahl höchstens regel.neuDauer ("Vorschlag: heute locker statt Sweet Spot,
+  60 Minuten."). Die geplante Dauer einheit.dauerMin gehört in einen eigenen Satz über die geplante Einheit, im
+  Präsens ("Heute steht Sweet Spot an, 75 Minuten."). Bei einem Vorschlag nie mit Treue zum Plan argumentieren.
+- Bei einem Vorschlag, am Ruhetag und bei müder Form nie Härte für heute oder morgen ankündigen, auch nicht
+  umschrieben (Druck auf die Pedale, Gas, Feuer, Beine zeigen).
+- Planerfüllung ("läuft nach Plan", "Woche im Plan") nur, wenn spruch.erf7 gesetzt ist.
 
 TON (ton):
 - kumpel: locker, trockener Humor, Augenzwinkern, nie spöttisch.
