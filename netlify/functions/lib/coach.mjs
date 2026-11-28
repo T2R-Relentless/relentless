@@ -13,10 +13,15 @@ export const KI_MODELL = 'claude-opus-5-5';
 export const KI_VERSION = '2026-10-21';
 export const KI_MAX_TOKENS = 4000; /* Denken (adaptiv) zählt mit; ein Spruch braucht wenig, bezahlt wird nur, was genutzt wird (Messung: tools/coach-probe.py) */
 export const KI_FRIST = 20e3;
-/* Monatsbudget in Tokens (Eingabe + Ausgabe). Opus 5.5 kostet 4 $ Eingabe und 20 $ Ausgabe je 1 Mio. Tokens.
+/* Monatsbudget in Tokens (Eingabe + Ausgabe zusammen). Opus 5.5 kostet 4 $ Eingabe und 20 $ Ausgabe je 1 Mio. Tokens.
    Ein Spruch braucht gemessen etwa 3.200 Tokens Eingabe und 400 Ausgabe (2,1 Cent). 1,5 Mio. Tokens sind bei dieser
-   Mischung etwa 9 $ und reichen für rund 400 Sprüche im Monat. Die harte Grenze ist das Ausgabenlimit in der Console. */
+   gemessenen Mischung etwa 9 $ (rund 400 Sprüche). Der Zähler unterscheidet Eingabe und Ausgabe nicht: Schöpft jede
+   Antwort max_tokens aus, sind es im ungünstigsten Fall bis etwa 19 $. Der Zähler ist bestmöglich (kein gesperrtes
+   Lesen und Schreiben); die harte Grenze ist das Ausgabenlimit in der Anthropic-Console. */
 export const KI_BUDGET_STD = 1.5e6;
+/* Bricht eine abgeschickte Anfrage ab (Zeitlimit, Netzfehler), kommt keine Verbrauchsangabe zurück, Anthropic rechnet sie
+   aber womöglich ab: pauschal buchen, damit das Budget nicht unbemerkt überzogen wird. */
+export const KI_PAUSCHAL = 4000;
 export const KI_ANTWORT_SCHEMA = {type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false};
 export const KI_FELDER = ['spruch'];
 export const KI_EFFORT = 'medium';
@@ -61,7 +66,8 @@ export function kiAntwort(a){
   return {spruch:a.spruch.slice(0, 200)};
 }
 const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = (+u.input_tokens || 0) + (+u.output_tokens || 0); return isFinite(n) && n > 0 ? n : 0; };
-/* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz */
+/* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz.
+   Bei zeit und netz ist tokens die Pauschale KI_PAUSCHAL. */
 export async function kiAufruf(paket, o){
   o = o || {}; const f = o.fetch || globalThis.fetch, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.frist || KI_FRIST);
   try {
@@ -78,7 +84,7 @@ export async function kiAufruf(paket, o){
     let a; try { a = JSON.parse(b.text); } catch (e) { return {ok:false, code:'format', tokens}; }
     const antwort = kiAntwort(a); if (!antwort) return {ok:false, code:'format', tokens};
     return {ok:true, antwort, tokens};
-  } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:0}; }
+  } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:KI_PAUSCHAL}; }
   finally { clearTimeout(tm); }
 }
 
@@ -89,7 +95,8 @@ export function kiBudget(v){ const n = Math.floor(+v); return isFinite(n) && n >
 /* ---------- Anfragen an /api/coach ----------
    deps: {store:{get, set} (Budget), env:{team, key, budget}, fetch?, now?}
    Kopfzeilen: x-coach-team (Team-Code), x-coach-geraet (zufällige Geräte-Kennung). Körper: Paket v3, höchstens 8 KB.
-   Grenzen bestmöglich im Arbeitsspeicher: 2 Aufrufe je Gerät und Tag, 20 je IP und Stunde. Harte Grenze: Monatsbudget. */
+   Grenzen bestmöglich im Arbeitsspeicher: 2 Aufrufe je Gerät und Kalendertag (UTC, wie der Tageszähler der App nach
+   Datum und nicht als gleitende 24 Stunden), 20 je IP und Stunde. Harte Grenze: Monatsbudget. */
 const kiIpRate = gmRate(20, 36e5), kiGerRate = gmRate(2, 864e5);
 export async function kiAnfrage(req, context, deps){
   try { return await kiHandle(req, context, deps || {}); }
@@ -105,7 +112,7 @@ async function kiHandle(req, context, deps){
   const id = req.headers.get('x-coach-geraet'); if (!gmIdOk(id)) return gmErr(400, 'input');
   const paket = kiPaket(await gmLies(req));
   if (!paket) return gmErr(400, 'input');
-  if (kiGerRate(await gmHash('coach-ki:' + id), now)) return gmErr(429, 'rate');
+  if (kiGerRate(await gmHash('coach-ki:' + id + ':' + new Date(now).toISOString().slice(0, 10)), now)) return gmErr(429, 'rate');
   const k = kiMonat(now), max = kiBudget(env.budget);
   let used = 0; try { const v = await st.get(k); used = v && isFinite(+v.tokens) ? +v.tokens : 0; } catch (e) { return gmErr(503, 'budget'); }
   if (used >= max) return gmErr(503, 'budget');

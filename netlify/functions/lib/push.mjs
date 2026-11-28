@@ -94,12 +94,12 @@ async function puHandle(req, context, deps){
   if (a.aktion === 'an') {
     if (!a.subscription || a.stunde == null || !a.zone) return gmErr(400, 'input');
     const L = puLokal(now, a.zone), last = (prev && prev.last === L.datum) || L.stunde >= a.stunde ? L.datum : '';
-    await st.set(key, {v:1, sub:a.subscription, stunde:a.stunde, zone:a.zone, sprache:a.sprache || 'de', teaser:a.teaser || [], seen:now, last});
+    await st.set(key, {v:1, sub:a.subscription, stunde:a.stunde, zone:a.zone, sprache:a.sprache || 'de', teaser:a.teaser || (prev && Array.isArray(prev.teaser) ? prev.teaser : []), seen:now, last}); /* ohne Feld teaser bleiben die gespeicherten Sätze */
     return gmJson(200, {ok:true});
   }
   if (!puGueltig(prev)) return gmErr(404, 'none');
   if (a.aktion === 'aktualisieren') {
-    await st.set(key, {...prev, teaser:a.teaser || [], zone:a.zone || prev.zone, seen:now});
+    await st.set(key, {...prev, teaser:a.teaser || (Array.isArray(prev.teaser) ? prev.teaser : []), zone:a.zone || prev.zone, seen:now});
     return gmJson(200, {ok:true});
   }
   /* test: sofort eine Nachricht an dieses Gerät, höchstens 3 in 10 Minuten */

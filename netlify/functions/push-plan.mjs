@@ -11,7 +11,7 @@ export default async () => {
   try {
     const vapid = {publicKey:gmEnv('VAPID_PUBLIC_KEY'), privateKey:gmEnv('VAPID_PRIVATE_KEY'), subject:gmEnv('VAPID_SUBJECT')};
     if (!vapid.publicKey || !vapid.privateKey || !vapid.subject) return gmJson(200, {ok:false, error:'config'});
-    const z = await puLauf({store:puSpeicher(), send:(s, p) => wpSend(s, p, vapid), frist:25e3});
+    const z = await puLauf({store:puSpeicher(), send:(s, p) => wpSend(s, p, vapid), frist:20e3});
     return gmJson(200, {ok:true, ...z});
   } catch (e) { return gmJson(200, {ok:false, error:'server'}); }
 };
