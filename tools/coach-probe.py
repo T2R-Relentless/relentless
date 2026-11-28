@@ -20,6 +20,7 @@ Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie
   --attrappe        ohne Schlüssel und ohne Netz eine erfundene Beispielantwort je Paket schreiben (prüft nur die Kette)
   --effort=low      nur mit effort low (Standard: beide, low und medium)
   --effort=medium   nur mit effort medium
+  --modelle         Modellvergleich statt effort-Vergleich: Haiku, Sonnet und Opus, je effort medium
 
 Nur Python-Standardbibliothek, Python ab 3.7.
 """
@@ -41,6 +42,10 @@ SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}
 EFFORTS = ('low', 'medium')
 # Preise Claude Haiku 5.5 in US-Dollar je 1 Mio. Tokens (coach-konzept-technik.md §3)
 PREIS_EIN, PREIS_AUS = 0.10, 0.50
+# Modellvergleich (--modelle): Kennung -> (Modell, effort, Preis Eingabe, Preis Ausgabe je 1 Mio. Tokens, max_tokens)
+VARIANTEN = {'haiku-medium': ('claude-haiku-5-5', 'medium', 0.10, 0.50, 4000),
+             'sonnet-medium': ('claude-sonnet-5-5', 'medium', 2.00, 10.00, 4000),
+             'opus-medium': ('claude-opus-5-5', 'medium', 4.00, 20.00, 4000)}
 
 
 def lies(p):
@@ -73,13 +78,16 @@ def konstanten():
 
 def body(paket, system, k, effort):
     """Gleicher Aufbau wie kiBody() in lib/coach.mjs (dort effort low): kein thinking, keine temperature/top_p, kein Prompt-Caching."""
-    return {'model': k['KI_MODELL'], 'max_tokens': k['KI_MAX_TOKENS'], 'system': system,
+    v = VARIANTEN.get(effort)
+    return {'model': v[0] if v else k['KI_MODELL'], 'max_tokens': v[4] if v else k['KI_MAX_TOKENS'], 'system': system,
             'messages': [{'role': 'user', 'content': json.dumps(paket, ensure_ascii=False, separators=(',', ':'))}],
-            'output_config': {'effort': effort, 'format': {'type': 'json_schema', 'schema': SCHEMA}}}
+            'output_config': {'effort': v[1] if v else effort, 'format': {'type': 'json_schema', 'schema': SCHEMA}}}
 
 
-def kosten(u):
-    return round((u.get('input_tokens', 0) * PREIS_EIN + u.get('output_tokens', 0) * PREIS_AUS) / 1e6, 6)
+def kosten(u, effort=None):
+    v = VARIANTEN.get(effort)
+    ein, aus = (v[2], v[3]) if v else (PREIS_EIN, PREIS_AUS)
+    return round((u.get('input_tokens', 0) * ein + u.get('output_tokens', 0) * aus) / 1e6, 6)
 
 
 def auswerten(j):
@@ -121,7 +129,7 @@ def anfrage(paket, system, k, key, effort):
     u = j.get('usage') or {}
     a, f = auswerten(j)
     out = {'sekunden': sek, 'status': status, 'stop_reason': j.get('stop_reason'),
-           'usage': {'input_tokens': u.get('input_tokens', 0), 'output_tokens': u.get('output_tokens', 0)}, 'kosten_usd': kosten(u), 'antwort': a}
+           'usage': {'input_tokens': u.get('input_tokens', 0), 'output_tokens': u.get('output_tokens', 0)}, 'kosten_usd': kosten(u, effort), 'antwort': a}
     if f:
         out['fehler'] = f
         texte = [c.get('text', '') for c in j.get('content') or [] if isinstance(c, dict) and c.get('type') == 'text']
@@ -143,6 +151,8 @@ def main():
     probe = '--attrappe' in args
     wahl = next((a[9:] for a in args if a.startswith('--effort=')), '')
     efforts = EFFORTS if not wahl else tuple(e for e in EFFORTS if e == wahl)
+    if '--modelle' in args:
+        efforts = tuple(VARIANTEN)
     if not efforts:
         sys.exit('Fehler: --effort=low oder --effort=medium (ohne Angabe: beide).')
     key = os.environ.get('ANTHROPIC_API_KEY', '').strip()
