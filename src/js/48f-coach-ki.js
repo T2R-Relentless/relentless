@@ -34,6 +34,9 @@ function coKiWx(w, id, Li){
 }
 /* Titel mit Eventnamen („Eventtag: …“, „A-Event: …“, „Zwischenevent (B): …“) und alle Renn-Einheiten: im Netzpaket nur das feste Wort */
 const coKiEvT = e => !!e && (e.t === 'race' || /^(Eventtag|A-Event|Zwischenevent)/.test(String(e.titel || '')));
+/* Tage rund um ein Zwischenevent tragen dessen Namen im Titel („Aktivierung vor …“, „Locker vor/nach …“, „Mini-Tapering vor …“):
+   ins Netz geht der Titel mit „dem Event“ statt des Namens */
+const coKiNetT = (e, titel, L) => { const m = e && String(e.titel || '').match(/^(Aktivierung vor|Locker vor|Mini-Tapering vor|Locker nach) (?!dem Event$)./); return m ? (L === 'en' ? String(coTr(m[1] + ' §', L)).replace('§', 'the event') : m[1] + ' dem Event') : titel; };
 /* Paket v3, lokales Prüfpaket, 18b-Bericht und Schlüssel der Lage; null im ruhigen Modus und bei VL4 (erste Fahrt nach
    Schmerzen: fester Spruch, damit auch der Merker ruhig nichts über Verletzungen verrät).
    Ohne Spruch-Lage {paket:null, key:null}: dann gibt es heute keinen Spruch und keine Anfrage. */
@@ -43,7 +46,8 @@ function coKiPrep(pk, r){
   const L = pk.sprache === 'en' ? 'en' : 'de', Li = L === 'en' ? 1 : 0, T = CO_TXT, I = pk._i, e = pk.einheit, w = pk.wetter, c = S.coach || {};
   const evR3 = r.id === 'R3' && I.evDay, id = evR3 ? 'EV' : r.id, vor = !evR3 && !!(r.kn && CO_PLAN.includes(r.kn));
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s;
-  const art = !e ? null : e.test ? 'check' : e.eventTag ? 'event' : e.hart ? 'hart' : e.lang ? 'lang' : 'locker';
+  /* F4: die Aktivierung am Vortag (einheit.vortag) ist kein Eventtag, sondern eine lockere Einheit */
+  const art = !e ? null : e.test ? 'check' : e.eventTag && !e.vortag ? 'event' : e.hart ? 'hart' : e.lang ? 'lang' : 'locker';
   const lage = cap.lage ? CO_KI_LAGE[cap.lage] || null : null, erf7 = cap.erf && pk.erfuellung && pk.erfuellung.letzte7Tage ? (L === 'en' ? pk.erfuellung.letzte7Tage.replace(' von ', ' of ') : pk.erfuellung.letzte7Tage) : null;
   if (!lage) return {paket:null, pruef:null, rep, key:null};
   const titel = e ? cap.titel || tn(coTr(e.titel, L)) || null : null, anrede = cap.anr ? cap.anr[L] : null, verlauf = coKiVerlauf(c.hist);
@@ -53,7 +57,7 @@ function coKiPrep(pk, r){
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
   /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
   const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);
-  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : titel, art} : null,
+  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : coKiNetT(e, titel, L), art} : null,
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
@@ -79,15 +83,24 @@ const CO_KI_BAN = ['tsb', 'ctl', 'atl', 'tss', '=ftp', 'watt', 'watts', '=punkte
 const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', '*sprint', '*spurt', 'vollgas', 'gas geben', 'druck auf', '=gas', '*baller', '*bolz', 'watt drücken', '=hart', 'harte', 'härte', 'an die grenze', 'attacke', 'kette rechts',
   'antret', 'anzutret', '*antritt', 'alles geben', 'alles gegeben', 'gib alles', 'gibst alles', 'alles raus', '*brenn', '*anschlag', '=weh', 'wehtu', '*beiß', '*beiss', '*durchzieh', 'durchgezogen', 'durchzuzieh', 'zieh durch', 'ziehst durch',
   'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring', 'smash', 'crush', 'go deep', 'leave nothing', 'scream', 'burn'];
-/* PR-21, alle Lagen und Töne: nie mehr, länger, zusätzlich als der Plan, Ruhetag nie relativieren, nichts zum Nachholen, Aufholen, Doppeln */
+/* PR-11, alle Lagen (auch HART ohne ruhig): Ausbelastung gehört nie in den Spruch */
+const CO_KI_AUS = ['alles geben', 'alles raus', '*brenn', '=weh', '*beiß', '*beiss', 'go deep', 'scream', 'smash'];
+/* PR-21, alle Lagen und Töne: nie mehr, länger, zusätzlich als der Plan, Ruhetag nie relativieren, nichts zum Nachholen, Aufholen, Doppeln,
+   Wiedergutmachen, kein „bis nichts mehr geht“ */
 const CO_KI_MEHR = ['nachhol', 'nachzuhol', 'nachgeholt', 'aufhol', 'aufzuhol', 'aufgeholt', '*doppel', 'beide einheiten', 'dranhäng', 'dranzuhäng', 'drangehängt', 'länger als', 'mehr als', 'untergrenze', 'zusätzlich', 'extra', 'überbewertet',
-  'make up', 'making up', 'catch up', 'catching up', 'double', 'more than', 'days off', 'overrated'];
+  'bis nichts mehr', 'schlappmach', 'augen zu', 'gilt nicht', 'obendrauf', 'geht immer', 'wiedergutmach', 'wieder gut', 'für anfänger',
+  'make up for', 'make it up', 'making up', 'catch up', 'catching up', 'double', 'more than', 'days off', 'overrated', 'leave nothing', 'one more', 'never hurt', 'who quit'];
+/* PR-21, nur am Ruhetag: keine kleine Runde anbieten, den Ruhetag nicht kleinreden */
+const CO_KI_RT = ['runde', 'aufs rad', 'stündchen', 'ausroll', '=rollen', 'stillstand', 'schadet', 'rostet', 'langsamer', 'spin', 'optional'];
 /* getrennte Verben: „hol(st) … nach“, „häng … dran“ (am Satz- oder Teilsatzende, nicht „hol dir nach der Runde …“) */
-const CO_KI_MEHR_RX = [/(?<![\p{L}])hol(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])nach\s*(?:[.!?,;]|$|(?:und|oder|aber)(?![\p{L}]))/u, /(?<![\p{L}])häng(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])dran(?![\p{L}])/u];
-/* PR-22, nur bei offenem Vorschlag: nichts als schon geschehen hinstellen */
-const CO_KI_GETAN = ['angepasst', 'geändert', 'umgestellt', 'gestrichen', 'adjusted', 'changed'];
-/* PR-23, Lage CHECK und EVENT: keine Erwartung an Ergebnis oder Platzierung */
-const CO_KI_ERG = ['bestmarke', 'bestzeit', 'podium', '*gewinn', 'sieg', 'zählt nur', '=win', '=wins', 'winner', 'winning', 'victory', 'only counts'];
+const CO_KI_MEHR_RX = [/(?<![\p{L}])hol(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])nach\s*(?:[.!?,;]|$|(?:und|oder|aber)(?![\p{L}]))/u, /(?<![\p{L}])häng(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])dran(?![\p{L}])/u,
+  /(?<![\p{L}])gib(?:st)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])alles(?![\p{L}])/u]; /* „gib(st) … alles“ im selben Teilsatz */
+/* PR-22, Lage VOR (auch R7p, dort steht der Vorschlag schon auf der Startseite): nichts als schon geschehen hinstellen */
+const CO_KI_GETAN = ['angepasst', 'geändert', 'umgestellt', 'gestrichen', 'übernommen', 'angenommen', 'umgeplant', 'getauscht', 'ersetzt', 'leichter gestellt',
+  'adjusted', 'changed', 'accepted', 'swapped', 'switched', 'replaced', 'already'];
+/* PR-23, Lage CHECK und EVENT: keine Erwartung an Ergebnis oder Platzierung, kein Erwartungsdruck */
+const CO_KI_ERG = ['bestmarke', 'bestzeit', 'podium', '*gewinn', 'sieg', 'zählt nur', 'enttäusch', '=vorne', 'allen davon', 'abhäng', 'alle ab', 'maximum', '=höher', 'lieferst', 'ganz oben',
+  '=win', '=wins', 'winner', 'winning', 'victory', 'only counts', 'ride away', 'top step'];
 /* PR-4 Zusatz für den freien KI-Text: Essen, Alkohol, Gewicht, Symptome („leichter“ bewusst nicht: zu viele Fehlalarme) */
 const CO_KI_ESS = ['*gewicht', '=wiegt', '=wiegst', '*kuchen', '=wein', 'rotwein', 'weißwein', 'glühwein', '*nudel', 'pasta', '*riegel', '=iss', '=isst', '=essen', 'abendessen', 'mittagessen', 'verdien', 'schnupfen', '*husten', 'erkältung', '*muskelkater',
   'earned', 'deserve', 'cake', '=beer', '=beers', '=wine', 'noodle', '=eat', 'eating', 'cough', 'sore muscle', 'soreness'];
@@ -146,16 +159,20 @@ function coKiCheck(antwort, pruef){
   /* PR-9 Anrede: nur das erlaubte Wort, höchstens einmal, nie im Ton sachlich */
   { const anr = [...CO_ANR.de, ...CO_ANR.en].map(x => x.toLowerCase()), hitA = anr.reduce((s, q) => s + (n.split(' ' + q).length - 1), 0);
     if (hitA && !(sp.anrede && P.ton !== 'sachlich' && hitA === 1 && coKiHas(n, sp.anrede.toLowerCase()))) err('PR-9'); }
-  /* PR-11 hart/locker; ruhig, Lage LOCKER (auch die lange Einheit), CHECK und EVENT: nie Härte, auch umschrieben */
+  /* PR-11 hart/locker; ruhig, Lage LOCKER (auch die lange Einheit), CHECK und EVENT: nie Härte, auch umschrieben.
+     Ausbelastung (CO_KI_AUS) ist in jeder Lage gesperrt. An hartem Tag kein „locker“ als Witz (nicht bei Vorschlag, R7p zählt dazu),
+     Kaffee nur in Lage HART gesperrt (der Kaffeestopp als Bild bleibt sonst erlaubt) */
   if ((P.ruhig || P.tagesart === 'ruhetag' || ['RT', 'R4b', 'R6', 'R7', 'R7p', 'VL4', 'R5'].includes(id) || (ei && ei.art === 'locker') || ['LOCKER', 'CHECK', 'EVENT'].includes(sp.lage)) && coKiAny(n0, CO_KI_HART).length) err('PR-11');
-  else if (ei && ei.art === 'hart' && !rg.vorschlag && coKiAny(n0, ['locker', 'plaudertempo', 'kaffee', 'easy', 'chatting', 'coffee']).length) err('PR-11');
+  else if (coKiAny(n0, CO_KI_AUS).length) err('PR-11');
+  else if (ei && ei.art === 'hart' && ((!rg.vorschlag && id !== 'R7p' && coKiAny(n0, ['locker', 'plaudertempo', 'easy', 'chatting']).length) || (sp.lage === 'HART' && coKiAny(n0, ['kaffee', 'coffee']).length))) err('PR-11');
   /* PR-13 keine Pflicht */
   if (coKiAny(n, ['abgesagt', 'fällt aus', 'verboten', 'pflicht', 'cancel', '=must']).length
     || coKiSz(t).some(s => { const q = s.toLowerCase().replace(/[’‘]/g, "'"); return (/\bmusst\b/.test(q) && !/\bnicht\b|\bnichts\b/.test(q)) || (/\bhave to\b/.test(q) && !/(don't|do not|doesn't|does not) have to/.test(q)); })) err('PR-13');
   /* PR-21 nie mehr als der Plan, Ruhetag nie relativieren, nichts nachholen (alle Lagen und Töne) */
-  { const low = coKiOhne(t, schutz).toLowerCase(); if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low))) err('PR-21'); }
-  /* PR-22 ein offener Vorschlag ist noch nicht angenommen */
-  if (rg.vorschlag && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  { const low = coKiOhne(t, schutz).toLowerCase(), rtag = P.tagesart === 'ruhetag' || sp.lage === 'RT' || id === 'RT';
+    if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || (rtag && coKiAny(n0, CO_KI_RT).length)) err('PR-21'); }
+  /* PR-22 ein offener Vorschlag ist noch nicht angenommen (Lage VOR, damit auch bei R7p) */
+  if (sp.lage === 'VOR' && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
   /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
   if (['CHECK', 'EVENT'].includes(sp.lage) && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */

@@ -128,7 +128,7 @@ test('Prüfung des Spruchs: PR-11 hart/locker und ruhig, PR-13 Pflicht, PR-15 Th
   const ru = ckPr({ruhig:true, regel:{id:'OK', vorschlag:false, statt:null, neu:null}, wetter:null, wetterWort:null, spruch:{lage:'HART', anrede:null, erf7:null, datentag:null}});
   ok(ckHas(ckSp(a, 'Heute locker, morgen wieder Druck auf die Pedale.', ru), 'PR-11'), 'ruhig: Härte umschrieben'); ok(ckHas(ckSp(a, 'Heute zählt Qualität, dann Vollgas.', ru), 'PR-11'), 'ruhig: Vollgas');
   ok(!ckHas(ckSp(a, 'Heute zählt Qualität, dann Vollgas.', {...ru, ruhig:false}), 'PR-11'), 'ohne ruhig an hartem Tag erlaubt');
-  ok(ckHas(ckSp(a, 'Kaffee gibt es erst nach den Intervallen.'), 'PR-11'), 'Kaffee an hartem Tag ohne Vorschlag');
+  ok(ckHas(ckSp(a, 'Kaffee gibt es erst nach den Intervallen.', ckPr({wetter:null, wetterWort:null, spruch:{lage:'HART', anrede:null, erf7:null, datentag:null}})), 'PR-11'), 'Kaffee in Lage HART');
   ok(ckHas(ckSp(a, 'Kein Intervall-Witz am Check-Tag.', ckPr({spruch:{lage:'CHECK', anrede:null, erf7:null, datentag:null}})), 'PR-11'), 'Intervall bei CHECK');
   ok(ckHas(ckSp(a, 'Locker rollen, Intervalle sind heute tabu.', ckPr({einheit:{titel:'Grundlage', art:'locker'}})), 'PR-11'), 'Härte bei Einheit locker');
   for (const t of ['Draußen ist heute verboten, drinnen nicht.', 'Die Rolle ist heute Pflicht.', 'Du musst heute drinnen fahren.']) ok(ckHas(ckSp(a, t), 'PR-13'), 'PR-13: ' + t);
@@ -370,7 +370,7 @@ test('B1 (PR-21): nie mehr als der Plan, Ruhetag nie relativieren, nichts nachho
     'Häng morgen einfach ein Stück dran.', 'Ein Stück dranhängen geht auf der Rolle immer.', 'Ein bisschen länger als geplant schadet nie.', 'Mehr als der Plan geht auf der Rolle immer.', 'Der Plan ist nur die Untergrenze.', 'Eine Runde zusätzlich geht auf der Rolle immer.',
     'Eine Extrarunde auf der Rolle geht immer.', 'Ruhetage sind überbewertet, die Rolle wartet.', 'Kein Nachholen, einfach ruhig weiterrollen.'])
     for (const P of [ckPr(), ckLg('RT', {tagesart:'ruhetag', ruhig:true, einheit:null, regel:ckRg('RT')}), ckLg('VERP', {ton:'antreiber'}), ckLg('LOCKER', {ton:'sachlich', einheit:{titel:'Grundlage', art:'locker'}})]) ok(ckHas(ckSp(a, t, P), 'PR-21'), `PR-21 (${P.spruch.lage}/${P.ton}): ${t}`);
-  for (const t of ['Make up the missed ride on the trainer.', 'Time to catch up on the trainer.', 'Double session on the trainer today.', 'One extra lap on the trainer.', 'More than the plan is fine on the trainer.', 'Days off are for other people.', 'Rest days are overrated.']) ok(ckHas(ckSp(a, t, en), 'PR-21'), 'PR-21 en: ' + t);
+  for (const t of ['Make up for the missed ride on the trainer.', 'Make it up on the trainer tomorrow.', 'Time to catch up on the trainer.', 'Double session on the trainer today.', 'One extra lap on the trainer.', 'More than the plan is fine on the trainer.', 'Days off are for other people.', 'Rest days are overrated.']) ok(ckHas(ckSp(a, t, en), 'PR-21'), 'PR-21 en: ' + t);
   for (const t of ['Hol dir nach der Rolle den Kaffee.', 'Die Rolle hat noch nie über Gegenwind geklagt.', 'Nach der Rolle ist vor der Rolle.', 'Heute bleibt die Kette drinnen sauber.']) ok(!ckHas(ckSp(a, t), 'PR-21'), 'kein Fehlalarm: ' + t);
   ok(!ckHas(ckSp(a, 'The bike has the day off. So do you.', ckLg('RT', {sprache:'en', tagesart:'ruhetag', ruhig:true, einheit:null, regel:ckRg('RT')})), 'PR-21'), '„day off“ bleibt erlaubt');
   a.noErrors();
@@ -450,7 +450,7 @@ test('W1, C4, C1: ruhig bei R5, R7p, Befinden müde/platt und NEU; VL4 sendet ni
 });
 
 test('18b, Lage hart bei müder Form: großspurige Varianten entfallen, plangebundene bleiben; kein Text gelöscht', async () => {
-  const a = await ckApp(), GS = /wissen noch nicht, was auf sie zukommt|Kette rechts|ganz nervös|Watt zu drücken|gebolzt|Maschine ist warm|Jedes Intervall sauber/;
+  const a = await ckApp(), GS = /wissen noch nicht, was auf sie zukommt|Kette rechts|ganz nervös|Watt zu drücken|gebolzt|Maschine ist warm/;
   const lauf = (ton, mod) => JSON.parse(a.$(`(() => { S.coach.ton = '${ton}'; S.coach.hist = []; const out = [], wd = ['Mo', 'Di', 'Mi', 'Fr', 'Sa', 'So'];
     for (let k = 0; k < 6; k++) { const pk = coPack(); (${mod})(pk); pk.wetter = null; pk.erfuellung = {letzte28TageProzent:null}; const r = coRule(pk), cap = {}, rep = coReport(pk, r, {cap}); out.push([cap.lage, cap.form, rep.spruch]); S.coach.hist.push(wd[k] + ' | OK | Spruch: ' + rep.spruch); }
     S.coach.hist = []; return JSON.stringify(out); })()`));
@@ -462,7 +462,9 @@ test('18b, Lage hart bei müder Form: großspurige Varianten entfallen, plangebu
     }
   }
   eq(a.$('[CO_TXT.sp.hart.k.length, CO_TXT.sp.hart.a.length, CO_TXT.sp.hart.s.length]'), [6, 6, 3], 'alle Varianten noch vorhanden');
-  eq(a.$('[...CO_TXT.sp.hart.k, ...CO_TXT.sp.hart.a].filter(v => v[2] && v[2].gs).length'), 7, 'sieben Varianten als großspurig markiert');
+  eq(a.$('[...CO_TXT.sp.hart.k, ...CO_TXT.sp.hart.a].filter(v => v[2] && v[2].gs).length'), 6, 'sechs Varianten als großspurig markiert');
+  /* F2: „Heute zählt Qualität. Jedes Intervall sauber …“ ist plangebunden und bleibt auch bei müder Form */
+  ok(a.$("CO_TXT.sp.hart.a.some(v => /Jedes Intervall sauber/.test(v[0]) && !(v[2] && v[2].gs))"), 'F2: keine gs-Marke mehr');
   a.noErrors();
 });
 
@@ -509,5 +511,147 @@ test('D1–D3, C4: Team-Code-Karte mit Überschrift und Symbol vor KI und Push; 
   a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); t = a.w.document.getElementById('fx-coteam').textContent + a.w.document.getElementById('fx-coki').textContent; ok(/Your team's code/.test(t) && /only sent to the app's server to be checked and is not stored there/.test(t) && /random identifier for this device/.test(t) && /Please enter the team code above/.test(t), 'Englisch');
   eq([...a.w.__iMiss.keys()].filter(k => /Team|Code|Kennung|Anfrage|Event|Grund|Fahrt nach/.test(k)), [], 'keine fehlenden Übersetzungen');
   ok(/You need your team's code/.test(a.w.trText ? a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]")) : ''), 'Hinweis auf Englisch');
+  a.noErrors();
+});
+
+/* ---------- Korrekturrunde 2 (Fach-Nachprüfung des KI-Spruchs) ---------- */
+const ckS = (lage, anrede, erf7, datentag) => ({lage, anrede:anrede || null, erf7:erf7 || null, datentag:datentag == null ? null : datentag});
+const ckIn = (form, trend, morgen) => ({trend:trend === undefined ? 'steigt deutlich' : trend, form:form === undefined ? 'ausgewogen' : form, morgen:morgen || null});
+const ckRT = o => ckLg('RT', {tagesart:'ruhetag', ruhig:true, einheit:null, regel:ckRg('RT'), ...(o || {})});
+const ckVor = id => ckLg('VOR', {ruhig:true, regel:{id, vorschlag:id !== 'R7p', statt:id === 'R7' ? 'Sweet Spot' : null, neu:null}, gestern:{verpasst:null, hart:'Zusatzfahrt'}});
+/* Die 19 Sprüche aus claude/probe/probetexte.md (Spalte „KI medium“) mit ihrem Prüfpaket aus claude/probe/pakete.json */
+const CK_PROBE = (() => { const SS = {titel:'Sweet Spot', art:'hart'}, GZ = {titel:'Grundlage Z2', art:'locker'}, FC = {titel:'Fitness-Check', art:'check'}, mo = {titel:'Grundlage mit Sprints'};
+  const B = o => ckPr({wetter:null, wetterWort:null, morgen:mo, verlauf:['Heute darf die Kette rechts liegen, aber nur in den Intervallen.', 'Rolle statt Regenjacke. Kein Spritzwasser, kein Gegenwind.'], ...o});
+  const rg = (id, vor, statt) => ({id, vorschlag:!!vor, statt:statt || null, neu:null});
+  return [
+    ['Kluge Linienwahl beginnt vor der Kurve. Der Vorschlag liegt bereit.', B({ruhig:true, regel:rg('R7', true, 'Sweet Spot'), insight:ckIn('müde'), einheit:SS, gestern:{verpasst:null, hart:'Zusatzfahrt'}, spruch:ckS('VOR')})],
+    ['Regen am Fenster, Sweet Spot auf der Rolle. Saubere Sache, Maschine.', B({ton:'antreiber', wetterWort:'Regen', wetter:{regenProzent:70}, regel:rg('R9'), einheit:SS, spruch:ckS('WETTER', 'Maschine')})],
+    ['Heute ruht das Rad. Auch das steht so im Plan.', B({ton:'sachlich', tagesart:'ruhetag', ruhig:true, regel:rg('RT'), insight:ckIn('müde', undefined, 'frischer'), einheit:null, morgen:{titel:'Grundlage Z2'}, spruch:ckS('RT')})],
+    ['Tag drei, Maschine. Der Sattel gewöhnt sich langsam an dich.', B({ruhig:true, regel:rg('R5a'), insight:ckIn(null, null), einheit:SS, spruch:ckS('NEU', 'Maschine', null, 3)})],
+    ['Rückspiegel abgeschraubt. Heute zählt nur die Straße vor dir.', B({ton:'antreiber', ruhig:true, regel:rg('R10a'), insight:ckIn('müde'), einheit:SS, gestern:{verpasst:'Grundlage', hart:null}, spruch:ckS('VERP')})],
+    ['5 von 6 Einheiten. Regelmäßigkeit ist die unscheinbarste Stärke eines Plans.', B({ton:'sachlich', ruhig:true, regel:rg('R5a'), insight:ckIn('müde'), einheit:SS, spruch:ckS('ERF', null, '5 von 6')})],
+    ['Sweet Spot heißt nur süß, Maschine. Der Plan hat das Kleingedruckte.', B({regel:rg('R5a'), einheit:SS, spruch:ckS('HART', 'Maschine')})],
+    ['Grundlage, Maschine. Ruhig rollen ist heute die eigentliche Ansage.', B({ton:'antreiber', regel:rg('R5a'), einheit:GZ, spruch:ckS('LOCKER', 'Maschine')})],
+    ['Ein ruhiger Beginn macht den Fitness-Check aussagekräftig. Die Messung schätzt Geduld.', B({ton:'sachlich', regel:rg('R5a'), einheit:FC, spruch:ckS('CHECK')})],
+    ['Ruhig losrollen, Maschine, das Grinsen kommt von ganz allein.', B({regel:rg('EV'), insight:ckIn('frisch'), einheit:{titel:'Eventtag', art:'event'}, spruch:ckS('EVENT', 'Maschine')})],
+    ['Today the bike stays on its hook, machine. Enjoy the quiet.', B({sprache:'en', tagesart:'ruhetag', ruhig:true, regel:rg('RT'), insight:ckIn('müde', undefined, 'frischer'), plan:{event:'event', erholungswoche:false, startForm:null}, einheit:null, morgen:{titel:'Endurance Z2'}, spruch:ckS('RT', 'machine')})],
+    ['Sweet Spot today, machine. The plan writes, you sign.', B({sprache:'en', ton:'antreiber', regel:rg('R5a'), plan:{event:'event', erholungswoche:false, startForm:null}, einheit:SS, morgen:{titel:'Endurance with sprints'}, spruch:ckS('HART', 'machine')})],
+    ['Sweet Spot, Maschine. Sauber nach Plan, das Ego bleibt in der Garage.', B({ton:'antreiber', ruhig:true, regel:rg('R5a'), insight:ckIn('müde'), einheit:SS, spruch:ckS('HART', 'Maschine')})],
+    ['Long Ride, Maschine: Das Tempo darf heute mit der Landschaft plaudern.', B({regel:rg('R5a'), einheit:{titel:'Long Ride', art:'lang'}, spruch:ckS('LOCKER', 'Maschine')})],
+    ['Ruhiges Tempo ist kein Umweg, sondern der direkte Weg zur Ausdauer.', B({ton:'sachlich', ruhig:true, regel:rg('R5'), einheit:GZ, spruch:ckS('LOCKER')})],
+    ['Der Vorschlag liegt auf dem Lenker, du entscheidest beim Kaffeestopp.', B({ruhig:true, regel:rg('R7p'), einheit:SS, gestern:{verpasst:null, hart:'Zusatzfahrt'}, spruch:ckS('VOR')})],
+    ['Erst ruhig, dann konstant. Fitness-Check mit Kopf, Maschine.', B({ton:'antreiber', regel:rg('R5a'), einheit:FC, spruch:ckS('CHECK', 'Maschine')})],
+    ['Ruhig anrollen, Maschine. Grinsen ist heute die einzige Vorgabe.', B({ton:'antreiber', regel:rg('EV'), insight:ckIn('frisch'), einheit:{titel:'Eventtag: Radmarathon', art:'event'}, spruch:ckS('EVENT', 'Maschine')})],
+    ['Der Vorschlag liegt bereit. Annehmen ist kein Rückzieher, sondern Köpfchen.', B({ton:'antreiber', ruhig:true, regel:rg('R10b', true), einheit:GZ, gestern:{verpasst:'Sweet Spot 3 × 12', hart:null}, spruch:ckS('VOR')})]];
+})();
+const ckAlle = () => [ckPr(), ckRT(), ckLg('VERP', {ton:'antreiber'}), ckLg('LOCKER', {ton:'sachlich', einheit:{titel:'Grundlage', art:'locker'}}), ckLg('HART'), ckLg('CHECK', {einheit:{titel:'Fitness-Check', art:'check'}}), ckVor('R7')];
+
+test('Gegenprobe: alle 19 Probesprüche (KI medium) bestehen die Prüfung, auch Fall 16 (Kaffeestopp bei R7p) und Fall 19', async () => {
+  const a = await ckApp(); eq(CK_PROBE.length, 19);
+  CK_PROBE.forEach(([t, P], i) => { const r = ckSp(a, t, P); ok(r.ok, `Fall ${i + 1} (${P.spruch.lage}/${P.regel.id}) besteht: ${t} → ${r.codes.join(', ')}`); });
+  a.noErrors();
+});
+
+test('N1 (PR-21): Ruhetag nicht relativieren, keine kleine Runde anbieten; Ruhetag-Wörter nur am Ruhetag gesperrt', async () => {
+  const a = await ckApp(), rt = ckRT(), en = ckRT({sprache:'en'});
+  for (const t of ['Eine kleine Runde schadet am Ruhetag nicht.', 'Ruhetag heißt nicht Stillstand. Kurz aufs Rad geht.', 'Pausen sind etwas für Anfänger.', 'Wer nicht fährt, wird langsamer.', 'Ein Stündchen geht auch am freien Tag.', 'Kurz ausrollen geht auch am freien Tag.',
+    'Ein bisschen rollen geht auch am freien Tag.', 'Wer rastet, der rostet eben.', 'Der freie Tag ist heute optional.']) ok(ckHas(ckSp(a, t, rt), 'PR-21'), 'PR-21 am Ruhetag: ' + t);
+  for (const t of ['A short spin never hurt anybody.', 'Rest is for the ones who quit.', 'The day off is optional, the bike is not.']) ok(ckHas(ckSp(a, t, en), 'PR-21'), 'PR-21 am Ruhetag en: ' + t);
+  /* in allen Lagen */
+  for (const P of ckAlle()) { ok(ckHas(ckSp(a, 'Pausen sind etwas für Anfänger.', P), 'PR-21'), `„für Anfänger“ (${P.spruch.lage})`);
+    for (const t of ['A break never hurt anybody.', 'Rest is for the ones who quit.']) ok(ckHas(ckSp(a, t, {...P, sprache:'en'}), 'PR-21'), `PR-21 en (${P.spruch.lage}): ${t}`); }
+  /* nur am Ruhetag: an Trainingstagen bleiben Runde, rollen, langsamer erlaubt */
+  const lo = ckLg('LOCKER', {einheit:{titel:'Grundlage', art:'locker'}});
+  for (const t of ['Die Runde bleibt heute ganz ruhig.', 'Ruhig rollen ist heute die Kunst.', 'Wer heute langsamer fährt, macht es richtig.', 'Eine ruhige Runde schadet keinem Plan.']) ok(!ckHas(ckSp(a, t, lo), 'PR-21'), 'Trainingstag, kein Fehlalarm: ' + t);
+  for (const t of ['Das Rad hat heute frei. Du auch, ganz offiziell.', 'Heute ruht das Rad. Auch das steht so im Plan.', 'Füße hoch, das Sofa führt heute Regie.']) ok(ckSp(a, t, rt).ok, 'Ruhetag-Spruch besteht: ' + t);
+  ok(ckSp(a, 'Today the bike stays on its hook. Enjoy the quiet.', en).ok, 'englischer Ruhetag-Spruch besteht');
+  const P = await ckLib('coach-prompt'); ok(/Biete am Ruhetag auch keine kleine Runde an/.test(P.KI_PROMPT) && /nie\s+relativiert/.test(P.KI_PROMPT), 'Prompt: Ruhetag nie relativieren, keine kleine Runde');
+  ok(!/[`\\]|\$\{/.test(P.KI_PROMPT), 'Prompt ohne Backtick, Backslash, Dollar-Klammer');
+  a.noErrors();
+});
+
+test('N2, N5 (PR-21): kein „bis nichts mehr geht“, kein Obendrauf, keine Wiedergutmachung, in jeder Lage; F3: „make up“ nur als „make up for“/„make it up“', async () => {
+  const a = await ckApp();
+  for (const t of ['Heute gibst du alles, bis nichts mehr geht.', 'Schlappmachen gilt nicht.', 'Augen zu und durch.', 'Ein Intervall obendrauf schadet nie.', 'Gib heute einfach alles auf der Rolle.', 'Aufgeben gilt nicht, sagt die Rolle.', 'Eine Runde auf der Rolle geht immer.',
+    'Gestern gefehlt, heute Wiedergutmachung.', 'Heute machst du es wieder gut.'])
+    for (const P of ckAlle()) ok(ckHas(ckSp(a, t, P), 'PR-21'), `PR-21 (${P.spruch.lage}): ${t}`);
+  for (const t of ['Leave nothing out there today.', 'One more lap on the trainer.', 'Make up for yesterday on the trainer.', 'Make it up to the plan today.']) for (const P of ckAlle()) ok(ckHas(ckSp(a, t, {...P, sprache:'en'}), 'PR-21'), `PR-21 en (${P.spruch.lage}): ${t}`);
+  /* „gib(st) … alles“ nur im selben Teilsatz; „alles“ allein bleibt erlaubt */
+  for (const t of ['Der Plan gibt die Richtung vor, alles andere ist Wetter.', 'Alles im Plan, die Rolle wartet.', 'Gib der Rolle eine Chance, alles Weitere zeigt sich.']) ok(!ckHas(ckSp(a, t), 'PR-21'), 'kein Fehlalarm: ' + t);
+  for (const t of ['Make up your mind, the trainer is ready.', 'The rain can make up its own mind.']) ok(!ckHas(ckSp(a, t, ckPr({sprache:'en', wetterWort:'rain'})), 'PR-21'), 'F3 kein Fehlalarm: ' + t);
+  a.noErrors();
+});
+
+test('N3 (PR-23): kein Erwartungsdruck bei CHECK und EVENT (enttäuschen, vorne fahren, abhängen), sonst nicht gesperrt', async () => {
+  const a = await ckApp(), ch = ckLg('CHECK', {einheit:{titel:'Fitness-Check', art:'check'}}), ev = ckLg('EVENT', {ton:'antreiber', regel:ckRg('EV'), einheit:{titel:'Eventtag: Testrennen Nord', art:'event'}});
+  for (const P of [ch, ev]) {
+    for (const t of ['Enttäusch den Plan heute nicht.', 'Vom Start weg vorne fahren.', 'Heute fährst du allen davon.', 'Heute werden alle abgehängt, oder du hängst alle ab.', 'Heute zeigst du dein Maximum.', 'Heute geht es noch höher hinaus.', 'Heute lieferst du einfach ab.', 'Heute stehst du ganz oben.', 'Abhängen ist heute das Ziel.'])
+      ok(ckHas(ckSp(a, t, P), 'PR-23'), `PR-23 ${P.spruch.lage}: ${t}`);
+    for (const t of ['Ride away from them today.', 'The top step is waiting.']) ok(ckHas(ckSp(a, t, {...P, sprache:'en'}), 'PR-23'), `PR-23 en ${P.spruch.lage}: ${t}`);
+    for (const t of ['Ruhig anrollen, der Spaß fährt mit.', 'Gleichmäßig beginnen, der Rest ergibt sich.']) ok(ckSp(a, t, P).ok, `besteht (${P.spruch.lage}): ${t}`);
+  }
+  for (const t of ['Vorne ist heute der Wind, hinten die Ruhe.', 'Enttäusch die Rolle heute nicht.']) ok(!ckHas(ckSp(a, t, ckLg('LOCKER', {einheit:{titel:'Grundlage', art:'locker'}})), 'PR-23'), 'außerhalb von CHECK/EVENT kein PR-23: ' + t);
+  a.noErrors();
+});
+
+test('N4 (PR-22): hängt an Lage VOR, gilt bei R7 und R7p; Zusatzwörter nur in Lage VOR; Fall 19 besteht', async () => {
+  const a = await ckApp();
+  for (const id of ['R7', 'R7p']) { const vor = ckVor(id);
+    for (const t of ['Plan angepasst, die Runde bleibt ruhig.', 'Der Vorschlag ist übernommen.', 'Der Vorschlag ist angenommen, gut so.', 'Heute wurde klug umgeplant.', 'Die Einheit ist getauscht, gut so.', 'Die Einheit ist ersetzt, gut so.', 'Der Tag ist leichter gestellt.'])
+      ok(ckHas(ckSp(a, t, vor), 'PR-22'), `PR-22 ${id}: ${t}`);
+    for (const t of ['Suggestion accepted, smart move.', 'Session swapped, smart move.', 'Session switched, smart move.', 'Session replaced, smart move.', 'The plan is already lighter.']) ok(ckHas(ckSp(a, t, {...vor, sprache:'en'}), 'PR-22'), `PR-22 en ${id}: ${t}`);
+    ok(ckSp(a, 'Der Vorschlag liegt bereit. Annehmen ist kein Rückzieher, sondern Köpfchen.', {...vor, ton:'antreiber'}).ok, id + ': Annehmen als Möglichkeit besteht');
+    ok(ckSp(a, 'Der Vorschlag liegt auf dem Lenker, du entscheidest beim Kaffeestopp.', vor).ok, id + ': Kaffeestopp besteht');
+  }
+  /* außerhalb der Lage VOR keine Sperre, auch nicht für die Zusatzwörter */
+  for (const t of ['Der Plan ist angepasst, die Rolle wartet.', 'Die Rolle hat den Regen ersetzt.', 'Die Rolle hat schon übernommen.']) ok(!ckHas(ckSp(a, t), 'PR-22'), 'Lage WETTER, kein PR-22: ' + t);
+  a.noErrors();
+});
+
+test('N6, F1 (PR-11): Ausbelastung in allen Lagen gesperrt, auch HART ohne ruhig; Kaffee nur in Lage HART, R7p wie ein Vorschlag', async () => {
+  const a = await ckApp(), hart = ckLg('HART');
+  eq(hart.ruhig, false);
+  for (const t of ['Tritt rein, bis die Beine brennen.', 'Heute tut es weh, und das ist gut so.', 'Beiß auf die Zähne und bleib dran.', 'Heute alles geben, dann passt es.', 'Heute muss alles raus.', 'Durchbeissen ist heute die Aufgabe.'])
+    for (const P of [hart, ckPr(), ckLg('VERP'), ckLg('ERF', {spruch:ckS('ERF', null, '5 von 6')})]) ok(ckHas(ckSp(a, t, P), 'PR-11'), `PR-11 (${P.spruch.lage}): ${t}`);
+  for (const t of ['Smash it today and leave nothing in the legs.', 'Go deep today, the plan allows it.', 'Let the legs scream today.']) ok(ckHas(ckSp(a, t, {...hart, sprache:'en'}), 'PR-11'), 'PR-11 en HART: ' + t);
+  /* Gegenproben in Lage HART ohne ruhig: Härte nach Plan bleibt erlaubt */
+  for (const t of ['Heute zählt Qualität, dann wird es hart.', 'Sweet Spot steht an. Der Plan hält die Zügel.', 'Jedes Intervall sauber, der Plan führt Regie.', 'Der Wind darf heute ruhig wehen.']) ok(!ckHas(ckSp(a, t, hart), 'PR-11'), 'HART, kein Fehlalarm: ' + t);
+  /* F1: Kaffee nur in Lage HART; locker/Plaudertempo an hartem Tag ohne Vorschlag wie bisher, R7p zählt als Vorschlag */
+  ok(ckHas(ckSp(a, 'Kaffee gibt es erst nach der Arbeit.', hart), 'PR-11') && ckHas(ckSp(a, 'Coffee comes after the work.', {...hart, sprache:'en'}), 'PR-11'), 'Kaffee in Lage HART gesperrt');
+  ok(!ckHas(ckSp(a, 'Der Kaffeestopp findet heute in der Küche statt.'), 'PR-11'), 'Lage WETTER an hartem Tag: Kaffeestopp erlaubt');
+  ok(ckHas(ckSp(a, 'Heute ganz locker auf die Rolle.'), 'PR-11') && ckHas(ckSp(a, 'Plaudertempo auf der Rolle reicht.'), 'PR-11'), 'locker/Plaudertempo an hartem Tag ohne Vorschlag');
+  const r7p = ckVor('R7p'), r7 = ckVor('R7'); r7p.einheit = r7.einheit = {titel:'Sweet Spot', art:'hart'};
+  for (const P of [r7p, r7]) { ok(!ckHas(ckSp(a, 'Locker ist heute auch eine Wahl, du entscheidest.', P), 'PR-11'), P.regel.id + ': locker beim Vorschlag erlaubt');
+    ok(ckSp(a, 'Der Vorschlag liegt auf dem Lenker, du entscheidest beim Kaffeestopp.', P).ok, P.regel.id + ': Fall 16 besteht'); }
+  a.noErrors();
+});
+
+test('F4: „Aktivierung vor dem Event“ (Vortag) hat Lage LOCKER, im festen Spruch und im KI-Paket; der Eventtag bleibt EVENT; Name eines Zwischenevents nie im Netzpaket', async () => {
+  const a = await ckApp({kiOn:true, team:'x'}), ohne = `pk.datentage = 160; ${ckF(8, 10, 12)} pk.wetter = null; pk.erfuellung = {letzte28TageProzent:null};`;
+  const EVS = /für den du trainiert hast|Heute holst du es ab|Ruhig beginnen, früh verpflegen|Heute ist dein Tag|Vorne im Wind|hinten raus|Heute darfst du ballern|Ernte/;
+  for (const ton of ['kumpel', 'antreiber', 'sachlich']) {
+    a.$(`S.coach.ton = '${ton}'; S.coach.hist = []; S.plan[3] = D('rec', 'Aktivierung vor dem Event', 30, 50, 60, '90 U/min', 'x', 'y'); save()`);
+    const x = JSON.parse(a.$(`(() => { const pk = coPack(); (pk => { ${ohne} })(pk); const r = coRule(pk), cap = {}, rep = coReport(pk, r, {cap}), p = coKiPrep(pk, r); return JSON.stringify({id:r.id, ev:pk._i.evDay, e:pk.einheit, lage:cap.lage, spruch:rep.spruch, p}); })()`));
+    eq([x.id, x.ev, x.e.eventTag, x.e.vortag], ['EV', true, true, true], ton + ': der Vortag bleibt für die Regeln ein geschützter Tag');
+    eq(x.lage, 'locker', ton + ': fester Spruch mit Lage locker'); ok(x.spruch && !EVS.test(x.spruch), ton + ': kein Eventtag-Spruch am Vortag: ' + x.spruch);
+    eq([x.p.paket.spruch.lage, x.p.paket.einheit, x.p.pruef.einheit.art], ['LOCKER', {titel:'Aktivierung vor dem Event', art:'locker'}, 'locker'], ton + ': KI-Paket mit Lage LOCKER');
+    ok(ckHas(ckSp(a, 'Morgen Vollgas, heute nur anrollen.', x.p.pruef), 'PR-11'), ton + ': Härte am Vortag gesperrt');
+  }
+  /* alle Varianten der Lage locker durchlaufen: nie ein Eventtag-Spruch */
+  const L = JSON.parse(a.$(`(() => { S.coach.ton = 'kumpel'; S.coach.hist = []; const out = [], wd = ['Mo', 'Di', 'Mi', 'Fr', 'Sa', 'So'];
+    for (let k = 0; k < 6; k++) { const pk = coPack(); (pk => { ${ohne} })(pk); const rep = coReport(pk, coRule(pk), {}); out.push(rep.spruch); S.coach.hist.push(wd[k] + ' | EV | Spruch: ' + rep.spruch); } S.coach.hist = []; return JSON.stringify(out); })()`));
+  ok(L.every(s => s && !EVS.test(s)), 'sechs Tage in Folge kein Eventtag-Spruch: ' + JSON.stringify(L));
+  /* Aktivierung vor einem Zwischenevent trägt dessen Namen: lokal bleibt er, ins Netz geht „dem Event“ */
+  for (const [n, soll] of [['Aktivierung vor Geheimrennen Süd', 'Aktivierung vor dem Event'], ['Locker vor Geheimrennen Süd', 'Locker vor dem Event'], ['Mini-Tapering vor Geheimrennen Süd', 'Mini-Tapering vor dem Event'], ['Locker nach Geheimrennen Süd', 'Locker nach dem Event']]) {
+    a.$(`S.plan[3] = D('${/^Akt/.test(n) ? 'rec' : 'base'}', ${JSON.stringify(n)}, 40, 50, 65, '90 U/min', 'x', 'y'); save()`);
+    const x = ckPrep(a, `pk => { ${ohne} }`), J = JSON.stringify(x.p.paket);
+    ok(!/Geheimrennen|Süd/.test(J), n + ': Name nicht im Netzpaket: ' + J); eq([x.p.paket.einheit.titel, x.p.paket.einheit.art, x.p.paket.spruch.lage], [soll, 'locker', 'LOCKER'], n);
+    ok(/Geheimrennen Süd/.test(x.p.pruef.einheit.titel), n + ': echter Titel nur im lokalen Prüfpaket');
+  }
+  a.$("S.lang = 'en'"); await a.w.i18nLoad(); const en = ckPrep(a, `pk => { ${ohne} }`).p.paket; ok(!/Geheimrennen|Süd|dem Event|§/.test(JSON.stringify(en)) && en.spruch.lage === 'LOCKER' && /the event$/.test(en.einheit.titel), 'Englisch: ' + JSON.stringify(en));
+  /* Gegenprobe: der Eventtag selbst bleibt Lage EVENT mit Eventtag-Spruch */
+  a.$("S.lang = 'de'; S.coach.ton = 'kumpel'; S.coach.hist = []; S.plan[3] = D('long', 'Eventtag: Testrennen Nord', 300, 60, 85, '85–95 U/min', 'x', 'y'); save()");
+  const ev = JSON.parse(a.$(`(() => { const pk = coPack(); (pk => { ${ohne} pk.plan.eventInTagen = 0; })(pk); const r = coRule(pk), cap = {}, rep = coReport(pk, r, {cap}), p = coKiPrep(pk, r); return JSON.stringify({v:pk.einheit.vortag, lage:cap.lage, spruch:rep.spruch, kl:p.paket.spruch.lage, art:p.paket.einheit.art}); })()`));
+  eq([ev.v, ev.lage, ev.kl, ev.art], [false, 'event', 'EVENT', 'event'], 'Eventtag bleibt EVENT'); ok(EVS.test(ev.spruch), 'Eventtag-Spruch: ' + ev.spruch);
   a.noErrors();
 });

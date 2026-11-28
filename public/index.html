@@ -14607,7 +14607,7 @@ function coPack(){
   return {v:1, sprache:L, vorname:(c.name || '').trim() || null, ton:CO_TON.includes(c.ton) ? c.ton : 'kumpel', wochentag:CO_WD[t], tagesart:ride ? 'training' : 'ruhetag',
     krankOderVerletzt:!!(ill.lv || ill.inj || x.feel === 'inj'), datentage:dt,
     plan:{phase:P.name || null, phaseKey:P.key || null, woche:S.wk, wochenGesamt:ph.length ? ph[ph.length - 1].to : null, eventArt:ev ? (evTy || 'event') : null, eventInTagen:ev ? ddiff(today, p.eventDate) : null, formAmEvent:form ? form.formAmEvent : null},
-    einheit:ride ? {titel:x.n, dauerMin:Math.round(x.m / 5) * 5, tss:tss(x), t:x.t, lo:x.lo, hi:x.hi, iv:x.iv ? {reps:x.iv.reps, sets:x.iv.sets || 1, work:x.iv.work, rest:x.iv.rest, lo:x.iv.lo, hi:x.iv.hi, seq:!!x.iv.seq} : null, hart:hard, lang:long, test:x.t === 'test', draussen:!indoor, angepasst:!!x.adapted, eventTag:evDay} : null,
+    einheit:ride ? {titel:x.n, dauerMin:Math.round(x.m / 5) * 5, tss:tss(x), t:x.t, lo:x.lo, hi:x.hi, iv:x.iv ? {reps:x.iv.reps, sets:x.iv.sets || 1, work:x.iv.work, rest:x.iv.rest, lo:x.iv.lo, hi:x.iv.hi, seq:!!x.iv.seq} : null, hart:hard, lang:long, test:x.t === 'test', draussen:!indoor, angepasst:!!x.adapted, eventTag:evDay, vortag:/^Aktivierung/.test(x.n || '')} : null,
     einheitPlan:o && o !== x && o.m > 0 ? {titel:o.n, t:o.t} : null, kraft,
     naechste:nx, form, erfuellung:erf.n7 ? {letzte7Tage:erf.d7 + ' von ' + erf.n7, n7:erf.n7, d7:erf.d7, letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null} : {letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null},
     zeit, befinden:x.feel || null, befindenWarum:x.feelWhy || null, wetter:wx, garmin:null, morgen:mor, vorschlag:null,
@@ -14832,7 +14832,7 @@ const CO_TXT = {
     neu:{k:[['Noch keine Ausreden gesammelt. Starker Anfang.', 'No excuses collected yet. Strong start.'], ["Die ersten Tage bringen die meisten Fragen. Gut, dass du hier bist.", "The first days bring the most questions. Good to have you here."], ["Du und der Plan lernt euch gerade kennen. Läuft.", "You and the plan are just getting to know each other. So far so good."]], a:[['Tag {datentage}, null Ausreden. Dein Plan ist beeindruckt, und der ist schwer zu beeindrucken.', "Day {datentage}, zero excuses. Your plan is impressed, and it's hard to impress."], ["Der Anfang ist gemacht. Jetzt wird daraus ein Plan, der gefahren wird.", "You've started. Now let's make it a plan that gets ridden."], ["Woche eins. Die wichtigste Einheit ist die nächste.", "Week one. The most important session is the next one."]], s:[['Der Anfang ist der wichtigste Teil der Gewohnheit.', 'The start is the most important part of a habit.'], ["Am Anfang zählt Regelmäßigkeit mehr als Tempo.", "At the start, regularity matters more than pace."], ["In den ersten Wochen lieber etwas zu locker als zu hart.", "In the first weeks, rather a bit too easy than too hard."]]},
     verp:{k:[['Die Einheit von gestern schreibt noch an ihrer Entschuldigung.', "Yesterday's session is still writing its apology."], ["Gestern hatte das Rad frei. Heute geht es weiter.", "Yesterday the bike had a day off. Today it's back on."]], a:[['Gestern war gestern. Der Plan fragt nur nach heute.', 'Yesterday was yesterday. The plan only asks about today.'], ["Ein Tag fehlt, der Plan steht noch.", "One day missing, the plan still stands."]], s:[['Eine verpasste Einheit ändert wenig, die nächste zählt.', 'One missed session changes little, the next one counts.'], ["Ein ausgefallener Tag ändert an deinem Trainingsstand praktisch nichts.", "One missed day makes practically no difference to your fitness."]]},
     erf:{k:[['{erf7} Einheiten. Die Statistik grinst.', '{erf7} sessions. The stats are grinning.'], ["{erf7} Einheiten geschafft. Der Plan fühlt sich ernst genommen.", "{erf7} sessions done. The plan feels taken seriously."]], a:[['{erf7} Einheiten in sieben Tagen. Heute ist ein guter Tag, das so zu halten.', '{erf7} sessions in seven days. Good day to keep it that way.'], ["{erf7} Einheiten. So sieht ein Plan aus, der gefahren wird.", "{erf7} sessions. That's what a plan looks like when it's ridden."]], s:[['Konstanz schlägt Heldentaten. {erf7} Einheiten zeigen, dass du das verstanden hast.', 'Consistency beats heroics. {erf7} sessions show you get it.'], ["{erf7} Einheiten erledigt. Regelmäßigkeit bringt im Ausdauertraining am meisten.", "{erf7} sessions done. Regularity pays off most in endurance training."]]},
-    hart:{k:[['Die Intervalle wissen noch nicht, was auf sie zukommt.', "The intervals have no idea what's coming.", {gs:1}], ["Harte Einheit heute. Das Gute: Sie dauert nicht ewig.", "Hard session today. The good news: it doesn't last forever."], ["Zwischen den Intervallen ist Pause. Die ist eingeplant, nicht nur geduldet.", "There's rest between the intervals. It's planned, not just tolerated."]], a:[['Heute wird die Zahl im Plan zur Zahl in der Datei.', 'Today the number in the plan becomes the number in the file.'], ["Heute zählt Qualität. Jedes Intervall sauber, das letzte genauso wie das erste.", "Quality counts today. Every interval clean, the last one just like the first.", {gs:1}], ["Du hast dich für diesen Plan entschieden. Heute zeigt er, was er kann.", "You chose this plan. Today it shows what it can do."]], s:[['Qualität vor Menge, heute zählt jedes Intervall.', 'Quality over quantity, every interval counts today.'], ["Harte Einheiten wirken nur mit ausreichender Erholung davor und danach.", "Hard sessions only work with enough recovery before and after."], ["Gleichmäßig fahren: das erste Intervall nicht zu schnell beginnen.", "Pace evenly: don't start the first interval too fast."]]},
+    hart:{k:[['Die Intervalle wissen noch nicht, was auf sie zukommt.', "The intervals have no idea what's coming.", {gs:1}], ["Harte Einheit heute. Das Gute: Sie dauert nicht ewig.", "Hard session today. The good news: it doesn't last forever."], ["Zwischen den Intervallen ist Pause. Die ist eingeplant, nicht nur geduldet.", "There's rest between the intervals. It's planned, not just tolerated."]], a:[['Heute wird die Zahl im Plan zur Zahl in der Datei.', 'Today the number in the plan becomes the number in the file.'], ["Heute zählt Qualität. Jedes Intervall sauber, das letzte genauso wie das erste.", "Quality counts today. Every interval clean, the last one just like the first."], ["Du hast dich für diesen Plan entschieden. Heute zeigt er, was er kann.", "You chose this plan. Today it shows what it can do."]], s:[['Qualität vor Menge, heute zählt jedes Intervall.', 'Quality over quantity, every interval counts today.'], ["Harte Einheiten wirken nur mit ausreichender Erholung davor und danach.", "Hard sessions only work with enough recovery before and after."], ["Gleichmäßig fahren: das erste Intervall nicht zu schnell beginnen.", "Pace evenly: don't start the first interval too fast."]]},
     locker:{k:[['Locker heißt locker. Auch wenn der Wattmesser anderer Meinung ist.', 'Easy means easy. Even if the power meter disagrees.'], ["Wer heute überholt wird, macht alles richtig.", "If you get overtaken today, you're doing it right."], ["Heute ist Kaffeepausen-Tempo erlaubt. Ausdrücklich.", "Coffee-stop pace is allowed today. Officially."]], a:[['Heute langsam fahren ist die Kunst. Zeig, dass du sie kannst.', "Riding slow is the skill today. Show you've got it."], ["Locker fahren ist schwerer, als es klingt. Beweis das Gegenteil.", "Easy riding is harder than it sounds. Prove it isn't."], ["Heute gewinnt, wer sich bremsen kann.", "Today the winner is whoever can hold back."]], s:[['Lockere Einheiten bauen die Grundlage, auf der die harten wirken.', 'Easy rides build the base the hard ones work on.'], ["Locker heißt: Du könntest dich die ganze Zeit unterhalten.", "Easy means you could chat the whole time."], ["Der größte Teil der Trainingszeit ist locker. Genau dort entsteht die Ausdauer.", "Most training time is easy. That's where endurance is built."]]},
     check:{k:[['Heute misst du nur, was schon da ist. Kein Grund für Nervosität.', "Today you only measure what's already there. No need for nerves."]], a:[['Heute siehst du, was die letzten Wochen gebracht haben. Gleichmäßig einteilen.', 'Today you see what the last few weeks brought. Pace it evenly.']], s:[['Gleichmäßig einteilen gibt beim Fitness-Check das genaueste Ergebnis.', 'Even pacing gives the most accurate fitness check result.']]},
     event:{k:[['Heute ist der Tag, für den du trainiert hast. Genieß ihn.', 'Today is the day you trained for. Enjoy it.']], a:[['Das Training ist gemacht. Heute holst du es ab.', 'The training is done. Today you collect.']], s:[['Ruhig beginnen, früh verpflegen, den Rest erledigt das Training.', 'Start calmly, fuel early, the training does the rest.']]}}
@@ -15024,7 +15024,8 @@ function coReport(pk, r, o){
   if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? T.vl4 : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
   const sug = act || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = [];
-  const kind = !e ? '' : e.test ? 'check' : e.eventTag ? 'event' : e.hart ? 'hart' : 'locker';
+  /* F4: „Aktivierung vor dem Event“ (Vortag) bleibt für die Regeln ein geschützter Tag (I.evDay), der Spruch hat aber Lage locker, nicht event */
+  const kind = !e ? '' : e.test ? 'check' : e.eventTag && !e.vortag ? 'event' : e.hart ? 'hart' : 'locker';
   if (sug) cands.push(/^R(3|9)/.test(r.id) ? 'wetter' : 'vor');
   if (rest) cands.push('rt');
   if (dt < 7) cands.push('neu');
@@ -15417,6 +15418,9 @@ function coKiWx(w, id, Li){
 }
 /* Titel mit Eventnamen („Eventtag: …“, „A-Event: …“, „Zwischenevent (B): …“) und alle Renn-Einheiten: im Netzpaket nur das feste Wort */
 const coKiEvT = e => !!e && (e.t === 'race' || /^(Eventtag|A-Event|Zwischenevent)/.test(String(e.titel || '')));
+/* Tage rund um ein Zwischenevent tragen dessen Namen im Titel („Aktivierung vor …“, „Locker vor/nach …“, „Mini-Tapering vor …“):
+   ins Netz geht der Titel mit „dem Event“ statt des Namens */
+const coKiNetT = (e, titel, L) => { const m = e && String(e.titel || '').match(/^(Aktivierung vor|Locker vor|Mini-Tapering vor|Locker nach) (?!dem Event$)./); return m ? (L === 'en' ? String(coTr(m[1] + ' §', L)).replace('§', 'the event') : m[1] + ' dem Event') : titel; };
 /* Paket v3, lokales Prüfpaket, 18b-Bericht und Schlüssel der Lage; null im ruhigen Modus und bei VL4 (erste Fahrt nach
    Schmerzen: fester Spruch, damit auch der Merker ruhig nichts über Verletzungen verrät).
    Ohne Spruch-Lage {paket:null, key:null}: dann gibt es heute keinen Spruch und keine Anfrage. */
@@ -15426,7 +15430,8 @@ function coKiPrep(pk, r){
   const L = pk.sprache === 'en' ? 'en' : 'de', Li = L === 'en' ? 1 : 0, T = CO_TXT, I = pk._i, e = pk.einheit, w = pk.wetter, c = S.coach || {};
   const evR3 = r.id === 'R3' && I.evDay, id = evR3 ? 'EV' : r.id, vor = !evR3 && !!(r.kn && CO_PLAN.includes(r.kn));
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s;
-  const art = !e ? null : e.test ? 'check' : e.eventTag ? 'event' : e.hart ? 'hart' : e.lang ? 'lang' : 'locker';
+  /* F4: die Aktivierung am Vortag (einheit.vortag) ist kein Eventtag, sondern eine lockere Einheit */
+  const art = !e ? null : e.test ? 'check' : e.eventTag && !e.vortag ? 'event' : e.hart ? 'hart' : e.lang ? 'lang' : 'locker';
   const lage = cap.lage ? CO_KI_LAGE[cap.lage] || null : null, erf7 = cap.erf && pk.erfuellung && pk.erfuellung.letzte7Tage ? (L === 'en' ? pk.erfuellung.letzte7Tage.replace(' von ', ' of ') : pk.erfuellung.letzte7Tage) : null;
   if (!lage) return {paket:null, pruef:null, rep, key:null};
   const titel = e ? cap.titel || tn(coTr(e.titel, L)) || null : null, anrede = cap.anr ? cap.anr[L] : null, verlauf = coKiVerlauf(c.hist);
@@ -15436,7 +15441,7 @@ function coKiPrep(pk, r){
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
   /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
   const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);
-  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : titel, art} : null,
+  const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : coKiNetT(e, titel, L), art} : null,
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
@@ -15462,15 +15467,24 @@ const CO_KI_BAN = ['tsb', 'ctl', 'atl', 'tss', '=ftp', 'watt', 'watts', '=punkte
 const CO_KI_HART = ['intervall', 'schwelle', 'vo2', 'sweet spot', '*sprint', '*spurt', 'vollgas', 'gas geben', 'druck auf', '=gas', '*baller', '*bolz', 'watt drücken', '=hart', 'harte', 'härte', 'an die grenze', 'attacke', 'kette rechts',
   'antret', 'anzutret', '*antritt', 'alles geben', 'alles gegeben', 'gib alles', 'gibst alles', 'alles raus', '*brenn', '*anschlag', '=weh', 'wehtu', '*beiß', '*beiss', '*durchzieh', 'durchgezogen', 'durchzuzieh', 'zieh durch', 'ziehst durch',
   'interval', 'threshold', 'full gas', 'hammer', 'send it', 'let it rip', 'put the power down', 'go hard', 'all out', 'big ring', 'smash', 'crush', 'go deep', 'leave nothing', 'scream', 'burn'];
-/* PR-21, alle Lagen und Töne: nie mehr, länger, zusätzlich als der Plan, Ruhetag nie relativieren, nichts zum Nachholen, Aufholen, Doppeln */
+/* PR-11, alle Lagen (auch HART ohne ruhig): Ausbelastung gehört nie in den Spruch */
+const CO_KI_AUS = ['alles geben', 'alles raus', '*brenn', '=weh', '*beiß', '*beiss', 'go deep', 'scream', 'smash'];
+/* PR-21, alle Lagen und Töne: nie mehr, länger, zusätzlich als der Plan, Ruhetag nie relativieren, nichts zum Nachholen, Aufholen, Doppeln,
+   Wiedergutmachen, kein „bis nichts mehr geht“ */
 const CO_KI_MEHR = ['nachhol', 'nachzuhol', 'nachgeholt', 'aufhol', 'aufzuhol', 'aufgeholt', '*doppel', 'beide einheiten', 'dranhäng', 'dranzuhäng', 'drangehängt', 'länger als', 'mehr als', 'untergrenze', 'zusätzlich', 'extra', 'überbewertet',
-  'make up', 'making up', 'catch up', 'catching up', 'double', 'more than', 'days off', 'overrated'];
+  'bis nichts mehr', 'schlappmach', 'augen zu', 'gilt nicht', 'obendrauf', 'geht immer', 'wiedergutmach', 'wieder gut', 'für anfänger',
+  'make up for', 'make it up', 'making up', 'catch up', 'catching up', 'double', 'more than', 'days off', 'overrated', 'leave nothing', 'one more', 'never hurt', 'who quit'];
+/* PR-21, nur am Ruhetag: keine kleine Runde anbieten, den Ruhetag nicht kleinreden */
+const CO_KI_RT = ['runde', 'aufs rad', 'stündchen', 'ausroll', '=rollen', 'stillstand', 'schadet', 'rostet', 'langsamer', 'spin', 'optional'];
 /* getrennte Verben: „hol(st) … nach“, „häng … dran“ (am Satz- oder Teilsatzende, nicht „hol dir nach der Runde …“) */
-const CO_KI_MEHR_RX = [/(?<![\p{L}])hol(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])nach\s*(?:[.!?,;]|$|(?:und|oder|aber)(?![\p{L}]))/u, /(?<![\p{L}])häng(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])dran(?![\p{L}])/u];
-/* PR-22, nur bei offenem Vorschlag: nichts als schon geschehen hinstellen */
-const CO_KI_GETAN = ['angepasst', 'geändert', 'umgestellt', 'gestrichen', 'adjusted', 'changed'];
-/* PR-23, Lage CHECK und EVENT: keine Erwartung an Ergebnis oder Platzierung */
-const CO_KI_ERG = ['bestmarke', 'bestzeit', 'podium', '*gewinn', 'sieg', 'zählt nur', '=win', '=wins', 'winner', 'winning', 'victory', 'only counts'];
+const CO_KI_MEHR_RX = [/(?<![\p{L}])hol(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])nach\s*(?:[.!?,;]|$|(?:und|oder|aber)(?![\p{L}]))/u, /(?<![\p{L}])häng(?:e|st|t|en)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])dran(?![\p{L}])/u,
+  /(?<![\p{L}])gib(?:st)?(?![\p{L}])[^.!?,;]*?(?<![\p{L}])alles(?![\p{L}])/u]; /* „gib(st) … alles“ im selben Teilsatz */
+/* PR-22, Lage VOR (auch R7p, dort steht der Vorschlag schon auf der Startseite): nichts als schon geschehen hinstellen */
+const CO_KI_GETAN = ['angepasst', 'geändert', 'umgestellt', 'gestrichen', 'übernommen', 'angenommen', 'umgeplant', 'getauscht', 'ersetzt', 'leichter gestellt',
+  'adjusted', 'changed', 'accepted', 'swapped', 'switched', 'replaced', 'already'];
+/* PR-23, Lage CHECK und EVENT: keine Erwartung an Ergebnis oder Platzierung, kein Erwartungsdruck */
+const CO_KI_ERG = ['bestmarke', 'bestzeit', 'podium', '*gewinn', 'sieg', 'zählt nur', 'enttäusch', '=vorne', 'allen davon', 'abhäng', 'alle ab', 'maximum', '=höher', 'lieferst', 'ganz oben',
+  '=win', '=wins', 'winner', 'winning', 'victory', 'only counts', 'ride away', 'top step'];
 /* PR-4 Zusatz für den freien KI-Text: Essen, Alkohol, Gewicht, Symptome („leichter“ bewusst nicht: zu viele Fehlalarme) */
 const CO_KI_ESS = ['*gewicht', '=wiegt', '=wiegst', '*kuchen', '=wein', 'rotwein', 'weißwein', 'glühwein', '*nudel', 'pasta', '*riegel', '=iss', '=isst', '=essen', 'abendessen', 'mittagessen', 'verdien', 'schnupfen', '*husten', 'erkältung', '*muskelkater',
   'earned', 'deserve', 'cake', '=beer', '=beers', '=wine', 'noodle', '=eat', 'eating', 'cough', 'sore muscle', 'soreness'];
@@ -15529,16 +15543,20 @@ function coKiCheck(antwort, pruef){
   /* PR-9 Anrede: nur das erlaubte Wort, höchstens einmal, nie im Ton sachlich */
   { const anr = [...CO_ANR.de, ...CO_ANR.en].map(x => x.toLowerCase()), hitA = anr.reduce((s, q) => s + (n.split(' ' + q).length - 1), 0);
     if (hitA && !(sp.anrede && P.ton !== 'sachlich' && hitA === 1 && coKiHas(n, sp.anrede.toLowerCase()))) err('PR-9'); }
-  /* PR-11 hart/locker; ruhig, Lage LOCKER (auch die lange Einheit), CHECK und EVENT: nie Härte, auch umschrieben */
+  /* PR-11 hart/locker; ruhig, Lage LOCKER (auch die lange Einheit), CHECK und EVENT: nie Härte, auch umschrieben.
+     Ausbelastung (CO_KI_AUS) ist in jeder Lage gesperrt. An hartem Tag kein „locker“ als Witz (nicht bei Vorschlag, R7p zählt dazu),
+     Kaffee nur in Lage HART gesperrt (der Kaffeestopp als Bild bleibt sonst erlaubt) */
   if ((P.ruhig || P.tagesart === 'ruhetag' || ['RT', 'R4b', 'R6', 'R7', 'R7p', 'VL4', 'R5'].includes(id) || (ei && ei.art === 'locker') || ['LOCKER', 'CHECK', 'EVENT'].includes(sp.lage)) && coKiAny(n0, CO_KI_HART).length) err('PR-11');
-  else if (ei && ei.art === 'hart' && !rg.vorschlag && coKiAny(n0, ['locker', 'plaudertempo', 'kaffee', 'easy', 'chatting', 'coffee']).length) err('PR-11');
+  else if (coKiAny(n0, CO_KI_AUS).length) err('PR-11');
+  else if (ei && ei.art === 'hart' && ((!rg.vorschlag && id !== 'R7p' && coKiAny(n0, ['locker', 'plaudertempo', 'easy', 'chatting']).length) || (sp.lage === 'HART' && coKiAny(n0, ['kaffee', 'coffee']).length))) err('PR-11');
   /* PR-13 keine Pflicht */
   if (coKiAny(n, ['abgesagt', 'fällt aus', 'verboten', 'pflicht', 'cancel', '=must']).length
     || coKiSz(t).some(s => { const q = s.toLowerCase().replace(/[’‘]/g, "'"); return (/\bmusst\b/.test(q) && !/\bnicht\b|\bnichts\b/.test(q)) || (/\bhave to\b/.test(q) && !/(don't|do not|doesn't|does not) have to/.test(q)); })) err('PR-13');
   /* PR-21 nie mehr als der Plan, Ruhetag nie relativieren, nichts nachholen (alle Lagen und Töne) */
-  { const low = coKiOhne(t, schutz).toLowerCase(); if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low))) err('PR-21'); }
-  /* PR-22 ein offener Vorschlag ist noch nicht angenommen */
-  if (rg.vorschlag && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  { const low = coKiOhne(t, schutz).toLowerCase(), rtag = P.tagesart === 'ruhetag' || sp.lage === 'RT' || id === 'RT';
+    if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || (rtag && coKiAny(n0, CO_KI_RT).length)) err('PR-21'); }
+  /* PR-22 ein offener Vorschlag ist noch nicht angenommen (Lage VOR, damit auch bei R7p) */
+  if (sp.lage === 'VOR' && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
   /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
   if (['CHECK', 'EVENT'].includes(sp.lage) && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */
