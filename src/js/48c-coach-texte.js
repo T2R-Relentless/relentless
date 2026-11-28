@@ -164,7 +164,7 @@ const CO_BAN = {
     d:['wimp', '=lazy', '=weak', 'weakness', 'loser', 'shame', 'no pain', 'push through', 'no excuses'],
     s:['sleep', 'tired', 'wiped', '=cold', 'pain']}};
 /* erlaubte Wendungen aus der Vorgabe („harte Arbeit“ ist keine Ursache aus dem Alltag; „two hard days in a row“ ist keine Serie) */
-const CO_OK = ['harte arbeit', 'wochen arbeit', 'hard work', 'of work', 'two hard days in a row', 'ein anderer tag', 'anderer tag', 'resting heart rate', 'work on', 'to work', 'only work', 'rückenwind', 'anderen tag', 'kinderspiel']; /* 18c (PR-17): Fehlalarme im freien KI-Text */
+const CO_OK = ['harte arbeit', 'wochen arbeit', 'hard work', 'of work', 'two hard days in a row', 'ein anderer tag', 'anderer tag', 'resting heart rate', 'work on', 'to work', 'only work', 'rückenwind', 'anderen tag', 'kinderspiel', 'die waage', 'the scales']; /* 18c (PR-17): Fehlalarme im freien KI-Text */
 function coBanHits(text, L, opt){
   opt = opt || {}; const B = CO_BAN[L === 'en' ? 'en' : 'de'], low = ' ' + String(text || '').toLowerCase().replace(/[.,:;!?“”„"()–-]/g, ' ').replace(/\s+/g, ' ') + ' ';
   let s = low; CO_OK.forEach(q => { s = s.split(' ' + q + ' ').join(' ~ '); });
