@@ -1,8 +1,8 @@
-/* ---------- Teil 18c: KI-Coach, Spruch im Bericht (App-Seite, Variante B) ----------
-   Nur mit eingetragenem Team-Code (Einstellungen → Persönlicher Coach) und eingeschaltetem Coach, kein eigener Schalter
+/* ---------- Teil 18c: Pro-Version, Spruch im Bericht (App-Seite, Variante B) ----------
+   Nur mit eingetragenem Pro-Code (Einstellungen → Persönlicher Coach) und eingeschaltetem Coach, kein eigener Schalter
    (Entscheidung des Nutzers, 29.11.2026: Coach ganz an oder aus).
    Einschätzung, Einheit, Pflichtsätze und Teaser kommen immer aus den festen Bausteinen (18b, coReport). Die KI schreibt
-   nur den Spruch. Ablauf: Die Karte zeigt sofort den 18b-Bericht. Ist die KI an, ein Team-Code eingetragen, kein ruhiger
+   nur den Spruch. Ablauf: Die Karte zeigt sofort den 18b-Bericht. Ist die KI an, ein Pro-Code eingetragen, kein ruhiger
    Modus (R0–R2) und nicht die erste Fahrt nach Schmerzen (VL4), heute überhaupt ein Spruch vorgesehen (Lage gesetzt) und für diese Lage heute noch nicht gefragt, geht das
    Paket v3 (coKiPrep) an /api/coach. Höchstens 2 Aufrufe pro Tag („Neu formulieren“ gibt es nicht mehr).
    Die Antwort {spruch} prüft coKiCheck (claude/coach-ki-regeln.md §2) gegen ein lokales Prüfpaket, das das Gerät nie
@@ -20,7 +20,7 @@ const CO_KI_WX = {gewitter:['Gewitter', 'thunderstorm'], wind:['Wind', 'wind'], 
 let coKiBusy = false;
 const coKiTried = new Set();
 const coKiTeam = () => String((S.coach && S.coach.team) || '').trim();
-/* S.coach.kiOn aus F40 zählt nicht mehr: KI an = Coach an und Team-Code da */
+/* S.coach.kiOn aus F40 zählt nicht mehr: KI an = Coach an und Pro-Code da */
 const coKiOn = () => { try { return coOn() && !!coKiTeam(); } catch (e) { elog(e); return false; } };
 
 /* ---------- Paket v3 (coach-ki-regeln.md §0) ---------- */
@@ -279,23 +279,23 @@ function coKiStart(m){ if (coKiSoll(m)) setTimeout(() => { coKiHol(m).catch(e =>
 /* Keine Kennzeichnung am Spruch (Entscheidung des Nutzers, 28.11.2026); die Einstellungen erklären, woher der Spruch kommt */
 
 /* ---------- Einstellungen ---------- */
-/* Eine Karte „KI-Coach“ (Entscheidung des Nutzers, 29.11.2026: Coach ganz an oder aus, Hinweise auf das Nötigste):
-   Team-Code (Speicherort S.coach.team, gilt auch für die Morgen-Benachrichtigung), Status und ein Aufklapper.
+/* Eine Karte „Pro-Version“ (Entscheidung des Nutzers, 29.11.2026: Coach ganz an oder aus, Hinweise auf das Nötigste):
+   Pro-Code (Speicherort S.coach.team, gilt auch für die Morgen-Benachrichtigung), Status und ein Aufklapper.
    Der Code geht nur als Kopfzeile zur Prüfung an /api/coach, /api/coach-wunsch und /api/push; der Server speichert ihn nicht. */
 function coTeamSec(){
   const c = S.coach || {}, co = coOn(), on = coKiOn(), t = c.kiTag && c.kiTag.d === iso(0) ? c.kiTag : null;
-  const warn = on && t && t.st === 'team' ? 'Der Team-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
-  const st = warn || (!co ? 'Aus, weil der Coach aus ist.' : on ? 'An' : 'Aus, kein Team-Code eingetragen.');
+  const warn = on && t && t.st === 'team' ? 'Der Pro-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
+  const st = warn || (!co ? 'Aus, weil der Coach aus ist.' : on ? 'An' : 'Aus, kein Pro-Code eingetragen.');
   const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
-  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">KI-Coach</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Team-Code beantwortet eine KI (Claude von Anthropic) „Frag den Coach“. Die App prüft jede Antwort.</p>
-    <div class="mt-3">${field('Team-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
+  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Pro-Code schaltest du die Pro-Version frei: Eine KI (Claude von Anthropic) beantwortet „Frag den Coach“. Die App prüft jede Antwort.</p>
+    <div class="mt-3">${field('Pro-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
     <p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(st)}</p>
     <details class="mt-2"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens dreimal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nie: Name, Gesundheit, Form, Leistungswerte, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
-      ${x('Dazu der Team-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
+      ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }
-DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Team-Code-Feld */
+DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Pro-Code-Feld */
 WN_IC.coki = CO_KI_IC;

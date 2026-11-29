@@ -49,7 +49,7 @@ function coSetPage(){
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} onchange="coSet('on', this.checked)"> Coach auf Heute zeigen</label>
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
-    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet auf deinem Gerät. Daten gehen nur mit Team-Code oder Morgen-Benachrichtigung raus. Bei Krankheit oder Schmerzen gibt es keine Sprüche, nur einen Hinweis zur Erholung.</p></section>${coTeamSec()}${copuSec()}`;
+    <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet auf deinem Gerät. Daten gehen nur mit Pro-Code oder Morgen-Benachrichtigung raus. Bei Krankheit oder Schmerzen gibt es keine Sprüche, nur einen Hinweis zur Erholung.</p></section>${coTeamSec()}${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();
 SET_T['set-coach'] = '<span class="co-tt">Persön&shy;licher Coach</span>'; /* bricht bei 320 pt sauber um */

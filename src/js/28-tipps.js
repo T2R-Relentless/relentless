@@ -78,9 +78,9 @@ const DYK = [
   ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor, die du mit einem Tipp annimmst. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
   ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && coOn() && !copuOn()],
-  /* Teil 18c: KI-Coach (Team-Code) */
-  ['coki', 'Mit dem Team-Code deines Teams beantwortet der KI-Coach Fragen zu deinem Plan.', 'Team-Code eintragen', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiTeam()],
-  /* F41: Frag den Coach (Knopf auf der Coach-Karte, nur mit Team-Code) */
+  /* Teil 18c: Pro-Version (Pro-Code) */
+  ['coki', 'Mit dem Pro-Code schaltest du die Pro-Version frei: Der Coach beantwortet dann Fragen zu deinem Plan.', 'Pro-Code eintragen', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiTeam()],
+  /* F41: Frag den Coach (Knopf auf der Coach-Karte, nur mit Pro-Code) */
   ['cowu', 'Frag den Coach unter deinem Bericht auf Heute: Fragen zum Plan, Änderungswünsche oder eine Übungsfolge bei Verspannung. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];

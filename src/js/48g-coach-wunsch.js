@@ -1,8 +1,8 @@
 /* ---------- F41: Coach versteht Wünsche als Satz (App-Seite) ----------
    Regeln: claude/f41-fachregeln.md. Ein Wunsch darf den Plan nur gleich lassen, verlegen oder entlasten, nie mehr, länger,
    härter. Ablauf: Knopf „Frag den Coach“ auf der Coach-Karte klappt das Feld auf (Entscheidung des Nutzers: Variante b).
-   „Frag den Coach“ gibt es nur mit Team-Code und eingeschaltetem Coach, ohne eigenen Schalter (Entscheidung des Nutzers, 29.11.2026)
-   und dem Team-Code (coWuKi); sonst bietet das Feld nur die lokalen Übungsfolgen (48h) an. Vor dem Senden sucht
+   „Frag den Coach“ gibt es nur mit Pro-Code und eingeschaltetem Coach, ohne eigenen Schalter (Entscheidung des Nutzers, 29.11.2026)
+   und dem Pro-Code (coWuKi); sonst bietet das Feld nur die lokalen Übungsfolgen (48h) an. Vor dem Senden sucht
    coWuGesund nach Gesundheitswörtern; bei einem Treffer geht nichts raus, die App öffnet die Befindensstufen. Sonst geht
    das Paket w1 (coWuPaket: Wochentag, Wunsch, je Tag der laufenden und nächsten Woche Art, Minuten, Titel ohne Eventnamen,
    erledigt, gesperrt; kein Datum, kein Name, keine Form, kein Befinden) an /api/coach-wunsch. Die KI liefert nur
@@ -24,7 +24,7 @@ const CO_WU_RUHIG = ['kuerzen', 'locker', 'leichter', 'tag_frei']; /* W9: im ruh
 const CO_WU_TAPER = ['kuerzen', 'tauschen', 'locker', 'tag_frei']; /* W7: im Tapering nur A1, A2, A4, A6 und die Reise (A8, nur Formular, eigener Weg) */
 const CO_WU_ENTL = ['kuerzen', 'locker', 'leichter', 'tag_frei'];
 let coWuSt = {st:'leer', txt:'', open:false};
-/* Knopf auf der Karte nur mit Coach an, Team-Code und gestartetem Plan (Entscheidung des Nutzers: ohne Team-Code gibt es „Frag den Coach“ nicht, auch keine Übungsfolgen) */
+/* Knopf auf der Karte nur mit Coach an, Pro-Code und gestartetem Plan (Entscheidung des Nutzers: ohne Pro-Code gibt es „Frag den Coach“ nicht, auch keine Übungsfolgen) */
 const coWuOn = () => { try { return coKiOn() && !!S.p && !!S.plan && hasStarted(S.p); } catch (e) { elog(e); return false; } };
 const coWuKi = () => coKiOn(); /* S.coach.wuKi aus früheren Ständen zählt nicht */
 
@@ -383,7 +383,7 @@ async function coWuSend(){
     if (g.g === 'schmerz' || g.g === 'infekt') { try { heroTab = 'feel'; } catch (e) { elog(e); } }
     render(); if (g.g === 'schmerz' || g.g === 'infekt') { try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } } return; }
   try { if (coFoSend(txt, fo)) return; } catch (e) { elog(e); }
-  /* Absicherung: ohne Team-Code gibt es den Knopf nicht; fehlt er trotzdem (z. B. im selben Moment gelöscht), nichts senden, kurz erklären */
+  /* Absicherung: ohne Pro-Code gibt es den Knopf nicht; fehlt er trotzdem (z. B. im selben Moment gelöscht), nichts senden, kurz erklären */
   if (!coWuKi()) { coWuSt = {st:'ohneKi', frage:txt, txt, open:true}; return render(); }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { coWuSt = {...st, st:'offline', open:true}; return render(); }
   const T = coWuTag(); if (T.n >= CO_WU_N) { coWuSt = {...st, st:'fehler', code:'rate', open:true}; return render(); }
@@ -447,13 +447,13 @@ function coWuWarnRuhe(){
     save(); } catch (e) { elog(e); }
   render();
 }
-/* Sprung zum Team-Code-Feld */
+/* Sprung zum Pro-Code-Feld */
 function coWuZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', 'coki'); }
 function coWuAuf(){ coWuSt = {...coWuSt, open:true}; render(); setTimeout(() => { try { const el = document.getElementById('coWuIn'); if (el) el.focus(); } catch (e) { elog(e); } }, 0); }
 
 /* ---------- Oberfläche auf der Coach-Karte ---------- */
 const CO_WU_ERR = {rate:'Für heute sind keine Fragen mehr frei. Morgen geht es wieder.', budget:'Der Coach kann gerade keine Fragen annehmen. Versuch es später noch einmal.',
-  team:'Der Team-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Persönlicher Coach“ ändern.', config:'Der Dienst ist noch nicht eingerichtet.', netz:'Das hat gerade nicht geklappt. Versuch es später noch einmal.', fehler:'Das hat gerade nicht geklappt. Versuch es später noch einmal.'};
+  team:'Der Pro-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Persönlicher Coach“ ändern.', config:'Der Dienst ist noch nicht eingerichtet.', netz:'Das hat gerade nicht geklappt. Versuch es später noch einmal.', fehler:'Das hat gerade nicht geklappt. Versuch es später noch einmal.'};
 function coWuBox(inner, warn){ return `<div class="mt-3 p-3" style="background:var(--tint);border:1px solid ${warn ? '#d9a400' : 'var(--line)'}">${inner}</div>`; }
 const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
 const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
@@ -484,7 +484,7 @@ function coWuUi(){
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
   else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
-  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">Fragen zum Plan beantwortet die KI. Dafür trag in den Einstellungen unter „Persönlicher Coach“ den Team-Code deines Teams ein. Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Team-Code', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
+  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">Fragen zum Plan beantwortet die KI. Dafür trag in den Einstellungen unter „Persönlicher Coach“ den Pro-Code ein. Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Pro-Code', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;
   else if (st.st === 'gesund') {
     const G = {schmerz:['Bei Schmerzen oder Verletzungen plant der Coach nicht auf Fragen hin um. Dein Satz wurde nicht gesendet. Trag es bei „Wie geht es dir heute?“ ein, passend ist „Schmerzen oder verletzt“.', coWuB("coWuFeel('inj')", 'Schmerzen oder verletzt eintragen', true)],
@@ -495,11 +495,11 @@ function coWuUi(){
   }
   const fuss = !(st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt') ? ''
     : ki ? `<p class="mt-1 text-xs" style="color:var(--mute)">Gesundheitliches bitte über „Wie geht es dir heute?“. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>`
-    : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Team-Code.</p>`;
+    : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Pro-Code.</p>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
 }
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
-function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Team-Code kein Knopf: zum Team-Code-Feld */ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
+function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Pro-Code kein Knopf: zum Pro-Code-Feld */ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
 DYK_FN.dykCoWu = () => dykCoWu();
 
 /* Aufruf aus coCard (48d): Fehler hier lassen die Karte stehen */

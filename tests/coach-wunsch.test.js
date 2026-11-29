@@ -186,7 +186,7 @@ test('Übernehmen (W11, W12): neu prüfen, Schnappschuss mit Herkunft, Rückgän
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors();
 });
 
-test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offline, Netzfehler, Grenze, Budget, Team-Code; Kopfzeilen; 44 pt', async () => {
+test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offline, Netzfehler, Grenze, Budget, Pro-Code; Kopfzeilen; 44 pt', async () => {
   let a = await cwApp({on:false}); ok(!/Frag den Coach/.test(a.page(null)), 'Coach aus: kein Knopf');
   ok(a.$("typeof CO_WU_VAR === 'undefined'"), 'keine Umschaltung der Varianten mehr');
   a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok(/Frag den Coach/.test(t) && a.w.document.getElementById('coWuBtn') && !a.w.document.getElementById('coWuIn'), 'zu: nur der Knopf');
@@ -201,7 +201,7 @@ test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offlin
   a = await cwApp(); f = cwFake(a); a.page(null); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(a, 'Mittwoch geht nicht'); eq(f.n(), 0, 'offline: kein fetch'); ok(/offline/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => 'netz'); a.page(null); await cwSend(a, 'Mittwoch geht nicht'); eq(a.$('S.coach.wu.n'), 0, 'Netzfehler zählt nicht'); ok(/nicht geklappt/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('S.coach.wu.n'), 3, 'Budget: heute keine weiteren'); ok(/keine Fragen annehmen/.test(a.text()));
-  a = await cwApp(); f = cwFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await cwSend(a, 'x y'); ok(/Team-Code stimmt nicht/.test(a.text()));
+  a = await cwApp(); f = cwFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await cwSend(a, 'x y'); ok(/Pro-Code stimmt nicht/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:200, body:{spruch:'falsche Form'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('coWuSt.st'), 'keine'); ok(/nicht verstanden/.test(a.text())); ok(a.$('S.coach.kiErr["wu-form"]') >= 1);
   a.noErrors();
 });
@@ -304,14 +304,14 @@ test('lib/coach-wunsch.mjs: Whitelist kiWuPaket, Formprüfung kiWuAntwort, Schem
   eq(K.kiWuPaket(JSON.parse(a.$(`JSON.stringify(coWuPaket('Mittwoch geht gar nicht'))`))).tage.length, 14, 'Paket der App besteht die Whitelist'); a.noErrors();
 });
 
-test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkunft, Team-Code, 3 je Gerät und Tag, Budget gemeinsam mit dem Spruch; F40 unverändert', async () => {
+test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkunft, Pro-Code, 3 je Gerät und Tag, Budget gemeinsam mit dem Spruch; F40 unverändert', async () => {
   const K = await cwLib('coach-wunsch'), C = await cwLib('coach'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), {KI_PROMPT} = await cwLib('coach-prompt'), st = cwStore(); let sent = [];
   const ok200 = {stop_reason:'end_turn', content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CW_OK)}], usage:{input_tokens:2500, output_tokens:150}};
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async (u, o) => { sent.push({u, o, b:JSON.parse(o.body)}); return cwResp(ok200); }};
   let r = await cwCall(K, deps, {body:cwPk({name:'Alex', datum:'2026-11-09'})}); eq(r, {s:200, j:CW_OK}, 'Antwort nur mit den sechs Feldern');
   const b = sent[0].b; eq(sent[0].u, 'https://api.anthropic.com/v1/messages'); eq([b.model, b.max_tokens, b.output_config.effort], ['claude-opus-5-5', 4000, 'medium'], 'Modell wie F40');
   eq(b.system, KI_WU_PROMPT, 'eigener Prompt'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
-  ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Team-Code, keine Kennung an die KI');
+  ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Pro-Code, keine Kennung an die KI');
   eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2650, 'gemeinsamer Monatszähler');
   eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1');
   eq((await cwCall(K, {...deps, fetch:async () => cwResp({...ok200, content:[{type:'text', text:JSON.stringify({...CW_OK, aktion:'verlaengern'})}]})})).j, {error:'ki', grund:'format'}, 'unbekannte Aktion: format');
@@ -452,16 +452,16 @@ test('Übungsfolge U5: die sechs Probesätze', async () => {
 });
 
 /* ---------- Schritt 4: Schalter, Englisch, Datenschutz, Hinweise ---------- */
-test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Team-Code; alte Schalter zählen nicht; Weg zum Team-Code', async () => {
-  let a = await cwApp({wuKi:undefined, kiOn:undefined}), f = cwFake(a); a.page(null); ok(a.$('coWuKi() && coWuOn()'), 'mit Team-Code an, ohne Schalter'); ok(a.w.document.getElementById('coWuBtn'), 'Knopf da');
+test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Pro-Code; alte Schalter zählen nicht; Weg zum Pro-Code', async () => {
+  let a = await cwApp({wuKi:undefined, kiOn:undefined}), f = cwFake(a); a.page(null); ok(a.$('coWuKi() && coWuOn()'), 'mit Pro-Code an, ohne Schalter'); ok(a.w.document.getElementById('coWuBtn'), 'Knopf da');
   a.w.coWuAuf(); eq(a.w.document.getElementById('coWuIn').placeholder, 'z. B. Morgen nur 45 Minuten?');
   a = await cwApp({wuKi:false, kiOn:false}); ok(a.$('coWuKi() && coWuOn()'), 'alte Schalter (wuKi, kiOn) zählen nicht');
-  a = await cwApp({team:''}); f = cwFake(a); a.page(null); ok(!a.w.document.getElementById('fx-cowu') && !a.$('coWuOn()'), 'ohne Team-Code kein Knopf'); eq(f.n(), 0);
+  a = await cwApp({team:''}); f = cwFake(a); a.page(null); ok(!a.w.document.getElementById('fx-cowu') && !a.$('coWuOn()'), 'ohne Pro-Code kein Knopf'); eq(f.n(), 0);
   const c = await cwApp({on:false}); c.page(null); ok(!c.w.document.getElementById('fx-cowu'), 'Coach aus: kein Knopf');
-  /* Zustand ohneKi (nur noch Altlast) führt zum Team-Code */
-  a = await cwApp(); a.page(null); a.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/den Team-Code deines Teams ein/.test(a.text()) && /Zum Team-Code/.test(a.text()), a.text().slice(0, 300));
-  a.w.coWuZumSchalter(); await a.tick(150); eq(a.$('pg'), 'set-coach', 'Sprung in die Coach-Einstellungen'); eq(a.$('document.activeElement && document.activeElement.id'), 'copuTeam', 'Fokus im Team-Code-Feld');
-  ok(!a.w.document.getElementById('fx-cowuki') && !a.w.document.getElementById('coWuKiOn') && /Frag den Coach/.test(a.w.document.getElementById('fx-coteam').textContent), 'kein eigener Abschnitt, steht in der Karte KI-Coach');
+  /* Zustand ohneKi (nur noch Altlast) führt zum Pro-Code */
+  a = await cwApp(); a.page(null); a.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/den Pro-Code ein/.test(a.text()) && /Zum Pro-Code/.test(a.text()), a.text().slice(0, 300));
+  a.w.coWuZumSchalter(); await a.tick(150); eq(a.$('pg'), 'set-coach', 'Sprung in die Coach-Einstellungen'); eq(a.$('document.activeElement && document.activeElement.id'), 'copuTeam', 'Fokus im Pro-Code-Feld');
+  ok(!a.w.document.getElementById('fx-cowuki') && !a.w.document.getElementById('coWuKiOn') && /Frag den Coach/.test(a.w.document.getElementById('fx-coteam').textContent), 'kein eigener Abschnitt, steht in der Karte Pro-Version');
   a.noErrors(); c.noErrors();
 });
 
@@ -499,25 +499,25 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
 
 test('Datenschutz: Abschnitt „Frag den Coach“ (was gesendet wird, nichts zu Gesundheit, Übungsfolgen im Gerät, Speicherdauer wie beim Spruch), Englisch', async () => {
   const a = await cwApp(), ds = a.w.lglDs();
-  ok(/8\. KI-Coach: Frag den Coach \(Anthropic\)/.test(ds) && /7\. KI-Coach: Bericht/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
-  ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie in Abschnitt 7', 'nur mit Team-Code', 'den Team-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
+  ok(/8\. Pro-Version: Frag den Coach \(Anthropic\)/.test(ds) && /7\. Pro-Version: Bericht/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
+  ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie in Abschnitt 7', 'nur mit Pro-Code', 'den Pro-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
   a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))');
   eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Ask your coach/.test(a.$('document.getElementById("dsx").textContent')));
   a.noErrors();
 });
 
-test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne Team-Code Hinweis zum Team-Code; kein Schalter-Hinweis; WN 229', async () => {
+test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne Pro-Code Hinweis zum Pro-Code; kein Schalter-Hinweis; WN 229', async () => {
   const a = await cwApp(), D = a.$('JSON.stringify(dykList().map(t => t[0]))');
   ok(/"cowu"/.test(D) && !/"cowuki"/.test(D), 'Hinweis „Frag den Coach“, kein Schalter-Hinweis: ' + D); ok(a.$("!DYK.some(t => t[0] === 'cowuki')"), 'Schalter-Hinweis entfernt');
   eq(a.$("DYK.find(t => t[0] === 'cowu')[3]"), 'dykCoWu()');
   a.page('settings'); a.w.dykCoWu(); await a.tick(150);
   eq(a.$('pg'), null, 'auf Heute'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Feld „Frag den Coach“ offen, Fokus darin'); ok(a.$("document.getElementById('fx-cowu').classList.contains('dyk-hit')"), 'Abschnitt hervorgehoben');
-  const b = await cwApp({team:''}), D2 = b.$('JSON.stringify(dykList().map(t => t[0]))'); ok(!/"cowu"/.test(D2) && /"coki"/.test(D2), 'ohne Team-Code: Hinweis zum Team-Code statt „Frag den Coach“: ' + D2);
-  ok(/KI-Coach Fragen zu deinem Plan/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'kurzer Hinweis zum Team-Code');
+  const b = await cwApp({team:''}), D2 = b.$('JSON.stringify(dykList().map(t => t[0]))'); ok(!/"cowu"/.test(D2) && /"coki"/.test(D2), 'ohne Pro-Code: Hinweis zum Pro-Code statt „Frag den Coach“: ' + D2);
+  ok(/schaltest du die Pro-Version frei: Der Coach beantwortet dann Fragen/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'kurzer Hinweis zum Pro-Code');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['229'])")); eq(W.length, 3); ok(W.every(x => x.de && x.en && x.ic === 'cowu'), 'DE und EN'); ok(a.$("!!WN_IC.cowu"));
   eq(W[1].go, 'set:set-coach#coki'); ok(/ohne eigene Schalter/.test(W[1].de) && /without separate switches/.test(W[1].en) && !/Fragen an die KI senden/.test(W[1].de), 'WN ohne alten Schalter');
   eq([W[0].go, W[2].go], ['fn:dykCoWu', 'fn:dykCoWu']);
-  for (const [c, ziel] of [[{}, 'coWuIn'], [{team:''}, 'copuTeam']]) { const x = await cwApp(c); x.page('settings'); x.$('wnShow = {from:228, auto:false}'); const k = x.$("wnItems(228, APP_VERSION, null, 99).items.findIndex(y => y.go === 'fn:dykCoWu')"); ok(k >= 0); x.w.wnJump(k); await x.tick(150); eq(x.$('document.activeElement && document.activeElement.id'), ziel, 'WN-Sprung mit/ohne Team-Code'); eq(x.$('wnShow'), null); x.noErrors(); }
+  for (const [c, ziel] of [[{}, 'coWuIn'], [{team:''}, 'copuTeam']]) { const x = await cwApp(c); x.page('settings'); x.$('wnShow = {from:228, auto:false}'); const k = x.$("wnItems(228, APP_VERSION, null, 99).items.findIndex(y => y.go === 'fn:dykCoWu')"); ok(k >= 0); x.w.wnJump(k); await x.tick(150); eq(x.$('document.activeElement && document.activeElement.id'), ziel, 'WN-Sprung mit/ohne Pro-Code'); eq(x.$('wnShow'), null); x.noErrors(); }
   eq(W.length, 3);
 });
 
@@ -677,7 +677,7 @@ test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalte
   const col = b.$('getComputedStyle(document.getElementById("coWuIn"), "::placeholder").color'), rgb = col.match(/\d+/g).slice(0, 3).map(Number);
   const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   ok((1.05) / (lum(rgb) + .05) >= 4.5, 'D3 Kontrast hell ' + col);
-  const c = await cwApp(); cwFake(c); c.page(null); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/unter „Persönlicher Coach“ den Team-Code deines Teams ein/.test(c.text()), 'D5');
+  const c = await cwApp(); cwFake(c); c.page(null); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/unter „Persönlicher Coach“ den Pro-Code ein/.test(c.text()), 'D5');
   c.w.__iMiss = new Map(); await c.en(); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}"); c.page(null); ok(/under “Personal coach”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
   a.noErrors(); b.noErrors(); c.noErrors();
 });
