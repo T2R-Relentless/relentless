@@ -164,12 +164,12 @@ test('Übernehmen (W11, W12): neu prüfen, Schnappschuss mit Herkunft, Rückgän
   a.page(null); a.$('bkUndo = null'); const before = a.$('JSON.stringify(S.plan)');
   await cwSend(a, 'Dienstag und Donnerstag tauschen'); eq(f.n(), 1); eq(a.$('coWuSt.st'), 'vorschlag');
   let t = a.text(); ok(/Vorschlag: Dienstag und Donnerstag tauschen/.test(t) && /Übernehmen/.test(t) && /Verwerfen/.test(t), t.slice(0, 600)); eq(a.$('JSON.stringify(S.plan)'), before, 'Vorschlag ändert nichts');
-  a.w.coWuTake(0); eq([a.$('S.plan[1].n'), a.$('S.plan[3].n')], ['Sweet Spot 3×12', 'VO2max 5×4']); ok(/^Wunsch an den Coach: /.test(a.$('bkUndo.why')), 'Schnappschuss mit Herkunft');
+  a.w.coWuTake(0); eq([a.$('S.plan[1].n'), a.$('S.plan[3].n')], ['Sweet Spot 3×12', 'VO2max 5×4']); ok(/^Frage an den Coach: /.test(a.$('bkUndo.why')), 'Schnappschuss mit Herkunft');
   eq(a.$('S.coach.wu.acc.length'), 1); ok(/Übernommen/.test(a.text()) && /Rückgängig/.test(a.$('bkUndoBar()')));
   ok(!a.$('S.coach.act'), 'Coach-Vorschlag des Tages bleibt frei (Zähler getrennt)');
   const v = await a.$('bkGet(bkUndo.k)'); a.w.bkWriteRaw(v); const b = await boot({now:cwMon, store:a.store()}); eq(b.$('JSON.stringify(S.plan)'), before, 'Rückgängig: Plan exakt wiederhergestellt');
   /* W11: heute schon ein Wunsch übernommen */
-  let r = cwP(a, cwA('verschieben', 'diese:So', 'diese:Sa')); ok(!r.ok && /schon einen Wunsch übernommen/.test(r.grund));
+  let r = cwP(a, cwA('verschieben', 'diese:So', 'diese:Sa')); ok(!r.ok && /schon einen Vorschlag des Coachs übernommen/.test(r.grund));
   a.setNow(cwMon + 864e5); r = cwP(a, cwA('locker', 'diese:Do')); ok(!r.ok && /diesen Tag/.test(r.grund), 'Zieltag schon geändert');
   const e = await cwApp(); e.$("coWuTag(); S.coach.wu.acc = [{d:iso(-1), z:[], e:1, h:0}, {d:iso(-3), z:[], e:1, h:1}]");
   r = cwP(e, cwA('kuerzen', 'diese:Sa', '', 45)); ok(r.ok && r.hin.some(h => /dritte Entlastung/.test(h)) && !r.hin.some(h => /harte Einheiten weg/.test(h)), 'Hinweis: dritte Entlastung in 7 Tagen (nicht blockierend)');
@@ -185,20 +185,20 @@ test('Übernehmen (W11, W12): neu prüfen, Schnappschuss mit Herkunft, Rückgän
 });
 
 test('Karte: Feld nur mit KI-Schalter und Team-Code; Varianten a und b; offline, Netzfehler, Grenze, Budget, Team-Code; Kopfzeilen; 44 pt', async () => {
-  let a = await cwApp({kiOn:false}); ok(!/Wunsch an den Coach|Wunsch sagen/.test(a.page(null)), 'KI aus: kein Feld');
-  a = await cwApp({team:''}); ok(!/Wunsch an den Coach|Wunsch sagen/.test(a.page(null)), 'ohne Team-Code: kein Feld');
-  a = await cwApp({on:false}); ok(!/Wunsch an den Coach/.test(a.page(null)), 'Coach aus: kein Feld');
-  a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok(/Wunsch an den Coach/.test(t) && a.w.document.getElementById('coWuIn'), 'Variante a: Feld sichtbar');
+  let a = await cwApp({kiOn:false}); ok(!/Frag den Coach/.test(a.page(null)), 'KI aus: kein Feld');
+  a = await cwApp({team:''}); ok(!/Frag den Coach/.test(a.page(null)), 'ohne Team-Code: kein Feld');
+  a = await cwApp({on:false}); ok(!/Frag den Coach/.test(a.page(null)), 'Coach aus: kein Feld');
+  a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok(/Frag den Coach/.test(t) && a.w.document.getElementById('coWuIn'), 'Variante a: Feld sichtbar');
   const h = a.w.document.getElementById('fx-cowu').innerHTML; ok((h.match(/<button/g) || []).length >= 1 && !/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt'); ok(/<svg/.test(h), 'Symbol als SVG');
-  a.$("CO_WU_VAR = 'b'"); a.page(null); ok(!a.w.document.getElementById('coWuIn') && /Wunsch sagen/.test(a.text()), 'Variante b: zu'); a.w.coWuAuf(); ok(a.w.document.getElementById('coWuIn'), 'Variante b: aufgeklappt');
+  a.$("CO_WU_VAR = 'b'"); a.page(null); ok(!a.w.document.getElementById('coWuIn') && /Frag den Coach/.test(a.text()), 'Variante b: zu'); a.w.coWuAuf(); ok(a.w.document.getElementById('coWuIn'), 'Variante b: aufgeklappt');
   a.$("CO_WU_VAR = 'a'");
   await cwSend(a, 'Mittwoch geht gar nicht'); eq(f.n(), 1); const q = f.log.find(x => x.u === '/api/coach-wunsch');
   eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w1'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
-  await cwSend(a, 'Zweiter'); await cwSend(a, 'Dritter'); eq(f.n(), 3); await cwSend(a, 'Vierter'); eq(f.n(), 3, 'höchstens 3 am Tag'); ok(/keine Wünsche mehr frei/.test(a.text()));
+  await cwSend(a, 'Zweiter'); await cwSend(a, 'Dritter'); eq(f.n(), 3); await cwSend(a, 'Vierter'); eq(f.n(), 3, 'höchstens 3 am Tag'); ok(/keine Fragen mehr frei/.test(a.text()));
   a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 4, 'neuer Tag: wieder erlaubt');
   a = await cwApp(); f = cwFake(a); a.page(null); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(a, 'Mittwoch geht nicht'); eq(f.n(), 0, 'offline: kein fetch'); ok(/offline/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => 'netz'); a.page(null); await cwSend(a, 'Mittwoch geht nicht'); eq(a.$('S.coach.wu.n'), 0, 'Netzfehler zählt nicht'); ok(/nicht geklappt/.test(a.text()));
-  a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('S.coach.wu.n'), 3, 'Budget: heute keine weiteren'); ok(/keine Wünsche annehmen/.test(a.text()));
+  a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('S.coach.wu.n'), 3, 'Budget: heute keine weiteren'); ok(/keine Fragen annehmen/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await cwSend(a, 'x y'); ok(/Team-Code stimmt nicht/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:200, body:{spruch:'falsche Form'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('coWuSt.st'), 'keine'); ok(/nicht verstanden/.test(a.text())); ok(a.$('S.coach.kiErr["wu-form"]') >= 1);
   a.noErrors();
