@@ -759,7 +759,8 @@ async function cwKrank(){
 test('V1–V3, V5, V11: Grundlage und Long Ride verlängern mit Obergrenze als Zahl und Grund; harte Einheit → anderer lockerer Tag; Fitness-Check nie', async () => {
   const a = await cwApp();
   let r = cwP(a, cwA('verlaengern', 'diese:Mi')); ok(r.ok, r.grund); eq([r.ex.k, r.ex.i, r.ex.y.m, r.ex.y.t, r.ex.y.lo, r.ex.y.hi], ['len', 2, 90, 'base', 56, 72], 'V5: vor dem harten Donnerstag höchstens +30, Zone 2 bleibt');
-  eq(r.gs[0], 'Höchstens 1:30 Std.'); ok(/Donnerstag steht eine harte Einheit/.test(r.grund) && /Locker in Zone 2, Gespräch möglich/.test(r.grund), r.grund); eq(r.titel, 'Mittwoch verlängern');
+  eq(r.gs.length, 1, 'knapp: nur ein Satz Grund, die Zielzeit steht in der Zeile'); ok(/Donnerstag steht eine harte Einheit/.test(r.grund) && !/Höchstens|Zone 2/.test(r.grund), r.grund); eq(r.titel, 'Mittwoch verlängern');
+  eq([r.zeilen[0].b.n, r.zeilen[0].p.n, r.ex.y.n], ['Grundlage Zone 2', 'Grundlage Zone 2', 'Grundlage Z2'], 'Zone 2 ausgeschrieben nur im Wunsch-Text');
   r = cwP(a, cwA('verlaengern', 'diese:Mi', '', 200)); ok(r.ok); eq(r.gs[0], 'Bis 1:30 Std. statt 3:20 Std.', 'V11: Grenze statt Ablehnung');
   r = cwP(a, cwA('verlaengern', 'diese:Mi', '', 75)); ok(r.ok); eq(r.ex.y.m, 75, 'Wunsch unter der Grenze'); ok(/harten Einheiten der Woche bleiben/.test(r.grund));
   r = cwP(a, cwA('verlaengern', 'diese:Mi', '', 45)); ok(!r.ok && /dauert schon/.test(r.grund));
@@ -775,12 +776,12 @@ test('V1–V3, V5, V11: Grundlage und Long Ride verlängern mit Obergrenze als Z
   const b = await cwApp(); b.$("S.plan[3] = {...REST}; S.plan[6] = {...S.plan[6], m:400}");
   eq(b.$('coWuMehrMax(coWuWochen()[0], 2, false, {}, dstr(2)).max'), 120, 'Grundlage +60'); b.$('S.p.gap2 = true'); eq(b.$('coWuMehrMax(coWuWochen()[0], 2, false, {}, dstr(2)).max'), 105, 'Masters: +45');
   b.$('S.p.gap2 = false; S.plan[6] = {...S.plan[6], m:100}'); const m = JSON.parse(b.$('JSON.stringify(coWuMehrMax(coWuWochen()[0], 2, false, {}, dstr(2)))')); eq(m.max, 75, '75 % von 100'); ok(/zweiter Long Ride/.test(m.why));
-  ok(/mehr als 10 %/.test(b.$(`coWuGrenz(coWuWochen()[0], S.plan.map((x, i) => i === 2 ? {...x, m:x.m + 60} : x), S.plan, {plus:1.1})`)), 'V4: über 110 %'); eq(b.$(`coWuGrenz(coWuWochen()[0], S.plan.map((x, i) => i === 2 ? {...x, m:x.m + 10} : x), S.plan, {plus:1.1})`), '', 'V4: bis 110 % frei');
+  ok(/mehr als 10\u00a0%/.test(b.$(`coWuGrenz(coWuWochen()[0], S.plan.map((x, i) => i === 2 ? {...x, m:x.m + 60} : x), S.plan, {plus:1.1})`)), 'V4: über 110 %'); eq(b.$(`coWuGrenz(coWuWochen()[0], S.plan.map((x, i) => i === 2 ? {...x, m:x.m + 10} : x), S.plan, {plus:1.1})`), '', 'V4: bis 110 % frei');
   a.noErrors(); b.noErrors();
 });
 test('V6: Zusatzfahrt am Ruhetag höchstens 60 (vor hart 45), Woche behält einen Ruhetag, V4; verlaengern am Ruhetag wird zusatz', async () => {
   const a = await cwApp();
-  let r = cwP(a, cwA('zusatz', 'diese:Fr', '', 60)); ok(r.ok, r.grund); eq([r.aktion, r.ex.k, r.ex.y.n, r.ex.y.m, r.ex.y.t], ['zusatz', 'add', 'Lockere Zusatzfahrt', 45, 'base']); eq(r.gs[0], 'Bis 45 Min. statt 1 Std.'); ok(/10 %/.test(r.grund), 'V4 bindet: ' + r.grund);
+  let r = cwP(a, cwA('zusatz', 'diese:Fr', '', 60)); ok(r.ok, r.grund); eq([r.aktion, r.ex.k, r.ex.y.n, r.ex.y.m, r.ex.y.t], ['zusatz', 'add', 'Lockere Zusatzfahrt', 45, 'base']); eq(r.gs[0], 'Bis 45 Min. statt 1 Std.'); ok(/10\u00a0%/.test(r.grund), 'V4 bindet: ' + r.grund);
   r = cwP(a, cwA('verlaengern', 'diese:Mo')); ok(r.ok); eq([r.aktion, r.ex.y.m], ['zusatz', 45]); ok(/Dienstag steht eine harte Einheit/.test(r.grund), r.grund);
   eq(a.$(`coWuPruef(${JSON.stringify(cwA('zusatz', 'diese:Fr'))}).zeilen.length`), 1);
   a.$("S.plan[4] = D('base', 'Grundlage Z2', 45, 56, 72, '', 'x', 'y')"); r = cwP(a, cwA('zusatz', 'diese:Mo', '', 30)); ok(!r.ok && /mindestens einen vollen Ruhetag/.test(r.grund), r.grund);
@@ -791,10 +792,11 @@ test('V6: Zusatzfahrt am Ruhetag höchstens 60 (vor hart 45), Woche behält eine
 test('V7, V8, V9, V12: krank (K+4 höchstens 1:30 mit Fieber-Satz, vor K+3 Gegenvorschlag mit Tag), verletzt, Tapering, Erholungswoche, vor dem Event, ruhiger Modus, müde, Hitze', async () => {
   const a = await cwKrank();
   let r = cwP(a, cwA('verlaengern', 'naechste:Do')); ok(r.ok, r.grund); eq([r.ex.k, r.ex.w, r.ex.i, r.ex.y.t, r.ex.y.m, !!r.ex.y.parts], ['len', a.$('S.wk + 1'), 3, 'base', 90, false], 'V12: Pendeltag → eine Grundlage, höchstens 1:30');
-  eq(r.gs[0], 'Höchstens 1:30 Std.'); ok(r.gs.includes('Gilt nur, wenn du dann 24 Stunden fieberfrei bist.'), r.grund); ok(/Krankheit/.test(r.grund), 'Grund nennt die Krankheit: ' + r.grund); ok(/fieberfrei/.test(r.ex.y.st));
+  ok(!/Höchstens/.test(r.grund)); ok(r.gs.includes('Gilt nur, wenn du dann 24 Stunden fieberfrei bist.'), r.grund); ok(/Krankheit/.test(r.grund), 'Grund nennt die Krankheit: ' + r.grund); ok(/fieberfrei/.test(r.ex.y.st));
   eq(r.titel, 'Donnerstag nächste Woche verlängern'); eq(r.zeilen[0].b.n, 'Pendeln mit dem Rad');
   r = cwP(a, cwA('verlaengern', 'naechste:Do', '', 180)); ok(r.ok); eq(r.gs[0], 'Bis 1:30 Std. statt 3 Std.');
-  r = cwP(a, cwA('verlaengern', 'naechste:Mo')); ok(!r.ok && /Ab Mittwoch nächste Woche geht es wieder, wenn du dann 24 Stunden fieberfrei bist/.test(r.grund), r.grund);
+  ok(/Ab Mittwoch nächste Woche geht es wieder, wenn du dann 24 Stunden fieberfrei bist/.test(a.$(`coWuPruef(${JSON.stringify(cwA('verlaengern', 'naechste:Mo'))}, {ohneGegen:true}).grund`)), 'ohne Gegenvorschlag: Tag, ab dem es wieder geht (V9)');
+  r = cwP(a, cwA('verlaengern', 'naechste:Mo')); ok(!r.ok && r.grund === 'So kurz nach der Krankheit plane ich nichts Längeres ein.', r.grund);
   ok(r.gegen && r.gegen.ok && r.gegen.ex.i >= 2, 'Gegenvorschlag ab K+3: ' + (r.gegen && r.gegen.titel));
   r = cwP(a, cwA('zusatz', 'naechste:Sa')); ok(!r.ok && /keine zusätzliche Fahrt/.test(r.grund));
   r = cwP(a, cwA('verlaengern', 'naechste:So')); ok(!r.ok && /Long Ride nicht länger/.test(r.grund));
@@ -811,12 +813,12 @@ test('V7, V8, V9, V12: krank (K+4 höchstens 1:30 mit Fieber-Satz, vor K+3 Gegen
 });
 test('Wunsch nach mehr: Übernehmen und Rückgängig, nächste Woche über woApply (len/add mit Signatur), W11, KI-„keine“ mit Wunsch nach mehr wird geprüft statt abgelehnt, V10 härter', async () => {
   const a = await cwApp(), f = cwFake(a, () => ({status:200, body:cwA('verlaengern', 'diese:Mi', '', 0, 'Vorschlag: am Mittwoch länger.')})); a.page(null); a.$('bkUndo = null'); const before = a.$('JSON.stringify(S.plan)');
-  await cwSend(a, 'Mittwoch habe ich frei und will länger fahren'); eq(f.n(), 1); eq(a.$('coWuSt.st'), 'vorschlag'); let t = a.text(); ok(/Vorschlag: Mittwoch verlängern/.test(t) && /Höchstens 1:30 Std\./.test(t) && /Übernehmen/.test(t), t.slice(0, 500));
+  await cwSend(a, 'Mittwoch habe ich frei und will länger fahren'); eq(f.n(), 1); eq(a.$('coWuSt.st'), 'vorschlag'); let t = a.text(); ok(/Vorschlag: Mittwoch verlängern/.test(t) && /Grundlage Zone 2 \(1:30 Std\.\)/.test(t) && /Übernehmen/.test(t), t.slice(0, 500));
   eq(a.$('JSON.stringify(S.plan)'), before, 'Vorschlag ändert nichts');
   a.w.coWuTake(0); eq([a.$('S.plan[2].m'), a.$('S.plan[2].wuLen')], [90, 60]); ok(/^Frage an den Coach: Mittwoch verlängern/.test(a.$('bkUndo.why'))); ok(/Mittwoch verlängert/.test(a.$('S.log[0].title')));
   eq(a.$('S.coach.wu.acc[0].z[0]'), a.$('dstr(2)'));
   const v = await a.$('bkGet(bkUndo.k)'); a.w.bkWriteRaw(v); const b0 = await boot({now:cwMon, store:a.store()}); eq(b0.$('JSON.stringify(S.plan)'), before, 'Rückgängig: Plan exakt wiederhergestellt');
-  let r = cwP(a, cwA('zusatz', 'diese:Fr', '', 30)); ok(!r.ok && /schon einen Vorschlag des Coachs übernommen/.test(r.grund), 'W11');
+  let r = null; ok(/schon einen Vorschlag des Coachs übernommen/.test(a.$('coWuW11([dstr(4)], false, 0).block')), 'W11');
   /* nächste Woche: Zusatzfahrt am Freitag als Änderung der Woche */
   const c = await cwApp(); cwFake(c, () => ({status:200, body:cwA('zusatz', 'naechste:Fr', '', 60, '')})); c.page(null); await cwSend(c, 'Freitag nächste Woche eine Stunde locker'); eq(c.$('coWuSt.st'), 'vorschlag');
   c.w.coWuTake(0); const w1 = c.$('S.wk + 1'); eq(c.$(`S.ov[${w1}].ops[0].op`), 'add'); eq(c.$(`genWeek(S.p, ${w1})[4].n`), 'Lockere Zusatzfahrt'); eq(c.$(`genWeek(S.p, ${w1})[4].m`), 30, 'V4 der nächsten Woche');
@@ -847,4 +849,31 @@ test('Wunsch nach mehr: Hinweis „Wusstest du schon?“ (Knopf führt ins Feld 
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['231'])")); eq(W.length, 1); ok(W[0].de && W[0].en && W[0].ic === 'cowu' && W[0].go === 'fn:dykCoWu');
   const b = await cwApp({team:''}); ok(!b.$("dykList().some(t => t[0] === 'cowumehr')"), 'ohne Pro-Code kein Hinweis');
   a.noErrors(); b.noErrors();
+});
+
+test('Korrekturrunde Wunsch nach mehr: V4 ohne Aufsummieren, Erholungsfahrt bleibt kurz, Woche ohne Long Ride, Krank-Ausnahme nur bis K+7, „nur am Mittwoch Zeit“, Hinweis bei entfallener Änderung, knappe Absage', async () => {
+  /* V4: Bezug ist der Plan ohne Wunsch-Änderungen */
+  const a = await cwApp(); a.$("S.plan[2] = {...S.plan[2], m:90, wuLen:60}; S.plan[4] = {...D('base', 'Lockere Zusatzfahrt', 30, 50, 65, '', 'x', 'y'), wuAdd:1}");
+  eq(a.$('coWuBasis(S.plan)'), 475, 'Basis ohne Wunsch-Änderungen');
+  let r = cwP(a, cwA('zusatz', 'diese:Fr', '', 60)); ok(!r.ok && /10\u00a0%/.test(r.grund), 'Zusatzfahrt verlängern: Woche schon voll: ' + r.grund);
+  r = cwP(a, cwA('verlaengern', 'diese:Sa', '', 120)); ok(!r.ok, 'dritte Übernahme über 110 %: ' + r.grund);
+  const b = await cwApp(); b.$("S.plan[2] = {...S.plan[2], m:90, wuLen:60}"); r = cwP(b, cwA('verlaengern', 'diese:Sa', '', 120)); ok(r.ok); eq(r.ex.y.m, 105, 'Rest bis 110 % der Basis (522 − 505 = 17, auf 15 abgerundet)');
+  const P = JSON.parse(b.$(`(() => { const P = S.plan.map(x => ({...x})); P[5] = coWuPruef(${JSON.stringify(cwA('verlaengern', 'diese:Sa', '', 120))}).ex.y; return JSON.stringify(P); })()`));
+  ok(P.reduce((s, x) => s + (x.m > 0 && x.t !== 'rest' ? x.m : 0), 0) <= Math.floor(475 * 1.1), 'Woche ≤ 110 %');
+  /* Erholungsfahrt */
+  b.$("S.plan[2] = D('rec', 'Erholungsfahrt', 40, 45, 55, '', 'x', 'y')"); r = cwP(b, cwA('verlaengern', 'diese:Mi')); ok(!r.ok && /Erholungsfahrt bleibt kurz/.test(r.grund)); ok(!r.gegen || r.gegen.ex.i !== 2, 'Gegenvorschlag anderer Tag');
+  /* Woche ohne Long Ride: längste Fahrt der letzten 28 Tage + 30 */
+  const c = await cwApp(); c.$("S.plan[6] = D('base', 'Grundlage Z2', 60, 56, 72, '', 'x', 'y'); S.plan[3] = {...REST}; S.man = [{id:'f1', day:iso(-3), ts:iso(-3) + 'T08:00', sec:4800, n:'Runde', km:40}]");
+  r = cwP(c, cwA('verlaengern', 'diese:Sa', '', 200)); ok(r.ok); eq(r.ex.y.m, 105, '80 + 30, abgerundet'); ok(/längste Fahrt der letzten 4 Wochen/.test(r.grund), r.grund);
+  /* R0k: Ausnahme nur bis K+7 */
+  const d = await cwKrank(); d.$("coWuMehrCtx = ((f) => () => ({...f(), K:addD(iso(0), -10)}))(coWuMehrCtx)"); r = cwP(d, cwA('verlaengern', 'naechste:Do')); ok(!r.ok && /Erholung im Vordergrund/.test(r.grund), 'K+14 mit R0k: Ruhe-Sperre: ' + r.grund);
+  /* zu früh nach Krankheit: Absage mit Gegenvorschlag nennt keinen zweiten Tag */
+  const k = await cwKrank(); r = cwP(k, cwA('verlaengern', 'naechste:Mo')); ok(r.gegen && r.gegen.ok); eq(r.grund, 'So kurz nach der Krankheit plane ich nichts Längeres ein.');
+  /* „nur am Mittwoch Zeit“ */
+  eq(c.$("coWuMehrFrage('Ich habe nur am Mittwoch Zeit und will länger fahren')"), 'mehr'); eq(c.$("coWuMehrFrage('Mittwoch nur 45 Minuten, nicht länger')"), ''); eq(c.$("coWuMehrFrage('Am Mittwoch nur noch kurz, länger geht nicht')"), '');
+  /* woApply: entfällt eine Wunsch-Änderung, steht ein Hinweis da */
+  const e = await cwApp(), w = e.$('S.wk + 1'); e.$(`woAdd(${w}, {op:'len', i:2, base:'anders', u:{...D('base', 'Grundlage Z2', 135, 56, 72, '', 'x', 'y'), wuLen:120}})`);
+  ok(/Deine Verlängerung „<span data-noi18n>Grundlage Z2<\/span>“ passt nach der Änderung nicht mehr/.test(e.$(`woNote(genWeek(S.p, ${w}), ${w})`)), 'Hinweis');
+  e.$(`woDel(${w}, 0)`); eq(e.$(`woNote(genWeek(S.p, ${w}), ${w})`), '', 'Hinweis entfernt');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); k.noErrors(); e.noErrors();
 });

@@ -8185,7 +8185,7 @@
 "Bei deinem Erholungsrhythmus wächst der {0} auf einmal höchstens um {1} Min.": "With your recovery rhythm, the {0} grows by at most {1} min at a time.",
 "{0} ist eine harte Einheit.": "{0} is a hard session.",
 "Wiederholungen und Watt bleiben, wie sie sind, länger würde sie nur müder machen.": "Repetitions and watts stay as they are; making it longer would only tire you more.",
-"Mehr wären über {0} % mehr Training, als für die Woche geplant ist.": "More would mean over {0}% more training than planned for the week.",
+"Mehr wären über {0} % mehr Training, als für die Woche geplant ist.": "More would mean over {0}% more training than planned for the week.",
 "Länger als {0} Min. geht am {1} nicht.": "More than {0} min is not possible on {1}.",
 "Länger als {0} Std. geht am {1} nicht.": "More than {0} h is not possible on {1}.",
 "Dein {0} am {1} dauert {2} Min., mehr wäre ein zweiter {3}.": "Your {0} on {1} lasts {2} min; more would be a second {3}.",
@@ -8241,7 +8241,7 @@
 "Auf deine Frage hin verlängert: locker in Zone {0}, Gespräch möglich.": "Extended at your request: easy in zone {0}, you should be able to talk.",
 "Länger in Zone {0}: locker, Gespräch möglich.": "Longer in zone {0}: easy, you should be able to talk.",
 "Eine lockere Fahrt in Zone {0} an deinem freien Tag: Gespräch möglich.": "An easy ride in zone {0} on your free day: you should be able to talk.",
-"Damit hätte die Woche mehr als {0} % mehr Trainingszeit als geplant.": "The week would then have more than {0}% more training time than planned.",
+"Damit hätte die Woche mehr als {0} % mehr Trainingszeit als geplant.": "The week would then have more than {0}% more training time than planned.",
 "{0} verlängert": "{0} extended",
 "Woche {0}: {1} verlängert": "Week {0}: {1} extended",
 "{0}: lockere Zusatzfahrt": "{0}: easy extra ride",
@@ -8251,5 +8251,12 @@
 "Auf deine Frage hin steht am {0} eine lockere Fahrt mit {1} Min. im Plan, Zone {2}, Gespräch möglich.": "At your request, an easy ride of {1} min is in the plan on {0}, zone {2}, you should be able to talk.",
 "Auf deine Frage hin steht am {0} eine lockere Fahrt mit {1} Std. im Plan, Zone {2}, Gespräch möglich.": "At your request, an easy ride of {1} h is in the plan on {0}, zone {2}, you should be able to talk.",
 "Mehr Zeit an einem freien Tag? Sag es dem Coach, er verlängert deine lockere Einheit im sicheren Rahmen. Was übernommen wird, entscheidest du.": "More time on a free day? Tell the coach, and he extends your easy session within safe limits. You decide what gets applied.",
-"{0} nächste Woche habe ich frei": "I am free on {0} next week"
+"{0} nächste Woche habe ich frei": "I am free on {0} next week",
+"Grundlage Zone {0}": "Endurance zone {0}",
+"Deine Verlängerung „": "Your extension “",
+"Deine Zusatzfahrt „": "Your extra ride “",
+"“ passt nach der Änderung nicht mehr zu diesem Tag.": "” no longer fits this day after the change.",
+"Frag den Coach bei Bedarf noch einmal.": "Ask your coach again if needed.",
+"Nach der Krankheit kommt nur wenig dazu, der Körper braucht noch Erholung.": "After the illness, only a little is added; your body still needs recovery.",
+"Bis eine Woche nach der Krankheit bleiben die Fahrten kürzer.": "Until a week after the illness, rides stay shorter."
 }

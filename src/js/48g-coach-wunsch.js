@@ -133,7 +133,7 @@ function coWuEvDates(){ const p = S.p || {}, d = S.d || {}; return [p.goal === '
 /* Blockierende Grenzen für einen simulierten Wochenplan P gegen den bisherigen B. Ergebnis: Grund (Text) oder ''. */
 function coWuGrenz(W, P, B, o){
   /* W2: Wochenminuten und Zahl harter Einheiten höchstens gleich; o.plus (V4, verlaengern und zusatz): Minuten bis zum Faktor */
-  if (o && o.plus) { if (coWuMin(P) > Math.floor(coWuMin(B) * o.plus)) return `Damit hätte die Woche mehr als ${Math.round((o.plus - 1) * 100)} % mehr Trainingszeit als geplant.`; }
+  if (o && o.plus) { if (coWuMin(P) > Math.floor((o.basis != null ? o.basis : coWuMin(B)) * o.plus)) return `Damit hätte die Woche mehr als ${Math.round((o.plus - 1) * 100)}\u00a0% mehr Trainingszeit als geplant.`; }
   else if (coWuMin(P) > coWuMin(B)) return 'Damit hätte die Woche mehr Trainingszeit als geplant. Der Coach lässt den Plan nur gleich oder entlastet ihn.';
   if (P.filter(coWuH2).length > B.filter(coWuH2).length) return 'Damit hätte die Woche mehr harte Einheiten als geplant.';
   /* W3/W5: keine zwei harten Tage hintereinander, auch über die Wochengrenze */
@@ -398,7 +398,11 @@ function coWuPruef(ant0, o){
    zuerst c, V1); findet die App keinen, nennt sie den Grund und, wo bekannt, den Tag, ab dem es wieder geht (V9).
    Ruhetag oder freier Tag → zusatz, Fahrtag → verlaengern (gleich, welche der beiden die KI gewählt hat). */
 const coWuF15 = m => Math.floor(m / 15) * 15, coWuF5 = m => Math.floor(m / 5) * 5;
-const coWuLock = x => paRide(x) && ['base', 'rec', 'com'].includes(x.t); /* Grundlage, locker, Pendeln */
+const coWuLock = x => paRide(x) && ['base', 'com'].includes(x.t); /* Grundlage, locker, Pendeln; Erholungsfahrten bleiben kurz */
+/* V4: Bezugsgröße ist der Plan ohne Wunsch-Änderungen (verlängerte Tage mit ihrer alten Dauer, Zusatzfahrten mit 0), damit sich Übernahmen nicht aufsummieren */
+const coWuBasis = P => P.reduce((a, x) => a + (!paRide(x) || x.wuAdd ? 0 : x.wuLen > 0 ? x.wuLen : x.m), 0);
+/* in Wunsch-Texten „Zone 2“ ausschreiben (der Plan behält seinen Titel) */
+const coWuZ2 = n => String(n || '').replace(/\bZ2\b/g, 'Zone 2');
 const coWuVorArt = y => y.t === 'test' ? 'der Fitness-Check' : y.t === 'long' ? 'dein Long Ride' : y.t === 'race' ? 'ein Rennen' : 'eine harte Einheit';
 /* „ab Mittwoch“ bzw. „ab Mittwoch nächste Woche“ für ein Datum ab heute */
 const coWuAb = ds => DAYS[(new Date(ds + 'T12:00:00').getDay() + 6) % 7] + (ds > dstr(6) ? ' nächste Woche' : '');
@@ -421,10 +425,10 @@ function coWuMehrSperre(W, i, ds, zus, c){
   const x = W.P[i], p = S.p, V = CO_WU_V;
   if (c.inj) return {g:'Bei Schmerzen plane ich nichts Längeres ein. Wenn du wieder schmerzfrei bist, meld es bei „Wie geht es dir heute?“, dann geht es wieder.'};
   if (c.K) { const n = ddiff(c.K, ds);
-    if (n < V.kSperr) return {g:`So kurz nach der Krankheit plane ich nichts Längeres ein. Ab ${coWuAb(addD(c.K, V.kSperr))} geht es wieder, wenn du dann 24 Stunden fieberfrei bist.`, alt:'c'};
+    if (n < V.kSperr) return {g:`So kurz nach der Krankheit plane ich nichts Längeres ein. Ab ${coWuAb(addD(c.K, V.kSperr))} geht es wieder, wenn du dann 24 Stunden fieberfrei bist.`, kurz:'So kurz nach der Krankheit plane ich nichts Längeres ein.', alt:'c'};
     if (n <= V.kBis && zus) return {g:'In der Woche nach der Krankheit plane ich keine zusätzliche Fahrt ein. An einem lockeren Tag geht etwas mehr, wenn du fieberfrei bist.', alt:'c'};
     if (n <= V.kBis && x.t === 'long') return {g:'In der Woche nach der Krankheit wird der Long Ride nicht länger. An einem lockeren Tag geht etwas mehr, wenn du fieberfrei bist.', alt:'c'}; }
-  if (c.calm && !(c.K && ['R0k', 'R0e'].includes(c.rid))) return {g:'Gerade steht Erholung im Vordergrund. Mehr Zeit plant der Coach erst wieder ein, wenn er nicht mehr zur Ruhe rät.'};
+  if (c.calm && !(c.K && ['R0k', 'R0e'].includes(c.rid) && ddiff(c.K, ds) <= V.kBis)) return {g:'Gerade steht Erholung im Vordergrund. Mehr Zeit plant der Coach erst wieder ein, wenn er nicht mehr zur Ruhe rät.'};
   if (c.muede) return {g:'Heute fühlst du dich müde, deshalb plane ich nichts Längeres ein. Frag morgen noch einmal.'};
   if (coWuPh(W.w).key === 'taper') return {g:'Im Tapering bleibt der Umfang bewusst niedrig, damit du ausgeruht zum Event kommst. Nach dem Event geht es wieder.', alt:'bc'};
   let rec = false; try { rec = (p.recW || []).includes(W.w) || recWk(p, W.w) || !!coWuPh(W.w).rec; } catch (e) { elog(e); }
@@ -438,6 +442,7 @@ function coWuMehrSperre(W, i, ds, zus, c){
   if (HARD.includes(x.t)) return {g:`„${x.n}“ ist eine harte Einheit. Wiederholungen und Watt bleiben, wie sie sind, länger würde sie nur müder machen.`, alt:'cb'};
   if (x.wuLen) return {g:`„${x.n}“ ist schon verlängert.`};
   if (x.feel) return {g:`„${x.n}“ ist schon an dein Befinden angepasst.`, alt:'c'};
+  if (x.t === 'rec') return {g:'Die Erholungsfahrt bleibt kurz, damit sich die Beine erholen.', alt:'c'};
   if (!coWuLock(x) && x.t !== 'long') return {g:`„${x.n}“ verlängere ich nicht.`, alt:'c'};
   return null;
 }
@@ -446,7 +451,7 @@ function coWuMehrMax(W, i, zus, c, ds){
   const V = CO_WU_V, x = W.P[i], g = zus ? 0 : x.m, L = [], add = (v, why) => L.push({v, why});
   let mast = false; try { mast = !!gapOf(S.p); } catch (e) { elog(e); }
   const f = mast ? V.masters : 1, nx = coWuNx(W, i), vh = !!nx && nx.m > 0 && (HARD.includes(nx.t) || ['long', 'test', 'race'].includes(nx.t)), nxTag = DAYS[(i + 1) % 7];
-  const Bm = coWuMin(W.P), room = Math.max(0, Math.floor(Bm * V.woche) - Bm), cap = capOf(S.p, i), kWin = !!c.K && ddiff(c.K, ds) <= V.kBis;
+  const cur = paRide(x) ? x.m : 0, room = Math.max(0, Math.floor(coWuBasis(W.P) * V.woche) - coWuMin(W.P)), cap = capOf(S.p, i), kWin = !!c.K && ddiff(c.K, ds) <= V.kBis;
   if (zus) {
     add(mast ? V.zusMasters : V.zus, mast ? `Bei deinem Erholungsrhythmus ist eine zusätzliche lockere Fahrt höchstens ${mm(V.zusMasters)} lang.` : `Eine zusätzliche lockere Fahrt ist höchstens ${mm(V.zus)} lang.`);
     if (vh) add(V.zusVor, `Am ${nxTag} steht ${coWuVorArt(nx)}, davor ist eine zusätzliche Fahrt höchstens ${mm(V.zusVor)} lang.`);
@@ -457,16 +462,17 @@ function coWuMehrMax(W, i, zus, c, ds){
     add(V.lrMax, `Länger als ${mm(V.lrMax)} plant die App keinen Long Ride.`);
   } else {
     /* V7 zuerst: bei gleicher Grenze nennt der Grund die Krankheit */
-    if (kWin) { add(g + V.kPlus, `Nach der Krankheit kommen höchstens ${mm(V.kPlus)} dazu.`); add(V.kMax, `Bis eine Woche nach der Krankheit ist eine Fahrt höchstens ${mm(V.kMax)} lang.`); }
+    if (kWin) { add(g + V.kPlus, 'Nach der Krankheit kommt nur wenig dazu, der Körper braucht noch Erholung.'); add(V.kMax, 'Bis eine Woche nach der Krankheit bleiben die Fahrten kürzer.'); } /* Zahl steht in der Zeile bzw. in „Bis X statt Y“ */
     const pl = Math.round(V.plus * f);
     add(g + pl, mast ? `Bei deinem Erholungsrhythmus kommen auf einmal höchstens ${mm(pl)} dazu.` : `Mehr als ${mm(pl)} auf einmal wäre ein zu großer Sprung.`);
     const k = W.P.reduce((b, y, j) => j !== i && y && y.t === 'long' && y.m > 0 && (b < 0 || y.m > W.P[b].m) ? j : b, -1);
     if (k >= 0) add(Math.floor(W.P[k].m * V.lrAnteil), `Dein Long Ride am ${DAYS[k]} dauert ${mm(W.P[k].m)}, mehr wäre ein zweiter Long Ride.`);
+    else { const l28 = coWuL28(); if (l28 > 0) add(l28 + V.lr28, `Deine längste Fahrt der letzten 4 Wochen dauerte ${mm(l28)}, mehr als ${mm(V.lr28)} darüber ist zu viel auf einmal.`); } /* Woche ohne Long Ride */
     add(V.lockerMax, `Länger als ${mm(V.lockerMax)} wird eine lockere Fahrt nicht.`);
   }
   if (!zus && vh) add(g + V.vorHart, `Am ${nxTag} steht ${coWuVorArt(nx)}, am Tag davor kommen höchstens ${mm(V.vorHart)} dazu.`);
   if (cap < 999) add(cap, `In deinem Zeitbudget stehen für ${DAYS[i]} höchstens ${mm(cap)}`);
-  add(g + room, `Mehr wären über ${Math.round((V.woche - 1) * 100)} % mehr Training, als für die Woche geplant ist.`);
+  add(cur + room, `Mehr wären über ${Math.round((V.woche - 1) * 100)}\u00a0% mehr Training, als für die Woche geplant ist.`);
   const m = L.reduce((b, q) => q.v < b.v ? q : b);
   return {max:!zus && x.t === 'long' ? coWuF5(m.v) : coWuF15(m.v), why:m.why, kWin};
 }
@@ -495,37 +501,41 @@ function coWuMehr(a, o){
   o = o || {}; const c = o.ctx || coWuMehrCtx(), WS = coWuWochen(), t = todayIdx(), d = coWuDay(a.tag, WS);
   const no = (grund, x, aa) => ({ok:false, typ:'keine', aktion:(aa || a).aktion, grund, zeilen:[], hin:[], ant:aa || a, ...(x || {})});
   if (!d) return no('Für welchen Tag? Nenn den Tag, an dem du mehr Zeit hast, dann prüft der Coach, wie viel länger es sicher geht.');
-  const W = d.W, B = W.P, i = d.i, x = B[i], ds = coWuDs(W, i), zus = !paRide(x), a2 = {...a, aktion:zus ? 'zusatz' : 'verlaengern'}, V = CO_WU_V;
+  const W = d.W, B = W.P, i = d.i, x = B[i], ds = coWuDs(W, i), zus = !paRide(x) || !!x.wuAdd, a2 = {...a, aktion:zus ? 'zusatz' : 'verlaengern'}, V = CO_WU_V;
   if (W.cur && i < t) return no('Vergangene Tage ändere ich nicht.', null, a2);
   if (coWuDone(W, i)) return no(`Den ${DAYS[i]} hast du schon erledigt.`, null, a2);
   if (coWuFix(W, i)) return no(`Den ${DAYS[i]} ändere ich nicht: Eventtag, Aktivierung, Rennen und gesperrte Tage bleiben, wie sie sind.`, null, a2);
   const gg = alt => o.ohneGegen || !alt ? null : coWuMehrGegen(a2, W, i, alt, c);
-  const sp = coWuMehrSperre(W, i, ds, zus, c); if (sp) return no(sp.g, {gegen:gg(sp.alt)}, a2);
+  /* mit Gegenvorschlag nur der erste Satz, damit Absage und Gegenvorschlag nicht zwei Tage nennen */
+  const sp = coWuMehrSperre(W, i, ds, zus, c); if (sp) { const ge = gg(sp.alt); return no(ge && sp.kurz ? sp.kurz : sp.g, {gegen:ge}, a2); }
   const R = coWuMehrMax(W, i, zus, c, ds), req = a.minuten > 0 ? coWuR5(a.minuten) : 0;
   if (!zus && req && req <= x.m) return no(`„${x.n}“ dauert schon ${mm(x.m)}`, null, a2);
   const neu = req ? Math.min(req, R.max) : R.max;
-  if (zus ? neu < V.zusMin : neu <= x.m) return no(zus ? `Am ${DAYS[i]} passt keine zusätzliche Fahrt mehr. ${R.why}` : `Länger als ${mm(x.m)} geht am ${DAYS[i]} nicht. ${R.why}`, {gegen:gg('bc')}, a2);
+  if (zus ? neu < V.zusMin || (x.wuAdd && neu <= x.m) : neu <= x.m) return no(zus ? `Am ${DAYS[i]} passt keine zusätzliche Fahrt mehr. ${R.why}` : `Länger als ${mm(x.m)} geht am ${DAYS[i]} nicht. ${R.why}`, {gegen:gg('bc')}, a2);
   /* V6: die Woche behält mindestens einen vollen Ruhetag (Entscheidung E2: einer für alle) */
-  if (zus && B.filter(q => !paRide(q)).length - 1 < V.ruhetage) return no('Die Woche braucht mindestens einen vollen Ruhetag, der bleibt frei.', {gegen:gg('c')}, a2);
+  if (zus && !x.wuAdd && B.filter(q => !paRide(q)).length - 1 < V.ruhetage) return no('Die Woche braucht mindestens einen vollen Ruhetag, der bleibt frei.', {gegen:gg('c')}, a2);
   const y = coWuMehrEin(x, neu, zus, R.kWin), P = B.map(q => ({...q})); P[i] = y;
-  const gr = coWuGrenz(W, P, B, {plus:V.woche}); if (gr) return no(gr, {gegen:gg('bc')}, a2);
+  const gr = coWuGrenz(W, P, B, {plus:V.woche, basis:coWuBasis(B)}); if (gr) return no(gr, {gegen:gg('bc')}, a2);
   const w11 = coWuW11([ds], false, 0); if (w11.block) return no(w11.block, null, a2);
-  const zone = 'Locker in Zone 2, Gespräch möglich.', fb = R.kWin ? CO_WU_FIEBER : '';
+  const fb = R.kWin ? CO_WU_FIEBER : '', zone = !zus && x.t === 'long' ? ['Locker in Zone 2, Gespräch möglich.'] : [];
   /* V11: Grenze als Zahl mit Grund; Sätze einzeln (gs), damit jeder für sich übersetzt wird */
-  const gs = (req && req > neu ? [`Bis ${mm(neu)} statt ${mm(req)}`, R.why, zone] : !req ? [`Höchstens ${mm(neu)}`, R.why, zone] : [zone, 'Die harten Einheiten der Woche bleiben, wie sie sind.']).concat(fb ? [fb.trim()] : []), grund = gs.join(' ');
+  /* V11 knapp: die Zielzeit steht in der Zeile; „Bis X statt Y“ nur, wenn gekürzt wurde, dann ein Satz Grund */
+  const gs = (req && req > neu ? [`Bis ${mm(neu)} statt ${mm(req)}`, R.why] : req ? ['Die harten Einheiten der Woche bleiben, wie sie sind.'] : [R.why]).concat(zone, fb ? [fb.trim()] : []), grund = gs.join(' ');
   const ex = {k:zus ? 'add' : 'len', w:W.w, i, y, base:W.cur ? null : coWuPreSig(W.w, i)}, tag = coWuTagTxt(W, i);
-  return {ok:true, typ:'plan', aktion:a2.aktion, titel:zus ? `Lockere Fahrt am ${tag}` : `${tag} verlängern`, grund, gs, zeilen:coWuZeilen(W, P, B), hin:[...coWuHin(W, P, B, W.cur ? i : null), ...w11.hin], ex, ant:a2, hw:0,
+  return {ok:true, typ:'plan', aktion:a2.aktion, titel:zus ? `Lockere Fahrt am ${tag}` : `${tag} verlängern`, grund, gs, zeilen:coWuZeilen(W, P, B).map(z => ({...z, b:{...z.b, n:coWuZ2(z.b.n)}, p:{...z.p, n:coWuZ2(z.p.n)}})), hin:[...coWuHin(W, P, B, W.cur ? i : null), ...w11.hin], ex, ant:a2, hw:0,
     sig:JSON.stringify([a2.aktion, ex, S.wk, B.map(paSig), P.map(paSig)])};
 }
 /* Die KI hat „keine“ gewählt, die Frage will aber mehr Zeit (bzw. härter): nicht pauschal ablehnen. Mit Tag prüft die App
    verlaengern bzw. zusatz selbst; härter gibt es nie (V10), stattdessen eine harte Einheit auf den Tag oder Zone 2 länger. */
 const CO_WU_MEHR_W = ['laenger', 'verlaenger', 'mehr fahren', 'mehr zeit', 'mehr trainieren', 'mehr training', 'mehr umfang', 'zusaetzlich', ' extra ', 'longer', 'extend', 'ride more', 'more time', 'train more', 'more training', 'additional'];
 const CO_WU_HAERTER_W = ['haerter', 'intensiver', 'harder', 'more intense', 'tougher'];
-const CO_WU_MEHR_NICHT = ['kuerz', 'weniger', 'nicht laenger', 'not longer', 'shorter', ' less ', ' nur ', ' only ', 'no longer', 'nicht mehr'];
+const CO_WU_MEHR_NICHT = ['kuerz', 'weniger', 'nicht laenger', 'not longer', 'shorter', ' less ', 'no longer', 'nicht mehr', ' nur noch ', ' nur kurz', ' nur eine halbe', ' only a short', ' only briefly'];
+/* „nur 45 Minuten“ bzw. „only 30 minutes“ heißt kürzer; „nur am Mittwoch Zeit“ nicht */
+const CO_WU_MEHR_NICHT_RX = [/ nur (?:noch )?\d/, / only (?:for )?\d/];
 function coWuMehrFrage(f){
   if (!f) return ''; const n = coWuNorm(f);
   if (CO_WU_HAERTER_W.some(w => n.includes(w))) return 'hart';
-  return CO_WU_MEHR_NICHT.some(w => n.includes(w)) ? '' : CO_WU_MEHR_W.some(w => n.includes(w)) ? 'mehr' : '';
+  return CO_WU_MEHR_NICHT.some(w => n.includes(w)) || CO_WU_MEHR_NICHT_RX.some(r => r.test(n)) ? '' : CO_WU_MEHR_W.some(w => n.includes(w)) ? 'mehr' : '';
 }
 function coWuMehrKeine(a, o, mw){
   const WS = coWuWochen(), d = coWuDay(a.tag, WS), no = (g, x) => ({ok:false, typ:'keine', aktion:'keine', grund:g, zeilen:[], hin:[], ant:a, ...(x || {})});

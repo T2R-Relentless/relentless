@@ -33,7 +33,7 @@ function woApply(P, w){
       Q[i] = y ? {...y, vOrig:base, varOf:base.n, ovk:k, vaRe:1, ...(g.moved ? {moved:true, from:g.from} : {})} : {...g, vaLost:op.unit.n, ovk:k};
     } else if (op.op === 'mv') { if (!Q[op.i] || !Q[op.j] || mvLocked(Q[op.i]) || mvLocked(Q[op.j])) return;
       Q = mvSimP(Q, op.i, op.j, op.mode); if (op.easy != null && Q[op.easy] && paHard(Q[op.easy])) Q[op.easy] = mvEasy(Q[op.easy]); }
-    else if (op.op === 'len' || op.op === 'add') { if (op.u && Q[op.i] && !mvLocked(Q[op.i]) && paSig(Q[op.i]) === op.base) Q[op.i] = {...op.u}; }
+    else if (op.op === 'len' || op.op === 'add') { if (!op.u) return; if (Q[op.i] && !mvLocked(Q[op.i]) && paSig(Q[op.i]) === op.base) Q[op.i] = {...op.u}; else lost.push({k, n:op.u.n, bn:'', wu:op.op}); }
   } catch (e) { elog(e); } });
   if (lost.length) Q.woLost = lost;
   return Q;
@@ -41,7 +41,7 @@ function woApply(P, w){
 /* Hinweis über der Woche, wenn eine Variante nach einer Änderung keinen passenden Tag mehr hat */
 function woNote(P, w){
   const L = P && P.woLost; if (!L || !L.length || !(S.wk && w >= S.wk)) return '';
-  return L.map(x => `<div class="panel p-3 text-sm" style="border-left:3px solid var(--teal)"><p>Deine Variante „<span data-noi18n>${esc(x.n)}</span>“${x.bn ? ` (statt „<span data-noi18n>${esc(x.bn)}</span>“)` : ''} passt nach der Änderung nicht mehr in diese Woche. Die Woche bleibt, wie sie jetzt geplant ist. Wähle bei Bedarf an einem Tag eine neue Variante.</p><button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="woDel(${ja(w)},${ja(x.k)});save();render()">Hinweis entfernen</button></div>`).join('');
+  return L.map(x => `<div class="panel p-3 text-sm" style="border-left:3px solid var(--teal)"><p>${x.wu ? `${x.wu === 'add' ? 'Deine Zusatzfahrt' : 'Deine Verlängerung'} „<span data-noi18n>${esc(x.n)}</span>“ passt nach der Änderung nicht mehr zu diesem Tag. Die Woche bleibt, wie sie jetzt geplant ist. Frag den Coach bei Bedarf noch einmal.</p>` : `Deine Variante „<span data-noi18n>${esc(x.n)}</span>“${x.bn ? ` (statt „<span data-noi18n>${esc(x.bn)}</span>“)` : ''} passt nach der Änderung nicht mehr in diese Woche. Die Woche bleibt, wie sie jetzt geplant ist. Wähle bei Bedarf an einem Tag eine neue Variante.</p>`}<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="woDel(${ja(w)},${ja(x.k)});save();render()">Hinweis entfernen</button></div>`).join('');
 }
 /* Tageskarte in kommenden Wochen: Verschieben, Andere Variante, Original, Hinweise */
 function woCtl(x, i){
