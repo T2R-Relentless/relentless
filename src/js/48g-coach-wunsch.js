@@ -1,19 +1,19 @@
 /* ---------- F41: Coach versteht Wünsche als Satz (App-Seite) ----------
    Regeln: claude/f41-fachregeln.md. Ein Wunsch darf den Plan nur gleich lassen, verlegen oder entlasten, nie mehr, länger,
-   härter. Ablauf: Feld auf der Coach-Karte (nur mit KI-Schalter S.coach.kiOn und Team-Code). Vor dem Senden sucht
+   härter. Ablauf: Knopf „Frag den Coach“ auf der Coach-Karte klappt das Feld auf (Entscheidung des Nutzers: Variante b).
+   An die KI geht ein Satz nur mit den Schaltern S.coach.kiOn und S.coach.wuKi („Fragen an die KI senden“, Standard aus)
+   und dem Team-Code (coWuKi); sonst bietet das Feld nur die lokalen Übungsfolgen (48h) an. Vor dem Senden sucht
    coWuGesund nach Gesundheitswörtern; bei einem Treffer geht nichts raus, die App öffnet die Befindensstufen. Sonst geht
    das Paket w1 (coWuPaket: Wochentag, Wunsch, je Tag der laufenden und nächsten Woche Art, Minuten, Titel ohne Eventnamen,
    erledigt, gesperrt; kein Datum, kein Name, keine Form, kein Befinden) an /api/coach-wunsch. Die KI liefert nur
    {aktion, tag, nach, minuten, grund}. coWuPruef simuliert die Aktion mit den vorhandenen Funktionen und prüft W1 bis W12;
    die App rechnet einen Gegenvorschlag, wenn sie einen findet. Erst „Übernehmen“ ändert den Plan (coWuTake: neu prüfen,
    coRun mit Schnappschuss, Rückgängig über die Leiste). Höchstens 3 Anfragen pro Tag und Gerät.
-   Speicher (gehört über S.coach zur Sicherung): S.coach.wu = {d, n (Anfragen heute), acc:[{d, z:[Zieltage], e (Entlastung), h (harte Einheiten weg)}]}.
-   Zwischenstand: Oberfläche in zwei Varianten (CO_WU_VAR 'a' Feld immer sichtbar, 'b' Knopf „Frag den Coach“ klappt es auf).
+   Speicher (gehört über S.coach zur Sicherung): S.coach.wuKi (Schalter), S.coach.wu = {d, n (Anfragen heute), acc:[{d, z:[Zieltage], e (Entlastung), h (harte Einheiten weg)}]}.
    Reine Fragen (Abschnitt „Antworten auf Fragen“, F1–F7): Die KI antwortet mit aktion 'antwort' und thema (plan, wissen,
    verpflegung, ablehnen). coWuAntwort prüft den Text mit festen Listen; fällt er durch, steht der Ersatztext da. Bei
    verpflegung zeigt die App immer ihren festen Text aus der Plan-Regel. Eine Antwort ändert nie den Plan, löst kein coRun
    aus und zählt nicht für W11, aber zu den 3 Anfragen pro Tag. */
-let CO_WU_VAR = 'a'; /* interne Einstellung für den Zwischenstand, keine Nutzer-Einstellung */
 const CO_WU_IC = '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>';
 const CO_WU_IC_ANT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'; /* Sprechblase für Antworten */
 const CO_WU_N = 3;
@@ -21,10 +21,12 @@ const CO_WU_AKT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', '
 const CO_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen'];
 const CO_WU_TAGE = ['keiner', ...CO_WD.map(d => 'diese:' + d), ...CO_WD.map(d => 'naechste:' + d)];
 const CO_WU_RUHIG = ['kuerzen', 'locker', 'leichter', 'tag_frei']; /* W9: im ruhigen Modus (R0, VL4, R1, R2) nur diese */
-const CO_WU_TAPER = ['kuerzen', 'tauschen', 'locker', 'tag_frei']; /* W7: im Tapering nur A1, A2, A4, A6 */
+const CO_WU_TAPER = ['kuerzen', 'tauschen', 'locker', 'tag_frei']; /* W7: im Tapering nur A1, A2, A4, A6 und die Reise (A8, nur Formular, eigener Weg) */
 const CO_WU_ENTL = ['kuerzen', 'locker', 'leichter', 'tag_frei'];
 let coWuSt = {st:'leer', txt:'', open:false};
-const coWuOn = () => { try { return coKiOn() && !!coKiTeam() && !!S.p && !!S.plan && hasStarted(S.p); } catch (e) { elog(e); return false; } };
+/* Knopf auf der Karte: Coach an und Plan gestartet (Übungsfolgen gehen ohne KI). Fragen an die KI: zusätzlich beide Schalter und Team-Code. */
+const coWuOn = () => { try { return coOn() && !!S.p && !!S.plan && hasStarted(S.p); } catch (e) { elog(e); return false; } };
+const coWuKi = () => { try { return coKiOn() && !!(S.coach || {}).wuKi && !!coKiTeam(); } catch (e) { elog(e); return false; } };
 
 /* ---------- Gesundheitswörter (lokal, vor dem Senden) ----------
    Normalform: klein, ä→ae, ö→oe, ü→ue, ß→ss, Satzzeichen und Bindestrich zu Leerzeichen. Einträge mit „=“ zählen nur als
@@ -208,8 +210,15 @@ function coWuAntRes(a, frage){
 const coWuR5 = m => Math.round(m / 5) * 5;
 /* Tag aus der Antwort ('diese:Mi') → {W, i} oder null */
 function coWuDay(s, WS){ const m = /^(diese|naechste):(Mo|Di|Mi|Do|Fr|Sa|So)$/.exec(String(s || '')); if (!m) return null; const W = WS.find(x => x.woche === m[1]); return W ? {W, i:CO_WD.indexOf(m[2])} : null; }
-const coWuEin = x => x && x.m > 0 ? `${x.n} (${mm(x.m)})` : x && x.blocked ? 'Tag frei' : 'Ruhetag';
-function coWuZeilen(W, P, B){ const out = []; for (let i = 0; i < 7; i++) if (paSig(P[i]) !== paSig(B[i]) || !!P[i].blocked !== !!B[i].blocked) out.push(`${coWuTagTxt(W, i)}: ${coWuEin(B[i])} → ${coWuEin(P[i])}`); return out; }
+/* Änderungszeile als Daten {i, cur, b, p}; der Text entsteht erst bei der Anzeige in der Sprache der App (coWuZl) */
+const coWuKurz = x => x && x.m > 0 ? {n:x.n, m:x.m} : {n:'', blocked:!!(x && x.blocked)};
+function coWuZl(z){
+  if (typeof z === 'string') return `<li>${esc(z)}</li>`;
+  const en = lang() === 'en', tag = en ? I_WD[DAYS[z.i]] + (z.cur ? '' : ' next week') : DAYS[z.i] + (z.cur ? '' : ' nächste Woche');
+  const ein = x => x.n ? `${en ? trTxt(x.n) : x.n} (${en ? mm(x.m).replace(/ Std\.$/, ' h').replace(/ Min\.$/, ' min') : mm(x.m)})` : x.blocked ? (en ? 'Day off' : 'Tag frei') : (en ? 'Rest day' : 'Ruhetag');
+  return `<li data-noi18n>${esc(`${tag}: ${ein(z.b)} → ${ein(z.p)}`)}</li>`;
+}
+function coWuZeilen(W, P, B){ const out = []; for (let i = 0; i < 7; i++) if (paSig(P[i]) !== paSig(B[i]) || !!P[i].blocked !== !!B[i].blocked) out.push({i, cur:!!W.cur, b:coWuKurz(B[i]), p:coWuKurz(P[i])}); return out; }
 /* Prüft eine Antwort {aktion, tag, nach, minuten, grund} (intern auch _easy: Tag, der locker wird) gegen den heutigen Plan.
    Ergebnis {ok, typ:'plan'|'reise'|'dialog'|'keine', aktion, titel, grund, zeilen, hin, ex (Ausführung), sig, ant, gegen?}.
    ok false: nichts ändern, grund sagt warum; gegen ist ein von der App gerechneter, gültiger Gegenvorschlag. */
@@ -235,7 +244,7 @@ function coWuPruef(ant0, o){
 
   if (A === 'reise') {
     const e = okTag(d); if (e) return no(e);
-    if (taper(d)) return no('Im Tapering plane ich auf Fragen hin nur kürzer, locker, getauscht oder frei. Trag die Reise unter Einstellungen → Reisen ein.');
+    /* auch im Tapering (Entscheidung des Nutzers, W7): es öffnet nur das Reiseformular, den Plan ändert erst rzAccept */
     return {ok:true, typ:'reise', aktion:A, titel:'Reise eintragen', grund:kiG(), zeilen:[`Ab ${coWuTagTxt(d.W, d.i)}: Formular für deine Reise öffnen. Der Plan ändert sich erst, wenn du die Anpassung annimmst.`], hin:[], ex:{k:'reise', from:coWuDs(d.W, d.i)}, ant:a, sig:JSON.stringify([A, coWuDs(d.W, d.i)])};
   }
   if (A === 'erholungswoche') {
@@ -259,7 +268,7 @@ function coWuPruef(ant0, o){
     const X = coWuR5(a.minuten);
     if (!X) return no('Wie viele Minuten hast du? Nenn die Zeit bitte in deiner Frage.');
     if (X < 20) return no('Unter 20 Minuten lohnt sich die Einheit kaum. Ich kann den Tag stattdessen freigeben.', {gegen:chkGegen({aktion:'tag_frei', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
-    if (X >= x.m) return no(`„${x.n}“ dauert schon nur ${mm(x.m)}.`);
+    if (X >= x.m) return no(`„${x.n}“ dauert schon nur ${mm(x.m)}`);
     /* W6: Intervalle erst Ein-/Ausfahren kürzen, dann Wiederholungen (fitIv); unter 25 Min. oder ohne Platz für die Intervalle lockere Grundlage */
     const y = x.iv || (HARD.includes(x.t) && X < 25) ? fitIv({...x, iv:x.iv || {wu:0, reps:1, work:x.m, rest:0, cd:0}}, X) : {...x, m:X, cut:1, st:(x.st || '') + ' Auf die gekürzte Dauer angepasst.'};
     const P = B.map(q => ({...q})); P[i] = {...y, wu:1};
@@ -334,9 +343,11 @@ async function coWuSend(){
     if (g.g === 'schmerz' || g.g === 'infekt') { try { heroTab = 'feel'; } catch (e) { elog(e); } }
     render(); if (g.g === 'schmerz' || g.g === 'infekt') { try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } } return; }
   try { if (coFoSend(txt, fo)) return; } catch (e) { elog(e); }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) { coWuSt = {...st, st:'offline'}; return render(); }
-  const T = coWuTag(); if (T.n >= CO_WU_N) { coWuSt = {...st, st:'fehler', code:'rate'}; return render(); }
-  const dev = copuDev(true); if (!dev) { coWuSt = {...st, st:'fehler', code:'fehler'}; return render(); }
+  /* ohne Schalter „Fragen an die KI senden“ (oder ohne KI-Spruch bzw. Team-Code): nichts senden, kurz erklären */
+  if (!coWuKi()) { coWuSt = {st:'ohneKi', frage:txt, txt, open:true}; return render(); }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { coWuSt = {...st, st:'offline', open:true}; return render(); }
+  const T = coWuTag(); if (T.n >= CO_WU_N) { coWuSt = {...st, st:'fehler', code:'rate', open:true}; return render(); }
+  const dev = copuDev(true); if (!dev) { coWuSt = {...st, st:'fehler', code:'fehler', open:true}; return render(); }
   const paket = coWuPaket(txt); coWuSt = {st:'sendet', txt, open:true}; render();
   let s = 0, j = null;
   try {
@@ -362,7 +373,7 @@ function coWuTake(g){
   const old = coWuSt.res && (g ? coWuSt.res.gegen : coWuSt.res); if (!old || !old.ok) return;
   const now = coWuPruef(old.ant);
   if (!now.ok || now.sig !== old.sig) { coWuSt = {st:'alt', txt:'', open:true}; return render(); }
-  coWuSt = {st:now.typ === 'plan' ? 'done' : 'leer', txt:'', open:CO_WU_VAR === 'a'};
+  coWuSt = {st:now.typ === 'plan' ? 'done' : 'leer', txt:'', open:now.typ === 'plan'};
   coWuDo(now);
 }
 function coWuDo(r){
@@ -370,7 +381,7 @@ function coWuDo(r){
   if (ex.k === 'reise') { try { rzGo(); if (rzOn()) rzNew(ex.from); } catch (e) { elog(e); } return; }
   if (ex.k === 'mvdlg') { mvAsk = {i:ex.i, step:'day', w:ex.w}; return render(); }
   const ch = coRun(why, () => {
-    if (ex.k === 'cut') { S.plan[ex.i] = ex.y; note(`${DAYS[ex.i]} gekürzt`, `Auf deine Frage hin dauert die Einheit jetzt ${mm(ex.y.m)}. Nachholen ist nicht nötig, lieber frisch weitertrainieren als Umfang stapeln.`, -1); save(); }
+    if (ex.k === 'cut') { S.plan[ex.i] = ex.y; note(`${DAYS[ex.i]} gekürzt`, `Auf deine Frage hin dauert die Einheit jetzt ${mm(ex.y.m)} Nachholen ist nicht nötig, lieber frisch weitertrainieren als Umfang stapeln.`, -1); save(); }
     else if (ex.k === 'mv') { mvAsk = {i:ex.i, j:ex.j, w:ex.w, mode:ex.mode, easy:ex.easy}; mvDo(ex.easy != null); }
     else if (ex.k === 'easy') easyDay(ex.i);
     else if (ex.k === 'feel') feelDay(ex.i, 'tired');
@@ -383,8 +394,11 @@ function coWuDo(r){
   try { save(); } catch (e) { elog(e); }
   render();
 }
-function coWuDrop(){ coWuSt = {st:'leer', txt:'', open:CO_WU_VAR === 'a'}; render(); }
-function coWuFeel(lv){ coWuSt = {st:'leer', txt:'', open:CO_WU_VAR === 'a'}; try { feelDay(todayIdx(), lv); } catch (e) { elog(e); render(); } }
+/* neu: „Neue Frage“ lässt das Feld offen und setzt den Cursor hinein; „Verwerfen“ und „Schließen“ klappen es zu */
+function coWuDrop(neu){ coWuSt = {st:'leer', txt:'', open:!!neu}; if (neu) coWuAuf(); else render(); }
+function coWuFeel(lv){ coWuSt = {st:'leer', txt:'', open:false}; try { feelDay(todayIdx(), lv); } catch (e) { elog(e); render(); } }
+/* Sprung zum Schalter „Fragen an die KI senden“ (bzw. zum KI-Spruch, solange der aus ist) */
+function coWuZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', coKiOn() ? 'cowuki' : 'coki'); }
 function coWuAuf(){ coWuSt = {...coWuSt, open:true}; render(); setTimeout(() => { try { const el = document.getElementById('coWuIn'); if (el) el.focus(); } catch (e) { elog(e); } }, 0); }
 
 /* ---------- Oberfläche auf der Coach-Karte ---------- */
@@ -395,30 +409,32 @@ const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto
 const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
 function coWuVor(r, g){
   const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(h)}</span></p>`).join('');
-  return `<p class="text-sm font-semibold">${g ? 'Stattdessen' : 'Vorschlag'}: ${esc(r.titel)}</p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm" data-noi18n>${r.zeilen.map(z => `<li>${esc(z)}</li>`).join('')}</ul>${coWuP(r.grund, 'color:var(--mute)')}${hin}
+  return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span>${esc(r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coWuP(r.grund, 'color:var(--mute)')}${hin}
     <div class="mt-3 flex flex-wrap gap-2">${coWuB(`coWuTake(${g ? 1 : 0})`, r.typ === 'reise' ? 'Reise eintragen' : r.typ === 'dialog' ? 'Tag wählen' : 'Übernehmen', true)}${coWuB('coWuDrop()', 'Verwerfen', false)}</div>`;
 }
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag, nur „Neue Frage“. Frage und Antwort stehen schon in der Sprache der App. */
 function coWuAntBox(st){
   const r = st.res, q = String(st.frage || '').trim();
-  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>„${esc(q)}“</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3">${coWuB('coWuDrop()', 'Neue Frage', false)}</div>`);
+  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>„${esc(q)}“</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
 }
 function coWuUi(){
   if (!coWuOn()) return '';
-  const st = coWuSt, T = coWuTag(), rest = Math.max(0, CO_WU_N - T.n), busy = st.st === 'sendet';
-  const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC, 18)}</span><label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label></div>`;
-  if (CO_WU_VAR === 'b' && !st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px"><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px;display:inline-flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex;color:var(--teal)">${svgI(CO_WU_IC, 18)}</span><span>Frag den Coach</span></button></div>`;
-  const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="z. B. Morgen nur 45 Minuten?" value="${esc(st.txt || '')}" ${busy || !rest ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
-    <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An den Coach senden" ${busy || !rest ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
+  const st = coWuSt, T = coWuTag(), ki = coWuKi(), rest = Math.max(0, CO_WU_N - T.n), busy = st.st === 'sendet';
+  const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC, 18)}</span><label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
+  /* Variante b (Entscheidung des Nutzers): zu ist nur der Knopf sichtbar */
+  if (!st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px"><button id="coWuBtn" class="ghost !w-auto !px-3 text-sm" style="min-height:44px;display:inline-flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex;color:var(--teal)">${svgI(CO_WU_IC, 18)}</span><span>Frag den Coach</span></button></div>`;
+  const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="${ki ? 'z. B. Morgen nur 45 Minuten?' : 'z. B. Nacken verspannt'}" value="${esc(st.txt || '')}" ${busy ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
+    <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An den Coach senden" ${busy ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
   let body = '';
   if (busy) body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(coWuVor(st.res));
-  else if (st.st === 'keine' && st.res) body = coWuBox(`<p class="text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${st.res.gegen ? '' : `<div class="mt-3">${coWuB('coWuDrop()', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
+  else if (st.st === 'keine' && st.res) body = coWuBox(`<p class="text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${st.res.gegen ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
   else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
   else if (st.st === 'folge' || st.st === 'foSperre' || st.st === 'foBereich') body = coFoUi(st);
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
   else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
+  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">${coKiOn() ? 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter Persönlicher Coach „Fragen an die KI senden“ ein.' : 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter Persönlicher Coach zuerst den Spruch von der KI und dann „Fragen an die KI senden“ ein.'}${coKiTeam() ? '' : ' Du brauchst auch den Team-Code deines Teams.'} Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Schalter', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;
   else if (st.st === 'gesund') {
     const G = {schmerz:['Bei Schmerzen oder Verletzungen plant der Coach nicht auf Fragen hin um. Dein Satz wurde nicht gesendet. Trag es bei „Wie geht es dir heute?“ ein, passend ist „Schmerzen oder verletzt“.', coWuB("coWuFeel('inj')", 'Schmerzen oder verletzt eintragen', true)],
@@ -427,9 +443,31 @@ function coWuUi(){
       sonst:['Zu Gesundheitsthemen gibt der Coach hier keine Auskunft, und dein Satz wurde nicht gesendet. Am Plan ändert sich nichts.', '']}[st.g] || ['', ''];
     body = coWuBox(`<p class="flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(G[0])}</span></p><div class="mt-3 flex flex-wrap gap-2">${G[1]}${coWuB('coWuDrop()', 'Schließen', false)}</div>`, true);
   }
-  const fuss = st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt'
-    ? `<p class="mt-1 text-xs" style="color:var(--mute)">Frag zu deinem Plan oder lass ihn anpassen, du entscheidest. Gesundheitliches bitte über „Wie geht es dir heute?“, das geht nicht an die KI. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>` : '';
+  const fuss = !(st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt') ? ''
+    : ki ? `<p class="mt-1 text-xs" style="color:var(--mute)">Frag zu deinem Plan oder lass ihn anpassen, du entscheidest. Gesundheitliches bitte über „Wie geht es dir heute?“, das geht nicht an die KI. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>`
+    : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan gehen erst an die KI, wenn du das in den Einstellungen einschaltest.</p>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
 }
+/* ---------- Einstellungen: Schalter „Fragen an die KI senden“ (Standard aus), unter dem KI-Spruch ---------- */
+function coWuKiSet(v){ S.coach = S.coach || {}; S.coach.wuKi = !!v; if (!v && coWuSt.st === 'ohneKi') coWuSt = {st:'leer', txt:'', open:false}; save(); render(); }
+function coWuSec(){
+  const c = S.coach || {}, ko = coKiOn(), on = ko && !!c.wuKi;
+  const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
+  return `<section class="panel mt-3 p-4" id="fx-cowuki"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC_ANT, 22)}</span><p class="min-w-0 flex-1 font-semibold">Fragen an die KI</p></div>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Mit „Frag den Coach“ auf Heute fragst du zu deinem Plan oder bittest um eine Änderung, etwa „Morgen nur 45 Minuten?“. Die KI schlägt vor, die App prüft jeden Vorschlag, und den Plan ändert erst dein Tipp auf „Übernehmen“. Übungsfolgen bei Verspannung kommen aus der App und gehen auch ohne diesen Schalter.</p>
+    <p class="mt-2 text-sm">Dafür gehen höchstens dreimal am Tag dein Satz und die Tage dieser und der nächsten Woche an Netlify und Anthropic in den USA. Der Server der App speichert davon nichts.</p>
+    <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${ko ? '' : ';opacity:.55'}"><input id="coWuKiOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${ko ? '' : 'disabled'} onchange="coWuKiSet(this.checked)"> Fragen an die KI senden</label>
+    ${ko ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Spruch von der KI einschalten.</p>'}${on && !coKiTeam() ? '<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Bitte oben den Team-Code eingeben.</p>' : ''}
+    <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
+      ${x('Nur wenn du das einschaltest und auf Senden tippst: die Sprache, der heutige Wochentag, dein Satz (höchstens 140 Zeichen, ohne deinen Vornamen und ohne Namen deiner Events) und für jeden Tag dieser und der nächsten Woche Art, Minuten und Titel der Einheit sowie ob er erledigt oder gesperrt ist.')}
+      ${x('Nicht dabei: Datum, dein Name, Form und Fitness, Befinden und andere Gesundheitsangaben, FTP und Leistungswerte, Ort, Fahrtdateien. Nennt dein Satz Schmerzen, Krankheit oder ein anderes Gesundheitsthema, geht er nicht raus. Übungsfolgen bleiben ganz im Gerät.')}
+      ${x('Kopfzeilen, Speicherung und Monatszähler wie beim Spruch von der KI: Der Server der App reicht das Paket nur weiter und speichert es nicht. Ausschalten beendet das sofort.')}</details></section>`;
+}
+DYK_AT.cowuki = ['set-coach', 'fx-cowuki', '#coWuKiOn'];
+/* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
+function dykCoWu(){ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
+DYK_FN.dykCoWu = () => dykCoWu();
+
 /* Aufruf aus coCard (48d): Fehler hier lassen die Karte stehen */
 function coWuKarte(){ try { return coWuUi(); } catch (e) { elog(e); return ''; } }
+WN_IC.cowu = CO_WU_IC;

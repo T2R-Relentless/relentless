@@ -4,7 +4,7 @@
    (Wortlisten, coFoErk). Der Satz geht nicht an die KI und zählt nicht zu den Anfragen des Tages. Vorher läuft die
    Gesundheitsprüfung mit der Ausnahme für Bereichswörter (coWuGesund(txt, true), U2). Die Folge besteht nur aus vorhandenen
    Übungen mit festen Dosis-Texten (CO_FO_B, U1), vor der Fahrt, vor einer harten Einheit oder bei Muskelkater mit
-   dynamischem Tausch (CO_FO_TAUSCH). Start wie rzSeqOpen: rtSel setzen, sqOpen('rt', -1). Der Plan ändert sich nicht, es
+   eigenen dynamischen Listen (CO_FO_DYN, U1a; Tausch CO_FO_TAUSCH nur als Rückfall). Start wie rzSeqOpen: rtSel setzen, sqOpen('rt', -1). Der Plan ändert sich nicht, es
    gibt keinen Schnappschuss, die Folge zählt nicht für W11.
    Speicher (gehört über S.coach zur Sicherung): S.coach.fo = [{d, b}] (Datum und Bereich, höchstens 14 Tage, U4). */
 const CO_FO_PF = 'Übe sanft und nur im schmerzfreien Bereich – bei Schmerz, Taubheit, Kribbeln oder Schwindel brich ab und lass es ärztlich abklären.';
@@ -61,6 +61,28 @@ const CO_FO_B = {
 /* Vor der Fahrt, vor harter Einheit, bei Muskelkater: Halteübung → dynamisch; steht der Ersatz schon in der Folge, entfällt sie */
 const CO_FO_TAUSCH = {hipflex:['lungetw', '6 pro Seite'], couch:['hamfloss', '10 pro Seite'], ham:['hamfloss', '10 pro Seite'], fig4:['hip9090', '8 Wiederholungen'], pigeon:['hip9090', '8 Wiederholungen'],
   seatfig4:['hip9090', '8 Wiederholungen'], doorpec:['openbook', '6 pro Seite'], child:['catcow', '8 langsame Wiederholungen'], sphinx:['catcow', '8 langsame Wiederholungen'], squathold:['calfwall', '10 pro Seite']};
+/* U1a (Nachtrag 29.11.2026): eigene dynamische Listen je Bereich statt des Tauschs. kurz etwa 5, lang etwa 10 Min. auch bei
+   5 bis 20 s Übergang (sqMin). ganzkoerper kurz bleibt MOB_RT.pre mit Varianten, lang ist eine feste Liste (S.mobRot unverändert).
+   Der Tausch CO_FO_TAUSCH bleibt nur Rückfall für Listen ohne eigene dynamische Fassung. */
+const CO_FO_SCHULTER_DL = [['catcow', '10 langsame Wiederholungen'], ['chintuck', '10 Wiederholungen'], ['tspine', '8 pro Seite'], ['thread', '8 pro Seite'], ['openbook', '8 pro Seite'], ['lungetw', '6 pro Seite'], ['wgs', '4 pro Seite']];
+const CO_FO_DYN = {
+  nacken:{k:[['chintuck', '10 Wiederholungen'], ['neck', '5 pro Seite'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite']],
+    l:[['catcow', '10 langsame Wiederholungen'], ['chintuck', '10 Wiederholungen'], ['neck', '5 pro Seite'], ['tspine', '8 pro Seite'], ['thread', '8 pro Seite'], ['openbook', '8 pro Seite'], ['wgs', '4 pro Seite']]},
+  schulter:{k:[['chintuck', '10 Wiederholungen'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite'], ['openbook', '6 pro Seite']],
+    l:CO_FO_SCHULTER_DL},
+  bws:{k:[['catcow', '8 langsame Wiederholungen'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite'], ['openbook', '6 pro Seite']],
+    l:[['catcow', '10 langsame Wiederholungen'], ['tspine', '8 pro Seite'], ['thread', '8 pro Seite'], ['openbook', '8 pro Seite'], ['lungetw', '6 pro Seite'], ['wgs', '5 pro Seite']]},
+  lws:{k:[['catcow', '8 langsame Wiederholungen'], ['hip9090', '8 Wiederholungen'], ['lungetw', '6 pro Seite'], ['hamfloss', '10 pro Seite']],
+    l:[['catcow', '10 langsame Wiederholungen'], ['hipcar', '5 pro Seite'], ['hip9090', '10 Wiederholungen'], ['lungetw', '6 pro Seite'], ['openbook', '6 pro Seite'], ['hamfloss', '12 pro Seite'], ['addrock', '10 pro Seite']]},
+  huefte:{k:[['legswing', '10 pro Seite'], ['hipcar', '5 pro Seite'], ['hip9090', '8 Wiederholungen'], ['lungetw', '6 pro Seite']],
+    l:[['legswing', '10 pro Seite'], ['hipcar', '5 pro Seite'], ['hip9090', '10 Wiederholungen'], ['lungetw', '6 pro Seite'], ['wgs', '5 pro Seite'], ['addrock', '10 pro Seite'], ['catcow', '8 langsame Wiederholungen']]},
+  hintere_kette:{k:[['legswing', '10 pro Seite'], ['hamfloss', '10 pro Seite'], ['wgs', '4 pro Seite'], ['calfwall', '10 pro Seite']],
+    l:[['catcow', '8 langsame Wiederholungen'], ['legswing', '10 pro Seite'], ['hamfloss', '12 pro Seite'], ['wgs', '5 pro Seite'], ['lungetw', '6 pro Seite'], ['addrock', '10 pro Seite'], ['calfwall', '12 pro Seite']]},
+  waden:{k:[['anklecar', '8 pro Seite'], ['calfwall', '10 pro Seite'], ['legswing', '10 pro Seite'], ['hamfloss', '10 pro Seite']],
+    l:[['anklecar', '8 pro Seite'], ['calfwall', '12 pro Seite'], ['legswing', '10 pro Seite'], ['hamfloss', '12 pro Seite'], ['hipcar', '5 pro Seite'], ['lungetw', '6 pro Seite'], ['wgs', '5 pro Seite']]},
+  haende:{k:[['wrist', '30 Sek.'], ['chintuck', '10 Wiederholungen'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite'], ['openbook', '6 pro Seite']],
+    l:[['wrist', '30 Sek.'], ...CO_FO_SCHULTER_DL]},
+  ganzkoerper:{l:[['catcow', '8 langsame Wiederholungen'], ['legswing', '10 pro Seite'], ['hipcar', '5 pro Seite'], ['lungetw', '6 pro Seite'], ['wgs', '4 pro Seite'], ['hip9090', '8 Wiederholungen'], ['hamfloss', '10 pro Seite'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite']]}};
 const CO_FO_OHNE = ['dislocate', 'couch', 'pigeon']; /* nie in einer Coach-Folge */
 const CO_FO_VOR = ['vor der fahrt', 'vor dem fahren', 'vor der ausfahrt', 'vor der tour', '=gleich', 'aufwaerm', 'before my ride', 'before the ride', 'before ride', 'before riding', 'warm up', 'warmup'];
 const CO_FO_NACH = /(?:^| )(?:nach (?:der|dem|meiner|meinem) (?:[a-z]+ )?(?:fahrt|ausfahrt|tour|runde|training|einheit)|after (?:my|the|a) (?:[a-z]+ )?(?:ride|training|session)|ruhetag|rest day)(?= |$)/;
@@ -103,10 +125,12 @@ function coFoVar(kind){
 /* Folge bauen: {b, len, dyn, n (Bereich), ex:[[id, Name, Dosis]], m (Minuten wie sqMin), v (Variante bei ganzkoerper)} */
 function coFoBau(b, len, dyn){
   const B = CO_FO_B[b]; if (!B) return null; let L, v = null;
-  if (B.rt) { const kind = B.rt[len]; v = coFoVar(kind); L = MOB_RT[kind].v[v].map(([id, , d]) => [id, d]); }
+  const DL = dyn && CO_FO_DYN[b] && CO_FO_DYN[b][len];
+  if (DL) L = DL;
+  else if (B.rt) { const kind = B.rt[len]; v = coFoVar(kind); L = MOB_RT[kind].v[v].map(([id, , d]) => [id, d]); }
   else L = B[len] || B.k;
   L = L.filter(([id]) => !CO_FO_OHNE.includes(id));
-  if (dyn) { const out = [];
+  if (dyn && !DL) { const out = [];
     L.forEach(([id, d]) => { const t = CO_FO_TAUSCH[id];
       if (!t) { if (!out.some(q => q[0] === id)) out.push([id, d]); return; }
       if (out.some(q => q[0] === t[0]) || L.some(q => q[0] === t[0])) return;
@@ -158,5 +182,5 @@ function coFoUi(st){
   return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>„${esc(q)}“</p>` : ''}<p class="${q ? 'mt-1 ' : ''}text-sm font-semibold" role="status">Übungsfolge: ${esc(f.n)}, etwa ${f.m} Minuten</p>
     ${fo.dyn ? '<p class="mt-0.5 text-xs" style="color:var(--mute)">In Bewegung, ohne langes Halten.</p>' : ''}<ol class="mt-1 list-decimal space-y-0.5 pl-5 text-sm" id="fx-cofo">${f.ex.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol>${pf}
     ${fo.oft ? `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(CO_FO_OFT)}</span></p>` : ''}
-    <div class="mt-3 flex flex-wrap gap-2">${coWuB('coFoStart()', `<span class="inline-flex items-center gap-2">${ic('play', 18)}<span>Folge starten</span></span>`, true)}${alt ? coWuB('coFoLen()', (fo.len === 'l' ? 'Kürzer' : 'Länger') + (o.m !== f.m ? ` (${o.m} Min.)` : ''), false) : ''}${coWuB('coWuDrop()', 'Neue Frage', false)}</div>`);
+    <div class="mt-3 flex flex-wrap gap-2">${coWuB('coFoStart()', `<span class="inline-flex items-center gap-2">${ic('play', 18)}<span>Folge starten</span></span>`, true)}${alt ? coWuB('coFoLen()', (fo.len === 'l' ? 'Kürzer' : 'Länger') + (o.m !== f.m ? ` (${o.m} Min.)` : ''), false) : ''}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
 }

@@ -80,6 +80,9 @@ const DYK = [
   ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && coOn() && !copuOn()],
   /* Teil 18c: Spruch von der KI */
   ['coki', 'Dein Coach kann den Spruch des Tages auf Wunsch von einer KI schreiben lassen. Einschätzung, Einheit und Vorschläge kommen weiter aus der App, die App prüft jeden Spruch, und bei Krankheit oder Schmerzen geht nichts raus. Du brauchst den Team-Code deines Teams.', 'KI-Spruch einschalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiOn()],
+  /* F41: Frag den Coach (Knopf auf der Coach-Karte) und Schalter für Fragen an die KI */
+  ['cowu', 'Frag den Coach: Unter deinem Bericht auf Heute fragst du zu deinem Plan oder bittest um eine Änderung, etwa „Morgen nur 45 Minuten?“. Ob du einen Vorschlag übernimmst, entscheidest du. Bei verspanntem Nacken oder steifer Hüfte bekommst du eine kurze Übungsfolge, dafür verlässt nichts das Gerät.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
+  ['cowuki', 'Damit „Frag den Coach“ auch Fragen zum Plan beantwortet, schalte unter Einstellungen → Persönlicher Coach „Fragen an die KI senden“ ein. Ohne den Schalter geht nichts an die KI, Übungsfolgen gehen trotzdem.', 'Schalter öffnen', "dykSet('settings','cowuki')", () => !!S.p && coOn() && coKiOn() && !(S.coach || {}).wuKi],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */

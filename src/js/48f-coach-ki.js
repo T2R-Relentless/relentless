@@ -304,7 +304,7 @@ function coKiSec(){
 function coTeamSec(){
   const c = S.coach || {};
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(IA_ICO.priv, 22)}</span><p class="min-w-0 flex-1 font-semibold">Team-Code</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Gilt für den Spruch von der KI und die Morgen-Benachrichtigung.</p>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Gilt für den Spruch von der KI, die Fragen an die KI und die Morgen-Benachrichtigung.</p>
     <div class="mt-3">${field('Code deines Teams', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
     <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code bekommst du von deinem Team. Er wird nur zur Prüfung an den Server der App geschickt und dort nicht gespeichert.</p></section>`;
 }
