@@ -415,7 +415,7 @@ function coWuVor(r, g){
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag, nur „Neue Frage“. Frage und Antwort stehen schon in der Sprache der App. */
 function coWuAntBox(st){
   const r = st.res, q = String(st.frage || '').trim();
-  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>„${esc(q)}“</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
+  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>${lang() === 'en' ? `“${esc(q)}”` : `„${esc(q)}“`}</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
 }
 function coWuUi(){
   if (!coWuOn()) return '';
