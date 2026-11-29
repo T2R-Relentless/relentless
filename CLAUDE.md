@@ -19,7 +19,7 @@ Auch außerhalb von `/aufgabe`: Vor jeder Umsetzung, die mehr als eine kleine Ä
 
 ## Grundregeln
 - Keine Neuentwicklung von Grund auf. Bestehendes Design und Funktionen erhalten. Keine Dateien löschen oder unnötig überschreiben.
-- Keine größeren Änderungen ohne Zustimmung. Planänderungen für laufende Pläne nur mit Zustimmung der Nutzerin bzw. des Nutzers.
+- Keine größeren Änderungen ohne Zustimmung. Planänderungen für laufende Pläne nur mit Zustimmung der Nutzerin bzw. des Nutzers; Ausnahme (Entscheidung 29.11.2026, F42): kleine Entlastungen einer einzelnen Einheit kommen automatisch mit Hinweis und Rückgängig, abschaltbar. Mehr oder härter bleibt immer Vorschlag.
 - Kein Push, kein Merge, kein Deployment ohne ausdrückliche Freigabe („Ja, hochladen“). In der GitHub-Automatik
   (`.github/workflows/claude.yml`) gilt das Label `umsetzen` bzw. `@claude` des Besitzers als Freigabe für Branch und
   Pull Request – der Merge auf `main` bleibt immer beim Nutzer.
