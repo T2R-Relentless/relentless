@@ -8156,5 +8156,8 @@
 "Jede Antwort prüft die App nach den Trainingsregeln, und du entscheidest, was übernommen wird.": "The app checks every answer against the training rules, and you decide what gets applied.",
 "Pro-Code eintragen und loslegen": "Enter your Pro code and get started",
 "Schalte oben den Coach ein, um Pro zu nutzen.": "Switch on the coach above to use Pro.",
-"{0} lieber am {1}": "{0} on {1} instead"
+"{0} lieber am {1}": "{0} on {1} instead",
+"Dafür gehen höchstens achtmal am Tag dein Satz und die Tage dieser und der nächsten Woche an Netlify und Anthropic in den USA.": "For this, your message and the days of this and next week go to Netlify and Anthropic in the USA at most eight times a day.",
+"Höchstens achtmal am Tag schickt die App dafür ein Paket mit: Sprache, heutiger Wochentag, dein Satz (höchstens {0} Zeichen; dein Vorname und die Namen deiner Events werden vorher entfernt) und für jeden Tag dieser und der nächsten Woche Art, Minuten und Titel der Einheit sowie ob der Tag erledigt oder gesperrt ist.": "For this, the app sends a package at most eight times a day containing: language, today's weekday, your message (at most {0} characters; your first name and the names of your events are removed beforehand) and, for each day of this and next week, the type, minutes and title of the session and whether the day is done or blocked.",
+"{0}, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.": "{0}, at most eight times a day: your message without names and the sessions of this and next week."
 }
