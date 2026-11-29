@@ -732,3 +732,17 @@ test('K8: „Beine“ mit passendem Titel und den Folgen der Beinrückseite; Bei
   ok(/Exercise sequence: Legs \(back, calves, hips\), about \d+ minutes/.test(b.text()), b.text().slice(0, 300)); b.w.coFoStart(); eq(b.$('sq.se.n'), 'Exercise sequence: Legs (back, calves, hips)'); eq([...b.w.__iMiss.keys()], []);
   a.noErrors(); b.noErrors();
 });
+
+/* ---------- Nutzerbefund 29.11.2026: „Übungen für die Hüfte, keine Schmerzen“ wurde gesperrt ---------- */
+test('Übungsfolge: „Übungen“ als Anlass, verneinte Schmerzen sperren nicht, echte Beschwerden weiter schon', async () => {
+  const folge = ['Ich hätte gern Übungen für die Hüfte. Ich habe keine Schmerzen.', 'Übungen für die Hüfte bitte, keine Schmerzen', 'Hast du Übungen für meine Hüfte? Schmerzen habe ich keine.', 'Übungen für die Hüfte', 'Hüfte ist steif, aber schmerzfrei', 'Kannst du mir Hüftübungen geben? Tut nicht weh.', 'Hip exercises please, no pain', 'Meine Hüfte fühlt sich fest an, keine Schmerzen', 'Nacken steif, ohne Schmerzen', "Hip exercises please, it doesn't hurt", 'Hip exercises please, it doesn’t hurt', 'Hüfte steif, wenn ich lange sitze', 'Neck stiff after a long time in the saddle'];
+  const sperre = ['Hüfte tut weh, hast du Übungen?', 'Keine Schmerzen in der Hüfte, aber das Knie tut weh. Übungen?', 'Übungen für die Hüfte, keine Schmerzen, aber es sticht', 'Hüftübungen bitte, Schmerzen strahlen ins Bein aus', 'Keine Schmerzen, nur Hüftschmerzen beim Gehen. Übungen?', 'Hip exercises, no pain but numb leg', 'Übungen für die Hüfte, Schmerzen nicht so schlimm', 'My hip hurts, any exercises?', 'Hüfte steif, kein Schmerz, aber Fieber',
+    'Übungen für die Hüfte, keine Schmerzen in Ruhe, aber beim Gehen', 'Hüftübungen, keine Schmerzen außer beim Treppensteigen', 'Übungen für die Hüfte, keine Schmerzen, nur beim Laufen', 'Schulter steif, tut nicht weh, solange ich sie nicht hebe', 'Hip exercises, no pain unless I run', 'Hip exercises, no pain except when I run',
+    'Übungen für den Rücken, schmerzfrei, aber Probleme beim Wasserlassen', 'Übungen für die Hüfte, keine Schmerzen, aber Gefühlsstörung im Bein', 'Übungen für die Hüfte, Hüft-TEP, schmerzfrei', 'Schulter steif, war ausgekugelt letztes Jahr', 'Übungen für die Hüfte, keine Schmerzen, aber sie klemmt'];
+  for (const t of folge) { const a = await cwApp(), f = cwFake(a); a.page(null); await cwSend(a, t); eq(a.$('coWuSt.st'), 'folge', t); eq(f.n(), 0, 'nichts gesendet: ' + t); a.noErrors(); }
+  for (const t of sperre) { const a = await cwApp(), f = cwFake(a); a.page(null); await cwSend(a, t); eq(a.$('coWuSt.st'), 'gesund', t); eq(f.n(), 0, 'nichts gesendet: ' + t); a.noErrors(); }
+  const a = await cwApp(), f = cwFake(a); a.page(null); await cwSend(a, 'Welche Übungen stehen heute an?'); eq(f.n(), 1, '„Übungen“ ohne Bereich geht wie bisher an die KI'); a.noErrors();
+  { const c = await cwApp(), g = cwFake(c); c.page(null); await cwSend(c, 'Übungen, keine Schmerzen'); eq(g.n(), 0, '„Übungen, keine Schmerzen“ ohne Bereich: Schmerzwort geht nie an die KI'); eq(c.$('coWuSt.st'), 'gesund'); c.noErrors(); }
+  eq(a.$("coWuGesund('Keine Schmerzen, aber Hüfte steif', false)") !== null, true, 'ohne Übungsanlass bleibt die Verneinung unbeachtet (Planwunsch)');
+});
+
