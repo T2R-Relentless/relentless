@@ -285,12 +285,22 @@ function coKiStart(m){ if (coKiSoll(m)) setTimeout(() => { coKiHol(m).catch(e =>
 function coTeamSec(){
   const c = S.coach || {}, co = coOn(), on = coKiOn(), t = c.kiTag && c.kiTag.d === iso(0) ? c.kiTag : null;
   const warn = on && t && t.st === 'team' ? 'Der Pro-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
-  const st = warn || (!co ? 'Aus, weil der Coach aus ist.' : on ? 'An' : 'Aus, kein Pro-Code eingetragen.');
   const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
+  /* Werbetext (Wunsch des Nutzers, 29.11.2026): was Pro bringt, nicht was es einschränkt */
+  const ok = svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18), li = (b, s) => `<li class="flex items-start gap-2 mt-2"><span aria-hidden="true" style="color:var(--teal);display:flex;flex:none;margin-top:1px">${ok}</span><span class="text-sm"><b>${b}</b> ${s}</span></li>`;
+  const vor = on ? `<p class="mt-1 text-sm">Pro ist aktiv. Frag deinen Coach auf Heute, was du wissen willst, oder lass ihn deinen Plan umbauen.</p>
+    <button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="dykCoWu()">Frag den Coach ausprobieren</button>`
+    : `<p class="mt-1 text-sm font-semibold">Dein Coach, der zuhört.</p>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Mit Pro sprichst du mit deinem Coach wie mit einem echten Trainer. Ein Satz genügt, er antwortet und passt deinen Plan an.</p>
+    <ul class="mt-1" style="list-style:none;padding:0">${li('Plan per Satz ändern:', '„Morgen nur 45 Minuten?“ oder „Long Ride lieber am Samstag“. Ein Tipp auf Übernehmen, fertig.')}
+      ${li('Antworten auf deine Fragen:', 'Warum ist morgen so hart? Was bringt Sweet Spot? Passend zu deinem Plan.')}
+      ${li('Übungen gegen Verspannung:', 'Nacken fest, Hüfte steif? Du bekommst eine kurze Übungsfolge.')}
+      ${li('Morgens eine Nachricht:', 'Deine Einheit des Tages, auch bei geschlossener App.')}</ul>
+    <p class="mt-2 text-xs" style="color:var(--mute)">Pro nutzt eine KI (Claude von Anthropic). Jede Antwort prüft die App nach den Trainingsregeln, und du entscheidest, was übernommen wird.</p>`;
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Pro-Code schaltest du die Pro-Version frei: Eine KI (Claude von Anthropic) beantwortet „Frag den Coach“. Die App prüft jede Antwort.</p>
-    <div class="mt-3">${field('Pro-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    <p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(st)}</p>
+    ${vor}
+    <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
+    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}
     <details class="mt-2"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens dreimal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}

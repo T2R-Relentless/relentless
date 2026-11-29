@@ -513,7 +513,7 @@ test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne
   a.page('settings'); a.w.dykCoWu(); await a.tick(150);
   eq(a.$('pg'), null, 'auf Heute'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Feld „Frag den Coach“ offen, Fokus darin'); ok(a.$("document.getElementById('fx-cowu').classList.contains('dyk-hit')"), 'Abschnitt hervorgehoben');
   const b = await cwApp({team:''}), D2 = b.$('JSON.stringify(dykList().map(t => t[0]))'); ok(!/"cowu"/.test(D2) && /"coki"/.test(D2), 'ohne Pro-Code: Hinweis zum Pro-Code statt „Frag den Coach“: ' + D2);
-  ok(/schaltest du die Pro-Version frei: Der Coach beantwortet dann Fragen/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'kurzer Hinweis zum Pro-Code');
+  ok(/Hol dir die Pro-Version: Sag deinem Coach in einem Satz/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'Hinweis wirbt für Pro');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['229'])")); eq(W.length, 3); ok(W.every(x => x.de && x.en && x.ic === 'cowu'), 'DE und EN'); ok(a.$("!!WN_IC.cowu"));
   eq(W[1].go, 'set:set-coach#coki'); ok(/ohne eigene Schalter/.test(W[1].de) && /without separate switches/.test(W[1].en) && !/Fragen an die KI senden/.test(W[1].de), 'WN ohne alten Schalter');
   eq([W[0].go, W[2].go], ['fn:dykCoWu', 'fn:dykCoWu']);

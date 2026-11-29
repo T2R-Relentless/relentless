@@ -79,7 +79,7 @@ const DYK = [
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
   ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && coOn() && !copuOn()],
   /* Teil 18c: Pro-Version (Pro-Code) */
-  ['coki', 'Mit dem Pro-Code schaltest du die Pro-Version frei: Der Coach beantwortet dann Fragen zu deinem Plan.', 'Pro-Code eintragen', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiTeam()],
+  ['coki', 'Hol dir die Pro-Version: Sag deinem Coach in einem Satz, was du brauchst, und er passt deinen Plan an. Dazu Antworten auf deine Trainingsfragen und Übungen gegen Verspannung.', 'Pro freischalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiTeam()],
   /* F41: Frag den Coach (Knopf auf der Coach-Karte, nur mit Pro-Code) */
   ['cowu', 'Frag den Coach unter deinem Bericht auf Heute: Fragen zum Plan, Änderungswünsche oder eine Übungsfolge bei Verspannung. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],

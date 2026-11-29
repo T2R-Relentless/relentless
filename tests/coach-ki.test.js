@@ -211,7 +211,7 @@ test('Karte: offline, Netzfehler, Budget, Pro-Code falsch, KI aus, ohne Pro-Code
   a = await ckApp({kiOn:true, team:'falsch'}); f = ckFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await a.tick(40); eq(a.$('S.coach.kiTag.st'), 'team'); ok(!/Pro-Code/.test(a.text()), 'Karte ohne Fehlermeldung'); ok(/Der Pro-Code stimmt nicht/.test(a.page('set-coach')), 'Hinweis nur in den Einstellungen');
   a = await ckApp({kiOn:true, team:'x'}); f = ckFake(a); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); a.page(null); await a.tick(40); eq(f.n(), 0, 'offline: kein Aufruf'); ok(!/Spruch aus festen Bausteinen/.test(a.text()));
   a = await ckApp({kiOn:false, team:'x'}); a.$('coDataDays = () => 160'); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 1, 'kein eigener Schalter: altes kiOn:false zählt nicht, Pro-Code genügt');
-  a = await ckApp({kiOn:true}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'ohne Pro-Code: kein Aufruf'); ok(/Aus, kein Pro-Code eingetragen/.test(a.page('set-coach')), 'Status ohne Pro-Code');
+  a = await ckApp({kiOn:true}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'ohne Pro-Code: kein Aufruf'); ok(/Pro-Code eintragen und loslegen/.test(a.page('set-coach')), 'Werbung und Feld ohne Pro-Code');
   a = await ckApp({kiOn:true, team:'x', on:false}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'Coach aus: kein Aufruf');
   a.noErrors();
 });
@@ -219,20 +219,20 @@ test('Karte: offline, Netzfehler, Budget, Pro-Code falsch, KI aus, ohne Pro-Code
 test('Einstellungen: eine Karte „Pro-Version“ mit Pro-Code, Status und kurzem Aufklapper; getrennt von der Push; Englisch; Hinweis mit Anker', async () => {
   const a = await boot({now:ckThu}); makePlan(a, ckDat); a.$('S.coach = {on:false}; save()'); ckFake(a);
   let t = a.page('set-coach'), d = a.w.document, T = () => a.w.document.getElementById('fx-coteam').textContent;
-  ok(/Pro-Version/.test(T()) && /Aus, weil der Coach aus ist/.test(T()) && !d.getElementById('coKiOn') && !d.getElementById('fx-coki') && !d.getElementById('fx-cowuki'), 'eine Karte, ohne Coach aus, keine Schalter');
+  ok(/Pro-Version/.test(T()) && /Schalte oben den Coach ein, um Pro zu nutzen/.test(T()) && !d.getElementById('coKiOn') && !d.getElementById('fx-coki') && !d.getElementById('fx-cowuki'), 'eine Karte, ohne Coach aus, keine Schalter');
   ok(!/Spruch von der KI/.test(t), 'alte Bezeichnung weg');
-  a.w.coSet('on', true); a.page('set-coach'); d = a.w.document; ok(/Aus, kein Pro-Code eingetragen/.test(T()) && !a.$('coKiOn()'), 'ohne Pro-Code aus');
+  a.w.coSet('on', true); a.page('set-coach'); d = a.w.document; ok(/Dein Coach, der zuhört/.test(T()) && /Plan per Satz ändern/.test(T()) && /Antworten auf deine Fragen/.test(T()) && /Übungen gegen Verspannung/.test(T()) && /Morgens eine Nachricht/.test(T()) && !a.$('coKiOn()'), 'ohne Pro-Code: Werbetext mit allen Vorteilen');
   const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Gesundheit, Form/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
-  ok(x.length < 900, 'knapp: ' + x.length);
+  ok(a.w.document.querySelectorAll('#fx-coteam li svg').length === 4, 'Vorteile mit SVG-Haken, kein Emoji');
   ok(d.getElementById('fx-copu') && d.getElementById('fx-coteam') !== d.getElementById('copuOn').closest('section'), 'getrennt von der Push-Zustimmung');
   eq(d.querySelectorAll('#copuTeam').length, 1);
   a.w.copuTeam('Rot-Weiss-2027'); eq(a.$('S.coach.team'), 'Rot-Weiss-2027'); ok(a.$('coKiOn()'), 'Pro-Code eingetragen: an'); eq(a.$('S.coach.push'), undefined, 'Push bleibt unberührt');
-  a.page('set-coach'); ok(/\bAn\b/.test(a.w.document.querySelector('#fx-coteam [role=status]').textContent), 'Status an');
+  a.page('set-coach'); ok(/Pro ist aktiv/.test(T()) && !/Dein Coach, der zuhört/.test(T()) && a.w.document.querySelector('#fx-coteam button[onclick="dykCoWu()"]').getBoundingClientRect().height >= 44, 'aktiv: kurzer Text und Knopf zum Ausprobieren');
   ok(a.w.document.querySelector('#fx-coteam summary').getBoundingClientRect().height >= 44 && a.w.document.getElementById('copuTeam').getBoundingClientRect().height >= 44, '44 pt');
   a.$("S.coach.kiTag = {d:iso(0), n:1, keys:['k'], k:'k', rep:{spruch:'x'}, st:'ki'}"); a.w.copuTeam(''); eq(a.$('coKiOn()'), false, 'Code gelöscht: aus'); eq(a.$('S.coach.kiTag.rep'), null, 'KI-Spruch von heute verworfen');
   eq(a.$('DYK_AT.coki'), ['set-coach', 'fx-coteam', '#copuTeam']); ok(a.$("DYK.some(x => x[0] === 'coki' && /dykSet\\('settings','coki'\\)/.test(x[3]))"), 'DYK mit Anker');
   a.w.navGo(null); a.w.dykSet('settings', 'coki'); eq(a.$('pg'), 'set-coach'); await a.tick(120); eq(a.w.document.activeElement && a.w.document.activeElement.id, 'copuTeam', 'Anker: Pro-Code-Feld');
-  a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); ok(/Pro version/.test(T()) && /Off, no Pro code entered/.test(T()) && /Never: name, health/.test(T()), 'Englisch');
+  a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); ok(/Pro version/.test(T()) && /Your coach, listening/.test(T()) && /Enter your Pro code and get started/.test(T()) && /Never: name, health/.test(T()), 'Englisch');
   eq([...a.w.__iMiss.keys()], [], 'keine fehlenden Übersetzungen');
   ok(a.$('WN_DATA[228]').some(x => /Pro-Version/.test(x.de) && /Pro version/.test(x.en) && /ohne deinen Namen/.test(x.de)), 'Neuigkeiten 228');
   a.noErrors();
@@ -510,7 +510,7 @@ test('D1–D3, C4: Karte „Pro-Version“ mit Überschrift und Symbol vor der P
   for (const [ic, id] of [['coki', 'copuTeam'], ['copu', 'copuOn']]) { a.w.navGo(null); a.$('wnShow = {from:227, auto:false}'); const k = a.$(`wnItems(227, APP_VERSION, null, 99).items.findIndex(x => x.ic === '${ic}')`); ok(k >= 0, ic + ' im Fenster');
     a.w.wnJump(k); eq(a.$('pg'), 'set-coach'); await a.tick(140); eq(a.w.document.activeElement && a.w.document.activeElement.id, id, '„Zeigen“ springt zum Abschnitt: ' + ic); }
   await a.en();
-  ok(/Your Pro code unlocks the Pro version/.test(a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]"))), 'Hinweis auf Englisch');
+  ok(/Get the Pro version: tell your coach in one sentence/.test(a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]"))), 'Hinweis auf Englisch');
   a.noErrors();
 });
 
