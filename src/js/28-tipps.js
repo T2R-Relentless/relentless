@@ -82,6 +82,8 @@ const DYK = [
   ['coki', 'Hol dir die Pro-Version: Sag deinem Coach in einem Satz, was du brauchst, und er passt deinen Plan an. Dazu Antworten auf deine Trainingsfragen und Übungen gegen Verspannung.', 'Pro freischalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiTeam()],
   /* F41: Frag den Coach (Knopf auf der Coach-Karte, nur mit Pro-Code) */
   ['cowu', 'Frag den Coach unter deinem Bericht auf Heute: Fragen zum Plan, Änderungswünsche oder eine Übungsfolge bei Verspannung. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
+  /* F41: Wunsch nach mehr Zeit (verlaengern, zusatz), Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
+  ['cowumehr', 'Mehr Zeit an einem freien Tag? Sag es dem Coach, er verlängert deine lockere Einheit im sicheren Rahmen. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */

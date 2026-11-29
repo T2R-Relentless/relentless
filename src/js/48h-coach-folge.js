@@ -11,7 +11,10 @@ const CO_FO_PF = 'Übe sanft und nur im schmerzfreien Bereich – bei Schmerz, T
 const CO_FO_OFT = 'Kommt das immer wieder, lass es abklären und prüf deine Sitzposition auf dem Rad.';
 /* U2: Bereichswörter, die mit einem Anlasswort nicht mehr als Schmerz zählen (knie bleibt), Stoppwörter, Ausnahme */
 const CO_WU_MOB_FREI = ['ruecken', 'nacken', 'schulter', 'huefte'];
-const CO_WU_MOB_STOP = ['ausstrahl', 'strahlt', 'zieht ins', 'zieht in den', 'zieht in die', 'stech', '=stich', 'brennt', 'pocht', 'eingeschlafen', 'pelzig', 'gefuehllos', 'schwach', 'schwaeche', 'krampf',
+const CO_WU_MOB_STOP = ['ausstrahl', 'strahlt', 'zieht ins', 'zieht in den', 'zieht in die', 'stech', '=stich', 'sticht',
+  /* Fachabnahme 29.11.2026: Warnzeichen bei Rückenbeschwerden (Finucane et al. 2020), Gelenk und Implantat */
+  'wasserlassen', '=blase', 'stuhlgang', 'inkontinen', 'reithose', 'gefuehlsstoer', 'missempfind', 'ameisen', 'kein gefuehl', 'bladder', 'bowel', 'incontinen', 'saddle numb', 'saddle area', 'saddle anaesth', 'saddle anesth',
+  '=tep', 'prothese', 'kuenstliche', 'implantat', 'ausgekugelt', 'luxation', 'gibt nach', 'knickt weg', 'klemmt', 'dick geworden', 'replacement', 'implant', 'dislocat', 'gives way', 'giving way', 'unstable', 'brennt', 'pocht', 'eingeschlafen', 'pelzig', 'gefuehllos', 'schwach', 'schwaeche', 'krampf',
   'blockier', 'blockade', 'hexenschuss', 'ischias', 'bandscheib', 'eingeklemmt', 'schiefhals', 'geschwollen', 'schwellung', 'bluterguss', 'instabil', 'ausgerenkt', 'arthrose', 'rheuma', 'operiert',
   'unfall', 'hingefallen', 'leiste', 'nicht drehen', 'kaum drehen', 'nicht bewegen', 'kaum bewegen', 'seit tagen', 'seit wochen', 'seit monaten', 'seit jahren', 'chronisch', 'staendig', 'dauernd',
   'immer wieder', 'schlimmer', 'nachts',
@@ -26,11 +29,20 @@ const CO_WU_MOB_RX = [/ seit (?:\d+|einer|einem|zwei|drei|vier|fuenf|sechs|ein p
   / for (?:\d+|a|one|two|three|four|five|six|a few|several|a couple of) (?:day|week|month|year)/, / kann [a-z' ]*nicht (?:heben|drehen|bewegen|strecken|beugen)/, / (?:can't|cant|cannot) (?:lift|turn|move|raise)/,
   /* Sturz nur als „vom … gefallen“ (hingefallen und gestürzt stehen in den Listen), Ausstrahlung „down/into my“ nur mit Körperteil oder Verb */
   / vom (?:[a-z]+ ){0,2}gefallen /, / (?:down|into) my (?:leg|legs|arm|arms|hand|hands|foot|feet|fingers|back|butt|glute|glutes|neck|shoulder|shoulders|hip|calf|knee) /, / (?:runs|run|shoots|shooting|goes|going|radiates|travels) (?:down|into) /];
-const CO_WU_MOB_AUS = ['muscle soreness', 'ausflug'];
+/* Verneinte Schmerzen („keine Schmerzen“, „tut nicht weh“) zählen bei einer Übungsfolge nicht als Schmerz. Gilt nur in der
+   Gruppe schmerz und nur bei erkanntem Anlass; andere Schmerz- und Stoppwörter (Knie, stechend, taub …) sperren weiter.
+   Längere Wendungen zuerst, weil die Treffer der Reihe nach herausgenommen werden. */
+const CO_WU_MOB_NEIN = ['schmerzen habe ich keine', 'schmerzen hab ich keine', 'keinerlei schmerzen', 'keine schmerzen', 'ohne schmerzen', 'kein schmerz', 'schmerzfrei',
+  'tut aber nicht weh', 'tut nicht weh', 'tun nicht weh', 'nicht weh', 'no pain', 'pain free', 'without pain', 'not painful', "doesn't hurt", 'doesnt hurt', 'does not hurt', "don't hurt", 'dont hurt', "isn't painful", 'isnt painful', 'not in pain'];
+/* Fachabnahme 29.11.2026: Eine Verneinung mit Einschränkung („keine Schmerzen, außer beim Gehen“, „no pain unless I run“) zählt
+   nicht als schmerzfrei. Diese Wörter sperren nur, wenn eine Verneinung im Satz steht (ganze Wörter). */
+const CO_WU_MOB_NEIN_STOP = ['ausser', 'nur bei', 'nur wenn', 'wenn ich', 'beim', 'bei belastung', 'in ruhe', 'solange', 'sobald', 'im moment', 'momentan', 'gerade', 'zurzeit', 'meistens', 'eigentlich',
+  'unless', 'except', 'only when', 'when i', 'while', 'at rest', 'right now', 'at the moment', 'usually', 'mostly'];
+const CO_WU_MOB_AUS = ['muscle soreness', 'ausflug', ...CO_WU_MOB_NEIN];
 /* E (Anlass); davon Körperempfinden: ohne Bereich geht der Satz trotzdem nicht an die KI. „fest“ und „tight“ sind dafür zu
    mehrdeutig („steht fest“, „tight schedule“) und zählen nur zusammen mit einem Bereich. */
-const CO_FO_E = ['verspann', 'steif', '=fest', 'unbeweglich', 'eingerostet', 'verhaertet', 'muskelkater', 'mobilit', 'beweglich', 'dehn', 'lockern',
-  'tight', '=tense', 'stiff', '=doms', 'muscle soreness', 'mobility', 'stretch', 'loosen'];
+const CO_FO_E = ['verspann', 'steif', '=fest', 'unbeweglich', 'eingerostet', 'verhaertet', 'muskelkater', 'mobilit', 'beweglich', 'dehn', 'lockern', 'uebung',
+  'tight', '=tense', 'stiff', '=doms', 'muscle soreness', 'mobility', 'stretch', 'loosen', 'exercise', 'routine']; /* „Übungen“ ohne Bereich: geht an die KI wie bisher */
 const CO_FO_KOERPER = ['verspann', 'steif', 'unbeweglich', 'eingerostet', 'verhaertet', 'muskelkater', '=tense', 'stiff', '=doms', 'muscle soreness'];
 const CO_FO_KATER = ['muskelkater', '=doms', 'muscle soreness'];
 /* Bereichswörter in Prüfreihenfolge (die genaueren zuerst; Treffer werden herausgenommen). '^' = Wortanfang. */
