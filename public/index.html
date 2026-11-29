@@ -16397,7 +16397,8 @@ function coFoZaehl(b){
   S.coach = S.coach || {}; const d = iso(0), L = (Array.isArray(S.coach.fo) ? S.coach.fo : []).filter(x => x && typeof x.d === 'string' && x.d > iso(-14) && x.d <= d && CO_FO_B[x.b]);
   if (!L.some(x => x.d === d && x.b === b)) L.push({d, b});
   S.coach.fo = L.slice(-60);
-  return new Set(L.filter(x => x.b === b).map(x => x.d)).size >= 3;
+  const k = x => x === 'beine' ? 'hintere_kette' : x; /* U4: Beine und Beinrückseite zählen gemeinsam */
+  return new Set(L.filter(x => k(x.b) === k(b)).map(x => x.d)).size >= 3;
 }
 /* Aufruf aus coWuSend nach der Gesundheitsprüfung: true, wenn die App den Satz selbst beantwortet hat (dann nichts senden) */
 function coFoSend(txt, fo){
