@@ -8020,5 +8020,8 @@
 "Kommt das öfter oder tut es weh, lass es abklären.": "If it keeps coming back or hurts, have it checked.",
 "Dafür schalte in den Einstellungen unter {0} den Schalter {1} ein.": "To use this, switch on {1} in the settings under {0}.",
 "Dafür schalte in den Einstellungen unter {0} zuerst den Spruch von der KI und dann {1} ein.": "To use this, first switch on the quip by AI and then {1} in the settings under {0}.",
-"Du kannst ihn in den Einstellungen unter {0} ändern.": "You can change it in the settings under {0}."
+"Du kannst ihn in den Einstellungen unter {0} ändern.": "You can change it in the settings under {0}.",
+"Übungsfolge: Beine (Rückseite, Waden, Hüfte), etwa {0} Minuten": "Exercise sequence: Legs (back, calves, hips), about {0} minutes",
+"Übungsfolge: Beine (Rückseite, Waden, Hüfte)": "Exercise sequence: Legs (back, calves, hips)",
+"Beine (Rückseite, Waden, Hüfte)": "Legs (back, calves, hips)"
 }

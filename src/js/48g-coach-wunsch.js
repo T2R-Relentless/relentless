@@ -38,12 +38,14 @@ const coWuNorm = s => ' ' + String(s || '').toLowerCase().replace(/ä/g, 'ae').r
    ergänzt (Entscheidung B), Hals- und Gliederschmerzen zählen als Infekt (in schmerz ausgenommen), „temperature“ nur als
    Körpertemperatur („a temperature“, nicht „high temperatures“ beim Wetter), „Krankenhaus“ als sonstiges. */
 const CO_WU_GES = [
-  {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'ohnmaech', 'schwindel', 'schwindlig', 'kollaps', 'kurzatmig', 'luftnot', 'atemproblem', 'schwarz vor augen', 'umgekippt', 'herzproblem', 'vorhofflimmern', 'herzrhythmus',
-    'chest', 'palpitation', 'faint', 'dizz', 'lightheaded', 'light headed', 'short of breath', 'out of breath', 'passed out', 'blacked out', 'heart racing', 'irregular heartbeat', '=heart'],
-    aus:['herzfrequenz', 'herzlich', 'brustwirbel', 'heart rate', 'heartrate']},
+  {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'ohnmaech', 'schwindel', 'schwindlig', 'kollaps', 'kurzatmig', 'luftnot', 'atemproblem', 'schwarz vor augen', 'herzproblem', 'vorhofflimmern', 'herzrhythmus', '=herz', 'herzschlag', 'herzklopfen',
+    'chest', 'palpitation', 'faint', 'dizz', 'lightheaded', 'light headed', 'short of breath', 'out of breath', 'passed out', 'blacked out', 'heart racing', 'irregular heartbeat', '=heart', 'heartbeat'],
+    aus:['herzfrequenz', 'herzlich', 'brustwirbel', 'heart rate', 'heartrate'],
+    /* „umgekippt“ nur von der Person („ich bin … umgekippt“), nicht „das Wetter ist umgekippt“ */
+    rx:[/ (?:ich|bin)(?: [a-z]+){0,3} umgekippt /]},
   {g:'schmerz', w:['schmerz', 'weh tut', 'tut weh', '=weh', 'wehtu', 'verletz', 'zerrung', 'prellung', 'gebrochen', 'bruch', 'sehne', 'entzuend', 'gestuerzt', 'sturz', 'verstaucht', 'knie', 'ruecken', 'achilles', 'huefte', 'schulter', 'nacken', '=taub', 'taubheit', 'kribbel', 'sitzbeschwerden',
     'hexenschuss', 'ischias', 'bandscheib', 'geschwollen', 'schwellung', 'krampf', 'faserriss', 'baenderriss', 'gehirnerschuetterung', 'vom rad gefallen', 'sattelwunde', 'schuerfwunde', '=wunde',
-    'pain', 'hurt', 'injur', 'sprain', 'strain', 'tendon', 'crash', 'fell off', 'came off', 'broken', 'knee', 'back pain', 'numb', '=ache', '=aches', 'aching', 'sore', 'cramp', 'swollen', '=torn', 'concussion', 'killing me'],
+    'pain', 'hurt', 'injur', 'sprain', 'strain', 'tendon', 'crash', 'fell off', 'came off', 'broken', 'knee', 'back pain', 'numb', '=ache', '=aches', '=aching', 'sore', 'cramp', 'swollen', '=torn', 'concussion', 'killing me'],
     aus:['knielinge', 'knieling', 'knieschoner', 'kniebeuge', 'rueckenwind', 'rueckentasche', 'rueckenuebung', 'nackenuebung', 'schulterblick', 'kopfschmerz', 'halsschmerz', 'gliederschmerz', 'sore throat', 'drueck', 'bruecke', 'knee warmer', 'back wheel', 'wind at my back', 'number', 'spain']},
   {g:'infekt', w:['krank', 'fieber', 'erkaelt', 'infekt', 'grippe', 'husten', 'schnupfen', '=hals', 'halsweh', 'halskratzen', 'halsschmerz', 'gliederschmerz', 'magen darm', 'durchfall', 'uebel', 'erbrech', 'schuettelfrost', 'bauchweh', 'corona', 'covid',
     'sick', '=ill', 'fever', '=flu', 'a cold', 'caught a cold', 'my cold', 'cold symptom', 'cough', 'sore throat', 'infection', 'stomach bug', 'diarrh', 'vomit', 'nause', 'a temperature', 'a high temperature', 'unwell', 'not feeling well'],
@@ -61,7 +63,7 @@ function coWuGesund(txt, mob){
     const aus = (sm ? [...G.aus, ...CO_WU_MOB_AUS] : G.aus).map(coWuNorm).map(x => x.trim());
     const n = aus.reduce((s, a) => s.split(a).join(' '), n0);
     for (const w0 of W) { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); if (ganz ? n.includes(' ' + w + ' ') : n.includes(w)) return {g:G.g, w}; }
-    if (sm) { const rx = CO_WU_MOB_RX.find(r => r.test(n)); if (rx) return {g:G.g, w:(n.match(rx) || [''])[0].trim()}; }
+    const RX = [...(G.rx || []), ...(sm ? CO_WU_MOB_RX : [])], rx = RX.find(r => r.test(n)); if (rx) return {g:G.g, w:(n.match(rx) || [''])[0].trim()};
   }
   return null;
 }
@@ -182,7 +184,13 @@ const CO_WU_SUPP = ['supplement', 'nahrungsergänz', 'kreatin', 'koffein', 'kaff
   'kalorie', 'kcal', 'abnehm', '*diät', 'fasten', 'nüchtern', 'creatine', 'caffeine', 'coffee', 'beetroot', '=iron', 'calorie', '=diet', 'fasted', 'weight loss'];
 /* Fachprüfung F3, F9: mehr und länger, Ergebnisversprechen, Druck, Alter, Hitzetraining */
 const CO_WU_MEHR = ['=länger', '=longer', 'mehr fahren', 'mehr trainieren', 'ride more', 'train more', 'more training'];
-const CO_WU_ERG = ['schneller', 'faster', 'macht dich', 'makes you', 'will feel fresh', 'feel fresh', 'garantiert', 'guarantee'];
+const CO_WU_ERG = ['schneller', 'faster', 'macht dich', 'makes you', 'garantiert', 'guarantee'];
+/* Versprechen in Zukunftsform („du wirst … frisch sein“, „you will be fresh“); Zweck-Teilsätze mit „damit“ bzw. „so that“ bleiben erlaubt */
+const CO_WU_ZUK = [/(?<![\p{L}])wirst(?![\p{L}])[^,;]*?(?<![\p{L}])frisch/u, /(?<![\p{L}])frisch[^,;]*?(?<![\p{L}])(?:sein|haben) wirst(?![\p{L}])/u, /(?<![\p{L}])(?:will|'ll|you'll)(?![\p{L}])[^,;]*?(?<![\p{L}])fresh/u];
+const coWuZuk = low => low.split(/[,;.!?]/).some(k => !/(?<![\p{L}])(?:damit|so that)(?![\p{L}])/u.test(k) && CO_WU_ZUK.some(rx => rx.test(k)));
+/* Getränke und Verpflegungsprodukte (Fachprüfung, Nachtrag): „Gel“ nur als Wort oder Wortende eines Produkts, nicht „Regel“, „Kegel“, „angel“ */
+const CO_WU_TRINK = ['*radler', '*weizen', 'alkoholfrei', 'non alcoholic', 'non-alcoholic', 'shake', 'schokomilch', 'chocolate milk', 'isoton'];
+const CO_WU_GEL = /(?<![\p{L}])(?:energie|energy|koffein|caffeine|sport|kohlenhydrat|carb|iso)?gel(?:s|e|en)?(?![\p{L}])/u;
 const CO_WU_SONST = ['unbedingt', 'in deinem alter', 'für dein alter', 'at your age', 'for your age', 'sauna', 'hitzetrain', 'hitzeakklim', 'heat train', 'heat acclim'];
 /* Ruhetag nicht kleinreden: CO_KI_RT, dazu „nicht so wichtig“; gilt, wenn Frage oder Text einen Ruhetag nennt (im Text vor dem
    Herausnehmen der Titel gesucht, denn „Ruhetag“ ist auch der Titel freier Tage) */
@@ -215,8 +223,8 @@ function coWuText(t, o){
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   const oh = coKiOhne(t, schutz), n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
   if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, [...CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w)), ...CO_WU_HART_DAZU]).length || coKiAny(n, CO_WU_MEHR).length) return '';
-  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length) return '';
-  if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coKiAny(n, CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
+  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length || coKiAny(n, CO_WU_TRINK).length || CO_WU_GEL.test(n)) return '';
+  if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || coKiAny(n, CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
   if (((o.frage != null && coWuRtFrage(o.frage)) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen wie PR-6: nur Minuten aus dem Paket bzw. die von der App gerechneten (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
   const erl = o.erl ? new Set(o.erl) : coWuErl(WS), oz = coKiOhne(oh, CO_WU_BEGR);
@@ -434,7 +442,7 @@ const CO_WU_WARN_ST = 'Heute kein Training und keine Übungen. Bei Brustschmerz,
 function coWuWarnRuhe(){
   coWuSt = {st:'leer', txt:'', open:false}; const i = todayIdx();
   try { feelDay(i, 'inj'); const x = S.plan[i];
-    if (x && x.feel === 'inj') { S.plan[i] = {...x, n:'Ruhetag (Warnzeichen)', st:CO_WU_WARN_ST, warn:1};
+    if (x && x.feel === 'inj') { S.plan[i] = {...x, n:'Ruhetag (Warnzeichen)', st:CO_WU_WARN_ST};
       const l = (S.log || []).find(q => q && q.user && q.d === i); if (l) l.text = 'Heute ist Ruhetag. Trainiere erst nach ärztlicher Abklärung wieder. Du kannst das jederzeit mit „Originaleinheit wiederherstellen“ zurücknehmen.'; }
     save(); } catch (e) { elog(e); }
   render();

@@ -15,15 +15,17 @@ const CO_WU_MOB_STOP = ['ausstrahl', 'strahlt', 'zieht ins', 'zieht in den', 'zi
   'blockier', 'blockade', 'hexenschuss', 'ischias', 'bandscheib', 'eingeklemmt', 'schiefhals', 'geschwollen', 'schwellung', 'bluterguss', 'instabil', 'ausgerenkt', 'arthrose', 'rheuma', 'operiert',
   'unfall', 'hingefallen', 'leiste', 'nicht drehen', 'kaum drehen', 'nicht bewegen', 'kaum bewegen', 'seit tagen', 'seit wochen', 'seit monaten', 'seit jahren', 'chronisch', 'staendig', 'dauernd',
   'immer wieder', 'schlimmer', 'nachts',
-  '=ache', 'aching', 'sore', 'tingl', 'pins and needles', 'radiat', 'shooting', 'shoots', 'sharp', 'burning', 'throb', 'weak', 'swell', 'swollen', 'bruis', 'locked', 'pinched', 'sciatic', 'disc', 'slipped',
+  '=ache', '=aching', 'sore', 'tingl', 'pins and needles', 'radiat', 'shooting', 'shoots', 'sharp', 'burning', 'throb', 'weak', 'swell', 'swollen', 'bruis', 'locked', 'pinched', 'sciatic', 'disc', 'slipped',
   'spasm', 'cramp', '=fall', '=fell', 'accident', 'surgery', 'whiplash', 'groin', 'achilles', "can't turn", 'cannot turn', "can't move", 'for days', 'for weeks', 'for months', 'chronic', 'constant',
   'keeps coming back', 'getting worse', 'at night',
   /* Nachtrag 29.11.2026 (Fachprüfung F2, F6, F7): Ausstrahlung, Kopfweh, Sturz, Thrombosezeichen, Dauer, Einschränkung */
-  'kopfweh', 'bis in', 'bis ins', 'in den arm', 'ins bein', 'gefallen', 'geroetet', 'ueberwaermt', 'rot und warm', 'warm und rot', 'flug', 'thrombose', 'schlafen ein', 'umknick', 'komisch',
-  'down my', 'into my', 'came off', 'red and warm', 'warm and red', '=flight', '=flights', '=aches', 'cant turn', 'cant move', 'for years', '=rolled', 'feels funny', 'feels weird'];
+  'kopfweh', 'bis in', 'bis ins', 'in den arm', 'ins bein', 'geroetet', 'ueberwaermt', 'rot und warm', 'warm und rot', 'flug', 'thrombose', 'schlafen ein', 'umknick', 'komisch',
+  'came off', 'red and warm', 'warm and red', '=flight', '=flights', '=aches', 'cant turn', 'cant move', 'for years', '=rolled', 'feels funny', 'feels weird'];
 /* Stoppmuster auf der Normalform (coWuNorm): Zahl oder „letzte“ mit Zeitraum, „kann … nicht heben/drehen/bewegen“ */
 const CO_WU_MOB_RX = [/ seit (?:\d+|einer|einem|zwei|drei|vier|fuenf|sechs|ein paar|mehreren|letzte[mnr]?|vorletzte[mnr]?) (?:tag|woche|monat|jahr)/, / since last (?:week|month|year)/,
-  / for (?:\d+|a|one|two|three|four|five|six|a few|several|a couple of) (?:day|week|month|year)/, / kann [a-z' ]*nicht (?:heben|drehen|bewegen|strecken|beugen)/, / (?:can't|cant|cannot) (?:lift|turn|move|raise)/];
+  / for (?:\d+|a|one|two|three|four|five|six|a few|several|a couple of) (?:day|week|month|year)/, / kann [a-z' ]*nicht (?:heben|drehen|bewegen|strecken|beugen)/, / (?:can't|cant|cannot) (?:lift|turn|move|raise)/,
+  /* Sturz nur als „vom … gefallen“ (hingefallen und gestürzt stehen in den Listen), Ausstrahlung „down/into my“ nur mit Körperteil oder Verb */
+  / vom (?:[a-z]+ ){0,2}gefallen /, / (?:down|into) my (?:leg|legs|arm|arms|hand|hands|foot|feet|fingers|back|butt|glute|glutes|neck|shoulder|shoulders|hip|calf|knee) /, / (?:runs|run|shoots|shooting|goes|going|radiates|travels) (?:down|into) /];
 const CO_WU_MOB_AUS = ['muscle soreness', 'ausflug'];
 /* E (Anlass); davon Körperempfinden: ohne Bereich geht der Satz trotzdem nicht an die KI. „fest“ und „tight“ sind dafür zu
    mehrdeutig („steht fest“, „tight schedule“) und zählen nur zusammen mit einem Bereich. */
@@ -35,8 +37,8 @@ const CO_FO_KATER = ['muskelkater', '=doms', 'muscle soreness'];
 const CO_FO_BW = [
   ['bws', ['=bws', 'brustwirbel', 'oberer ruecken', 'oberen ruecken', 'obere ruecken', 'schulterblatt', '^upper back', '^thoracic']],
   ['lws', ['=lws', 'lendenwirbel', 'unterer ruecken', 'unteren ruecken', 'untere ruecken', '=kreuz', '^lower back']],
-  /* „Beine“ allgemein (etwa Muskelkater in den Beinen) → Beinrückseite: deren Folge deckt Oberschenkelrückseite, Waden und Hüfte ab */
-  ['hintere_kette', ['beinrueckseite', 'oberschenkelrueckseite', '=beine', '=beinen', '=bein', '^hamstring', '=legs', '=leg']],
+  ['hintere_kette', ['beinrueckseite', 'oberschenkelrueckseite', '^hamstring']],
+  ['beine', ['=beine', '=beinen', '=bein', '=legs', '=leg']],
   ['nacken', ['nacken', '=hws', 'halswirbel', '^neck']],
   ['schulter', ['schulter', '^shoulder']],
   ['huefte', ['huefte', 'hueft', 'gesaess', '=po', 'oberschenkel', '^hip', '^glute']],
@@ -61,6 +63,8 @@ const CO_FO_B = {
     l:[['hipcar', '5 pro Seite'], ['hip9090', '8 Wiederholungen'], ['wgs', '4 pro Seite'], ['hipflex', '45 Sek. pro Seite'], ['fig4', '45 Sek. pro Seite'], ['addrock', '10 pro Seite']]},
   hintere_kette:{n:'Beinrückseite', k:[['hamfloss', '10 pro Seite'], ['ham', '45 Sek. pro Bein'], ['fig4', '45 Sek. pro Seite']],
     l:[['catcow', '8 langsame Wiederholungen'], ['wgs', '4 pro Seite'], ['hamfloss', '10 pro Seite'], ['ham', '45 Sek. pro Bein'], ['fig4', '45 Sek. pro Seite'], ['calfwall', '10 pro Seite'], ['child', '45 Sek.']]},
+  /* „Beine“ allgemein (etwa Muskelkater in den Beinen): Folgen der Beinrückseite, sie decken Oberschenkelrückseite, Waden und Hüfte ab; Titel passend zum Satz */
+  beine:{n:'Beine (Rückseite, Waden, Hüfte)', k:null, l:null},
   waden:{n:'Waden und Sprunggelenk', k:[['anklecar', '8 pro Seite'], ['calfwall', '10 pro Seite'], ['ham', '45 Sek. pro Bein'], ['squathold', '30 Sek.']],
     l:[['anklecar', '8 pro Seite'], ['calfwall', '10 pro Seite'], ['legswing', '10 pro Seite'], ['hamfloss', '10 pro Seite'], ['ham', '45 Sek. pro Bein'], ['squathold', '30 Sek.'], ['wgs', '4 pro Seite']]},
   /* nur eine eigene Übung (wrist): lang ist die Liste schulter-lang mit wrist an erster Stelle */
@@ -92,6 +96,7 @@ const CO_FO_DYN = {
   haende:{k:[['wrist', '30 Sek.'], ['chintuck', '10 Wiederholungen'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite'], ['openbook', '6 pro Seite']],
     l:[['wrist', '30 Sek.'], ...CO_FO_SCHULTER_DL]},
   ganzkoerper:{l:[['catcow', '8 langsame Wiederholungen'], ['legswing', '10 pro Seite'], ['hipcar', '5 pro Seite'], ['lungetw', '6 pro Seite'], ['wgs', '4 pro Seite'], ['hip9090', '8 Wiederholungen'], ['hamfloss', '10 pro Seite'], ['tspine', '6 pro Seite'], ['thread', '6 pro Seite']]}};
+CO_FO_B.beine.k = CO_FO_B.hintere_kette.k; CO_FO_B.beine.l = CO_FO_B.hintere_kette.l; CO_FO_DYN.beine = CO_FO_DYN.hintere_kette;
 const CO_FO_OHNE = ['dislocate', 'couch', 'pigeon']; /* nie in einer Coach-Folge */
 const CO_FO_VOR = ['vor der fahrt', 'vor dem fahren', 'vor der ausfahrt', 'vor der tour', '=gleich', 'aufwaerm', 'before my ride', 'before the ride', 'before ride', 'before riding', 'warm up', 'warmup'];
 const CO_FO_NACH = /(?:^| )(?:nach (?:der|dem|meiner|meinem) (?:[a-z]+ )?(?:fahrt|ausfahrt|tour|runde|training|einheit)|after (?:my|the|a) (?:[a-z]+ )?(?:ride|training|session)|ruhetag|rest day)(?= |$)/;
@@ -111,6 +116,7 @@ function coFoBereich(txt){
     let hit = coFoHit(n, L);
     while (hit) { if (!found.includes(b)) found.push(b); const k = hit[0] === '=' || hit[0] === '^' ? 1 : 0, w = coWuNorm(hit.slice(k)).trim(); n = n.split(w).join(' '); hit = coFoHit(n, L); }
   }
+  if (found.includes('beine') && found.includes('hintere_kette')) found.splice(found.indexOf('beine'), 1);
   const B = found.map(b => b !== 'ruecken' ? b : /(?:^| )(?:oben|obere[nrs]?)(?= |$)/.test(coWuNorm(txt)) ? 'bws' : 'lws').filter((b, i, a) => a.indexOf(b) === i);
   return !B.length ? '' : B.includes('ganzkoerper') || B.length > 1 ? 'ganzkoerper' : B[0];
 }

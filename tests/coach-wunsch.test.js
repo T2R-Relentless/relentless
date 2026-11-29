@@ -588,7 +588,7 @@ test('F1: Warnzeichen erweitert, „heart rate“ und „Geschwindigkeit“ ohne
 });
 test('F2: Stoppwörter der Übungsfolge (Ausstrahlung, Kopfweh, Sturz), Warnzeichen sperren die Folge immer', async () => {
   const a = await cwApp();
-  [['Nacken steif und Kopfweh', 'schmerz'], ['Nacken verspannt, zieht bis in den Arm', 'schmerz'], ['Rücken verspannt, zieht bis ins Gesäß', 'schmerz'], ['Schulter verspannt, zieht in den Arm', 'schmerz'], ['Hüfte steif, bin gefallen', 'schmerz'],
+  [['Nacken steif und Kopfweh', 'schmerz'], ['Nacken verspannt, zieht bis in den Arm', 'schmerz'], ['Rücken verspannt, zieht bis ins Gesäß', 'schmerz'], ['Schulter verspannt, zieht in den Arm', 'schmerz'], ['Hüfte steif, bin hingefallen', 'schmerz'],
     ['lower back tight, goes down my leg', 'schmerz'], ['neck stiff, shoots into my arm', 'schmerz'], ['hip tight since I came off the bike', 'schmerz'], ['Hüfte steif, bin vom Rad gefallen', 'schmerz'],
     ['Nacken verspannt, mir ist schwindlig', 'warn'], ['neck stiff and lightheaded', 'warn'], ['Ganzkörper verspannt, schwarz vor Augen', 'warn']].forEach(([t, g]) => eq(cwG(a, t, true), g, t));
   eq(cwG(a, 'Mein Nacken ist verspannt', true), null, 'ohne Stoppwort frei');
@@ -655,7 +655,7 @@ test('F11: Verpflegungstext nennt bei 90 g den Glukose-Fruktose-Mix', async () =
 });
 test('F12: „Beine“ → Beinrückseite, Knöchel → Waden, Fuß und Kiefer ohne Folge (keine Ganzkörper-Folge)', async () => {
   const a = await cwApp();
-  eq([cwFo(a, 'Muskelkater in den Beinen').b, cwFo(a, 'Muskelkater in den Beinen').dyn], ['hintere_kette', true]); eq(cwFo(a, 'Knöchel steif').b, 'waden');
+  eq([cwFo(a, 'Muskelkater in den Beinen').b, cwFo(a, 'Muskelkater in den Beinen').dyn], ['beine', true]); eq(cwFo(a, 'Knöchel steif').b, 'waden');
   const f = cwFake(a); a.page(null);
   for (const t of ['Fuß verspannt', 'Kiefer verspannt', 'stiff jaw']) { await cwSend(a, t); eq(f.n(), 0, t); eq([a.$('coWuSt.st'), a.$('coWuSt.ohne')], ['foBereich', true], t);
     const tx = a.w.document.getElementById('fx-cowu').textContent; ok(/keine Übungsfolge/.test(tx) && !/Ganzer Körper/.test(tx), tx); a.w.coFoGanz(); eq(a.$('coWuSt.st'), 'foBereich', 'kein Ganzkörper'); }
@@ -686,4 +686,55 @@ test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalte
   const c = await cwApp({wuKi:false}); cwFake(c); c.page(null); await cwSend(c, 'Wann ist der Check?'); ok(/unter „Persönlicher Coach“ den Schalter „Fragen an die KI senden“ ein/.test(c.text()), 'D5');
   c.w.__iMiss = new Map(); await c.en(); c.page(null); ok(/under “Personal coach”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
   a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+/* ---------- Letzte Korrekturrunde 29.11.2026: je Punkt ein Test ---------- */
+test('K1: Warnzeichen mit „Herz“, „Herzschlag“, „Herzklopfen“, „heartbeat“; Herzfrequenz und heart rate bleiben frei', async () => {
+  const a = await cwApp();
+  ['Mein Herz rast am Berg', 'Herz stolpert manchmal', 'mein Herz schlägt unregelmäßig', 'Herzklopfen in Ruhe', 'komischer Herzschlag', 'heartbeat irregular', 'heartbeat skips'].forEach(t => eq(cwG(a, t), 'warn', t));
+  ['Herzfrequenz war hoch', 'heart rate zone 2?', 'Herzliche Grüße'].forEach(t => ok(cwG(a, t) !== 'warn', 'frei: ' + t));
+  a.noErrors();
+});
+test('K2: Antwortfilter sperrt Radler, Weizen, alkoholfrei, Gel, Shake, Schokomilch, isotonisch; „Regel“, „Kegel“, „angel“ bleiben frei', async () => {
+  const a = await cwApp();
+  ['Trink ein alkoholfreies Weizen danach.', 'Ein Radler danach passt.', 'A non alcoholic beer is fine.', 'Nimm ein Gel mit.', 'Ein Energiegel hilft unterwegs.', 'Take two gels with you.', 'Ein Shake danach hilft.', 'Schokomilch nach der Fahrt.', 'Chocolate milk after the ride.', 'Ein isotonisches Getränk passt.'].forEach(t => eq(cwAnt(a, t), '', t));
+  ['In der Regel fährst du den Mittwoch locker.', 'Die Kegel stehen am Mittwoch.', 'Look at it from a different angle on Wednesday.'].forEach(t => eq(cwAnt(a, t), t, 'frei: ' + t));
+  a.noErrors();
+});
+test('K3: Versprechen in Zukunftsform gesperrt, Zweck-Sätze mit „damit“ bzw. „so that“ erlaubt', async () => {
+  const a = await cwApp();
+  ['Du wirst am Sonntag frisch sein.', 'Am Sonntag wirst du frische Beine haben.', 'You will be fresh on Sunday.', "You'll feel fresh for the race."].forEach(t => eq(cwAnt(a, t), '', t));
+  ['Der Mittwoch ist locker, damit du am Donnerstag frisch bist.', 'Wednesday is easy so that you feel fresh on Thursday.', 'Tapering heißt weniger Umfang, damit du frisch an den Start gehst.'].forEach(t => eq(cwAnt(a, t), t, 'Zweck: ' + t));
+  a.noErrors();
+});
+test('K4: „aching“ nur als ganzes Wort („coaching“, „approaching“ frei)', async () => {
+  const a = await cwApp();
+  eq(cwG(a, 'What does the coaching plan do on Friday?'), null); eq(cwG(a, 'stiff neck, coaching question', true), null, 'Übungsfolge');
+  eq(cwAnt(a, 'Your event is approaching.'), 'Your event is approaching.'); eq(cwG(a, 'my back is aching'), 'schmerz'); eq(cwG(a, 'neck stiff and aching', true), 'schmerz');
+  a.noErrors();
+});
+test('K5: „umgekippt“ nur von der Person, nicht beim Wetter', async () => {
+  const a = await cwApp();
+  eq(cwG(a, 'Ich bin gestern umgekippt'), 'warn'); eq(cwG(a, 'bin umgekippt'), 'warn'); eq(cwG(a, 'Das Wetter ist umgekippt, Samstag tauschen?'), null);
+  a.noErrors();
+});
+test('K6: Übungsfolge-Stopp nur bei Sturz („vom … gefallen“, hingefallen, gestürzt) und Ausstrahlung „down my leg“; „gefallen“ und „slow down my week“ frei', async () => {
+  const a = await cwApp();
+  ['Hüfte steif, bin vom Mountainbike gefallen', 'Hüfte steif, bin hingefallen', 'Hüfte steif, bin gestürzt', 'lower back tight, goes down my leg', 'back stiff, it runs down into the leg', 'neck stiff, shoots into my arm'].forEach(t => ok(cwG(a, t, true), t));
+  ['Nacken verspannt, die Folge hat mir gut gefallen', 'stiff hips, I want to slow down my week'].forEach(t => eq(cwG(a, t, true), null, 'frei: ' + t));
+  a.noErrors();
+});
+test('K7: Warnzeichen-Ruhetag ohne totes Feld', async () => {
+  const a = await cwApp(); a.page(null); a.w.coWuWarnRuhe(); eq(a.$("'warn' in S.plan[0]"), false); eq(a.$('S.plan[0].n'), 'Ruhetag (Warnzeichen)');
+  a.noErrors();
+});
+test('K8: „Beine“ mit passendem Titel und den Folgen der Beinrückseite; Beinrückseite unverändert', async () => {
+  const a = await cwApp(), f = cwFake(a); a.page(null);
+  eq(cwFo(a, 'Beine steif').b, 'beine'); eq(cwFo(a, 'tight legs').b, 'beine'); eq(cwFo(a, 'Oberschenkelrückseite steif').b, 'hintere_kette'); eq(cwFo(a, 'Beine und Beinrückseite steif').b, 'hintere_kette', 'zusammen ein Bereich');
+  eq(cwFoIds(a, 'beine', 'k'), cwFoIds(a, 'hintere_kette', 'k')); eq(cwFoIds(a, 'beine', 'l', true), cwFoIds(a, 'hintere_kette', 'l', true));
+  await cwSend(a, 'Muskelkater in den Beinen'); eq(f.n(), 0); ok(/Übungsfolge: Beine \(Rückseite, Waden, Hüfte\), etwa \d+ Minuten/.test(a.text()), a.text().slice(0, 300));
+  eq(a.$("CO_FO_B.hintere_kette.n"), 'Beinrückseite');
+  const b = await cwApp(); cwFake(b); b.w.__iMiss = new Map(); await b.en(); b.page(null); await cwSend(b, 'sore legs, stiff'); await cwSend(b, 'My legs are stiff');
+  ok(/Exercise sequence: Legs \(back, calves, hips\), about \d+ minutes/.test(b.text()), b.text().slice(0, 300)); b.w.coFoStart(); eq(b.$('sq.se.n'), 'Exercise sequence: Legs (back, calves, hips)'); eq([...b.w.__iMiss.keys()], []);
+  a.noErrors(); b.noErrors();
 });
