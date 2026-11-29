@@ -499,7 +499,7 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
 
 test('Datenschutz: Abschnitt „Frag den Coach“ (was gesendet wird, nichts zu Gesundheit, Übungsfolgen im Gerät, Speicherdauer wie beim Spruch), Englisch', async () => {
   const a = await cwApp(), ds = a.w.lglDs();
-  ok(/8\. KI-Coach: Frag den Coach \(Anthropic\)/.test(ds) && /7\. KI-Coach: Tagesspruch/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
+  ok(/8\. KI-Coach: Frag den Coach \(Anthropic\)/.test(ds) && /7\. KI-Coach: Bericht/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
   ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie in Abschnitt 7', 'nur mit Team-Code', 'den Team-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
   a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))');
   eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Ask your coach/.test(a.$('document.getElementById("dsx").textContent')));
@@ -513,7 +513,7 @@ test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne
   a.page('settings'); a.w.dykCoWu(); await a.tick(150);
   eq(a.$('pg'), null, 'auf Heute'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Feld „Frag den Coach“ offen, Fokus darin'); ok(a.$("document.getElementById('fx-cowu').classList.contains('dyk-hit')"), 'Abschnitt hervorgehoben');
   const b = await cwApp({team:''}), D2 = b.$('JSON.stringify(dykList().map(t => t[0]))'); ok(!/"cowu"/.test(D2) && /"coki"/.test(D2), 'ohne Team-Code: Hinweis zum Team-Code statt „Frag den Coach“: ' + D2);
-  ok(/KI-Coach deinen Tagesspruch und beantwortet Fragen/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'kurzer Hinweis zum Team-Code');
+  ok(/KI-Coach Fragen zu deinem Plan/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'kurzer Hinweis zum Team-Code');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['229'])")); eq(W.length, 3); ok(W.every(x => x.de && x.en && x.ic === 'cowu'), 'DE und EN'); ok(a.$("!!WN_IC.cowu"));
   eq(W[1].go, 'set:set-coach#coki'); ok(/ohne eigene Schalter/.test(W[1].de) && /without separate switches/.test(W[1].en) && !/Fragen an die KI senden/.test(W[1].de), 'WN ohne alten Schalter');
   eq([W[0].go, W[2].go], ['fn:dykCoWu', 'fn:dykCoWu']);

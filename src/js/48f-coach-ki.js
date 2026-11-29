@@ -1,4 +1,4 @@
-/* ---------- Teil 18c: KI-Coach, Tagesspruch (App-Seite, Variante B) ----------
+/* ---------- Teil 18c: KI-Coach, Spruch im Bericht (App-Seite, Variante B) ----------
    Nur mit eingetragenem Team-Code (Einstellungen → Persönlicher Coach) und eingeschaltetem Coach, kein eigener Schalter
    (Entscheidung des Nutzers, 29.11.2026: Coach ganz an oder aus).
    Einschätzung, Einheit, Pflichtsätze und Teaser kommen immer aus den festen Bausteinen (18b, coReport). Die KI schreibt
@@ -288,11 +288,11 @@ function coTeamSec(){
   const st = warn || (!co ? 'Aus, weil der Coach aus ist.' : on ? 'An' : 'Aus, kein Team-Code eingetragen.');
   const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">KI-Coach</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Team-Code schreibt eine KI (Claude von Anthropic) deinen Tagesspruch und beantwortet „Frag den Coach“. Die App prüft jede Antwort.</p>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Team-Code beantwortet eine KI (Claude von Anthropic) „Frag den Coach“. Die App prüft jede Antwort.</p>
     <div class="mt-3">${field('Team-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
     <p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(st)}</p>
     <details class="mt-2"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      ${x('Tagesspruch, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort, deine letzten Sprüche.')}
+      ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens dreimal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nie: Name, Gesundheit, Form, Leistungswerte, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Team-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;

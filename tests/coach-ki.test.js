@@ -222,7 +222,7 @@ test('Einstellungen: eine Karte „KI-Coach“ mit Team-Code, Status und kurzem 
   ok(/KI-Coach/.test(T()) && /Aus, weil der Coach aus ist/.test(T()) && !d.getElementById('coKiOn') && !d.getElementById('fx-coki') && !d.getElementById('fx-cowuki'), 'eine Karte, ohne Coach aus, keine Schalter');
   ok(!/Spruch von der KI/.test(t), 'alte Bezeichnung weg');
   a.w.coSet('on', true); a.page('set-coach'); d = a.w.document; ok(/Aus, kein Team-Code eingetragen/.test(T()) && !a.$('coKiOn()'), 'ohne Team-Code aus');
-  const x = T(); ok(/Claude von Anthropic/.test(x) && /Tagesspruch/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Gesundheit, Form/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
+  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Gesundheit, Form/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
   ok(x.length < 900, 'knapp: ' + x.length);
   ok(d.getElementById('fx-copu') && d.getElementById('fx-coteam') !== d.getElementById('copuOn').closest('section'), 'getrennt von der Push-Zustimmung');
   eq(d.querySelectorAll('#copuTeam').length, 1);
@@ -510,7 +510,7 @@ test('D1–D3, C4: Karte „KI-Coach“ mit Überschrift und Symbol vor der Push
   for (const [ic, id] of [['coki', 'copuTeam'], ['copu', 'copuOn']]) { a.w.navGo(null); a.$('wnShow = {from:227, auto:false}'); const k = a.$(`wnItems(227, APP_VERSION, null, 99).items.findIndex(x => x.ic === '${ic}')`); ok(k >= 0, ic + ' im Fenster');
     a.w.wnJump(k); eq(a.$('pg'), 'set-coach'); await a.tick(140); eq(a.w.document.activeElement && a.w.document.activeElement.id, id, '„Zeigen“ springt zum Abschnitt: ' + ic); }
   await a.en();
-  ok(/With your team's code, the AI coach/.test(a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]"))), 'Hinweis auf Englisch');
+  ok(/With your team's code, the AI coach answers/.test(a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]"))), 'Hinweis auf Englisch');
   a.noErrors();
 });
 

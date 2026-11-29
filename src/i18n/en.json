@@ -8083,5 +8083,9 @@
 "Mit dem Team-Code deines Teams schreibt der KI-Coach deinen Tagesspruch und beantwortet Fragen zu deinem Plan.": "With your team's code, the AI coach writes your daily quip and answers questions about your plan.",
 "Frag den Coach unter deinem Bericht auf Heute: Fragen zum Plan, Änderungswünsche oder eine Übungsfolge bei Verspannung.": "Ask your coach below your report on Today: questions about your plan, change requests or an exercise sequence for stiffness.",
 "Was übernommen wird, entscheidest du.": "You decide what gets applied.",
-"Gesundheitliches bitte über {0}.": "For health matters please use {0}."
+"Gesundheitliches bitte über {0}.": "For health matters please use {0}.",
+"Mit dem Team-Code beantwortet eine KI (Claude von Anthropic) {0}.": "With the team code, an AI (Claude by Anthropic) answers {0}.",
+"Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.": "Report, at most twice a day: language, tone, weekday, type and name of the session, weather as one word.",
+"{0}. KI-Coach: Bericht (Anthropic), nur mit Team-Code": "{0}. AI coach: report (Anthropic), only with a team code",
+"Mit dem Team-Code deines Teams beantwortet der KI-Coach Fragen zu deinem Plan.": "With your team's code, the AI coach answers questions about your plan."
 }
