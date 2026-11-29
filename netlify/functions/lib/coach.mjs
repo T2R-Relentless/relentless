@@ -13,12 +13,13 @@ export const KI_MODELL = 'claude-opus-5-5';
 export const KI_VERSION = '2026-10-21';
 export const KI_MAX_TOKENS = 4000; /* Denken (adaptiv) zählt mit; ein Spruch braucht wenig, bezahlt wird nur, was genutzt wird (Messung: tools/coach-probe.py) */
 export const KI_FRIST = 20e3;
-/* Monatsbudget in Tokens (Eingabe + Ausgabe zusammen). Opus 5.5 kostet 4 $ Eingabe und 20 $ Ausgabe je 1 Mio. Tokens.
-   Ein Spruch braucht gemessen etwa 3.200 Tokens Eingabe und 400 Ausgabe (2,1 Cent). 1,5 Mio. Tokens sind bei dieser
-   gemessenen Mischung etwa 9 $ (rund 400 Sprüche). Der Zähler unterscheidet Eingabe und Ausgabe nicht: Schöpft jede
-   Antwort max_tokens aus, sind es im ungünstigsten Fall bis etwa 19 $. Der Zähler ist bestmöglich (kein gesperrtes
-   Lesen und Schreiben); die harte Grenze ist das Ausgabenlimit in der Anthropic-Console. */
-export const KI_BUDGET_STD = 1.5e6;
+/* Monatsbudget in Tokens (Eingabe + Ausgabe zusammen), gemeinsam für Spruch (F40) und Fragen an den Coach (F41). Opus 5.5
+   kostet 4 $ Eingabe und 20 $ Ausgabe je 1 Mio. Tokens. Ein Spruch braucht gemessen etwa 3.200 Tokens Eingabe und 400
+   Ausgabe (2,1 Cent), eine Frage liegt in derselben Größenordnung. 3 Mio. Tokens sind bei dieser gemessenen Mischung etwa
+   18 $ (rund 800 Anfragen; Entscheidung des Nutzers, 29.11.2026). Der Zähler unterscheidet Eingabe und Ausgabe nicht:
+   Schöpft jede Antwort max_tokens aus, wären es rechnerisch bis etwa 38 $. Der Zähler ist bestmöglich (kein gesperrtes
+   Lesen und Schreiben); die harte Grenze ist das Ausgabenlimit in der Anthropic-Console (20 $ im Monat). */
+export const KI_BUDGET_STD = 3e6;
 /* Bricht eine abgeschickte Anfrage ab (Zeitlimit, Netzfehler), kommt keine Verbrauchsangabe zurück, Anthropic rechnet sie
    aber womöglich ab: pauschal buchen, damit das Budget nicht unbemerkt überzogen wird. */
 export const KI_PAUSCHAL = 4000;

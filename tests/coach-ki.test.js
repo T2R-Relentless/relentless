@@ -285,7 +285,7 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort medium, 40
   eq(await K.kiAufruf(pk, {key:'k', fetch:async () => { throw new TypeError('x'); }}), {ok:false, code:'netz', tokens:4000}, 'Netzfehler nach abgeschickter Anfrage: pauschal 4000 Tokens (C3)');
   const slow = (u, o) => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); });
   eq(await K.kiAufruf(pk, {key:'k', frist:30, fetch:slow}), {ok:false, code:'zeit', tokens:4000}, 'Zeitlimit: pauschal 4000 Tokens (C3)'); eq(K.KI_PAUSCHAL, 4000);
-  eq(K.KI_FRIST, 20e3, 'Zeitlimit 20 s'); eq(K.kiBudget(''), 1.5e6, 'Standardbudget 1,5 Mio. Tokens'); eq(K.kiBudget('2500000'), 2500000);
+  eq(K.KI_FRIST, 20e3, 'Zeitlimit 20 s'); eq(K.kiBudget(''), 3e6, 'Standardbudget 3 Mio. Tokens (etwa 18 $, gemeinsam mit den Fragen)'); eq(K.kiBudget('2500000'), 2500000);
   ok(KI_PROMPT.startsWith('Du schreibst den Spruch des Tages für den Trainings-Coach der Rennrad-App Relentless.') && KI_PROMPT.endsWith('{"spruch":"The bike has the day off. So do you."}') && KI_PROMPT.includes('STILVORLAGE (stil.spruch)') && KI_PROMPT.includes('Ist ruhig true: nie Härte'), 'Systemprompt aus §1');
   ok(!/[`\\]|\$\{/.test(KI_PROMPT), 'Prompt ohne Backticks, Backslashes, Dollar-Klammer');
   /* Probeskript schickt denselben Body, im Standard ein Lauf je Lage mit Modell und effort der Funktion */
@@ -484,7 +484,7 @@ test('C3, C5: abgebrochene Anfrage bucht pauschal 4000 Tokens; Gerätegrenze gil
   let r = await ckCall(K, {...deps, fetch:async () => { throw new TypeError('offline'); }}); eq(r, {s:502, j:{error:'ki', grund:'netz'}}); eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 4000, 'Netzfehler: 4000 gebucht');
   const slow = (u, o) => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); });
   r = await ckCall(K, {...deps, fetch:slow, frist:20}); eq(r.j.grund, 'zeit'); eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 8000, 'Zeitlimit: weitere 4000 gebucht');
-  const src = await (await fetch('../netlify/functions/lib/coach.mjs', {cache:'no-store'})).text(); ok(/etwa 9 \$/.test(src) && /bis etwa 19 \$/.test(src) && /Ausgabenlimit in der Anthropic-Console/.test(src), 'Kommentar zum Budget nennt beide Beträge und die harte Grenze');
+  const src = await (await fetch('../netlify/functions/lib/coach.mjs', {cache:'no-store'})).text(); ok(/etwa\s+18 \$/.test(src) && /bis etwa 38 \$/.test(src) && /20 \$ im Monat/.test(src) && /Ausgabenlimit in der Anthropic-Console/.test(src), 'Kommentar zum Budget nennt beide Beträge und die harte Grenze');
   /* C5: zwei Aufrufe kurz vor Mitternacht UTC, der dritte scheitert, kurz nach Mitternacht geht es wieder */
   const fetchOk = async () => ckResp({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:10, output_tokens:5}});
   const d2 = {store:ckStore(), env:CK_ENV, fetch:fetchOk}, id = 'geraet-tag-00000000001', spaet = Date.parse('2026-11-27T23:30:00Z');
