@@ -75,7 +75,7 @@ const DYK = [
   ['gmdel', 'Garmin nicht mehr nutzen? Unter Einstellungen → Garmin Connect trennst du die Verbindung und löschst den Schlüssel von diesem Gerät.', 'Zu Garmin Connect', "dykSet('settings','gm')", () => { try { return gmHasData(); } catch (e) { return false; } }],
   ['team', 'Neuigkeiten, Ausfahrten und Termine des Teams findest du auf teamrelentlessriders.de, verlinkt unter Mehr → Team.', 'Zur Homepage', "dykTeam()", () => true],
   /* F39: persönlicher Coach ohne Server */
-  ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor, die du mit einem Tipp annimmst. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
+  ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Kleine Entlastungen übernimmt die App selbst, mit Rückgängig. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
   ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && coOn() && !copuOn()],
   /* Teil 18c: Pro-Version (Pro-Code) */
@@ -83,6 +83,7 @@ const DYK = [
   /* F41: Frag den Coach (Knopf auf der Coach-Karte, nur mit Pro-Code) */
   ['cowu', 'Frag den Coach unter deinem Bericht auf Heute: Fragen zum Plan, Änderungswünsche oder eine Übungsfolge bei Verspannung. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F41: Wunsch nach mehr Zeit (verlaengern, zusatz), Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
+  ['coauto', 'Kleine Entlastungen übernimmt die App jetzt selbst: Sind etwa Ruhepuls und Schlaf auffällig, fährst du heute locker statt hart. Du siehst einen Hinweis mit „Rückgängig“. Mehr oder härter bleibt immer ein Vorschlag. Abschalten unter Einstellungen → Persönlicher Coach.', 'Zur Einstellung', "dykSet('settings','coauto')", () => !!S.p && coOn()],
   ['cowumehr', 'Mehr Zeit an einem freien Tag? Sag es dem Coach, er verlängert deine lockere Einheit im sicheren Rahmen. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];

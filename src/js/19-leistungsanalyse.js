@@ -187,9 +187,9 @@ function morSave(){
   const g = id => { const el = document.getElementById(id); return el ? Math.round(Number(el.value)) || 0 : 0; }, hr = g('moHr'), hrv = g('moHrv'), td = lstr(new Date());
   if (hr && (hr < 30 || hr > 120)) { moMsg = 'Bitte einen Ruhepuls zwischen 30 und 120 eintragen.'; return render(); }
   if (hrv && (hrv < 5 || hrv > 250)) { moMsg = 'Bitte eine HRV zwischen 5 und 250 ms eintragen.'; return render(); }
-  S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), ...(hr ? {hr} : {}), ...(hrv ? {hrv} : {})}; moMsg = ''; save(); render();
+  S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), ...(hr ? {hr} : {}), ...(hrv ? {hrv} : {})}; moMsg = ''; save(); render(); aeAfter(); /* F42 */
 }
-function morSleep(v){ const td = lstr(new Date()); S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), sleep:v}; save(); render(); }
+function morSleep(v){ const td = lstr(new Date()); S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), sleep:v}; save(); render(); aeAfter(); }
 function morToggle(){ S.moOn = !S.moOn; save(); render(); }
 function morSkipToday(){ S.moHide = lstr(new Date()); save(); render(); }
 function morCard(compact){

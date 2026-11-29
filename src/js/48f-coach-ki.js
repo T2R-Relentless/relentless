@@ -70,7 +70,7 @@ function coKiPrep(pk, r){
   const titel = e ? cap.titel || tn(coTr(e.titel, L)) || null : null, anrede = cap.anr ? cap.anr[L] : null, verlauf = coKiVerlauf(c.hist);
   const form = cap.form || null, wort = lage === 'WETTER' ? coKiWx(w, r.id, Li) : null;
   /* abgeleiteter Merker: heute keine Härte ankündigen. Er sagt nicht, warum: Vorschlag, Ruhetag, Neuling, Befinden und Form fallen zusammen */
-  const ruhig = vor || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
+  const ruhig = vor || !!r.auto || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
   /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
   const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);
@@ -78,7 +78,7 @@ function coKiPrep(pk, r){
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
-    regel:{id, vorschlag:vor, statt:['R4b', 'R6', 'R7'].includes(id) ? cap.titel || null : null, neu:['R4b', 'R6'].includes(id) ? cap.neu || null : null},
+    regel:{id, vorschlag:vor, angepasst:!!r.auto, statt:['R4b', 'R6', 'R7'].includes(id) ? (r.auto && pk.einheitPlan ? tn(coTr(pk.einheitPlan.titel, L)) : cap.titel) || null : null, neu:['R4b', 'R6'].includes(id) && !r.auto ? cap.neu || null : null},
     insight:{trend:cap.trend || null, form, morgen:cap.morgen || null},
     plan:{event:pk.plan.eventArt || evT ? evW : null, erholungswoche:!!I.rec, startForm:cap.startForm || null},
     einheit:e ? {titel, art} : null, morgen:pk.naechste ? {titel:tn(coTr(pk.naechste.titel, L))} : null,
@@ -189,7 +189,9 @@ function coKiCheck(antwort, pruef){
   { const low = coKiOhne(t, schutz).toLowerCase(), rtag = P.tagesart === 'ruhetag' || sp.lage === 'RT' || id === 'RT';
     if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || (rtag && coKiAny(n0, CO_KI_RT).length)) err('PR-21'); }
   /* PR-22 ein offener Vorschlag ist noch nicht angenommen (Lage VOR, damit auch bei R7p) */
-  if (sp.lage === 'VOR' && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  if (sp.lage === 'VOR' && !rg.angepasst && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  /* F42: automatisch Übernommenes ist kein Vorschlag mehr */
+  if (rg.angepasst && coKiAny(n0, ['vorschlag', 'vorschlagen', 'suggest', 'suggestion']).length) err('PR-22');
   /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
   if ((['CHECK', 'EVENT'].includes(sp.lage) || id === 'EV') && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */

@@ -57,7 +57,7 @@ Fehler in der veröffentlichten Version: in Netlify unter **Deploys** den letzte
   JavaScript, keine doppelt deklarierten Funktionen, kein `eval`, Version erhöht.
 - `node tools/test.mjs` grün: alle Browser-Tests, ohne Klicken, etwa 3 Minuten.
 - Neue Logik hat Tests. Gewollte Textänderungen sind als Vergleichsstand übernommen und im Diff geprüft.
-- Regeln aus `CLAUDE.md` erfüllt (DE/EN, hell/dunkel, 375 pt, 44 pt, SVG, Daten im Gerät, Zustimmung bei Planänderungen,
+- Regeln aus `CLAUDE.md` erfüllt (DE/EN, hell/dunkel, 375 pt, 44 pt, SVG, Daten im Gerät, Zustimmung bei Planänderungen (Ausnahme F42: kleine Entlastungen automatisch mit Hinweis und Rückgängig, abschaltbar),
   Sicherungsdatei abwärtskompatibel, Hinweis in „Wusstest du schon?“, Neuigkeiten-Eintrag).
 - Bericht in `claude/` nach `docs/vorlagen/bericht.md`.
 

@@ -151,16 +151,14 @@ function exeEval(x, a, w, ftp, hr){
   if (hasP) exeHrApply(res, a);
   return res;
 }
-/* Plan anpassen: nach misslungenen Intervallen die nächste harte Einheit dieser Woche entschärfen */
+/* Plan anpassen: nach misslungenen Intervallen die nächste harte Einheit dieser Woche entschärfen. F42 (A-E8): automatisch nur
+   über aeSoft (nächste harte Einheit heute oder morgen, mit Hinweis und Rückgängig), sonst als Vorschlag mit Knopf */
 const exeSoftIdx = i => { const t = todayIdx(); return S.plan.findIndex((y, k) => k > i && k >= t && HARD.includes(y.t) && !S.done[k] && !y.adapted); };
-function exeSoften(j){ const old = S.plan[j]; S.plan[j] = old.parts ? {...old, n:old.n + ' (reduziert)', parts:[old.parts[0], {...old.parts[1], iv:null, lo:45, hi:55, st:'Locker zurückfahren (Z1–Z2), die Intervalle entfallen.'}], adapted:true, orig:old} : {...old, m:Math.max(45, Math.round(old.m * .75 / 5) * 5), n:old.n + ' (reduziert)', st:old.st + ' Reduziert: ein Intervall weniger, Leistung unverändert.', adapted:true, orig:old}; flashIdx = j; return old; }
+function exeSoften(j){ const old = S.plan[j]; S.plan[j] = old.parts ? {...old, n:old.n + ' (reduziert)', parts:[old.parts[0], {...old.parts[1], iv:null, lo:45, hi:55, st:'Locker zurückfahren (Z1–Z2), die Intervalle entfallen.'}], adapted:true, orig:old} : {...old, m:Math.max(45, Math.round(old.m * .75 / 5) * 5), n:old.n + ' (reduziert)', st:old.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.', adapted:true, orig:old}; flashIdx = j; return old; }
 function exeAdapt(e, i){
   if (e.verdict === 'wrong') { e.adj = e.x && e.x.t === 'test' ? 'Der Fitness-Check steht noch aus. Hol ihn an einem anderen Tag nach, am besten ausgeruht nach einem lockeren Tag.' : 'Die geplante Einheit ist damit nicht erledigt. Der Plan bleibt, wie er ist. Passt es in deine Woche, hol sie an einem anderen Tag nach, sonst lass sie einfach aus.'; return; }
   if (e.verdict === 'under') {
-    const j = exeSoftIdx(i);
-    if (j >= 0) { const old = exeSoften(j);
-      e.adj = `Deshalb hat die App „${old.n}“ am ${DAYS[j]} reduziert: ein Intervall weniger bei gleicher Leistung. So kommst du wieder in den Rhythmus, ohne dich weiter zu verausgaben.`; flashIdx = j;
-      S.log.unshift({title:'Bewertung: Einheit reduziert', day:j, text:e.adj}); }
+    if (exeSoftIdx(i) >= 0) aeSoft(e, i, 'under');
     else e.adj = 'In dieser Woche steht keine harte Einheit mehr an. Der Plan bleibt, wie er ist: Gönn dir Schlaf und gutes Essen.';
     const prev = Object.entries(S.p.exe || {}).filter(([k, v]) => v !== e && v.verdict === 'under' && Date.now() - v.at < 14 * 864e5).length;
     if (prev) { e.msgs.push('Das ist schon die zweite harte Einheit in kurzer Zeit, die nicht wie geplant lief. Das ist ein Zeichen, dass du mehr Erholung brauchst oder der FTP zu hoch angesetzt ist.'); e.acts.push(['Erholungswoche einlegen', 'addRecW()', 1], [`FTP auf ${r5(S.p.ftp * .97)} W senken (−3 %)`, `setFtpNow(${ja(r5(S.p.ftp * .97))})`, 0]); }
@@ -186,7 +184,7 @@ async function exeUpload(inp, i, p){
     try { const m = mfSt(); m.r[a.id] = {role:'training', src:'user', sid:x && x.parts ? `${w}-${i}-${p}` : `${w}-${i}`}; mfResolve(dstr(i), {force:1, re:1}); } catch (er) { elog(er); }
     if (S.plan) analyze(); track('fahrt-bewertet');
   } catch (er) { exeErr = {i, t:(er && er.message) || 'Die Datei konnte nicht gelesen werden.'}; }
-  exeBusy = null; save(); render();
+  exeBusy = null; save(); render(); aeAfter(); /* F42 */
 }
 function exeStore(i, a, st, hr){
   const w = S.wk, x = S.plan[i], e = exeEval(x, a, st, S.p.ftp, hr); try { vzKeep(e, a); } catch (er) { elog(er); }
@@ -266,7 +264,7 @@ function exeFeel(w, i, k, v){
   const e = exeGet(w, i); if (!e) return; e[k] = v;
   if (k === 'feel') { if (S.pending) { S.pending = false; S.handled = S.handled || []; if (S.pendInfo && S.pendInfo.key) S.handled.push(S.pendInfo.key); S.pendInfo = null; } }
   const ex = RPEX[(e.x || {}).t] || [3, 6], heavy = e.feel === 'low' || (e.rpe && e.rpe > ex[1] + 1);
-  if (heavy && w === S.wk && !e.soft && !(e.adj || '').startsWith('Deshalb')) { const j = exeSoftIdx(i); e.soft = 1; if (j >= 0) { const old = exeSoften(j); e.adj = `Deshalb hat die App „${old.n}“ am ${DAYS[j]} reduziert: ein Intervall weniger bei gleicher Leistung. So kommst du wieder in den Rhythmus, ohne dich weiter zu verausgaben.`; S.log.unshift({title:'Bewertung: Einheit reduziert', day:j, text:e.adj}); } }
+  if (heavy && w === S.wk && !e.soft && !(e.adj || '').startsWith('Deshalb')) { e.soft = 1; if (exeSoftIdx(i) >= 0) aeSoft(e, i, 'feel'); }
   if (e.rpe && e.rpe > ex[1] + 1) e.acts = e.acts.filter(a => !/^FTP auf/.test(a[0]));
   if (heavy && !e.acts.some(a => a[1] === 'addRecW()')) { const n = Object.values(S.p.exe || {}).filter(v => Date.now() - v.at < 14 * 864e5 && (v.feel === 'low' || v.verdict === 'under' || (v.rpe && v.x && v.rpe > RPEX[v.x.t][1] + 1))).length; if (n >= 2) e.acts.push(['Erholungswoche einlegen', 'addRecW()', 1]); }
   save(); render();

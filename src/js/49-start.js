@@ -22,6 +22,8 @@ function render(){
   if (S.p && !S.pid) { S.pid = uid(); S.pname = planName(S.p); } save();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { elog(e); } })();
 render();
+try { if (aeRun()) render(); } catch (e) { elog(e); } /* F42: kleine Entlastungen beim Start, nie in render */
+try { document.addEventListener('visibilitychange', () => { if (!document.hidden) aeAfter(); }); } catch (e) { elog(e); }
 gmAuto();
 try { trInit(); } catch (e) { elog(e); }
 try { gtInit(); } catch (e) { elog(e); }

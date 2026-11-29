@@ -18,13 +18,15 @@ function coRule(pk){
   if (ill.inj || (x.feel === 'inj' && !ill.injOk)) return R('R0v', e && !I.xAd ? 'rest' : null, {calm:true, kn2:'ok', wann:ill.inj ? ill.wann : 0});
   /* C-ERK: Eintrag gestern/vorgestern, heute nicht angepasst → „An Erkältung anpassen“ (§6.8) */
   if (ill.lv === 'neck') { const adj = !e || I.xAd || x.feel === 'neck' || e.eventTag; return R('R0e', adj ? 'ack' : 'neck', {calm:true, kn2:adj ? null : 'ack', erkNeu:!adj}); }
+  /* F42: heute schon automatisch entlastet (aeApply) → dieselbe Regel ohne Knopf, Text „Angepasst:“ statt „Vorschlag:“ */
+  const ae = typeof aeHeute === 'function' ? aeHeute() : null; if (ae && e) return R(ae.r, null, {auto:true, mk:pk.morgen.k, why:aeYdWhy(ae.g)});
   /* VL-4: erste Fahrt nach „Heute geht es wieder“ besser locker */
   if (ill.injOk && e && e.hart && !e.test && !e.eventTag && !I.xAd) return R('VL4', 'easy');
   const lim = I.evDay || I.taper;
   /* R1: Pause ab 7 Tagen (gapInfo prüft Planlaufzeit, Urlaub, bereits beantwortet) */
   if (!lim && I.gap) return R('R1', 'reent', {calm:true, lage:I.gap.g});
   /* R2: mindestens zwei Überlastungszeichen, ab Tag 14, nächste Woche noch keine Erholungswoche */
-  if (!lim && dt >= 14 && I.ovl.length >= 2 && !((S.p.recW || []).includes(S.wk + 1)) && !(S.ovlSeen && S.ovlSeen > iso(-7))) return R('R2', 'recw', {calm:true});
+  if (!lim && dt >= 14 && (I.ovl.length >= 2 || aeN14() >= 2) && !((S.p.recW || []).includes(S.wk + 1)) && !(S.ovlSeen && S.ovlSeen > iso(-7))) return R('R2', 'recw', {calm:true});
   const yd = I.yd;
   if (!e) {
     /* R10b auch am freien Tag (E-R10b: „heute ist frei geplant“), nicht im Tapering und nicht am Eventtag */

@@ -85,6 +85,11 @@ const CO_TXT = {
   r6:{k:['Die letzten Tage stecken dir ordentlich in den Beinen, und heute steht {titel} an. Das wird eher zäh als wirksam. Vorschlag: heute locker.', "The last few days are really in your legs, and {titel} is on today. That's more grind than gain. Suggestion: easy today."], a:['Deine Beine haben gerade viel zu tragen. Heute ist hart nicht mutig, sondern teuer. Vorschlag: locker, und beim nächsten Mal wieder volle Qualität.', "Your legs are carrying a lot right now. Going hard today isn't brave, it's expensive. Suggestion: easy, full quality next time."], s:['Deine Ermüdung ist gerade hoch. Eine harte Einheit bringt jetzt wenig. Vorschlag: {neu} statt {titel}.', "Your fatigue is high right now. A hard session won't add much. Suggestion: {neu} instead of {titel}."]},
   r7:['Gestern war schon {why}. Nach intensiver Belastung braucht die Erholung etwa ein bis zwei Tage. Vorschlag: heute locker statt {titel}.', 'Yesterday was already {why}. After intense efforts, recovery takes about one to two days. Suggestion: easy today instead of {titel}.'],
   r7w:{over:['über Plan', 'above plan'], extra:['eine Zusatzfahrt', 'an extra ride'], hard:['hart', 'hard']},
+  /* F42: automatisch übernommen (aeApply): „Angepasst:“ statt „Vorschlag:“, {titel} ist die ursprüngliche Einheit */
+  r4bA:['Mehrere Morgenwerte liegen heute außerhalb deines Normalbereichs. Angepasst: heute locker statt {titel}. Die harte Einheit musst du nicht nachholen.', "Several morning values are outside your normal range today. Adjusted: easy today instead of {titel}. You don't need to make up the hard session."],
+  r6A:{k:['Die letzten Tage stecken dir ordentlich in den Beinen, und heute kommt ein weiteres Zeichen dazu. Angepasst: heute locker statt {titel}.', 'The last few days are really in your legs, and today adds another sign. Adjusted: easy today instead of {titel}.'], a:['Deine Beine haben gerade viel zu tragen. Heute wäre hart nicht mutig, sondern teuer. Angepasst: locker, und beim nächsten Mal wieder volle Qualität.', "Your legs are carrying a lot right now. Going hard today wouldn't be brave, it'd be expensive. Adjusted: easy, full quality next time."], s:['Deine Ermüdung ist gerade hoch, und heute spricht ein weiteres Zeichen dagegen. Angepasst: locker statt {titel}.', 'Your fatigue is high right now, and another sign speaks against it today. Adjusted: easy instead of {titel}.']},
+  r7A:['Gestern war schon {why}. Nach intensiver Belastung braucht die Erholung etwa ein bis zwei Tage. Angepasst: heute locker statt {titel}.', 'Yesterday was already {why}. After intense efforts, recovery takes about one to two days. Adjusted: easy today instead of {titel}.'],
+  vl4A:['Erste Fahrt nach Schmerzen, deshalb angepasst: heute locker. Wird es beim Fahren schlimmer, hör auf.', 'First ride after pain, so adjusted: easy today. If riding makes it worse, stop.'],
   r7p:['Zu deiner Zusatzfahrt gibt es schon einen Vorschlag auf der Startseite.', "There's already a suggestion for your extra ride on the home screen."],
   r8:['Bis {tempC} °C in deiner Trainingszeit. Wenn möglich früh oder spät fahren, etwas unter den Zielwerten bleiben und mehr trinken. Oder ein kühlerer Tag.', 'Up to {tempC} °C during your usual ride time. Ride early or late if you can, stay a little below the targets and drink more. Or pick a cooler day.'],
   r8T:{k:['Heute ist Schatten das beste Material.', "Shade is today's best upgrade."], a:['Schlau ist schneller als heiß.', 'Smart beats hot.']},
@@ -211,6 +216,7 @@ function coReport(pk, r, o){
   const evT = pk.plan.eventInTagen, ev = pk.plan.eventArt ? g(T.evArt[pk.plan.eventArt] || T.evArt.event) : null;
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => s ? (L ? '“' + s + '”' : '„' + s + '“') : s;
   const titelR = e ? tn(coTr(e.titel, Lc)) : null, titel0 = qq(titelR);
+  const titelA = r.auto && pk.einheitPlan ? qq(tn(coTr(pk.einheitPlan.titel, Lc))) : titel0; /* F42: ursprüngliche Einheit */
   const V = {name:'{name}', wo:pk.plan.woche, woGes:pk.plan.wochenGesamt, phase:coTr(pk.plan.phase, Lc), evTage:evT != null && evT >= 1 ? evT : null, ev, datentage:dt};
   const fin = (ins, ein, spr, calm) => {
     const nameIn = s => s.replace(/\{name\}/g, name);
@@ -288,19 +294,19 @@ function coReport(pk, r, o){
   if (r.id === 'R3' && I.evDay && o.cap) o.cap.pflicht = coFill(g(T.r3ev), {wx:wxw});
   if (r.id === 'R3') add(I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
   else if (r.id === 'R4a') { add(r.mk && r.mk[0] ? g(T.r4a[r.mk[0]]) + ' ' + coFill(g(T.r4aK), {titel:titel0}) : ''); add(g(T.r4aT[tk])); }
-  else if (r.id === 'R4b') add(coFill(g(T.r4b), {neu, titel:titel0}));
+  else if (r.id === 'R4b') add(r.auto ? coFill(g(T.r4bA), {titel:titelA}) : coFill(g(T.r4b), {neu, titel:titel0}));
   else if (r.id === 'R4c') add(g(T.r4c));
   else if (r.id === 'R5') add(coFill(g(T.r5), {feelWort:T.feelW[pk.befinden] ? g(T.feelW[pk.befinden]) : null, titel:titel0, dauer:e && e.dauerMin}));
-  else if (r.id === 'R6') add(coFill(g(T.r6[tk]), {titel:titel0, neu}));
-  else if (r.id === 'R7') add(coFill(g(T.r7), {why:g(T.r7w[r.why]), titel:titel0}));
+  else if (r.id === 'R6') add(r.auto ? coFill(g(T.r6A[tk]), {titel:titelA}) : coFill(g(T.r6[tk]), {titel:titel0, neu}));
+  else if (r.id === 'R7') add(coFill(g(r.auto ? T.r7A : T.r7), {why:g(T.r7w[r.why]), titel:r.auto ? titelA : titel0}));
   else if (r.id === 'R7p') add(g(T.r7p));
   else if (r.id === 'R8') { add(coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
   else if (r.id === 'R10a') add(g(T.r10a));
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
-  else if (r.id === 'VL4') add(g(T.vl4));
+  else if (r.id === 'VL4') add(g(r.auto ? T.vl4A : T.vl4));
   if (r.id === 'R5a') add(g(T.frage));
-  if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? T.vl4 : T.frage);
+  if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? (r.auto ? T.vl4A : T.vl4) : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
   const sug = act || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = [];
   /* F4: „Aktivierung vor dem Event“ (Vortag) bleibt für die Regeln ein geschützter Tag (I.evDay), der Spruch hat aber Lage locker, nicht event */
@@ -329,7 +335,7 @@ function coReport(pk, r, o){
     return coFill(s, vals); };
   /* Fachabnahme: in Lage hart bei müder Form keine großspurigen Varianten (gs), analog zum Druck-Filter */
   const mued = dt >= 28 && stg != null && stg <= 2;
-  const vars = L0 => ((T.sp[L0] || {})[tk] || []).filter(v => !(mued && L0 === 'hart' && v[2] && v[2].gs)).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length));
+  const vars = L0 => ((T.sp[L0] || {})[tk] || []).filter(v => !(mued && L0 === 'hart' && v[2] && v[2].gs)).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length) && !(r.auto && /vorschlag|suggest/i.test(s))); /* F42: Angewendetes nie „Vorschlag“ nennen */
   const SP2 = {vor:['wetter'], wetter:['vor'], verp:['vor'], erf:[kind], neu:[kind === 'hart' || kind === 'locker' ? kind : '']};
   const L0 = cands[0]; let spr = '';
   if (L0) { spr = vars(L0).find(s => lastUse(s) < 0) || '';
