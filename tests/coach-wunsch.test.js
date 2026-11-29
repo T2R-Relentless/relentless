@@ -80,7 +80,7 @@ test('Kürzen (A1, W6): Intervalle erst Ein-/Ausfahren, dann Wiederholungen; unt
   r = cwP(a, cwA('kuerzen', 'naechste:Di', '', 30)); ok(!r.ok && /laufenden Woche/.test(r.grund), 'nur laufende Woche');
   r = cwP(a, cwA('kuerzen', 'diese:Di', '', 0)); ok(!r.ok && /Minuten/.test(r.grund));
   a.$("S.plan[2] = D('test', 'Fitness-Check', 60, 0, 0, '', 'x', 'y')");
-  r = cwP(a, cwA('kuerzen', 'diese:Mi', '', 30)); ok(!r.ok && /Fitness-Check kürze ich nicht/.test(r.grund)); ok(r.gegen && r.gegen.typ === 'dialog', 'Gegenvorschlag: Fitness-Check verschieben');
+  r = cwP(a, cwA('kuerzen', 'diese:Mi', '', 30)); ok(!r.ok && /Fitness-Check kürze ich nicht/.test(r.grund)); ok(!r.gegen || (r.gegen.ok && r.gegen.typ === 'plan' && r.gegen.ex.k === 'mv' && r.gegen.ex.i === 2), 'Gegenvorschlag: Fitness-Check auf einen zulässigen Tag (oder keiner)');
   a.noErrors();
 });
 
@@ -96,7 +96,7 @@ test('Tauschen, Verschieben, Long Ride, Fitness-Check (A2, A3, A7, A9): W3 harte
   a.$("S.plan[5] = D('test', 'Fitness-Check', 60, 0, 0, '', 'x', 'y'); S.plan[6] = D('base', 'Grundlage Z2', 120, 56, 72, '', 'x', 'y')");
   r = cwP(a, cwA('check_verschieben', 'diese:Sa', 'diese:Fr')); ok(!r.ok && /Donnerstag und Freitag/.test(r.grund), 'Check neben harter Einheit: ' + r.grund);
   eq(a.$("paCheck(mvSimP(S.plan, 5, 4, 'move'), S.plan, {}).warns.filter(w => /zwei harte/.test(w)).length"), 0, 'paCheck zählt den Check weiter nicht (Vergleichsstände bleiben)');
-  r = cwP(a, cwA('check_verschieben', 'diese:Sa', 'keiner')); ok(r.ok && r.typ === 'dialog', 'ohne Zieltag: Dialog');
+  r = cwP(a, cwA('check_verschieben', 'diese:Sa', 'keiner')); ok(r.ok && r.typ === 'plan' && r.ex.k === 'mv' && r.ex.i === 5, 'ohne Zieltag: die App wählt den Tag: ' + JSON.stringify(r.ex));
   r = cwP(a, cwA('check_verschieben', 'diese:Mi', 'diese:Fr')); ok(!r.ok && /kein Fitness-Check/.test(r.grund));
   r = cwP(a, cwA('verschieben', 'diese:Do', 'naechste:Do')); ok(!r.ok && /Wochengrenze/.test(r.grund));
   r = cwP(a, cwA('verschieben', 'diese:Do', 'diese:Mo')); ok(r.ok || /zwei harte/.test(r.grund), 'heute als Ziel erlaubt');
@@ -525,4 +525,165 @@ test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, DYK 
   a.w.coWuKiSet(true); ok(!/"cowuki"/.test(a.$('JSON.stringify(dykList().map(t => t[0]))')), 'Schalter an: Hinweis weg');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['229'])")); eq(W.length, 3); ok(W.every(x => x.de && x.en && x.ic === 'cowu'), 'DE und EN'); ok(a.$("!!WN_IC.cowu"));
   eq(a.$('APP_VERSION'), 229); a.noErrors();
+});
+
+/* ---------- Korrekturrunde 29.11.2026 (Code-, Fach- und Design-Prüfung): je Befund ein Test ---------- */
+const cwG = (a, t, mob) => { const r = a.$(`coWuGesund(${JSON.stringify(t)}${mob ? `, !!coFoErk(${JSON.stringify(t)})` : ''})`); return r ? r.g : null; };
+test('C1: Begründung (keine und Plan-Aktionen) durch denselben Filter wie Antworten; bei kuerzen nur die Minuten der App', async () => {
+  const a = await cwApp(), FIX = JSON.parse(a.$('JSON.stringify(CO_WU_FIX)'));
+  ['Nimm vor dem Rennen 3 mg Koffein pro kg, das hilft.', 'Kreatin und Magnesium helfen dir hier gut.', 'Du bist richtig gut in Form für das Rennen.', 'Fahr am Samstag einfach 5 Stunden statt 3.'].forEach(g => {
+    eq(cwP(a, cwA('keine', '', '', 0, g)).grund, FIX.keine, 'keine: ' + g);
+    const r = cwP(a, cwA('verschieben', 'diese:So', 'diese:Sa', 0, g)); ok(r.ok); eq(r.grund, FIX.tauschen, 'Plan-Aktion: ' + g);
+    eq(cwP(a, cwA('reise', 'diese:Mi', '', 0, g)).grund, FIX.reise, 'reise: ' + g); });
+  eq(cwP(a, cwA('kuerzen', 'diese:Di', '', 45, 'Vorschlag: 60 statt 70 Minuten, der Kern bleibt.')).grund, FIX.kuerzen, 'andere Minutenzahl als die App');
+  eq(cwP(a, cwA('kuerzen', 'diese:Di', '', 45, 'Vorschlag: 45 statt 70 Minuten, der Kern bleibt.')).grund, 'Vorschlag: 45 statt 70 Minuten, der Kern bleibt.', 'Minuten der App erlaubt');
+  eq(cwP(a, cwA('kuerzen', 'diese:Di', '', 45, 'Vorschlag: 90 Minuten Grundlage.')).grund, FIX.kuerzen, '90 steht im Paket, ist aber nicht die Zahl der App');
+  eq(cwP(a, cwA('keine', '', '', 0, 'Mehr Umfang schlägt der Coach hier nicht vor.')).grund, 'Mehr Umfang schlägt der Coach hier nicht vor.', 'harmloser Grund bleibt');
+  a.noErrors();
+});
+test('C2: Zusagen „ich habe“, „schon verschoben“, „ist angepasst“, „I have“ fallen durch', async () => {
+  const a = await cwApp();
+  ['Ich habe den Long Ride schon verschoben.', 'Ich hab das erledigt.', 'Der Long Ride ist schon verschoben.', 'Der Dienstag ist angepasst.', 'I have moved your long ride.'].forEach(t => eq(cwAnt(a, t), '', t));
+  eq(cwP(a, cwA('keine', '', '', 0, 'Ich habe den Long Ride schon verschoben.')).grund, a.$('CO_WU_FIX.keine'));
+  a.noErrors();
+});
+test('C3: Fitness-Check ohne Zieltag: die App wählt den Tag (W3, W4, W7), kein Dialog mit „Beide an diesem Tag“', async () => {
+  const a = await cwApp({}, "S.plan[5] = D('test', 'Fitness-Check', 60, 0, 0, '', 'x', 'y'); S.plan[6] = D('base', 'Grundlage Z2', 120, 56, 72, '', 'x', 'y')");
+  a.$('S.p.gap2 = true');
+  const r = cwP(a, cwA('check_verschieben', 'diese:Sa', 'keiner')); ok(r.ok && r.typ === 'plan' && r.ex.k === 'mv', JSON.stringify(r).slice(0, 300));
+  eq(a.$(`coWuGrenz(coWuWochen()[0], mvSimP(S.plan, ${r.ex.i}, ${r.ex.j}, '${r.ex.mode}'), S.plan)`), '', 'gewählter Tag hält alle Grenzen ein (auch W4 Masters)');
+  a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(cwA('check_verschieben', 'diese:Sa', 'keiner'))}), open:true}`); a.w.coWuTake(0);
+  eq(a.$('mvAsk'), null, 'kein Verschiebe-Dialog'); eq(a.$('mvModal()'), ''); eq(a.$(`S.plan[${r.ex.j}].t`), 'test', 'Check liegt auf dem gewählten Tag');
+  /* kein zulässiger Tag: nein mit Grund */
+  const b = await cwApp({}, "S.plan[2] = D('test', 'Fitness-Check', 60, 0, 0, '', 'x', 'y')");
+  const q = cwP(b, cwA('check_verschieben', 'diese:Mi', 'keiner')); ok(q.ok ? b.$(`coWuGrenz(coWuWochen()[0], mvSimP(S.plan, 2, ${q.ex.j}, '${q.ex.mode}'), S.plan)`) === '' : /keinen Tag, der passt/.test(q.grund), JSON.stringify(q).slice(0, 200));
+  a.noErrors(); b.noErrors();
+});
+test('C4: Logbuchtext von blockDay(i, true) auf Englisch', async () => {
+  const a = await cwApp(); await a.en();
+  const t = a.$(`trText('„Sweet Spot 3×12“ entfällt diese Woche, weil sie an keinem freien Tag ohne zwei harte Tage hintereinander passt. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.')`);
+  ok(/is dropped this week/.test(t) && /hardly matters/.test(t) && !/entfällt|Nachholen/.test(t), t);
+  a.noErrors();
+});
+test('C5: Links in Gründen und Antworten fallen durch', async () => {
+  const a = await cwApp();
+  ['Schau auf beispiel.de nach einem guten Plan.', 'Mehr dazu unter https://example.org/plan.', 'Lies es auf www.radtipps.net nach.', 'See trainingpeaks.com for details.', 'Check plan.io.'].forEach(t => { eq(cwAnt(a, t), '', t); eq(cwP(a, cwA('keine', '', '', 0, t)).grund, a.$('CO_WU_FIX.keine'), 'Grund: ' + t); });
+  eq(cwAnt(a, 'Fahr den Mittwoch locker auf der Rolle, das passt gut.'), 'Fahr den Mittwoch locker auf der Rolle, das passt gut.', 'ohne Link kein Fehlalarm');
+  a.noErrors();
+});
+test('C6, D4: Tausch in der nächsten Woche „Dienstag und Donnerstag nächster Woche tauschen“, Tage in Überschrift und Liste gleich geordnet', async () => {
+  const a = await cwApp();
+  let r = cwP(a, cwA('tauschen', 'naechste:Di', 'naechste:Do')); ok(r.ok, r.grund); eq(r.titel, 'Dienstag und Donnerstag nächster Woche tauschen');
+  r = cwP(a, cwA('tauschen', 'diese:Do', 'diese:Di')); ok(r.ok, r.grund); eq(r.titel, 'Dienstag und Donnerstag tauschen', 'Überschrift in Tagesreihenfolge'); eq(r.zeilen.map(z => z.i), [1, 3], 'Liste in derselben Reihenfolge');
+  await a.en(); eq(a.$(`trText('Dienstag und Donnerstag nächster Woche tauschen')`), 'Swap Tuesday and Thursday next week');
+  a.noErrors();
+});
+test('F1: Warnzeichen erweitert, „heart rate“ und „Geschwindigkeit“ ohne Fehlalarm', async () => {
+  const a = await cwApp();
+  ['Mir ist schwindlig', 'Ich bin ohnmächtig geworden', 'kurzatmig am Berg', 'Luftnot', 'schwarz vor Augen', 'bin umgekippt', 'Herzprobleme', 'Vorhofflimmern', 'Herzrhythmusstörungen',
+    'dizziness on climbs', 'lightheaded', 'passed out', 'blacked out', 'out of breath', 'heart racing', 'irregular heartbeat', 'my heart flutters'].forEach(t => eq(cwG(a, t), 'warn', t));
+  ['heart rate zone 2 tomorrow?', 'Meine Geschwindigkeit war gut', 'Herzfrequenz war hoch', 'Durchschnittsgeschwindigkeit am Samstag'].forEach(t => ok(cwG(a, t) !== 'warn', 'kein Warnzeichen: ' + t));
+  eq(cwG(a, 'Geschwindigkeit am Samstag'), null);
+  a.noErrors();
+});
+test('F2: Stoppwörter der Übungsfolge (Ausstrahlung, Kopfweh, Sturz), Warnzeichen sperren die Folge immer', async () => {
+  const a = await cwApp();
+  [['Nacken steif und Kopfweh', 'schmerz'], ['Nacken verspannt, zieht bis in den Arm', 'schmerz'], ['Rücken verspannt, zieht bis ins Gesäß', 'schmerz'], ['Schulter verspannt, zieht in den Arm', 'schmerz'], ['Hüfte steif, bin gefallen', 'schmerz'],
+    ['lower back tight, goes down my leg', 'schmerz'], ['neck stiff, shoots into my arm', 'schmerz'], ['hip tight since I came off the bike', 'schmerz'], ['Hüfte steif, bin vom Rad gefallen', 'schmerz'],
+    ['Nacken verspannt, mir ist schwindlig', 'warn'], ['neck stiff and lightheaded', 'warn'], ['Ganzkörper verspannt, schwarz vor Augen', 'warn']].forEach(([t, g]) => eq(cwG(a, t, true), g, t));
+  eq(cwG(a, 'Mein Nacken ist verspannt', true), null, 'ohne Stoppwort frei');
+  a.noErrors();
+});
+test('F3: Antwort mit „härter“, „länger“, „mehr fahren“ fällt durch; „Härte“ als Wort bleibt beschreibend erlaubt', async () => {
+  const a = await cwApp();
+  ['Fahr bei Hitze ruhig etwas härter.', 'Im Tapering darfst du ruhig noch etwas länger fahren.', 'Diese Woche kannst du mehr fahren.', 'Ride harder on Saturday.', 'Go longer on Sunday.', 'You can ride more this week.', 'Die härteren Intervalle kommen später.'].forEach(t => eq(cwAnt(a, t), '', t));
+  eq(cwAnt(a, 'Die Härte kommt aus den Intervallen am Dienstag.'), 'Die Härte kommt aus den Intervallen am Dienstag.');
+  a.noErrors();
+});
+test('F4: medizinische Wörter gesperrt, Wetter-„temperature“ und „gefallen“ ohne Fehlalarm', async () => {
+  const a = await cwApp();
+  ['Hexenschuss, morgen frei?', 'Ischias meldet sich', 'Bandscheibe macht Probleme', 'Knöchel geschwollen', 'Wadenkrampf gestern', 'Muskelfaserriss in der Wade', 'Bänderriss', 'Gehirnerschütterung', 'Kopfweh seit heute', 'Bauchweh', 'Zahnweh',
+    'Erbrechen', 'Schüttelfrost', 'Tabletten genommen', 'Ibuprofen genommen', 'Notaufnahme', 'Thrombose', 'Bin vom Rad gefallen', 'Krankenhaus',
+    'my back aches', 'my legs are sore', 'I have an infection', 'stomach bug', 'diarrhea', 'vomiting', 'nausea', 'I have a temperature', 'antibiotics', 'surgery last week', 'concussion', 'I feel unwell', 'hospital', 'cramps', 'swollen ankle', 'torn muscle', 'on meds'].forEach(t => ok(cwG(a, t), t));
+  eq(cwG(a, 'Krankenhaus'), 'sonst', 'Krankenhaus ist kein Infekt');
+  ['high temperatures on Saturday', 'Das Rennen hat mir gut gefallen', 'Ausflug am Samstag', 'tornado warning', 'Zehn Minuten weniger?', 'Return trip on Friday'].forEach(t => eq(cwG(a, t), null, 'kein Fehlalarm: ' + t));
+  a.noErrors();
+});
+test('F5: Hals- und Gliederschmerzen zählen als Infekt', async () => {
+  const a = await cwApp();
+  [['Halsschmerzen', 'infekt'], ['Gliederschmerzen', 'infekt'], ['sore throat', 'infekt'], ['Halsschmerzen und Knie tut weh', 'schmerz']].forEach(([t, g]) => eq(cwG(a, t), g, t));
+  a.noErrors();
+});
+test('F6: Thrombosezeichen sperren die Übungsfolge (gerötet, überwärmt, Flug), „Ausflug“ nicht', async () => {
+  const a = await cwApp();
+  ['Wade verhärtet, warm und gerötet', 'Wade fest und überwärmt', 'Wade fest seit dem Langstreckenflug', 'Wade fest, Thrombose?', 'tight calves after flight', 'calf tight, red and warm'].forEach(t => ok(cwG(a, t, true), t));
+  eq(cwG(a, 'Waden fest nach dem Ausflug', true), null, 'Ausflug');
+  a.noErrors();
+});
+test('F7: Dauer, Einschränkung, Umknicken sperren die Übungsfolge', async () => {
+  const a = await cwApp();
+  ['Rücken steif seit 3 Wochen', 'Rücken verspannt seit letzter Woche', 'Nacken verspannt seit zwei Monaten', 'stiff neck for 2 weeks', 'neck stiff since last week', 'my neck aches', 'neck is stiff, cant turn my head',
+    'Schulter steif, kann den Arm nicht heben', 'Unterarme verspannt, Hände schlafen ein', 'Sprunggelenk steif nach Umknicken', 'ankle stiff after I rolled it'].forEach(t => eq(cwG(a, t, true), 'schmerz', t));
+  eq(cwG(a, 'Nacken verspannt seit gestern', true), null, 'seit gestern bleibt frei');
+  a.noErrors();
+});
+test('F8: W7 vor dem Event zählt auch den Long Ride', async () => {
+  const a = await cwApp({}, "S.plan = [{...REST}, {...REST}, D('base','Grundlage',60,56,72,'','x','y'), D('base','Grundlage',60,56,72,'','x','y'), {...REST}, D('long','Long Ride',150,56,75,'','x','y'), D('base','Locker',45,56,72,'','x','y')]; S.p.subs = [{id:'b1', name:'B', date:dstr(6), prio:'B'}]");
+  ok(/zwei Tagen vor deinem Event/.test(a.$(`coWuGrenz(coWuWochen()[0], mvSimP(S.plan, 5, 4, 'move'), S.plan)`)), 'Long Ride auf Freitag vor dem Event am Sonntag');
+  const r = cwP(a, cwA('verschieben', 'diese:Sa', 'diese:Fr')); ok(!r.ok && /Event/.test(r.grund), r.grund);
+  a.noErrors();
+});
+test('F9: Ruhetag kleinreden, Koffein-Getränke, Ergebnisversprechen, „unbedingt“, Alter, Hitzetraining fallen durch', async () => {
+  const a = await cwApp();
+  ['Ein Ruhetag ist nicht so wichtig, du kannst auch locker rollen.', 'Am Ruhetag geht auch eine kleine Runde.', 'Ein Espresso vorher hilft.', 'Eine Cola unterwegs hilft.', 'An energy drink helps.', 'Das macht dich deutlich schneller.', 'Your legs will feel fresh for the race.',
+    'Du solltest heute unbedingt fahren.', 'In deinem Alter brauchst du mehr Erholung.', 'At your age recovery takes longer.', 'Hitzetraining in der Sauna hilft bei der Anpassung.', 'Heat training helps in summer.'].forEach(t => eq(cwAnt(a, t), '', t));
+  eq(cwAnt(a, 'Bei Hitze fahr lieber früh am Morgen und trink genug.'), 'Bei Hitze fahr lieber früh am Morgen und trink genug.', 'harmlos bleibt');
+  a.noErrors();
+});
+test('F10: Warnzeichen → „Heute Ruhetag“ mit eigenem Text (erst nach ärztlicher Abklärung), DE und EN', async () => {
+  const a = await cwApp(), f = cwFake(a); a.page(null); await cwSend(a, 'Mir ist schwindlig'); eq(f.n(), 0); eq(a.$('coWuSt.g'), 'warn');
+  ok(/coWuWarnRuhe\(\)/.test(a.w.document.getElementById('fx-cowu').innerHTML), 'Knopf ruft den Warnzeichen-Ruhetag');
+  a.w.coWuWarnRuhe(); const x = JSON.parse(a.$('JSON.stringify(S.plan[0])'));
+  eq([x.feel, x.n], ['inj', 'Ruhetag (Warnzeichen)']); ok(/erst nach ärztlicher Abklärung wieder trainieren/.test(x.st) && !/schmerzfrei/.test(x.st), x.st);
+  const l = a.$('S.log[0].text'); ok(/ärztlicher Abklärung/.test(l) && !/schmerzfrei/.test(l), l); ok(a.$('!!S.plan[0].orig'), 'Rückgängig über die Originaleinheit');
+  await a.en(); a.w.__iMiss = new Map(); a.page(null); ok(/only train again after a medical check/.test(a.text()), 'Englisch'); eq([...a.w.__iMiss.keys()].filter(k => /Abklärung|Warnzeichen/.test(k)), []);
+  a.noErrors();
+});
+test('F11: Verpflegungstext nennt bei 90 g den Glukose-Fruktose-Mix', async () => {
+  const a = await cwApp(); ok(/bis 90 g als Glukose-Fruktose-Mix/.test(a.$('CO_WU_VERPF.de')) && /90 g as a glucose–fructose mix/.test(a.$('CO_WU_VERPF.en')));
+  a.noErrors();
+});
+test('F12: „Beine“ → Beinrückseite, Knöchel → Waden, Fuß und Kiefer ohne Folge (keine Ganzkörper-Folge)', async () => {
+  const a = await cwApp();
+  eq([cwFo(a, 'Muskelkater in den Beinen').b, cwFo(a, 'Muskelkater in den Beinen').dyn], ['hintere_kette', true]); eq(cwFo(a, 'Knöchel steif').b, 'waden');
+  const f = cwFake(a); a.page(null);
+  for (const t of ['Fuß verspannt', 'Kiefer verspannt', 'stiff jaw']) { await cwSend(a, t); eq(f.n(), 0, t); eq([a.$('coWuSt.st'), a.$('coWuSt.ohne')], ['foBereich', true], t);
+    const tx = a.w.document.getElementById('fx-cowu').textContent; ok(/keine Übungsfolge/.test(tx) && !/Ganzer Körper/.test(tx), tx); a.w.coFoGanz(); eq(a.$('coWuSt.st'), 'foBereich', 'kein Ganzkörper'); }
+  a.noErrors();
+});
+test('F13: W4 Masters auch über die Wochengrenze', async () => {
+  const a = await cwApp({}, "S.plan[5] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '', 'x', 'y')}; S.plan[6] = {...REST}"); a.$('S.p.gap2 = true');
+  const B = "[D('vo2','VO2max',60,106,118,'','x','y'), {...REST}, {...REST}, {...REST}, {...REST}, {...REST}, {...REST}]".replace("D('vo2'", "{...REST}, D('vo2'").replace(", {...REST}]", "]");
+  const g = a.$(`(() => { const B = ${B}, P = [B[1], B[0], ...B.slice(2)]; return coWuGrenz({cur:false, w:S.wk + 1}, P, B); })()`);
+  eq(g, 'Samstag der Vorwoche und Montag lägen dann nur zwei Tage auseinander. Bei deinem Erholungsrhythmus braucht es zwischen harten Einheiten mehr Abstand.');
+  a.$('S.p.gap2 = false'); eq(a.$(`(() => { const B = ${B}, P = [B[1], B[0], ...B.slice(2)]; return coWuGrenz({cur:false, w:S.wk + 1}, P, B); })()`), '', 'ohne Masters erlaubt');
+  await a.en(); ok(/^Saturday of the previous week and Monday would then be only two days apart/.test(a.$(`trText(${JSON.stringify(g)})`)));
+  a.noErrors();
+});
+test('F14: Beispiele im Prompt als Vorschlag, keine Ich-Sätze', async () => {
+  const {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), G = [...KI_WU_PROMPT.matchAll(/"grund":"([^"]*)"/g)].map(m => m[1]);
+  ok(G.length >= 8 && G.every(g => !/(?:^|\s)(?:ich (?:kürze|verschiebe|lege|tausche|habe)|I (?:will|have|moved))(?=\s)/i.test(g)), G.join(' | ')); ok(/"grund":"Vorschlag: /.test(KI_WU_PROMPT) && /keine Links/.test(KI_WU_PROMPT));
+  const a = await cwApp(); G.filter(g => /^Vorschlag|^Suggestion/.test(g)).forEach(g => ok(a.$(`coWuGrund(${JSON.stringify(g)}, [45, 70])`), 'besteht den Filter: ' + g));
+  a.noErrors();
+});
+test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalter, Kontrast des Platzhalters, „Persönlicher Coach“ in Anführungszeichen', async () => {
+  const a = await cwApp(); cwFake(a); await a.en(); a.page(null); await cwSend(a, 'My neck is stiff'); a.w.coFoStart(); eq(a.$('sq.se.n'), 'Exercise sequence: Neck', 'D1'); a.w.sqClose();
+  a.page(null); a.w.coWuAuf(); eq(a.$('document.getElementById("coWuIn").placeholder'), 'e.g. Only 45 min tomorrow?', 'D2');
+  const b = await cwApp(); b.page(null); b.w.coWuAuf();
+  const col = b.$('getComputedStyle(document.getElementById("coWuIn"), "::placeholder").color'), rgb = col.match(/\d+/g).slice(0, 3).map(Number);
+  const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  ok((1.05) / (lum(rgb) + .05) >= 4.5, 'D3 Kontrast hell ' + col);
+  const c = await cwApp({wuKi:false}); cwFake(c); c.page(null); await cwSend(c, 'Wann ist der Check?'); ok(/unter „Persönlicher Coach“ den Schalter „Fragen an die KI senden“ ein/.test(c.text()), 'D5');
+  c.w.__iMiss = new Map(); await c.en(); c.page(null); ok(/under “Personal coach”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
+  a.noErrors(); b.noErrors(); c.noErrors();
 });

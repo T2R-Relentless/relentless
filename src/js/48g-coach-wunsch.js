@@ -34,16 +34,23 @@ const coWuKi = () => { try { return coKiOn() && !!(S.coach || {}).wuKi && !!coKi
    Reihenfolge der Gruppen nach Dringlichkeit: Warnzeichen, Schmerz/Verletzung, Infekt, sonstige. */
 const coWuNorm = s => ' ' + String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[’‘`´]/g, "'")
   .replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+/* Nachträge 29.11.2026 (Fachprüfung F1, F4, F5): Warnzeichen erweitert ('=heart' ohne „heart rate“), medizinische Wörter
+   ergänzt (Entscheidung B), Hals- und Gliederschmerzen zählen als Infekt (in schmerz ausgenommen), „temperature“ nur als
+   Körpertemperatur („a temperature“, nicht „high temperatures“ beim Wetter), „Krankenhaus“ als sonstiges. */
 const CO_WU_GES = [
-  {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'schwindel', 'kollaps', 'chest', 'palpitation', 'faint', 'dizzy', 'short of breath'], aus:['herzfrequenz', 'herzlich', 'brustwirbel']},
+  {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'ohnmaech', 'schwindel', 'schwindlig', 'kollaps', 'kurzatmig', 'luftnot', 'atemproblem', 'schwarz vor augen', 'umgekippt', 'herzproblem', 'vorhofflimmern', 'herzrhythmus',
+    'chest', 'palpitation', 'faint', 'dizz', 'lightheaded', 'light headed', 'short of breath', 'out of breath', 'passed out', 'blacked out', 'heart racing', 'irregular heartbeat', '=heart'],
+    aus:['herzfrequenz', 'herzlich', 'brustwirbel', 'heart rate', 'heartrate']},
   {g:'schmerz', w:['schmerz', 'weh tut', 'tut weh', '=weh', 'wehtu', 'verletz', 'zerrung', 'prellung', 'gebrochen', 'bruch', 'sehne', 'entzuend', 'gestuerzt', 'sturz', 'verstaucht', 'knie', 'ruecken', 'achilles', 'huefte', 'schulter', 'nacken', '=taub', 'taubheit', 'kribbel', 'sitzbeschwerden',
-    'pain', 'hurt', 'injur', 'sprain', 'strain', 'tendon', 'crash', 'fell off', 'broken', 'knee', 'back pain', 'numb'],
-    aus:['knielinge', 'knieling', 'knieschoner', 'kniebeuge', 'rueckenwind', 'rueckentasche', 'rueckenuebung', 'nackenuebung', 'schulterblick', 'kopfschmerz', 'drueck', 'bruecke', 'knee warmer', 'back wheel', 'wind at my back', 'number', 'spain']},
-  {g:'infekt', w:['krank', 'fieber', 'erkaelt', 'infekt', 'grippe', 'husten', 'schnupfen', '=hals', 'halsweh', 'halskratzen', 'halsschmerz', 'magen darm', 'durchfall', 'uebel', 'corona', 'covid',
-    'sick', '=ill', 'fever', '=flu', 'a cold', 'caught a cold', 'cough', 'sore throat'],
-    aus:['reisefieber', 'lampenfieber', 'rennfieber', "i'll", 'still', 'hill', 'cold weather']},
-  {g:'sonst', w:['arzt', 'aerzt', 'physio', 'medikament', 'antibiotik', '=op', 'operation', 'schwanger', 'periode', 'zyklus', 'menstru', 'migraene', 'kopfschmerz', 'asthma', 'blutdruck', 'diabetes', 'ruhepuls', '=hrv',
-    'doctor', 'medication', 'pregnan', 'my period', 'migraine', 'headache'],
+    'hexenschuss', 'ischias', 'bandscheib', 'geschwollen', 'schwellung', 'krampf', 'faserriss', 'baenderriss', 'gehirnerschuetterung', 'vom rad gefallen', 'sattelwunde', 'schuerfwunde', '=wunde',
+    'pain', 'hurt', 'injur', 'sprain', 'strain', 'tendon', 'crash', 'fell off', 'came off', 'broken', 'knee', 'back pain', 'numb', '=ache', '=aches', 'aching', 'sore', 'cramp', 'swollen', '=torn', 'concussion', 'killing me'],
+    aus:['knielinge', 'knieling', 'knieschoner', 'kniebeuge', 'rueckenwind', 'rueckentasche', 'rueckenuebung', 'nackenuebung', 'schulterblick', 'kopfschmerz', 'halsschmerz', 'gliederschmerz', 'sore throat', 'drueck', 'bruecke', 'knee warmer', 'back wheel', 'wind at my back', 'number', 'spain']},
+  {g:'infekt', w:['krank', 'fieber', 'erkaelt', 'infekt', 'grippe', 'husten', 'schnupfen', '=hals', 'halsweh', 'halskratzen', 'halsschmerz', 'gliederschmerz', 'magen darm', 'durchfall', 'uebel', 'erbrech', 'schuettelfrost', 'bauchweh', 'corona', 'covid',
+    'sick', '=ill', 'fever', '=flu', 'a cold', 'caught a cold', 'my cold', 'cold symptom', 'cough', 'sore throat', 'infection', 'stomach bug', 'diarrh', 'vomit', 'nause', 'a temperature', 'a high temperature', 'unwell', 'not feeling well'],
+    aus:['reisefieber', 'lampenfieber', 'rennfieber', 'krankenhaus', "i'll", 'still', 'hill', 'cold weather']},
+  {g:'sonst', w:['arzt', 'aerzt', 'physio', 'medikament', 'antibiotik', '=op', 'operation', 'schwanger', 'periode', 'zyklus', 'menstru', 'wechseljahr', 'migraene', 'kopfschmerz', 'kopfweh', 'zahnweh', 'asthma', 'blutdruck', 'diabetes', 'ruhepuls', '=hrv',
+    'tablette', 'ibuprofen', 'paracetamol', 'aspirin', 'krankenhaus', 'notaufnahme', 'thrombose', 'allergi', 'zecke',
+    'doctor', 'medication', '=meds', 'antibiotic', 'surgery', 'hospital', 'pregnan', 'my period', 'migraine', 'headache', 'thrombosis', 'allerg'],
     aus:['trainingsperiode', 'zyklus der woche', 'kooperation', 'training period']}];
 /* Ergebnis {g, w} (Gruppe, gefundenes Wort) oder null. mob (Satz mit Anlasswort für eine Übungsfolge, U2 in 48h): in der
    Gruppe schmerz zählen ruecken, nacken, schulter und huefte nicht, dafür die Stoppwörter CO_WU_MOB_STOP. */
@@ -54,6 +61,7 @@ function coWuGesund(txt, mob){
     const aus = (sm ? [...G.aus, ...CO_WU_MOB_AUS] : G.aus).map(coWuNorm).map(x => x.trim());
     const n = aus.reduce((s, a) => s.split(a).join(' '), n0);
     for (const w0 of W) { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); if (ganz ? n.includes(' ' + w + ' ') : n.includes(w)) return {g:G.g, w}; }
+    if (sm) { const rx = CO_WU_MOB_RX.find(r => r.test(n)); if (rx) return {g:G.g, w:(n.match(rx) || [''])[0].trim()}; }
   }
   return null;
 }
@@ -114,17 +122,25 @@ function coWuGrenz(W, P, B){
   /* W3/W5: keine zwei harten Tage hintereinander, auch über die Wochengrenze */
   const pr = (L, k) => coWuHart(L[k]) && coWuHart(L[k + 1]);
   for (let k = 0; k < 6; k++) if (pr(P, k) && !pr(B, k)) return `${DAYS[k]} und ${DAYS[k + 1]} wären dann zwei harte Tage hintereinander. Das ermüdet mehr, als es bringt.`;
+  /* Nachbarwochen: Vorwoche (gespeichert oder neu erzeugt) und nächste Woche, für W3/W5 und W4 */
+  let PW = [], NW = [];
   try {
-    const p = S.p, tot = coWuTot(), prevSun = W.cur ? (S.prevPlan && S.prevPlan.w === S.wk - 1 ? (S.prevPlan.plan || [])[6] : S.wk > 1 ? genWeek(p, S.wk - 1)[6] : null) : S.plan[6];
-    const nextMon = W.w < tot ? genWeek(p, W.w + 1)[0] : null;
-    if (coWuHart(P[0]) && !coWuHart(B[0]) && coWuHart(prevSun)) return `Sonntag der Vorwoche und ${DAYS[0]} wären dann zwei harte Tage hintereinander.`;
-    if (coWuHart(P[6]) && !coWuHart(B[6]) && coWuHart(nextMon)) return `${DAYS[6]} und ${DAYS[0]} der nächsten Woche wären dann zwei harte Tage hintereinander.`;
+    const p = S.p, tot = coWuTot();
+    PW = (W.cur ? (S.prevPlan && S.prevPlan.w === S.wk - 1 ? S.prevPlan.plan : S.wk > 1 ? genWeek(p, S.wk - 1) : null) : S.plan) || [];
+    NW = (W.w < tot ? genWeek(p, W.w + 1) : null) || [];
+    if (coWuHart(P[0]) && !coWuHart(B[0]) && coWuHart(PW[6])) return `Sonntag der Vorwoche und ${DAYS[0]} wären dann zwei harte Tage hintereinander.`;
+    if (coWuHart(P[6]) && !coWuHart(B[6]) && coWuHart(NW[0])) return `${DAYS[6]} und ${DAYS[0]} der nächsten Woche wären dann zwei harte Tage hintereinander.`;
   } catch (e) { elog(e); }
-  /* W4: Masters (längere Erholung): keine harten Einheiten im Abstand von 2 Tagen */
-  try { if (gapOf(S.p)) { const p2 = (L, k) => coWuH2(L[k]) && coWuH2(L[k + 2]); for (let k = 0; k < 5; k++) if (p2(P, k) && !p2(B, k)) return `${DAYS[k]} und ${DAYS[k + 2]} lägen dann nur zwei Tage auseinander. Bei deinem Erholungsrhythmus braucht es zwischen harten Einheiten mehr Abstand.`; } } catch (e) { elog(e); }
-  /* W7: in den letzten 2 Tagen vor einem A- oder B-Event keine harte Einheit hinlegen */
+  /* W4: Masters (längere Erholung): keine harten Einheiten im Abstand von 2 Tagen, auch über die Wochengrenze (Fachprüfung F13).
+     Reihe: Sa und So der Vorwoche, die Woche, Mo und Di der nächsten Woche. */
+  try { if (gapOf(S.p)) {
+    const E = L => [PW[5], PW[6], ...L, NW[0], NW[1]], EP = E(P), EB = E(B), p2 = (L, k) => coWuH2(L[k]) && coWuH2(L[k + 2]);
+    const nm = k => k < 2 ? `${DAYS[k + 5]} der Vorwoche` : k > 8 ? `${DAYS[k - 9]} der nächsten Woche` : DAYS[k - 2];
+    for (let k = 0; k < 9; k++) if (p2(EP, k) && !p2(EB, k)) return `${nm(k)} und ${nm(k + 2)} lägen dann nur zwei Tage auseinander. Bei deinem Erholungsrhythmus braucht es zwischen harten Einheiten mehr Abstand.`;
+  } } catch (e) { elog(e); }
+  /* W7: in den letzten 2 Tagen vor einem A- oder B-Event keine harte Einheit hinlegen (Long Ride zählt, Fachprüfung F8) */
   const ev = coWuEvDates();
-  for (let j = 0; j < 7; j++) { if (!coWuH2(P[j]) || coWuH2(B[j])) continue; const ds = coWuDs(W, j); if (ev.some(e => { const n = ddiff(ds, e); return n >= 1 && n <= 2; })) return `In den zwei Tagen vor deinem Event lege ich keine harte Einheit hin. Am ${DAYS[j]} bleibt es ruhig.`; }
+  for (let j = 0; j < 7; j++) { if (!coWuHart(P[j]) || coWuHart(B[j])) continue; const ds = coWuDs(W, j); if (ev.some(e => { const n = ddiff(ds, e); return n >= 1 && n <= 2; })) return `In den zwei Tagen vor deinem Event lege ich keine harte Einheit hin. Am ${DAYS[j]} bleibt es ruhig.`; }
   return '';
 }
 /* W10 und weitere Hinweise aus paCheck (Wetter, letzter Ruhetag), ohne die harten Paare (die prüft coWuGrenz) */
@@ -150,56 +166,66 @@ function coWuW11(z, entl, hw){
 const CO_WU_FIX = {kuerzen:'Kürzer, aber mit dem Kern der Einheit.', tauschen:'Die Einheiten tauschen die Tage, die Woche bleibt gleich.', verschieben:'Die Einheit wandert auf einen anderen Tag, die Woche bleibt gleich.',
   locker:'Heute locker statt hart, der Plan läuft danach normal weiter.', leichter:'Etwas leichter, damit du frisch bleibst.', tag_frei:'Der Tag wird frei, die App verlegt die Einheit oder lässt sie entfallen.',
   reise:'Trag deine Reise ein, dann passt die App die Tage unterwegs an.', check_verschieben:'Der Fitness-Check wandert auf einen anderen Tag.', erholungswoche:'Eine Erholungswoche mit etwa einem Drittel weniger Umfang.', keine:'Dafür finde ich keine passende Änderung am Plan.'};
-const CO_WU_HART_OK = ['intervall', 'interval', 'schwelle', 'threshold', 'vo2', 'sweet spot', '=hart', 'harte', 'härte']; /* beschreibend erlaubt */
-function coWuGrund(t, schutz){
-  t = String(t || '').trim(); if (!t || t.length > 220 || coKiSz(t).length > 2 || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t)) return '';
-  if (coWuGesund(t)) return '';
-  const n = coKiN(coKiOhne(t, schutz || [])), low = coKiOhne(t, schutz || []).toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
-  if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w))).length) return '';
-  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
-  if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
-  return t;
-}
+/* beschreibend erlaubt: Namen harter Einheiten und „harte“ bzw. „Härte“ als ganzes Wort (nicht „härter“, Fachprüfung F3) */
+const CO_WU_HART_OK = ['intervall', 'interval', 'schwelle', 'threshold', 'vo2', 'sweet spot', '=hart', 'harte', 'härte'];
+const CO_WU_HART_DAZU = ['härter', 'härtest', '=harder', '=hardest'];
+/* Texte der KI (Begründung eines Vorschlags und Antwort auf eine Frage) gehen durch denselben Filter coWuText.
+   Begründung: coWuGrund (ein Satz mehr erlaubt als bei ablehnen); fällt sie durch, steht der feste Satz der App da. */
+function coWuGrund(t, erl){ return coWuText(t, {erl}); }
 /* ---------- Antworten auf Fragen (F5, eigener Weg neben coWuGrund) ----------
    Listen wie CO_KI_* ('=' ganzes Wort, '*' auch im Wortinneren, sonst Wortanfang). Titel des Pakets nimmt schutz vorher aus. */
 const CO_WU_FORM = ['=form', 'deine form', 'formkurve', 'in form', 'fitter', '=fit', 'fortschritt', 'müde', 'erschöpft', 'erholt', 'überlast', 'übertrain', 'überforder', 'zu schwach',
   'your form', 'progress', 'tired', 'fatigue', 'overtrain', 'recovered'];
-const CO_WU_TUN = ['ich verschieb', 'ich kürz', 'ich tausch', 'ich änder', 'ich plan', 'ich leg', 'ich mach', 'habe ich', 'hab ich', 'wird verschoben', 'wird gekürzt',
-  "i'll move", 'i will', "i've", 'i moved', 'i changed'];
-const CO_WU_SUPP = ['supplement', 'nahrungsergänz', 'kreatin', 'koffein', 'kaffee', 'nitrat', 'rote bete', 'beta-alanin', 'natron', 'bicarbonat', 'magnesium', 'vitamin', '=eisen', 'protein', 'eiweiß',
+const CO_WU_TUN = ['ich verschieb', 'ich kürz', 'ich tausch', 'ich änder', 'ich plan', 'ich leg', 'ich mach', 'ich habe', 'ich hab', 'habe ich', 'hab ich', 'wird verschoben', 'wird gekürzt', 'schon verschoben', 'ist angepasst',
+  "i'll move", 'i will', "i've", 'i have', 'i moved', 'i changed'];
+const CO_WU_SUPP = ['supplement', 'nahrungsergänz', 'kreatin', 'koffein', 'kaffee', '*espresso', '=cola', 'energy drink', 'energydrink', 'energiedrink', 'nitrat', 'rote bete', 'beta-alanin', 'natron', 'bicarbonat', 'magnesium', 'vitamin', '=eisen', 'protein', 'eiweiß',
   'kalorie', 'kcal', 'abnehm', '*diät', 'fasten', 'nüchtern', 'creatine', 'caffeine', 'coffee', 'beetroot', '=iron', 'calorie', '=diet', 'fasted', 'weight loss'];
+/* Fachprüfung F3, F9: mehr und länger, Ergebnisversprechen, Druck, Alter, Hitzetraining */
+const CO_WU_MEHR = ['=länger', '=longer', 'mehr fahren', 'mehr trainieren', 'ride more', 'train more', 'more training'];
+const CO_WU_ERG = ['schneller', 'faster', 'macht dich', 'makes you', 'will feel fresh', 'feel fresh', 'garantiert', 'guarantee'];
+const CO_WU_SONST = ['unbedingt', 'in deinem alter', 'für dein alter', 'at your age', 'for your age', 'sauna', 'hitzetrain', 'hitzeakklim', 'heat train', 'heat acclim'];
+/* Ruhetag nicht kleinreden: CO_KI_RT, dazu „nicht so wichtig“; gilt, wenn Frage oder Text einen Ruhetag nennt (im Text vor dem
+   Herausnehmen der Titel gesucht, denn „Ruhetag“ ist auch der Titel freier Tage) */
+const CO_WU_RT = ['ruhetag', 'rest day', 'restday', '=pause', '=rest', 'day off', 'freie tag', 'freien tag', 'freier tag'];
+const CO_WU_RT_KLEIN = ['nicht so wichtig', 'nicht wichtig', 'not that important', 'not important', '=egal'];
+const CO_WU_URL = /\w\.(?:de|com|org|net|io)\b|https?:|www\./i;
 /* Begriffe, deren Ziffern keine Zahl sind (PR-6 zählt sonst die 2 in „VO2max“) */
 const CO_WU_BEGR = ['VO2max', 'VO2-max', 'VO2 max', 'VO2'];
-/* F6 Ersatztext, F3 fester Verpflegungstext (Regel aus 05-plan-generator.js, deckungsgleich mit 46-wissen-ernaehrung.js: über 90 Min. 45 g/Std., über 2,5 Std. 70 g/Std.) */
+/* F6 Ersatztext, F3 fester Verpflegungstext (Regel aus 05-plan-generator.js, deckungsgleich mit 46-wissen-ernaehrung.js: über 90 Min. ab der
+   ersten Stunde 30–60 g pro Std., über 2,5 Std. bis 90 g pro Std. als Glukose-Fruktose-Mix) */
 const CO_WU_ERSATZ = {de:'Darauf kann ich hier keine sichere Antwort geben. Tipp auf eine Einheit im Plan, dort stehen Ziel und Ablauf.',
   en:"I can't give a reliable answer to that here. Tap a session in your plan to see its goal and structure."};
-const CO_WU_VERPF = {de:'Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g, regelmäßig trinken. Neues nur im Training testen. Für mehr frag eine Ernährungsfachkraft.',
-  en:'On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour from the first hour, up to 90 g on rides over 2.5 hours, and drink regularly. Only try new things in training. For more, ask a nutrition professional.'};
+const CO_WU_VERPF = {de:'Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g als Glukose-Fruktose-Mix, regelmäßig trinken. Neues nur im Training testen. Für mehr frag eine Ernährungsfachkraft.',
+  en:'On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour from the first hour, up to 90 g as a glucose–fructose mix on rides over 2.5 hours, and drink regularly. Only try new things in training. For more, ask a nutrition professional.'};
 /* Betrifft die Frage einen Ruhetag? (Wort in der Frage oder heute bzw. morgen ist Ruhetag und die Frage nennt den Tag) */
 function coWuRtFrage(frage){
   const n = coKiN(frage); if (coKiAny(n, ['ruhetag', 'rest day', '=frei', 'freie tag', 'freien tag', 'freier tag', 'day off', '=pause', '=rest', 'nichts fahren']).length) return true;
   try { const t = todayIdx(), rt = i => { const x = S.plan[i]; return !x || !(x.m > 0) || x.t === 'rest'; };
     return (rt(t) && coKiAny(n, ['=heute', '=today']).length > 0) || (t < 6 && rt(t + 1) && coKiAny(n, ['=morgen', '=tomorrow']).length > 0); } catch (e) { elog(e); return false; }
 }
-/* Prüft den Antworttext der KI. o: {frage, ablehnen (dann höchstens ein Satz)}. Ergebnis: Text oder '' (dann Ersatztext). */
-function coWuAntwort(t, o){
+/* Minuten aus dem Paket (laufende und nächste Woche) */
+const coWuErl = WS => new Set((WS || coWuWochen()).flatMap(W => W.P.map(x => Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0))))));
+/* Prüft einen Text der KI. o: {frage, ablehnen (dann höchstens ein Satz), erl (erlaubte Zahlen; Standard: Minuten aus dem Paket)}.
+   Ergebnis: Text oder '' (dann Ersatztext bzw. fester Satz). */
+function coWuText(t, o){
   o = o || {}; t = String(t || '').trim();
-  if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t)) return '';
+  if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
   if (coWuGesund(t)) return '';
   const WS = coWuWochen(), L = lang() === 'en' ? 'en' : 'de';
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   const oh = coKiOhne(t, schutz), n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
-  if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w))).length) return '';
-  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
-  if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
-  if (o.frage != null && coWuRtFrage(o.frage) && coKiAny(n, CO_KI_RT).length) return '';
-  /* Zahlen wie PR-6: nur Minuten aus dem Paket (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
-  const erl = new Set(WS.flatMap(W => W.P.map(x => Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0)))))), oz = coKiOhne(oh, CO_WU_BEGR);
+  if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, [...CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w)), ...CO_WU_HART_DAZU]).length || coKiAny(n, CO_WU_MEHR).length) return '';
+  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length) return '';
+  if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coKiAny(n, CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
+  if (((o.frage != null && coWuRtFrage(o.frage)) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
+  /* Zahlen wie PR-6: nur Minuten aus dem Paket bzw. die von der App gerechneten (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
+  const erl = o.erl ? new Set(o.erl) : coWuErl(WS), oz = coKiOhne(oh, CO_WU_BEGR);
   if (coKiZahlen(oz).some(x => !erl.has(x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w]))) return '';
-  if (/%/.test(oz) || /\d+(?:[.,]\d+)?\s*(?:g|km|bpm|kcal)(?![\p{L}\d])/u.test(oz.toLowerCase())) return '';
+  if (/%/.test(oz) || /\d+(?:[.,]\d+)?\s*(?:g|mg|kg|km|bpm|kcal)(?![\p{L}\d])/u.test(oz.toLowerCase())) return '';
   if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
   return t;
 }
+const coWuAntwort = (t, o) => coWuText(t, o);
 /* Ergebnis für aktion 'antwort': {ok:false, typ:'antwort', thema, grund (angezeigter Text), quelle 'ki'|'ersatz'|'verpflegung'} */
 function coWuAntRes(a, frage){
   const L = lang() === 'en' ? 'en' : 'de', th = CO_WU_THEMEN.includes(a.thema) ? a.thema : 'plan', base = {ok:false, typ:'antwort', aktion:'antwort', thema:th, zeilen:[], hin:[], ant:a};
@@ -220,16 +246,17 @@ function coWuZl(z){
 }
 function coWuZeilen(W, P, B){ const out = []; for (let i = 0; i < 7; i++) if (paSig(P[i]) !== paSig(B[i]) || !!P[i].blocked !== !!B[i].blocked) out.push({i, cur:!!W.cur, b:coWuKurz(B[i]), p:coWuKurz(P[i])}); return out; }
 /* Prüft eine Antwort {aktion, tag, nach, minuten, grund} (intern auch _easy: Tag, der locker wird) gegen den heutigen Plan.
-   Ergebnis {ok, typ:'plan'|'reise'|'dialog'|'keine', aktion, titel, grund, zeilen, hin, ex (Ausführung), sig, ant, gegen?}.
+   Ergebnis {ok, typ:'plan'|'reise'|'keine', aktion, titel, grund, zeilen, hin, ex (Ausführung), sig, ant, gegen?}.
    ok false: nichts ändern, grund sagt warum; gegen ist ein von der App gerechneter, gültiger Gegenvorschlag. */
 function coWuPruef(ant0, o){
   o = o || {};
   const a = coWuForm(ant0), no = (grund, x) => ({ok:false, typ:'keine', aktion:a ? a.aktion : 'keine', grund, zeilen:[], hin:[], ant:a, ...(x || {})});
   if (!a) return no('Das habe ich nicht verstanden. Formuliere die Frage bitte anders.');
   if (!S.p || !S.plan) return no('Ohne Plan kann ich nichts ändern.');
-  const WS = coWuWochen(), A = a.aktion, t = todayIdx(), schutz = WS.flatMap(W => W.P.map(x => x && x.n)).filter(Boolean);
-  const kiG = () => coWuGrund(a.grund, schutz) || CO_WU_FIX[A];
-  if (A === 'keine') return no(coWuGrund(a.grund, schutz) || CO_WU_FIX.keine, {ki:true});
+  const WS = coWuWochen(), A = a.aktion, t = todayIdx();
+  /* Begründung der KI durch denselben Filter wie Antworten (coWuText); erl: von der App gerechnete Minuten (kuerzen) */
+  const kiG = erl => coWuGrund(a.grund, erl) || CO_WU_FIX[A];
+  if (A === 'keine') return no(coWuGrund(a.grund) || CO_WU_FIX.keine, {ki:true});
   if (A === 'antwort') return coWuAntRes(a, o.frage);
   if (coWuCalm() && !CO_WU_RUHIG.includes(A)) return no('Gerade steht Erholung im Vordergrund. Ich kann eine Einheit nur kürzen, locker oder leichter machen oder den Tag freigeben.');
   const d = coWuDay(a.tag, WS), z = coWuDay(a.nach, WS);
@@ -238,7 +265,7 @@ function coWuPruef(ant0, o){
   const taper = q => coWuPh(q.W.w).key === 'taper';
   const res = (W, P, B, ex, x) => { const w11 = coWuW11(x.ziel, CO_WU_ENTL.includes(A), x.hw || 0); if (w11.block) return no(w11.block);
     const zl = coWuZeilen(W, P, B); if (!zl.length && ex.k !== 'recw') return no('Damit ändert sich am Plan nichts.');
-    return {ok:true, typ:'plan', aktion:A, titel:x.titel, grund:x.grund || kiG(), zeilen:x.zeilen || zl, hin:[...coWuHin(W, P, B, x.j), ...(x.hin || []), ...w11.hin], ex, ant:a, hw:x.hw || 0,
+    return {ok:true, typ:'plan', aktion:A, titel:x.titel, grund:x.grund || kiG(x.erl), zeilen:x.zeilen || zl, hin:[...coWuHin(W, P, B, x.j), ...(x.hin || []), ...w11.hin], ex, ant:a, hw:x.hw || 0,
       sig:JSON.stringify([A, ex, S.wk, B.map(paSig), P.map(paSig)])}; };
   const chkGegen = alt => { if (o.ohneGegen) return null; const g = coWuPruef(alt, {ohneGegen:true}); return g.ok ? g : null; };
 
@@ -272,7 +299,7 @@ function coWuPruef(ant0, o){
     /* W6: Intervalle erst Ein-/Ausfahren kürzen, dann Wiederholungen (fitIv); unter 25 Min. oder ohne Platz für die Intervalle lockere Grundlage */
     const y = x.iv || (HARD.includes(x.t) && X < 25) ? fitIv({...x, iv:x.iv || {wu:0, reps:1, work:x.m, rest:0, cd:0}}, X) : {...x, m:X, cut:1, st:(x.st || '') + ' Auf die gekürzte Dauer angepasst.'};
     const P = B.map(q => ({...q})); P[i] = {...y, wu:1};
-    return res(W, P, B, {k:'cut', i, y:P[i]}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} kürzen`});
+    return res(W, P, B, {k:'cut', i, y:P[i]}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} kürzen`, erl:[x.m, X, P[i].m]});
   }
   if (A === 'locker' || A === 'leichter') {
     if (!W.cur) return no(nurDiese);
@@ -306,7 +333,12 @@ function coWuPruef(ant0, o){
   }
   /* tauschen, verschieben (auch Long Ride, A7), check_verschieben */
   if (A === 'check_verschieben' && x.t !== 'test') return no(`Am ${DAYS[i]} steht kein Fitness-Check.`);
-  if (A === 'check_verschieben' && !z) return {ok:true, typ:'dialog', aktion:A, titel:'Fitness-Check verschieben', grund:CO_WU_FIX.check_verschieben, zeilen:['Wähle im nächsten Schritt den Tag.'], hin:[], ex:{k:'mvdlg', i, w:W.w}, ant:a, sig:JSON.stringify([A, i, W.w, paSig(x)])};
+  /* ohne Zieltag wählt die App den nächsten Tag, der alle Grenzen einhält (wie beim Gegenvorschlag; kein Dialog mit „Beide an diesem Tag“) */
+  if (A === 'check_verschieben' && !z) {
+    const C = [0, 1, 2, 3, 4, 5, 6].filter(c => c !== i).sort((p1, p2) => Math.abs(p1 - i) - Math.abs(p2 - i) || p2 - p1);
+    for (const c of C) { const gg = coWuPruef({...a, nach:W.woche + ':' + CO_WD[c]}, {ohneGegen:true}); if (gg.ok) return {...gg, ant:a}; }
+    return no('Für den Fitness-Check finde ich in dieser Woche keinen Tag, der passt. Er bleibt, wo er ist.');
+  }
   if (!z) return no('Auf welchen Tag soll die Einheit? Nenn ihn bitte in deiner Frage.');
   if (z.W !== W) return no('Über die Wochengrenze verschiebe ich nichts. Beide Tage müssen in derselben Woche liegen.');
   const e2 = okTag(z, true); if (e2) return no(e2);
@@ -329,7 +361,7 @@ function coWuPruef(ant0, o){
   }
   const lbl = A === 'check_verschieben' ? 'Fitness-Check' : x.t === 'long' ? 'Long Ride' : 'Einheit';
   return res(W, P, B, {k:'mv', w:W.w, i, j, mode, easy:ez}, {ziel:[ds, coWuDs(W, j)], hw:ez != null ? 1 : 0, j, hin,
-    titel:mode === 'swap' ? `${coWuTagTxt(W, i)} und ${DAYS[j]} tauschen` : `${lbl} auf ${DAYS[j]}${W.cur ? '' : ' (nächste Woche)'} legen`, grund:ez != null ? `Damit keine zwei harten Tage aufeinander folgen, wird ${DAYS[ez]} locker.` : mode === 'swap' && A !== 'tauschen' ? coWuGrund(a.grund, schutz) || CO_WU_FIX.tauschen : ''});
+    titel:mode === 'swap' ? `${DAYS[Math.min(i, j)]} und ${DAYS[Math.max(i, j)]}${W.cur ? '' : ' nächster Woche'} tauschen` : `${lbl} auf ${DAYS[j]}${W.cur ? '' : ' (nächste Woche)'} legen`, grund:ez != null ? `Damit keine zwei harten Tage aufeinander folgen, wird ${DAYS[ez]} locker.` : mode === 'swap' && A !== 'tauschen' ? coWuGrund(a.grund) || CO_WU_FIX.tauschen : ''});
 }
 
 /* ---------- Senden, Übernehmen, Verwerfen ---------- */
@@ -379,7 +411,6 @@ function coWuTake(g){
 function coWuDo(r){
   const ex = r.ex, why = 'Frage an den Coach: ' + r.titel;
   if (ex.k === 'reise') { try { rzGo(); if (rzOn()) rzNew(ex.from); } catch (e) { elog(e); } return; }
-  if (ex.k === 'mvdlg') { mvAsk = {i:ex.i, step:'day', w:ex.w}; return render(); }
   const ch = coRun(why, () => {
     if (ex.k === 'cut') { S.plan[ex.i] = ex.y; note(`${DAYS[ex.i]} gekürzt`, `Auf deine Frage hin dauert die Einheit jetzt ${mm(ex.y.m)} Nachholen ist nicht nötig, lieber frisch weitertrainieren als Umfang stapeln.`, -1); save(); }
     else if (ex.k === 'mv') { mvAsk = {i:ex.i, j:ex.j, w:ex.w, mode:ex.mode, easy:ex.easy}; mvDo(ex.easy != null); }
@@ -397,20 +428,31 @@ function coWuDo(r){
 /* neu: „Neue Frage“ lässt das Feld offen und setzt den Cursor hinein; „Verwerfen“ und „Schließen“ klappen es zu */
 function coWuDrop(neu){ coWuSt = {st:'leer', txt:'', open:!!neu}; if (neu) coWuAuf(); else render(); }
 function coWuFeel(lv){ coWuSt = {st:'leer', txt:'', open:false}; try { feelDay(todayIdx(), lv); } catch (e) { elog(e); render(); } }
+/* Warnzeichen (Fachprüfung F10): Ruhetag wie „Schmerzen oder verletzt“ (Folgetage bleiben, der Coach fragt nach), aber mit
+   eigenem Text: erst nach ärztlicher Abklärung wieder trainieren (nicht „wenn der Alltag schmerzfrei geht“) */
+const CO_WU_WARN_ST = 'Heute kein Training und keine Übungen. Bei Brustschmerz, ungewöhnlicher Atemnot, Herzstolpern, Herzrasen, Schwindel oder Ohnmacht erst nach ärztlicher Abklärung wieder trainieren.';
+function coWuWarnRuhe(){
+  coWuSt = {st:'leer', txt:'', open:false}; const i = todayIdx();
+  try { feelDay(i, 'inj'); const x = S.plan[i];
+    if (x && x.feel === 'inj') { S.plan[i] = {...x, n:'Ruhetag (Warnzeichen)', st:CO_WU_WARN_ST, warn:1};
+      const l = (S.log || []).find(q => q && q.user && q.d === i); if (l) l.text = 'Heute ist Ruhetag. Trainiere erst nach ärztlicher Abklärung wieder. Du kannst das jederzeit mit „Originaleinheit wiederherstellen“ zurücknehmen.'; }
+    save(); } catch (e) { elog(e); }
+  render();
+}
 /* Sprung zum Schalter „Fragen an die KI senden“ (bzw. zum KI-Spruch, solange der aus ist) */
 function coWuZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', coKiOn() ? 'cowuki' : 'coki'); }
 function coWuAuf(){ coWuSt = {...coWuSt, open:true}; render(); setTimeout(() => { try { const el = document.getElementById('coWuIn'); if (el) el.focus(); } catch (e) { elog(e); } }, 0); }
 
 /* ---------- Oberfläche auf der Coach-Karte ---------- */
 const CO_WU_ERR = {rate:'Für heute sind keine Fragen mehr frei. Morgen geht es wieder.', budget:'Der Coach kann gerade keine Fragen annehmen. Versuch es später noch einmal.',
-  team:'Der Team-Code stimmt nicht. Du kannst ihn in den Einstellungen unter Persönlicher Coach ändern.', config:'Der Dienst ist noch nicht eingerichtet.', netz:'Das hat gerade nicht geklappt. Versuch es später noch einmal.', fehler:'Das hat gerade nicht geklappt. Versuch es später noch einmal.'};
+  team:'Der Team-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Persönlicher Coach“ ändern.', config:'Der Dienst ist noch nicht eingerichtet.', netz:'Das hat gerade nicht geklappt. Versuch es später noch einmal.', fehler:'Das hat gerade nicht geklappt. Versuch es später noch einmal.'};
 function coWuBox(inner, warn){ return `<div class="mt-3 p-3" style="background:var(--tint);border:1px solid ${warn ? '#d9a400' : 'var(--line)'}">${inner}</div>`; }
 const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
 const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
 function coWuVor(r, g){
   const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(h)}</span></p>`).join('');
   return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span>${esc(r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coWuP(r.grund, 'color:var(--mute)')}${hin}
-    <div class="mt-3 flex flex-wrap gap-2">${coWuB(`coWuTake(${g ? 1 : 0})`, r.typ === 'reise' ? 'Reise eintragen' : r.typ === 'dialog' ? 'Tag wählen' : 'Übernehmen', true)}${coWuB('coWuDrop()', 'Verwerfen', false)}</div>`;
+    <div class="mt-3 flex flex-wrap gap-2">${coWuB(`coWuTake(${g ? 1 : 0})`, r.typ === 'reise' ? 'Reise eintragen' : 'Übernehmen', true)}${coWuB('coWuDrop()', 'Verwerfen', false)}</div>`;
 }
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag, nur „Neue Frage“. Frage und Antwort stehen schon in der Sprache der App. */
 function coWuAntBox(st){
@@ -434,12 +476,12 @@ function coWuUi(){
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
   else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
-  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">${coKiOn() ? 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter Persönlicher Coach „Fragen an die KI senden“ ein.' : 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter Persönlicher Coach zuerst den Spruch von der KI und dann „Fragen an die KI senden“ ein.'}${coKiTeam() ? '' : ' Du brauchst auch den Team-Code deines Teams.'} Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Schalter', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
+  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">${coKiOn() ? 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter „Persönlicher Coach“ den Schalter „Fragen an die KI senden“ ein.' : 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter „Persönlicher Coach“ zuerst den Spruch von der KI und dann „Fragen an die KI senden“ ein.'}${coKiTeam() ? '' : ' Du brauchst auch den Team-Code deines Teams.'} Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Schalter', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;
   else if (st.st === 'gesund') {
     const G = {schmerz:['Bei Schmerzen oder Verletzungen plant der Coach nicht auf Fragen hin um. Dein Satz wurde nicht gesendet. Trag es bei „Wie geht es dir heute?“ ein, passend ist „Schmerzen oder verletzt“.', coWuB("coWuFeel('inj')", 'Schmerzen oder verletzt eintragen', true)],
       infekt:['Bei Krankheit plant der Coach nicht auf Fragen hin um. Dein Satz wurde nicht gesendet. Trag es bei „Wie geht es dir heute?“ ein, passend ist „Krank“ oder „Leicht erkältet“.', coWuB("coWuFeel('sick')", 'Krank eintragen', true) + coWuB("coWuFeel('neck')", 'Leicht erkältet eintragen', false)],
-      warn:[HLTH_T[2] + ' Dein Satz wurde nicht gesendet.', coWuB("coWuFeel('inj')", 'Heute Ruhetag', true)],
+      warn:[HLTH_T[2] + ' Dein Satz wurde nicht gesendet.', coWuB('coWuWarnRuhe()', 'Heute Ruhetag', true)],
       sonst:['Zu Gesundheitsthemen gibt der Coach hier keine Auskunft, und dein Satz wurde nicht gesendet. Am Plan ändert sich nichts.', '']}[st.g] || ['', ''];
     body = coWuBox(`<p class="flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(G[0])}</span></p><div class="mt-3 flex flex-wrap gap-2">${G[1]}${coWuB('coWuDrop()', 'Schließen', false)}</div>`, true);
   }

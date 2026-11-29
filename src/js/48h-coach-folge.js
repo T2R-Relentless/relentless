@@ -17,8 +17,14 @@ const CO_WU_MOB_STOP = ['ausstrahl', 'strahlt', 'zieht ins', 'zieht in den', 'zi
   'immer wieder', 'schlimmer', 'nachts',
   '=ache', 'aching', 'sore', 'tingl', 'pins and needles', 'radiat', 'shooting', 'shoots', 'sharp', 'burning', 'throb', 'weak', 'swell', 'swollen', 'bruis', 'locked', 'pinched', 'sciatic', 'disc', 'slipped',
   'spasm', 'cramp', '=fall', '=fell', 'accident', 'surgery', 'whiplash', 'groin', 'achilles', "can't turn", 'cannot turn', "can't move", 'for days', 'for weeks', 'for months', 'chronic', 'constant',
-  'keeps coming back', 'getting worse', 'at night'];
-const CO_WU_MOB_AUS = ['muscle soreness'];
+  'keeps coming back', 'getting worse', 'at night',
+  /* Nachtrag 29.11.2026 (Fachprüfung F2, F6, F7): Ausstrahlung, Kopfweh, Sturz, Thrombosezeichen, Dauer, Einschränkung */
+  'kopfweh', 'bis in', 'bis ins', 'in den arm', 'ins bein', 'gefallen', 'geroetet', 'ueberwaermt', 'rot und warm', 'warm und rot', 'flug', 'thrombose', 'schlafen ein', 'umknick', 'komisch',
+  'down my', 'into my', 'came off', 'red and warm', 'warm and red', '=flight', '=flights', '=aches', 'cant turn', 'cant move', 'for years', '=rolled', 'feels funny', 'feels weird'];
+/* Stoppmuster auf der Normalform (coWuNorm): Zahl oder „letzte“ mit Zeitraum, „kann … nicht heben/drehen/bewegen“ */
+const CO_WU_MOB_RX = [/ seit (?:\d+|einer|einem|zwei|drei|vier|fuenf|sechs|ein paar|mehreren|letzte[mnr]?|vorletzte[mnr]?) (?:tag|woche|monat|jahr)/, / since last (?:week|month|year)/,
+  / for (?:\d+|a|one|two|three|four|five|six|a few|several|a couple of) (?:day|week|month|year)/, / kann [a-z' ]*nicht (?:heben|drehen|bewegen|strecken|beugen)/, / (?:can't|cant|cannot) (?:lift|turn|move|raise)/];
+const CO_WU_MOB_AUS = ['muscle soreness', 'ausflug'];
 /* E (Anlass); davon Körperempfinden: ohne Bereich geht der Satz trotzdem nicht an die KI. „fest“ und „tight“ sind dafür zu
    mehrdeutig („steht fest“, „tight schedule“) und zählen nur zusammen mit einem Bereich. */
 const CO_FO_E = ['verspann', 'steif', '=fest', 'unbeweglich', 'eingerostet', 'verhaertet', 'muskelkater', 'mobilit', 'beweglich', 'dehn', 'lockern',
@@ -29,14 +35,17 @@ const CO_FO_KATER = ['muskelkater', '=doms', 'muscle soreness'];
 const CO_FO_BW = [
   ['bws', ['=bws', 'brustwirbel', 'oberer ruecken', 'oberen ruecken', 'obere ruecken', 'schulterblatt', '^upper back', '^thoracic']],
   ['lws', ['=lws', 'lendenwirbel', 'unterer ruecken', 'unteren ruecken', 'untere ruecken', '=kreuz', '^lower back']],
-  ['hintere_kette', ['beinrueckseite', 'oberschenkelrueckseite', '=beine', '^hamstring', '=legs']],
+  /* „Beine“ allgemein (etwa Muskelkater in den Beinen) → Beinrückseite: deren Folge deckt Oberschenkelrückseite, Waden und Hüfte ab */
+  ['hintere_kette', ['beinrueckseite', 'oberschenkelrueckseite', '=beine', '=beinen', '=bein', '^hamstring', '=legs', '=leg']],
   ['nacken', ['nacken', '=hws', 'halswirbel', '^neck']],
   ['schulter', ['schulter', '^shoulder']],
   ['huefte', ['huefte', 'hueft', 'gesaess', '=po', 'oberschenkel', '^hip', '^glute']],
-  ['waden', ['wade', 'sprunggelenk', '^calf', '^calves', '^ankle']],
+  ['waden', ['wade', 'sprunggelenk', 'knoechel', '^calf', '^calves', '^ankle']],
   ['haende', ['unterarm', 'handgelenk', '=hand', 'haende', '^forearm', '^wrist', '=hands']],
   ['ganzkoerper', ['ganzkoerper', 'ganzer koerper', 'ganzen koerper', 'ueberall', '^full body', '^whole body']],
   ['ruecken', ['ruecken', '^my back']]];
+/* Körperstellen ohne eigene Folge (U1: kein Bereich für Fuß, Kiefer und Zehen): keine Folge, auch nicht „Ganzer Körper“ */
+const CO_FO_OHNE_B = ['fuss', 'fuesse', '=zeh', '=zehe', '=zehen', 'ferse', 'kiefer', '^foot', '^feet', '=toe', '=toes', '^heel', '^jaw'];
 /* U1: Bereich → Anzeige, kurz (k, etwa 5 Min.) und lang (l, etwa 10 Min.); Dosis-Texte wie in MOB/MOB_RT */
 const CO_FO_NACKEN_K = [['chintuck', '10 Wiederholungen'], ['neck', '5 pro Seite'], ['thread', '6 pro Seite'], ['doorpec', '30 Sek. pro Seite']];
 const CO_FO_SCHULTER_L = [['catcow', '8 langsame Wiederholungen'], ['chintuck', '10 Wiederholungen'], ['tspine', '8 pro Seite'], ['thread', '6 pro Seite'], ['openbook', '6 pro Seite'], ['doorpec', '45 Sek. pro Seite'], ['child', '60 Sek.']];
@@ -105,7 +114,7 @@ function coFoBereich(txt){
   const B = found.map(b => b !== 'ruecken' ? b : /(?:^| )(?:oben|obere[nrs]?)(?= |$)/.test(coWuNorm(txt)) ? 'bws' : 'lws').filter((b, i, a) => a.indexOf(b) === i);
   return !B.length ? '' : B.includes('ganzkoerper') || B.length > 1 ? 'ganzkoerper' : B[0];
 }
-/* Erkennung für coWuSend. Ergebnis: null (kein Anlasswort) oder {e (Anlasswort), koerper (Körperempfinden), b (Bereich oder ''), len 'k'|'l', dyn, kater} */
+/* Erkennung für coWuSend. Ergebnis: null (kein Anlasswort) oder {e (Anlasswort), koerper (Körperempfinden), b (Bereich oder ''), ohne (Stelle ohne Folge), len 'k'|'l', dyn, kater} */
 function coFoErk(txt){
   const n = coWuNorm(txt), e = coFoHit(n, CO_FO_E); if (!e) return null;
   const kater = !!coFoHit(n, CO_FO_KATER), vor = !!coFoHit(n, CO_FO_VOR), nach = CO_FO_NACH.test(n);
@@ -114,7 +123,8 @@ function coFoErk(txt){
   const lang = mi ? +mi[1] >= 8 : / (?:10|zehn|ten) /.test(n) || / (?:laenger|longer) /.test(n) || /(?:^| )(?:ruhetag|rest day)(?= |$)/.test(n);
   let heute = false;
   try { const t = todayIdx(), x = S.plan && S.plan[t]; heute = ['hart', 'check', 'event'].includes(coWuArt(x)) && !coWuDone({cur:true}, t); } catch (er) { elog(er); }
-  return {e, koerper:!!coFoHit(n, CO_FO_KOERPER), b:coFoBereich(txt), len:lang ? 'l' : 'k', dyn:kater || vor || (!nach && heute), kater};
+  const b = coFoBereich(txt);
+  return {e, koerper:!!coFoHit(n, CO_FO_KOERPER), b, ohne:!b && !!coFoHit(n, CO_FO_OHNE_B), len:lang ? 'l' : 'k', dyn:kater || vor || (!nach && heute), kater};
 }
 /* Nächste Variante einer Routine wie rtOpen, ohne Varianten mit Übungen, die nicht in eine Coach-Folge gehören */
 function coFoVar(kind){
@@ -149,7 +159,7 @@ function coFoZaehl(b){
 /* Aufruf aus coWuSend nach der Gesundheitsprüfung: true, wenn die App den Satz selbst beantwortet hat (dann nichts senden) */
 function coFoSend(txt, fo){
   if (!fo) return false;
-  if (!fo.b) { if (!fo.koerper) return false; coWuSt = {st:'foBereich', frage:txt, txt, open:true}; render(); return true; }
+  if (!fo.b) { if (!fo.koerper && !fo.ohne) return false; coWuSt = {st:'foBereich', ohne:!!fo.ohne, frage:txt, txt, open:true}; render(); return true; }
   /* U2: heute „Krank“ oder „Schmerzen oder verletzt“ eingetragen → keine Folge, der Ruhetag-Text sagt schon „keine Übungen“ */
   let lv = ''; try { const x = S.plan && S.plan[todayIdx()]; lv = x && (x.feel === 'sick' || x.feel === 'inj') ? x.feel : ''; } catch (er) { elog(er); }
   if (lv) { coWuSt = {st:'foSperre', lv, txt:'', open:true}; render(); return true; }
@@ -161,14 +171,14 @@ function coFoZeig(txt, b, len, dyn){
   coWuSt = {st:'folge', fo:{b, len, dyn, oft}, frage:txt, txt:'', open:true}; render();
 }
 /* „Folge für den ganzen Körper“ aus der Rückfrage nach dem Bereich */
-function coFoGanz(){ const st = coWuSt; if (st.st !== 'foBereich') return; const fo = coFoErk(st.frage || '') || {len:'k', dyn:false}; coFoZeig(st.frage || '', 'ganzkoerper', fo.len, fo.dyn); }
+function coFoGanz(){ const st = coWuSt; if (st.st !== 'foBereich' || st.ohne) return; const fo = coFoErk(st.frage || '') || {len:'k', dyn:false}; coFoZeig(st.frage || '', 'ganzkoerper', fo.len, fo.dyn); }
 function coFoLen(){ const st = coWuSt; if (st.st !== 'folge' || !st.fo) return; coWuSt = {...st, fo:{...st.fo, len:st.fo.len === 'l' ? 'k' : 'l'}}; render(); }
 /* Start im vorhandenen Ablauf wie rzSeqOpen; ganzkoerper rückt die Variante weiter wie rtOpen */
 function coFoStart(){
   const st = coWuSt; if (st.st !== 'folge' || !st.fo) return;
   const f = coFoBau(st.fo.b, st.fo.len, st.fo.dyn); if (!f || !f.ex.length) return;
   if (f.v != null) { S.mobRot = S.mobRot && typeof S.mobRot === 'object' ? S.mobRot : {}; S.mobRot[CO_FO_B[f.b].rt[f.len]] = f.v; try { save(); } catch (er) { elog(er); } }
-  rtSel = {n:f.n, sn:'Übungsfolge: ' + f.n, get m(){ return sqMin(this, f.m); }, intro:'', ex:f.ex, rt:'coach-' + f.b + '-' + f.len + (f.dyn ? '-dyn' : ''), rv:f.v || 0, pf:CO_FO_PF};
+  rtSel = {n:f.n, sn:trTxt('Übungsfolge: ' + f.n), get m(){ return sqMin(this, f.m); }, intro:'', ex:f.ex, rt:'coach-' + f.b + '-' + f.len + (f.dyn ? '-dyn' : ''), rv:f.v || 0, pf:CO_FO_PF};
   sqOpen('rt', -1);
 }
 
@@ -176,6 +186,7 @@ function coFoStart(){
 function coFoUi(st){
   const pf = `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(CO_FO_PF)}</span></p>`;
   if (st.st === 'foSperre') return coWuBox(`<p class="flex gap-2 text-sm" role="status">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(feelPlan({}, st.lv).st)}</span></p><div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuDrop()', 'Schließen', false)}</div>`, true);
+  if (st.st === 'foBereich' && st.ohne) return coWuBox(`<p class="text-sm" role="status">Für diese Stelle hat der Coach keine Übungsfolge. Kommt das öfter oder tut es weh, lass es abklären. Dein Satz wurde nicht gesendet.</p><div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuDrop(1)', 'Neue Frage', false)}${coWuB('coWuDrop()', 'Schließen', false)}</div>`);
   if (st.st === 'foBereich') return coWuBox(`<p class="text-sm" role="status">Für welchen Bereich soll die Übungsfolge sein? Nenn ihn in deiner Frage, zum Beispiel Nacken, oberer Rücken, Hüfte oder Waden. Dein Satz wurde nicht gesendet.</p><div class="mt-3 flex flex-wrap gap-2">${coWuB('coFoGanz()', 'Ganzer Körper', true)}${coWuB('coWuDrop()', 'Schließen', false)}</div>`);
   const fo = st.fo, f = coFoBau(fo.b, fo.len, fo.dyn), o = coFoBau(fo.b, fo.len === 'l' ? 'k' : 'l', fo.dyn); if (!f) return '';
   const q = String(st.frage || '').trim(), alt = o && JSON.stringify(o.ex) !== JSON.stringify(f.ex);
