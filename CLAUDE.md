@@ -23,7 +23,7 @@ Auch außerhalb von `/aufgabe`: Vor jeder Umsetzung, die mehr als eine kleine Ä
 - Kein Push, kein Merge, kein Deployment ohne ausdrückliche Freigabe („Ja, hochladen“). In der GitHub-Automatik
   (`.github/workflows/claude.yml`) gilt das Label `umsetzen` bzw. `@claude` des Besitzers als Freigabe für Branch und
   Pull Request – der Merge auf `main` bleibt immer beim Nutzer.
-- Daten bleiben im Gerät.
+- Daten bleiben im Gerät. Ausnahmen nur mit Pro-Code und Zustimmung: KI-Coach und Fitness-Steckbrief ohne Gesundheitsdaten (F43, Entscheidung 29.11.2026).
 - Texte auf Deutsch und Englisch (`src/i18n/en.json`), SVG statt Emoji, hell und dunkel, ab 375 pt Breite, Tippflächen mindestens 44 pt.
 - Bei jeder ausgelieferten Änderung die Version hochzählen (`APP_VERSION`/`APP_SW` in `src/js/44-version-neuigkeiten.js`, `public/sw.js`, `public/version.json`) – mit `tools/version.py`.
 - Alle JS-Dateien teilen einen globalen Bereich: neue Funktionen mit Themen-Präfix benennen, keine vorhandenen Namen neu deklarieren.
