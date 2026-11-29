@@ -303,7 +303,7 @@ function coTeamSec(){
     ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}
     <details class="mt-2"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
-      ${x('„Frag den Coach“, höchstens dreimal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
+      ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nie: Name, Gesundheit, Form, Leistungswerte, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }

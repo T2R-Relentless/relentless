@@ -1,6 +1,6 @@
 /* Kern von /api/coach-wunsch (F41 „Coach versteht Wünsche als Satz“), Regeln: claude/f41-fachregeln.md (Paket und
    Schnittstelle). Nutzt Team-Code, Budget, Grenzen und den KI-Aufruf aus lib/coach.mjs (kiAnfrageMit) mit eigenem
-   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (3 je Gerät und UTC-Tag). Das Monatsbudget
+   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_N je Gerät und UTC-Tag). Das Monatsbudget
    teilt sich der Wunsch mit dem Spruch (gleicher Zähler). An die KI geht nur Systemprompt + bereinigtes Paket w1, ohne IP,
    Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, thema, grund}; ob die Aktion gilt, prüft und
    rechnet die App (W1 bis W12). Gesundheitswörter fängt die App vor dem Senden ab.
@@ -42,7 +42,9 @@ export function kiWuAntwort(a){
   if (!KI_WU_AKTIONEN.includes(a.aktion) || !KI_WU_TAGE.includes(a.tag) || !KI_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || !KI_WU_THEMEN.includes(a.thema) || typeof a.grund !== 'string') return undefined;
   return {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema:a.thema, grund:a.grund.slice(0, 300)};
 }
-/* Grenzen bestmöglich im Arbeitsspeicher: 3 Wünsche je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
-const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(3, 864e5);
+/* Fragen je Gerät und Tag: zu Beginn 8 (Entscheidung des Nutzers, 29.11.2026), gleich CO_WU_N in der App */
+export const KI_WU_N = 8;
+/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_N Wünsche je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
+const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_N, 864e5);
 export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:KI_WU_SCHEMA, prompt:KI_WU_PROMPT, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu'};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }

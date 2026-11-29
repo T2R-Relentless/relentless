@@ -8,15 +8,15 @@
    erledigt, gesperrt; kein Datum, kein Name, keine Form, kein Befinden) an /api/coach-wunsch. Die KI liefert nur
    {aktion, tag, nach, minuten, grund}. coWuPruef simuliert die Aktion mit den vorhandenen Funktionen und prüft W1 bis W12;
    die App rechnet einen Gegenvorschlag, wenn sie einen findet. Erst „Übernehmen“ ändert den Plan (coWuTake: neu prüfen,
-   coRun mit Schnappschuss, Rückgängig über die Leiste). Höchstens 3 Anfragen pro Tag und Gerät.
+   coRun mit Schnappschuss, Rückgängig über die Leiste). Höchstens CO_WU_N Anfragen pro Tag und Gerät.
    Speicher (gehört über S.coach zur Sicherung): S.coach.wu = {d, n (Anfragen heute), acc:[{d, z:[Zieltage], e (Entlastung), h (harte Einheiten weg)}]}.
    Reine Fragen (Abschnitt „Antworten auf Fragen“, F1–F7): Die KI antwortet mit aktion 'antwort' und thema (plan, wissen,
    verpflegung, ablehnen). coWuAntwort prüft den Text mit festen Listen; fällt er durch, steht der Ersatztext da. Bei
    verpflegung zeigt die App immer ihren festen Text aus der Plan-Regel. Eine Antwort ändert nie den Plan, löst kein coRun
-   aus und zählt nicht für W11, aber zu den 3 Anfragen pro Tag. */
+   aus und zählt nicht für W11, aber zu den Anfragen pro Tag. */
 const CO_WU_IC = '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>';
 const CO_WU_IC_ANT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'; /* Sprechblase für Antworten */
-const CO_WU_N = 3;
+const CO_WU_N = 8; /* zu Beginn 8 Fragen je Tag (Entscheidung des Nutzers, 29.11.2026), gleich KI_WU_N auf dem Server */
 const CO_WU_AKT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'antwort', 'keine'];
 const CO_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen'];
 const CO_WU_TAGE = ['keiner', ...CO_WD.map(d => 'diese:' + d), ...CO_WD.map(d => 'naechste:' + d)];

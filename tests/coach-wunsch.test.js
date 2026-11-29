@@ -196,11 +196,11 @@ test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offlin
   a.w.coWuDrop(); ok(!a.w.document.getElementById('coWuIn'), 'Schließen klappt zu'); a.w.coWuDrop(1); ok(a.w.document.getElementById('coWuIn'), '„Neue Frage“ lässt das Feld offen');
   await cwSend(a, 'Mittwoch geht gar nicht'); eq(f.n(), 1); const q = f.log.find(x => x.u === '/api/coach-wunsch');
   eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w1'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
-  await cwSend(a, 'Zweiter'); await cwSend(a, 'Dritter'); eq(f.n(), 3); await cwSend(a, 'Vierter'); eq(f.n(), 3, 'höchstens 3 am Tag'); ok(/keine Fragen mehr frei/.test(a.text()));
-  a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 4, 'neuer Tag: wieder erlaubt');
+  for (let k = 2; k <= 8; k++) await cwSend(a, 'Frage ' + k); eq(f.n(), 8); await cwSend(a, 'Neunte'); eq(f.n(), 8, 'höchstens 8 am Tag'); eq(a.$('CO_WU_N'), 8); ok(/keine Fragen mehr frei/.test(a.text()));
+  a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 9, 'neuer Tag: wieder erlaubt');
   a = await cwApp(); f = cwFake(a); a.page(null); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(a, 'Mittwoch geht nicht'); eq(f.n(), 0, 'offline: kein fetch'); ok(/offline/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => 'netz'); a.page(null); await cwSend(a, 'Mittwoch geht nicht'); eq(a.$('S.coach.wu.n'), 0, 'Netzfehler zählt nicht'); ok(/nicht geklappt/.test(a.text()));
-  a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('S.coach.wu.n'), 3, 'Budget: heute keine weiteren'); ok(/keine Fragen annehmen/.test(a.text()));
+  a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('S.coach.wu.n'), 8, 'Budget: heute keine weiteren'); ok(/keine Fragen annehmen/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await cwSend(a, 'x y'); ok(/Pro-Code stimmt nicht/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:200, body:{spruch:'falsche Form'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('coWuSt.st'), 'keine'); ok(/nicht verstanden/.test(a.text())); ok(a.$('S.coach.kiErr["wu-form"]') >= 1);
   a.noErrors();
@@ -267,7 +267,7 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   a.w.coWuDrop(); eq(a.$('coWuSt.st'), 'leer');
   await cwSend(a, 'Was soll ich beim Long Ride essen?'); t = a.text(); ok(/30–60 g Kohlenhydrate pro Stunde/.test(t) && !/100 g/.test(t), 'Verpflegung: fester Text');
   await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/keine sichere Antwort/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
-  eq(a.$('S.coach.wu.n'), 3); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'vierte Anfrage am Tag geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
+  eq(a.$('S.coach.wu.n'), 3); a.$('S.coach.wu.n = 8'); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'neunte Anfrage am Tag geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
   /* nach einer Antwort lässt sich am selben Tag ein Vorschlag übernehmen (W11 unberührt) */
   const b = await cwApp(); cwFake(b, (x, k) => ({status:200, body:k === 1 ? cwQ('wissen', 'Sweet Spot ist lang, gleichmäßig und knapp unter der Schwelle. Sweet Spot wird hier 90 % FTP.') : cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')})); b.page(null);
   await cwSend(b, 'Was bringt Sweet Spot?'); ok(/keine sichere Antwort/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
@@ -304,7 +304,7 @@ test('lib/coach-wunsch.mjs: Whitelist kiWuPaket, Formprüfung kiWuAntwort, Schem
   eq(K.kiWuPaket(JSON.parse(a.$(`JSON.stringify(coWuPaket('Mittwoch geht gar nicht'))`))).tage.length, 14, 'Paket der App besteht die Whitelist'); a.noErrors();
 });
 
-test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkunft, Pro-Code, 3 je Gerät und Tag, Budget gemeinsam mit dem Spruch; F40 unverändert', async () => {
+test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkunft, Pro-Code, 8 je Gerät und Tag, Budget gemeinsam mit dem Spruch; F40 unverändert', async () => {
   const K = await cwLib('coach-wunsch'), C = await cwLib('coach'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), {KI_PROMPT} = await cwLib('coach-prompt'), st = cwStore(); let sent = [];
   const ok200 = {stop_reason:'end_turn', content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CW_OK)}], usage:{input_tokens:2500, output_tokens:150}};
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async (u, o) => { sent.push({u, o, b:JSON.parse(o.body)}); return cwResp(ok200); }};
@@ -316,8 +316,8 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1');
   eq((await cwCall(K, {...deps, fetch:async () => cwResp({...ok200, content:[{type:'text', text:JSON.stringify({...CW_OK, aktion:'verlaengern'})}]})})).j, {error:'ki', grund:'format'}, 'unbekannte Aktion: format');
   const id = 'wunsch-fest-000000000001'; const n0 = sent.length;
-  for (let k = 0; k < 3; k++) eq((await cwCall(K, deps, {id})).s, 200, 'Wunsch ' + (k + 1)); eq((await cwCall(K, deps, {id})).s, 429, 'vierter Wunsch am Tag');
-  eq((await cwCall(K, {...deps, now:deps.now + 864e5}, {id})).s, 200, 'nächster UTC-Tag'); eq(sent.length, n0 + 4);
+  for (let k = 0; k < 8; k++) eq((await cwCall(K, deps, {id})).s, 200, 'Wunsch ' + (k + 1)); eq((await cwCall(K, deps, {id})).s, 429, 'neunter Wunsch am Tag');
+  eq((await cwCall(K, {...deps, now:deps.now + 864e5}, {id})).s, 200, 'nächster UTC-Tag'); eq(sent.length, n0 + 9);
   /* Budget gemeinsam: Spruch und Wunsch zählen auf denselben Zähler, voll → beide 503 ohne KI-Aufruf */
   const st2 = cwStore(); st2.m.set('tokens-2026-11', JSON.stringify({tokens:5000})); const d2 = {...deps, store:st2, env:{...deps.env, budget:'5000'}}; const n1 = sent.length;
   eq((await cwCall(K, d2)).s, 503); eq(sent.length, n1, 'Budget erreicht: kein KI-Aufruf');
