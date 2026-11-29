@@ -245,13 +245,12 @@ function copuSec(){
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${co ? '' : ';opacity:.55'}"><input id="copuOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${co && !copuBusy ? '' : 'disabled'} onchange="copuSchalter(this.checked)"> Morgens benachrichtigen</label>
     ${co ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Coach einschalten.</p>'}
     <div class="mt-3">${field('Uhrzeit', `<select id="copuH" class="inp" style="min-height:44px" onchange="copuStunde(this.value)">${opts}</select>`)}</div>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code trägst du oben ein.</p>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Braucht den Team-Code oben.</p>
     ${on ? `<button class="ghost mt-3 w-full text-sm" style="min-height:44px" ${copuBusy ? 'disabled' : ''} onclick="copuTest()">Test-Benachrichtigung</button>` : ''}
     ${copuMsg ? `<p class="mt-2 text-sm${copuGut ? ' font-semibold' : ''}" role="status" style="color:${copuGut ? 'var(--teal)' : '#9a6a00'}">${esc(copuMsg)}</p>` : ''}
     <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du die Benachrichtigung einschaltest, speichert der Server der App (Netlify, Rechenzentrum in Frankfurt): die Push-Adresse dieses Geräts, die Uhrzeit, deine Zeitzone, die Sprache und bis zu 7 kurze Sätze zu deinem Plan, etwa „Heute 90 Minuten locker. Dein Bericht wartet.“ Kein Name, kein Befinden, keine weiteren Trainingsdaten.</p>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Zugestellt wird über den Push-Dienst deines Geräts (Apple, Google oder Mozilla). Netlify und diese Dienste verarbeiten Daten auch in den USA.</p>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Ausschalten löscht den Eintrag sofort. Öffnest du die App 7 Tage nicht, kommt keine Nachricht mehr, nach 30 Tagen löscht der Server den Eintrag.</p></details></section>`;
+      <p class="mt-1 text-xs" style="color:var(--mute)">Der Server der App (Netlify, Frankfurt) speichert die Push-Adresse dieses Geräts, Uhrzeit, Zeitzone, Sprache und bis zu 7 kurze Sätze zu deinem Plan, ohne Namen und Befinden. Zugestellt wird über Apple, Google oder Mozilla, auch in den USA.</p>
+      <p class="mt-1 text-xs" style="color:var(--mute)">Ausschalten löscht den Eintrag sofort, sonst nach 30 Tagen ohne App.</p></details></section>`;
 }
 DYK_AT.copu = ['set-coach', 'fx-copu', '#copuOn'];
 WN_IC.copu = COPU_IC;

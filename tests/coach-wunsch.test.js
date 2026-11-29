@@ -257,7 +257,7 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   const a = await cwApp(), Q = {'Warum ist morgen so hart?':cwQ('plan', 'Am Dienstag steht VO2max an, danach folgt ein lockerer Mittwoch.'), 'Was soll ich beim Long Ride essen?':cwQ('verpflegung', 'Iss 100 g pro Stunde.'),
     'Welche Wattzahl heute?':cwQ('ablehnen', 'Nimm 250 Watt.')};
   const f = cwFake(a, b => ({status:200, body:Q[b.wunsch] || cwQ('wissen', 'Grundlage baut Ausdauer auf.')})); a.page(null); a.$('bkUndo = null');
-  a.w.coWuAuf(); ok(/Frag zu deinem Plan oder lass ihn anpassen/.test(a.text()), 'Hinweistext unter dem Feld');
+  a.w.coWuAuf(); ok(/Gesundheitliches bitte über „Wie geht es dir heute\?“/.test(a.text()) && !/Frag zu deinem Plan oder lass ihn anpassen/.test(a.text()), 'kurzer Hinweistext unter dem Feld');
   const p0 = a.$('JSON.stringify(S.plan)');
   await cwSend(a, 'Warum ist morgen so hart?'); eq(a.$('coWuSt.st'), 'antwort'); let t = a.text();
   ok(/Am Dienstag steht VO2max an/.test(t) && /Warum ist morgen so hart\?/.test(t) && /Neue Frage/.test(t), t.slice(0, 500)); ok(!/Das ändere ich so nicht|Übernehmen|Verwerfen/.test(t), 'kein Vorschlag, keine Ablehnung');
@@ -461,8 +461,7 @@ test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Team-Code; a
   /* Zustand ohneKi (nur noch Altlast) führt zum Team-Code */
   a = await cwApp(); a.page(null); a.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/den Team-Code deines Teams ein/.test(a.text()) && /Zum Team-Code/.test(a.text()), a.text().slice(0, 300));
   a.w.coWuZumSchalter(); await a.tick(150); eq(a.$('pg'), 'set-coach', 'Sprung in die Coach-Einstellungen'); eq(a.$('document.activeElement && document.activeElement.id'), 'copuTeam', 'Fokus im Team-Code-Feld');
-  const t = a.w.document.getElementById('fx-cowuki').textContent; ok(/Frag den Coach/.test(t) && /Was verlässt dabei das Gerät\?/.test(t) && /An, solange der Coach an ist/.test(t) && !a.w.document.getElementById('coWuKiOn'), 'Abschnitt ohne Schalter');
-  a.w.copuTeam(''); ok(/Aus, weil kein Team-Code eingetragen ist/.test(a.w.document.getElementById('fx-cowuki').textContent), 'Status aus');
+  ok(!a.w.document.getElementById('fx-cowuki') && !a.w.document.getElementById('coWuKiOn') && /Frag den Coach/.test(a.w.document.getElementById('fx-coteam').textContent), 'kein eigener Abschnitt, steht in der Karte KI-Coach');
   a.noErrors(); c.noErrors();
 });
 
@@ -500,8 +499,8 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
 
 test('Datenschutz: Abschnitt „Frag den Coach“ (was gesendet wird, nichts zu Gesundheit, Übungsfolgen im Gerät, Speicherdauer wie beim Spruch), Englisch', async () => {
   const a = await cwApp(), ds = a.w.lglDs();
-  ok(/8\. Frag den Coach \(Anthropic\)/.test(ds), 'eigener Abschnitt'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
-  ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie beim Spruch von der KI', 'nur mit Team-Code', 'den Team-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
+  ok(/8\. KI-Coach: Frag den Coach \(Anthropic\)/.test(ds) && /7\. KI-Coach: Tagesspruch/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
+  ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie in Abschnitt 7', 'nur mit Team-Code', 'den Team-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
   a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))');
   eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Ask your coach/.test(a.$('document.getElementById("dsx").textContent')));
   a.noErrors();
@@ -514,7 +513,7 @@ test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne
   a.page('settings'); a.w.dykCoWu(); await a.tick(150);
   eq(a.$('pg'), null, 'auf Heute'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Feld „Frag den Coach“ offen, Fokus darin'); ok(a.$("document.getElementById('fx-cowu').classList.contains('dyk-hit')"), 'Abschnitt hervorgehoben');
   const b = await cwApp({team:''}), D2 = b.$('JSON.stringify(dykList().map(t => t[0]))'); ok(!/"cowu"/.test(D2) && /"coki"/.test(D2), 'ohne Team-Code: Hinweis zum Team-Code statt „Frag den Coach“: ' + D2);
-  ok(/„Frag den Coach“ beantwortet Fragen/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'Hinweis nennt „Frag den Coach“');
+  ok(/KI-Coach deinen Tagesspruch und beantwortet Fragen/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'kurzer Hinweis zum Team-Code');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['229'])")); eq(W.length, 3); ok(W.every(x => x.de && x.en && x.ic === 'cowu'), 'DE und EN'); ok(a.$("!!WN_IC.cowu"));
   eq(W[1].go, 'set:set-coach#coki'); ok(/ohne eigene Schalter/.test(W[1].de) && /without separate switches/.test(W[1].en) && !/Fragen an die KI senden/.test(W[1].de), 'WN ohne alten Schalter');
   eq([W[0].go, W[2].go], ['fn:dykCoWu', 'fn:dykCoWu']);

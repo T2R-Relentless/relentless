@@ -1,10 +1,10 @@
-/* ---------- Teil 18c: Spruch von der KI (App-Seite, Variante B) ----------
+/* ---------- Teil 18c: KI-Coach, Tagesspruch (App-Seite, Variante B) ----------
    Nur mit eingetragenem Team-Code (Einstellungen → Persönlicher Coach) und eingeschaltetem Coach, kein eigener Schalter
    (Entscheidung des Nutzers, 29.11.2026: Coach ganz an oder aus).
    Einschätzung, Einheit, Pflichtsätze und Teaser kommen immer aus den festen Bausteinen (18b, coReport). Die KI schreibt
    nur den Spruch. Ablauf: Die Karte zeigt sofort den 18b-Bericht. Ist die KI an, ein Team-Code eingetragen, kein ruhiger
    Modus (R0–R2) und nicht die erste Fahrt nach Schmerzen (VL4), heute überhaupt ein Spruch vorgesehen (Lage gesetzt) und für diese Lage heute noch nicht gefragt, geht das
-   Paket v3 (coKiPrep) an /api/coach. Höchstens 2 Aufrufe pro Tag (1 Spruch + 1 Neuerzeugung über „Neu formulieren“).
+   Paket v3 (coKiPrep) an /api/coach. Höchstens 2 Aufrufe pro Tag („Neu formulieren“ gibt es nicht mehr).
    Die Antwort {spruch} prüft coKiCheck (claude/coach-ki-regeln.md §2) gegen ein lokales Prüfpaket, das das Gerät nie
    verlässt (Vorname für PR-8, Regel-ID, Form als Wort, Wetter, Gestern usw.). Fällt der Spruch durch, bleibt der 18b-Spruch.
    Kein zweiter Versuch. Fehlercodes zählt die App lokal (S.coach.kiErr). Offline, Fehler, Budget: 18b ohne Fehlermeldung.
@@ -279,31 +279,23 @@ function coKiStart(m){ if (coKiSoll(m)) setTimeout(() => { coKiHol(m).catch(e =>
 /* Keine Kennzeichnung am Spruch (Entscheidung des Nutzers, 28.11.2026); die Einstellungen erklären, woher der Spruch kommt */
 
 /* ---------- Einstellungen ---------- */
-function coKiSec(){
-  const c = S.coach || {}, co = coOn(), on = coKiOn(), t = c.kiTag && c.kiTag.d === iso(0) ? c.kiTag : null;
-  const msg = on && t && t.st === 'team' ? 'Der Team-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
-  const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
-  return `<section class="panel mt-3 p-4" id="fx-coki"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Spruch von der KI</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Team-Code schreibt eine KI (Claude von Anthropic) jeden Tag den Spruch am Ende deines Berichts neu. Einschätzung, Einheit, Vorschläge und Knöpfe kommen weiter aus der App, und die App prüft jeden Spruch vor der Anzeige. Klappt etwas nicht, siehst du den Spruch aus festen Bausteinen.</p>
-    <p class="mt-2 text-sm">Dafür gehen höchstens zweimal am Tag wenige Angaben ohne deinen Namen und ohne Form- oder Gesundheitswerte an Netlify und Anthropic in den USA. Der Server der App speichert davon nichts.</p>
-    <p class="mt-2 text-sm font-semibold" role="status">${on ? 'An, solange der Coach an ist und der Team-Code eingetragen ist.' : co ? 'Aus, weil kein Team-Code eingetragen ist. Der Spruch kommt aus festen Bausteinen.' : 'Aus, weil der Coach ausgeschaltet ist.'}</p>${msg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(msg)}</p>` : ''}
-    <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      ${x('Nur mit eingetragenem Team-Code: die Sprache, der Ton, der Wochentag, Art und Name der Einheit von heute, die Lage des Spruchs (etwa Ruhetag oder Wetter), das Anrede-Wort, das Wetter als ein Wort (etwa Regen, ohne Werte und ohne Ort) und deine letzten Sprüche.')}
-      ${x('Passt es zur Lage, kommt die Zahl der erledigten Einheiten der letzten sieben Tage oder der wievielte Tag mit der App dazu. Außerdem geht ein Ja oder Nein mit, ob der Spruch heute ruhig bleiben soll, also nichts Hartes ankündigt. Den Grund dafür erfährt die KI nicht.')}
-      ${x('Am Eventtag und bei Rennen geht statt des Namens der Einheit nur das Wort Rennen oder Event raus, der Name deines Events bleibt auf dem Gerät.')}
-      ${x('Nicht dabei: dein Name, Form und Fitness, dein Befinden, Morgenwerte und andere Gesundheitsangaben, Gewicht, Alter, Geburtsdatum, Geschlecht, FTP, Ort, Datum, Plan und Fahrtdateien, dein Garmin-Schlüssel. Bist du krank, erkältet, verletzt, in einer Pause oder überlastet, ist es die erste Fahrt nach Schmerzen oder gibt es heute keinen Spruch, geht nichts raus.')}
-      ${x('Mit jeder Anfrage gehen als Kopfzeile eine zufällige Kennung dieses Geräts und der Team-Code an den Server der App (Netlify). Er prüft damit den Zugang und begrenzt die Aufrufe pro Tag. An Anthropic gehen beide nicht.')}
-      ${x('Der Server der App (Netlify) reicht das Paket nur weiter und speichert nichts davon, nur einen Zähler der verbrauchten Menge im Monat ohne Bezug zu dir. Anthropic nutzt die Daten nach eigenen Angaben nicht zum Training, kann sie aber kurz zur Missbrauchserkennung aufbewahren. Beide verarbeiten Daten auch in den USA. Team-Code löschen oder Coach ausschalten beendet das sofort.')}</details></section>`;
-}
-/* Team-Code: ein Feld für KI-Spruch und Morgen-Benachrichtigung (gleicher Speicherort S.coach.team), steht vor beiden Abschnitten.
-   Der Code geht nur als Kopfzeile zur Prüfung an /api/coach und /api/push; der Server vergleicht ihn und speichert ihn nicht. */
+/* Eine Karte „KI-Coach“ (Entscheidung des Nutzers, 29.11.2026: Coach ganz an oder aus, Hinweise auf das Nötigste):
+   Team-Code (Speicherort S.coach.team, gilt auch für die Morgen-Benachrichtigung), Status und ein Aufklapper.
+   Der Code geht nur als Kopfzeile zur Prüfung an /api/coach, /api/coach-wunsch und /api/push; der Server speichert ihn nicht. */
 function coTeamSec(){
-  const c = S.coach || {};
-  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(IA_ICO.priv, 22)}</span><p class="min-w-0 flex-1 font-semibold">Team-Code</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Team-Code schaltest du den Spruch von der KI und „Frag den Coach“ frei. Die Morgen-Benachrichtigung braucht ihn auch.</p>
-    <p class="mt-2 text-sm">Mit eingetragenem Code gehen dafür wenige Angaben an Netlify und Anthropic in den USA, was genau, steht unten. Löschst du den Code, enden Spruch von der KI und „Frag den Coach“ sofort.</p>
-    <div class="mt-3">${field('Code deines Teams', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code bekommst du von deinem Team. Er wird nur zur Prüfung an den Server der App geschickt und dort nicht gespeichert.</p></section>`;
+  const c = S.coach || {}, co = coOn(), on = coKiOn(), t = c.kiTag && c.kiTag.d === iso(0) ? c.kiTag : null;
+  const warn = on && t && t.st === 'team' ? 'Der Team-Code stimmt nicht.' : on && t && t.st === 'config' ? 'Der Dienst ist noch nicht eingerichtet.' : '';
+  const st = warn || (!co ? 'Aus, weil der Coach aus ist.' : on ? 'An' : 'Aus, kein Team-Code eingetragen.');
+  const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
+  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">KI-Coach</p></div>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Mit dem Team-Code schreibt eine KI (Claude von Anthropic) deinen Tagesspruch und beantwortet „Frag den Coach“. Die App prüft jede Antwort.</p>
+    <div class="mt-3">${field('Team-Code', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
+    <p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(st)}</p>
+    <details class="mt-2"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
+      ${x('Tagesspruch, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort, deine letzten Sprüche.')}
+      ${x('„Frag den Coach“, höchstens dreimal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
+      ${x('Nie: Name, Gesundheit, Form, Leistungswerte, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
+      ${x('Dazu der Team-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }
 DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Team-Code-Feld */
 WN_IC.coki = CO_KI_IC;

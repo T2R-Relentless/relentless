@@ -494,22 +494,9 @@ function coWuUi(){
     body = coWuBox(`<p class="flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(G[0])}</span></p><div class="mt-3 flex flex-wrap gap-2">${G[1]}${coWuB('coWuDrop()', 'Schließen', false)}</div>`, true);
   }
   const fuss = !(st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt') ? ''
-    : ki ? `<p class="mt-1 text-xs" style="color:var(--mute)">Frag zu deinem Plan oder lass ihn anpassen, du entscheidest. Gesundheitliches bitte über „Wie geht es dir heute?“, das geht nicht an die KI. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>`
+    : ki ? `<p class="mt-1 text-xs" style="color:var(--mute)">Gesundheitliches bitte über „Wie geht es dir heute?“. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>`
     : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Team-Code.</p>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
-}
-/* ---------- Einstellungen: Erklärung zu „Frag den Coach“ (kein eigener Schalter, an mit Team-Code), unter dem KI-Spruch ---------- */
-function coWuSec(){
-  const on = coKiOn(), co = coOn();
-  const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
-  return `<section class="panel mt-3 p-4" id="fx-cowuki"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC_ANT, 22)}</span><p class="min-w-0 flex-1 font-semibold">Frag den Coach</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit „Frag den Coach“ auf Heute fragst du zu deinem Plan oder bittest um eine Änderung, etwa „Morgen nur 45 Minuten?“. Die KI schlägt vor, die App prüft jeden Vorschlag, und den Plan ändert erst dein Tipp auf „Übernehmen“. Übungsfolgen bei Verspannung stellt die App selbst zusammen, ohne KI.</p>
-    <p class="mt-2 text-sm">Dafür gehen höchstens dreimal am Tag dein Satz und die Tage dieser und der nächsten Woche an Netlify und Anthropic in den USA. Der Server der App speichert davon nichts.</p>
-    <p class="mt-2 text-sm font-semibold" role="status">${on ? 'An, solange der Coach an ist und der Team-Code eingetragen ist.' : co ? 'Aus, weil kein Team-Code eingetragen ist.' : 'Aus, weil der Coach ausgeschaltet ist.'}</p>
-    <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      ${x('Nur wenn du auf Senden tippst: die Sprache, der heutige Wochentag, dein Satz (höchstens 140 Zeichen, ohne deinen Vornamen und ohne Namen deiner Events) und für jeden Tag dieser und der nächsten Woche Art, Minuten und Titel der Einheit sowie ob er erledigt oder gesperrt ist.')}
-      ${x('Nicht dabei: Datum, dein Name, Form und Fitness, Befinden und andere Gesundheitsangaben, FTP und Leistungswerte, Ort, Fahrtdateien. Nennt dein Satz Schmerzen, Krankheit oder ein anderes Gesundheitsthema, geht er nicht raus. Übungsfolgen bleiben ganz im Gerät.')}
-      ${x('Kopfzeilen, Speicherung und Monatszähler wie beim Spruch von der KI: Der Server der App reicht das Paket nur weiter und speichert es nicht. Team-Code löschen oder Coach ausschalten beendet das sofort.')}</details></section>`;
 }
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
 function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Team-Code kein Knopf: zum Team-Code-Feld */ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
