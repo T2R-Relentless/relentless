@@ -186,7 +186,7 @@ function coFsPaket(pk){
       umfang:um ? {stdWoche:um.stdWoche, trend:um.trend, geschaetzt:um.geschaetzt} : null,
       erfuellung:erf.n28 >= 4 ? {erledigt:Math.min(erf.d28, erf.n28), geplant:Math.min(200, erf.n28)} : null,
       bestwerte:um && !um._ist ? null : coFsBest(), plan};
-    if (JSON.stringify(fit).length > 1024) fit.bestwerte = null;
+    if (new TextEncoder().encode(JSON.stringify(fit)).length > 1024) fit.bestwerte = null;
     return fit;
   } catch (e) { elog(e); return null; }
 }

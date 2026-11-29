@@ -198,7 +198,7 @@ async function copuStunde(v){
   S.coach = S.coach || {}; S.coach.push = {...(S.coach.push || {}), stunde:h}; save(); render();
   if (copuOn()) await copuNeuAn();
 }
-function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); if (!S.coach.team && S.coach.kiTag) { S.coach.kiTag.rep = null; S.coach.kiTag.k = null; } copuMsg = ''; copuGut = false; save(); render(); }
+function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); if (!S.coach.team && S.coach.kiTag) { S.coach.kiTag.rep = null; S.coach.kiTag.k = null; } if (!S.coach.team) delete S.coach.fitOk; /* F43: Code löschen widerruft die Zustimmung (ohne fitNo) */ copuMsg = ''; copuGut = false; save(); render(); }
 /* Bestehendes Abo erneut melden (Stunde geändert, Eintrag auf dem Server abgelaufen) */
 async function copuNeuAn(){
   try { const reg = await copuReg(), sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;

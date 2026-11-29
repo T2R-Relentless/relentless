@@ -150,29 +150,31 @@ test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste S
   await fsSend(c, 'Bin ich fit fürs Rennen?'); ok(!('fit' in lc.find(x => x.u === '/api/coach-wunsch').b), 'kein Steckbrief'); eq(c.$('coWuSt.res.quelle'), 'fitRuhe'); ok(/Gerade geht Erholung vor/.test(c.text()));
   /* ohne Zustimmung: Hinweis und Knopf zum Schalter */
   const d = await fsApp({fitOk:undefined, fitNo:{at:1}}); fsFake(d, fsQ('Egal.')); d.page(null); await fsSend(d, 'Bin ich fit fürs Rennen?');
-  eq(d.$('coWuSt.res.quelle'), 'fitOhne'); ok(/wenn du es in den Einstellungen erlaubst/.test(d.text()) && /Zur Einstellung/.test(d.text()));
+  eq(d.$('coWuSt.res.quelle'), 'fitOhne'); ok(/Das sage ich dir gern\. Schalte dafür „Fitness einordnen lassen“ ein, dabei gehen Trainingswerte ohne Gesundheitswerte mit\./.test(d.text()) && /Einschalten/.test(d.text()), 'Hinweis mit Datenhinweis und Knopf');
+  [...d.w.document.querySelectorAll('#fx-cowu button')].find(b => /Einschalten/.test(b.textContent)).click(); await d.tick(10);
+  eq(d.$('S.coach.fitOk.v'), 1, 'Einschalten = Zustimmung'); eq(d.$('S.coach.fitNo'), undefined); eq(d.$('coWuSt.txt'), 'Bin ich fit fürs Rennen?', 'Frage bleibt im Feld');
   d.w.coFsZumSchalter(); await d.tick(150); eq(d.$('pg'), 'set-coach'); ok(d.w.document.getElementById('coFitOk'), 'Schalter da');
   a.noErrors(); c.noErrors(); d.noErrors();
 });
 
 test('Zustimmung: einmalige Karte auf Heute, Zustimmen und Nein danke, Schalter zum Widerruf, Sicherung, Hinweis mit Anker, Neuigkeiten, 44 pt', async () => {
   const a = await fsApp({fitOk:undefined}); let t = a.page(null), d = a.w.document;
-  ok(/Neu: Der Coach kann jetzt deine Fitness einordnen\./.test(t) && /ohne Namen und ohne Gesundheitswerte an Anthropic in den USA/.test(t), 'Karte mit Hinweis: ' + t.slice(0, 200));
+  ok(/Neu mit Pro: Dein Coach ordnet deine Fitness ein\./.test(t) && /Trend, Form, FTP und Bestwerte, in Alltagssprache\. Dafür gehen Trainingswerte ohne Namen und Gesundheitswerte an Anthropic \(USA\)\./.test(t) && /Was genau\?/.test(t) && !/als Wort/.test(t), 'Karte mit Hinweis: ' + t.slice(0, 200));
   [...d.querySelectorAll('#fx-cofitask button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, '44 pt: ' + b.textContent));
   eq(a.$('coFsPaket()'), null, 'vor der Zustimmung kein Steckbrief');
-  a.w.coFsSet(true); eq(a.$('S.coach.fitOk.v'), 1); ok(a.$('S.coach.fitOk.at') > 0); ok(!/Neu: Der Coach kann jetzt/.test(a.page(null)), 'Karte weg'); ok(a.$('coFsPaket()'), 'Steckbrief jetzt da');
+  a.w.coFsSet(true); eq(a.$('S.coach.fitOk.v'), 1); ok(a.$('S.coach.fitOk.at') > 0); ok(!/Neu mit Pro: Dein Coach/.test(a.page(null)), 'Karte weg'); ok(a.$('coFsPaket()'), 'Steckbrief jetzt da');
   ok(/"fitOk":\{"at":\d+,"v":1\}/.test(a.$('bkRaw().state')), 'Zustimmung in der Sicherung');
   a.page('set-coach'); d = a.w.document; ok(d.getElementById('coFitOk').checked, 'Schalter an'); ok(d.querySelector('#fx-cofit label').getBoundingClientRect().height >= 44, 'Schalter 44 pt');
-  a.w.coFsSet(false); eq(a.$('S.coach.fitOk'), undefined, 'widerrufen'); ok(a.$('S.coach.fitNo.at') > 0); eq(a.$('coFsPaket()'), null); ok(!/Neu: Der Coach kann jetzt/.test(a.page(null)), 'Karte kommt nicht wieder');
+  a.w.coFsSet(false); eq(a.$('S.coach.fitOk'), undefined, 'widerrufen'); ok(a.$('S.coach.fitNo.at') > 0); eq(a.$('coFsPaket()'), null); ok(!/Neu mit Pro: Dein Coach/.test(a.page(null)), 'Karte kommt nicht wieder');
   /* Hinweis „Wusstest du schon?“ mit Anker und Neuigkeiten-Eintrag */
   eq(a.$('DYK_AT.cofit'), ['set-coach', 'fx-cofit', '#coFitOk']); ok(a.$("DYK.some(x => x[0] === 'cofit' && /dykSet\\('settings','cofit'\\)/.test(x[3]))"), 'Hinweis mit Anker');
   a.$("S.coach.fitOk = {at:1, v:1}; S.theme = 'light'"); a.w.dykSet('settings', 'cofit'); await a.tick(150); eq(a.$('pg'), 'set-coach'); eq(a.w.document.activeElement && a.w.document.activeElement.id, 'coFitOk', 'Fokus auf dem Schalter');
   const wn = a.$("WN_DATA['232']"); ok(wn.some(x => x.ic === 'cofit' && x.go === 'set:set-coach#cofit' && x.en && x.de.split(/(?<=[.!?])\s/).length <= 2), 'Neuigkeiten: kurzer Eintrag');
   /* Nein danke */
   const b = await fsApp({fitOk:undefined}); b.page(null); [...b.w.document.querySelectorAll('#fx-cofitask button')].find(x => /Nein danke/.test(x.textContent)).click(); await b.tick(10);
-  ok(b.$('S.coach.fitNo') && !b.$('S.coach.fitOk'), 'abgelehnt'); ok(!/Neu: Der Coach kann jetzt/.test(b.text()));
+  ok(b.$('S.coach.fitNo') && !b.$('S.coach.fitOk'), 'abgelehnt'); ok(!/Neu mit Pro: Dein Coach/.test(b.text()));
   /* ohne Pro-Code: keine Karte, kein Schalter; ältere Sicherung ohne Zustimmung lädt ohne Steckbrief */
-  const c = await fsApp({fitOk:undefined, team:''}); ok(!/Neu: Der Coach kann jetzt/.test(c.page(null))); c.page('set-coach'); ok(!c.w.document.getElementById('coFitOk'), 'ohne Pro kein Schalter');
+  const c = await fsApp({fitOk:undefined, team:''}); ok(!/Neu mit Pro: Dein Coach/.test(c.page(null))); c.page('set-coach'); ok(!c.w.document.getElementById('coFitOk'), 'ohne Pro kein Schalter');
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
@@ -217,8 +219,30 @@ test('Englisch: Karte, Schalter, Aufklapper, Datenschutz, feste Sätze ohne deut
   const a = await fsApp({fitOk:undefined}); a.w.__iMiss = new Map(); await a.en(); a.page(null); take(a); a.page('set-coach'); take(a);
   a.$('S.coach.fitOk = {at:1, v:1}'); a.page('set-coach'); take(a);
   a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))'); take(a);
-  const ds = a.w.lglDs(); ['Fitness-Steckbrief, nur mit deiner Zustimmung', 'keine Gesundheitsdaten', 'Art. 6 Abs. 1 lit. a DSGVO', 'Fitness einordnen lassen“ ausschaltest', 'Zweck:'].forEach(w => ok(ds.includes(w), 'Datenschutz nennt ' + w));
+  const ds = a.w.lglDs(); ['8a. Fitness-Steckbrief (nur mit Zustimmung)', 'keine Gesundheitsdaten', 'Art. 6 Abs. 1 lit. a DSGVO', 'Fitness einordnen lassen“ ausschaltest', 'Zweck:'].forEach(w => ok(ds.includes(w), 'Datenschutz nennt ' + w));
   for (const k of ['neu', 'pause', 'ruhe', 'ohne']) ok(a.$(`CO_FS_TXT.${k}.en`) && !/[äöüß]/.test(a.$(`CO_FS_TXT.${k}.en`)), 'fester Satz englisch: ' + k);
   fsFake(a, fsQ('x')); a.$('coDataDays = () => 3'); a.page(null); await fsSend(a, 'Am I fit?'); take(a); ok(/There aren't enough rides yet/.test(a.text()), 'fester Satz auf Englisch');
   a.noErrors(); eq([...miss.keys()], [], 'fehlende Übersetzungen: ' + [...miss.keys()].join(' | '));
+});
+
+test('Korrektur: zusammengesetzte Zahlwörter, Brüche, „ein“ vor Einheit, Prozent als Wort, Zahl an Einheit gebunden', async () => {
+  const a = await fsApp();
+  ['Deine FTP liegt bei zweihundertfünfundvierzig Watt.', 'Das waren fünfzehn Stunden.', 'You rode fifteen hours.', 'Das sind einundzwanzig Tage.', 'You rode twenty five hours.', 'Ein Drittel mehr als vorher.', 'Die Hälfte deiner Fahrten.',
+    'Doppelt so viel wie früher.', 'Half of your rides.', 'Deine Form ist um 20 Prozent gestiegen.', 'That is ten percent more.', 'Das sind 9 Watt.', 'Du fährst 265 Stunden.', 'Das sind 245 Minuten.']
+    .forEach(t => eq(fsTxt(a, t), '', 'abgelehnt: ' + t));
+  /* 60 Watt mehr bei einer 60-Minuten-Einheit: 60 ist Minute, nicht Watt */
+  a.$("S.plan[4] = D('base', 'Grundlage Z2', 60, 56, 72, '', 'x', 'y')"); eq(fsTxt(a, 'Das sind 60 Minuten.'), 'Das sind 60 Minuten.', 'Plan-Minuten'); eq(fsTxt(a, 'Das sind 60 Watt mehr.'), '', '60 Watt: keine Watt-Zahl');
+  ['Deine FTP liegt bei 245 Watt.', 'Zuletzt waren es 8 Stunden pro Woche.', 'Dein 20-Minuten-Bestwert liegt bei 265 W.', 'Eine Einheit fehlt dir noch zur Woche.', 'Deine Form ist ausgewogen.']
+    .forEach(t => eq(fsTxt(a, t), t, 'erlaubt: ' + t));
+  eq(fsTxt(a, 'In einer Woche ist es so weit.', {...FS_F, ftp:{...FS_F.ftp, alterWochen:1}}), 'In einer Woche ist es so weit.', '„einer Woche“ nur, wenn 1 erlaubt ist');
+  eq(fsTxt(a, 'In einer Woche ist es so weit.', {...FS_F, bestwerte:null}), '', 'ohne 1 gesperrt'); eq(fsTxt(a, 'Du bist eine Stunde mehr gefahren.', {...FS_F, bestwerte:null}), '', 'eine Stunde ohne 1');
+  a.noErrors();
+});
+
+test('Korrektur: Pro-Code löschen oder Coach aus nimmt die Zustimmung zurück (ohne fitNo); zu großer Steckbrief geht nicht mit', async () => {
+  const a = await fsApp(); a.w.copuTeam(''); eq(a.$('S.coach.fitOk'), undefined, 'Code gelöscht'); eq(a.$('S.coach.fitNo'), undefined, 'kein fitNo');
+  const b = await fsApp(); b.w.coSet('on', false); eq(b.$('S.coach.fitOk'), undefined, 'Coach aus'); eq(b.$('S.coach.fitNo'), undefined);
+  b.w.coSet('on', true); b.$("S.coach.fitOk = {at:1, v:1}"); ok(b.$("'fit' in coWuPaket('x')"));
+  b.$("window.fsP0 = coFsPaket; coFsPaket = () => ({...fsP0(), plan:{...fsP0().plan, phase:'ä'.repeat(600)}})"); ok(!b.$("'fit' in coWuPaket('x')"), 'über 1 KB (Bytes): ohne fit senden'); b.$('coFsPaket = fsP0');
+  a.noErrors(); b.noErrors();
 });

@@ -36,7 +36,7 @@ function coCard(){
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
   S.coach = S.coach || {};
-  if (k === 'on') { S.coach.on = !!v; if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
+  if (k === 'on') { S.coach.on = !!v; if (!v) delete S.coach.fitOk; /* F43: Coach aus widerruft die Zustimmung (ohne fitNo) */ if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
   else if (k === 'name') S.coach.name = String(v || '').replace(/[^\p{L}\p{M} .’'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
   else if (k === 'ton' && CO_TON.includes(v)) S.coach.ton = v;
   else if (k === 'auto') S.coach.auto = !!v; /* F42: kleine Entlastungen automatisch, Standard an */

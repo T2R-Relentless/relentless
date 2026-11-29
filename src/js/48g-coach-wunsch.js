@@ -108,12 +108,13 @@ function coWuTitel(x, L){
   if (coKiEvT(e)) return evW;
   return coWuOhneNamen(coKiNetT(e, coTr(x.n, L) || x.n, L, evW), L).slice(0, 60);
 }
+const coFsBytes = o => { try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { elog(e); return 1e9; } };
 /* F43: Paket w2 = w1 und, nur mit Zustimmung und außerhalb des ruhigen Modus, der Fitness-Steckbrief fit (coFsPaket, 48a) */
 function coWuPaket(txt){
   const L = lang() === 'en' ? 'en' : 'de', tage = [];
   coWuWochen().forEach(W => W.P.forEach((x, i) => { tage.push({wd:CO_WD[i], woche:W.woche, art:coWuArt(x), min:Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0))), titel:coWuTitel(x, L), erledigt:coWuDone(W, i), gesperrt:coWuFix(W, i)}); }));
   const out = {v:'w2', sprache:L, heute:CO_WD[todayIdx()], wunsch:coWuOhneNamen(String(txt || '').trim(), L).slice(0, 140), tage};
-  const fit = coFsPaket(); if (fit) out.fit = fit;
+  const fit = coFsPaket(); if (fit && coFsBytes(fit) <= 1024) out.fit = fit; /* zu groß: ohne Steckbrief senden statt Ablehnung */
   return out;
 }
 
@@ -246,6 +247,7 @@ const CO_FS_NIE = [
   /* Diagnose, Ursache (FS9) */ 'diagnos', 'ursache', '=cause', '=weil', '=wegen', 'liegt an', 'liegt daran', 'because', 'due to',
   /* Vergleiche, Leistungsklassen (FS9) */ 'andere fahrer', 'anderen fahrer', 'other riders', 'others', 'im vergleich', 'verglichen', 'compared', 'durchschnitt', 'average', 'besser als', 'better than', 'schlechter als', 'worse than', 'die meisten', 'most riders',
   'kategorie', 'category', 'leistungsklasse', '=klasse', '=class', '=level', 'niveau', '=profi', '=profis', 'amateur', 'anfänger', 'beginner', 'fortgeschritten', 'advanced', '=elite', 'hobbyfahrer',
+  /* Prozent als Wort (FS4) */ 'prozent', 'percent', 'per cent',
   /* Rat zu FTP und Zonen (FS8/FS9) */ 'ftp anheb', 'ftp erhöh', 'ftp senk', 'ftp anpass', 'ftp ändern', 'neue ftp', 'neuen ftp', 'new ftp', 'raise your ftp', 'lower your ftp', 'update your ftp', 'adjust your ftp', 'set your ftp',
   /* W/kg, Gewicht, Fachkürzel (FS3, FS14) */ 'w kg', 'pro kilo', 'per kilo', 'je kilo', '=weight', 'körpergewicht', '=np', 'normalized power', 'intensity factor', 'vo2max wert', 'vo2max value',
   /* Gesundheit (FS7) */ 'schlaf', '=sleep', 'ruhepuls', 'resting heart', '=puls', 'heart rate', '=hrv',
@@ -274,6 +276,32 @@ function coFsHalb(n){
   [...n.matchAll(/ (\d+|[a-z]+) and a half /g)].forEach(m => out.push(/^\d+$/.test(m[1]) ? +m[1] + .5 : m[1] in zw ? zw[m[1]] + .5 : NaN));
   return out;
 }
+/* F43 (Korrektur nach Codeprüfung): mit Steckbrief keine zusammengesetzten Zahlwörter („zweihundertfünfzig“, „fünfzehn“,
+   „fifteen“, „twenty five“), keine Brüche und Vielfachen, „ein/eine/one“ direkt vor einer Einheit nur, wenn 1 erlaubt ist.
+   Zahl und Einheit gehören zusammen: Watt/W nur hinter FTP oder Bestwert, Stunden/h nur hinter stdWoche, Minuten nur hinter
+   Plan-Minuten (dazu 1, 5 und 20 der Bestwerte). */
+const CO_FS_ZM = /^(?:ein|eins|zwei|drei|vier|fünf|sechs|sech|sieben|sieb|acht|neun|zehn|elf|zwölf|zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig|hundert|tausend|und)+$/u;
+const CO_FS_TEEN = /^(?:thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|thousand)$/;
+const CO_FS_BRUCH = ['drittel', 'viertel', 'hälfte', '=halb', '=halbe', '=halben', '=halber', 'doppelt', '=half', 'twice', 'quarter', '=third', '=thirds', 'dreifach', 'triple', 'double'];
+const CO_FS_EH = '(?:stunden?|std|minuten?|min|wochen?|tage?n?|watt|w|hours?|minutes?|weeks?|days?)';
+function coFsZahlwortOk(n, erl){
+  const W = n.trim().split(' ');
+  for (let k = 0; k < W.length; k++) { const w = W[k];
+    if (CO_FS_TEEN.test(w)) return false;
+    if (CO_FS_ZM.test(w) && !['und', 'ein', 'eins'].includes(w) && !(w in CO_KI_ZW)) return false;
+    if (k && (w in CO_KI_ZW) && (W[k - 1] in CO_KI_ZW) && /^[a-z]+$/.test(w)) return false; /* twenty five */ }
+  if (coKiAny(n, CO_FS_BRUCH).length) return false;
+  if (!erl.has(1) && new RegExp(' (?:ein|eine|einer|einen|einem|eins|one) ' + CO_FS_EH + ' ').test(n)) return false;
+  return true;
+}
+function coFsEinheitOk(oz, n, fit, planMin){
+  const watt = new Set([fit.ftp && fit.ftp.watt, ...Object.values(fit.bestwerte || {}).map(b => b.watt)].filter(x => x != null));
+  const std = new Set((fit.umfang && fit.umfang.stdWoche) || []), min = new Set([...planMin, ...(fit.bestwerte ? [1, 5, 20] : [])]);
+  const art = e => /^(?:w|watts?)$/i.test(e) ? watt : /^(?:h|std|stunden?|hours?)$/i.test(e) ? std : /^(?:min|minuten?|minutes?)$/i.test(e) ? min : null;
+  for (const m of oz.matchAll(/(\d+(?:[.,]\d+)?)[\s-]*(W|Watt|watts?|Std|Stunden?|h|hours?|Min|Minuten?|minutes?)(?![\p{L}])/giu)) { const S1 = art(m[2]); if (S1 && !S1.has(+m[1].replace(',', '.'))) return false; }
+  for (const m of n.matchAll(new RegExp(' ([a-zäöüß]+) (' + CO_FS_EH + ') ', 'gu'))) { if (!(m[1] in CO_KI_ZW)) continue; const S1 = art(m[2]); if (S1 && !S1.has(CO_KI_ZW[m[1]])) return false; }
+  return coFsZahlwortOk(n, new Set([...watt, ...std, ...min, ...coFsZahlen(fit)]));
+}
 function coWuText(t, o){
   o = o || {}; t = String(t || '').trim(); const fit = o.fit || null;
   if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
@@ -292,6 +320,7 @@ function coWuText(t, o){
   if (coKiZahlen(oz).some(x => !erl.has(x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
   /* F43: das Kürzel W nur direkt hinter einer (erlaubten) Zahl */
   if ([...oz.matchAll(/(?<![\p{L}\d])W(?![\p{L}\d])/gu)].some(m => !fit || !/\d\s?$/.test(oz.slice(0, m.index)))) return '';
+  if (fit && !coFsEinheitOk(oz, n, fit, coWuErl(WS))) return '';
   if (/%/.test(oz) || /\d+(?:[.,]\d+)?\s*(?:g|mg|kg|km|bpm|kcal)(?![\p{L}\d])/u.test(oz.toLowerCase())) return '';
   if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
   return t;
@@ -303,7 +332,7 @@ const CO_FS_TXT = {
   neu:{de:'Für eine Einschätzung fehlen noch Fahrten, nach etwa vier Wochen kann ich mehr sagen.', en:"There aren't enough rides yet for an assessment. After about four weeks I can tell you more."},
   pause:{de:'Trainingspause, die Werte sind gerade wenig aussagekräftig.', en:"Training break: the numbers don't say much right now."},
   ruhe:{de:'Gerade geht Erholung vor. Zur Fitness sage ich wieder etwas, wenn du normal trainierst.', en:"Recovery comes first right now. I'll talk about your fitness again once you're training normally."},
-  ohne:{de:'Zu deiner Fitness sage ich nur etwas, wenn du es in den Einstellungen erlaubst. Dafür gehen Trainingswerte ohne Gesundheitswerte mit.', en:'I can only talk about your fitness if you allow it in Settings. Training values without health data are then sent along.'}};
+  ohne:{de:'Das sage ich dir gern. Schalte dafür „Fitness einordnen lassen“ ein, dabei gehen Trainingswerte ohne Gesundheitswerte mit.', en:'Happy to tell you. Turn on “Let the coach assess my fitness” for this; training values without health data are sent along.'}};
 /* FS14: FTP beim ersten Vorkommen erklären, falls die KI es nicht getan hat */
 function coFsFtpErkl(t, L){
   if (!/(?<![\p{L}])FTP(?![\p{L}])/iu.test(t) || /dauerleistung|schwelle|threshold|sustain/i.test(t)) return t;
@@ -719,7 +748,7 @@ function coWuVor(r, g){
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag, nur „Neue Frage“. Frage und Antwort stehen schon in der Sprache der App. */
 function coWuAntBox(st){
   const r = st.res, q = String(st.frage || '').trim();
-  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>${lang() === 'en' ? `“${esc(q)}”` : `„${esc(q)}“`}</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3 flex flex-wrap gap-2">${r.quelle === 'fitOhne' ? coWuB('coFsZumSchalter()', 'Zur Einstellung', true) : ''}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
+  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>${lang() === 'en' ? `“${esc(q)}”` : `„${esc(q)}“`}</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3 flex flex-wrap gap-2">${r.quelle === 'fitOhne' ? coWuB('coFsEin()', 'Einschalten', true) : ''}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
 }
 function coWuUi(){
   if (!coWuOn()) return '';
