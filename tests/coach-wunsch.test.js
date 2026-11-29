@@ -56,7 +56,7 @@ test('Gesundheitswort: nichts gesendet, Befindensstufen offen, passende Stufe vo
 test('Paket w1: Wochentag, Wunsch, je Tag Art, Minuten, Titel, erledigt, gesperrt; kein Datum, kein Name, keine Eventnamen, keine Form', async () => {
   const a = await cwApp({}, `S.p.subs = [{id:'k1', name:'Kriterium Rheinau', date:'2026-11-21', prio:'B'}]; S.plan[5] = D('base', 'Locker vor Kriterium Rheinau', 60, 56, 70, '', 'x', 'y'); S.done[0] = true`);
   const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Alex hier: vor dem Kriterium Rheinau und dem Testrennen Nord lieber ruhiger'))`));
-  eq(Object.keys(p), ['v', 'sprache', 'heute', 'wunsch', 'tage']); eq([p.v, p.sprache, p.heute], ['w1', 'de', 'Mo']);
+  eq(Object.keys(p), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'ohne Zustimmung kein Steckbrief (F43)'); eq([p.v, p.sprache, p.heute], ['w2', 'de', 'Mo']);
   eq(p.tage.length, 14, 'laufende und nächste Woche'); eq(Object.keys(p.tage[0]), ['wd', 'woche', 'art', 'min', 'titel', 'erledigt', 'gesperrt']);
   eq(p.tage.slice(0, 7).map(x => x.art), ['ruhetag', 'hart', 'locker', 'hart', 'ruhetag', 'locker', 'lang']); eq(p.tage[1].min, 70); eq(p.tage[0].erledigt, true);
   ok(p.tage.slice(7).every(x => x.woche === 'naechste' && x.erledigt === false), 'nächste Woche');
@@ -195,7 +195,7 @@ test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offlin
   h = a.w.document.getElementById('fx-cowu').innerHTML; ok((h.match(/<button/g) || []).length >= 2 && !/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt (Senden, Schließen)'); ok(/<svg/.test(h), 'Symbol als SVG');
   a.w.coWuDrop(); ok(!a.w.document.getElementById('coWuIn'), 'Schließen klappt zu'); a.w.coWuDrop(1); ok(a.w.document.getElementById('coWuIn'), '„Neue Frage“ lässt das Feld offen');
   await cwSend(a, 'Mittwoch geht gar nicht'); eq(f.n(), 1); const q = f.log.find(x => x.u === '/api/coach-wunsch');
-  eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w1'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
+  eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w2'); ok(!('fit' in q.b), 'ohne Zustimmung kein Steckbrief'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
   for (let k = 2; k <= 8; k++) await cwSend(a, 'Frage ' + k); eq(f.n(), 8); await cwSend(a, 'Neunte'); eq(f.n(), 8, 'höchstens 8 am Tag'); eq(a.$('CO_WU_N'), 8); ok(/keine Fragen mehr frei/.test(a.text()));
   a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 9, 'neuer Tag: wieder erlaubt');
   a = await cwApp(); f = cwFake(a); a.page(null); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(a, 'Mittwoch geht nicht'); eq(f.n(), 0, 'offline: kein fetch'); ok(/offline/.test(a.text()));
@@ -297,7 +297,7 @@ test('lib/coach-wunsch.mjs: Whitelist kiWuPaket, Formprüfung kiWuAntwort, Schem
   eq(K.kiWuPaket(cwPk({wunsch:'x'.repeat(300)})).wunsch.length, 140, 'Wunsch gekürzt');
   eq(K.kiWuAntwort(CW_OK), CW_OK); eq(K.kiWuAntwort({...CW_OK, grund:'g'.repeat(400)}).grund.length, 300);
   [{...CW_OK, extra:1}, {...CW_OK, aktion:'haerter'}, {...CW_OK, thema:'gesundheit'}, (({thema, ...x}) => x)(CW_OK), {...CW_OK, tag:'Di'}, {...CW_OK, minuten:45.5}, {...CW_OK, minuten:-5}, {...CW_OK, minuten:700}, {...CW_OK, grund:3}, {spruch:'x'}].forEach(a => eq(K.kiWuAntwort(a), undefined, 'Form: ' + JSON.stringify(a).slice(0, 60)));
-  eq(K.KI_WU_SCHEMA.required, ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund']); eq(K.KI_WU_SCHEMA.properties.thema.enum, ['plan', 'wissen', 'verpflegung', 'ablehnen']); ok(K.KI_WU_AKTIONEN.includes('antwort'), 'Aktion antwort');
+  eq(K.KI_WU_SCHEMA.required, ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund']); eq(K.KI_WU_SCHEMA.properties.thema.enum, ['plan', 'wissen', 'verpflegung', 'ablehnen', 'fitness']); ok(K.KI_WU_AKTIONEN.includes('antwort'), 'Aktion antwort');
   eq(K.kiWuAntwort({...CW_OK, aktion:'antwort', thema:'wissen'}).thema, 'wissen'); eq(K.KI_WU_SCHEMA.additionalProperties, false); eq(K.KI_WU_SCHEMA.properties.aktion.enum, K.KI_WU_AKTIONEN);
   ok(K.KI_WU_AKTIONEN.includes('verlaengern') && K.KI_WU_AKTIONEN.includes('zusatz'), 'Aktionen für mehr Zeit in Zone 2 (V1, V6)'); eq(K.kiWuAntwort({...CW_OK, aktion:'verlaengern', tag:'naechste:Do'}).aktion, 'verlaengern');
   ok(!K.KI_WU_AKTIONEN.some(a => /haerter|streichen|nachhol/.test(a)), 'keine Aktion für härter, streichen, nachholen');
@@ -314,7 +314,7 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   eq(b.system, KI_WU_PROMPT, 'eigener Prompt'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
   ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Pro-Code, keine Kennung an die KI');
   eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2650, 'gemeinsamer Monatszähler');
-  eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1');
+  eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1 und w2');
   eq((await cwCall(K, {...deps, fetch:async () => cwResp({...ok200, content:[{type:'text', text:JSON.stringify({...CW_OK, aktion:'haerter'})}]})})).j, {error:'ki', grund:'format'}, 'unbekannte Aktion: format');
   const id = 'wunsch-fest-000000000001'; const n0 = sent.length;
   for (let k = 0; k < 8; k++) eq((await cwCall(K, deps, {id})).s, 200, 'Wunsch ' + (k + 1)); eq((await cwCall(K, deps, {id})).s, 429, 'neunter Wunsch am Tag');

@@ -45,7 +45,7 @@ URL = 'https://api.anthropic.com/v1/messages'
 # Antwortform, gleich wie KI_ANTWORT_SCHEMA in lib/coach.mjs (der Browser-Test vergleicht beide)
 SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}},"required":["spruch"],"additionalProperties":false}''')
 # Antwortform des Wunsch-Wegs (F41), gleich wie KI_WU_SCHEMA in lib/coach-wunsch.mjs (der Browser-Test vergleicht beide)
-SCHEMA_WU = json.loads('''{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","verlaengern","zusatz","antwort","keine"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"},"thema":{"type":"string","enum":["plan","wissen","verpflegung","ablehnen"]},"grund":{"type":"string"}},"required":["aktion","tag","nach","minuten","thema","grund"],"additionalProperties":false}''')
+SCHEMA_WU = json.loads('''{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","verlaengern","zusatz","antwort","keine"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"},"thema":{"type":"string","enum":["plan","wissen","verpflegung","ablehnen","fitness"]},"grund":{"type":"string"}},"required":["aktion","tag","nach","minuten","thema","grund"],"additionalProperties":false}''')
 # Denkaufwand: Standard ist KI_EFFORT aus lib/coach.mjs; andere Werte nur mit --effort=… zum Vergleich
 EFFORTS = ('low', 'medium', 'high')
 # Preise Claude Opus 5.5 in US-Dollar je 1 Mio. Tokens
@@ -185,8 +185,8 @@ def main_wunsch(probe, key):
     if not os.path.isfile(pfad):
         sys.exit('Fehler: claude/probe/pakete-wunsch.json fehlt. Zuerst auf http://localhost:8765/tests/coach-probe.html „Wunsch-Pakete erzeugen“ tippen.')
     faelle = json.loads(lies(pfad))
-    if any(f.get('paket') and f['paket'].get('v') != 'w1' for f in faelle):
-        sys.exit('Fehler: claude/probe/pakete-wunsch.json enthält keine Pakete w1. Bitte „Wunsch-Pakete erzeugen“ neu tippen.')
+    if any(f.get('paket') and f['paket'].get('v') not in ('w1', 'w2') for f in faelle):
+        sys.exit('Fehler: claude/probe/pakete-wunsch.json enthält keine Pakete w1 oder w2. Bitte „Wunsch-Pakete erzeugen“ neu tippen.')
     system, k = prompt_wu(), konstanten()
     eff = k['KI_EFFORT']
     out = []
