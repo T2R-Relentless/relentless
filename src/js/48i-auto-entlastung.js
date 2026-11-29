@@ -121,7 +121,7 @@ function aeUndo(k){
   if (!e || !aeLive(e)) { aeMsg = 'Rückgängig geht nicht mehr: Die Einheit hat sich seitdem geändert, ist erledigt oder der Tag ist vorbei.'; return render(); }
   const i = e.i; S.plan[i] = JSON.parse(JSON.stringify(e.vor[i])); e.st = 'undo'; e.und = Date.now(); aeMsg = ''; aeWhy = null;
   if (!a.no.includes(k)) a.no.push(k); a.un.push(iso(0));
-  S.coach = S.coach || {}; S.coach.act = {d:iso(0), r:e.r === 'soft' ? 'soft' : e.r, k:'keep'}; /* zählt wie „Plan so lassen“ */
+  S.coach = S.coach || {}; S.coach.act = {d:iso(0), r:e.r, k:'keep'}; /* zählt wie „Plan so lassen“ */
   const fix = v => { if (v && v.aeK === k) v.adj = 'Die Kürzung hast du zurückgenommen. Der Plan läuft wie vorgesehen.'; };
   Object.values(S.p.exe || {}).forEach(fix); Object.values(S.p.exeP || {}).forEach(arr => (arr || []).forEach(fix));
   S.log.unshift({title:'Automatische Anpassung zurückgenommen', day:i, text:`„${e.alt}“ am ${DAYS[i]} läuft wieder wie geplant.`}); if (S.log.length > 20) S.log.length = 20;
@@ -133,13 +133,13 @@ const aeAskNow = () => { const a = S.ae; return !!(a && aeOn() && !a.ask && Arra
 function aeAskAns(off){ const a = aeSt(); a.ask = iso(0); if (off) { S.coach = S.coach || {}; S.coach.auto = false; } save(); render(); }
 /* Texte: „Plan angepasst: [was]. Grund: [Alltagssprache].“ (A-E14), aus dem Eintrag gebaut, damit „heute/morgen“ stimmt */
 const AE_G = {
-  'mo:hr+hrv':'Grund: Dein Ruhepuls und deine Herzfrequenz-Variabilität sind heute auffällig.', 'mo:hr+sleep':'Grund: Dein Ruhepuls und dein Schlaf sind heute auffällig.',
-  'mo:hrv+sleep':'Grund: Deine Herzfrequenz-Variabilität und dein Schlaf sind heute auffällig.', 'mo:hr+hrv+sleep':'Grund: Ruhepuls, Herzfrequenz-Variabilität und Schlaf sind heute auffällig.',
-  mofeel:'Grund: Du fühlst dich müde, und deine Morgenwerte sind heute auffällig.', vl4:'Grund: Es ist die erste Fahrt nach deinen Schmerzen.',
+  'mo:hr+hrv':'Grund: Ruhepuls und Herzfrequenz-Variabilität sind heute auffällig.', 'mo:hr+sleep':'Grund: Dein Ruhepuls und dein Schlaf sind heute auffällig.',
+  'mo:hrv+sleep':'Grund: Herzfrequenz-Variabilität und Schlaf sind heute auffällig.', 'mo:hr+hrv+sleep':'Grund: Ruhepuls, Herzfrequenz-Variabilität und Schlaf sind auffällig.',
+  mofeel:'Grund: Du bist müde, und deine Morgenwerte sind auffällig.', vl4:'Grund: Es ist die erste Fahrt nach deinen Schmerzen.',
   r7over:'Grund: Du bist gestern schon über Plan gefahren.', r7extra:'Grund: Du hattest gestern schon eine Zusatzfahrt.', r7hard:'Grund: Gestern war schon hart.',
-  r6mo:'Grund: Die letzten Tage stecken dir in den Beinen, und deine Morgenwerte sind heute auffällig.', r6feel:'Grund: Die letzten Tage stecken dir in den Beinen, und du fühlst dich müde.',
-  r6under:'Grund: Die letzten Tage stecken dir in den Beinen, und die letzte harte Einheit lief schwerer als geplant.',
-  softunder:'Grund: Deine letzte harte Einheit lief schwerer als geplant.', softfeel:'Grund: Deine letzte Fahrt hat sich sehr hart angefühlt.'};
+  r6mo:'Grund: Viel Belastung zuletzt, dazu auffällige Morgenwerte.', r6feel:'Grund: Viel Belastung zuletzt, und du fühlst dich müde.',
+  r6under:'Grund: Viel Belastung zuletzt, und die letzte harte Einheit lief schwer.',
+  softunder:'Grund: Die letzte harte Einheit lief schwerer als geplant.', softfeel:'Grund: Die letzte Fahrt fühlte sich sehr hart an.'};
 const AE_W = {
   R4b:'Liegen mehrere Morgenwerte außerhalb deines Normalbereichs, ist die Erholung oft noch nicht durch. Eine harte Einheit bringt dann wenig und kostet viel. Die harte Einheit musst du nicht nachholen.',
   VL4:'Nach Schmerzen fährst du die erste Einheit besser locker. Wird es beim Fahren schlimmer, hör auf.',
@@ -151,8 +151,8 @@ const aeYdWhy = g => ({r7over:'over', r7extra:'extra', r7hard:'hard'})[g] || nul
 function aeWas(e){
   const tag = e.i === todayIdx() ? 'heute' : 'morgen';
   if (e.kind === 'easy') return `Plan angepasst: ${tag} ${e.m} Min. locker statt „${e.alt}“.`;
-  if (e.kind === 'softp') return `Plan angepasst: „${e.alt}“ ${tag} auf dem Rückweg ohne Intervalle.`;
-  return `Plan angepasst: „${e.alt}“ ${tag} etwa ein Viertel kürzer, gleiche Leistung.`;
+  if (e.kind === 'softp') return `Plan angepasst: „${e.alt}“ ${tag} ohne Intervalle auf dem Rückweg.`;
+  return `Plan angepasst: „${e.alt}“ ${tag} ein Viertel kürzer.`;
 }
 /* Hinweis auf Heute: im Coach-Bericht (inner) oder allein; im ruhigen Modus nicht (A-E12) */
 function aeBox(inner){

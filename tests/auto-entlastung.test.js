@@ -20,7 +20,9 @@ test('R4b: automatisch locker statt hart, Hinweis mit Rückgängig und Warum, Lo
   eq(a.$('S.ae.L.length'), 1); eq(a.$('S.ae.L[0].r'), 'R4b'); eq(a.$('S.ae.L[0].g'), 'mo:hr+sleep'); eq(a.$('S.coach.act.k'), 'easy');
   ok(!a.$('bkUndo'), 'keine allgemeine Rückgängig-Leiste (gezielt im Hinweis)');
   const t = a.page(null); ok(/Plan angepasst: heute 60 Min\. locker statt „Sweet Spot 3×12“\. Grund: Dein Ruhepuls und dein Schlaf sind heute auffällig\./.test(t), 'Hinweis: ' + t.slice(0, 400));
-  const hint = a.$("aeWas(S.ae.L[0]) + ' ' + aeGrund(S.ae.L[0])"); ok(hint.length <= 125, 'Hinweis kurz: ' + hint.length);
+  const hint = a.$("aeWas(S.ae.L[0]) + ' ' + aeGrund(S.ae.L[0])"); ok(hint.length <= 120, 'Hinweis kurz: ' + hint.length);
+  const lang = a.$("(() => { const L = []; ['easy', 'soft', 'softp'].forEach(kind => Object.keys(AE_G).filter(g => /^soft/.test(g) === (kind !== 'easy')).forEach(g => L.push(aeWas({kind, i:3, m:60, alt:'Long Ride mit Anstiegen'}) + ' ' + aeGrund({g})))); return L.filter(t => t.length > 145); })()");
+  eq(lang, [], 'auch mit langem Titel (23 Zeichen) knapp');
   ok(/Rückgängig/.test(t) && /Warum\?/.test(t), 'Knöpfe'); ok(!/Plan so lassen/.test(t) && !/Heute locker statt hart\n/.test(t), 'kein zweiter Vorschlag');
   const r = aeRule(a); eq(r.id, 'R4b'); eq(r.auto, true); eq(r.kn, null); ok(/Angepasst: heute locker statt „Sweet Spot 3 × 12“/.test(r.rep.einheit) && !/Vorschlag/.test(r.rep.einheit + r.rep.spruch), 'Coach: ' + r.rep.einheit);
   ok(a.$("S.log[0].title === 'Plan automatisch angepasst' && /automatisch/.test(S.log[0].text)"), 'Logbuch mit „automatisch“');
@@ -99,7 +101,7 @@ test('Fahrtbewertung (A-E8): Kürzen automatisch nur heute/morgen mit Hinweis, s
   a.$("window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; exeAdapt(window.__e, 3)");
   ok(/ \(reduziert\)$/.test(a.$('S.plan[4].n')), 'morgen automatisch gekürzt'); eq(a.$('S.plan[4].m'), 55); ok(/etwa ein Viertel kürzer/.test(a.$('S.plan[4].st')) && !/ein Intervall weniger/.test(a.$('S.plan[4].st')), 'Text passt zur Änderung');
   ok(/^Deshalb hat die App „Sweet Spot 3×12“ am Freitag reduziert: etwa ein Viertel kürzer bei gleicher Leistung\./.test(a.$('__e.adj')), a.$('__e.adj'));
-  eq(a.$('S.ae.L[0].src'), 'exe'); ok(/Plan angepasst: „Sweet Spot 3×12“ morgen etwa ein Viertel kürzer, gleiche Leistung\. Grund: Deine letzte harte Einheit lief schwerer als geplant\./.test(a.page(null)), 'Hinweis auf Heute');
+  eq(a.$('S.ae.L[0].src'), 'exe'); ok(/Plan angepasst: „Sweet Spot 3×12“ morgen ein Viertel kürzer\. Grund: Die letzte harte Einheit lief schwerer als geplant\./.test(a.page(null)), 'Hinweis auf Heute');
   a.w.aeUndo(a.$('S.ae.L[0].k')); eq(a.$('JSON.stringify(S.plan[4])'), p4, 'Rückgängig exakt');
   /* übermorgen: nur Vorschlag mit Knopf, der wirklich funktioniert */
   const b = await aeApp(); b.$(`S.plan[5] = ${AE_SST}`); b.$("window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; exeAdapt(window.__e, 3)");
