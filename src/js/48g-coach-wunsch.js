@@ -61,6 +61,7 @@ function coWuGesund(txt, mob){
   for (const G of CO_WU_GES) {
     const sm = !!mob && G.g === 'schmerz', W = sm ? [...G.w.filter(w => !CO_WU_MOB_FREI.includes(w)), ...CO_WU_MOB_STOP] : G.w;
     const aus = (sm ? [...G.aus, ...CO_WU_MOB_AUS] : G.aus).map(coWuNorm).map(x => x.trim());
+    if (sm && CO_WU_MOB_NEIN.some(p => n0.includes(coWuNorm(p)))) { const h = CO_WU_MOB_NEIN_STOP.find(w => n0.includes(' ' + w + ' ')); if (h) return {g:G.g, w:h}; } /* bedingte Verneinung */
     const n = aus.reduce((s, a) => s.split(a).join(' '), n0);
     for (const w0 of W) { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); if (ganz ? n.includes(' ' + w + ' ') : n.includes(w)) return {g:G.g, w}; }
     const RX = [...(G.rx || []), ...(sm ? CO_WU_MOB_RX : [])], rx = RX.find(r => r.test(n)); if (rx) return {g:G.g, w:(n.match(rx) || [''])[0].trim()};
@@ -378,7 +379,9 @@ async function coWuSend(){
   if (!txt || st.st === 'sendet' || !coWuOn()) return;
   /* Übungsfolge (48h): Anlasswort erkannt → Gesundheitsprüfung nach U2, dann lokal beantwortet, nichts gesendet */
   let fo = null; try { fo = coFoErk(txt); } catch (e) { elog(e); }
-  const g = coWuGesund(txt, !!fo);
+  /* Lockerung für Körperbereiche und verneinte Schmerzen nur, wenn die Folge lokal entsteht (Bereich oder Körperempfinden):
+     sonst ginge der Satz an die KI, und Gesundheitswörter verlassen das Gerät nie */
+  const g = coWuGesund(txt, !!fo && (!!fo.b || !!fo.koerper));
   if (g) { coWuSt = {st:'gesund', g:g.g, txt:'', open:true};
     if (g.g === 'schmerz' || g.g === 'infekt') { try { heroTab = 'feel'; } catch (e) { elog(e); } }
     render(); if (g.g === 'schmerz' || g.g === 'infekt') { try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } } return; }
