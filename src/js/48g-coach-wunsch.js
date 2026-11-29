@@ -33,7 +33,7 @@ const coWuOn = () => { try { return coKiOn() && !!coKiTeam() && !!S.p && !!S.pla
 const coWuNorm = s => ' ' + String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[’‘`´]/g, "'")
   .replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
 const CO_WU_GES = [
-  {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'schwindel', 'kollaps', 'chest', 'palpitation', 'faint', 'dizzy', 'short of breath'], aus:['herzfrequenz', 'herzlich']},
+  {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'schwindel', 'kollaps', 'chest', 'palpitation', 'faint', 'dizzy', 'short of breath'], aus:['herzfrequenz', 'herzlich', 'brustwirbel']},
   {g:'schmerz', w:['schmerz', 'weh tut', 'tut weh', '=weh', 'wehtu', 'verletz', 'zerrung', 'prellung', 'gebrochen', 'bruch', 'sehne', 'entzuend', 'gestuerzt', 'sturz', 'verstaucht', 'knie', 'ruecken', 'achilles', 'huefte', 'schulter', 'nacken', '=taub', 'taubheit', 'kribbel', 'sitzbeschwerden',
     'pain', 'hurt', 'injur', 'sprain', 'strain', 'tendon', 'crash', 'fell off', 'broken', 'knee', 'back pain', 'numb'],
     aus:['knielinge', 'knieling', 'knieschoner', 'kniebeuge', 'rueckenwind', 'rueckentasche', 'rueckenuebung', 'nackenuebung', 'schulterblick', 'kopfschmerz', 'drueck', 'bruecke', 'knee warmer', 'back wheel', 'wind at my back', 'number', 'spain']},
@@ -43,13 +43,15 @@ const CO_WU_GES = [
   {g:'sonst', w:['arzt', 'aerzt', 'physio', 'medikament', 'antibiotik', '=op', 'operation', 'schwanger', 'periode', 'zyklus', 'menstru', 'migraene', 'kopfschmerz', 'asthma', 'blutdruck', 'diabetes', 'ruhepuls', '=hrv',
     'doctor', 'medication', 'pregnan', 'my period', 'migraine', 'headache'],
     aus:['trainingsperiode', 'zyklus der woche', 'kooperation', 'training period']}];
-/* Ergebnis {g, w} (Gruppe, gefundenes Wort) oder null */
-function coWuGesund(txt){
+/* Ergebnis {g, w} (Gruppe, gefundenes Wort) oder null. mob (Satz mit Anlasswort für eine Übungsfolge, U2 in 48h): in der
+   Gruppe schmerz zählen ruecken, nacken, schulter und huefte nicht, dafür die Stoppwörter CO_WU_MOB_STOP. */
+function coWuGesund(txt, mob){
   const n0 = coWuNorm(txt);
   for (const G of CO_WU_GES) {
-    const aus = G.aus.map(coWuNorm).map(x => x.trim());
+    const sm = !!mob && G.g === 'schmerz', W = sm ? [...G.w.filter(w => !CO_WU_MOB_FREI.includes(w)), ...CO_WU_MOB_STOP] : G.w;
+    const aus = (sm ? [...G.aus, ...CO_WU_MOB_AUS] : G.aus).map(coWuNorm).map(x => x.trim());
     const n = aus.reduce((s, a) => s.split(a).join(' '), n0);
-    for (const w0 of G.w) { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); if (ganz ? n.includes(' ' + w + ' ') : n.includes(w)) return {g:G.g, w}; }
+    for (const w0 of W) { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); if (ganz ? n.includes(' ' + w + ' ') : n.includes(w)) return {g:G.g, w}; }
   }
   return null;
 }
@@ -325,10 +327,13 @@ function coWuPruef(ant0, o){
 async function coWuSend(){
   const st = coWuSt, txt = String(st.txt || '').trim().slice(0, 140);
   if (!txt || st.st === 'sendet' || !coWuOn()) return;
-  const g = coWuGesund(txt);
+  /* Übungsfolge (48h): Anlasswort erkannt → Gesundheitsprüfung nach U2, dann lokal beantwortet, nichts gesendet */
+  let fo = null; try { fo = coFoErk(txt); } catch (e) { elog(e); }
+  const g = coWuGesund(txt, !!fo);
   if (g) { coWuSt = {st:'gesund', g:g.g, txt:'', open:true};
     if (g.g === 'schmerz' || g.g === 'infekt') { try { heroTab = 'feel'; } catch (e) { elog(e); } }
     render(); if (g.g === 'schmerz' || g.g === 'infekt') { try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } } return; }
+  try { if (coFoSend(txt, fo)) return; } catch (e) { elog(e); }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { coWuSt = {...st, st:'offline'}; return render(); }
   const T = coWuTag(); if (T.n >= CO_WU_N) { coWuSt = {...st, st:'fehler', code:'rate'}; return render(); }
   const dev = copuDev(true); if (!dev) { coWuSt = {...st, st:'fehler', code:'fehler'}; return render(); }
@@ -410,6 +415,7 @@ function coWuUi(){
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(coWuVor(st.res));
   else if (st.st === 'keine' && st.res) body = coWuBox(`<p class="text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${st.res.gegen ? '' : `<div class="mt-3">${coWuB('coWuDrop()', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
   else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
+  else if (st.st === 'folge' || st.st === 'foSperre' || st.st === 'foBereich') body = coFoUi(st);
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
   else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;

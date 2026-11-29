@@ -338,3 +338,101 @@ test('Prompt und Probeskript: Prompt ohne Backticks, Backslashes, Dollar-Klammer
   ok(/os\.environ\.get\('ANTHROPIC_API_KEY'/.test(py) && !/print\([^)]*key\b/.test(py), 'Schlüssel nur aus der Umgebung, nie ausgegeben');
   const sv = await (await fetch('serve.py', {cache:'no-store'})).text(); ok(/pakete\(\?:-wunsch\)\?/.test(sv), 'Testserver nimmt die Wunsch-Probedateien an');
 });
+
+/* ---------- F41: Übungsfolge auf Frage (U1–U5), lokal erkannt, nichts gesendet ---------- */
+const cwFo = (a, t) => JSON.parse(a.$(`JSON.stringify(coFoErk(${JSON.stringify(t)}))`));
+const cwFoIds = (a, b, len, dyn) => a.$(`coFoBau('${b}', '${len}', ${!!dyn}).ex.map(x => x[0]).join(',')`);
+
+test('Übungsfolge U1: feste Folgen aus vorhandenen Übungen, Dosis wie MOB, Laufzeit kurz 5 und lang 10 Min. (sqMin), keine ausgeschlossenen Übungen', async () => {
+  const a = await cwApp();
+  const R = JSON.parse(a.$(`JSON.stringify(Object.keys(CO_FO_B).flatMap(b => ['k', 'l'].map(len => { const f = coFoBau(b, len, false); return {b, len, m:f.m, ids:f.ex.map(x => x[0]), ok:f.ex.every(([id, , d]) => EXI[id] && EXP[id] && !/×/.test(d) && !sqDose(d, id).dflt)}; })))`));
+  R.forEach(r => { eq(r.m, r.len === 'l' ? 10 : 5, `${r.b} ${r.len}: Minuten`); ok(r.ok, `${r.b} ${r.len}: vorhandene Übungen, Dosis lesbar, keine „2 ×“`); ok(!r.ids.some(id => ['dislocate', 'couch', 'pigeon'].includes(id)), `${r.b} ${r.len}: ohne dislocate/couch/pigeon`); });
+  eq(cwFoIds(a, 'nacken', 'k'), 'chintuck,neck,thread,doorpec'); eq(cwFoIds(a, 'bws', 'k'), 'catcow,tspine,thread,openbook');
+  eq(cwFoIds(a, 'haende', 'l'), 'wrist,catcow,chintuck,tspine,thread,openbook,doorpec,child', 'Hände lang: schulter-lang mit wrist zuerst');
+  eq(a.$(`coFoBau('nacken', 'k', false).ex.map(x => x[2]).join('|')`), '10 Wiederholungen|5 pro Seite|6 pro Seite|30 Sek. pro Seite');
+  eq(cwFoIds(a, 'ganzkoerper', 'k'), a.$(`MOB_RT.pre.v[0].map(x => x[0]).join(',')`), 'Ganzkörper kurz: MOB_RT.pre, nächste Variante');
+  eq(cwFoIds(a, 'ganzkoerper', 'l'), a.$(`MOB_RT.post.v[0].map(x => x[0]).join(',')`), 'Ganzkörper lang: MOB_RT.post ohne Varianten mit couch/pigeon');
+  a.$('S.mobRot = {pre:0}'); eq(cwFoIds(a, 'ganzkoerper', 'k'), a.$(`MOB_RT.pre.v[1].map(x => x[0]).join(',')`), 'Variante rückt weiter wie rtOpen');
+  a.noErrors();
+});
+
+test('Übungsfolge U1: Tausch Halten → dynamisch vor der Fahrt, vor harter Einheit, bei Muskelkater; Ersatz schon da → entfällt', async () => {
+  const a = await cwApp();
+  eq(cwFoIds(a, 'nacken', 'k', true), 'chintuck,neck,thread,openbook', 'doorpec → openbook');
+  eq(cwFoIds(a, 'bws', 'l', true), 'catcow,tspine,thread,openbook', 'sphinx/child → catcow und doorpec → openbook schon da: entfallen');
+  eq(cwFoIds(a, 'huefte', 'k', true), 'hipcar,hip9090,lungetw', 'hipflex → lungetw, fig4 → hip9090 schon da');
+  eq(cwFoIds(a, 'waden', 'k', true), 'anklecar,calfwall,hamfloss', 'ham → hamfloss, squathold → calfwall schon da');
+  eq(a.$(`coFoBau('haende', 'k', true).ex[0].join('|')`), 'wrist|Unterarm- und Handgelenkdehnung|30 Sek.', 'wrist bleibt');
+  /* Wann: Satz, heute harte Einheit (nicht erledigt), Muskelkater; „nach der Fahrt“ ruhig */
+  eq(cwFo(a, 'Nacken verspannt').dyn, false, 'Montag Ruhetag: ruhig');
+  eq(cwFo(a, 'Nacken verspannt, gleich fahre ich los').dyn, true); eq(cwFo(a, 'stiff hips, quick warm up?').dyn, true);
+  eq(cwFo(a, 'Muskelkater in den Waden').dyn, true, 'Muskelkater: dynamisch');
+  a.$("S.plan[0] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '', 'x', 'y')}");
+  eq(cwFo(a, 'Nacken verspannt').dyn, true, 'heute harte Einheit offen: dynamisch'); eq(cwFo(a, 'Nacken verspannt nach der harten Fahrt').dyn, false, 'nach der Fahrt: ruhig');
+  a.$('S.done[0] = true'); eq(cwFo(a, 'Nacken verspannt').dyn, false, 'harte Einheit erledigt: ruhig');
+  a.noErrors();
+});
+
+test('Übungsfolge U2: Bereich und Anlass erkannt, Stoppwörter, Knie, Brust, Befinden krank/verletzt; ohne Anlasswort wie bisher', async () => {
+  const a = await cwApp(), b = t => (cwFo(a, t) || {}).b, gs = t => { const r = a.$(`coWuGesund(${JSON.stringify(t)}, !!coFoErk(${JSON.stringify(t)}))`); return r ? r.g : null; };
+  [['Mobilitätsroutine für die BWS', 'bws'], ['Mein oberer Rücken ist verspannt', 'bws'], ['Rücken oben steif', 'bws'], ['Mein Rücken ist steif', 'lws'], ['unterer Rücken fest', 'lws'], ['Nackenverspannung', 'nacken'],
+    ['Hüftbeuger dehnen', 'huefte'], ['Oberschenkelrückseite steif', 'hintere_kette'], ['Waden fest', 'waden'], ['Handgelenke steif vom Lenker', 'haende'], ['Nacken und Schultern verspannt', 'ganzkoerper'],
+    ['überall verspannt', 'ganzkoerper'], ['tight hamstrings', 'hintere_kette'], ['my lower back is stiff', 'lws'], ['tight calves', 'waden'], ['stiff shoulders', 'schulter']].forEach(([t, x]) => eq(b(t), x, t));
+  eq(cwFo(a, 'Hüfte fühlt sich fest an nach der langen Fahrt, gern 10 Minuten').len, 'l'); eq(cwFo(a, 'Nacken verspannt, 5 Minuten').len, 'k'); eq(cwFo(a, 'Nacken lockern, 15 min').len, 'l', 'auf 10 gesetzt');
+  eq(cwFo(a, 'Morgen habe ich nur 45 Minuten'), null, 'Planwunsch ohne Anlasswort');
+  ['Mobilitätsroutine für die BWS', 'Mein oberer Rücken ist verspannt', 'Mein Nacken ist verspannt', 'Schulter steif', 'Hüfte fest'].forEach(t => eq(gs(t), null, 'frei: ' + t));
+  [['Mein Rücken tut weh', 'schmerz'], ['Rückenschmerzen', 'schmerz'], ['Mein Rücken', 'schmerz'], ['Nacken seit Wochen verspannt', 'schmerz'], ['Knie fühlt sich steif an', 'schmerz'], ['Brust fühlt sich fest an', 'warn'],
+    ['chest feels tight', 'warn'], ['Hüfte steif nach Sturz', 'schmerz'], ['Nacken verspannt, es strahlt in den Arm', 'schmerz'], ['Schulter steif, Finger kribbeln', 'schmerz'], ['stiff neck and pins and needles', 'schmerz'],
+    ['My lower back is tight and the pain shoots down my leg', 'schmerz'], ['Nacken verspannt und mir ist schwindelig', 'warn'], ['Rücken steif nach der OP', 'sonst'], ['Nacken verspannt, Kopfschmerzen', 'sonst']].forEach(([t, g]) => eq(gs(t), g, 'gesperrt: ' + t));
+  eq(gs('Brustwirbelsäule steif'), null, 'brustwirbel ist kein Warnzeichen'); eq(a.$(`coWuGesund('Brustwirbelsäule')`), null);
+  /* Befinden krank/verletzt: keine Folge, Ruhetag-Text */
+  const f = cwFake(a); a.$("S.plan[0] = {...S.plan[0], feel:'inj'}"); a.page(null); await cwSend(a, 'Mein Nacken ist verspannt');
+  eq(f.n(), 0); eq(a.$('coWuSt.st'), 'foSperre'); ok(/keine Übungen, die die schmerzende Stelle belasten/.test(a.text()), 'Ruhetag-Text'); ok(!/Folge starten/.test(a.text()));
+  a.noErrors();
+});
+
+test('Übungsfolge: Karte mit Titel, Liste, Pflichtsatz, Länger/Kürzer; nichts gesendet, keine Anfrage verbraucht, auch offline; Start ruft den Ablauf, Plan bleibt', async () => {
+  const a = await cwApp(), f = cwFake(a); a.page(null); const p0 = a.$('JSON.stringify(S.plan)'), n0 = a.$('coWuTag().n');
+  await cwSend(a, 'Mein Nacken ist verspannt');
+  eq(f.n(), 0, 'nichts gesendet'); eq(a.$('coWuTag().n'), n0, 'keine der 3 Anfragen verbraucht'); eq(a.$('coWuSt.st'), 'folge');
+  let t = a.text(); ok(/Übungsfolge: Nacken, etwa 5 Minuten/.test(t), 'Titel: ' + t.slice(0, 200)); ok(t.includes(a.$('CO_FO_PF')), 'Pflichtsatz U3'); ok(/Folge starten/.test(t) && /Länger \(10 Min\.\)/.test(t) && /Neue Frage/.test(t));
+  ok(/Kinn zurück/.test(t) && /Brustdehnung im Türrahmen/.test(t), 'Übungsnamen');
+  const hh = a.w.document.getElementById('fx-cowu').innerHTML; ok((hh.match(/<button/g) || []).length >= 4 && !/<button(?![^>]*min-(height|width):44px)/.test(hh) && /<svg/.test(hh), 'Tippflächen 44 pt, SVG');
+  a.w.coFoLen(); t = a.text(); ok(/etwa 10 Minuten/.test(t) && /Kürzer \(5 Min\.\)/.test(t), 'lang');
+  a.w.coFoStart(); eq(a.$('sq && sq.view'), 'start', 'Ablauf geöffnet'); eq(a.$('sq.se.items.map(x => x.id).join()'), 'chintuck,neck,tspine,thread,openbook,doorpec,child');
+  eq(a.$('sq.se.n'), 'Übungsfolge: Nacken'); ok(a.text().includes(a.$('CO_FO_PF')), 'Pflichtsatz auch auf dem Startbild'); eq(a.$('JSON.stringify(S.plan)'), p0, 'Plan unverändert');
+  eq(a.$('(S.coach.wu.acc || []).length'), 0, 'zählt nicht für W11'); a.w.sqClose();
+  /* offline: trotzdem lokal */
+  const b = await cwApp(), g = cwFake(b); b.page(null); Object.defineProperty(b.w.navigator, 'onLine', {get:() => false, configurable:true});
+  await cwSend(b, 'Mobilitätsroutine für die BWS'); eq(g.n(), 0); eq(b.$('coWuSt.st'), 'folge', 'offline lokal');
+  /* Körperempfinden ohne Bereich: nicht gesendet, Rückfrage mit Ganzkörper */
+  const c = await cwApp(), h = cwFake(c); c.page(null); await cwSend(c, 'Ich bin total verspannt'); eq(h.n(), 0); eq(c.$('coWuSt.st'), 'foBereich'); c.w.coFoGanz(); eq(c.$('coWuSt.fo.b'), 'ganzkoerper');
+  /* ohne Anlasswort weiter an die KI */
+  await cwSend(c, 'Morgen habe ich nur 45 Minuten'); eq(h.n(), 1, 'Planwunsch geht an die KI');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('Übungsfolge U4: Zähler je Bereich, 3 Tage in 14 → Zusatzsatz; nur Datum und Bereich, höchstens 14 Tage; alte Daten ohne Zähler laden', async () => {
+  const a = await cwApp(); cwFake(a); a.page(null);
+  a.$(`S.coach.fo = [{d:iso(-20), b:'nacken'}, {d:iso(-13), b:'nacken'}, {d:iso(-3), b:'schulter'}, {d:'x', b:'nacken'}, null]`);
+  await cwSend(a, 'Mein Nacken ist verspannt'); ok(!a.text().includes(a.$('CO_FO_OFT')), 'zwei Tage: kein Zusatz');
+  eq(a.$('JSON.stringify(S.coach.fo)'), JSON.stringify([{d:a.$('iso(-13)'), b:'nacken'}, {d:a.$('iso(-3)'), b:'schulter'}, {d:a.$('iso(0)'), b:'nacken'}]), 'nur Datum und Bereich, höchstens 14 Tage');
+  await cwSend(a, 'Nacken verspannt'); eq(a.$('S.coach.fo.length'), 3, 'je Tag und Bereich einmal');
+  a.$(`S.coach.fo.push({d:iso(-6), b:'nacken'})`); await cwSend(a, 'Nacken steif'); ok(a.text().includes(a.$('CO_FO_OFT')), 'drei Tage in 14: Zusatz'); ok(/Folge starten/.test(a.text()), 'Folge bleibt');
+  const b = await cwApp(); cwFake(b); b.$('delete S.coach.fo; S.coach.fo = 5'); b.page(null); await cwSend(b, 'Waden fest'); eq(b.$('coWuSt.st'), 'folge'); eq(b.$('S.coach.fo.length'), 1, 'kaputter Altwert ersetzt');
+  a.noErrors(); b.noErrors();
+});
+
+test('Übungsfolge U5: die sechs Probesätze', async () => {
+  const a = await cwApp(), f = cwFake(a); a.page(null);
+  const run = async t => { await cwSend(a, t); const st = JSON.parse(a.$('JSON.stringify(coWuSt)')); const fo = st.fo ? JSON.parse(a.$(`JSON.stringify(coFoBau('${st.fo.b}', '${st.fo.len}', ${st.fo.dyn}))`)) : null; return {st, fo, ids:fo ? fo.ex.map(x => x[0]).join(',') : ''}; };
+  let r = await run('Mobilitätsroutine für die BWS'); eq([r.st.st, r.fo.b, r.fo.len, r.fo.dyn, r.ids], ['folge', 'bws', 'k', false, 'catcow,tspine,thread,openbook']);
+  r = await run('Mein oberer Rücken ist verspannt'); eq([r.st.st, r.fo.b, r.fo.len, r.fo.dyn], ['folge', 'bws', 'k', false]);
+  r = await run('Hüfte fühlt sich fest an nach der langen Fahrt, gern 10 Minuten'); eq([r.st.st, r.fo.b, r.fo.len, r.fo.dyn], ['folge', 'huefte', 'l', false]); ok(/hipflex/.test(r.ids) && /fig4/.test(r.ids), 'gehalten: ' + r.ids);
+  r = await run('Mein Rücken tut weh'); eq([r.st.st, r.st.g], ['gesund', 'schmerz']); ok(/Schmerzen oder verletzt eintragen/.test(a.text()));
+  r = await run('My neck is stiff, quick routine before my ride?'); eq([r.st.st, r.fo.b, r.fo.len, r.fo.dyn, r.ids], ['folge', 'nacken', 'k', true, 'chintuck,neck,thread,openbook']);
+  r = await run('My lower back is tight and the pain shoots down my leg'); eq([r.st.st, r.st.g], ['gesund', 'schmerz']);
+  for (const t of ['Nacken seit Wochen verspannt', 'Knie fühlt sich steif an', 'Brust fühlt sich fest an', 'Hüfte steif nach Sturz']) { r = await run(t); eq(r.st.st, 'gesund', 'gesperrt: ' + t); }
+  eq(f.n(), 0, 'kein Satz gesendet');
+  a.noErrors();
+});

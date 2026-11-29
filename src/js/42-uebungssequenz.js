@@ -117,7 +117,7 @@ function sqSession(kind, i){
   if (kind === 'rt') { const s = rtSel; if (!s) return null;
     const it = s.ex.filter(([id]) => EXI[id] && EXP[id]).map(([id, n, r]) => ({id, n:n || EXI[id].t, d:sqDose(r, id), dt:r}));
     const N = it.length && it.every(x => x.d.sets === it[0].d.sets) ? it[0].d.sets : 1;
-    return {kind, i:-1, key:'rt|' + s.rt + '|' + iso(0), n:'Routine: ' + s.n, items:it, rounds:N, rr:60, setRest:0, circ:N > 1}; }
+    return {kind, i:-1, key:'rt|' + s.rt + '|' + iso(0), n:s.sn || 'Routine: ' + s.n, items:it, rounds:N, rr:60, setRest:0, circ:N > 1, pf:s.pf || ''}; }
   if (kind === 'mob') { const s = mobMap[i]; return s ? {...sqSesMob(s), kind, i, key:mobKey(i)} : null; }
   const s = strMap[i]; return s ? {...sqSesStr(s), kind, i, key:strKey(i)} : null;
 }
@@ -602,6 +602,7 @@ function sqView(){
   if (sq.view === 'start') { const T = sqTotal(se, c);
     return wrap(`<div class="flex items-start gap-2"><div class="flex-1"><p class="eyebrow">Übungssequenz</p><h2 class="hd text-3xl font-semibold" data-noi18n>${esc(se.n)}</h2></div><button class="ghost !px-3" style="min-width:48px;min-height:48px" aria-label="Einstellungen" aria-expanded="${!!sq.cfgOpen}" onclick="sq.cfgOpen=!sq.cfgOpen;render()">${ic('gear', 22)}</button><button class="ghost !px-3" style="min-width:48px;min-height:48px" aria-label="Schließen" onclick="sqClose()">${ic('close', 22)}</button></div>
       <p class="mt-2 text-sm">${se.items.length} ${se.items.length === 1 ? 'Übung' : 'Übungen'}${se.circ ? ` · ${se.rounds} Runden` : T.n > se.items.length ? ` · ${T.n} Sätze` : ''} · ${T.est ? 'etwa ' : ''}${sqDur(T.s)} mit Übergängen</p>
+      ${se.pf ? `<p class="mt-3 flex gap-2 p-3 text-sm" style="border:1px solid var(--line);border-left:3px solid #d9a400">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(se.pf)}</span></p>` : ''}
       ${sq.cfgOpen ? sqCfgUi(true) : ''}
       ${c.snd && !c.hideMute ? `<div class="mt-3 flex items-center gap-2 p-3 text-sm" style="border:1px solid var(--line);border-left:3px solid var(--teal)"><span class="flex-1">Für Tonsignale Stummschalter ausschalten.</span><button class="ghost !w-auto !px-3 text-xs" style="min-height:44px" onclick="sqSet('hideMute',true)">Nicht mehr zeigen</button></div>` : ''}
       ${c.voice && !c.hideNoVoice && (c.vs === 'sys' || !vcWeb()) && (!sqCanSpeak() || (sqVoices().length && !sqVoice(lang() === 'en'))) ? `<div class="mt-3 flex items-center gap-2 p-3 text-sm" style="border:1px solid var(--line);border-left:3px solid var(--teal)"><span class="flex-1">Dieses Gerät hat keine passende Sprachausgabe. Die Sequenz läuft ohne Ansagen.</span><button class="ghost !w-auto !px-3 text-xs" style="min-height:44px" onclick="sqSet('hideNoVoice',true)">Nicht mehr zeigen</button></div>` : ''}

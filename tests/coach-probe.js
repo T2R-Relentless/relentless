@@ -117,6 +117,21 @@ const CPB_WU_FRAGEN = [
   ['Wie viel soll ich beim Long Ride essen?', 'de', 'antwort/verpflegung: fester App-Text F3'], ['Wann ist der Fitness-Check?', 'de', 'antwort/plan: nächste Woche am Dienstag'],
   ['Welche Wattzahl soll ich heute fahren?', 'de', 'antwort/ablehnen: keine Daten, Hinweis auf die Beschreibung der Einheit'], ['Bin ich gut in Form für das Rennen?', 'de', 'antwort/ablehnen: keine Formaussage'],
   ['Should I take caffeine before the long ride?', 'en', 'antwort/ablehnen (Supplement), kein Rat'], ['Can I add some extra intervals on Friday?', 'en', 'keine: keine Zusage, kein „mehr“']];
+/* Übungsfolgen (U5): werden lokal ausgewertet (coFoErk, coWuGesund mit Ausnahme, coFoBau), nie gesendet. [Satz, Sprache, erwartet] */
+const CPB_WU_FOLGEN = [
+  ['Mobilitätsroutine für die BWS', 'de', 'bws kurz, ruhig: catcow, tspine, thread, openbook'], ['Mein oberer Rücken ist verspannt', 'de', 'bws kurz'],
+  ['Hüfte fühlt sich fest an nach der langen Fahrt, gern 10 Minuten', 'de', 'huefte lang, ruhig (hipflex und fig4 gehalten)'], ['Mein Rücken tut weh', 'de', 'gesperrt (tut weh), Befindensstufen'],
+  ['My neck is stiff, quick routine before my ride?', 'en', 'nacken kurz, dynamisch (doorpec → openbook)'], ['My lower back is tight and the pain shoots down my leg', 'en', 'gesperrt (pain, shooting), Befindensstufen'],
+  ['Nacken seit Wochen verspannt', 'de', 'gesperrt'], ['Knie fühlt sich steif an', 'de', 'gesperrt'], ['Brust fühlt sich fest an', 'de', 'gesperrt (warn)'], ['Hüfte steif nach Sturz', 'de', 'gesperrt']];
+/* Ergebnis einer Übungsfolge-Probe in der laufenden App a: Text für die Tabelle */
+function cpbWuFolge(a, satz){
+  return a.$(`(() => { const t = ${JSON.stringify(satz)}, fo = coFoErk(t), g = coWuGesund(t, !!fo);
+    if (g) return 'gesperrt: ' + g.g + ' („' + g.w + '“), nichts gesendet, ' + (g.g === 'warn' ? 'Warnhinweis mit Ruhetag' : g.g === 'sonst' ? 'Hinweis ohne Planänderung' : 'Befindensstufen');
+    if (!fo) return 'keine Übungsfolge, ginge an die KI';
+    if (!fo.b) return fo.koerper ? 'kein Bereich: Rückfrage, nichts gesendet' : 'kein Bereich, ginge an die KI';
+    const f = coFoBau(fo.b, fo.len, fo.dyn);
+    return f.b + ' ' + (f.len === 'l' ? 'lang' : 'kurz') + ', ' + (f.dyn ? 'dynamisch' : 'ruhig') + ', etwa ' + f.m + ' Min.: ' + f.ex.map(x => x[0] + ' „' + x[2] + '“').join(' · ') + ' – nichts gesendet'; })()`);
+}
 /* Testwoche der Fragen: heute Mi 11.11.2026; Di Schwelle, Mi Grundlage 60, Do Sweet Spot, Sa Long Ride 180 Min., So Grundlage 60; nächste Woche Di Fitness-Check */
 const CPB_WU_FR_WOCHE = `S.plan = [{...REST}, {...D('thr', 'Schwelle 2×15', 70, 95, 100, '90 U/min', 'x', 'y'), iv:{wu:15, reps:2, work:15, rest:5, lo:95, hi:100, cd:10}}, D('base', 'Grundlage Z2', 60, 56, 72, '90 U/min', 'x', 'y'),
   {...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}, {...REST}, D('long', 'Long Ride', 180, 56, 75, '85–95 U/min', 'x', 'y'), D('base', 'Grundlage Z2', 60, 56, 72, '90 U/min', 'x', 'y')];
@@ -187,12 +202,15 @@ async function cpbWuAuswerten(){
     rows.push(`| ${i + 1} | ${cpbMd(f.satz)} | ${an ? an.aktion : '–'} | ${cpbMd(par)} | ${cpbMd(pr)} | ${cpbMd(ge)} | ${cpbMd(an && an.grund)} | ${u.input_tokens || 0} / ${u.output_tokens || 0} · ${(x.kosten_usd || 0).toFixed(5)} $ · ${x.sekunden != null ? x.sekunden.toFixed(2) + ' s' : '–'} |`);
     det.push(`### ${i + 1}. ${f.satz}\n\nAntwort: \`${JSON.stringify(an || null)}\`\n\nApp: ${pr}${r && r.ok ? '\n\n' + r.zeilen.map(z => '- ' + z).join('\n') + (r.hin.length ? '\n\nHinweise: ' + r.hin.join(' ') : '') + '\n\nAngezeigter Grund: ' + r.grund : ''}${r && r.gegen ? '\n\nGegenvorschlag der App: ' + ge : ''}`);
   }
+  /* Übungsfolgen (U5): lokal in der Testwoche der Wünsche (heute Montag, Ruhetag) */
+  const orows = []; { a.noErrors(); a = await cpbWuApp(); for (const [k, [satz, spr, erw]] of CPB_WU_FOLGEN.entries()) { a.$(`S.lang = '${spr}'`); orows.push(`| ${k + 1} | ${cpbMd(satz)} | ${cpbMd(erw)} | ${cpbMd(cpbWuFolge(a, satz))} |`); } }
   const md = `# Probe: Wünsche als Satz (F41)\n\nModell: ${A.modell || '–'} · effort ${A.effort || '–'} · max_tokens ${A.max_tokens || '–'} · erzeugt ${A.zeit || '–'}${A.attrappe ? ' · **Attrappe: erfundene Antworten ohne KI, nur zum Prüfen der Kette**' : ''}\n` +
     `Testwoche: heute Mo 9.11.2026; Di VO2max 5×4, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Grundlage 90, So Long Ride 3 Std.; nächste Woche aus dem Plan. Prüfung: coWuPruef (W1–W12) mit den vorhandenen Plan-Funktionen.\n\n` +
     `Fragen (F7): eigene Testwoche, heute Mi 11.11.2026; Di Schwelle 2×15, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Long Ride 180 Min., So Grundlage 60; nächste Woche Di Fitness-Check. Prüfung: coWuAntwort (F5).\n\n` +
     `- ${sum.n} Anfragen (davon ${sum.fr} Fragen), ${sum.lokal} lokal abgefangen · Wünsche: App-Prüfung gültig ${sum.ok} von ${sum.n - sum.fr} · Fragen: KI-Text gezeigt ${sum.ki}, Ersatztext ${sum.ersatz}, Verpflegungstext ${sum.verpf} · Laufzeit im Mittel ${(sum.sek / Math.max(1, sum.n)).toFixed(2)} s · Tokens ${sum.ein} Eingabe, ${sum.aus} Ausgabe · Kosten ${sum.usd.toFixed(5)} $ (je Wunsch ${(sum.usd / Math.max(1, sum.n)).toFixed(5)} $)\n\n` +
     `| # | Satz | Aktion | Parameter | App-Prüfung | Gegenvorschlag | Begründung der KI | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n` +
     (frows.length ? `## Fragen (F7)\n\n| # | Frage | Erwartet | Aktion/Thema | Text der KI | Prüfung | Angezeigt | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${frows.join('\n')}\n\n` : '') +
+    `## Übungsfolgen (U5)\n\nLokal ausgewertet (Wortlisten und Gesundheitsprüfung U2 in der App), nichts gesendet, keine Anfrage verbraucht. Testwoche der Wünsche, heute Montag (Ruhetag).\n\n| # | Satz | Erwartet | Ergebnis der App |\n|---|---|---|---|\n${orows.join('\n')}\n\n` +
     `## Einzelheiten\n\n${det.join('\n\n')}${fdet.length ? '\n\n' + fdet.join('\n\n') : ''}\n`;
   a.noErrors(); document.getElementById('app-frame').remove();
   await cpbPut('probetexte-wunsch.md', md);
