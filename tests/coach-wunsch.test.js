@@ -452,26 +452,18 @@ test('Übungsfolge U5: die sechs Probesätze', async () => {
 });
 
 /* ---------- Schritt 4: Schalter, Englisch, Datenschutz, Hinweise ---------- */
-test('Schalter „Fragen an die KI senden“: Standard aus; ohne Schalter nur Übungsfolgen, sonst nichts gesendet und Sprung zum Schalter; Sicherung', async () => {
-  let a = await cwApp({wuKi:undefined}), f = cwFake(a); a.page(null); a.w.coWuAuf();
-  ok(a.$('!coWuKi()'), 'Standard aus'); ok(/Frag nach einer Übungsfolge/.test(a.text()), 'Hinweis unter dem Feld ohne KI'); eq(a.w.document.getElementById('coWuIn').placeholder, 'z. B. Nacken verspannt');
-  await cwSend(a, 'Mittwoch geht gar nicht'); eq(f.n(), 0, 'nichts gesendet'); eq(a.$('coWuSt.st'), 'ohneKi'); eq(a.$('coWuTag().n'), 0, 'keine Anfrage verbraucht');
-  ok(/„Fragen an die KI senden“ ein/.test(a.text()) && /Dein Satz wurde nicht gesendet/.test(a.text()) && /Zum Schalter/.test(a.text()), a.text().slice(0, 400));
-  await cwSend(a, 'Mein Nacken ist verspannt'); eq(a.$('coWuSt.st'), 'folge', 'Übungsfolge geht ohne Schalter'); eq(f.n(), 0);
-  await cwSend(a, 'Mein Knie tut weh'); eq(a.$('coWuSt.st'), 'gesund', 'Gesundheitsprüfung auch ohne Schalter');
-  a.$("coWuSt = {st:'ohneKi', txt:'', open:true}"); a.w.coWuZumSchalter(); await a.tick(150);
-  eq(a.$('pg'), 'set-coach', 'Sprung in die Coach-Einstellungen'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuKiOn', 'Fokus auf dem Schalter');
-  const t = a.text(); ok(/Fragen an die KI/.test(t) && /Was verlässt dabei das Gerät\?/.test(t), 'Abschnitt in den Einstellungen');
-  ok(a.$("!document.getElementById('coWuKiOn').checked"), 'Schalter aus'); a.w.coWuKiSet(true); eq(a.$('S.coach.wuKi'), true); ok(a.$('coWuKi()'));
-  ok(/wuKi.{0,4}true/.test(JSON.stringify(a.w.bkRaw(false))), 'Schalter in der Sicherung');
-  /* KI-Spruch aus: Schalter gesperrt, Fragen gehen nicht raus; Sprung führt zum KI-Spruch */
-  a = await cwApp({kiOn:false}); f = cwFake(a); ok(/Frag den Coach/.test(a.page(null)), 'Knopf auch ohne KI'); await cwSend(a, 'Wann ist der Fitness-Check?'); eq(f.n(), 0); ok(/zuerst den Spruch von der KI/.test(a.text()));
-  a.page('set-coach'); ok(a.$("document.getElementById('coWuKiOn').disabled"), 'gesperrt ohne KI-Spruch');
-  a.$("coWuSt = {st:'ohneKi', txt:'', open:true}"); a.w.coWuZumSchalter(); await a.tick(150); eq(a.$('document.activeElement && document.activeElement.id'), 'coKiOn');
-  a = await cwApp({team:''}); f = cwFake(a); a.page(null); await cwSend(a, 'Wann ist der Fitness-Check?'); eq(f.n(), 0, 'ohne Team-Code nichts gesendet'); ok(/Team-Code/.test(a.text()));
-  /* alte Daten ohne wuKi: aus */
-  const b = await boot({now:cwMon}); makePlan(b, cwDat); b.$("S.coach = {on:true, kiOn:true, team:'Rot-Weiss-2027'}; save()"); ok(b.$('!coWuKi()'), 'Altdaten: aus');
-  a.noErrors(); b.noErrors();
+test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Team-Code; alte Schalter zählen nicht; Weg zum Team-Code', async () => {
+  let a = await cwApp({wuKi:undefined, kiOn:undefined}), f = cwFake(a); a.page(null); ok(a.$('coWuKi() && coWuOn()'), 'mit Team-Code an, ohne Schalter'); ok(a.w.document.getElementById('coWuBtn'), 'Knopf da');
+  a.w.coWuAuf(); eq(a.w.document.getElementById('coWuIn').placeholder, 'z. B. Morgen nur 45 Minuten?');
+  a = await cwApp({wuKi:false, kiOn:false}); ok(a.$('coWuKi() && coWuOn()'), 'alte Schalter (wuKi, kiOn) zählen nicht');
+  a = await cwApp({team:''}); f = cwFake(a); a.page(null); ok(!a.w.document.getElementById('fx-cowu') && !a.$('coWuOn()'), 'ohne Team-Code kein Knopf'); eq(f.n(), 0);
+  const c = await cwApp({on:false}); c.page(null); ok(!c.w.document.getElementById('fx-cowu'), 'Coach aus: kein Knopf');
+  /* Zustand ohneKi (nur noch Altlast) führt zum Team-Code */
+  a = await cwApp(); a.page(null); a.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/den Team-Code deines Teams ein/.test(a.text()) && /Zum Team-Code/.test(a.text()), a.text().slice(0, 300));
+  a.w.coWuZumSchalter(); await a.tick(150); eq(a.$('pg'), 'set-coach', 'Sprung in die Coach-Einstellungen'); eq(a.$('document.activeElement && document.activeElement.id'), 'copuTeam', 'Fokus im Team-Code-Feld');
+  const t = a.w.document.getElementById('fx-cowuki').textContent; ok(/Frag den Coach/.test(t) && /Was verlässt dabei das Gerät\?/.test(t) && /An, solange der Coach an ist/.test(t) && !a.w.document.getElementById('coWuKiOn'), 'Abschnitt ohne Schalter');
+  a.w.copuTeam(''); ok(/Aus, weil kein Team-Code eingetragen ist/.test(a.w.document.getElementById('fx-cowuki').textContent), 'Status aus');
+  a.noErrors(); c.noErrors();
 });
 
 test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, Schalter und Einstellungen ohne deutsche Reste', async () => {
@@ -494,7 +486,7 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
   await run('', null, 'Mein Knie tut weh'); await run('', null, 'Seit gestern Fieber'); await run('', null, 'Brust tut weh'); await run('', null, 'Beim Physio');
   await run('', null, 'My neck is stiff, quick routine before my ride?', a => { a.w.coFoLen(); a.w.coFoStart(); });
   await run('', null, 'Ich bin total verspannt');
-  await run("S.coach.wuKi = false", null, 'When is the check?');
+  await run('', null, null, a => { a.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); a.page(null); });
   const a = await run('', () => ({status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, '')}), 'swap', a => { a.w.coWuTake(0); });
   eq([...miss.keys()], [], 'fehlende Übersetzungen: ' + [...miss.values()].join(' | '));
   /* Änderungszeilen und Pflichtsatz auf Englisch */
@@ -509,22 +501,25 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
 test('Datenschutz: Abschnitt „Frag den Coach“ (was gesendet wird, nichts zu Gesundheit, Übungsfolgen im Gerät, Speicherdauer wie beim Spruch), Englisch', async () => {
   const a = await cwApp(), ds = a.w.lglDs();
   ok(/8\. Frag den Coach \(Anthropic\)/.test(ds), 'eigener Abschnitt'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
-  ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie beim Spruch von der KI', 'Fragen an die KI senden'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
+  ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie beim Spruch von der KI', 'nur mit Team-Code', 'den Team-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
   a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))');
   eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Ask your coach/.test(a.$('document.getElementById("dsx").textContent')));
   a.noErrors();
 });
 
-test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, DYK Schalter zum Schalter; WN 229', async () => {
-  const a = await cwApp({wuKi:false}), D = a.$('JSON.stringify(dykList().map(t => t[0]))');
-  ok(/"cowu"/.test(D) && /"cowuki"/.test(D), 'beide Hinweise aktiv: ' + D);
-  eq(a.$("DYK.find(t => t[0] === 'cowu')[3]"), 'dykCoWu()'); eq(a.$("DYK.find(t => t[0] === 'cowuki')[3]"), "dykSet('settings','cowuki')");
+test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne Team-Code Hinweis zum Team-Code; kein Schalter-Hinweis; WN 229', async () => {
+  const a = await cwApp(), D = a.$('JSON.stringify(dykList().map(t => t[0]))');
+  ok(/"cowu"/.test(D) && !/"cowuki"/.test(D), 'Hinweis „Frag den Coach“, kein Schalter-Hinweis: ' + D); ok(a.$("!DYK.some(t => t[0] === 'cowuki')"), 'Schalter-Hinweis entfernt');
+  eq(a.$("DYK.find(t => t[0] === 'cowu')[3]"), 'dykCoWu()');
   a.page('settings'); a.w.dykCoWu(); await a.tick(150);
   eq(a.$('pg'), null, 'auf Heute'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Feld „Frag den Coach“ offen, Fokus darin'); ok(a.$("document.getElementById('fx-cowu').classList.contains('dyk-hit')"), 'Abschnitt hervorgehoben');
-  a.w.dykSet('settings', 'cowuki'); await a.tick(150); eq(a.$('pg'), 'set-coach'); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuKiOn', 'Fokus auf dem Schalter');
-  a.w.coWuKiSet(true); ok(!/"cowuki"/.test(a.$('JSON.stringify(dykList().map(t => t[0]))')), 'Schalter an: Hinweis weg');
+  const b = await cwApp({team:''}), D2 = b.$('JSON.stringify(dykList().map(t => t[0]))'); ok(!/"cowu"/.test(D2) && /"coki"/.test(D2), 'ohne Team-Code: Hinweis zum Team-Code statt „Frag den Coach“: ' + D2);
+  ok(/„Frag den Coach“ beantwortet Fragen/.test(b.$("DYK.find(t => t[0] === 'coki')[1]")), 'Hinweis nennt „Frag den Coach“');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['229'])")); eq(W.length, 3); ok(W.every(x => x.de && x.en && x.ic === 'cowu'), 'DE und EN'); ok(a.$("!!WN_IC.cowu"));
-  eq(a.$('APP_VERSION'), 229); a.noErrors();
+  eq(W[1].go, 'set:set-coach#coki'); ok(/ohne eigene Schalter/.test(W[1].de) && /without separate switches/.test(W[1].en) && !/Fragen an die KI senden/.test(W[1].de), 'WN ohne alten Schalter');
+  eq([W[0].go, W[2].go], ['fn:dykCoWu', 'fn:dykCoWu']);
+  for (const [c, ziel] of [[{}, 'coWuIn'], [{team:''}, 'copuTeam']]) { const x = await cwApp(c); x.page('settings'); x.$('wnShow = {from:228, auto:false}'); const k = x.$("wnItems(228, APP_VERSION, null, 99).items.findIndex(y => y.go === 'fn:dykCoWu')"); ok(k >= 0); x.w.wnJump(k); await x.tick(150); eq(x.$('document.activeElement && document.activeElement.id'), ziel, 'WN-Sprung mit/ohne Team-Code'); eq(x.$('wnShow'), null); x.noErrors(); }
+  eq(W.length, 3);
 });
 
 /* ---------- Korrekturrunde 29.11.2026 (Code-, Fach- und Design-Prüfung): je Befund ein Test ---------- */
@@ -683,8 +678,8 @@ test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalte
   const col = b.$('getComputedStyle(document.getElementById("coWuIn"), "::placeholder").color'), rgb = col.match(/\d+/g).slice(0, 3).map(Number);
   const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   ok((1.05) / (lum(rgb) + .05) >= 4.5, 'D3 Kontrast hell ' + col);
-  const c = await cwApp({wuKi:false}); cwFake(c); c.page(null); await cwSend(c, 'Wann ist der Check?'); ok(/unter „Persönlicher Coach“ den Schalter „Fragen an die KI senden“ ein/.test(c.text()), 'D5');
-  c.w.__iMiss = new Map(); await c.en(); c.page(null); ok(/under “Personal coach”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
+  const c = await cwApp(); cwFake(c); c.page(null); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/unter „Persönlicher Coach“ den Team-Code deines Teams ein/.test(c.text()), 'D5');
+  c.w.__iMiss = new Map(); await c.en(); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}"); c.page(null); ok(/under “Personal coach”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 

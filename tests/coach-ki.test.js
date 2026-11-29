@@ -213,43 +213,44 @@ test('Karte: offline, Netzfehler, Budget, Team-Code falsch, KI aus, ohne Team-Co
   a.w.coAlt(); await a.tick(40); eq(f.n(), 1, 'auch Neu formulieren fragt nicht mehr');
   a = await ckApp({kiOn:true, team:'falsch'}); f = ckFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await a.tick(40); eq(a.$('S.coach.kiTag.st'), 'team'); ok(!/Team-Code/.test(a.text()), 'Karte ohne Fehlermeldung'); ok(/Der Team-Code stimmt nicht/.test(a.page('set-coach')), 'Hinweis nur in den Einstellungen');
   a = await ckApp({kiOn:true, team:'x'}); f = ckFake(a); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); a.page(null); await a.tick(40); eq(f.n(), 0, 'offline: kein Aufruf'); ok(!/Spruch aus festen Bausteinen/.test(a.text()));
-  a = await ckApp({team:'x'}); f = ckFake(a); t = a.page(null); await a.tick(40); eq(f.n(), 0, 'KI aus: kein Aufruf'); ok(!/Spruch aus festen Bausteinen|Spruch von der KI/.test(t), 'KI aus: kein Hinweis');
-  a = await ckApp({kiOn:true}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'ohne Team-Code: kein Aufruf'); ok(/Bitte oben den Team-Code eingeben/.test(a.page('set-coach')));
+  a = await ckApp({kiOn:false, team:'x'}); a.$('coDataDays = () => 160'); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 1, 'kein eigener Schalter: altes kiOn:false zählt nicht, Team-Code genügt');
+  a = await ckApp({kiOn:true}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'ohne Team-Code: kein Aufruf'); ok(/Aus, weil kein Team-Code eingetragen ist/.test(a.page('set-coach')));
   a = await ckApp({kiOn:true, team:'x', on:false}); f = ckFake(a); a.page(null); await a.tick(40); eq(f.n(), 0, 'Coach aus: kein Aufruf');
   a.noErrors();
 });
 
-test('Einstellungen: Schalter #coKiOn mit Erklärung, getrennt von der Push, gemeinsamer Team-Code; 44 pt; Englisch; Hinweis mit Anker', async () => {
-  const a = await boot({now:ckThu}); makePlan(a, ckDat); a.$('S.coach = {on:false}; save()');
-  let t = a.page('set-coach'), d = a.w.document; ok(/Spruch von der KI/.test(t) && d.getElementById('coKiOn').disabled, 'ohne Coach gesperrt');
+test('Einstellungen: kein eigener Schalter, KI an mit Coach und Team-Code; Erklärung; getrennt von der Push; Englisch; Hinweis mit Anker zum Team-Code', async () => {
+  const a = await boot({now:ckThu}); makePlan(a, ckDat); a.$('S.coach = {on:false}; save()'); ckFake(a);
+  let t = a.page('set-coach'), d = a.w.document; ok(/Spruch von der KI/.test(t) && /Aus, weil der Coach ausgeschaltet ist/.test(t) && !d.getElementById('coKiOn'), 'ohne Coach aus, kein Schalter');
   a.w.coSet('on', true); t = a.page('set-coach'); d = a.w.document; const s = d.getElementById('fx-coki'), x = s.textContent;
-  ok(!d.getElementById('coKiOn').disabled && !d.getElementById('coKiOn').checked, 'standardmäßig aus');
+  ok(/Aus, weil kein Team-Code eingetragen ist/.test(x) && !a.$('coKiOn()'), 'ohne Team-Code aus');
   ok(/Anthropic/.test(x) && /USA/.test(x) && /ohne deinen Namen/.test(x) && /Art und Name der Einheit/.test(x) && /Lage des Spruchs/.test(x) && /Anrede-Wort/.test(x) && /Wetter als ein Wort/.test(x) && /letzten Sprüche/.test(x) && /speichert davon nichts/.test(x), 'Erklärung, was das Gerät verlässt');
   ok(!/Vorname|etwas müde|richtig platt/.test(x), 'kein Name, kein Befinden mehr in der Liste');
   ok(/Nicht dabei: dein Name, Form und Fitness, dein Befinden, Morgenwerte/.test(x) && /krank, erkältet, verletzt/.test(x), 'Aufklapper: nicht dabei, ruhiger Modus');
   ok(d.getElementById('fx-copu') && d.getElementById('fx-coki') !== d.getElementById('copuOn').closest('section'), 'getrennt von der Push-Zustimmung');
-  ok(d.getElementById('copuTeam') && d.getElementById('copuTeam').closest('#fx-coteam'), 'ein Team-Code-Feld für beide'); eq(d.querySelectorAll('#copuTeam').length, 1);
-  a.w.copuTeam('Rot-Weiss-2027'); eq(a.$('S.coach.team'), 'Rot-Weiss-2027', 'gleicher Speicherort S.coach.team');
-  const s2 = d.getElementById('fx-coki') || s; ok(a.w.document.querySelector('#fx-coki label').getBoundingClientRect().height >= 44 && a.w.document.querySelector('#fx-coki summary').getBoundingClientRect().height >= 44, '44 pt: ' + s2.id);
-  a.w.coKiSet(true); eq(a.$('S.coach.kiOn'), true); ok(a.$('coKiOn()')); eq(a.$('S.coach.push'), undefined, 'Push bleibt unberührt');
-  a.w.coKiSet(false); eq(a.$('coKiOn()'), false);
-  eq(a.$('DYK_AT.coki'), ['set-coach', 'fx-coki', '#coKiOn']); ok(a.$("DYK.some(x => x[0] === 'coki' && /dykSet\\('settings','coki'\\)/.test(x[3]))"), 'DYK mit Anker');
-  a.w.navGo(null); a.w.dykSet('settings', 'coki'); eq(a.$('pg'), 'set-coach'); await a.tick(120); eq(a.w.document.activeElement && a.w.document.activeElement.id, 'coKiOn', 'Anker: Schalter hat den Fokus');
-  a.w.__iMiss = new Map(); await a.en(); t = a.page('set-coach'); ok(/Quip by AI/.test(t) && /Let the AI write the quip/.test(t) && /Anthropic in the USA/.test(t) && /without your name/.test(t), 'Englisch');
-  eq([...a.w.__iMiss.keys()].filter(k => /KI|Anthropic|Team-Code|Bausteinen|Gesundheit|Nicht dabei|Netlify|Bist du|Spruch|Sprüche|Merker|Lage|Kennung|Eventtag|Code|Anfrage/.test(k)), [], 'keine fehlenden Übersetzungen');
+  ok(d.getElementById('copuTeam') && d.getElementById('copuTeam').closest('#fx-coteam'), 'ein Team-Code-Feld für alles'); eq(d.querySelectorAll('#copuTeam').length, 1);
+  ok(/Mit eingetragenem Code gehen dafür wenige Angaben an Netlify und Anthropic in den USA/.test(d.getElementById('fx-coteam').textContent), 'Team-Code-Karte sagt, was der Code auslöst');
+  a.w.copuTeam('Rot-Weiss-2027'); eq(a.$('S.coach.team'), 'Rot-Weiss-2027', 'gleicher Speicherort S.coach.team'); ok(a.$('coKiOn()'), 'Team-Code eingetragen: KI an'); eq(a.$('S.coach.push'), undefined, 'Push bleibt unberührt');
+  t = a.page('set-coach'); ok(/An, solange der Coach an ist und der Team-Code eingetragen ist/.test(a.w.document.getElementById('fx-coki').textContent), 'Status an');
+  ok(a.w.document.querySelector('#fx-coki summary').getBoundingClientRect().height >= 44, '44 pt');
+  a.$("S.coach.kiTag = {d:iso(0), n:1, keys:['k'], k:'k', rep:{spruch:'x'}, st:'ki'}"); a.w.copuTeam(''); eq(a.$('coKiOn()'), false, 'Code gelöscht: aus'); eq(a.$('S.coach.kiTag.rep'), null, 'KI-Spruch von heute verworfen');
+  eq(a.$('DYK_AT.coki'), ['set-coach', 'fx-coteam', '#copuTeam']); ok(a.$("DYK.some(x => x[0] === 'coki' && /dykSet\\('settings','coki'\\)/.test(x[3]))"), 'DYK mit Anker');
+  a.w.navGo(null); a.w.dykSet('settings', 'coki'); eq(a.$('pg'), 'set-coach'); await a.tick(120); eq(a.w.document.activeElement && a.w.document.activeElement.id, 'copuTeam', 'Anker: Team-Code-Feld hat den Fokus');
+  a.w.__iMiss = new Map(); await a.en(); t = a.page('set-coach'); ok(/Quip by AI/.test(t) && /Anthropic in the USA/.test(t) && /without your name/.test(t) && /Off because no team code is entered/.test(t), 'Englisch');
+  eq([...a.w.__iMiss.keys()].filter(k => /KI|Anthropic|Team-Code|Bausteinen|Gesundheit|Nicht dabei|Netlify|Bist du|Spruch|Sprüche|Merker|Lage|Kennung|Eventtag|Code|Anfrage|Coach/.test(k)), [], 'keine fehlenden Übersetzungen');
   ok(a.$('WN_DATA[228]').some(x => /Spruch von der KI/.test(x.de) && /Quip by AI/.test(x.en) && /ohne deinen Namen/.test(x.de)), 'Neuigkeiten 228');
   ok(!a.$('WN_DATA[228]').some(x => /Bericht von der KI|Vorname/.test(x.de)), 'Neuigkeiten ohne alten KI-Bericht');
   a.noErrors();
 });
 
-test('Sicherung und Altdaten: ohne kiOn bleibt die KI aus; Einstellung und Zähler gehören zur Sicherung', async () => {
-  const a = await ckApp({team:'x'}); const b = await boot({now:ckThu, store:a.store()}); ckFake(b); eq(b.$('coKiOn()'), false); b.page(null); await b.tick(30); b.noErrors();
-  const c = await ckApp({kiOn:true, team:'x', kiErr:{'PR-6':2}}); const raw = JSON.parse(c.store()[c.$('K')]);
-  const o = c.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})); eq([o.state.coach.kiOn, o.state.coach.kiErr], [true, {'PR-6':2}]);
+test('Sicherung und Altdaten: altes kiOn zählt nicht, Team-Code entscheidet; Zähler gehören zur Sicherung', async () => {
+  const a = await ckApp({kiOn:false, team:'x'}); const b = await boot({now:ckThu, store:a.store()}); ckFake(b); eq(b.$('coKiOn()'), true, 'Altdaten mit kiOn:false und Team-Code: an'); b.page(null); await b.tick(30); b.noErrors();
+  const e = await ckApp({kiOn:true}); eq(e.$('coKiOn()'), false, 'Altdaten mit kiOn:true ohne Team-Code: aus'); e.noErrors();
+  const c = await ckApp({team:'x', kiErr:{'PR-6':2}}); const raw = JSON.parse(c.store()[c.$('K')]);
+  const o = c.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})); eq(o.state.coach.kiErr, {'PR-6':2});
   c.noErrors();
 });
 
-/* ---------- Server-Kern: Aufruf der KI ---------- */
 test('lib/coach.mjs: kiPaket nimmt nur v3 an, verwirft fremde Felder, Wetter nur bei WETTER, Datentag nur bei NEU', async () => {
   const K = await ckLib('coach'), pk = ckPk();
   eq(K.kiPaket(pk), pk, 'v3 bleibt unverändert');
@@ -505,7 +506,7 @@ test('D1–D3, C4: Team-Code-Karte mit Überschrift und Symbol vor KI und Push; 
   ok(T && K && P && (T.compareDocumentPosition(K) & 4) && (K.compareDocumentPosition(P) & 4), 'Reihenfolge: Team-Code, KI-Spruch, Morgen-Benachrichtigung');
   ok(T.querySelector('svg') && /Team-Code/.test(T.querySelector('p.font-semibold').textContent), 'Überschrift und Symbol'); ok(T.querySelector('#copuTeam').getBoundingClientRect().height >= 44, '44 pt');
   ok(/nur zur Prüfung an den Server der App geschickt und dort nicht gespeichert/.test(T.textContent) && !/bleibt auf diesem Gerät/.test(t), 'Team-Code: geht zur Prüfung an den Server, wird nicht gespeichert');
-  ok(/Bitte oben den Team-Code eingeben/.test(K.textContent) && /Den Team-Code trägst du oben ein/.test(P.textContent), 'Verweise zeigen nach oben');
+  ok(/Aus, weil kein Team-Code eingetragen ist/.test(K.textContent) && /Den Team-Code trägst du oben ein/.test(P.textContent) && /schaltest du den Spruch von der KI und „Frag den Coach“ frei/.test(T.textContent), 'Team-Code schaltet frei, Verweise zeigen nach oben');
   const x = K.textContent; ok(/zufällige Kennung dieses Geräts und der Team-Code an den Server der App/.test(x) && /An Anthropic gehen beide nicht/.test(x), 'Kopfzeilen genannt');
   ok(/Ja oder Nein mit, ob der Spruch heute ruhig bleiben soll/.test(x) && /Den Grund dafür erfährt die KI nicht/.test(x) && !/Merker/.test(x), 'ruhig verständlich erklärt');
   ok(/erste Fahrt nach Schmerzen/.test(x) && /nur das Wort Rennen oder Event/.test(x), 'VL4 und Eventname erklärt');
@@ -516,12 +517,12 @@ test('D1–D3, C4: Team-Code-Karte mit Überschrift und Symbol vor KI und Push; 
   const W = a.$('WN_DATA[228]'); eq(W.map(w => [w.ic, w.go]), [['coach', 'set:set-coach'], ['copu', 'set:set-coach#copu'], ['coki', 'set:set-coach#coki'], ['bike', 'nav:week']], 'eigenes Symbol und Sprungziel je Eintrag');
   for (const w of W) for (const s of [w.de, w.en]) ok((s.match(/[.!?](\s|$)/g) || []).length <= 2, 'höchstens zwei Sätze: ' + s);
   ok(a.$('WN_IC.coki === CO_KI_IC && WN_IC.copu === COPU_IC'), 'Symbole wie in den Einstellungen');
-  ok(/Team-Code deines Teams/.test(W[2].de) && /team's code/.test(W[2].en) && a.$("DYK.find(x => x[0] === 'coki')[1]").includes('Du brauchst den Team-Code deines Teams.'), 'Hinweis auf den Team-Code (D2)');
-  for (const [ic, id] of [['coki', 'coKiOn'], ['copu', 'copuOn']]) { a.w.navGo(null); a.$('wnShow = {from:227, auto:false}'); const k = a.$(`wnItems(227, APP_VERSION, null, 99).items.findIndex(x => x.ic === '${ic}')`); ok(k >= 0, ic + ' im Fenster');
+  ok(/Team-Code deines Teams/.test(W[2].de) && /team's code/.test(W[2].en) && a.$("DYK.find(x => x[0] === 'coki')[1]").includes('Mit dem Team-Code deines Teams'), 'Hinweis auf den Team-Code (D2)');
+  for (const [ic, id] of [['coki', 'copuTeam'], ['copu', 'copuOn']]) { a.w.navGo(null); a.$('wnShow = {from:227, auto:false}'); const k = a.$(`wnItems(227, APP_VERSION, null, 99).items.findIndex(x => x.ic === '${ic}')`); ok(k >= 0, ic + ' im Fenster');
     a.w.wnJump(k); eq(a.$('pg'), 'set-coach'); await a.tick(140); eq(a.w.document.activeElement && a.w.document.activeElement.id, id, '„Zeigen“ springt zum Abschnitt: ' + ic); }
-  a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); t = a.w.document.getElementById('fx-coteam').textContent + a.w.document.getElementById('fx-coki').textContent; ok(/Your team's code/.test(t) && /only sent to the app's server to be checked and is not stored there/.test(t) && /random identifier for this device/.test(t) && /Please enter the team code above/.test(t), 'Englisch');
+  a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); t = a.w.document.getElementById('fx-coteam').textContent + a.w.document.getElementById('fx-coki').textContent; ok(/Your team's code/.test(t) && /only sent to the app's server to be checked and is not stored there/.test(t) && /random identifier for this device/.test(t) && /Off because no team code is entered/.test(t) && /The team code unlocks the quip by AI and/.test(t), 'Englisch');
   eq([...a.w.__iMiss.keys()].filter(k => /Team|Code|Kennung|Anfrage|Event|Grund|Fahrt nach/.test(k)), [], 'keine fehlenden Übersetzungen');
-  ok(/You need your team's code/.test(a.w.trText ? a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]")) : ''), 'Hinweis auf Englisch');
+  ok(/With your team's code/.test(a.w.trText ? a.w.trText(a.$("DYK.find(x => x[0] === 'coki')[1]")) : ''), 'Hinweis auf Englisch');
   a.noErrors();
 });
 

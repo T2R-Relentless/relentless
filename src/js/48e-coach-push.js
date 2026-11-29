@@ -121,7 +121,8 @@ function copuDev(make){
   const o = {id:copuB64u(crypto.getRandomValues(new Uint8Array(18))), h:'', at:0}; copuDevSet(o); return o;
 }
 function copuDevSet(o){ try { if (o) localStorage.setItem(COPU_K, JSON.stringify(o)); else localStorage.removeItem(COPU_K); } catch (e) { elog(e); } }
-const copuOn = () => { try { return coOn() && !!(S.coach && S.coach.push && S.coach.push.on) && !!copuDev(false); } catch (e) { elog(e); return false; } };
+/* at > 0: auf diesem Gerät angemeldet. Die Kennung allein reicht nicht, KI-Spruch und Fragen legen sie auch an (Sicherung auf neuem Gerät: Push dort aus) */
+const copuOn = () => { try { const d = copuDev(false); return coOn() && !!(S.coach && S.coach.push && S.coach.push.on) && !!d && d.at > 0; } catch (e) { elog(e); return false; } };
 const copuStd = () => { const h = S.coach && S.coach.push ? S.coach.push.stunde : null; return Number.isInteger(h) && h >= 0 && h <= 23 ? h : 7; };
 const copuZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { elog(e); return 'UTC'; } };
 const copuIos = () => { try { return /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { elog(e); return false; } };
@@ -197,7 +198,7 @@ async function copuStunde(v){
   S.coach = S.coach || {}; S.coach.push = {...(S.coach.push || {}), stunde:h}; save(); render();
   if (copuOn()) await copuNeuAn();
 }
-function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); copuMsg = ''; copuGut = false; save(); render(); }
+function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); if (!S.coach.team && S.coach.kiTag) { S.coach.kiTag.rep = null; S.coach.kiTag.k = null; } copuMsg = ''; copuGut = false; save(); render(); }
 /* Bestehendes Abo erneut melden (Stunde geändert, Eintrag auf dem Server abgelaufen) */
 async function copuNeuAn(){
   try { const reg = await copuReg(), sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;

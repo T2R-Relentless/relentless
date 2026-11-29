@@ -1,7 +1,7 @@
 /* ---------- F41: Coach versteht Wünsche als Satz (App-Seite) ----------
    Regeln: claude/f41-fachregeln.md. Ein Wunsch darf den Plan nur gleich lassen, verlegen oder entlasten, nie mehr, länger,
    härter. Ablauf: Knopf „Frag den Coach“ auf der Coach-Karte klappt das Feld auf (Entscheidung des Nutzers: Variante b).
-   An die KI geht ein Satz nur mit den Schaltern S.coach.kiOn und S.coach.wuKi („Fragen an die KI senden“, Standard aus)
+   „Frag den Coach“ gibt es nur mit Team-Code und eingeschaltetem Coach, ohne eigenen Schalter (Entscheidung des Nutzers, 29.11.2026)
    und dem Team-Code (coWuKi); sonst bietet das Feld nur die lokalen Übungsfolgen (48h) an. Vor dem Senden sucht
    coWuGesund nach Gesundheitswörtern; bei einem Treffer geht nichts raus, die App öffnet die Befindensstufen. Sonst geht
    das Paket w1 (coWuPaket: Wochentag, Wunsch, je Tag der laufenden und nächsten Woche Art, Minuten, Titel ohne Eventnamen,
@@ -9,7 +9,7 @@
    {aktion, tag, nach, minuten, grund}. coWuPruef simuliert die Aktion mit den vorhandenen Funktionen und prüft W1 bis W12;
    die App rechnet einen Gegenvorschlag, wenn sie einen findet. Erst „Übernehmen“ ändert den Plan (coWuTake: neu prüfen,
    coRun mit Schnappschuss, Rückgängig über die Leiste). Höchstens 3 Anfragen pro Tag und Gerät.
-   Speicher (gehört über S.coach zur Sicherung): S.coach.wuKi (Schalter), S.coach.wu = {d, n (Anfragen heute), acc:[{d, z:[Zieltage], e (Entlastung), h (harte Einheiten weg)}]}.
+   Speicher (gehört über S.coach zur Sicherung): S.coach.wu = {d, n (Anfragen heute), acc:[{d, z:[Zieltage], e (Entlastung), h (harte Einheiten weg)}]}.
    Reine Fragen (Abschnitt „Antworten auf Fragen“, F1–F7): Die KI antwortet mit aktion 'antwort' und thema (plan, wissen,
    verpflegung, ablehnen). coWuAntwort prüft den Text mit festen Listen; fällt er durch, steht der Ersatztext da. Bei
    verpflegung zeigt die App immer ihren festen Text aus der Plan-Regel. Eine Antwort ändert nie den Plan, löst kein coRun
@@ -24,9 +24,9 @@ const CO_WU_RUHIG = ['kuerzen', 'locker', 'leichter', 'tag_frei']; /* W9: im ruh
 const CO_WU_TAPER = ['kuerzen', 'tauschen', 'locker', 'tag_frei']; /* W7: im Tapering nur A1, A2, A4, A6 und die Reise (A8, nur Formular, eigener Weg) */
 const CO_WU_ENTL = ['kuerzen', 'locker', 'leichter', 'tag_frei'];
 let coWuSt = {st:'leer', txt:'', open:false};
-/* Knopf auf der Karte: Coach an und Plan gestartet (Übungsfolgen gehen ohne KI). Fragen an die KI: zusätzlich beide Schalter und Team-Code. */
-const coWuOn = () => { try { return coOn() && !!S.p && !!S.plan && hasStarted(S.p); } catch (e) { elog(e); return false; } };
-const coWuKi = () => { try { return coKiOn() && !!(S.coach || {}).wuKi && !!coKiTeam(); } catch (e) { elog(e); return false; } };
+/* Knopf auf der Karte nur mit Coach an, Team-Code und gestartetem Plan (Entscheidung des Nutzers: ohne Team-Code gibt es „Frag den Coach“ nicht, auch keine Übungsfolgen) */
+const coWuOn = () => { try { return coKiOn() && !!S.p && !!S.plan && hasStarted(S.p); } catch (e) { elog(e); return false; } };
+const coWuKi = () => coKiOn(); /* S.coach.wuKi aus früheren Ständen zählt nicht */
 
 /* ---------- Gesundheitswörter (lokal, vor dem Senden) ----------
    Normalform: klein, ä→ae, ö→oe, ü→ue, ß→ss, Satzzeichen und Bindestrich zu Leerzeichen. Einträge mit „=“ zählen nur als
@@ -383,7 +383,7 @@ async function coWuSend(){
     if (g.g === 'schmerz' || g.g === 'infekt') { try { heroTab = 'feel'; } catch (e) { elog(e); } }
     render(); if (g.g === 'schmerz' || g.g === 'infekt') { try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } } return; }
   try { if (coFoSend(txt, fo)) return; } catch (e) { elog(e); }
-  /* ohne Schalter „Fragen an die KI senden“ (oder ohne KI-Spruch bzw. Team-Code): nichts senden, kurz erklären */
+  /* Absicherung: ohne Team-Code gibt es den Knopf nicht; fehlt er trotzdem (z. B. im selben Moment gelöscht), nichts senden, kurz erklären */
   if (!coWuKi()) { coWuSt = {st:'ohneKi', frage:txt, txt, open:true}; return render(); }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { coWuSt = {...st, st:'offline', open:true}; return render(); }
   const T = coWuTag(); if (T.n >= CO_WU_N) { coWuSt = {...st, st:'fehler', code:'rate', open:true}; return render(); }
@@ -447,8 +447,8 @@ function coWuWarnRuhe(){
     save(); } catch (e) { elog(e); }
   render();
 }
-/* Sprung zum Schalter „Fragen an die KI senden“ (bzw. zum KI-Spruch, solange der aus ist) */
-function coWuZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', coKiOn() ? 'cowuki' : 'coki'); }
+/* Sprung zum Team-Code-Feld */
+function coWuZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', 'coki'); }
 function coWuAuf(){ coWuSt = {...coWuSt, open:true}; render(); setTimeout(() => { try { const el = document.getElementById('coWuIn'); if (el) el.focus(); } catch (e) { elog(e); } }, 0); }
 
 /* ---------- Oberfläche auf der Coach-Karte ---------- */
@@ -484,7 +484,7 @@ function coWuUi(){
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
   else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
-  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">${coKiOn() ? 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter „Persönlicher Coach“ den Schalter „Fragen an die KI senden“ ein.' : 'Fragen zum Plan beantwortet die KI. Dafür schalte in den Einstellungen unter „Persönlicher Coach“ zuerst den Spruch von der KI und dann „Fragen an die KI senden“ ein.'}${coKiTeam() ? '' : ' Du brauchst auch den Team-Code deines Teams.'} Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Schalter', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
+  else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">Fragen zum Plan beantwortet die KI. Dafür trag in den Einstellungen unter „Persönlicher Coach“ den Team-Code deines Teams ein. Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Team-Code', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;
   else if (st.st === 'gesund') {
     const G = {schmerz:['Bei Schmerzen oder Verletzungen plant der Coach nicht auf Fragen hin um. Dein Satz wurde nicht gesendet. Trag es bei „Wie geht es dir heute?“ ein, passend ist „Schmerzen oder verletzt“.', coWuB("coWuFeel('inj')", 'Schmerzen oder verletzt eintragen', true)],
@@ -495,27 +495,24 @@ function coWuUi(){
   }
   const fuss = !(st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt') ? ''
     : ki ? `<p class="mt-1 text-xs" style="color:var(--mute)">Frag zu deinem Plan oder lass ihn anpassen, du entscheidest. Gesundheitliches bitte über „Wie geht es dir heute?“, das geht nicht an die KI. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>`
-    : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan gehen erst an die KI, wenn du das in den Einstellungen einschaltest.</p>`;
+    : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Team-Code.</p>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
 }
-/* ---------- Einstellungen: Schalter „Fragen an die KI senden“ (Standard aus), unter dem KI-Spruch ---------- */
-function coWuKiSet(v){ S.coach = S.coach || {}; S.coach.wuKi = !!v; if (!v && coWuSt.st === 'ohneKi') coWuSt = {st:'leer', txt:'', open:false}; save(); render(); }
+/* ---------- Einstellungen: Erklärung zu „Frag den Coach“ (kein eigener Schalter, an mit Team-Code), unter dem KI-Spruch ---------- */
 function coWuSec(){
-  const c = S.coach || {}, ko = coKiOn(), on = ko && !!c.wuKi;
+  const on = coKiOn(), co = coOn();
   const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
-  return `<section class="panel mt-3 p-4" id="fx-cowuki"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC_ANT, 22)}</span><p class="min-w-0 flex-1 font-semibold">Fragen an die KI</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Mit „Frag den Coach“ auf Heute fragst du zu deinem Plan oder bittest um eine Änderung, etwa „Morgen nur 45 Minuten?“. Die KI schlägt vor, die App prüft jeden Vorschlag, und den Plan ändert erst dein Tipp auf „Übernehmen“. Übungsfolgen bei Verspannung kommen aus der App und gehen auch ohne diesen Schalter.</p>
+  return `<section class="panel mt-3 p-4" id="fx-cowuki"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC_ANT, 22)}</span><p class="min-w-0 flex-1 font-semibold">Frag den Coach</p></div>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Mit „Frag den Coach“ auf Heute fragst du zu deinem Plan oder bittest um eine Änderung, etwa „Morgen nur 45 Minuten?“. Die KI schlägt vor, die App prüft jeden Vorschlag, und den Plan ändert erst dein Tipp auf „Übernehmen“. Übungsfolgen bei Verspannung stellt die App selbst zusammen, ohne KI.</p>
     <p class="mt-2 text-sm">Dafür gehen höchstens dreimal am Tag dein Satz und die Tage dieser und der nächsten Woche an Netlify und Anthropic in den USA. Der Server der App speichert davon nichts.</p>
-    <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${ko ? '' : ';opacity:.55'}"><input id="coWuKiOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${ko ? '' : 'disabled'} onchange="coWuKiSet(this.checked)"> Fragen an die KI senden</label>
-    ${ko ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Spruch von der KI einschalten.</p>'}${on && !coKiTeam() ? '<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Bitte oben den Team-Code eingeben.</p>' : ''}
+    <p class="mt-2 text-sm font-semibold" role="status">${on ? 'An, solange der Coach an ist und der Team-Code eingetragen ist.' : co ? 'Aus, weil kein Team-Code eingetragen ist.' : 'Aus, weil der Coach ausgeschaltet ist.'}</p>
     <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      ${x('Nur wenn du das einschaltest und auf Senden tippst: die Sprache, der heutige Wochentag, dein Satz (höchstens 140 Zeichen, ohne deinen Vornamen und ohne Namen deiner Events) und für jeden Tag dieser und der nächsten Woche Art, Minuten und Titel der Einheit sowie ob er erledigt oder gesperrt ist.')}
+      ${x('Nur wenn du auf Senden tippst: die Sprache, der heutige Wochentag, dein Satz (höchstens 140 Zeichen, ohne deinen Vornamen und ohne Namen deiner Events) und für jeden Tag dieser und der nächsten Woche Art, Minuten und Titel der Einheit sowie ob er erledigt oder gesperrt ist.')}
       ${x('Nicht dabei: Datum, dein Name, Form und Fitness, Befinden und andere Gesundheitsangaben, FTP und Leistungswerte, Ort, Fahrtdateien. Nennt dein Satz Schmerzen, Krankheit oder ein anderes Gesundheitsthema, geht er nicht raus. Übungsfolgen bleiben ganz im Gerät.')}
-      ${x('Kopfzeilen, Speicherung und Monatszähler wie beim Spruch von der KI: Der Server der App reicht das Paket nur weiter und speichert es nicht. Ausschalten beendet das sofort.')}</details></section>`;
+      ${x('Kopfzeilen, Speicherung und Monatszähler wie beim Spruch von der KI: Der Server der App reicht das Paket nur weiter und speichert es nicht. Team-Code löschen oder Coach ausschalten beendet das sofort.')}</details></section>`;
 }
-DYK_AT.cowuki = ['set-coach', 'fx-cowuki', '#coWuKiOn'];
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
-function dykCoWu(){ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
+function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Team-Code kein Knopf: zum Team-Code-Feld */ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
 DYK_FN.dykCoWu = () => dykCoWu();
 
 /* Aufruf aus coCard (48d): Fehler hier lassen die Karte stehen */

@@ -262,6 +262,7 @@ test('Anmelden: erst nach Einschalten, Team-Code Pflicht, nur feste Felder; Ger√
   const st = JSON.parse(a.store()[a.$('K')]); ok(st.coach.push.on && !JSON.stringify(st).includes(an.h['x-coach-geraet']), 'Kennung nicht im gesicherten Zustand');
   ok(/Test-Benachrichtigung/.test(a.page('set-coach')));
   const s2 = {...a.store()}; delete s2[a.$('COPU_K')]; const b = await boot({now:cpThu, store:s2}); eq(b.$('copuOn()'), false, 'Sicherung auf neuem Ger√§t: Push dort aus'); b.noErrors();
+  const s3 = {...a.store()}; s3[a.$('COPU_K')] = JSON.stringify({id:'abcdefghijklmnopqrstuvwx', h:'', at:0}); const c3 = await boot({now:cpThu, store:s3}); eq(c3.$('copuOn()'), false, 'nur Kennung aus dem KI-Aufruf (at 0): Push dort aus'); c3.noErrors();
   a.noErrors();
 });
 
