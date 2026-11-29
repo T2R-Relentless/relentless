@@ -3,7 +3,7 @@
    Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_N je Gerät und UTC-Tag). Das Monatsbudget
    teilt sich der Wunsch mit dem Spruch (gleicher Zähler). An die KI geht nur Systemprompt + bereinigtes Paket w1, ohne IP,
    Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, thema, grund}; ob die Aktion gilt, prüft und
-   rechnet die App (W1 bis W12). Gesundheitswörter fängt die App vor dem Senden ab.
+   rechnet die App (W1 bis W12, bei verlaengern und zusatz V1 bis V12 mit den Obergrenzen). Gesundheitswörter fängt die App vor dem Senden ab.
    Fragen (Abschnitt „Antworten auf Fragen“, F1–F7): aktion 'antwort' mit thema (plan, wissen, verpflegung, ablehnen) und
    der Antwort in grund. Bei allen anderen Aktionen ist thema 'plan' und zählt nicht. Die App prüft die Antwort selbst
    (coWuAntwort), zeigt bei verpflegung immer ihren festen Text und ändert auf eine Antwort hin nie den Plan. */
@@ -12,7 +12,7 @@ import {kiAnfrageMit} from './coach.mjs';
 import {KI_WU_PROMPT} from './coach-wunsch-prompt.mjs';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'antwort', 'keine'];
+export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'antwort', 'keine'];
 export const KI_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen'];
 export const KI_WU_TAGE = ['keiner', ...WD.map(d => 'diese:' + d), ...WD.map(d => 'naechste:' + d)];
 export const KI_WU_SCHEMA = {type:'object', properties:{aktion:{type:'string', enum:KI_WU_AKTIONEN}, tag:{type:'string', enum:KI_WU_TAGE}, nach:{type:'string', enum:KI_WU_TAGE},
