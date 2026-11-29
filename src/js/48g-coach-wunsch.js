@@ -8,11 +8,17 @@
    die App rechnet einen Gegenvorschlag, wenn sie einen findet. Erst „Übernehmen“ ändert den Plan (coWuTake: neu prüfen,
    coRun mit Schnappschuss, Rückgängig über die Leiste). Höchstens 3 Anfragen pro Tag und Gerät.
    Speicher (gehört über S.coach zur Sicherung): S.coach.wu = {d, n (Anfragen heute), acc:[{d, z:[Zieltage], e (Entlastung), h (harte Einheiten weg)}]}.
-   Zwischenstand: Oberfläche in zwei Varianten (CO_WU_VAR 'a' Feld immer sichtbar, 'b' Knopf „Frag den Coach“ klappt es auf). */
+   Zwischenstand: Oberfläche in zwei Varianten (CO_WU_VAR 'a' Feld immer sichtbar, 'b' Knopf „Frag den Coach“ klappt es auf).
+   Reine Fragen (Abschnitt „Antworten auf Fragen“, F1–F7): Die KI antwortet mit aktion 'antwort' und thema (plan, wissen,
+   verpflegung, ablehnen). coWuAntwort prüft den Text mit festen Listen; fällt er durch, steht der Ersatztext da. Bei
+   verpflegung zeigt die App immer ihren festen Text aus der Plan-Regel. Eine Antwort ändert nie den Plan, löst kein coRun
+   aus und zählt nicht für W11, aber zu den 3 Anfragen pro Tag. */
 let CO_WU_VAR = 'a'; /* interne Einstellung für den Zwischenstand, keine Nutzer-Einstellung */
 const CO_WU_IC = '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>';
+const CO_WU_IC_ANT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'; /* Sprechblase für Antworten */
 const CO_WU_N = 3;
-const CO_WU_AKT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'keine'];
+const CO_WU_AKT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'antwort', 'keine'];
+const CO_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen'];
 const CO_WU_TAGE = ['keiner', ...CO_WD.map(d => 'diese:' + d), ...CO_WD.map(d => 'naechste:' + d)];
 const CO_WU_RUHIG = ['kuerzen', 'locker', 'leichter', 'tag_frei']; /* W9: im ruhigen Modus (R0, VL4, R1, R2) nur diese */
 const CO_WU_TAPER = ['kuerzen', 'tauschen', 'locker', 'tag_frei']; /* W7: im Tapering nur A1, A2, A4, A6 */
@@ -81,11 +87,11 @@ function coWuPaket(txt){
 }
 
 /* ---------- Prüfung und Simulation (W1 bis W12) ---------- */
-/* Form wie kiWuAntwort auf dem Server */
+/* Form wie kiWuAntwort auf dem Server (sechs Felder; ohne thema, wie vor den Fragen, zählt es als 'plan') */
 function coWuForm(a){
   if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
-  const k = Object.keys(a).filter(x => x[0] !== '_');
-  if (k.length !== 5 || !CO_WU_AKT.includes(a.aktion) || !CO_WU_TAGE.includes(a.tag) || !CO_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || typeof a.grund !== 'string') return null;
+  const k = Object.keys(a).filter(x => x[0] !== '_'), th = 'thema' in a;
+  if (k.length !== (th ? 6 : 5) || (th && !CO_WU_THEMEN.includes(a.thema)) || !CO_WU_AKT.includes(a.aktion) || !CO_WU_TAGE.includes(a.tag) || !CO_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || typeof a.grund !== 'string') return null;
   return a;
 }
 const coWuHart = x => paHard(x) || rzHardT(x); /* W3/W5: Long Ride, Rennen und Fitness-Check zählen als hart */
@@ -150,6 +156,53 @@ function coWuGrund(t, schutz){
   if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
   return t;
 }
+/* ---------- Antworten auf Fragen (F5, eigener Weg neben coWuGrund) ----------
+   Listen wie CO_KI_* ('=' ganzes Wort, '*' auch im Wortinneren, sonst Wortanfang). Titel des Pakets nimmt schutz vorher aus. */
+const CO_WU_FORM = ['=form', 'deine form', 'formkurve', 'in form', 'fitter', '=fit', 'fortschritt', 'müde', 'erschöpft', 'erholt', 'überlast', 'übertrain', 'überforder', 'zu schwach',
+  'your form', 'progress', 'tired', 'fatigue', 'overtrain', 'recovered'];
+const CO_WU_TUN = ['ich verschieb', 'ich kürz', 'ich tausch', 'ich änder', 'ich plan', 'ich leg', 'ich mach', 'habe ich', 'hab ich', 'wird verschoben', 'wird gekürzt',
+  "i'll move", 'i will', "i've", 'i moved', 'i changed'];
+const CO_WU_SUPP = ['supplement', 'nahrungsergänz', 'kreatin', 'koffein', 'kaffee', 'nitrat', 'rote bete', 'beta-alanin', 'natron', 'bicarbonat', 'magnesium', 'vitamin', '=eisen', 'protein', 'eiweiß',
+  'kalorie', 'kcal', 'abnehm', '*diät', 'fasten', 'nüchtern', 'creatine', 'caffeine', 'coffee', 'beetroot', '=iron', 'calorie', '=diet', 'fasted', 'weight loss'];
+/* Begriffe, deren Ziffern keine Zahl sind (PR-6 zählt sonst die 2 in „VO2max“) */
+const CO_WU_BEGR = ['VO2max', 'VO2-max', 'VO2 max', 'VO2'];
+/* F6 Ersatztext, F3 fester Verpflegungstext (Regel aus 05-plan-generator.js, deckungsgleich mit 46-wissen-ernaehrung.js: über 90 Min. 45 g/Std., über 2,5 Std. 70 g/Std.) */
+const CO_WU_ERSATZ = {de:'Darauf kann ich hier keine sichere Antwort geben. Tipp auf eine Einheit im Plan, dort stehen Ziel und Ablauf.',
+  en:"I can't give a reliable answer to that here. Tap a session in your plan to see its goal and structure."};
+const CO_WU_VERPF = {de:'Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g, regelmäßig trinken. Neues nur im Training testen. Für mehr frag eine Ernährungsfachkraft.',
+  en:'On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour from the first hour, up to 90 g on rides over 2.5 hours, and drink regularly. Only try new things in training. For more, ask a nutrition professional.'};
+/* Betrifft die Frage einen Ruhetag? (Wort in der Frage oder heute bzw. morgen ist Ruhetag und die Frage nennt den Tag) */
+function coWuRtFrage(frage){
+  const n = coKiN(frage); if (coKiAny(n, ['ruhetag', 'rest day', '=frei', 'freie tag', 'freien tag', 'freier tag', 'day off', '=pause', '=rest', 'nichts fahren']).length) return true;
+  try { const t = todayIdx(), rt = i => { const x = S.plan[i]; return !x || !(x.m > 0) || x.t === 'rest'; };
+    return (rt(t) && coKiAny(n, ['=heute', '=today']).length > 0) || (t < 6 && rt(t + 1) && coKiAny(n, ['=morgen', '=tomorrow']).length > 0); } catch (e) { elog(e); return false; }
+}
+/* Prüft den Antworttext der KI. o: {frage, ablehnen (dann höchstens ein Satz)}. Ergebnis: Text oder '' (dann Ersatztext). */
+function coWuAntwort(t, o){
+  o = o || {}; t = String(t || '').trim();
+  if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t)) return '';
+  if (coWuGesund(t)) return '';
+  const WS = coWuWochen(), L = lang() === 'en' ? 'en' : 'de';
+  const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
+  const oh = coKiOhne(t, schutz), n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
+  if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w))).length) return '';
+  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
+  if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
+  if (o.frage != null && coWuRtFrage(o.frage) && coKiAny(n, CO_KI_RT).length) return '';
+  /* Zahlen wie PR-6: nur Minuten aus dem Paket (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
+  const erl = new Set(WS.flatMap(W => W.P.map(x => Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0)))))), oz = coKiOhne(oh, CO_WU_BEGR);
+  if (coKiZahlen(oz).some(x => !erl.has(x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w]))) return '';
+  if (/%/.test(oz) || /\d+(?:[.,]\d+)?\s*(?:g|km|bpm|kcal)(?![\p{L}\d])/u.test(oz.toLowerCase())) return '';
+  if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
+  return t;
+}
+/* Ergebnis für aktion 'antwort': {ok:false, typ:'antwort', thema, grund (angezeigter Text), quelle 'ki'|'ersatz'|'verpflegung'} */
+function coWuAntRes(a, frage){
+  const L = lang() === 'en' ? 'en' : 'de', th = CO_WU_THEMEN.includes(a.thema) ? a.thema : 'plan', base = {ok:false, typ:'antwort', aktion:'antwort', thema:th, zeilen:[], hin:[], ant:a};
+  if (th === 'verpflegung') return {...base, grund:CO_WU_VERPF[L], quelle:'verpflegung'};
+  const t = coWuAntwort(a.grund, {frage, ablehnen:th === 'ablehnen'});
+  return t ? {...base, grund:t, quelle:'ki'} : {...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'};
+}
 const coWuR5 = m => Math.round(m / 5) * 5;
 /* Tag aus der Antwort ('diese:Mi') → {W, i} oder null */
 function coWuDay(s, WS){ const m = /^(diese|naechste):(Mo|Di|Mi|Do|Fr|Sa|So)$/.exec(String(s || '')); if (!m) return null; const W = WS.find(x => x.woche === m[1]); return W ? {W, i:CO_WD.indexOf(m[2])} : null; }
@@ -166,6 +219,7 @@ function coWuPruef(ant0, o){
   const WS = coWuWochen(), A = a.aktion, t = todayIdx(), schutz = WS.flatMap(W => W.P.map(x => x && x.n)).filter(Boolean);
   const kiG = () => coWuGrund(a.grund, schutz) || CO_WU_FIX[A];
   if (A === 'keine') return no(coWuGrund(a.grund, schutz) || CO_WU_FIX.keine, {ki:true});
+  if (A === 'antwort') return coWuAntRes(a, o.frage);
   if (coWuCalm() && !CO_WU_RUHIG.includes(A)) return no('Gerade steht Erholung im Vordergrund. Ich kann eine Einheit nur kürzen, locker oder leichter machen oder den Tag freigeben.');
   const d = coWuDay(a.tag, WS), z = coWuDay(a.nach, WS);
   const okTag = (q, ziel) => { if (!q) return 'Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.'; if (q.W.cur && q.i < t) return 'Vergangene Tage ändere ich nicht.'; if (coWuDone(q.W, q.i)) return `Den ${DAYS[q.i]} hast du schon erledigt.`;
@@ -290,8 +344,8 @@ async function coWuSend(){
   if (s === 0) { coWuSt = {st:'fehler', code:'netz', txt, open:true}; coKiErr('wu-netz'); }
   else {
     T2.n++;
-    if (s === 200) { const res = coWuPruef(j); if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund');
-      coWuSt = {st:res.ok ? 'vorschlag' : 'keine', res, txt:'', open:true}; }
+    if (s === 200) { const res = coWuPruef(j, {frage:txt}); if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
+      coWuSt = {st:res.typ === 'antwort' ? 'antwort' : res.ok ? 'vorschlag' : 'keine', res, frage:txt, txt:'', open:true}; }
     else { const e = j && typeof j.error === 'string' ? j.error : ''; coKiErr(e ? 'wu-srv-' + e : 'wu-http-' + s); if (s === 429 || e === 'budget') T2.n = CO_WU_N;
       coWuSt = {st:'fehler', code:['team', 'config', 'budget', 'rate'].includes(e) ? e : 'fehler', txt, open:true}; }
   }
@@ -339,6 +393,11 @@ function coWuVor(r, g){
   return `<p class="text-sm font-semibold">${g ? 'Stattdessen' : 'Vorschlag'}: ${esc(r.titel)}</p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm" data-noi18n>${r.zeilen.map(z => `<li>${esc(z)}</li>`).join('')}</ul>${coWuP(r.grund, 'color:var(--mute)')}${hin}
     <div class="mt-3 flex flex-wrap gap-2">${coWuB(`coWuTake(${g ? 1 : 0})`, r.typ === 'reise' ? 'Reise eintragen' : r.typ === 'dialog' ? 'Tag wählen' : 'Übernehmen', true)}${coWuB('coWuDrop()', 'Verwerfen', false)}</div>`;
 }
+/* Antwort auf eine Frage: ruhige Box ohne Vorschlag, nur „Neue Frage“. Frage und Antwort stehen schon in der Sprache der App. */
+function coWuAntBox(st){
+  const r = st.res, q = String(st.frage || '').trim();
+  return coWuBox(`${q ? `<p class="text-xs" style="color:var(--mute)" data-noi18n>„${esc(q)}“</p>` : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p><div class="mt-3">${coWuB('coWuDrop()', 'Neue Frage', false)}</div>`);
+}
 function coWuUi(){
   if (!coWuOn()) return '';
   const st = coWuSt, T = coWuTag(), rest = Math.max(0, CO_WU_N - T.n), busy = st.st === 'sendet';
@@ -350,6 +409,7 @@ function coWuUi(){
   if (busy) body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(coWuVor(st.res));
   else if (st.st === 'keine' && st.res) body = coWuBox(`<p class="text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${st.res.gegen ? '' : `<div class="mt-3">${coWuB('coWuDrop()', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
+  else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
   else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
@@ -362,7 +422,7 @@ function coWuUi(){
     body = coWuBox(`<p class="flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:#9a6a00')}<span>${esc(G[0])}</span></p><div class="mt-3 flex flex-wrap gap-2">${G[1]}${coWuB('coWuDrop()', 'Schließen', false)}</div>`, true);
   }
   const fuss = st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt'
-    ? `<p class="mt-1 text-xs" style="color:var(--mute)">Der Coach schlägt eine Änderung vor, du entscheidest. Gesundheitliches bitte über „Wie geht es dir heute?“, das geht nicht an die KI. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>` : '';
+    ? `<p class="mt-1 text-xs" style="color:var(--mute)">Frag zu deinem Plan oder lass ihn anpassen, du entscheidest. Gesundheitliches bitte über „Wie geht es dir heute?“, das geht nicht an die KI. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : 'Für heute sind keine Fragen mehr frei.'}</p>` : '';
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
 }
 /* Aufruf aus coCard (48d): Fehler hier lassen die Karte stehen */

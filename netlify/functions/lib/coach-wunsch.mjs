@@ -2,18 +2,22 @@
    Schnittstelle). Nutzt Team-Code, Budget, Grenzen und den KI-Aufruf aus lib/coach.mjs (kiAnfrageMit) mit eigenem
    Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (3 je Gerät und UTC-Tag). Das Monatsbudget
    teilt sich der Wunsch mit dem Spruch (gleicher Zähler). An die KI geht nur Systemprompt + bereinigtes Paket w1, ohne IP,
-   Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, grund}; ob die Aktion gilt, prüft und
-   rechnet die App (W1 bis W12). Gesundheitswörter fängt die App vor dem Senden ab. */
+   Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, thema, grund}; ob die Aktion gilt, prüft und
+   rechnet die App (W1 bis W12). Gesundheitswörter fängt die App vor dem Senden ab.
+   Fragen (Abschnitt „Antworten auf Fragen“, F1–F7): aktion 'antwort' mit thema (plan, wissen, verpflegung, ablehnen) und
+   der Antwort in grund. Bei allen anderen Aktionen ist thema 'plan' und zählt nicht. Die App prüft die Antwort selbst
+   (coWuAntwort), zeigt bei verpflegung immer ihren festen Text und ändert auf eine Antwort hin nie den Plan. */
 import {gmText, gmRate} from './gemeinsam.mjs';
 import {kiAnfrageMit} from './coach.mjs';
 import {KI_WU_PROMPT} from './coach-wunsch-prompt.mjs';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'keine'];
+export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'antwort', 'keine'];
+export const KI_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen'];
 export const KI_WU_TAGE = ['keiner', ...WD.map(d => 'diese:' + d), ...WD.map(d => 'naechste:' + d)];
 export const KI_WU_SCHEMA = {type:'object', properties:{aktion:{type:'string', enum:KI_WU_AKTIONEN}, tag:{type:'string', enum:KI_WU_TAGE}, nach:{type:'string', enum:KI_WU_TAGE},
-  minuten:{type:'integer'}, grund:{type:'string'}}, required:['aktion', 'tag', 'nach', 'minuten', 'grund'], additionalProperties:false};
-export const KI_WU_FELDER = ['aktion', 'tag', 'nach', 'minuten', 'grund'];
+  minuten:{type:'integer'}, thema:{type:'string', enum:KI_WU_THEMEN}, grund:{type:'string'}}, required:['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund'], additionalProperties:false};
+export const KI_WU_FELDER = ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund'];
 export const KI_WU_ART = ['ruhetag', 'locker', 'hart', 'lang', 'check', 'event'];
 export const KI_WU_MAX = 140;
 
@@ -31,12 +35,12 @@ export function kiWuPaket(o){
   }
   return {v:'w1', sprache, heute, wunsch, tage};
 }
-/* Form der Antwort: genau die fünf Felder, Aufzählungen, ganze Minuten 0 bis 600, Grund gekürzt. Inhalt prüft die App. */
+/* Form der Antwort: genau die sechs Felder, Aufzählungen, ganze Minuten 0 bis 600, Grund gekürzt. Inhalt prüft die App. */
 export function kiWuAntwort(a){
   if (!obj(a)) return undefined;
   const k = Object.keys(a); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
-  if (!KI_WU_AKTIONEN.includes(a.aktion) || !KI_WU_TAGE.includes(a.tag) || !KI_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || typeof a.grund !== 'string') return undefined;
-  return {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, grund:a.grund.slice(0, 300)};
+  if (!KI_WU_AKTIONEN.includes(a.aktion) || !KI_WU_TAGE.includes(a.tag) || !KI_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || !KI_WU_THEMEN.includes(a.thema) || typeof a.grund !== 'string') return undefined;
+  return {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema:a.thema, grund:a.grund.slice(0, 300)};
 }
 /* Grenzen bestmöglich im Arbeitsspeicher: 3 Wünsche je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
 const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(3, 864e5);

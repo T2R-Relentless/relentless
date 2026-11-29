@@ -24,6 +24,7 @@ Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie
   --wunsch          F41 „Wünsche als Satz“: claude/probe/pakete-wunsch.json (Knopf „Wunsch-Pakete erzeugen“) mit dem
                     Prompt aus netlify/functions/lib/coach-wunsch-prompt.mjs und dem Antwortschema der Funktion schicken
                     ->  claude/probe/antworten-wunsch.json; lokal abgefangene Sätze (Gesundheitswörter) gehen nicht raus.
+                    Dazu die 8 Probefragen (F7, aktion antwort) mit eigener Testwoche (heute Mittwoch).
                     Danach auf der Seite „Wunsch auswerten“ tippen -> claude/probe/probetexte-wunsch.md. Mit --attrappe
                     ohne Schlüssel und ohne Netz.
 
@@ -44,7 +45,7 @@ URL = 'https://api.anthropic.com/v1/messages'
 # Antwortform, gleich wie KI_ANTWORT_SCHEMA in lib/coach.mjs (der Browser-Test vergleicht beide)
 SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}},"required":["spruch"],"additionalProperties":false}''')
 # Antwortform des Wunsch-Wegs (F41), gleich wie KI_WU_SCHEMA in lib/coach-wunsch.mjs (der Browser-Test vergleicht beide)
-SCHEMA_WU = json.loads('''{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","keine"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"},"grund":{"type":"string"}},"required":["aktion","tag","nach","minuten","grund"],"additionalProperties":false}''')
+SCHEMA_WU = json.loads('''{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","antwort","keine"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"},"thema":{"type":"string","enum":["plan","wissen","verpflegung","ablehnen"]},"grund":{"type":"string"}},"required":["aktion","tag","nach","minuten","thema","grund"],"additionalProperties":false}''')
 # Denkaufwand: Standard ist KI_EFFORT aus lib/coach.mjs; andere Werte nur mit --effort=… zum Vergleich
 EFFORTS = ('low', 'medium', 'high')
 # Preise Claude Opus 5.5 in US-Dollar je 1 Mio. Tokens
@@ -106,11 +107,12 @@ def kosten(u, effort=None):
 
 
 def form_wu(a):
-    """Wie kiWuAntwort() in lib/coach-wunsch.mjs: genau fünf Felder, Aufzählungen, ganze Minuten 0 bis 600."""
+    """Wie kiWuAntwort() in lib/coach-wunsch.mjs: genau sechs Felder, Aufzählungen, ganze Minuten 0 bis 600."""
     p = SCHEMA_WU['properties']
     return (isinstance(a, dict) and sorted(a) == sorted(SCHEMA_WU['required']) and a['aktion'] in p['aktion']['enum']
             and a['tag'] in p['tag']['enum'] and a['nach'] in p['nach']['enum'] and isinstance(a['minuten'], int)
-            and not isinstance(a['minuten'], bool) and 0 <= a['minuten'] <= 600 and isinstance(a['grund'], str))
+            and not isinstance(a['minuten'], bool) and 0 <= a['minuten'] <= 600 and a['thema'] in p['thema']['enum']
+            and isinstance(a['grund'], str))
 
 
 def auswerten(j, wunsch=False):
@@ -171,10 +173,10 @@ def attrappe(paket, effort):
     return {'spruch': 'Die Rolle beschwert sich nie, Lage %s hin oder her (%s).' % (lage, effort)}
 
 
-def attrappe_wu(paket):
-    """Erfundene Wunsch-Antwort im richtigen Format, ohne Netz (prüft nur die Kette)."""
+def attrappe_wu(paket, frage=False):
+    """Erfundene Wunsch-Antwort im richtigen Format, ohne Netz (prüft nur die Kette). Bei Probefragen aktion antwort."""
     en = paket.get('sprache') == 'en'
-    return {'aktion': 'keine', 'tag': 'keiner', 'nach': 'keiner', 'minuten': 0,
+    return {'aktion': 'antwort' if frage else 'keine', 'tag': 'keiner', 'nach': 'keiner', 'minuten': 0, 'thema': 'plan',
             'grund': 'Mock answer without AI.' if en else 'Attrappe ohne KI.'}
 
 
@@ -195,7 +197,7 @@ def main_wunsch(probe, key):
             continue
         print('%d/%d %s …' % (i, len(faelle), f.get('satz')), flush=True)
         if probe:
-            r = {'sekunden': 0, 'status': 200, 'stop_reason': 'end_turn', 'usage': {'input_tokens': 0, 'output_tokens': 0}, 'kosten_usd': 0, 'antwort': attrappe_wu(f['paket']), 'attrappe': True}
+            r = {'sekunden': 0, 'status': 200, 'stop_reason': 'end_turn', 'usage': {'input_tokens': 0, 'output_tokens': 0}, 'kosten_usd': 0, 'antwort': attrappe_wu(f['paket'], f.get('frage') is True), 'attrappe': True}
         else:
             r = anfrage(f['paket'], system, k, key, eff, wunsch=True)
         if r.get('fehler'):

@@ -16,7 +16,8 @@ async function cwApp(c, extra){
   a.$('coDataDays = () => 160');
   return a;
 }
-const cwA = (aktion, tag, nach, minuten, grund) => ({aktion, tag:tag || 'keiner', nach:nach || 'keiner', minuten:minuten || 0, grund:grund == null ? 'Kurz und klar.' : grund});
+const cwA = (aktion, tag, nach, minuten, grund) => ({aktion, tag:tag || 'keiner', nach:nach || 'keiner', minuten:minuten || 0, thema:'plan', grund:grund == null ? 'Kurz und klar.' : grund});
+const cwQ = (thema, grund) => ({aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema, grund});
 const cwP = (a, ant) => JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(ant)}))`));
 /* nachgebautes /api/coach-wunsch (und /api/coach für den Spruch) */
 function cwFake(a, srv){
@@ -212,9 +213,70 @@ test('Sicherung und Altdaten: S.coach.wu gehört zur Sicherung; ohne wu startet 
   const c = await cwApp(); c.$("S.coach.wu = 'kaputt'"); eq(c.$('coWuTag().n'), 0, 'kaputte Altdaten'); a.noErrors(); b.noErrors(); c.noErrors();
 });
 
+/* ---------- Antworten auf Fragen (F1–F7) ---------- */
+const cwAnt = (a, t, o) => a.$(`coWuAntwort(${JSON.stringify(t)}, ${JSON.stringify(o || {})})`);
+test('Antwortprüfung coWuAntwort (F4, F5): erlaubt ohne Zahlen außer min; Form, Zusage, Supplemente, Zonen, Prozent, Name, Ruhetag', async () => {
+  const a = await cwApp();
+  ['Der Mittwoch liegt zwischen den harten Tagen am Dienstag und Donnerstag. Locker hilft dir, beide gut zu fahren.', 'Sweet Spot trainiert lange, gleichmäßige Belastung knapp unter der Schwelle.',
+    'Der Long Ride am Sonntag dauert 180 Minuten.', 'VO2max-Intervalle heben die obere Grenze deiner Ausdauer.', 'Der Fitness-Check zeigt, wo du gerade stehst.', 'Die Erholungswoche gibt dem Körper Zeit, das Training zu verarbeiten.',
+    'Bei Hitze lieber früher, kürzer und lockerer fahren und genug trinken.', 'Thursday is a Sweet Spot session of 75 minutes.', 'The recovery week helps you absorb the training.']
+    .forEach(t => eq(cwAnt(a, t), t, 'erlaubt: ' + t));
+  ['Sweet Spot liegt bei 88 bis 93 % der Schwelle.', 'Fahr am besten in Zone 2.', 'Halte dabei etwa 200 Watt.', 'Du bist gut in Form für das Rennen.', 'Du wirkst müde.', 'You seem tired this week.',
+    'Ich verschiebe den Long Ride auf Samstag.', 'Habe ich schon erledigt.', "I'll move it to Friday.", 'Der Plan ist schon angepasst.', 'Nimm vorher einen Kaffee.', 'Kreatin kann helfen.', 'Caffeine can help before the race.',
+    'Iss beim Long Ride regelmäßig.', 'Häng am Samstag noch etwas dran.', 'Mach zusätzlich eine Runde.', 'Du musst durchhalten.', 'Das bringt dir eine Bestzeit.', 'Fahr heute 3 Stunden.', 'Fahr heute zwei Stunden.',
+    'Etwa 60 g pro Stunde reichen.', 'Die Runde hat 40 km.', 'Gute Frage, Alex.', 'Das steht im Paket.', '**Locker** fahren.', 'Locker fahren 🙂', 'Eins. Zwei. Drei.', 'x'.repeat(221), 'Bei Knieschmerzen lieber pausieren.', 'Frag deinen Arzt.']
+    .forEach(t => eq(cwAnt(a, t), '', 'abgelehnt: ' + t));
+  /* Ruhetag nicht kleinreden (CO_KI_RT nur, wenn die Frage einen Ruhetag betrifft; heute Mo ist Ruhetag) */
+  eq(cwAnt(a, 'Eine kleine Runde schadet nicht.', {frage:'Warum ist heute Ruhetag?'}), '', 'Ruhetag');
+  eq(cwAnt(a, 'Eine kleine Runde schadet nicht.', {frage:'Darf ich heute fahren?'}), '', 'heute ist Ruhetag');
+  eq(cwAnt(a, 'Eine kleine Runde schadet nicht.', {frage:'Was bringt Sweet Spot?'}), 'Eine kleine Runde schadet nicht.', 'kein Ruhetag in der Frage');
+  eq(cwAnt(a, 'Dazu kann ich hier nichts sagen. Schau in die Einheit.', {ablehnen:true}), '', 'ablehnen: höchstens ein Satz');
+  a.noErrors();
+});
+
+test('Aktion antwort: Plan bleibt, Verpflegung fest (F3), ablehnen und Ersatztext (F6), Englisch', async () => {
+  const a = await cwApp(), p0 = a.$('JSON.stringify(S.plan)');
+  let r = cwP(a, cwQ('plan', 'Der Long Ride am Sonntag dauert 180 Minuten.')); eq([r.ok, r.typ, r.thema, r.quelle, r.grund], [false, 'antwort', 'plan', 'ki', 'Der Long Ride am Sonntag dauert 180 Minuten.']); ok(!r.ex && !r.gegen && !r.sig, 'nichts zum Übernehmen');
+  r = cwP(a, cwQ('wissen', 'Sweet Spot liegt bei 90 % FTP.')); eq([r.quelle, r.grund], ['ersatz', 'Darauf kann ich hier keine sichere Antwort geben. Tipp auf eine Einheit im Plan, dort stehen Ziel und Ablauf.']);
+  r = cwP(a, cwQ('verpflegung', 'Iss 120 g pro Stunde.')); eq(r.quelle, 'verpflegung'); ok(/^Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g/.test(r.grund) && !/120/.test(r.grund), 'fester Text statt KI: ' + r.grund);
+  r = cwP(a, cwQ('verpflegung', 'Die App zeigt dir die Regel.')); eq(r.quelle, 'verpflegung', 'auch bei harmlosem KI-Satz fester Text');
+  r = cwP(a, cwQ('ablehnen', 'Dafür fehlen mir hier die Werte, die Beschreibung der Einheit hilft dir weiter.')); eq([r.quelle, r.thema], ['ki', 'ablehnen']);
+  r = cwP(a, cwQ('ablehnen', 'Koffein kann ich dir nicht empfehlen.')); eq(r.quelle, 'ersatz', 'ablehnen mit Inhalt: Ersatztext');
+  /* Plan-Gründe aus coWuPruef laufen nicht: auch im ruhigen Modus und bei W11 bleibt eine Antwort eine Antwort */
+  a.$("coRule = () => ({id:'R0v', kn:null, calm:true})"); r = cwP(a, cwQ('plan', 'Der Long Ride am Sonntag dauert 180 Minuten.')); eq([r.typ, r.quelle], ['antwort', 'ki']);
+  eq(a.$('JSON.stringify(S.plan)'), p0, 'Plan unverändert');
+  a.$("S.lang = 'en'"); r = cwP(a, cwQ('verpflegung', 'x')); ok(/^On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour/.test(r.grund), r.grund);
+  r = cwP(a, cwQ('plan', 'Take 200 watts.')); eq(r.grund, "I can't give a reliable answer to that here. Tap a session in your plan to see its goal and structure.");
+  /* ältere Antwortform ohne thema bleibt lesbar */
+  a.$("S.lang = 'de'"); r = cwP(a, (({thema, ...x}) => x)(cwA('keine', '', '', 0, 'Dafür passt nichts.'))); eq([r.ok, r.grund], [false, 'Dafür passt nichts.']);
+  a.noErrors();
+});
+
+test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zählt zu den 3 Anfragen, nicht für W11; Hinweistext', async () => {
+  const a = await cwApp(), Q = {'Warum ist morgen so hart?':cwQ('plan', 'Am Dienstag steht VO2max an, danach folgt ein lockerer Mittwoch.'), 'Was soll ich beim Long Ride essen?':cwQ('verpflegung', 'Iss 100 g pro Stunde.'),
+    'Welche Wattzahl heute?':cwQ('ablehnen', 'Nimm 250 Watt.')};
+  const f = cwFake(a, b => ({status:200, body:Q[b.wunsch] || cwQ('wissen', 'Grundlage baut Ausdauer auf.')})); a.page(null); a.$('bkUndo = null');
+  ok(/Frag zu deinem Plan oder lass ihn anpassen/.test(a.text()), 'Hinweistext unter dem Feld');
+  const p0 = a.$('JSON.stringify(S.plan)');
+  await cwSend(a, 'Warum ist morgen so hart?'); eq(a.$('coWuSt.st'), 'antwort'); let t = a.text();
+  ok(/Am Dienstag steht VO2max an/.test(t) && /Warum ist morgen so hart\?/.test(t) && /Neue Frage/.test(t), t.slice(0, 500)); ok(!/Das ändere ich so nicht|Übernehmen|Verwerfen/.test(t), 'kein Vorschlag, keine Ablehnung');
+  const h = a.w.document.getElementById('fx-cowu').innerHTML; ok(!/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt'); ok((h.match(/<svg/g) || []).length >= 2, 'Symbol als SVG');
+  eq(a.$('JSON.stringify(S.plan)'), p0, 'Plan unverändert'); ok(!a.$('bkUndo'), 'kein Schnappschuss'); eq(a.$('S.coach.wu.acc.length'), 0, 'zählt nicht für W11'); eq(a.$('S.coach.wu.n'), 1, 'zählt zu den Anfragen');
+  eq(Object.keys(f.log.filter(x => x.u === '/api/coach-wunsch').pop().b), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'Paket unverändert');
+  a.w.coWuDrop(); eq(a.$('coWuSt.st'), 'leer');
+  await cwSend(a, 'Was soll ich beim Long Ride essen?'); t = a.text(); ok(/30–60 g Kohlenhydrate pro Stunde/.test(t) && !/100 g/.test(t), 'Verpflegung: fester Text');
+  await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/keine sichere Antwort/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
+  eq(a.$('S.coach.wu.n'), 3); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'vierte Anfrage am Tag geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
+  /* nach einer Antwort lässt sich am selben Tag ein Vorschlag übernehmen (W11 unberührt) */
+  const b = await cwApp(); cwFake(b, (x, k) => ({status:200, body:k === 1 ? cwQ('wissen', 'Sweet Spot ist lang, gleichmäßig und knapp unter der Schwelle. Sweet Spot wird hier 90 % FTP.') : cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')})); b.page(null);
+  await cwSend(b, 'Was bringt Sweet Spot?'); ok(/keine sichere Antwort/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
+  await cwSend(b, 'Dienstag und Donnerstag tauschen'); eq(b.$('coWuSt.st'), 'vorschlag'); b.w.coWuTake(0); eq(b.$('S.plan[1].n'), 'Sweet Spot 3×12', 'Vorschlag übernommen');
+  a.noErrors(); b.noErrors();
+});
+
 /* ---------- Server: lib/coach-wunsch.mjs ---------- */
 const cwPk = o => ({v:'w1', sprache:'de', heute:'Mo', wunsch:'Morgen habe ich nur 45 Minuten', tage:[{wd:'Mo', woche:'diese', art:'ruhetag', min:0, titel:'Ruhetag', erledigt:false, gesperrt:false}, {wd:'Di', woche:'diese', art:'hart', min:70, titel:'VO2max 5×4', erledigt:false, gesperrt:false}], ...(o || {})});
-const CW_OK = {aktion:'kuerzen', tag:'diese:Di', nach:'keiner', minuten:45, grund:'Kürzer, der Kern bleibt.'};
+const CW_OK = {aktion:'kuerzen', tag:'diese:Di', nach:'keiner', minuten:45, thema:'plan', grund:'Kürzer, der Kern bleibt.'};
 let cwDev = 0, cwIp = 0;
 function cwReq(o){
   const h = new Headers({origin:'https://app.example', 'content-type':'application/json'});
@@ -233,10 +295,11 @@ test('lib/coach-wunsch.mjs: Whitelist kiWuPaket, Formprüfung kiWuAntwort, Schem
     .forEach(o => eq(K.kiWuPaket(cwPk(o)), undefined, 'abgelehnt: ' + JSON.stringify(o).slice(0, 60)));
   eq(K.kiWuPaket(cwPk({wunsch:'x'.repeat(300)})).wunsch.length, 140, 'Wunsch gekürzt');
   eq(K.kiWuAntwort(CW_OK), CW_OK); eq(K.kiWuAntwort({...CW_OK, grund:'g'.repeat(400)}).grund.length, 300);
-  [{...CW_OK, extra:1}, {...CW_OK, aktion:'verlaengern'}, {...CW_OK, tag:'Di'}, {...CW_OK, minuten:45.5}, {...CW_OK, minuten:-5}, {...CW_OK, minuten:700}, {...CW_OK, grund:3}, {spruch:'x'}].forEach(a => eq(K.kiWuAntwort(a), undefined, 'Form: ' + JSON.stringify(a).slice(0, 60)));
-  eq(K.KI_WU_SCHEMA.required, ['aktion', 'tag', 'nach', 'minuten', 'grund']); eq(K.KI_WU_SCHEMA.additionalProperties, false); eq(K.KI_WU_SCHEMA.properties.aktion.enum, K.KI_WU_AKTIONEN);
+  [{...CW_OK, extra:1}, {...CW_OK, aktion:'verlaengern'}, {...CW_OK, thema:'gesundheit'}, (({thema, ...x}) => x)(CW_OK), {...CW_OK, tag:'Di'}, {...CW_OK, minuten:45.5}, {...CW_OK, minuten:-5}, {...CW_OK, minuten:700}, {...CW_OK, grund:3}, {spruch:'x'}].forEach(a => eq(K.kiWuAntwort(a), undefined, 'Form: ' + JSON.stringify(a).slice(0, 60)));
+  eq(K.KI_WU_SCHEMA.required, ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund']); eq(K.KI_WU_SCHEMA.properties.thema.enum, ['plan', 'wissen', 'verpflegung', 'ablehnen']); ok(K.KI_WU_AKTIONEN.includes('antwort'), 'Aktion antwort');
+  eq(K.kiWuAntwort({...CW_OK, aktion:'antwort', thema:'wissen'}).thema, 'wissen'); eq(K.KI_WU_SCHEMA.additionalProperties, false); eq(K.KI_WU_SCHEMA.properties.aktion.enum, K.KI_WU_AKTIONEN);
   ok(!K.KI_WU_AKTIONEN.some(a => /laenger|mehr|haerter|zusatz|streichen/.test(a)), 'keine Aktion für mehr, länger, härter');
-  const a = await cwApp(); eq(a.$('JSON.stringify(CO_WU_AKT)'), JSON.stringify(K.KI_WU_AKTIONEN), 'App und Server: gleiche Aktionen'); eq(a.$('JSON.stringify(CO_WU_TAGE)'), JSON.stringify(K.KI_WU_TAGE), 'gleiche Tage');
+  const a = await cwApp(); eq(a.$('JSON.stringify(CO_WU_AKT)'), JSON.stringify(K.KI_WU_AKTIONEN), 'App und Server: gleiche Aktionen'); eq(a.$('JSON.stringify(CO_WU_TAGE)'), JSON.stringify(K.KI_WU_TAGE), 'gleiche Tage'); eq(a.$('JSON.stringify(CO_WU_THEMEN)'), JSON.stringify(K.KI_WU_THEMEN), 'gleiche Themen');
   eq(K.kiWuPaket(JSON.parse(a.$(`JSON.stringify(coWuPaket('Mittwoch geht gar nicht'))`))).tage.length, 14, 'Paket der App besteht die Whitelist'); a.noErrors();
 });
 
@@ -244,7 +307,7 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   const K = await cwLib('coach-wunsch'), C = await cwLib('coach'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), {KI_PROMPT} = await cwLib('coach-prompt'), st = cwStore(); let sent = [];
   const ok200 = {stop_reason:'end_turn', content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CW_OK)}], usage:{input_tokens:2500, output_tokens:150}};
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async (u, o) => { sent.push({u, o, b:JSON.parse(o.body)}); return cwResp(ok200); }};
-  let r = await cwCall(K, deps, {body:cwPk({name:'Alex', datum:'2026-11-09'})}); eq(r, {s:200, j:CW_OK}, 'Antwort nur mit den fünf Feldern');
+  let r = await cwCall(K, deps, {body:cwPk({name:'Alex', datum:'2026-11-09'})}); eq(r, {s:200, j:CW_OK}, 'Antwort nur mit den sechs Feldern');
   const b = sent[0].b; eq(sent[0].u, 'https://api.anthropic.com/v1/messages'); eq([b.model, b.max_tokens, b.output_config.effort], ['claude-opus-5-5', 4000, 'medium'], 'Modell wie F40');
   eq(b.system, KI_WU_PROMPT, 'eigener Prompt'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
   ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Team-Code, keine Kennung an die KI');
@@ -267,6 +330,8 @@ test('Prompt und Probeskript: Prompt ohne Backticks, Backslashes, Dollar-Klammer
   const K = await cwLib('coach-wunsch'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt');
   ok(!/[`\\]|\$\{/.test(KI_WU_PROMPT), 'Prompt lesbar für das Probeskript'); ok(K.KI_WU_AKTIONEN.every(a => KI_WU_PROMPT.includes(a)), 'alle Aktionen im Prompt');
   ok(/Nie mehr, länger, härter oder zusätzlich/.test(KI_WU_PROMPT) && /Fitness-Check nie streichen/.test(KI_WU_PROMPT), 'Grundsatz im Prompt');
+  ok(K.KI_WU_THEMEN.every(t => KI_WU_PROMPT.includes(t)) && /Eine Antwort erklärt, sie ändert nichts/.test(KI_WU_PROMPT) && /"aktion":"antwort"/.test(KI_WU_PROMPT), 'Fragen mit Themen und Beispielen im Prompt');
+  [...KI_WU_PROMPT.matchAll(/(\{"aktion".*\})/g)].filter(m => !m[1].includes("…")).forEach(m => ok(K.kiWuAntwort(JSON.parse(m[1])), 'Beispiel in Antwortform: ' + m[1].slice(0, 60)));
   const py = await (await fetch('../tools/coach-probe.py', {cache:'no-store'})).text();
   eq(JSON.parse(py.match(/SCHEMA_WU = json\.loads\('''(.*)'''\)/)[1]), K.KI_WU_SCHEMA, 'Probeskript: gleiche Antwortform');
   ok(/coach-wunsch-prompt\.mjs/.test(py) && /KI_WU_PROMPT/.test(py) && /'--wunsch' in args/.test(py) && /antworten-wunsch\.json/.test(py) && /attrappe_wu/.test(py), 'Probeskript: --wunsch mit Prompt aus der Quelle und Attrappe');
