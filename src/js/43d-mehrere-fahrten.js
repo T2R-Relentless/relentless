@@ -378,7 +378,7 @@ function mfStaleUndo(k){
   if (s.k === 'x') { mfSnap(mfL('Frühere Plananpassung zurückgenommen.', 'Earlier plan change reverted.')); const id = s.rec.id, keep = S.p.extra[id]; S.p.extra[id] = s.rec; const sv = bkUndo; try { xrUndo(id); } catch (e) { elog(e); } bkUndo = sv; if (keep) S.p.extra[id] = keep; else delete S.p.extra[id]; delete m.stale[k]; save(); render(); }
 }
 function mfStaleDrop(k){ delete mfSt().stale[k]; save(); render(); }
-function mfSoften(j){ if (!S.plan || !S.plan[j] || S.done[j] || S.plan[j].adapted || !HARD.includes(S.plan[j].t)) return; mfSnap(mfL('Einheit reduziert.', 'Session reduced.')); const old = exeSoften(j); S.log.unshift({title:'Bewertung: Einheit reduziert', day:j, text:`„${old.n}“ am ${DAYS[j]} reduziert, nach Zustimmung.`}); Object.values(S.p.exe || {}).forEach(e => { if (e && e.acts) e.acts = e.acts.filter(a => a[1] !== `mfSoften(${ja(j)})`); }); save(); render(); }
+function mfSoften(j){ if (!S.plan || !S.plan[j] || S.done[j] || S.plan[j].adapted || !HARD.includes(S.plan[j].t)) return; if (!exeSoftOf(S.plan[j])) return; mfSnap(mfL('Einheit reduziert.', 'Session reduced.')); const old = exeSoften(j); S.log.unshift({title:'Bewertung: Einheit reduziert', day:j, text:`„${old.n}“ am ${DAYS[j]} reduziert, nach Zustimmung.`}); Object.values(S.p.exe || {}).forEach(e => { if (e && e.acts) e.acts = e.acts.filter(a => a[1] !== `mfSoften(${ja(j)})`); }); save(); render(); }
 
 /* ---- Anzeige ---- */
 const mfBtn = (fn, l, main, extra) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}"${extra || ''}>${l}</button>`;

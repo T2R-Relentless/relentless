@@ -154,7 +154,23 @@ function exeEval(x, a, w, ftp, hr){
 /* Plan anpassen: nach misslungenen Intervallen die nächste harte Einheit dieser Woche entschärfen. F42 (A-E8): automatisch nur
    über aeSoft (nächste harte Einheit heute oder morgen, mit Hinweis und Rückgängig), sonst als Vorschlag mit Knopf */
 const exeSoftIdx = i => { const t = todayIdx(); return S.plan.findIndex((y, k) => k > i && k >= t && HARD.includes(y.t) && !S.done[k] && !y.adapted); };
-function exeSoften(j){ const old = S.plan[j]; S.plan[j] = old.parts ? {...old, n:old.n + ' (reduziert)', parts:[old.parts[0], {...old.parts[1], iv:null, lo:45, hi:55, st:'Locker zurückfahren (Z1–Z2), die Intervalle entfallen.'}], adapted:true, orig:old} : {...old, m:Math.max(45, Math.round(old.m * .75 / 5) * 5), n:old.n + ' (reduziert)', st:old.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.', adapted:true, orig:old}; flashIdx = j; return old; }
+/* F42 (Fachabnahme): mit Intervallen ein Viertel der Wiederholungen weniger (mindestens 1, es bleiben mindestens 2), bei Folgen
+   der letzte Abschnitt; Dauer und Beschreibung neu wie im Plan-Generator (mkV). Ohne Intervalle ein Viertel kürzer, mindestens
+   45 Min. Ergebnis {x, dn (Intervalle weniger), m (Minuten weniger)} oder null, wenn sich nichts ändern würde. */
+function exeSoftOf(old){
+  if (!old) return null;
+  if (old.parts) { if (!old.parts[1] || !old.parts[1].iv) return null; return {x:{...old, n:old.n + ' (reduziert)', parts:[old.parts[0], {...old.parts[1], iv:null, lo:45, hi:55, st:'Ganz locker zurückfahren, die Intervalle entfallen.'}]}, dn:0, m:0}; }
+  if (old.iv) {
+    const v = {...old.iv}; let dn = 0;
+    if (Array.isArray(v.seq)) { if (v.seq.length <= 2) return null; v.seq = v.seq.slice(0, -1); dn = 1; }
+    else { const r = Math.max(2, v.reps - Math.max(1, Math.round(v.reps * .25))); if (!(r < v.reps)) return null; dn = (v.reps - r) * (v.sets || 1); v.reps = r; }
+    const m = Math.round(v.wu + ivCore(v) + v.cd), txt = dn === 1 ? 'ein Intervall weniger' : dn + ' Intervalle weniger';
+    return {x:{...old, iv:v, m, n:(v.seq ? old.n : old.n.replace(/(\d+)×(\d+)/, v.reps + '×$2')) + ' (reduziert)', st:ivTxt(v) + `. Reduziert: ${txt}, Leistung unverändert.`}, dn, m:old.m - m};
+  }
+  const m = Math.max(45, Math.round(old.m * .75 / 5) * 5); if (!(m < old.m)) return null;
+  return {x:{...old, m, n:old.n + ' (reduziert)', st:old.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.'}, dn:0, m:old.m - m};
+}
+function exeSoften(j){ const old = S.plan[j], r = exeSoftOf(old); if (!r) return null; S.plan[j] = {...r.x, adapted:true, orig:old}; flashIdx = j; return old; }
 function exeAdapt(e, i){
   if (e.verdict === 'wrong') { e.adj = e.x && e.x.t === 'test' ? 'Der Fitness-Check steht noch aus. Hol ihn an einem anderen Tag nach, am besten ausgeruht nach einem lockeren Tag.' : 'Die geplante Einheit ist damit nicht erledigt. Der Plan bleibt, wie er ist. Passt es in deine Woche, hol sie an einem anderen Tag nach, sonst lass sie einfach aus.'; return; }
   if (e.verdict === 'under') {

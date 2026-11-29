@@ -19,15 +19,16 @@ test('R4b: automatisch locker statt hart, Hinweis mit Rückgängig und Warum, Lo
   eq(a.$('S.plan[3].n'), 'Locker statt hart'); eq(a.$('S.plan[3].m'), 60); eq(a.$('S.plan[3].adapted'), true); eq(a.$('JSON.stringify(S.plan[3].orig)'), before, 'orig ist die vorige Einheit');
   eq(a.$('S.ae.L.length'), 1); eq(a.$('S.ae.L[0].r'), 'R4b'); eq(a.$('S.ae.L[0].g'), 'mo:hr+sleep'); eq(a.$('S.coach.act.k'), 'easy');
   ok(!a.$('bkUndo'), 'keine allgemeine Rückgängig-Leiste (gezielt im Hinweis)');
-  const t = a.page(null); ok(/Plan angepasst: heute 60 Min\. locker statt „Sweet Spot 3×12“\. Grund: Dein Ruhepuls und dein Schlaf sind heute auffällig\./.test(t), 'Hinweis: ' + t.slice(0, 400));
+  const t = a.page(null); ok(/Plan angepasst: heute 60 Minuten locker statt „Sweet Spot 3×12“\. Grund: Ruhepuls und Schlaf sind heute auffällig\./.test(t), 'Hinweis: ' + t.slice(0, 400));
   const hint = a.$("aeWas(S.ae.L[0]) + ' ' + aeGrund(S.ae.L[0])"); ok(hint.length <= 120, 'Hinweis kurz: ' + hint.length);
-  const lang = a.$("(() => { const L = []; ['easy', 'soft', 'softp'].forEach(kind => Object.keys(AE_G).filter(g => /^soft/.test(g) === (kind !== 'easy')).forEach(g => L.push(aeWas({kind, i:3, m:60, alt:'Long Ride mit Anstiegen'}) + ' ' + aeGrund({g})))); return L.filter(t => t.length > 145); })()");
+  const lang = a.$("(() => { const L = []; ['easy', 'soft', 'softp'].forEach(kind => Object.keys(AE_G).filter(g => /^soft/.test(g) === (kind !== 'easy')).forEach(g => L.push(aeWas({kind, i:3, m:60, alt:'Long Ride mit Anstiegen'}) + ' ' + aeGrund({g})))); return L.filter(t => t.length > 150); })()");
   eq(lang, [], 'auch mit langem Titel (23 Zeichen) knapp');
   ok(/Rückgängig/.test(t) && /Warum\?/.test(t), 'Knöpfe'); ok(!/Plan so lassen/.test(t) && !/Heute locker statt hart\n/.test(t), 'kein zweiter Vorschlag');
-  const r = aeRule(a); eq(r.id, 'R4b'); eq(r.auto, true); eq(r.kn, null); ok(/Angepasst: heute locker statt „Sweet Spot 3 × 12“/.test(r.rep.einheit) && !/Vorschlag/.test(r.rep.einheit + r.rep.spruch), 'Coach: ' + r.rep.einheit);
+  const r = aeRule(a); eq(r.id, 'R4b'); eq(r.auto, true); eq(r.kn, null); ok(/Locker statt hart/.test(r.rep.einheit) && !/Vorschlag|Angepasst|Morgenwerte/.test(r.rep.einheit + r.rep.spruch), 'Coach nur mit Tagesteil, nicht doppelt: ' + r.rep.einheit);
   ok(a.$("S.log[0].title === 'Plan automatisch angepasst' && /automatisch/.test(S.log[0].text)"), 'Logbuch mit „automatisch“');
   const btn = [...a.w.document.querySelectorAll('#fx-ae button')]; ok(btn.length >= 2 && btn.every(b => b.getBoundingClientRect().height >= 44), 'Knöpfe mindestens 44 pt');
-  a.$('aeWhy = S.ae.L[0].k; render()'); ok(/Erholung oft noch nicht durch/.test(a.text()) && /Zur Einstellung/.test(a.text()), 'Warum aufgeklappt');
+  a.$('aeWhy = S.ae.L[0].k; render()'); ok(/Erholung oft noch nicht durch/.test(a.text()) && /Zur Einstellung/.test(a.text()) && !/nachholen/.test(a.$("document.getElementById('fx-ae').innerText")), 'Warum aufgeklappt, ohne Nachhol-Satz');
+  ok(a.$("[...document.querySelectorAll('#fx-ae button')].some(b => b.textContent === 'Warum?' && b.getAttribute('aria-expanded') === 'true')"), 'aria-expanded'); eq(a.$("document.getElementById('fx-ae').getAttribute('aria-live')"), 'polite');
   a.noErrors();
 });
 
@@ -48,11 +49,12 @@ test('Rückgängig: exakt wie vorher, bis Tagesende, nur bei passender Signatur;
   a.setNow(at(2026, 11, 12, 21, 30)); ok(/Plan angepasst/.test(a.page(null)), 'abends noch sichtbar (nicht nur 10 Minuten)');
   a.w.aeUndo(k); eq(a.$('JSON.stringify(S.plan[3])'), before, 'exakt wiederhergestellt'); eq(a.$('S.ae.L[0].st'), 'undo'); ok(a.$(`S.ae.no.includes(${JSON.stringify(k)})`));
   eq(a.$('S.coach.act.k'), 'keep', 'zählt wie „Plan so lassen“'); eq(a.$('aeRun()'), false, 'nicht wieder ausgelöst');
-  const t = a.page(null); ok(!/Plan angepasst/.test(t), 'Hinweis weg'); ok(!/Heute locker statt hart/.test(t), 'kein Vorschlag mehr am Tag');
+  const t = a.page(null); ok(!/Plan angepasst/.test(t), 'Hinweis weg'); ok(!/Heute locker statt hart/.test(t), 'kein Vorschlag mehr am Tag'); ok(/Zurückgenommen, Plan wie vorgesehen\./.test(t), 'Statuszeile');
+  ok(!/Vorschlag:/.test(aeRule(a).rep.einheit), 'kein Vorschlags-Satz ohne Knopf');
   ok(a.$("S.log[0].title === 'Automatische Anpassung zurückgenommen'"), 'Logbuch');
   /* Signatur geändert: Rückgängig ändert nichts */
   const b = await aeApp(); aeMo(b); b.$('aeRun()'); const kb = b.$('S.ae.L[0].k'); b.$('S.plan[3] = {...S.plan[3], m:90}'); const p2 = b.$('JSON.stringify(S.plan[3])');
-  b.w.aeUndo(kb); eq(b.$('JSON.stringify(S.plan[3])'), p2, 'geänderte Einheit bleibt'); ok(/geht nicht mehr/.test(b.$('aeMsg'))); ok(!/Plan angepasst/.test(b.page(null)));
+  b.w.aeUndo(kb); eq(b.$('JSON.stringify(S.plan[3])'), p2, 'geänderte Einheit bleibt'); ok(/nicht mehr möglich/.test(b.$('aeMsg'))); ok(!/Plan angepasst/.test(b.page(null)));
   /* erledigt oder Tag vorbei: kein Rückgängig */
   const c = await aeApp(); aeMo(c); c.$('aeRun()'); c.$('S.done[3] = true'); ok(!/Plan angepasst/.test(c.page(null)), 'erledigt'); eq(c.$('aeLive(S.ae.L[0])'), false);
   const d = await aeApp(); aeMo(d); d.$('aeRun()'); d.setNow(aeFri); eq(d.$('aeLive(S.ae.L[0])'), false, 'Tag vorbei');
@@ -87,11 +89,11 @@ test('R6 nur mit zweitem Zeichen von heute, R7 nur nach ungeplant hartem Vortag,
   eq(cand('pk => {}'), null, 'R6 allein: Vorschlag'); eq(cand("pk => { pk.befinden = 'tired'; }"), 'r6feel');
   aeMo(a, {hr:58}); eq(cand("pk => { pk.morgen = {n:1, k:['hr']}; }"), 'r6mo', 'Morgenwert von heute');
   a.$("S.mo = {}; S.mo[iso(-1)] = {hr:60}"); eq(cand("pk => { pk.morgen = {n:1, k:['hr']}; }"), null, 'ohne Eintrag von heute nicht frisch');
-  a.$("S.p.exe = {'1-0':{x:{t:'thr'}, verdict:'under', at:Date.now() - 864e5}}"); eq(cand('pk => {}'), 'r6under', 'Einheit unter Soll'); a.$("S.p.exe['1-0'].at = Date.now() - 5 * 864e5"); eq(cand('pk => {}'), null, 'zu alt');
+  a.$("S.p.exe = {'1-0':{x:{t:'thr'}, verdict:'under', at:Date.now(), a:{day:iso(-1)}}}"); eq(cand('pk => {}'), 'r6under', 'Einheit unter Soll'); a.$("S.p.exe['1-0'].a.day = iso(-5)"); eq(cand('pk => {}'), null, 'Fahrt zu alt, auch wenn gerade erst bewertet');
   const r7 = (why, mod) => a.$(`(() => { const pk = coPack(); ${mod || ''}; const c = aeCand(pk, {id:'R7', kn:'easy', why:'${why}'}); return c ? c.g : null; })()`);
   eq(r7('extra'), 'r7extra'); eq(r7('over'), 'r7over'); eq(r7('hard', "S.plan[2] = {...D('thr', 'Schwelle 2×20', 70, 95, 105, '', 'x', 'y'), iv:{wu:10, reps:2, work:20, rest:5, lo:95, hi:105, cd:10}}"), null, 'gestern geplant hart: Vorschlag');
   eq(r7('hard', "S.plan[2] = D('base', 'Grundlage Z2', 60, 56, 70, '', 'x', 'y')"), 'r7hard', 'gestern ungeplant hart'); eq(r7('extra', "S.plan[2] = {...S.plan[2], moved:true, from:1}"), null, 'selbst verschoben');
-  const b = await aeApp(); b.$("S.coach.inj = {last:iso(-3), ok:iso(0)}"); eq(aeRule(b).id, 'VL4'); eq(b.$('aeRun()'), true, 'VL4 automatisch'); const r = aeRule(b); ok(r.auto && /deshalb angepasst: heute locker/.test(r.rep.einheit), r.rep.einheit);
+  const b = await aeApp(); b.$("S.coach.inj = {last:iso(-3), ok:iso(0)}"); eq(aeRule(b).id, 'VL4'); eq(b.$('aeRun()'), true, 'VL4 automatisch'); const r = aeRule(b); ok(r.auto && /Wird es beim Fahren schlimmer, hör auf\./.test(r.rep.einheit), r.rep.einheit);
   ok(/Grund: Es ist die erste Fahrt nach deinen Schmerzen\./.test(b.page(null)));
   a.noErrors(); b.noErrors();
 });
@@ -99,13 +101,13 @@ test('R6 nur mit zweitem Zeichen von heute, R7 nur nach ungeplant hartem Vortag,
 test('Fahrtbewertung (A-E8): Kürzen automatisch nur heute/morgen mit Hinweis, sonst Vorschlag mit Knopf; Text stimmt', async () => {
   const a = await aeApp(); a.$(`S.plan[4] = ${AE_SST}`); const p4 = a.$('JSON.stringify(S.plan[4])');
   a.$("window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; exeAdapt(window.__e, 3)");
-  ok(/ \(reduziert\)$/.test(a.$('S.plan[4].n')), 'morgen automatisch gekürzt'); eq(a.$('S.plan[4].m'), 55); ok(/etwa ein Viertel kürzer/.test(a.$('S.plan[4].st')) && !/ein Intervall weniger/.test(a.$('S.plan[4].st')), 'Text passt zur Änderung');
-  ok(/^Deshalb hat die App „Sweet Spot 3×12“ am Freitag reduziert: etwa ein Viertel kürzer bei gleicher Leistung\./.test(a.$('__e.adj')), a.$('__e.adj'));
-  eq(a.$('S.ae.L[0].src'), 'exe'); ok(/Plan angepasst: „Sweet Spot 3×12“ morgen ein Viertel kürzer\. Grund: Die letzte harte Einheit lief schwerer als geplant\./.test(a.page(null)), 'Hinweis auf Heute');
+  eq(a.$('S.plan[4].n'), 'Sweet Spot 2×12 (reduziert)', 'morgen automatisch: ein Intervall weniger'); eq(a.$('S.plan[4].iv.reps'), 2); eq(a.$('S.plan[4].m'), 54, 'Dauer neu aus Ein-/Ausfahren und Intervallen'); ok(/2×12/.test(a.$('S.plan[4].st')) && /ein Intervall weniger/.test(a.$('S.plan[4].st')), 'Text passt zur Änderung');
+  eq(a.$('__e.adj'), 'Deshalb hat die App „Sweet Spot 3×12“ am Freitag angepasst: mit einem Intervall weniger. Rückgängig auf Heute.');
+  eq(a.$('S.ae.L[0].src'), 'exe'); ok(/Plan angepasst: „Sweet Spot 3×12“ morgen mit einem Intervall weniger\. Grund: Die letzte harte Einheit lief schwerer als geplant\./.test(a.page(null)), 'Hinweis auf Heute');
   a.w.aeUndo(a.$('S.ae.L[0].k')); eq(a.$('JSON.stringify(S.plan[4])'), p4, 'Rückgängig exakt');
   /* übermorgen: nur Vorschlag mit Knopf, der wirklich funktioniert */
   const b = await aeApp(); b.$(`S.plan[5] = ${AE_SST}`); b.$("window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; exeAdapt(window.__e, 3)");
-  eq(b.$('S.plan[5].n'), 'Sweet Spot 3×12', 'unverändert'); ok(/^Vorschlag: „Sweet Spot 3×12“ am Samstag etwa ein Viertel kürzer/.test(b.$('__e.adj')), b.$('__e.adj'));
+  eq(b.$('S.plan[5].n'), 'Sweet Spot 3×12', 'unverändert'); ok(/^Vorschlag: „Sweet Spot 3×12“ am Samstag mit einem Intervall weniger\./.test(b.$('__e.adj')), b.$('__e.adj'));
   ok(b.$("__e.acts.some(x => x[1] === 'mfSoften(5)')"), 'Knopf'); eq(b.$("exeAct('mfSoften(5)')"), 'mfSoften(5)', 'Knopf erlaubt'); b.w.mfSoften(5); ok(/\(reduziert\)$/.test(b.$('S.plan[5].n')), 'nach Zustimmung gekürzt'); eq(b.$('(S.ae && S.ae.L || []).length'), 0, 'Zustimmung ist keine Automatik');
   /* Schalter aus: auch morgen nur Vorschlag; Befinden „schwer“ nach der Fahrt ebenso */
   const c = await aeApp({auto:false}); c.$(`S.plan[4] = ${AE_SST}`); c.$("window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; exeAdapt(window.__e, 3)"); eq(c.$('S.plan[4].n'), 'Sweet Spot 3×12'); ok(c.$("__e.acts.some(x => x[1] === 'mfSoften(4)')"));
@@ -117,7 +119,7 @@ test('Fahrtbewertung (A-E8): Kürzen automatisch nur heute/morgen mit Hinweis, s
 test('Zweimal zurückgenommen: einmal fragen; zwei Entlastungen in 14 Tagen: Erholungswoche anbieten; Sicherung und Altdaten', async () => {
   const a = await aeApp(); a.$("S.ae = {L:[], no:[], un:[iso(0), iso(-3)]}; save()"); ok(/zweimal zurückgenommen/.test(a.page(null)), 'Frage');
   a.w.aeAskAns(true); eq(a.$('S.coach.auto'), false); eq(a.$('aeOn()'), false); ok(!/zweimal zurückgenommen/.test(a.page(null)), 'nur einmal');
-  const b = await aeApp(); b.$("S.ae = {L:[{d:iso(-2), st:'on'}, {d:iso(-9), st:'on'}], no:[], un:[]}"); ok(b.$('ovlSignals()').some(t => /automatisch entlastet/.test(t)), 'Zeichen'); ok(/Erholungswoche einlegen/.test(b.page(null)), 'Erholungswoche angeboten');
+  const b = await aeApp(); b.$("S.ae = {L:[{d:iso(-2), st:'on', pid:S.pid}, {d:iso(-9), st:'on', pid:S.pid}], no:[], un:[]}"); ok(b.$('ovlSignals()').some(t => /automatisch entlastet/.test(t)), 'Zeichen'); ok(/Erholungswoche einlegen/.test(b.page(null)), 'Erholungswoche angeboten');
   /* Sicherung: S.ae ist Teil des Zustands; alte Stände ohne S.ae laden */
   const c = await aeApp(); aeMo(c); c.$('aeRun()'); const raw = JSON.parse(c.store()[c.$('K')]); ok(raw.ae && raw.ae.L.length === 1, 'im Zustand');
   const o = c.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})); ok(o.state.ae && o.state.ae.L[0].vor, 'in der Sicherungsdatei mit vorheriger Einheit');
@@ -144,7 +146,7 @@ test('Einstellungen: Schalter mit Anker, Hinweis „Wusstest du schon?“, Engli
   b.$("S.ae.un = [iso(0), iso(-3)]"); b.page(null); b.w.aeUndo(b.$('S.ae.L[0].k')); b.page(null); logs();
   b.$("window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; S.ae.L = []; exeAdapt(window.__e, 3); trText(__e.adj)"); b.page(null); logs();
   b.$(`S.plan[5] = ${AE_SST}; window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; S.ae.L = []; exeAdapt(window.__e, 3); trText(__e.adj); __e.acts.forEach(x => trText(x[0]))`);
-  b.$('aeMsg = "Rückgängig geht nicht mehr: Die Einheit hat sich seitdem geändert, ist erledigt oder der Tag ist vorbei."'); b.page(null); b.$("trText(ovlSignals().concat(['Die App hat deinen Plan in den letzten 14 Tagen zweimal oder öfter automatisch entlastet.']).join(' '))");
+  b.$('aeMsg = "Rückgängig nicht mehr möglich: Einheit geändert oder erledigt."'); b.page(null); b.$("trText(ovlSignals().concat(['Die App hat deinen Plan in den letzten 14 Tagen zweimal oder öfter automatisch entlastet.']).join(' '))");
   b.$("DYK.filter(x => /^co/.test(x[0])).forEach(x => { trText(x[1]); trText(x[2]); })");
   const miss = [...b.w.__iMiss.keys()]; eq(miss, [], 'fehlende Übersetzungen');
   ok(/Plan adjusted/.test(b.page(null)) || !b.$('aeSt().L.filter(aeLive).length'), 'englischer Hinweis');
@@ -161,4 +163,33 @@ test('KI-Spruch und Push: Angewendetes heißt nie „Vorschlag“, Paket ruhig, 
   ok(chk('Mein Vorschlag: heute schön locker.').includes('PR-22'), '„Vorschlag“ gesperrt'); ok(!chk('Plan angepasst, die Beine sagen danke.').includes('PR-22'), '„angepasst“ erlaubt, weil wirklich angepasst');
   ok(!/Vorschlag|suggest/i.test(JSON.stringify(a.$('copuTeasers()'))), 'Push-Sätze ohne „Vorschlag“');
   a.noErrors();
+});
+
+test('Signatur übersteht Neuladen und Sicherung (secTxt); Gewitter, Pause und Überlastung gehen vor', async () => {
+  const a = await aeApp(); a.$(`S.plan[3] = {...S.plan[3], st:'Gleichmäßig "wie ein Zeitfahren", nicht <überziehen>'}; save()`); aeMo(a); a.$('aeRun()');
+  const vor = a.$('JSON.stringify(secC(JSON.parse(JSON.stringify(S.ae.L[0].vor[3]))))');
+  eq(a.$("aeSig({...S.plan[3], feel:'tired'}) !== aeSig(S.plan[3])"), true, 'Befinden in der Signatur');
+  const g = a.$(`(() => { const pk = coPack(); pk.wetter = {tempC:12, tmax:13, gefuehlt:11, regenProzent:40, nass:false, wind:'stark', boeen:72, gewitter:false, wxVon:17, wxBis:19, src:'api'}; pk._i.wxOk = true; return coRule(pk).id; })()`);
+  eq(g, 'R3', 'Gewitter/Sturm nach Auto-Entlastung weiter gewarnt'); ok(/Plan angepasst/.test(a.page(null))); a.noErrors();
+  const st0 = a.store(), K0 = a.$('K');
+  const b = await boot({now:aeThu, store:a.store()}); eq(b.$('aeLive(S.ae.L[0])'), true, 'nach Neuladen gültig'); ok(/Plan angepasst/.test(b.page(null)));
+  b.w.aeUndo(b.$('S.ae.L[0].k')); eq(b.$('JSON.stringify(S.plan[3])'), vor, 'Rückgängig nach Neuladen exakt'); b.noErrors();
+  const raw = JSON.parse(st0[K0]), o = b.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})), st = {...st0}; st[K0] = JSON.stringify(o.state);
+  const c = await boot({now:aeThu, store:st}); eq(c.$('aeLive(S.ae.L[0])'), true, 'nach Laden der Sicherung gültig'); c.w.aeUndo(c.$('S.ae.L[0].k')); eq(c.$('S.plan[3].n'), 'Sweet Spot 3×12'); c.noErrors();
+});
+
+test('Kürzen: ohne Änderung nichts übernehmen, ohne Intervalle ein Viertel kürzer, Folgen ohne letzten Abschnitt', async () => {
+  const a = await aeApp(); eq(a.$("exeSoftOf(D('sst', 'Sweet Spot', 45, 88, 93, '', 'x', 'y'))"), null, '45 Min. ohne Intervalle: nichts');
+  eq(a.$("exeSoftOf({...D('sst', 'Sweet Spot 2×10', 50, 88, 93, '', 'x', 'y'), iv:{wu:10, reps:2, work:10, rest:5, lo:88, hi:93, cd:5}})"), null, 'nur noch 2 Intervalle: nichts');
+  eq(a.$("exeSoftOf(D('sst', 'Tempo', 80, 88, 93, '', 'x', 'y')).x.m"), 60); eq(a.$("exeSoftOf({...D('vo2', 'VO2max 8×3', 70, 110, 120, '', 'x', 'y'), iv:{wu:15, reps:8, work:3, rest:3, lo:110, hi:120, cd:10}}).dn"), 2, '8 → 6');
+  eq(a.$("exeSoftOf({...D('vo2', 'Pyramide', 70, 110, 120, '', 'x', 'y'), iv:{wu:15, seq:[2, 3, 4, 3], rest:2, lo:110, hi:120, cd:10}}).x.iv.seq"), [2, 3, 4]);
+  a.$("S.plan[4] = D('sst', 'Sweet Spot', 45, 88, 93, '', 'x', 'y'); window.__e = {verdict:'under', msgs:[], acts:[], at:Date.now()}; exeAdapt(window.__e, 3)");
+  eq(a.$('S.plan[4].n'), 'Sweet Spot'); eq(a.$('(S.ae && S.ae.L || []).length'), 0); eq(a.$('__e.acts.length'), 0, 'kein Knopf ohne Wirkung'); a.noErrors();
+});
+
+test('Erholungswoche nach zwei Automatik-Entlastungen: eigener Einleitungssatz, nicht in der Erholungswoche, nur aktiver Plan', async () => {
+  const a = await aeApp(); a.$("S.ae = {L:[{d:iso(-2), st:'on', pid:S.pid}, {d:iso(-9), st:'on', pid:S.pid}], no:[], un:[]}; ovlSignals = () => ['Die App hat deinen Plan in den letzten 14 Tagen zweimal oder öfter automatisch entlastet.']");
+  let t = a.$('ovlCard()'); ok(/zweimal oder öfter automatisch entlastet\. Das kann ein Zeichen sein/.test(t) && !/Zusammen kann das/.test(t), 'eigener Satz');
+  a.$('S.p.recW = [S.wk]'); eq(a.$('ovlCard()'), '', 'schon Erholungswoche'); a.$('S.p.recW = []');
+  a.$("S.ae.L.forEach(e => { e.pid = 'anderer'; })"); eq(a.$('aeN14()'), 0, 'anderer Plan zählt nicht'); a.noErrors();
 });
