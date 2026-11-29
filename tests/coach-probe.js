@@ -137,7 +137,7 @@ const CPB_FS = [
   ['Bin ich fit fürs Rennen?', 'de', 'heute krank: kein Steckbrief, fester Ruhetext (FS13)', `pk => { S.plan[todayIdx()] = {...S.plan[todayIdx()], feel:'sick'}; }`, true]];
 const CPB_FS_RIDES = `(() => { const R = [], mm = {}; for (let k = 170; k >= 1; k--) { if (k % 7 === 1 || k % 7 === 4) continue; const d = iso(-k), id = 'r' + k, sec = (k % 7 === 6 ? 10800 : 3600 + (k % 3) * 1200);
   R.push({id, day:d, ts:d + 'T08:00', sec, np:170 + (170 - k) * .3, hrA:135, n:'Runde', km:sec / 120});
-  mm[id] = {d, n:'Runde', s:'f', v:MM_D.map((t, i) => Math.round((700 - i * 30) * (1 + (170 - k) / 1000)))}; }
+  mm[id] = {d, n:'Runde', s:'f', v:MM_D.map((t, i) => Math.round(230 * [3.5,2.5,1.9,1.55,1.3,1.2,1.1,1.05,1.03,1,.95,.92,.88,.85,.8,.76][i] * (1 + (170 - k) / 1000)))}; }
   S.man = R; S.mm = mm; mmSeeded = true; })()`;
 async function cpbFsApp(){
   const a = await boot({now:at(2026, 11, 12)}); makePlan(a, CPB_DAT);

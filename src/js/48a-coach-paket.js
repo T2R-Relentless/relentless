@@ -115,10 +115,11 @@ function coFsRuhig(pk, r){
   if (!r || r.calm || /^R0/.test(r.id) || ['R1', 'R2', 'VL4'].includes(r.id)) return true;
   const f = coFeelAt(iso(0)); return f === 'sick' || f === 'inj';
 }
-/* FS13: in den 14 Tagen nach Krankheit, Verletzung oder Pause heißt ein sinkender Trend nur „sinkt nach Pause“, ohne Grund */
+/* FS13: in den 14 Tagen nach Krankheit oder Verletzung bzw. 21 Tagen nach Wiedereinstieg (r01, wie coReport) heißt ein
+   sinkender Trend nur „sinkt nach Pause“, ohne Grund */
 function coFsNachR0(){
   try { for (let k = 0; k <= 14; k++) { const f = coFeelAt(iso(-k)); if (f === 'sick' || f === 'neck' || f === 'inj') return true; }
-    const r01 = S.coach && S.coach.r01; return !!r01 && ddiff(r01, iso(0)) <= 14; } catch (e) { elog(e); return false; }
+    const r01 = S.coach && S.coach.r01; return !!r01 && ddiff(r01, iso(0)) <= 21; } catch (e) { elog(e); return false; }
 }
 /* FS12: Trainingspause: Lücke in der Planerfüllung oder 14 Tage ohne Fahrt und ohne erledigte Einheit */
 function coFsPause(pk){
@@ -167,6 +168,15 @@ function coFsBest(){
     CO_FS_BW.forEach(([k, t]) => { const i = MM_D.indexOf(t), x = b[i]; if (!x || !(x.w >= 50)) return; const pr = v[i]; out[k] = {watt:Math.min(2500, coFsR5(x.w)), neu28:x.d >= iso(-27) && (!pr || x.w > pr.w)}; });
     return Object.keys(out).length ? out : null; } catch (e) { elog(e); return null; }
 }
+/* FS5 (Fachabnahme): Bestwerte gegen die FTP prüfen. 20 Min. liegen meist bei etwa 105 % der FTP (Allen & Coggan 2010).
+   m20 über 1,15 × FTP: FTP gilt als alt (Verweis auf den Fitness-Check). m20 über 1,3 × FTP oder m5 über 1,6 × FTP:
+   wahrscheinlich Messfehler, keine Bestwerte mitschicken. */
+function coFsPlausi(fit){
+  const f = fit.ftp && fit.ftp.watt, B = fit.bestwerte; if (!(f > 0) || !B) return;
+  const m20 = B.m20 && B.m20.watt, m5 = B.m5 && B.m5.watt;
+  if ((m20 && m20 > 1.3 * f) || (m5 && m5 > 1.6 * f)) { fit.bestwerte = null; return; }
+  if (m20 && m20 > 1.15 * f) fit.ftp.alt = true;
+}
 /* FS6: Plan: Phase (App-Wort), Woche x von y, Tage bis zum Event und Art, kein Eventname; Startform nur bis 14 Tage vor dem Event */
 function coFsPlan(pk, startForm){
   const P = pk.plan || {}, en = pk.sprache === 'en', ev = P.eventArt === 'race' ? 'rennen' : P.eventArt ? 'event' : 'keins';
@@ -186,6 +196,7 @@ function coFsPaket(pk){
       umfang:um ? {stdWoche:um.stdWoche, trend:um.trend, geschaetzt:um.geschaetzt} : null,
       erfuellung:erf.n28 >= 4 ? {erledigt:Math.min(erf.d28, erf.n28), geplant:Math.min(200, erf.n28)} : null,
       bestwerte:um && !um._ist ? null : coFsBest(), plan};
+    coFsPlausi(fit);
     if (new TextEncoder().encode(JSON.stringify(fit)).length > 1024) fit.bestwerte = null;
     return fit;
   } catch (e) { elog(e); return null; }

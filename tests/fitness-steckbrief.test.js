@@ -7,7 +7,7 @@ const FS_DAT = {goal:'event', eventName:'Radmarathon Nord', eventDate:'2027-04-2
 /* 170 Tage mit Fahrten (Leistung, Puls) und Bestwerten; heute Do 12.11.2026 */
 const FS_RIDES = `(() => { const R = [], mm = {}; for (let k = 170; k >= 1; k--) { if (k % 7 === 1 || k % 7 === 4) continue; const d = iso(-k), id = 'r' + k, sec = (k % 7 === 6 ? 10800 : 3600 + (k % 3) * 1200);
   R.push({id, day:d, ts:d + 'T08:00', sec, np:170 + (170 - k) * .3, hrA:135, n:'Runde', km:sec / 120});
-  mm[id] = {d, n:'Runde', s:'f', v:MM_D.map((t, i) => Math.round((900 - i * 40) * (1 + (170 - k) / 1000)))}; }
+  mm[id] = {d, n:'Runde', s:'f', v:MM_D.map((t, i) => Math.round(230 * [3.5,2.5,1.9,1.55,1.3,1.2,1.1,1.05,1.03,1,.95,.92,.88,.85,.8,.76][i] * (1 + (170 - k) / 1000)))}; }
   S.man = R; S.mm = mm; mmSeeded = true; })()`;
 async function fsApp(c, extra){
   const a = await boot({now:at(2026, 11, 12)}); makePlan(a, FS_DAT);
@@ -20,6 +20,17 @@ const FS_FORM = (d, fr) => `pk.form = {fitness:57, fitnessVor28Tagen:${57 - d}, 
 const FS_F = {v:1, stufe:'voll', pause:false, trend:'steigt leicht', form:'ausgewogen', ftp:{watt:245, alterWochen:9, quelle:'check', alt:true}, umfang:{stdWoche:[6.5, 7, 6, 8], trend:'gleich', geschaetzt:false},
   erfuellung:{erledigt:10, geplant:12}, bestwerte:{m20:{watt:265, neu28:true}, s5:{watt:1050, neu28:false}}, plan:{phase:'Spitze', woche:18, wochenGesamt:24, eventInTagen:24, eventArt:'rennen', startForm:null}};
 const fsTxt = (a, t, fit) => a.$(`coWuText(${JSON.stringify(t)}, ${JSON.stringify({fit:fit === undefined ? FS_F : fit})})`);
+
+test('Bestwerte gegen die FTP geprüft (Fachabnahme): m20 über 1,15 × FTP → FTP alt, über 1,3 × FTP oder m5 über 1,6 × FTP → keine Bestwerte', async () => {
+  const a = await fsApp(), f0 = fsFit(a); ok(f0.bestwerte && f0.bestwerte.m20, 'plausible Bestwerte gehen mit'); eq(f0.ftp.alt, false, 'FTP nicht alt');
+  const pl = (ftp, b) => JSON.parse(a.$(`(() => { const f = {ftp:{watt:${ftp}, alt:false}, bestwerte:${JSON.stringify(b)}}; coFsPlausi(f); return JSON.stringify(f); })()`));
+  eq(pl(230, {m20:{watt:240}, m5:{watt:280}}), {ftp:{watt:230, alt:false}, bestwerte:{m20:{watt:240}, m5:{watt:280}}}, 'plausibel: unverändert');
+  eq(pl(230, {m20:{watt:270}}).ftp.alt, true, 'm20 270 > 264,5 → FTP alt'); ok(pl(230, {m20:{watt:270}}).bestwerte, 'Bestwerte bleiben');
+  eq(pl(230, {m20:{watt:465}}).bestwerte, null, 'm20 465 → Messfehler, keine Bestwerte');
+  eq(pl(230, {m5:{watt:380}}).bestwerte, null, 'm5 380 > 368 → keine Bestwerte');
+  eq(pl(230, {s5:{watt:1100}}).bestwerte, {s5:{watt:1100}}, 'nur Sprint: keine Grenze');
+  a.noErrors();
+});
 
 test('Steckbrief nur mit Pro-Code und Zustimmung; Paket w2 ohne fit ohne Zustimmung', async () => {
   const a = await fsApp();
