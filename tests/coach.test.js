@@ -209,10 +209,9 @@ test('Doppelte Karten: Überlastung und Hitze nur im Coach (Entscheidung D)', as
   a.$('S.coach.on = false'); ok(/Viel Belastung, wenig Erholung/.test(a.page(null)), 'Coach aus: Karte wie bisher'); a.noErrors();
 });
 
-test('„Neu formulieren“ einmal pro Tag, Englisch ohne fehlende Übersetzungen der Karte', async () => {
+test('Kein „Neu formulieren“ mehr, Englisch ohne fehlende Übersetzungen der Karte', async () => {
   const a = await coApp(); a.$("coDataDays = () => 160");
-  ok(/Neu formulieren/.test(a.page(null))); const r1 = coRun(a, CO_SC.normal).rep; a.w.coAlt(); const r2 = coRun(a, CO_SC.normal).rep;
-  ok(coTxt(r1) !== coTxt(r2), 'andere Variante'); ok(!/Neu formulieren/.test(a.page(null)), 'nur einmal pro Tag');
+  ok(!/Neu formulieren/.test(a.page(null)) && a.$("typeof coAlt") === 'undefined', 'Knopf entfernt');
   a.w.__iMiss = new Map(); await a.en(); a.page(null); const t = a.w.document.getElementById('fx-cocard').innerText; ok(/Your coach/.test(t), 'Kopf auf Englisch: ' + t); ok(!/Grundfitness|Woche \d|Minuten|Heute/.test(t), 'Bericht auf Englisch: ' + t);
   const miss = [...a.w.__iMiss.keys()].filter(k => /Coach|Plan so lassen|Heute|formulieren|Wie fühlst/.test(k)); eq(miss, [], 'keine fehlenden Übersetzungen');
   a.page('set-coach'); const m2 = [...a.w.__iMiss.keys()].filter(k => /Coach|Ton|Vorname|Kumpel|Antreiber|Trainer/.test(k)); eq(m2, [], 'Einstellungen übersetzt'); a.noErrors();

@@ -7,6 +7,7 @@
   .rounded-xl,.rounded-2xl,.rounded-lg{border-radius:0!important}
   .inp{width:100%;background:#fff;border:1px solid var(--line);border-radius:0;padding:.8rem .9rem;color:var(--ink);font-size:1rem}
   .inp:focus,button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+  #coWuIn::placeholder{color:var(--mute);opacity:1} /* F41: Platzhalter im Feld „Frag den Coach“ mit Kontrast ab 4,5:1 */
   .btn{background:var(--ink);color:#fff;font-weight:800;font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;border-radius:0;padding:.95rem 1.2rem;transition:transform .12s,background .15s}
   .btn:hover{background:var(--teal)}
   .btn:active{transform:scale(.97)}

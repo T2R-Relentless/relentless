@@ -33,13 +33,15 @@ function target(i){
   const c = [0,1,2,3,4,5,6].filter(j => j >= t && j !== i && freeDay(j)), good = c.filter(j => !key || (!nk(j-1) && !nk(j+1)));
   return (good.length ? good : c).sort((a, b) => Math.abs(a - i) - Math.abs(b - i))[0];
 }
-function blockDay(i){
+/* F41: drop = die Einheit entfällt, statt verlegt zu werden (Wunsch „Tag geht nicht“, wenn der freie Tag zwei harte Tage hintereinander ergäbe) */
+function blockDay(i, drop){
   S.blocked[i] = true; const x = S.plan[i];
   S.plan[i] = {...REST, n:'Tag gesperrt', st:'Du hast diesen Tag für diese Woche gesperrt.', tip:'Du kannst ihn jederzeit wieder freigeben.', blocked:true, held: x.m > 0 ? x : null};
   if (x.t === 'com') note(`${DAYS[i]} gesperrt`, `Das Pendeln am ${DAYS[i]} entfällt, weil der Tag gesperrt ist.`, i);
   else if (x.m > 0) {
-    const j = target(i);
+    const j = drop ? undefined : target(i);
     if (j !== undefined) { S.plan[j] = {...unsplit(x), moved:true, from:i}; note(`${DAYS[i]} gesperrt`, `„${x.n}“ wurde von ${DAYS[i]} auf ${DAYS[j]} verschoben. Der Plan achtet dabei darauf, harte Einheiten nicht direkt hintereinander zu legen.`, i); }
+    else if (drop) note(`${DAYS[i]} gesperrt`, `„${x.n}“ entfällt diese Woche, weil sie an keinem freien Tag ohne zwei harte Tage hintereinander passt. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`, i);
     else note(`${DAYS[i]} gesperrt`, `Für „${x.n}“ gibt es diese Woche keinen freien Tag mehr, die Einheit entfällt. Kein Problem: Eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht, nachholen ist nicht nötig.`, i);
   }
 }

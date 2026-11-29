@@ -78,8 +78,10 @@ const DYK = [
   ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor, die du mit einem Tipp annimmst. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
   ['copu', 'Der Coach meldet sich auf Wunsch morgens mit einer kurzen Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Du wählst die Uhrzeit, ausschalten löscht alles sofort.', 'Benachrichtigung einrichten', "dykSet('settings','copu')", () => !!S.p && coOn() && !copuOn()],
-  /* Teil 18c: Spruch von der KI */
-  ['coki', 'Dein Coach kann den Spruch des Tages auf Wunsch von einer KI schreiben lassen. Einschätzung, Einheit und Vorschläge kommen weiter aus der App, die App prüft jeden Spruch, und bei Krankheit oder Schmerzen geht nichts raus. Du brauchst den Team-Code deines Teams.', 'KI-Spruch einschalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiOn()],
+  /* Teil 18c: Pro-Version (Pro-Code) */
+  ['coki', 'Hol dir die Pro-Version: Sag deinem Coach in einem Satz, was du brauchst, und er passt deinen Plan an. Dazu Antworten auf deine Trainingsfragen und Übungen gegen Verspannung.', 'Pro freischalten', "dykSet('settings','coki')", () => !!S.p && coOn() && !coKiTeam()],
+  /* F41: Frag den Coach (Knopf auf der Coach-Karte, nur mit Pro-Code) */
+  ['cowu', 'Frag den Coach unter deinem Bericht auf Heute: Fragen zum Plan, Änderungswünsche oder eine Übungsfolge bei Verspannung. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */

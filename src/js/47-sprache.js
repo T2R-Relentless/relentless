@@ -68,6 +68,7 @@ const I18X = [
  [/^(.+), (\S+) km, (\S+) hm\.$/, '$1, $2 km, $3 m climbing.'],
  [/^(.+), (\S+) km\.$/, '$1, $2 km.'],
  [/^Tipp: (.+)$/, (m, a) => 'Tip: ' + trS(a)],
+ [/^Frage an den Coach: (.+)$/, (m, a) => 'Question to the coach: ' + trS(a)], /* F41: Herkunft im Rückgängig-Hinweis */
  [/^Eventtag: (.+)$/, 'Event day: $1'],
  [/^Export nicht möglich \((\w+)\)\.$/, 'Export not possible ($1).'],
  [/^(.+) Auf deine verfügbare Zeit angepasst\.$/, (m, a) => trS(a) + '. Adjusted to your available time.'],

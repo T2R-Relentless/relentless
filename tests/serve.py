@@ -9,7 +9,7 @@ Bildschirmfotos für Berichte nimmt er als PUT /claude/bilder/<name>.png entgege
 Zusätzlich nimmt er Vergleichsstände (Snapshots) der Tests entgegen: PUT /tests/snapshots/<name>.json schreibt die
 Datei. Das geht nur von diesem Rechner aus (127.0.0.1) und nur für Dateinamen aus Buchstaben, Ziffern und Bindestrich.
 Für die Probetexte des Coachs (tests/coach-probe.html) nimmt er PUT /claude/probe/pakete.json, antworten.json und
-probetexte.md entgegen, ebenfalls nur von 127.0.0.1.
+probetexte.md entgegen (F41: dazu pakete-wunsch.json, antworten-wunsch.json, probetexte-wunsch.md), ebenfalls nur von 127.0.0.1.
 Ohne Abhängigkeiten, Python ab 3.7.
 """
 import http.server
@@ -24,7 +24,7 @@ SNAP_RE = re.compile(r'^/tests/snapshots/([a-z0-9-]{1,60})\.json$')
 SHOT_DIR = os.path.join(ROOT, 'claude', 'bilder')
 SHOT_RE = re.compile(r'^/claude/bilder/([a-z0-9-]{1,80})\.png$')
 PROBE_DIR = os.path.join(ROOT, 'claude', 'probe')
-PROBE_RE = re.compile(r'^/claude/probe/(pakete\.json|antworten\.json|probetexte\.md)$')
+PROBE_RE = re.compile(r'^/claude/probe/(pakete(?:-wunsch)?\.json|antworten(?:-wunsch)?\.json|probetexte(?:-wunsch)?\.md)$')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 
 

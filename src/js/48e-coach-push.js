@@ -2,7 +2,7 @@
    Nur nach ausdrücklichem Einschalten in Einstellungen → Persönlicher Coach. Dann gehen an /api/push (Netlify):
    Push-Adresse dieses Geräts, Wunschstunde, Zeitzone, Sprache und bis zu 7 kurze Sätze zum Plan (copuTeasers).
    Kein Name, kein Befinden, keine weiteren Trainingsdaten. Ohne Coach oder ohne Push geht wie bisher nichts raus.
-   Speicher: S.coach.push = {on, stunde} und S.coach.team (Team-Code) gehören zur Sicherung. Gerätegebunden und nicht
+   Speicher: S.coach.push = {on, stunde} und S.coach.team (Pro-Code) gehören zur Sicherung. Gerätegebunden und nicht
    in der Sicherung: die zufällige Geräte-Kennung und der Stand der letzten Aktualisierung (COPU_K). Eine Sicherung auf
    einem anderen Gerät schaltet die Push dort deshalb nicht ein, sie muss dort neu eingeschaltet werden.
    Aktualisiert wird beim Start und nach jeder Planänderung (PU-7: über render, nach 1,5 s gebündelt; feelDay, easyDay,
@@ -121,7 +121,8 @@ function copuDev(make){
   const o = {id:copuB64u(crypto.getRandomValues(new Uint8Array(18))), h:'', at:0}; copuDevSet(o); return o;
 }
 function copuDevSet(o){ try { if (o) localStorage.setItem(COPU_K, JSON.stringify(o)); else localStorage.removeItem(COPU_K); } catch (e) { elog(e); } }
-const copuOn = () => { try { return coOn() && !!(S.coach && S.coach.push && S.coach.push.on) && !!copuDev(false); } catch (e) { elog(e); return false; } };
+/* at > 0: auf diesem Gerät angemeldet. Die Kennung allein reicht nicht, KI-Spruch und Fragen legen sie auch an (Sicherung auf neuem Gerät: Push dort aus) */
+const copuOn = () => { try { const d = copuDev(false); return coOn() && !!(S.coach && S.coach.push && S.coach.push.on) && !!d && d.at > 0; } catch (e) { elog(e); return false; } };
 const copuStd = () => { const h = S.coach && S.coach.push ? S.coach.push.stunde : null; return Number.isInteger(h) && h >= 0 && h <= 23 ? h : 7; };
 const copuZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { elog(e); return 'UTC'; } };
 const copuIos = () => { try { return /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { elog(e); return false; } };
@@ -154,13 +155,13 @@ function copuPrep(){
 const copuHash = () => JSON.stringify([copuTeasers(), copuZone(), lang()]);
 function copuMerk(){ const d = copuDev(false); if (d) copuDevSet({...d, h:copuHash(), at:Date.now()}); }
 
-/* ---------- Einschalten, Ausschalten, Stunde, Team-Code, Test ---------- */
+/* ---------- Einschalten, Ausschalten, Stunde, Pro-Code, Test ---------- */
 /* gut: Erfolgsmeldung in Türkis; Bernstein bleibt Hinweisen und Fehlern vorbehalten */
 function copuSay(m, gut){ copuMsg = m; copuGut = !!gut && !!m; copuBusy = false; render(); }
 async function copuAn(){
   if (copuBusy) return; S.coach = S.coach || {};
   if (!coOn()) return copuSay('Zuerst oben den Coach einschalten.');
-  if (!String(S.coach.team || '').trim()) return copuSay('Bitte zuerst den Team-Code eingeben.');
+  if (!String(S.coach.team || '').trim()) return copuSay('Bitte zuerst den Pro-Code eingeben.');
   const su = copuSupport();
   if (su === 'ios') return copuSay('Auf dem iPhone kommen Benachrichtigungen nur, wenn Relentless zum Home-Bildschirm hinzugefügt ist. Öffne die App von dort und schalte die Benachrichtigung dann ein.');
   if (su === 'none') return copuSay('Dieser Browser kann keine Benachrichtigungen empfangen.');
@@ -179,7 +180,7 @@ async function copuAn(){
   const r = await copuApi('an', {subscription:sub.toJSON(), stunde:copuStd(), zone:copuZone(), sprache:lang(), teaser:copuTeasers() || []});
   if (r.status === 200) { S.coach.push = {...(S.coach.push || {}), on:true, stunde:copuStd()}; save(); copuMerk(); return copuSay(''); }
   try { await sub.unsubscribe(); } catch (e) { elog(e); }
-  copuSay(r.status === 403 ? 'Der Team-Code stimmt nicht.' : r.status === 503 ? 'Der Dienst ist noch nicht eingerichtet.' : r.status === 429 ? 'Zu viele Versuche. Bitte in einer Minute noch einmal.' : 'Das hat nicht geklappt. Bitte später noch einmal.');
+  copuSay(r.status === 403 ? 'Der Pro-Code stimmt nicht.' : r.status === 503 ? 'Der Dienst ist noch nicht eingerichtet.' : r.status === 429 ? 'Zu viele Versuche. Bitte in einer Minute noch einmal.' : 'Das hat nicht geklappt. Bitte später noch einmal.');
 }
 /* Ausschalten (auch beim Ausschalten des Coachs): Eintrag auf dem Server sofort löschen, Abo im Browser beenden */
 async function copuAb(quiet){
@@ -197,7 +198,7 @@ async function copuStunde(v){
   S.coach = S.coach || {}; S.coach.push = {...(S.coach.push || {}), stunde:h}; save(); render();
   if (copuOn()) await copuNeuAn();
 }
-function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); copuMsg = ''; copuGut = false; save(); render(); }
+function copuTeam(v){ S.coach = S.coach || {}; S.coach.team = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64); if (!S.coach.team && S.coach.kiTag) { S.coach.kiTag.rep = null; S.coach.kiTag.k = null; } copuMsg = ''; copuGut = false; save(); render(); }
 /* Bestehendes Abo erneut melden (Stunde geändert, Eintrag auf dem Server abgelaufen) */
 async function copuNeuAn(){
   try { const reg = await copuReg(), sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
@@ -205,7 +206,7 @@ async function copuNeuAn(){
     const ts = copuTeasers(); /* ohne Plan kein Feld teaser: der Server behält dann die gespeicherten Sätze */
     const r = await copuApi('an', {subscription:sub.toJSON(), stunde:copuStd(), zone:copuZone(), sprache:lang(), ...(ts ? {teaser:ts} : {})});
     if (r.status === 200) { copuMerk(); return r; }
-    if (r.status === 403) copuSay('Der Team-Code stimmt nicht.');
+    if (r.status === 403) copuSay('Der Pro-Code stimmt nicht.');
     return r;
   } catch (e) { elog(e); return {status:0}; }
 }
@@ -215,7 +216,7 @@ async function copuTest(){
   if (r.status === 404) { const a = await copuNeuAn(); if (a && a.status === 200) r = await copuApi('test'); }
   if (r.status === 410) { S.coach.push = {...(S.coach.push || {}), on:false}; save(); }
   if (r.status === 200) return copuSay('Test-Benachrichtigung ist unterwegs.', true);
-  copuSay(r.status === 410 ? 'Dieses Gerät ist beim Push-Dienst nicht mehr angemeldet. Bitte neu einschalten.' : r.status === 429 ? 'Bitte ein paar Minuten warten, dann noch einmal testen.' : r.status === 403 ? 'Der Team-Code stimmt nicht.' : 'Das hat nicht geklappt. Bitte später noch einmal.');
+  copuSay(r.status === 410 ? 'Dieses Gerät ist beim Push-Dienst nicht mehr angemeldet. Bitte neu einschalten.' : r.status === 429 ? 'Bitte ein paar Minuten warten, dann noch einmal testen.' : r.status === 403 ? 'Der Pro-Code stimmt nicht.' : 'Das hat nicht geklappt. Bitte später noch einmal.');
 }
 /* Sätze und Zeitzone abgleichen: bei Änderung sofort, sonst höchstens alle 6 Std. (hält den Eintrag am Leben) */
 async function copuSync(){
@@ -244,13 +245,12 @@ function copuSec(){
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${co ? '' : ';opacity:.55'}"><input id="copuOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${co && !copuBusy ? '' : 'disabled'} onchange="copuSchalter(this.checked)"> Morgens benachrichtigen</label>
     ${co ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Coach einschalten.</p>'}
     <div class="mt-3">${field('Uhrzeit', `<select id="copuH" class="inp" style="min-height:44px" onchange="copuStunde(this.value)">${opts}</select>`)}</div>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Den Team-Code trägst du oben ein.</p>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Braucht den Pro-Code oben.</p>
     ${on ? `<button class="ghost mt-3 w-full text-sm" style="min-height:44px" ${copuBusy ? 'disabled' : ''} onclick="copuTest()">Test-Benachrichtigung</button>` : ''}
     ${copuMsg ? `<p class="mt-2 text-sm${copuGut ? ' font-semibold' : ''}" role="status" style="color:${copuGut ? 'var(--teal)' : '#9a6a00'}">${esc(copuMsg)}</p>` : ''}
     <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du die Benachrichtigung einschaltest, speichert der Server der App (Netlify, Rechenzentrum in Frankfurt): die Push-Adresse dieses Geräts, die Uhrzeit, deine Zeitzone, die Sprache und bis zu 7 kurze Sätze zu deinem Plan, etwa „Heute 90 Minuten locker. Dein Bericht wartet.“ Kein Name, kein Befinden, keine weiteren Trainingsdaten.</p>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Zugestellt wird über den Push-Dienst deines Geräts (Apple, Google oder Mozilla). Netlify und diese Dienste verarbeiten Daten auch in den USA.</p>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Ausschalten löscht den Eintrag sofort. Öffnest du die App 7 Tage nicht, kommt keine Nachricht mehr, nach 30 Tagen löscht der Server den Eintrag.</p></details></section>`;
+      <p class="mt-1 text-xs" style="color:var(--mute)">Der Server der App (Netlify, Frankfurt) speichert die Push-Adresse dieses Geräts, Uhrzeit, Zeitzone, Sprache und bis zu 7 kurze Sätze zu deinem Plan, ohne Namen und Befinden. Zugestellt wird über Apple, Google oder Mozilla, auch in den USA.</p>
+      <p class="mt-1 text-xs" style="color:var(--mute)">Ausschalten löscht den Eintrag sofort, sonst nach 30 Tagen ohne App.</p></details></section>`;
 }
 DYK_AT.copu = ['set-coach', 'fx-copu', '#copuOn'];
 WN_IC.copu = COPU_IC;

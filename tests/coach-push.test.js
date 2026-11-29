@@ -129,15 +129,15 @@ function cpReq(o){
 }
 async function cpCall(P, deps, o){ const r = await P.puAnfrage(cpReq(o), {ip:'10.0.0.' + (++cpIp % 250)}, deps); return {s:r.status, j:await r.json()}; }
 
-test('/api/push: Herkunft, Team-Code, Einrichtung, Größe, feste Felder; Antworten ohne Inhalte', async () => {
+test('/api/push: Herkunft, Pro-Code, Einrichtung, Größe, feste Felder; Antworten ohne Inhalte', async () => {
   const P = await cpLib('push'), st = cpStore(), deps = {store:st, env:CP_ENV, now:cpU('2026-11-27T05:30:00Z')};
   eq(await cpCall(P, deps, {method:'GET'}), {s:200, j:{key:'BPUB'}}, 'GET liefert den öffentlichen Schlüssel');
   eq((await cpCall(P, {...deps, env:{...CP_ENV, pub:''}}, {method:'GET'})).s, 503);
   eq((await cpCall(P, deps, {h:{origin:'https://evil.example'}, body:{aktion:'ab'}})).s, 403, 'fremde Herkunft');
   const an = {aktion:'an', subscription:CP_SUB, stunde:7, zone:'Europe/Berlin', sprache:'de', teaser:[{datum:'2026-11-27', text:'Heute ist Ruhetag. Dein Bericht wartet.'}], vorname:'Alex', befinden:'krank'};
-  let r = await cpCall(P, deps, {team:'falsch', body:an}); eq(r.s, 403, 'falscher Team-Code'); ok(!JSON.stringify(r.j).includes('falsch'), 'Antwort ohne Eingabe');
-  eq((await cpCall(P, deps, {team:null, body:an})).s, 403, 'ohne Team-Code');
-  eq((await cpCall(P, {...deps, env:{...CP_ENV, team:''}}, {body:an})).s, 503, 'Team-Code nicht eingerichtet');
+  let r = await cpCall(P, deps, {team:'falsch', body:an}); eq(r.s, 403, 'falscher Pro-Code'); ok(!JSON.stringify(r.j).includes('falsch'), 'Antwort ohne Eingabe');
+  eq((await cpCall(P, deps, {team:null, body:an})).s, 403, 'ohne Pro-Code');
+  eq((await cpCall(P, {...deps, env:{...CP_ENV, team:''}}, {body:an})).s, 503, 'Pro-Code nicht eingerichtet');
   eq((await cpCall(P, deps, {id:'kurz', body:an})).s, 400, 'Geräte-Kennung ungültig');
   eq((await cpCall(P, deps, {body:'{"aktion":"an","x":"' + 'a'.repeat(8200) + '"}'})).s, 413, 'über 8 KB');
   eq((await cpCall(P, deps, {body:'kein json'})).s, 400);
@@ -167,7 +167,7 @@ test('/api/push: aktualisieren, Sätze prüfen, ab, test (410 löscht)', async (
   eq((await cpCall(P, {...deps, send:async () => ({status:410})}, {body:{aktion:'test'}})).s, 410, 'Abo abgelaufen');
   eq(st.m.size, 0, '410 löscht den Eintrag');
   await cpCall(P, deps, {body:{aktion:'an', subscription:CP_SUB, stunde:6, zone:'Europe/Berlin', teaser:[]}}); eq(st.m.size, 1);
-  eq((await cpCall(P, deps, {team:'alter-code', body:{aktion:'ab'}})).s, 200, 'ab geht auch mit altem Team-Code'); eq(st.m.size, 0, 'ab löscht sofort');
+  eq((await cpCall(P, deps, {team:'alter-code', body:{aktion:'ab'}})).s, 200, 'ab geht auch mit altem Pro-Code'); eq(st.m.size, 0, 'ab löscht sofort');
 });
 
 test('Stündlicher Lauf: sendet in der Wunschstunde, merkt das Datum, löscht bei 404/410 und nach 30 Tagen', async () => {
@@ -231,12 +231,12 @@ test('Push-Sätze: krank/verletzt → alle 7 Tage neutral (PU-1, PU-2), Urlaub �
   a.noErrors();
 });
 
-test('Einstellungen: Abschnitt mit Schalter #copuOn, Uhrzeit, Team-Code, Erklärung; ohne Coach gesperrt; Hinweis springt zum Schalter', async () => {
+test('Einstellungen: Abschnitt mit Schalter #copuOn, Uhrzeit, Pro-Code, Erklärung; ohne Coach gesperrt; Hinweis springt zum Schalter', async () => {
   const a = await boot({now:cpThu}); makePlan(a, cpDat); a.$('S.coach = {on:false}; save()');
   let t = a.page('set-coach'); ok(/Morgen-Benachrichtigung/.test(t) && /Morgens benachrichtigen/.test(t) && /Zuerst oben den Coach einschalten/.test(t));
   ok(a.w.document.getElementById('copuOn').disabled, 'ohne Coach gesperrt');
   a.w.coSet('on', true); t = a.page('set-coach'); const d = a.w.document;
-  ok(!d.getElementById('copuOn').disabled && d.getElementById('copuH').value === '7' && d.getElementById('copuTeam'), 'Schalter, Uhrzeit 7:00, Team-Code');
+  ok(!d.getElementById('copuOn').disabled && d.getElementById('copuH').value === '7' && d.getElementById('copuTeam'), 'Schalter, Uhrzeit 7:00, Pro-Code');
   ok(/Was verlässt dabei das Gerät/.test(t) && /USA/.test(d.getElementById('fx-copu').textContent) && /Push-Adresse/.test(d.getElementById('fx-copu').textContent), 'Erklärung');
   ok(!/Test-Benachrichtigung/.test(t), 'Test erst nach dem Einschalten');
   for (const el of d.querySelectorAll('#fx-copu input, #fx-copu select, #fx-copu summary')) ok(el.getBoundingClientRect().height >= 22, 'Bedienelement sichtbar');
@@ -248,10 +248,10 @@ test('Einstellungen: Abschnitt mit Schalter #copuOn, Uhrzeit, Team-Code, Erklär
   a.noErrors();
 });
 
-test('Anmelden: erst nach Einschalten, Team-Code Pflicht, nur feste Felder; Geräte-Kennung nicht in der Sicherung', async () => {
+test('Anmelden: erst nach Einschalten, Pro-Code Pflicht, nur feste Felder; Geräte-Kennung nicht in der Sicherung', async () => {
   const a = await cpApp(), f = cpFake(a);
   await a.tick(1700); eq(f.log.length, 0, 'Coach an, Push aus: keine Anfrage');
-  await a.w.copuSchalter(true); eq(f.log.length, 0, 'ohne Team-Code nichts'); ok(/Team-Code eingeben/.test(a.page('set-coach')));
+  await a.w.copuSchalter(true); eq(f.log.length, 0, 'ohne Pro-Code nichts'); ok(/Pro-Code eingeben/.test(a.page('set-coach')));
   a.w.copuTeam('  Rot-Weiss-2027 '); eq(a.$('S.coach.team'), 'Rot-Weiss-2027');
   await a.w.copuSchalter(true);
   eq(f.log[0].m, 'GET', 'zuerst öffentlicher Schlüssel'); eq(f.log[1][0], 'subscribe'); eq(f.log[1][2], 65, 'applicationServerKey 65 Byte');
@@ -262,6 +262,7 @@ test('Anmelden: erst nach Einschalten, Team-Code Pflicht, nur feste Felder; Ger�
   const st = JSON.parse(a.store()[a.$('K')]); ok(st.coach.push.on && !JSON.stringify(st).includes(an.h['x-coach-geraet']), 'Kennung nicht im gesicherten Zustand');
   ok(/Test-Benachrichtigung/.test(a.page('set-coach')));
   const s2 = {...a.store()}; delete s2[a.$('COPU_K')]; const b = await boot({now:cpThu, store:s2}); eq(b.$('copuOn()'), false, 'Sicherung auf neuem Gerät: Push dort aus'); b.noErrors();
+  const s3 = {...a.store()}; s3[a.$('COPU_K')] = JSON.stringify({id:'abcdefghijklmnopqrstuvwx', h:'', at:0}); const c3 = await boot({now:cpThu, store:s3}); eq(c3.$('copuOn()'), false, 'nur Kennung aus dem KI-Aufruf (at 0): Push dort aus'); c3.noErrors();
   a.noErrors();
 });
 
@@ -295,7 +296,7 @@ test('Ausschalten, Coach aus, Stunde ändern, Test-Push', async () => {
   a.noErrors();
 });
 
-test('Ältere Daten ohne S.coach.push laden; Sicherung behält Einstellung und Team-Code', async () => {
+test('Ältere Daten ohne S.coach.push laden; Sicherung behält Einstellung und Pro-Code', async () => {
   const a = await cpApp({name:'Kim'}); a.$('delete S.coach.push; save()');
   const b = await boot({now:cpThu, store:a.store()}); eq(b.$('copuOn()'), false); ok(/Morgen-Benachrichtigung/.test(b.page('set-coach'))); b.noErrors();
   const c = await cpApp({team:'Rot-Weiss-2027', push:{on:true, stunde:6}}); const raw = JSON.parse(c.store()[c.$('K')]);
