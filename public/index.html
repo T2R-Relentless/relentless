@@ -9147,7 +9147,9 @@ function cmpUi(){
    4 Vor Zurücksetzen, Plan löschen und Sicherung laden: automatischer Schnappschuss und „Rückgängig“.
    5 Erinnerung nach wichtigen Änderungen (neuer oder angepasster Plan, 5 neue Bewertungen) oder spätestens nach 14 Tagen.
    F42: Die automatischen Entlastungen (S.ae, mit vorheriger Einheit für „Rückgängig“) und der Schalter S.coach.auto stehen im
-   Zustand und damit in der Sicherungsdatei; Sicherungen ohne S.ae laden unverändert (aeSt legt den Speicher bei Bedarf an). */
+   Zustand und damit in der Sicherungsdatei; Sicherungen ohne S.ae laden unverändert (aeSt legt den Speicher bei Bedarf an).
+   F43: Zustimmung zum Fitness-Steckbrief (S.coach.fitOk = {at, v:1}) und Ablehnung (S.coach.fitNo) stehen ebenfalls in S.coach;
+   ältere Sicherungen ohne diese Felder laden ohne Zustimmung, es geht dann kein Steckbrief raus. */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */
@@ -15237,7 +15239,7 @@ function coReport(pk, r, o){
    Aufbau der Startseite neu (V-5); „Neu formulieren“ gibt es nicht mehr (Entscheidung des Nutzers, 29.11.2026). Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
-   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w}. Kein Server, keine Daten nach außen. */
+   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f)}. Kein Server, keine Daten nach außen. */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* Verlauf und Variantenstand für heute festhalten (nur bei Änderung speichern) */
@@ -16151,6 +16153,8 @@ const CO_FS_NIE = [
   /* W/kg, Gewicht, Fachkürzel (FS3, FS14) */ 'w kg', 'pro kilo', 'per kilo', 'je kilo', '=weight', 'körpergewicht', '=np', 'normalized power', 'intensity factor', 'vo2max wert', 'vo2max value',
   /* Gesundheit (FS7) */ 'schlaf', '=sleep', 'ruhepuls', 'resting heart', '=puls', 'heart rate', '=hrv',
   /* Abwertung (FS14) */ 'schlecht', 'schwach', 'zu wenig', '=bad', '=weak', 'too little', 'not enough', 'poor'];
+/* FS8/FS9: kein Rat zur FTP (Verb und FTP im selben Satzteil, in beiden Reihenfolgen) */
+const CO_FS_FTP_RAT = /(?<![\p{L}])(?:erhöh|senk|anpass|pass\S* \S+ an|änder|setz|stell\S* \S+ ein|raise|lower|adjust|update|change|set|increase|reduce)[^.!?,;]*ftp|ftp[^.!?,;]*(?<![\p{L}])(?:erhöh|senk|anpass|änder|setz|raise|lower|adjust|update|increase|reduce)/u;
 /* gesperrte Form-/Fitnesswörter für diesen Steckbrief */
 function coFsSperre(fit){
   const fo = fit.form || '', tr = fit.trend || '', sf = (fit.plan || {}).startForm || '', frei = [];
@@ -16185,7 +16189,7 @@ function coWuText(t, o){
   if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || coKiAny(n, fit ? coFsSperre(fit) : CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
   if (((o.frage != null && coWuRtFrage(o.frage)) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen wie PR-6: nur Minuten aus dem Paket bzw. die von der App gerechneten (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
-  if (fit && (coKiAny(n, CO_FS_NIE).length || /w\s*\/\s*kg|watt\s*\/\s*kg/i.test(oh))) return '';
+  if (fit && (coKiAny(n, CO_FS_NIE).length || /w\s*\/\s*kg|watt\s*\/\s*kg/i.test(oh) || CO_FS_FTP_RAT.test(n))) return '';
   const erl = o.erl ? new Set(o.erl) : coWuErl(WS), oz = coKiOhne(oh, CO_WU_BEGR);
   if (fit) coFsZahlen(fit).forEach(x => erl.add(x));
   if (coKiZahlen(oz).some(x => !erl.has(x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';

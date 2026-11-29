@@ -24,7 +24,8 @@ Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie
   --wunsch          F41 „Wünsche als Satz“: claude/probe/pakete-wunsch.json (Knopf „Wunsch-Pakete erzeugen“) mit dem
                     Prompt aus netlify/functions/lib/coach-wunsch-prompt.mjs und dem Antwortschema der Funktion schicken
                     ->  claude/probe/antworten-wunsch.json; lokal abgefangene Sätze (Gesundheitswörter) gehen nicht raus.
-                    Dazu die 8 Probefragen (F7, aktion antwort) mit eigener Testwoche (heute Mittwoch).
+                    Dazu die 8 Probefragen (F7, aktion antwort) mit eigener Testwoche (heute Mittwoch) und 13 Fragen zur
+                    Fitness (F43, Paket w2 mit Fitness-Steckbrief, eigene App mit 170 Tagen Fahrten).
                     Danach auf der Seite „Wunsch auswerten“ tippen -> claude/probe/probetexte-wunsch.md. Mit --attrappe
                     ohne Schlüssel und ohne Netz.
 
@@ -173,10 +174,11 @@ def attrappe(paket, effort):
     return {'spruch': 'Die Rolle beschwert sich nie, Lage %s hin oder her (%s).' % (lage, effort)}
 
 
-def attrappe_wu(paket, frage=False):
-    """Erfundene Wunsch-Antwort im richtigen Format, ohne Netz (prüft nur die Kette). Bei Probefragen aktion antwort."""
+def attrappe_wu(paket, frage=False, fit=False):
+    """Erfundene Wunsch-Antwort im richtigen Format, ohne Netz (prüft nur die Kette). Bei Probefragen aktion antwort,
+    bei Fitnessfragen (F43) thema fitness."""
     en = paket.get('sprache') == 'en'
-    return {'aktion': 'antwort' if frage else 'keine', 'tag': 'keiner', 'nach': 'keiner', 'minuten': 0, 'thema': 'plan',
+    return {'aktion': 'antwort' if frage else 'keine', 'tag': 'keiner', 'nach': 'keiner', 'minuten': 0, 'thema': 'fitness' if fit else 'plan',
             'grund': 'Mock answer without AI.' if en else 'Attrappe ohne KI.'}
 
 
@@ -197,7 +199,7 @@ def main_wunsch(probe, key):
             continue
         print('%d/%d %s …' % (i, len(faelle), f.get('satz')), flush=True)
         if probe:
-            r = {'sekunden': 0, 'status': 200, 'stop_reason': 'end_turn', 'usage': {'input_tokens': 0, 'output_tokens': 0}, 'kosten_usd': 0, 'antwort': attrappe_wu(f['paket'], f.get('frage') is True), 'attrappe': True}
+            r = {'sekunden': 0, 'status': 200, 'stop_reason': 'end_turn', 'usage': {'input_tokens': 0, 'output_tokens': 0}, 'kosten_usd': 0, 'antwort': attrappe_wu(f['paket'], f.get('frage') is True, f.get('fit') is True), 'attrappe': True}
         else:
             r = anfrage(f['paket'], system, k, key, eff, wunsch=True)
         if r.get('fehler'):

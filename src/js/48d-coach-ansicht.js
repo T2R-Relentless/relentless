@@ -3,7 +3,7 @@
    Aufbau der Startseite neu (V-5); „Neu formulieren“ gibt es nicht mehr (Entscheidung des Nutzers, 29.11.2026). Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
-   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w}. Kein Server, keine Daten nach außen. */
+   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f)}. Kein Server, keine Daten nach außen. */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* Verlauf und Variantenstand für heute festhalten (nur bei Änderung speichern) */

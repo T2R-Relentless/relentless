@@ -250,6 +250,8 @@ const CO_FS_NIE = [
   /* W/kg, Gewicht, Fachkürzel (FS3, FS14) */ 'w kg', 'pro kilo', 'per kilo', 'je kilo', '=weight', 'körpergewicht', '=np', 'normalized power', 'intensity factor', 'vo2max wert', 'vo2max value',
   /* Gesundheit (FS7) */ 'schlaf', '=sleep', 'ruhepuls', 'resting heart', '=puls', 'heart rate', '=hrv',
   /* Abwertung (FS14) */ 'schlecht', 'schwach', 'zu wenig', '=bad', '=weak', 'too little', 'not enough', 'poor'];
+/* FS8/FS9: kein Rat zur FTP (Verb und FTP im selben Satzteil, in beiden Reihenfolgen) */
+const CO_FS_FTP_RAT = /(?<![\p{L}])(?:erhöh|senk|anpass|pass\S* \S+ an|änder|setz|stell\S* \S+ ein|raise|lower|adjust|update|change|set|increase|reduce)[^.!?,;]*ftp|ftp[^.!?,;]*(?<![\p{L}])(?:erhöh|senk|anpass|änder|setz|raise|lower|adjust|update|increase|reduce)/u;
 /* gesperrte Form-/Fitnesswörter für diesen Steckbrief */
 function coFsSperre(fit){
   const fo = fit.form || '', tr = fit.trend || '', sf = (fit.plan || {}).startForm || '', frei = [];
@@ -284,7 +286,7 @@ function coWuText(t, o){
   if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || coKiAny(n, fit ? coFsSperre(fit) : CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
   if (((o.frage != null && coWuRtFrage(o.frage)) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen wie PR-6: nur Minuten aus dem Paket bzw. die von der App gerechneten (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
-  if (fit && (coKiAny(n, CO_FS_NIE).length || /w\s*\/\s*kg|watt\s*\/\s*kg/i.test(oh))) return '';
+  if (fit && (coKiAny(n, CO_FS_NIE).length || /w\s*\/\s*kg|watt\s*\/\s*kg/i.test(oh) || CO_FS_FTP_RAT.test(n))) return '';
   const erl = o.erl ? new Set(o.erl) : coWuErl(WS), oz = coKiOhne(oh, CO_WU_BEGR);
   if (fit) coFsZahlen(fit).forEach(x => erl.add(x));
   if (coKiZahlen(oz).some(x => !erl.has(x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
