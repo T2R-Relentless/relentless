@@ -673,7 +673,7 @@ test('F14: Beispiele im Prompt als Vorschlag, keine Ich-Sätze', async () => {
 test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalter, Kontrast des Platzhalters, „Persönlicher Coach“ in Anführungszeichen', async () => {
   const a = await cwApp(); cwFake(a); await a.en(); a.page(null); await cwSend(a, 'My neck is stiff'); a.w.coFoStart(); eq(a.$('sq.se.n'), 'Exercise sequence: Neck', 'D1'); a.w.sqClose();
   a.page(null); a.w.coWuAuf(); eq(a.$('document.getElementById("coWuIn").placeholder'), 'e.g. Only 45 min tomorrow?', 'D2');
-  const b = await cwApp(); b.page(null); b.w.coWuAuf();
+  const b = await cwApp({}, "S.theme = 'light'"); b.page(null); b.w.coWuAuf();
   const col = b.$('getComputedStyle(document.getElementById("coWuIn"), "::placeholder").color'), rgb = col.match(/\d+/g).slice(0, 3).map(Number);
   const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   ok((1.05) / (lum(rgb) + .05) >= 4.5, 'D3 Kontrast hell ' + col);
