@@ -118,7 +118,7 @@ const kiIpRate = gmRate(20, 36e5), kiGerRate = gmRate(2, 864e5);
 /* Einstellungen eines Wegs: Spruch (F40) oder Wunsch (F41, lib/coach-wunsch.mjs). Budget und Zähler sind gemeinsam. */
 const KI_SPRUCH = {paket:kiPaket, ipRate:kiIpRate, gerRate:kiGerRate, tag:'coach-ki'};
 export async function kiAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_SPRUCH); }
-/* cfg: {paket (Whitelist), ipRate, gerRate, tag (Schlüssel der Gerätegrenze), prompt?, schema?, antwort? (Formprüfung)} */
+/* cfg: {paket (Whitelist), ipRate, gerRate, tag (Schlüssel der Gerätegrenze), ipCode? (Fehlercode der IP-Grenze, Standard 'rate'), prompt?, schema?, antwort? (Formprüfung)} */
 export async function kiAnfrageMit(req, context, deps, cfg){
   try { return await kiHandle(req, context, deps || {}, cfg || KI_SPRUCH); }
   catch (e) { return e instanceof GmFehler ? gmErr(e.status, e.code) : gmErr(500, 'server'); }
@@ -127,7 +127,8 @@ async function kiHandle(req, context, deps, cfg){
   const env = deps.env || {}, now = deps.now != null ? deps.now : Date.now(), st = deps.store;
   if (!gmSameOrigin(req)) return gmErr(403, 'origin');
   if (req.method !== 'POST') return gmErr(405, 'method');
-  if (cfg.ipRate(gmIp(req, context), now)) return gmErr(429, 'rate');
+  /* F44: eigene Grenze je IP; cfg.ipCode unterscheidet sie für den Wunsch ('rate-ip') von der Gerätegrenze ('rate'), mit Retry-After */
+  const ipw = cfg.ipRate(gmIp(req, context), now); if (ipw) return gmErr(429, cfg.ipCode || 'rate', cfg.ipCode ? {'retry-after':String(Math.ceil(ipw / 1e3))} : undefined);
   if (!env.team || !env.key || !st) return gmErr(503, 'config');
   if (!(await gmTeamOk(req.headers.get('x-coach-team'), env.team))) return gmErr(403, 'team');
   const id = req.headers.get('x-coach-geraet'); if (!gmIdOk(id)) return gmErr(400, 'input');

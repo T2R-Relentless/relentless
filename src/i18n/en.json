@@ -8417,15 +8417,9 @@
 "Das habe ich nicht eindeutig verstanden.": "I didn't understand that clearly.",
 "Sag bitte, welchen Tag du meinst und was sich ändern soll.": "Please say which day you mean and what should change.",
 "Nichts ändern": "Change nothing",
-"{0} kürzen ({1} Min.)": "Shorten {0} ({1} min)",
-"{0} locker fahren": "Ride {0} easy",
-"{0} wieder pendeln": "Commute on {0} again",
-"Fitness-Check auf {0}": "Fitness check on {0}",
-"Long Ride auf {0}": "Long ride on {0}",
-"Von {0} auf {1} legen": "Move {0} to {1}",
-"Zusatzfahrt {0}": "Extra ride {0}",
-"Zusatzfahrt {0} nächste Woche": "Extra ride {0} next week",
 "Heute gingen schon viele Anfragen an den Coach.": "Many requests have already gone to the coach today.",
 "Ist dein Satz nicht eindeutig, fragt der Coach kurz nach und bietet dir passende Knöpfe an.": "If your sentence isn't clear, the coach asks back briefly and offers you matching buttons.",
-"Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit {0}.": "Tapping one shows the suggestion; nothing changes until you tap {0}."
+"Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit {0}.": "Tapping one shows the suggestion; nothing changes until you tap {0}.",
+"Gerade zu viele Anfragen, versuch es in einer Stunde wieder.": "Too many requests right now. Try again in an hour.",
+"Der Fitness-Check entfällt diese Woche, die App plant ihn ab {0} neu ein.": "The fitness check is dropped this week; the app reschedules it from {0}."
 }

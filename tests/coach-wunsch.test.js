@@ -1347,7 +1347,7 @@ test('F44 Rückfrage: Kandidaten geprüft und sortiert, härter abgelehnt, Knopf
   /* Englisch: Knöpfe übersetzt, höchstens etwa 28 Zeichen */
   const c = await cwApp(); cwFake(c, () => ({status:200, body:cwRf('Do you mean easier or a day off on Thursday?', [cwO('leichter', 'diese:Do'), cwO('tag_frei', 'diese:Do'), cwO('kuerzen', 'diese:Mi', '', 45)])})); c.page(null); await c.en();
   c.w.__iMiss = new Map(); await cwSend(c, 'Thursday is tricky'); t = c.text();
-  ok(/Do you mean easier or a day off on Thursday\?/.test(t) && /Thursday a little easier/.test(t) && /Free up Thursday/.test(t) && /Shorten Wednesday \(45 min\)/.test(t) && /Change nothing/.test(t), t.slice(0, 700));
+  ok(/Do you mean easier or a day off on Thursday\?/.test(t) && /Thursday a little easier/.test(t) && /Free up Thursday/.test(t) && /Shorten Wednesday to 45 min/.test(t) && /Change nothing/.test(t), t.slice(0, 700));
   const L = [...c.w.document.querySelectorAll('#fx-cowurf button')].map(x => x.textContent.trim()); ok(L.every(x => x.length <= 28), JSON.stringify(L));
   eq([...c.w.__iMiss.keys()].filter(k => /Nichts|kürzen|leichter|freigeben|Zusatzfahrt|legen/.test(k)), [], 'keine fehlenden Übersetzungen');
   /* alle Beschriftungen der App: höchstens etwa 28 Zeichen (DE) */
@@ -1376,4 +1376,110 @@ test('F44 Server: Rückfrage nur für Paket w3 (w1/w2: keine, ohne optionen), op
   let r = await cwCall(K, deps, {id, body:{...cwPk(), v:'w3'}}); eq([r.s, r.j.aktion, r.j.optionen.length], [200, 'rueckfrage', 2], 'w3 bekommt die Rückfrage');
   r = await cwCall(K, deps, {id, body:{...cwPk(), v:'w2'}}); eq([r.s, r.j.aktion, 'optionen' in r.j], [200, 'keine', false], 'w2 bekommt keine');
   for (let k = 2; k < 16; k++) await cwCall(K, deps, {id}); eq((await cwCall(K, deps, {id})).s, 429, '17. Anfrage');
+});
+
+/* ---------- F44: Korrekturen nach Code-, Design- und Fachprüfung ---------- */
+test('F44 Korrektur 1: nach „leichter“ über den Coach bleibt Rückgängig in der Leiste; 7: Meldung „ändert sich nichts“ nur ohne Änderung', async () => {
+  const a = await cwApp(); a.page(null); a.$('bkUndo = null');
+  const r = cwUeb(a, cwA('leichter', 'diese:Do')); ok(r.ok && r.ex.k === 'feel' && !r.ex.y, 'über feelDay: ' + r.grund);
+  ok(/^Frage an den Coach/.test(a.$('bkUndo.why')) && !a.$('bkUndo.zu'), 'Schnappschuss des Coachs gilt'); ok(/Rückgängig/.test(a.$('bkUndoBar()')), 'Rückgängig in der Leiste');
+  /* außerhalb des Coach-Pfads gilt R13 weiter */
+  a.w.feelDay(5, 'tired'); ok(!/^Frage an den Coach/.test(a.$('bkUndo.why')) || a.$('bkUndo.zu') === 1, 'R13 bleibt');
+  /* 7: mit Änderung ohne R6-Hinweis keine Meldung „Damit ändert sich am Plan nichts“, ohne Änderung schon */
+  const b = await cwApp(); b.page(null); b.$("coWuSt = {st:'done', txt:'', open:true}");
+  const ant = cwA('kuerzen', 'diese:Sa', '', 60), r1 = cwP(b, ant); ok(r1.ok && !r1.r6.a && !r1.r6.b, 'ohne R6');
+  b.$(`window.__r = coWuPruef(${JSON.stringify(ant)}); coWuDo(window.__r)`); eq(b.$('coWuSt.st'), 'done', 'Änderung: keine falsche Meldung'); eq(b.$('S.plan[5].m'), 60);
+  b.$('coWuDo(window.__r)'); eq([b.$('coWuSt.st'), b.$('coWuSt.res.grund')], ['keine', 'Damit ändert sich am Plan nichts.'], 'ohne Änderung: Meldung');
+  a.noErrors(); b.noErrors();
+});
+
+test('F44 Korrektur 2: IP-Grenze meldet rate-ip mit Retry-After und sperrt den Tag nicht; nur rate sperrt', async () => {
+  const K = await cwLib('coach-wunsch'), ok200 = {stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CW_OK)}], usage:{input_tokens:10, output_tokens:10}};
+  const deps = {store:cwStore(), env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async () => cwResp(ok200)};
+  for (let k = 0; k < 20; k++) eq((await K.kiWuAnfrage(cwReq({}), {ip:'10.200.1.1'}, deps)).status, 200, 'Anfrage ' + (k + 1));
+  const r = await K.kiWuAnfrage(cwReq({}), {ip:'10.200.1.1'}, deps), j = await r.json();
+  eq([r.status, j.error], [429, 'rate-ip'], '21. Anfrage je IP und Stunde'); const ra = +r.headers.get('retry-after'); ok(ra > 0 && ra <= 3600, 'Retry-After ' + ra);
+  /* Gerätegrenze bleibt rate */
+  const id = 'wunsch-f44-geraet-000001'; for (let k = 0; k < 16; k++) await cwCall(K, deps, {id}); const g = await cwCall(K, deps, {id}); eq([g.s, g.j.error], [429, 'rate']);
+  /* App */
+  const a = await cwApp(); let code = 'rate-ip'; const f = cwFake(a, () => ({status:429, body:{error:code}})); a.page(null);
+  await cwSend(a, 'Mittwoch geht gar nicht'); eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r'), a.$('coWuSt.code')], [0, 1, 'rate-ip'], 'rate-ip: keine Zählersperre');
+  ok(/Gerade zu viele Anfragen, versuch es in einer Stunde wieder\./.test(a.text()), 'Fehlerzeile'); ok(!a.$("document.getElementById('coWuIn').disabled"), 'Feld frei');
+  await cwSend(a, 'Donnerstag geht gar nicht'); eq(f.n(), 2, 'weitere Anfrage geht raus'); eq(a.$('S.coach.wu.r'), 2);
+  code = 'rate'; await cwSend(a, 'Freitag geht gar nicht'); eq(a.$('S.coach.wu.r'), 16, 'rate sperrt den Tag');
+  await a.en(); a.w.coWuDrop(1); a.$("coWuSt = {st:'fehler', code:'rate-ip', txt:'', open:true}"); a.w.render(); ok(/Too many requests right now\. Try again in an hour\./.test(a.text()), 'Englisch');
+  a.noErrors();
+});
+
+test('F44 Korrektur 3: Knopftexte auf Englisch für alle Knopfarten, auch nächste Woche und in #coWuLive, höchstens 28 Zeichen', async () => {
+  const a = await cwApp(); a.$("S.lang = 'en'");
+  const AK = ['kuerzen', 'locker', 'leichter', 'tag_frei', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'tauschen', 'verschieben', 'check_verschieben', 'verlaengern', 'zusatz'];
+  const lb = nw => JSON.parse(a.$(`JSON.stringify(${JSON.stringify(AK)}.flatMap(A => [{i:3, j:5}, {i:2, j:6}].map(q => coWuRfLbl({aktion:A, titel:A === 'verschieben' && q.i === 2 ? 'Long Ride auf Sonntag legen' : 'Einheit auf Samstag legen', ant:{minuten:45}, ex:{...q, w:S.wk + ${nw}, y:{m:A === 'kuerzen' ? 45 : 90}, mode:A === 'tauschen' ? 'swap' : 'move', k:'mv'}}))))`));
+  const DE = /\b(?:Mo|Di|Mi|Do|Fr|Sa|So|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|und|auf|nächste|nächsten|tauschen|kürzen|freigeben|verlängern|legen|Zusatzfahrt|wieder|pendeln|locker|leichter|Std|Min)\b/;
+  for (const nw of [0, 1]) { const L = lb(nw); eq(L.length, 24); L.forEach(x => { ok(x.length <= 28, `${x} (${x.length})`); ok(!DE.test(x), 'Deutsch im englischen Knopf: ' + x); }); }
+  const L0 = lb(0); eq([L0[0], L0[14], L0[20], L0[22]], ['Shorten Thursday to 45 min', 'Swap Thursday and Saturday', 'Extend Thursday to 1:30 h', 'Extra ride Thursday, 1:30 h']);
+  eq(lb(1)[14], 'Swap next Thu and Sat'); eq(lb(1)[22], 'Extra ride next Thu, 1:30 h');
+  a.$("S.lang = 'de'"); const D0 = lb(0), D1 = lb(1); [...D0, ...D1].forEach(x => ok(x.length <= 28, `${x} (${x.length})`));
+  eq([D0[0], D0[14], D0[20], D0[22], D1[14], D1[22]], ['Do kürzen, bis 45 Min.', 'Do und Sa tauschen', 'Do auf 1:30 Std. verlängern', 'Zusatzfahrt Do, 1:30 Std.', 'Do/Sa nächste Woche tauschen', 'Nächsten Do: 1:30 Std. extra'], 'zu lang: kurze Tagesnamen');
+  eq(D0[2], 'Donnerstag locker fahren', 'passt: langer Tagesname');
+  /* Karte und #coWuLive auf Englisch */
+  const c = await cwApp(); cwFake(c, () => ({status:200, body:cwRf('Which one do you mean?', [cwO('leichter', 'diese:Do'), cwO('tauschen', 'diese:Sa', 'diese:So'), cwO('tag_frei', 'diese:Mi')])})); c.page(null); await c.en();
+  await cwSend(c, 'Thursday is tricky'); await c.tick(80);
+  const B = [...c.w.document.querySelectorAll('#fx-cowurf button')].map(x => x.textContent.trim()); ok(B.every(x => x.length <= 28 && !DE.test(x)), JSON.stringify(B)); ok(B.includes('Swap Saturday and Sunday'), JSON.stringify(B));
+  const live = c.$("document.getElementById('coWuLive').textContent"); ok(/Swap Saturday and Sunday/.test(live) && /Change nothing/.test(live) && !DE.test(live.replace('Which one do you mean?', '')), live);
+  a.noErrors(); c.noErrors();
+});
+
+test('F44 Korrektur 4/5: Knöpfe machen die Woche nie länger oder härter; „mehr“ nur mit Minuten der KI', async () => {
+  const a = await cwApp(); a.page(null); a.$('blockDay(3, true); blockDay(4); save()');
+  ok(cwP(a, cwA('tag_wieder', 'diese:Do')).ok, 'tag_wieder allein wäre gültig (bringt Sweet Spot zurück)');
+  let r = cwP(a, cwRf('Welcher Tag?', [cwO('tag_wieder', 'diese:Do'), cwO('leichter', 'diese:Mi'), cwO('tag_wieder', 'diese:Fr')]));
+  eq(r.wahl.map(w => w.aktion + ':' + w.ant.tag), ['leichter:diese:Mi', 'tag_wieder:diese:Fr'], 'harte Einheit zurück: kein Knopf; Ruhetag zurück: Knopf');
+  r.wahl.forEach(w => ok(w.mh[2] <= w.mh[0] && w.mh[3] <= w.mh[1], JSON.stringify(w.mh)));
+  /* doch_pendeln mit mehr Minuten als jetzt */
+  const b = await cwApp(); b.$("S.plan[2] = {...D('base', 'Grundlage Z2', 30, 56, 72, '90 U/min', 'x', 'y'), noCom:true, orig:{...D('com', 'Pendeln', 80, 50, 65, '', 'x', 'y')}}; save()");
+  b.$('wkComNeu = i => ({y:D("com", "Pendeln", 80, 50, 65, "", "x", "y"), t:"x", x:"y"})');
+  const rd = cwP(b, cwA('doch_pendeln', 'diese:Mi')); ok(rd.ok, 'doch_pendeln allein gültig: ' + rd.grund); { ok(rd.mh[2] > rd.mh[0], 'mehr Minuten'); eq(cwP(b, cwRf('Welcher?', [cwO('doch_pendeln', 'diese:Mi'), cwO('leichter', 'diese:Sa')])).wahl.map(w => w.aktion), ['leichter'], 'doch_pendeln mit mehr Minuten: kein Knopf'); }
+  /* 5: „mehr“ ohne Zahl in der Frage: Minuten der KI, sonst kein Knopf */
+  const q = 'Ich habe Mittwoch oder Samstag mehr Zeit';
+  r = JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(cwRf('Welcher Tag?', [cwO('verlaengern', 'diese:Sa', '', 0), cwO('verlaengern', 'diese:Mi', '', 90)]))}, {frage:${JSON.stringify(q)}}))`));
+  eq(r.wahl.map(w => [w.ant.tag, w.ant.minuten, w.ex.y.m]), [['diese:Mi', 90, 90]], 'ohne Minuten der KI kein Knopf, sonst genau diese');
+  eq(r.wahl[0].lbl, 'Mi auf 1:30 Std. verlängern');
+  r = JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(cwRf('Welcher Tag?', [cwO('zusatz', 'diese:So', '', 0), cwO('verlaengern', 'diese:Sa', '', 0)]))}, {frage:${JSON.stringify(q)}}))`));
+  eq([r.typ, r.nz], ['keine', 1], 'nur Kandidaten ohne Minuten: keine Rückfrage');
+  a.noErrors(); b.noErrors();
+});
+
+test('F44 Korrektur 6: tag_frei auf den Fitness-Check plant ihn neu ein (ab morgen, nach Krankheit ab Kranktag + 7)', async () => {
+  const chk = "S.plan[3] = {...D('test', 'Fitness-Check 20 Min.', 60, 0, 0, '', 'x', 'y'), moved:true, from:2}; save()";
+  const a = await cwApp(); a.page(null); a.$(chk);
+  let r = cwP(a, cwA('tag_frei', 'diese:Do')); ok(r.ok && r.ex.drop && r.ex.due === '2026-11-10', JSON.stringify(r.ex));
+  eq(r.zeilen, ['Der Fitness-Check entfällt diese Woche, die App plant ihn ab 10.11.2026 neu ein.']);
+  a.$(`coWuDo(coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Do'))}))`);
+  eq(a.$('JSON.stringify(S.p.testDue)'), JSON.stringify({from:'2026-11-10', w:a.$('S.wk')})); eq(a.$('S.d.testDue.from'), '2026-11-10');
+  eq(a.$("S.log.find(l => l.title === 'Donnerstag gesperrt').text"), 'Der Fitness-Check entfällt diese Woche, die App plant ihn ab 10.11.2026 neu ein.'); eq(a.$('testOwed(S.p)'), '2026-11-10', 'offener Check');
+  /* nach Krankmeldung: Kranktag + 7 */
+  const b = await cwApp(); b.page(null); b.$(chk); b.$("S.plan[0] = {...S.plan[0], feel:'sick'}; save()");
+  r = cwP(b, cwA('tag_frei', 'diese:Do')); ok(r.ok, r.grund); eq(r.ex.due, '2026-11-16'); ok(/ab 16\.11\.2026 neu ein/.test(r.zeilen[0]));
+  /* verlegt statt entfallen: kein Nachholen nötig */
+  const c = await cwApp(); c.$("S.plan[3] = D('test', 'Fitness-Check 20 Min.', 60, 0, 0, '', 'x', 'y'); save()"); r = cwP(c, cwA('tag_frei', 'diese:Do'));
+  ok(r.ok && !r.ex.drop && !r.ex.due, 'verlegt: kein testDue ' + JSON.stringify(r.ex));
+  await c.en(); ok(/reschedules it from 10\/11\/2026/.test(c.$("trTxt(coWuCheckTxt('2026-11-10'))")), c.$("trTxt(coWuCheckTxt('2026-11-10'))"));
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F44 Korrektur 8/9: ältere Apps bekommen einen festen Satz; Fokus auf dem ersten Knopf, eine Ansage, Feld bei 16 gesperrt', async () => {
+  const K = await cwLib('coach-wunsch'), rf = cwRf('Leichter oder frei?', [cwO('leichter', 'diese:Do')]);
+  eq(K.kiWuAntwort(rf, {v:'w1', sprache:'de'}).grund, 'Das habe ich nicht eindeutig verstanden. Sag bitte genauer, welcher Tag und was.');
+  eq(K.kiWuAntwort(rf, {v:'w2', sprache:'en'}).grund, K.KI_WU_RF_ALT.en); ok(/^I didn't understand that clearly\./.test(K.KI_WU_RF_ALT.en));
+  const a = await cwApp(); cwFake(a, () => ({status:200, body:cwRf('Wie meinst du das: den Donnerstag leichter oder ganz frei?', [cwO('leichter', 'diese:Do'), cwO('tag_frei', 'diese:Do')])})); a.page(null);
+  await cwSend(a, 'Donnerstag wird knapp'); await a.tick(80);
+  eq(a.$("document.activeElement === document.querySelector('#fx-cowurf button')"), true, 'Fokus auf dem ersten Knopf');
+  eq(a.$("document.querySelectorAll('#fx-cowu [role=status]').length"), 0, 'keine zweite Ansage in der Box');
+  const live = a.$("document.getElementById('coWuLive').textContent"); ok(/Donnerstag etwas leichter/.test(live) && /Nichts ändern/.test(live), live);
+  /* 16 erreicht: Feld und Senden gesperrt */
+  a.w.coWuDrop(1); a.$('S.coach.wu.r = 16'); a.w.render();
+  eq([a.$("document.getElementById('coWuIn').disabled"), a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').disabled")], [true, true]);
+  a.$('S.coach.wu.r = 15'); a.w.render(); eq(a.$("document.getElementById('coWuIn').disabled"), false, 'davor frei');
+  a.noErrors();
 });

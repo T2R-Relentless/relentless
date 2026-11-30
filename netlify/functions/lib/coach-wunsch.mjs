@@ -103,6 +103,8 @@ export function kiWuPaket(o){
    ungültige Einträge fallen weg). Für w1 und w2 wird aus rueckfrage ein keine, optionen entfällt (alte Apps kennen beides nicht). */
 const kiWuOpt = o => { o = obj(o); return o && genau(o, ['aktion', 'tag', 'nach', 'minuten']) && KI_WU_OPT_AKT.includes(o.aktion) && KI_WU_TAGE.includes(o.tag) && KI_WU_TAGE.includes(o.nach) && ganz(o.minuten, 0, 600)
   ? {aktion:o.aktion, tag:o.tag, nach:o.nach, minuten:o.minuten} : null; };
+/* F44: fester Satz für ältere Apps, wenn aus der Rückfrage ein keine wird (die Frage der KI passt dann nicht mehr) */
+export const KI_WU_RF_ALT = {de:'Das habe ich nicht eindeutig verstanden. Sag bitte genauer, welcher Tag und was.', en:"I didn't understand that clearly. Please say more precisely which day and what."};
 export function kiWuAntwort(a, paket){
   if (!obj(a)) return undefined;
   const k = Object.keys(a).filter(f => f !== 'optionen'); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
@@ -110,7 +112,7 @@ export function kiWuAntwort(a, paket){
   if ('optionen' in a && !Array.isArray(a.optionen)) return undefined;
   const v = paket && paket.v, thema = a.thema === 'fitness' && !(v === 'w2' || v === 'w3') ? 'ablehnen' : a.thema;
   const out = {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema, grund:a.grund.slice(0, 300)};
-  if (v !== 'w3') { if (out.aktion === 'rueckfrage') { out.aktion = 'keine'; out.thema = 'plan'; } return out; }
+  if (v !== 'w3') { if (out.aktion === 'rueckfrage') { out.aktion = 'keine'; out.thema = 'plan'; out.grund = KI_WU_RF_ALT[paket && paket.sprache === 'en' ? 'en' : 'de']; } return out; }
   out.optionen = out.aktion === 'rueckfrage' ? (a.optionen || []).map(kiWuOpt).filter(Boolean).slice(0, KI_WU_OPT_N) : [];
   return out;
 }
@@ -119,5 +121,6 @@ export function kiWuAntwort(a, paket){
 export const KI_WU_N = 8, KI_WU_MAXN = 16;
 /* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_MAXN Anfragen je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
 const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 864e5);
-export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:KI_WU_SCHEMA, prompt:KI_WU_PROMPT, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu'};
+/* F44: die IP-Grenze meldet 'rate-ip' (mit Retry-After), die Gerätegrenze 'rate'; nur 'rate' sperrt in der App den Tag */
+export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:KI_WU_SCHEMA, prompt:KI_WU_PROMPT, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip'};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }
