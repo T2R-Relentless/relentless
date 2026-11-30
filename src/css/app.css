@@ -573,3 +573,50 @@ button.btn,button.ghost{min-height:44px}
 /* F39: Häkchen in der Markenfarbe, hell und dunkel */
 input[type=checkbox],input[type=radio]{accent-color:var(--teal)}
 @media (max-width:340px){ .co-tt{font-size:.88em} } /* F39: langer Titel „Persönlicher Coach“ */
+/* F45: „Woche planen“ – kompakte Liste mit Tauschen, Pendeln und „Nicht möglich“ (Tippflächen 44 pt, hell und dunkel) */
+.wp-open{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);font-weight:600;color:var(--teal)}
+.wp-open .s{display:block;font-size:.78rem;font-weight:400;color:var(--mute)}
+.wp-body{margin-top:8px}
+.wp-seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:var(--panel)}
+.wp-seg button{min-height:44px;font-size:.875rem;font-weight:600;color:var(--mute);background:none;border:0}
+.wp-seg button.on{background:var(--ink);color:var(--panel)}
+:root[data-theme=dark] .wp-seg button.on{background:var(--ice);color:#04212a}
+.wp-hint{font-size:.82rem;color:var(--mute);margin:6px 0 10px}
+.wp-selbar{display:flex;align-items:center;gap:8px;background:var(--tint);border:1px solid var(--teal);padding:2px 2px 2px 12px;font-size:.82rem;margin:6px 0 8px;color:var(--ink)}
+.wp-selbar b{color:var(--teal)}
+.wp-selbar button{min-height:44px;min-width:44px;padding:0 12px;font-weight:600;color:var(--teal);background:none;border:0}
+.wp-list{background:var(--panel);border:1px solid var(--line)}
+.wp-h,.wp-row{display:grid;grid-template-columns:1fr 52px 52px;align-items:center}
+.wp-h.nocom{grid-template-columns:1fr 60px}
+.wp-h{font-size:.75rem;color:var(--mute);font-weight:600;text-align:center;padding:6px 4px 4px 0;border-bottom:1px solid var(--line);line-height:1.2}
+.wp-h span:first-child{text-align:left;padding-left:12px}
+.wp-r{border-top:1px solid var(--line)}
+.wp-r:first-of-type{border-top:0}
+.wp-row.nocom{grid-template-columns:1fr 60px}
+.wp-main{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 6px 6px 12px;text-align:left;background:none;border:0;color:var(--ink);width:100%}
+.wp-d{width:36px;font-weight:700;flex:none}
+.wp-n{font-weight:600;line-height:1.25}
+.wp-m{display:block;font-size:.75rem;color:var(--mute);font-weight:400}
+.wp-hard{display:inline-flex;align-items:center;gap:2px;font-size:.7rem;font-weight:700;color:#c62f37;text-transform:uppercase;letter-spacing:.06em}
+:root[data-theme=dark] .wp-hard{color:#f0757b}
+.wp-r.sel{background:var(--tint);box-shadow:inset 3px 0 0 var(--teal)}
+.wp-r.tgt .wp-d{color:var(--teal)}
+.wp-r.off .wp-n{color:var(--mute);text-decoration:line-through}
+.wp-r.lock .wp-main{opacity:.6}
+.wp-tg{width:44px;height:44px;margin:0 auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);color:var(--mute);background:var(--panel)}
+.wp-tg.on{background:var(--teal);border-color:var(--teal);color:#fff}
+:root[data-theme=dark] .wp-tg.on{color:#04212a}
+.wp-tg.wp-blk.on{background:var(--mute);border-color:var(--mute);color:var(--panel)}
+.wp-tg:disabled{opacity:.35}
+.wp-warn{margin:0 8px 8px 50px;padding:6px 8px;background:#fff6dc;border-left:3px solid #d9a400;color:#5a4100;font-size:.78rem;line-height:1.35}
+.wp-warn p{display:flex;gap:6px;align-items:flex-start}
+.wp-warn p+p{margin-top:4px}
+.wp-warn svg{margin-top:1px}
+.wp-warn.wp-no{background:var(--tint);border-left-color:var(--mute);color:var(--ink)}
+:root[data-theme=dark] .wp-warn{background:#3a3013;border-left-color:#c9a227;color:#ecc76a}
+:root[data-theme=dark] .wp-warn.wp-no{background:var(--tint);border-left-color:var(--mute);color:var(--ink)}
+@media (max-width:359px){ .wp-warn{margin-left:8px} }
+.wp-undo{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--ink);color:var(--panel);padding:4px 4px 4px 14px;font-size:.875rem;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.wp-undo button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-weight:700;color:#7fe3dc;background:none;border:0}
+:root[data-theme=dark] .wp-undo{background:#e6edf6;color:#0a1324}
+:root[data-theme=dark] .wp-undo button{color:#007a87}

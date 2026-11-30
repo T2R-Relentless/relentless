@@ -68,7 +68,8 @@ function unblockDay(i){
   S.log = S.log.filter(l => !(l.user && l.d === i));
   if (r.weg) note(`${DAYS[i]} freigegeben`, `„${h.n}“ liegt inzwischen auf einem anderen Tag. Der ${DAYS[i]} bleibt deshalb ein Ruhetag.`, -1);
 }
-function toggleBlock(i){ S.blocked[i] ? unblockDay(i) : blockDay(i); save(); render(); }
+/* F45 (T18): mehrere gesperrte Tage werden gemeinsam berechnet (wpBlockGo in 16a-woche-planen.js); ältere Sperren wie bisher */
+function toggleBlock(i){ wpBlockGo(i); save(); render(); }
 function moveDay(i, j){
   j = parseInt(j); if (isNaN(j)) return; const x = S.plan[i];
   S.plan[j] = {...unsplit(x), moved:true, from:i}; S.plan[i] = {...REST};
@@ -107,7 +108,7 @@ const ctl0 = (x, i, cur) => {
 /* Trainingstag, der sich in einen Pendeltag umwandeln lässt (nicht Event, nicht schon geteilt) */
 const comAble = x => !!x && x.m > 0 && !x.parts && !x.noCom && !x.blocked && x.t !== 'com' && x.t !== 'race' && !/^Eventtag|^Deine Zieltour|^Aktivierung/.test(x.n || '') && isComm(S.p) && legOf(S.p, 0) > 0;
 const ovw = w => { S.ov = S.ov || {}; return S.ov[w] = S.ov[w] || {off:{}, com:{}}; };
-function cleanOv(w){ const o = S.ov[w]; if (!Object.keys(o.off).length && !Object.keys(o.com).length) delete S.ov[w]; }
+function cleanOv(w){ const o = S.ov[w]; if (!Object.keys(o.off).length && !Object.keys(o.com).length && !(o.ops && o.ops.length)) delete S.ov[w]; } /* F45: gespeicherte Änderungen (ops) bleiben */
 function toggleOff(w, i){ const o = ovw(w); if (o.off[i]) delete o.off[i]; else o.off[i] = true; cleanOv(w); save(); render(); }
 function toggleComF(w, i){ const o = ovw(w), b = S.p.commute[i], nv = !(o.com[i] === undefined ? b : o.com[i]); if (nv === b) delete o.com[i]; else o.com[i] = nv; cleanOv(w); save(); render(); }
 function clearOv(w){ if (S.ov) delete S.ov[w]; save(); render(); }
@@ -142,7 +143,7 @@ const weekPanel = (w, cur) => {
     return chip(x + (o.com[i] !== undefined ? '*' : ''), o.com[i] === undefined ? p.commute[i] : o.com[i], `toggleComF(${ja(w)},${ja(i)})`);
   }).join('');
   const showCom = isComm(p), std = p.commute.map((v, i) => v ? SD[i] : null).filter(Boolean).join(', ') || 'keine';
-  return `<div class="mb-3" id="fx-wp">${rzWeekBtn(w) ? `<div class="mb-2 flex justify-end">${rzWeekBtn(w)}</div>` : ''}${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
+  return `<div class="mb-3" id="fx-wp">${wpCard(w)}${rzWeekBtn(w) ? `<div class="mb-2 flex justify-end">${rzWeekBtn(w)}</div>` : ''}${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
   <p class="mb-3 mt-1 text-sm" style="color:var(--mute)">${cur ? 'Sperre Tage, an denen du nicht trainieren kannst: Die Einheit rutscht auf einen freien Tag. Pendeln kannst du zusätzlich ein- oder ausschalten. Einzelne Einheiten lassen sich in der Karte kürzen oder verschieben.' : 'Trage ein, wann du in dieser Woche nicht fahren kannst oder anders pendelst als sonst. Der Plan wird sofort neu verteilt.'}</p>
   <p class="mb-1.5 text-sm font-semibold">Kein Training möglich</p><div class="chips mb-3">${offRow}</div>
   ${showCom ? `<p class="mb-1.5 text-sm font-semibold">Mit dem Rad zur Arbeit</p><div class="chips">${comRow}</div>
