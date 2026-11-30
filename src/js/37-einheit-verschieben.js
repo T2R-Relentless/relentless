@@ -46,7 +46,7 @@ function mvDo(easy){
   const txt = a.mode === 'swap' ? `„${x.n}“ und „${y.n}“ haben die Tage getauscht (${DAYS[a.i]} ↔ ${DAYS[a.j]}).` : a.mode === 'both' ? `„${x.n}“ wurde von ${DAYS[a.i]} auf ${DAYS[a.j]} gelegt, zusammen mit „${y.n}“.` : `„${x.n}“ wurde von ${DAYS[a.i]} auf ${DAYS[a.j]} verschoben.`;
   if (mvFut(w)) {
     /* kommende Woche: als Änderung dieser Woche speichern, wird bei jedem Erzeugen der Woche wieder angewendet */
-    woAdd(w, {op:'mv', i:a.i, j:a.j, mode:a.mode, easy:easy && a.easy != null ? a.easy : null});
+    woAdd(w, {op:'mv', i:a.i, j:a.j, mode:a.mode, easy:easy && a.easy != null ? a.easy : null, a:coWuPreSig(w, a.i), b:coWuPreSig(w, a.j), n:x.n}); /* F45: Signatur */
     note(`Woche ${w}: ${DAYS[a.i]} verschoben`, txt + (easy && a.easy != null ? ` ${DAYS[a.easy]} ist dann locker.` : ''), -1);
   } else {
     const P = mvSim(a.i, a.j, a.mode);
