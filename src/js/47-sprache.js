@@ -51,6 +51,8 @@ const I18P = [
  [/\b(Mo|Di|Mi|Do|Fr|Sa|So)\b(?= ?\()/g, d => I_WD[d]]
 ];
 const I18X = [
+ /* F47, N1: Wochenbilanz „Fehlt: 3:15 Std., davon [Schlüsseleinheit und] 1:00 ohne Haken (Mi, Do).“ – Tage in wechselnder Zahl */
+ [/^Fehlt: (\S+) Std\., davon (?:(.+) und )?(\S+) ohne Haken \(([^)]+)\)\.$/, (m, h, k, u, d) => 'Missing: ' + h + ' h' + (k ? ' incl. ' + ({'der Long Ride (Schlüsseleinheit)':'the long ride (key session)', 'eine Intervalleinheit (Schlüsseleinheit)':'an interval session (key session)'}[k] || k.replace(/^(\d+) Schlüsseleinheiten$/, '$1 key sessions')) + ' and ' : ', incl. ') + u + ' not ticked (' + d.split(', ').map(x => I_WD[x] || x).join(', ') + ').'],
  [/^Tage bis (.+)$/, 'Days until $1'],
  [/^Heute: (.+), (\S+) Std\.$/, (m, a, h) => 'Today: ' + trS(a) + ', ' + h + ' h'],
  [/^Heute: (.+), (\S+) Min\.$/, (m, a, n) => 'Today: ' + trS(a) + ', ' + n + ' min'],

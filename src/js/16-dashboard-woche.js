@@ -25,7 +25,8 @@ function logCardV1(){
 }
 /* ---------- Anpassungen innerhalb der Woche ---------- */
 const freeDay = j => S.plan[j].t === 'rest' && !S.plan[j].blocked && !S.blocked[j];
-const bdg = x => [x.blocked && 'gesperrt', x.moved && 'verschoben', x.cut && 'gekürzt', x.soft && !x.cut && 'sanfter Einstieg'].filter(Boolean).map(t => `<b class="rounded-full px-2 text-xs" style="background:#ffd45c;color:#3b2a00">${t}</b>`).join('');
+const bdgL = x => [x.blocked && 'gesperrt', x.moved && 'verschoben', x.cut && 'gekürzt', x.soft && !x.cut && 'sanfter Einstieg'].filter(Boolean).map(t => `<b class="rounded-full px-2 text-xs" style="background:#ffd45c;color:#3b2a00">${t}</b>`);
+const bdg = x => bdgL(x).join('');
 const unsplit = x => { if (!x.parts) return {...x}; const u = {...(x.unsplit || x)}; delete u.parts; delete u.unsplit; return u; };
 const note = (title, text, d) => { S.log.unshift({user:1, title, text, day:-2, d}); if (S.log.length > 20) S.log.length = 20; };
 function target(i){
@@ -194,7 +195,7 @@ function impact(){
     const a1 = w === S.wk ? S.plan : genWeek(p, w), a = a1.map(impOhne), b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
     const bt = sm(b, tss), at = sm(a, tss), bk = b.filter(x => KEY.includes(x.t)).length, ak = a.filter(x => KEY.includes(x.t)).length, f = P.key === 'peak' ? 1.5 : 1;
     rem += bt;
-    if (bt !== at || bk !== ak) { lost += (bt - at) * f; lostMin += sm(b, x => x.m) - sm(a, x => x.m); lostC += (bt - sm(a.map((x, i) => impKrankX(x) ? b[i] : x), tss)) * f; W.push(w); if (bk > ak) { keys.push({w, c: bk - ak}); if (P.key === 'peak' || P.key === 'taper') crit = true; } }
+    if (bt !== at || bk !== ak) { lost += (bt - at) * f; lostMin += sm(b, x => x.m) - sm(a, x => x.m); lostC += (bt - sm(a.map((x, i) => impKrankX(x) ? b[i] : x), tss)) * f; W.push(w); if (bk > ak) { keys.push({w, c: bk - ak, lr: b.filter(x => x.t === 'long').length > a.filter(x => x.t === 'long').length}); /* lr: nur für die Anzeige (F47) */ if (P.key === 'peak' || P.key === 'taper') crit = true; } }
     const g = a1.map((x, i) => x && x.imp && x.wuLen > 0 ? {i, from:x.wuLen, to:x.m} : null).filter(Boolean);
     if (g.length) { gain += (sm(a1, tss) - at) * f; gainM += sm(a1, x => x.m) - sm(a, x => x.m); if (w > S.wk && !cmp) cmp = {w, rows:g, min:g.reduce((q, y) => q + y.to - y.from, 0)}; }
   }
@@ -203,7 +204,7 @@ function impact(){
   const pct = rem ? lost / rem * 100 : 0, kc = keys.reduce((q, k) => q + k.c, 0), first = W[0];
   const lvl = pct <= 1 && kc === 0 ? 'ok' : pct > 8 || (crit && pct > 3) || (kc >= 3 && pct > 5) ? 'high' : pct > 3 || kc > 0 ? 'mid' : 'ok';
   let cw2 = null; for (let w = first + 1; w < tot && w <= first + 3; w++) { if (W.includes(w) || !impWkOk(p, w, ph)) continue; cw2 = w; break; } /* F46, B3: höchstens 3 Wochen später */
-  return {pct, lost, lostC, lvl, W, keys, kc, cw2, tot, cmp, avg: rem / (tot - S.wk + 1), comp: Math.min(120, Math.max(30, Math.round(Math.max(0, lostC) / 40 * 60 / 15) * 15))};
+  return {pct, lost, lostC, lostMin:Math.round(lostMin), lvl, W, keys, kc, cw2, tot, cmp, avg: rem / (tot - S.wk + 1), comp: Math.min(120, Math.max(30, Math.round(Math.max(0, lostC) / 40 * 60 / 15) * 15))};
 }
 /* Gespeicherte Ausgleichs-Änderungen kommender Wochen [{w, k, o}] (auch solche, deren Einheit sich inzwischen geändert hat) */
 function impOps(){ const out = []; try { Object.keys(S.ov || {}).forEach(k => { const w = +k; if (!(w > S.wk)) return; woOps(w).forEach((o, j) => { if (impIsOp(o)) out.push({w, k:j, o}); }); }); } catch (e) { elog(e); } return out; }
@@ -255,7 +256,7 @@ function impCmpUndo(){
   save(); render();
 }
 /* „Wusstest du schon?“: Woche öffnen, Karte aufklappen, hinspringen */
-function impDyk(){ vw = null; S.fold = S.fold || {}; S.fold.imp = true; save(); navGo('week'); dykFocus(document.getElementById('fx-imp') ? 'fx-imp' : 'fx-wkd'); }
+function impDyk(){ vw = null; S.fold = S.fold || {}; S.fold.imp = true; S.fold.impA = true; save(); navGo('week'); dykFocus(document.getElementById('fx-imp') ? 'fx-imp' : 'fx-wkd'); }
 const impDykOk = () => { try { return !!S.p && !!S.plan && hasStarted(S.p) && (Object.keys(S.blocked || {}).length > 0 || S.plan.some(x => x && (x.cut || x.blocked))); } catch (e) { return false; } };
 /* Zielzeit bzw. Ziel-FTP oder Zeitraum bei größerer Auswirkung (unverändert aus der Karte) */
 function impGoal(r, li){
@@ -269,40 +270,107 @@ function impGoal(r, li){
   } else li.push(`Zeitraum: Verlängere ihn um etwa ${Math.max(1, Math.ceil(r.lost / r.avg))} Woche(n) unter Mehr bei deinen Plänen mit „Plan anpassen“, damit die Grundlage reicht.`);
   return btn;
 }
-/* Ausgleich eingeplant, aber keine Auswirkung mehr (Tag wieder freigegeben, Woche zurückgesetzt): Zeile und Zurücknehmen bleiben */
-function impOnlyCard(L){
-  const g = [...new Set(L.map(q => q.w))].sort((a, b) => a - b)[0], R = L.filter(q => q.w === g && q.o.u && q.o.u.wuLen > 0).map(q => ({i:q.o.i, from:q.o.u.wuLen, to:q.o.u.m})).sort((a, b) => a.i - b.i), min = R.reduce((q, y) => q + y.to - y.from, 0);
-  const inner = `<div class="rounded-2xl p-4" style="background:#e3f6f0;border:1px solid #0a8f6a"><ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:#064e3b"><li>${R.length ? `Ausgleich eingeplant: Woche ${g}, +${min} Min. (${impRows(R)}).` : `Ausgleich eingeplant: Woche ${g}.`}</li></ul>
-    <div class="flex flex-wrap gap-2"><button onclick="impCmpUndo()" class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px">Ausgleich zurücknehmen</button></div></div>`;
-  return `<div class="mb-3" id="fx-imp">${fold('imp', 'Auswirkungen auf deinen Plan', inner, false, 'Ausgleich eingeplant')}</div>`;
+/* ---------- F47: Wochenbilanz ----------
+   Kopf (auch zugeklappt): Soll-Ist-Balken der laufenden Woche (gefahren / offen / fehlt), rechts die Abweichung, darunter eine Zeile
+   zu Ausgleich und Ziel. Aufgeklappt zwei Punkte (was fehlt, Ausgleich), Faustwert-Hinweis, die freiwillige Zusatzfahrt. */
+const impHm = m => { const a = Math.round(Math.abs(m)); return `${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`; };
+/* Soll-Ist der laufenden Woche. Soll = Plan ohne Änderungen (vergangene Tage wie geplant, wie in impact()).
+   fehlt = gestrichene Minuten (Soll − Ist-Plan) + Lücke kürzer gefahrener erledigter Tage + vergangene Tage ohne Fahrt;
+   gefahren = erledigte Minuten (je Tag höchstens die geplanten); offen = nur heute und kommende Tage.
+   Zusammen ergeben die drei Teile das Soll (ist mehr geplant als vorher, den Ist-Plan); der Balken nie über 100 %. */
+function impBal(){
+  try {
+    const p = S.p; if (!p || !Array.isArray(S.plan) || !hasStarted(p)) return null;
+    const t = todayIdx(), a = S.plan.map(impOhne), b = genWeek(p, S.wk, true).map((x, i) => i < t || (i === t && a[i] && a[i].kept) ? a[i] : x), sm = L => L.reduce((q, x) => q + (x && x.m > 0 ? x.m : 0), 0);
+    const soll = sm(b), ist = sm(a), cut = Math.max(0, soll - ist), untD = []; let done = 0, gap = 0, open = 0, unt = 0;
+    a.forEach((x, i) => {
+      if (!(x && x.m > 0)) return; const ac = S.actual && S.actual[i], dn = (S.done || {})[i];
+      /* heute (oder später) nur eine Teilfahrt ohne Haken, z. B. Pendeln nur Hinweg: der Rest ist noch offen, nicht verpasst */
+      if (dn || ac) { const d = Math.min(x.m, ac ? Math.round((ac.sec || 0) / 60) : x.m); done += d; if (!dn && i >= t) open += x.m - d; else gap += x.m - d; }
+      else if (i < t) { gap += x.m; unt += x.m; untD.push(i); } /* vergangen, ohne Fahrt und ohne Haken: nur Anzeige (F47, N1), nie für den Ausgleich */
+      else open += x.m;
+    });
+    const lost = cut + gap, tot = done + open + lost;
+    return tot > 0 ? {soll, ist, done, open, lost, cut, gap, unt, untD, tot, diff:lost > 0 ? -lost : ist - soll} : null;
+  } catch (e) { elog(e); return null; }
 }
-function impactCard(){
-  const r = impact(); if (!r) { const L = impOps(); return L.length ? impOnlyCard(L) : ''; }
-  const p = S.p, C = {ok:['#e3f6f0','#0a8f6a','#064e3b','Geringe Auswirkung'], mid:['#fff6dc','#d9a400','#6b4e00','Spürbare Auswirkung'], high:['#fff1e6','#c2410c','#7c2d12','Größere Auswirkung']}[r.lvl];
-  const li = [`Belastung: ${r.lost >= 0 ? '−' : '+'}${Math.abs(Math.round(r.lost))} TSS (${Math.abs(r.pct).toFixed(1).replace('.', ',')} % der Restplanung) in Woche ${r.W.join(', ')}.`];
-  if (r.kc) li.push(`${r.kc} Schlüsseleinheit${r.kc > 1 ? 'en' : ''} (Long Ride oder Intervalle) betroffen, Woche ${r.keys.map(k => k.w).join(', ')}.`);
-  const B = (fn, l, main) => `<button onclick="${fn}" class="${main ? 'btn' : 'ghost'} mt-3 !w-auto !px-3 text-sm" style="min-height:44px">${l}</button>`, ops = impOps();
-  let btn = '';
+/* Balken mit Legende (nur Teile über 0); Bedeutung nicht nur über Farbe (Legende mit Zeiten, aria-label mit allen drei Werten) */
+function impBar(B){
+  const pc = v => (v / B.tot * 100).toFixed(2), seg = (v, c) => v > 0 ? `<span class="${c}" style="width:${pc(v)}%"></span>` : '';
+  const lg = (c, l, v) => `<span class="wb-lg"><i class="${c}" aria-hidden="true"></i><span>${l} ${impHm(v)}</span></span>`;
+  return `<div class="wb-bar" role="img" aria-label="Gefahren ${impHm(B.done)} Std., offen ${impHm(B.open)} Std., fehlt ${impHm(B.lost)} Std.">${seg(B.done, 'wb-d')}${seg(B.open, 'wb-o')}${seg(B.lost, 'wb-x')}</div>
+    <div class="wb-lgs" aria-hidden="true">${B.done > 0 ? lg('wb-d', 'Gefahren', B.done) : ''}${B.open > 0 ? lg('wb-o', 'Offen', B.open) : ''}${B.lost > 0 ? lg('wb-x', 'Fehlt', B.lost) : ''}</div>`;
+}
+/* Gerüst der Karte: Kopf zum Auf- und Zuklappen, Balken und Zeile immer sichtbar, Inhalt nur aufgeklappt (Anker fx-imp bleibt) */
+function impShell(k, def, right, top, inner){
+  const o = isOpenF(k, def);
+  return `<div class="mb-3" id="fx-imp"><section class="panel"><button onclick="foldTog('${ja(k)}',${ja(def)})" aria-expanded="${o}" class="flex w-full items-center gap-3 p-4 pb-2 text-left"><span class="hd min-w-0 flex-1 text-xl font-semibold">Wochenbilanz</span>${right}${chev(o)}</button>
+    <div class="px-4 ${o ? 'pb-2' : 'pb-4'}">${top}</div>${o ? `<div class="px-4 pb-4 pt-2">${inner}</div>` : ''}</section></div>`;
+}
+/* Freiwillige Zusatzfahrt (früher eigener Kasten fx-rd) im aufgeklappten Teil */
+const impRdBlock = rdx => rdx ? `<div class="mt-3 border-t pt-3" style="border-color:var(--line)" id="fx-rd">${rdx}</div>` : '';
+/* Ausgleichstage kurz: „Sa 45→75, So 120→135 Min.“ */
+const impRk = L => L.map(q => `${SD[q.i]} ${q.from}→${q.to}`).join(', ') + ' Min.';
+/* Ausgleich eingeplant, aber keine Auswirkung mehr (Tag wieder freigegeben, Woche zurückgesetzt): Zeile und Zurücknehmen bleiben */
+function impOnlyCard(L, rdx){
+  const g = [...new Set(L.map(q => q.w))].sort((a, b) => a - b)[0], R = L.filter(q => q.w === g && q.o.u && q.o.u.wuLen > 0).map(q => ({i:q.o.i, from:q.o.u.wuLen, to:q.o.u.m})).sort((a, b) => a.i - b.i), min = R.reduce((q, y) => q + y.to - y.from, 0);
+  const inner = `<div class="rounded-2xl p-4" style="background:#e3f6f0;border:1px solid #0a8f6a"><ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:#064e3b"><li>${R.length ? `Ausgleich eingeplant: Woche ${g}, +${min} Min. (${impRk(R)}).` : `Ausgleich eingeplant: Woche ${g}.`}</li></ul>
+    <div class="flex flex-wrap gap-2"><button onclick="impCmpUndo()" class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px">Ausgleich zurücknehmen</button></div></div>${impRdBlock(rdx)}`;
+  return impShell('imp', false, '', `<p class="text-sm" style="color:var(--mute)">${R.length ? `Ausgleich eingeplant: Woche ${g}, +${min} Min.` : `Ausgleich eingeplant: Woche ${g}.`}</p>`, inner);
+}
+/* Zeile unter dem Balken: Ziel je Zielart (W3, Fachabnahme F47) */
+function impZiel(r, sick){
+  const p = S.p; if (r.lvl !== 'high' || r.lost <= 0) return 'Ziel bleibt erreichbar';
+  if (sick) return 'Ziel später prüfen';
+  return p.goal === 'event' && String(p.targetTime || '').trim() ? 'Zielzeit jetzt sehr ehrgeizig' : p.goal === 'ftp' && p.ftpTarget > p.ftp ? 'Ziel-FTP jetzt sehr ehrgeizig' : 'Zeitraum eher knapp';
+}
+/* rdx: HTML der freiwilligen Zusatzfahrt (nur laufende Woche), wird in der aufgeklappten Karte gezeigt */
+function impactCard(rdx = ''){
+  const r = impact(); if (!r) { const L = impOps(); return L.length ? impOnlyCard(L, rdx) : ''; }
+  const ops0 = impOps(); if (r.lvl === 'ok' && !r.cmp && !ops0.length) return ''; /* F47: nur sichtbar, wenn etwas fehlt oder ein Ausgleich eingeplant ist */
+  const p = S.p, C = {ok:['#e3f6f0','#0a8f6a','#064e3b'], mid:['#fff6dc','#d9a400','#6b4e00'], high:['#fff1e6','#c2410c','#7c2d12']}[r.lvl];
+  const B = (fn, l, main) => `<button onclick="${fn}" class="${main ? 'btn' : 'ghost'} mt-3 !w-auto !px-3 text-sm" style="min-height:44px">${l}</button>`, ops = ops0, sp = L => L.map(t => `<span class="block">${t}</span>`).join('');
+  /* Balken nur, wenn die laufende Woche selbst abweicht; sonst steht der Befund als Text im Kopf */
+  const Bl = impBal(), bar = Bl && r.W.includes(S.wk) && (Bl.lost > 0 || Bl.ist !== Bl.soll) ? Bl : null, sick = !(r.lostC > 0) || impKrank7();
+  /* Punkt 1: was fehlt (Zeit wie im Kopf, Schlüsseleinheit); bei mehr Umfang bleibt nur die Schlüsseleinheit */
+  const kcT = r.kc === 1 ? (r.keys.some(k => k.lr) ? 'der Long Ride (Schlüsseleinheit)' : 'eine Intervalleinheit (Schlüsseleinheit)') : r.kc > 1 ? `${r.kc} Schlüsseleinheiten` : '';
+  const fm = bar ? Math.max(0, bar.lost) : r.lost > 0 ? Math.max(0, r.lostMin) : 0;
+  /* N1: Anteil ohne Haken (vergangene Tage ohne Fahrt) getrennt nennen; Schlüsseleinheit nur, wenn sie wirklich gestrichen wurde (r.kc) */
+  const un = bar && fm > 0 && bar.unt > 0 ? `${impHm(bar.unt)} ohne Haken (${bar.untD.map(i => SD[i]).join(', ')})` : '', dv = [kcT, un].filter(Boolean).join(' und ');
+  const miss = fm > 0 ? [dv ? `Fehlt: ${impHm(fm)} Std., davon ${dv}.` : `Fehlt: ${impHm(fm)} Std.`] : kcT ? [r.kc > 1 ? `Es fehlen ${kcT}.` : `Es fehlt ${kcT}.`] : [];
+  if (un) miss.push('Doch gefahren? In der Tageskarte abhaken.');
+  if (r.kc) miss.push('Harte Einheiten holst du nicht nach.');
+  let cmpL = [], cmpB = '', goalL = [], goalB = '', line = '', pl = null;
   if (r.cmp || ops.length) {
-    li.push(r.cmp ? `Ausgleich eingeplant: Woche ${r.cmp.w}, +${r.cmp.min} Min. (${impRows(r.cmp.rows)}).` : `Dein Ausgleich in Woche ${ops[0].w} passt nach einer Änderung nicht mehr zum Plan.`);
-    if (r.kc) li.push('Die ausgefallene harte Einheit holst du nicht nach, der Plan setzt die Reize wie vorgesehen fort.');
-    btn = B('impCmpUndo()', 'Ausgleich zurücknehmen');
-    if (r.lvl === 'high') btn = impGoal(r, li) + btn;
+    cmpL.push(r.cmp ? `Ausgleich eingeplant: Woche ${r.cmp.w}, +${r.cmp.min} Min. (${impRk(r.cmp.rows)}).` : `Dein Ausgleich in Woche ${ops[0].w} passt nach einer Änderung nicht mehr zum Plan.`);
+    line = r.cmp ? `Ausgleich in Woche ${r.cmp.w} eingeplant` : 'Ausgleich passt nicht mehr';
+    cmpB = B('impCmpUndo()', 'Ausgleich zurücknehmen');
+    if (r.lvl === 'high' && r.lost > 0 && !sick) goalB = impGoal(r, goalL);
   }
-  else if (r.lost <= 0) li.push('Mehr Umfang als geplant. Das hilft, solange Schlaf und Erholung stimmen. Der Plan bleibt unverändert.');
-  else if (r.lvl === 'ok') li.push('Das lässt sich ohne Ausgleich verkraften. Dein Ziel bleibt realistisch.');
+  else if (r.lost <= 0) { cmpL.push('Mehr Umfang als geplant. Das hilft, solange Schlaf und Erholung stimmen. Der Plan bleibt unverändert.'); line = r.kc && bar ? (r.kc > 1 ? `${r.kc} Schlüsseleinheiten fehlen` : '1 Schlüsseleinheit fehlt') : 'Kein Ausgleich nötig'; } /* W4: Schlüsseleinheit bleibt sichtbar */
+  else if (r.lvl === 'ok') { cmpL.push('Das lässt sich ohne Ausgleich verkraften. Dein Ziel bleibt realistisch.'); line = 'Kein Ausgleich nötig'; }
   else {
-    const pl = r.cw2 ? impCmpPlan(r) : null, rest = ' Den Rest holst du nicht nach.';
-    if (pl) li.push(`Ausgleich: Plane in Woche ${pl.w} (ab ${wd(p, pl.w)}) ${pl.min} Min. zusätzlichen Grundlagenumfang ein (${impRows(pl.rows)}).`);
-    else li.push(!(r.lostC > 0) ? 'Ausfälle wegen Krankheit holst du nicht nach. Der Plan läuft normal weiter.' : impKrank7() ? 'Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein. Erst wieder fit werden, ein Ausgleich ist kein Muss.'
+    pl = r.cw2 ? impCmpPlan(r) : null; const rest = ' Den Rest holst du nicht nach.';
+    line = pl ? `Ausgleich in Woche ${pl.w}` : !(r.lostC > 0) ? 'Kein Nachholen nach Krankheit' : impKrank7() ? 'Erst wieder fit werden' : !r.cw2 ? 'Kein Ausgleich in den nächsten 3 Wochen' : impWhy === 'ctx' ? 'Heute erst erholen – Ausgleich später' : `Kein Platz in Woche ${r.cw2}`;
+    /* Nur ein Teil passt wegen der 110-%-Grenze: kurzer Zusatz */
+    if (pl) cmpL.push(`Ausgleich Woche ${pl.w}: +${pl.min} Min. locker (${impRk(pl.rows)})${pl.part && pl.room ? ', max. 110 % des Plans' : ''}.`);
+    else cmpL.push(!(r.lostC > 0) ? 'Ausfälle wegen Krankheit holst du nicht nach. Der Plan läuft normal weiter.' : impKrank7() ? 'Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein. Erst wieder fit werden, ein Ausgleich ist kein Muss.'
       : !r.cw2 ? 'In den nächsten drei Wochen passt kein Ausgleich (Erholung, Entlastung, Event oder Fitness-Check).' + rest : impWhy === 'ctx' ? `In Woche ${r.cw2} plant die App gerade keinen Ausgleich ein.` : `In Woche ${r.cw2} passt kein Ausgleich, ohne einzelne Einheiten zu stark zu verlängern.${rest}`); /* F46, B1: nie mehr „rund … Min.“ ohne Knopf */
-    if (pl && pl.part) li.push((pl.room ? `Mehr passt nicht in Woche ${pl.w}, sonst steigt der Umfang über 110 % des Plans.` : `Mehr passt nicht in Woche ${pl.w}, ohne einzelne Einheiten zu stark zu verlängern.`) + rest);
-    if (r.kc) li.push('Die ausgefallene harte Einheit holst du nicht nach, der Plan setzt die Reize wie vorgesehen fort.');
-    if (r.lvl === 'mid') li.push(pl ? 'Mit diesem Ausgleich bleibt dein Ziel erreichbar.' : 'Dein Ziel bleibt erreichbar.');
-    else btn = impGoal(r, li);
-    if (pl) btn = (impAsk && impAsk.w === pl.w ? `<div class="wp-warn wp-ask mt-3" role="alert"><p class="wp-q">Ausgleich in Woche ${pl.w} trotzdem einplanen?</p>${impAsk.warns.map(t => `<p>${wpI('warn', 16)}<span>${esc(t)}</span></p>`).join('')}<div class="mt-2 flex flex-wrap items-center gap-2">${B('impCmpGo(true)', 'Trotzdem einplanen', true).replace(' mt-3', '')}<button class="wp-txt" onclick="impCmpAbbr()">Abbrechen</button></div></div>` : B('impCmpGo()', `Ausgleich in Woche ${pl.w} einplanen`, true)) + btn;
+    if (r.lvl === 'high' && !sick) goalB = impGoal(r, goalL);
+    if (pl) cmpB = impAsk && impAsk.w === pl.w ? `<div class="wp-warn wp-ask mt-3" role="alert"><p class="wp-q">Ausgleich in Woche ${pl.w} trotzdem einplanen?</p>${impAsk.warns.map(t => `<p>${wpI('warn', 16)}<span>${esc(t)}</span></p>`).join('')}<div class="mt-2 flex flex-wrap items-center gap-2">${B('impCmpGo(true)', 'Trotzdem einplanen', true).replace(' mt-3', '')}<button class="wp-txt" onclick="impCmpAbbr()">Abbrechen</button></div></div>` : B('impCmpGo()', 'Ausgleich einplanen', true);
   }
+  /* Zwei Punkte: was fehlt; Ausgleich (mit Knopf) bzw. kurzer Grund. Das Ziel steht im Kopf; nur bei größerer Auswirkung der Vorschlag zum Ziel im zweiten Punkt */
+  const li = [miss.length ? `<li>${miss.map(t => `<span>${t}</span>`).join(' ')}</li>` : '',
+    `<li>${sp(cmpL)}${cmpB ? `<div class="flex flex-wrap gap-2">${cmpB}</div>` : ''}${goalL.length ? `<span class="mt-2 block">${goalL.join(' ')}</span>` : ''}${goalB ? `<div class="flex flex-wrap gap-2">${goalB}</div>` : ''}</li>`].filter(Boolean);
   const inner = `<div class="rounded-2xl p-4" style="background:${esc(C[0])};border:1px solid ${esc(C[1])}">
-    <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="mt-2 text-xs" style="opacity:.75;color:${esc(C[2])}">Faustwerte zur Orientierung, kein validiertes Prognosemodell.</p>${btn ? `<div class="flex flex-wrap gap-2">${btn}</div>` : ''}</div>`;
-  return `<div class="mb-3" id="fx-imp">${fold('imp', 'Auswirkungen auf deinen Plan', inner, false, C[3])}</div>`;
+    <ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.join('')}</ul><p class="mt-2 text-xs" style="color:${esc(C[2])}">Faustwerte, keine Prognose.</p></div>${impRdBlock(rdx)}`;
+  const right = bar ? `<span class="hd shrink-0 text-lg font-semibold ${bar.diff < 0 ? 'wb-neg' : ''}" style="${bar.diff < 0 ? '' : 'color:var(--ok)'}">${bar.diff < 0 ? '−' : '+'}${impHm(bar.diff)} Std.</span>` : '';
+  const kcH = r.kc > 1 ? `${r.kc} Schlüsseleinheiten fehlen` : '1 Schlüsseleinheit fehlt';
+  /* ohne Balken: Befund als Text; Schlüsseleinheit vor „mehr Umfang“ (W4) */
+  const nb = r.kc && r.lost <= 0 ? `<span>${kcH}</span> · <span>mehr Umfang als geplant</span>` : r.lostMin > 0 ? `${r.lostMin} Min. weniger in Woche ${r.W.join(', ')}` : r.lost <= 0 ? 'Mehr Umfang als geplant' : r.kc ? kcH : 'Etwas weniger Belastung als geplant';
+  const top = `${bar ? impBar(bar) : `<p class="text-sm" style="color:var(--mute)">${nb}</p>`}
+    <p class="${bar ? 'mt-2 ' : 'mt-1 '}text-sm font-semibold" style="color:var(--ink)"><span>${line}</span> · <span>${impZiel(r, sick)}</span></p>`;
+  /* Ist ein Ausgleich möglich (Knopf), startet die Karte offen: eigener Schlüssel, damit ein früher zugeklapptes S.fold.imp nicht gewinnt */
+  const ask = !!pl && !r.cmp && !ops.length;
+  return impShell(ask ? 'impA' : 'imp', ask, right, top, inner);
 }

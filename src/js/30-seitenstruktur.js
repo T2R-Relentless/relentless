@@ -120,9 +120,17 @@ async function fwExport(w){
   catch (e) { fwMsg = e && e.code === 'declined' ? null : {err:true, w, t:'Speichern nicht möglich.'}; }
   render();
 }
+/* F47: gemeinsamer Teil von Knopf (fwBtn) und Link (fwLink): Beschriftung mit Anzahl und Rückmeldung nach dem Speichern */
+const fwLbl = n => `Ganze Woche als .fit-Paket (${n} ${n === 1 ? 'Workout' : 'Workouts'})`;
+const fwFb = (w, cl) => fwMsg && fwMsg.w === w ? `<p class="${cl}text-sm" style="color:${esc(fwMsg.err ? '#c0392b' : 'var(--ok)')}">${fwMsg.err ? icWarn() : '✓'} ${esc(fwMsg.t)}</p>` : '';
 function fwBtn(w){
   if (!S.p) return ''; const n = fwItems(w).length; if (!n) return '';
-  return `<div class="mt-3"><button class="ghost w-full text-sm" style="min-height:44px" onclick="fwExport(${ja(w)})">Ganze Woche als .fit-Paket (${n} ${n === 1 ? 'Workout' : 'Workouts'})</button>${fwMsg && fwMsg.w === w ? `<p class="mt-1 text-sm" style="color:${esc(fwMsg.err ? '#c0392b' : 'var(--ok)')}">${fwMsg.err ? icWarn() : '✓'} ${esc(fwMsg.t)}</p>` : ''}</div>`;
+  return `<div class="mt-3"><button class="ghost w-full text-sm" style="min-height:44px" onclick="fwExport(${ja(w)})">${fwLbl(n)}</button>${fwFb(w, 'mt-1 ')}</div>`;
+}
+/* F47: in der Wochenliste als kleiner Link am Ende statt großem Knopf über den Tagen */
+function fwLink(w){
+  if (!S.p) return ''; const n = fwItems(w).length; if (!n) return '';
+  return `<div class="mt-1 text-center"><button class="inline-flex items-center justify-center gap-1.5 px-2 text-sm underline" style="min-height:44px;color:var(--teal)" onclick="fwExport(${ja(w)})"><span>${fwLbl(n)}</span></button>${fwFb(w, '')}</div>`;
 }
 function fwCard(){
   if (!S.p) return ''; const w = S.wk || 1, tot = phases(S.p).slice(-1)[0].to, w2 = Math.min(tot, w + 1);

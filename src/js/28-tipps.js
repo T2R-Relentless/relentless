@@ -77,7 +77,7 @@ const DYK = [
   /* F45: Woche planen (Tauschen, Pendeln, Tage sperren); der Knopf führt direkt zu „Woche planen“ in der Wochenansicht */
   ['woplan', 'Mit „Woche planen“ in der Wochenansicht tauschst du Einheiten mit zwei Tipps, schaltest Pendeln ein oder aus und sperrst Tage, an denen nichts geht. Für diese und die nächste Woche, mit Hinweisen und Rückgängig.', 'Woche planen', "wpDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
   /* F46: Ausgleich aus „Auswirkungen auf deinen Plan“; der Knopf klappt die Karte in der Wochenansicht auf */
-  ['impcmp', 'Fällt in einer Woche einiges aus, zeigt die Wochenansicht unter „Auswirkungen auf deinen Plan“, was das für dein Ziel bedeutet. Mit einem Tipp plant die App einen Ausgleich ein: ein oder zwei lockere Einheiten in einer der nächsten Wochen werden etwas länger, nie mehr als 10 % über dem Plan.', 'Auswirkungen ansehen', "impDyk()", () => impDykOk()],
+  ['impcmp', 'Fällt in einer Woche einiges aus, zeigt die Wochenansicht unter „Wochenbilanz“, was das für dein Ziel bedeutet. Mit einem Tipp plant die App einen Ausgleich ein: ein oder zwei lockere Einheiten in einer der nächsten Wochen werden etwas länger, nie mehr als 10 % über dem Plan.', 'Wochenbilanz ansehen', "impDyk()", () => impDykOk()],
   /* F39: persönlicher Coach ohne Server */
   ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Kleine Entlastungen übernimmt die App selbst, mit Rückgängig. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
@@ -107,7 +107,8 @@ function dykFocus(id, sel){ setTimeout(() => { try { const el = id ? document.ge
   if (tg) tg.scrollIntoView({block:'start'}); if (f) try { f.focus({preventScroll:true}); } catch (e) { elog(e); }
   if (tg) { tg.classList.add('dyk-hit'); setTimeout(() => tg.classList.remove('dyk-hit'), 1800); } } catch (e) { elog(e); } }, 80); }
 function dykLim(){ if (typeof evOpen !== 'function') return; goPg('event'); evOpen('main'); dykFocus(null, '#evLim'); }
-function dykRd(){ navGo('week'); dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); } /* fx-wkd: Tagesliste der Woche, gibt es immer */
+/* F47: Die Zusatzfahrt steht in der Wochenbilanz (fx-imp), solange die Karte sichtbar ist; dann die Karte aufklappen, aber nur, wenn es eine Zusatzfahrt gibt. fx-wkd: Tagesliste, gibt es immer */
+function dykRd(){ vw = null; navGo('week'); if (!document.getElementById('fx-rd') && document.getElementById('fx-imp') && (() => { try { return !!rdExtraUi(S.p, S.wk, S.plan, true); } catch (e) { elog(e); return false; } })()) { S.fold = S.fold || {}; S.fold.imp = true; S.fold.impA = true; save(); render(); } dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); }
 /* Woche öffnen: nach dem Planstart direkt „Woche planen“ (F46), sonst den Bereich „Woche … im Voraus planen“ (Tage sperren, Pendeln) aufklappen */
 function dykWeek(){ try { if (S.p && S.plan && S.wk && hasStarted(S.p)) return wpDyk(); } catch (e) { elog(e); } S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
 function dykGarmin(){ try { if (typeof gtOpen !== 'undefined') { gtOpen = true; gtStep = 1; render(); return; } } catch (e) { elog(e); } goPg('rides'); }

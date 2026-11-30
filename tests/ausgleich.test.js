@@ -39,8 +39,8 @@ test('Knopf: höchstens 2 lockere Einheiten werden länger (Grenzen je Einheit),
   P0.forEach((x, i) => { if (!(x.m > 0)) eq([P1[i].t, P1[i].m], [x.t, x.m], `freier Tag ${i} bleibt frei`); });
   eq(JSON.stringify(hard(P1)), JSON.stringify(hard(P0)), 'keine harte Einheit hinzu oder geändert');
   eq(a.$(`S.ov[${w}].ops.every(o => o.src === 'imp' && o.op === 'len' && !!o.base && o.u.imp === 1)`), true, 'Änderung der Woche mit Signatur (src imp)');
-  const rows = ch.map(i => `${a.$('SD')[i]} ${P0[i].m}→${P1[i].m} Min.`).join(', '), plus = ch.reduce((q, i) => q + P1[i].m - P0[i].m, 0);
-  ok(agCard(a).includes(`Ausgleich eingeplant: Woche ${w}, +${plus} Min. (${rows}).`), 'Karte nennt die tatsächlichen Minuten: ' + agCard(a));
+  const rows = ch.map(i => `${a.$('SD')[i]} ${P0[i].m}→${P1[i].m} Min.`).join(', '), rowsK = ch.map(i => `${a.$('SD')[i]} ${P0[i].m}→${P1[i].m}`).join(', ') + ' Min.', plus = ch.reduce((q, i) => q + P1[i].m - P0[i].m, 0);
+  ok(agCard(a).includes(`Ausgleich eingeplant: Woche ${w}, +${plus} Min. (${rowsK}).`), 'Karte nennt die tatsächlichen Minuten: ' + agCard(a));
   ok(a.$(`S.log.some(l => l.title === 'Woche ${w}: Ausgleich eingeplant' && l.text.includes(${JSON.stringify(rows)}))`), 'Logbuch');
   a.noErrors();
 });
@@ -84,8 +84,8 @@ test('Kein Knopf nach krank, erkältet oder richtig platt in den letzten 7 Tagen
 
 test('Kein Knopf ohne Verlust, bei geringer Auswirkung, vor dem Planstart oder wenn weniger als 15 Min. passen', async () => {
   const a = await agApp({}, {cut:false}); a.$('S.plan[2] = {...S.plan[2], m:S.plan[2].m + 60}; save()'); const r = agR(a);
-  ok(r && r.lost < 0, 'mehr gefahren: ' + JSON.stringify(r)); ok(!agBtn(a), 'kein Knopf'); ok(/Mehr Umfang als geplant/.test(agCard(a)), 'Text');
-  const b = await agApp({}, {cut:false}); b.$('S.plan[2] = {...S.plan[2], m:S.plan[2].m - 15}; save()'); eq(agR(b).lvl, 'ok', 'geringe Auswirkung'); ok(!agBtn(b), 'kein Knopf'); ok(/ohne Ausgleich verkraften/.test(agCard(b)));
+  ok(r && r.lost < 0, 'mehr gefahren: ' + JSON.stringify(r)); ok(!agBtn(a), 'kein Knopf'); eq(r.lvl, 'ok', 'mehr gefahren: geringe Auswirkung'); eq(agCard(a), '', 'F47: nichts fehlt, keine Wochenbilanz');
+  const b = await agApp({}, {cut:false}); b.$('S.plan[2] = {...S.plan[2], m:S.plan[2].m - 15}; save()'); eq(agR(b).lvl, 'ok', 'geringe Auswirkung'); ok(!agBtn(b), 'kein Knopf'); eq(agCard(b), '', 'F47: geringe Auswirkung ohne Ausgleich, keine Wochenbilanz');
   const c = await agApp({startDate:'2026-11-16'}); ok(!c.$('hasStarted(S.p)'), 'Plan beginnt erst'); ok(!agBtn(c), 'vor dem Planstart kein Knopf'); eq(c.$('impCmpPlan(impact())'), null);
   /* Zeit je Tag: jede lockere Einheit der Ausgleichswoche steht schon an der Tagesgrenze */
   const d = await agApp({perDay:true, dayMin:[0, 60, 60, 60, 60, 45, 90], hours:6.25}); const rd = agR(d); ok(rd && rd.lvl !== 'ok' && rd.cw2, 'Auswirkung: ' + JSON.stringify(rd));
@@ -129,14 +129,17 @@ test('Wochenwechsel: Ausgleich steht im Plan der Woche; passt die Einheit nicht 
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
-test('Ausgleich auf Englisch; Karte startet zu mit Stufe in der Kopfzeile; Hinweis „Wusstest du schon?“ klappt sie auf', async () => {
-  const a = await agApp(); a.$('S.fold = {}; save()'); a.page('week'); const doc = a.f.contentDocument, h = doc.querySelector('#fx-imp button[aria-expanded]');
-  ok(h && h.getAttribute('aria-expanded') === 'false', 'zu'); ok(/Auswirkungen auf deinen Plan/.test(h.innerText) && /Spürbare Auswirkung|Größere Auswirkung/.test(h.innerText), 'Kopfzeile mit Stufe: ' + h.innerText);
-  ok(!doc.querySelector('#fx-imp button[onclick="impCmpGo()"]'), 'Inhalt erst nach dem Aufklappen');
+test('Ausgleich auf Englisch; Wochenbilanz startet offen, solange ein Ausgleich möglich ist (F47); Hinweis „Wusstest du schon?“ klappt sie auf', async () => {
+  const a = await agApp(); a.$('S.fold = {}; save()'); a.page('week'); const doc = a.f.contentDocument; let h = doc.querySelector('#fx-imp button[aria-expanded]');
+  ok(h && h.getAttribute('aria-expanded') === 'true', 'offen, weil der Knopf da ist'); ok(/Wochenbilanz/.test(h.innerText) && !/Auswirkungen auf deinen Plan|Spürbare Auswirkung|Größere Auswirkung/.test(h.innerText), 'Kopfzeile: ' + h.innerText);
+  ok(doc.querySelector('#fx-imp button[onclick="impCmpGo()"]'), 'Knopf sofort sichtbar');
+  h.click(); h = doc.querySelector('#fx-imp button[aria-expanded]'); eq(h.getAttribute('aria-expanded'), 'false', 'zugeklappt'); eq(a.$('S.fold.impA'), false, 'eigener Schlüssel impA');
+  ok(!doc.querySelector('#fx-imp button[onclick="impCmpGo()"]'), 'Inhalt erst nach dem Aufklappen'); ok(doc.querySelector('#fx-imp .wb-bar'), 'Balken auch zugeklappt sichtbar');
+  a.$('S.fold = {}; save()');
   const t = a.$("DYK.find(x => x[0] === 'impcmp')"); ok(t && t[3] === 'impDyk()', 'Hinweis impcmp'); a.$('S.blocked = {3:true}'); ok(a.$('impDykOk()'), 'passt zur Lage (Tag gesperrt)'); a.$('S.blocked = {}; save()');
-  a.page(null); a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(150); eq(a.$('pg'), 'week'); ok(a.$('S.fold.imp'), 'aufgeklappt'); ok(doc.querySelector('#fx-imp.dyk-hit') || doc.querySelector('#fx-imp .dyk-hit'), 'Anker fx-imp markiert');
+  a.page(null); a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(150); eq(a.$('pg'), 'week'); ok(a.$('S.fold.imp') && a.$('S.fold.impA'), 'aufgeklappt'); ok(doc.querySelector('#fx-imp.dyk-hit') || doc.querySelector('#fx-imp .dyk-hit'), 'Anker fx-imp markiert');
   await a.en(); ok(a.w.trText(t[1]) !== t[1] && !/[äöüß]/.test(a.w.trText(t[1])), 'Hinweis englisch'); ok(a.w.trText(t[2]) !== t[2], 'Knopf englisch');
-  a.page('week'); let c = doc.getElementById('fx-imp').innerText; ok(/Impact|plan/i.test(c), c.slice(0, 120));
+  a.page('week'); let c = doc.getElementById('fx-imp').innerText; ok(/Week balance/.test(c), c.slice(0, 120));
   ok(!/Ausgleich|einplanen|Woche|Auswirkung|holst du|Grundlagenumfang|Mehr passt/.test(c), 'Karte ohne Deutsch: ' + c);
   await agGo(a); c = doc.getElementById('fx-imp').innerText; ok(!/Ausgleich|eingeplant|zurücknehmen|Woche/.test(c), 'eingeplant ohne Deutsch: ' + c);
   ok(!/Ausgleich|eingeplant/.test(a.w.trText(a.$('S.log[0].title')) + a.w.trText(a.$('S.log[0].text'))), 'Logbuch englisch: ' + a.w.trText(a.$('S.log[0].text')));
