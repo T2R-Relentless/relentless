@@ -47,6 +47,31 @@ test('W2: nach einem Ruhetag wegen Warnzeichen ab Tag +1 „Radfrei · Ruhe“ m
   a.noErrors(); b.noErrors();
 });
 
+test('W2: Coach-Karte in der Pause nach „Ruhetag (Warnzeichen)“ mit ärztlicher Abklärung statt Schmerztext (DE und EN)', async () => {
+  const a = await kkApp(16); a.$("S.plan[1] = {...REST}; save()"); a.$('coWuWarnRuhe()');
+  const rep = () => JSON.parse(a.$("(() => { const pk = coPack(), r = coRule(pk); return JSON.stringify({id:r.id, ...coReport(pk, r)}); })()"));
+  for (const d of [17, 18]) { a.setNow(at(2026, 11, d)); a.page(null); const r = rep(); eq(r.id, 'R0v');
+    ok(/Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren\./.test(r.einheit) && !/Tut es noch weh|physiotherapeutisch/.test(r.einheit), 'Tag ' + d + ': ' + r.einheit); }
+  a.setNow(at(2026, 11, 17)); await a.en(); a.page(null); const r = rep();
+  ok(/With chest pain, shortness of breath or palpitations, only resume training after seeing a doctor\./.test(r.einheit) && !/If it still hurts/.test(r.einheit), r.einheit);
+  /* Gegenprobe: gewöhnliche Schmerzmeldung behält den Schmerztext */
+  const b = await kkApp(16); b.$("S.plan[1] = {...REST}; save()"); b.$("feelDay(0, 'inj')"); b.setNow(at(2026, 11, 17)); b.page(null);
+  const q = JSON.parse(b.$("(() => { const pk = coPack(); return JSON.stringify(coReport(pk, coRule(pk))); })()"));
+  ok(/Tut es noch weh/.test(q.einheit) && !/Brustschmerz/.test(q.einheit), q.einheit);
+  a.noErrors(); b.noErrors();
+});
+
+test('Spruch „Nichts tun ist heute die Einheit.“ nur am Ruhetag ohne Kraft, Stabilität oder Mobilität', async () => {
+  const a = await kkApp(16); a.$('coDataDays = () => 160');
+  const lauf = k => JSON.parse(a.$(`(() => { const out = [], wd = ['A', 'B', 'C', 'D', 'E', 'F', 'G']; S.coach.hist = [];
+    for (let i = 0; i < 7; i++) { const pk = coPack(); pk.kraft = '${k}'; pk.wetter = null; pk.einheit = null; pk._i.lucke = false;
+      const r = coRule(pk), rep = coReport(pk, r); out.push(r.id + ' ' + rep.spruch); S.coach.hist.push(wd[i] + ' | OK | Spruch: ' + rep.spruch); }
+    S.coach.hist = []; return JSON.stringify(out); })()`));
+  for (const k of ['str', 'stab', 'mob']) { const L = lauf(k); ok(L.every(x => /^RT /.test(x)), JSON.stringify(L)); ok(!L.some(x => /Nichts tun/.test(x)), k + ': ' + JSON.stringify(L)); }
+  const L0 = lauf(''); ok(L0.some(x => /Nichts tun ist heute die Einheit/.test(x)), 'echter Ruhetag: ' + JSON.stringify(L0));
+  a.noErrors();
+});
+
 test('K1: keine ausgefallene Fahrt gestern in der Schonzeit nach Krankheit (bis 2 Tage nach dem letzten kranken Tag)', async () => {
   const a = await kkApp(16); a.$("feelDay(0, 'sick')"); ok(a.$('S.plan[1].m > 0'), 'Dienstag mit Fahrt');
   a.setNow(at(2026, 11, 18)); a.page(null); eq(a.$('coYesterday().miss'), false, 'Tag +1 verpasst: kein Ausfall');
