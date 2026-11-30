@@ -72,7 +72,7 @@ function copuOk(text, L){
 /* Tage der laufenden und der nächsten Woche: Einheit, Kraft/Mobilität, Erholungswoche, gesperrt */
 function copuWoche(p, w, plan){
   const sw = typeof strWeek !== 'undefined' ? strWeek : null; let sm = {}, mb = {};
-  try { sm = strOf(p, w, plan) || {}; mb = mobOf(p, w, plan, sm) || {}; } catch (e) { elog(e); }
+  try { ({sm, mb} = sickMaps(p, w, plan)); } catch (e) { elog(e); } /* F48 */
   try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); }
   let recw = false; try { const P = phases(p).find(q => w >= q.from && w <= q.to) || {}; recw = !!((p.recW || []).includes(w) || recWk(p, w) || P.rec); } catch (e) { elog(e); }
   return {plan, recw, kr:i => sm[i] ? 'str' : mb[i] ? (mb[i].n === 'Mobilität' ? 'mob' : 'stab') : ''};

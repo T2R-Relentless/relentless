@@ -59,10 +59,10 @@ function morePage(){
 
 /* ---------- Wochenrückblick ---------- */
 function whSum(p, w, plan, done, actual){
-  const sw = strWeek, sm = strOf(p, w, plan), mb = mobOf(p, w, plan, sm); strWeek = sw;
+  const sw = strWeek, {sm, mb} = sickMaps(p, w, plan); strWeek = sw; /* F48: pausierte Kraft fehlt, freiwillige Mobilität zählt nur erledigt */
   let n = 0, nd = 0, pm = 0, dm = 0, pt = 0, dt = 0;
   plan.forEach((xc, i) => { const x = pOrig(plan, i); if (!x || !x.m) return; n++; pm += x.m; pt += tss(x); const a = actual && actual[i]; if (done[i] || a) { nd++; dm += a ? Math.round(a.sec / 60) : (xc && xc.m) || x.m; dt += a ? a.tss : tss(xc && xc.m ? xc : x); } });
-  const kS = Object.keys(sm), kM = Object.keys(mb), sd = kS.filter(i => (S.strDone || {})[`${p.start}|${w}|${i}`]).length, md = kM.filter(i => (S.mobDone || {})[`${p.start}|${w}|${i}`]).length;
+  const kS = Object.keys(sm), kM = Object.keys(mb).filter(i => !mb[i].opt || (S.mobDone || {})[`${p.start}|${w}|${i}`]), sd = kS.filter(i => (S.strDone || {})[`${p.start}|${w}|${i}`]).length, md = kM.filter(i => (S.mobDone || {})[`${p.start}|${w}|${i}`]).length;
   const ex = Object.entries(p.exe || {}).filter(([k]) => k.split('-')[0] === String(w)).map(([, v]) => v);
   const exS = ex.filter(v => v.score != null), sc = exS.length ? Math.round(exS.reduce((a, v) => a + v.score, 0) / exS.length) : null;
   const hard = ex.filter(v => v.rpe && v.x && RPEX[v.x.t] && v.rpe > RPEX[v.x.t][1] + 1).length + ex.filter(v => v.feel === 'low').length;
