@@ -16,7 +16,7 @@ const DYK = [
   ['tpshort', 'Zwei A-Rennen innerhalb von drei Wochen? Unter Fortschritt → Formkurve zeigt die App, wie viel Fitness das doppelte Tapering kostet, und bietet an, den Plan anzupassen.', 'Vorschlag ansehen', "dykTp()", () => { try { return !!tpShortEv(S.p); } catch (e) { return false; } }],
   ['route', 'Im Logbuch hat jede Fahrt mit GPS ein Höhenprofil mit Steigungen, den längsten Anstieg und die Streckenlinie. Alles wird im Gerät berechnet, ganz ohne Karte und ohne Daten nach außen.', 'Höhenprofil ansehen', "dykTrack()", () => true],
   ['logbook', 'Im Logbuch stehen alle deine Fahrten und Übungseinheiten mit Bewertung an einem Ort. Die Verlaufsgrafik darüber zeigt Kilometer, Zeit und Höhenmeter je Woche und Monat.', 'Logbuch öffnen', "navGo('logbook')", () => true],
-  ['commute', 'Fährst du an einem Trainingstag doch mit dem Rad zur Arbeit? Tippe in der Woche bei der Einheit auf „Pendeln“. Sie wird auf Hin- und Rückweg verteilt, die Intervalle liegen auf dem Hinweg.', 'Woche ansehen', "dykWeek()", () => hasStarted(S.p) && isComm(S.p)],
+  ['commute', 'Fährst du an einem Trainingstag doch mit dem Rad zur Arbeit? Tippe in der Woche bei der Einheit auf „Pendeln“. Sie wird auf Hin- und Rückweg verteilt, die Intervalle liegen auf dem Hinweg.', 'Woche ansehen', "wpDyk()", () => hasStarted(S.p) && isComm(S.p)],
   ['move', 'Passt eine Einheit an einem anderen Tag besser? Tippe in der Woche auf „Verschieben“, auch für „heute statt Sonntag“. Die App achtet darauf, dass harte Einheiten nicht direkt hintereinander liegen.', 'Woche ansehen', "navGo('week')", () => hasStarted(S.p)],
   ['variant', 'Lust auf Abwechslung? Mit „Andere Variante“ tauschst du eine Einheit gegen eine gleichwertige mit demselben Trainingsreiz, auch in kommenden Wochen.', 'Woche ansehen', "navGo('week')", () => true],
   ['seasonchk', 'Der Plan-Check bewertet deine ganze Saison: Jedes Event bekommt eine Ampel, und bei jeder Maßnahme siehst du, wie viele Minuten sie dir bei welchem Rennen bringt.', 'Plan-Check öffnen', "goPg('check')", () => S.p && S.p.goal === 'event' && (S.p.subs || []).length > 0],
@@ -104,10 +104,10 @@ function dykSet(p, k){ const at = p === 'settings' && DYK_AT[k]; if (at) { goPg(
 function dykFocus(id, sel){ setTimeout(() => { try { const el = id ? document.getElementById(id) : null, f = sel ? [].concat(sel).map(q => document.querySelector(q)).find(Boolean) || null : null, tg = el || (f && f.closest('section')) || f;
   if (tg) tg.scrollIntoView({block:'start'}); if (f) try { f.focus({preventScroll:true}); } catch (e) { elog(e); }
   if (tg) { tg.classList.add('dyk-hit'); setTimeout(() => tg.classList.remove('dyk-hit'), 1800); } } catch (e) { elog(e); } }, 80); }
-/* Woche öffnen und gleich den Bereich „Diese Woche nicht alles machbar?“ (Tage sperren, Pendeln) aufklappen */
 function dykLim(){ if (typeof evOpen !== 'function') return; goPg('event'); evOpen('main'); dykFocus(null, '#evLim'); }
 function dykRd(){ navGo('week'); dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); } /* fx-wkd: Tagesliste der Woche, gibt es immer */
-function dykWeek(){ S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
+/* Woche öffnen: nach dem Planstart direkt „Woche planen“ (F46), sonst den Bereich „Woche … im Voraus planen“ (Tage sperren, Pendeln) aufklappen */
+function dykWeek(){ try { if (S.p && S.plan && S.wk && hasStarted(S.p)) return wpDyk(); } catch (e) { elog(e); } S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
 function dykGarmin(){ try { if (typeof gtOpen !== 'undefined') { gtOpen = true; gtStep = 1; render(); return; } } catch (e) { elog(e); } goPg('rides'); }
 const dykList = () => DYK.filter(t => { try { return t[4](); } catch (e) { elog(e); return false; } }).concat(typeof cmpDyk === 'function' ? cmpDyk() : []); /* F21: Vergleiche */
 function dykPick(force){

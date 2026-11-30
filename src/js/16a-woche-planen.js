@@ -378,6 +378,13 @@ function wpUndoBar(){
   if (!bkUndo || !bkUndo.wp || bkUndo.zu || Date.now() - bkUndo.at > 10 * 60e3) return '';
   return `<div class="wp-undo" role="status"><span class="min-w-0 flex-1">${esc(bkUndo.why)}</span><button onclick="bkUndoGo()">${wpI('undo', 18)}Rückgängig</button></div>`;
 }
+/* F46: Ende der Liste: Standard-Pendeltage, Zurücksetzen (diese Woche) bzw. Angaben löschen (nächste Woche, nur wenn es welche gibt);
+   vorher im Abschnitt „Diese Woche nicht alles machbar?“ */
+function wpTail(W){
+  const p = S.p, cur = W === S.wk, b = (fn, l) => `<button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
+  const com = isComm(p) ? `<p class="mt-3 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${wkStdCom(p)}.</span> <span>Am Wochenende kein Pendeln.</span></p>` : '';
+  return com + (cur ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : S.ov && S.ov[W] ? b(`wpReset();clearOv(${ja(W)})`, 'Angaben für diese Woche löschen') : '');
+}
 /* Knopf „Woche planen“ über dem Wochenbereich (diese und nächste Woche) mit der aufklappbaren Liste */
 function wpCard(w){
   try {
@@ -393,6 +400,6 @@ function wpCard(w){
     return `<div class="mb-3">${btn}<div class="wp-body">${seg}<p class="eyebrow mt-2">${wpRange(W)}</p>${hint}
       <div class="wp-list"><div class="wp-h${comV ? '' : ' nocom'}"><span>Tag und Einheit</span>${comV ? '<span>Pendeln</span>' : ''}<span>Nicht möglich</span></div>${P.map((x, i) => wpRow(W, i, P, cx, tl)).join('')}</div>
       ${ops ? `<div class="mt-3"><p class="text-sm font-semibold">Deine Änderungen an dieser Woche</p><ul class="mt-1 space-y-1">${ops}</ul></div>` : ''}${lost ? `<div class="mt-3 space-y-2">${lost}</div>` : ''}
-      ${nx ? '<p class="mt-2 text-xs" style="color:var(--mute)">Vorschau: Die nächste Woche wird zur Woche hin aktualisiert, deine Änderungen bleiben gespeichert.</p>' : ''}${wpUndoBar()}</div></div>`;
+      ${nx ? '<p class="mt-2 text-xs" style="color:var(--mute)">Vorschau: Die nächste Woche wird zur Woche hin aktualisiert, deine Änderungen bleiben gespeichert.</p>' : ''}${wpTail(W)}${wpUndoBar()}</div></div>`;
   } catch (e) { elog(e); return ''; }
 }

@@ -137,7 +137,13 @@ function wkComNeu(i){
 function toggleCom(i){ const r = wkComNeu(i); if (r) { S.plan[i] = r.y; note(r.t, r.x, -3); } save(); render(); }
 function applyGoal(k, v){ S.p[k] = v; S.d[k] = v; if (k === 'targetTime') S.d.tgtMan = S.p.tgtMan = true; if (k === 'ftpTarget') S.d.ftpTargetManual = true; replanCyc(); save(); render(); }
 const dis = x => `<span class="rounded-xl px-3.5 py-2.5 text-sm" style="opacity:.3;border:1px solid var(--line);color:var(--mute)">${x}</span>`;
+/* F46: Für diese und die nächste Woche (nach Planstart) ersetzt „Woche planen“ (wpCard) den Abschnitt „Diese Woche nicht alles machbar?“;
+   Zurücksetzen, Löschen und die Standard-Pendeltage stehen dort am Ende der Liste (wpTail). Für spätere Wochen und vor dem
+   Planstart bleibt der Abschnitt der einzige Weg. */
+const wkStdCom = p => p.commute.map((v, i) => v && !comWe(i) ? SD[i] : null).filter(Boolean).join(', ') || 'keine';
 const weekPanel = (w, cur) => {
+  const wc = wpCard(w), rz = rzWeekBtn(w) ? `<div class="mb-2 flex justify-end">${rzWeekBtn(w)}</div>` : '';
+  if (wc) return `<div class="mb-3" id="fx-wp">${wc}${rz}</div>`;
   const o = (S.ov && S.ov[w]) || {off:{}, com:{}}, t = todayIdx(), p = S.p, has = !cur && S.ov && S.ov[w];
   const offRow = SD.map((x, i) => cur ? (i < t ? dis(x) : chip(x, S.blocked[i], `toggleBlock(${ja(i)})`)) : chip(x + (o.off[i] ? '*' : ''), o.off[i], `toggleOff(${ja(w)},${ja(i)})`)).join('');
   const comRow = SD.map((x, i) => {
@@ -146,12 +152,12 @@ const weekPanel = (w, cur) => {
     if (o.off[i]) return dis(x);
     return chip(x + (o.com[i] !== undefined ? '*' : ''), o.com[i] === undefined ? p.commute[i] : o.com[i], `toggleComF(${ja(w)},${ja(i)})`);
   }).join('');
-  const showCom = isComm(p), std = p.commute.map((v, i) => v && !comWe(i) ? SD[i] : null).filter(Boolean).join(', ') || 'keine';
-  return `<div class="mb-3" id="fx-wp">${wpCard(w)}${rzWeekBtn(w) ? `<div class="mb-2 flex justify-end">${rzWeekBtn(w)}</div>` : ''}${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
+  const showCom = isComm(p), std = wkStdCom(p);
+  return `<div class="mb-3" id="fx-wp">${rz}${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
   <p class="mb-3 mt-1 text-sm" style="color:var(--mute)">${cur ? 'Sperre Tage, an denen du nicht trainieren kannst: Die Einheit rutscht auf einen freien Tag. Pendeln kannst du zusätzlich ein- oder ausschalten. Einzelne Einheiten lassen sich in der Karte kürzen oder verschieben.' : 'Trage ein, wann du in dieser Woche nicht fahren kannst oder anders pendelst als sonst. Der Plan wird sofort neu verteilt.'}</p>
   <p class="mb-1.5 text-sm font-semibold">Kein Training möglich</p><div class="chips mb-3">${offRow}</div>
   ${showCom ? `<p class="mb-1.5 text-sm font-semibold">Mit dem Rad zur Arbeit</p><div class="chips">${comRow}</div>
-  <p class="mt-2 text-xs" style="color:var(--mute)">Standard-Pendeltage: ${std}${cur ? '' : '. Ein Stern markiert Abweichungen vom Standard.'} Am Wochenende kein Pendeln.</p>` : ''}
+  <p class="mt-2 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${std}.</span>${cur ? '' : ' <span>Ein Stern markiert Abweichungen vom Standard.</span>'} <span>Am Wochenende kein Pendeln.</span></p>` : ''}
   ${cur ? '<button onclick="resetWeek()" class="ghost mt-3 !py-2 text-sm">Wochenplan zurücksetzen</button>' : has ? `<button onclick="clearOv(${ja(w)})" class="ghost mt-3 !py-2 text-sm">Angaben für diese Woche löschen</button>` : ''}`, false)}</div>`;
 };
 /* ---------- Auswirkungen auf den Gesamtplan ---------- */
