@@ -328,6 +328,16 @@ test('F49 R5: Rücknahme eines späteren Krankheitstags lässt den älteren Scho
   a.noErrors();
 });
 
+test('F49 R5: Befinden über einem älteren Schontag erbt dessen Auslöser nicht (beide Rücknahmen)', async () => {
+  const mk = async () => { const a = await schApp(); a.$("feelDay(0, 'sick')"); a.$("feelDay(1, 'sick')"); eq(schD(a, 2).fu, 1, 'Mi neu (fu 1)'); a.$("feelDay(2, 'tired')"); return a; };
+  const a = await mk(); let m = schD(a, 2); eq([m.fu, m.schon], [undefined, null], 'Mi müde: kein geerbtes fu/schon'); eq(a.$('S.plan[2].feel'), 'tired');
+  eq([a.$('S.plan[2].orig.fu'), a.$('S.plan[2].orig.schon')], [0, 'ill'], 'Basis ist der Mo-Schontag');
+  a.$('undo(2)'); m = schD(a, 2); eq([m.t, m.m, m.schon, m.fu], ['base', 60, 'ill', 0], 'undo(Mi): Mo-Schontag zurück, keine harte Originaleinheit');
+  const b = await mk(); const nLog = b.$('S.log.filter(l => l.day === 2).length'); b.$('undo(0)'); m = schD(b, 2);
+  eq([b.$('S.plan[2].feel'), m.fu], ['tired', undefined], 'undo(Mo): Mi-Meldung bleibt'); eq(b.$('S.log.filter(l => l.day === 2).length'), nLog, 'undo(Mo): Protokoll vom Mi bleibt');
+  a.noErrors(); b.noErrors();
+});
+
 test('F49 R2: „noch angeschlagen“ macht auch einen reinen Pendeltag danach zum Schontag; sickNext an beiden Stellen', async () => {
   const a = await schApp(); a.$("feelDayWhy(0, 'heavy', 'ill')"); const d = schD(a, 1);
   eq([d.t, d.noCom, d.schon, d.fu, d.root], ['base', true, 'ill', 0, 'Pendeln mit dem Rad'], 'Di: Schontag nach Krankheit, Pendeln wählbar');

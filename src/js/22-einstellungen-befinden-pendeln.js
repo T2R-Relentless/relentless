@@ -140,14 +140,16 @@ function feelDay(i, lv){
   try { coWuUndoFeel(); } catch (e) { elog(e); } /* F44, R13 */
   const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? (cur.schon ? schtgRoot(cur, cur.fu) : cur.orig) : cur; /* F49: hinter den Schontag-Formen desselben Auslösers */
   /* Schnappschuss nur bei echter Änderung, danach „Rückgängig“ (wie applyChk) */
-  if (JSON.stringify(cur) !== JSON.stringify({...feelPlan(b, lv), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
+  /* F49, R5: liegt darunter ein älterer Schontag (anderer Auslöser), bleibt er nur als orig erhalten; dessen Marken (fu, schon …) erbt die Meldung nicht */
+  const feelOwn = y => { if (!b.schon) return y; const z = {...y}; ['fu', 'schon', 'schonM', 'sickC', 'comAdd', 'noCom'].forEach(k => delete z[k]); return z; };
+  if (JSON.stringify(cur) !== JSON.stringify({...feelOwn(feelPlan(b, lv)), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
   /* Fällt der Fitness-Check weg (krank, leicht erkältet, richtig platt), wird er vorgemerkt und nachgeholt: krank frühestens nach 7 Tagen, sonst nach 3 bzw. 2 Tagen */
   if (b.t === 'test' && S.p) { const y0 = feelPlan(b, lv); if (y0.t !== 'test') { const dd = lv === 'sick' || lv === 'inj' ? 7 : lv === 'neck' ? 3 : 2, from = addD(dstr(i), dd), why = lv === 'sick' ? 'Wegen Krankheit' : lv === 'inj' ? 'Wegen der Schmerzen' : lv === 'neck' ? 'Wegen der Erkältung' : 'Weil du heute richtig platt bist,'; const nx0 = testWeeks(S.p).find(w => w > S.wk); S.p.testDue = {from, w:S.wk}; S.d.testDue = S.p.testDue;
     /* Folge-Check mit mindestens 5 Wochen Abstand zum Nachholtest (testWeeks): Verschiebung im Verlauf nennen */
     const nx1 = testWeeks(S.p).find(w => w > S.wk), gap = nx0 && nx0 !== nx1 ? (nx1 ? ` Der nächste Fitness-Check rückt deshalb in Woche ${nx1}.` : ' Der nächste Fitness-Check entfällt deshalb, weil vor dem Taper kein Platz mehr ist.') : '';
     setTimeout(() => { S.log.unshift({title:'Fitness-Check verschoben', day:i, text:`${why} fällt der Fitness-Check heute aus. Er wird frühestens am ${fmt(from)} nachgeholt, wenn du wieder ganz fit bist. Ausfallen lassen kann man ihn nicht: Nur mit aktuellem Wert stimmen deine Trainingsbereiche.${gap}`}); save(); render(); }, 0); } else if (S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; delete S.d.testDue; } }
   [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; S.log = S.log.filter(l => l.day !== k); } }); /* F49: nur die Formen dieses Auslösers (R5) */
-  const y = feelPlan(b, lv); S.plan[i] = {...y, adapted:true, orig:b, feel:lv};
+  const y = feelOwn(feelPlan(b, lv)); S.plan[i] = {...y, adapted:true, orig:b, feel:lv};
   if (lv === 'inj') { try { coInjMark(dstr(i)); } catch (e) { elog(e); } }
   const what = lv === 'sick' ? 'Heute ist Ruhetag. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.' : lv === 'inj' ? 'Heute ist Ruhetag. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker.' : y.t === b.t && y.m === b.m && !y.iv === !b.iv ? 'Die Einheit bleibt, aber betont locker.' : `Statt „${b.n}“ (${mm(b.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan.`;
   note(`${DAYS[i]}: ${FEELT[lv]}`, `${what} Du kannst das jederzeit mit „Originaleinheit wiederherstellen“ zurücknehmen.`, i);
