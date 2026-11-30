@@ -877,3 +877,125 @@ test('Korrekturrunde Wunsch nach mehr: V4 ohne Aufsummieren, Erholungsfahrt blei
   e.$(`woDel(${w}, 0)`); eq(e.$(`woNote(genWeek(S.p, ${w}), ${w})`), '', 'Hinweis entfernt');
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); k.noErrors(); e.noErrors();
 });
+
+/* ---------- Korrektur 30.11.2026: Pendeln aus/an, gesperrten Tag wieder freigeben (Fachregeln P1–P9) ----------
+   Testwoche wie oben, dazu Pendeln: Mi Grundlage 60 auf Hin- und Rückweg verteilt (40 + 40), Do Pendeln (2 × 40). */
+const CW_PD = "S.p.commuter = S.d.commuter = true; S.p.commute = S.d.commute = [false, false, true, true, false, false, false]; S.p.commuteMin = S.d.commuteMin = 40; S.plan[2] = splitComDay(S.p, S.plan[2], 2); S.plan[3] = comSes(S.p, 3)";
+/* Testwoche ohne Pendeln am Do, Sweet Spot bleibt (für tag_wieder nach verlegter bzw. entfallener Einheit) */
+const cwPd = (c, extra) => cwApp(c, CW_PD + '; ' + (extra || ''));
+const cwDo = (a, ant, g) => (a.page(null), a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(ant)}), open:true}; coWuTake(${g ? 1 : 0})`));
+const cwTake = async (a, txt, ant, g) => { cwFake(a, () => ({status:200, body:ant})); a.page(null); await cwSend(a, txt); const st = a.$('coWuSt.st'); a.w.coWuTake(g ? 1 : 0); return st; };
+
+test('Pendeln aus (Nutzerabfolge): „Donnerstag nicht pendeln“ → Fahrt am Stück, Tag nicht gesperrt; „doch fahren“ → wieder Pendeln, zählt nicht für W11', async () => {
+  const a = await cwPd(); a.$('bkUndo = null');
+  const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Donnerstag nicht pendeln'))`)); eq([p.tage[2].art, p.tage[3].art, p.tage[3].gesperrt, p.tage[1].art], ['pendeln', 'pendeln', false, 'hart'], 'Pendeltage im Paket');
+  const before = a.$('JSON.stringify(S.plan)');
+  /* die KI wählt wie im Fehlerfall tag_frei: die App deutet es zu nicht_pendeln um */
+  const st = await cwTake(a, 'Donnerstag nicht pendeln', cwA('tag_frei', 'diese:Do', '', 0, 'Suggestion: take Thursday off.')); eq(st, 'vorschlag');
+  eq([a.$('S.plan[3].t'), a.$('S.plan[3].m'), !!a.$('S.plan[3].noCom'), !!a.$('S.blocked[3]'), !!a.$('S.plan[3].blocked')], ['base', 80, true, false, false], 'Fahrt am Stück, nicht gesperrt');
+  eq(a.$('S.coach.wu.acc.length'), 1, 'normaler Wunsch für W11');
+  ok(/Frage an den Coach: Donnerstag nicht pendeln/.test(a.$('bkUndo.why')), 'Schnappschuss mit Herkunft');
+  /* „am Donnerstag will ich aber fahren“: Rücknahme, am selben Tag erlaubt (P1) */
+  eq(await cwTake(a, 'Am Donnerstag will ich aber fahren', cwA('doch_pendeln', 'diese:Do', '', 0, 'Vorschlag: am Donnerstag wieder pendeln.')), 'vorschlag');
+  eq([a.$('S.plan[3].t'), a.$('S.plan[3].m')], ['com', 80], 'wieder Pendeln'); eq(a.$('JSON.stringify(S.plan)'), before, 'Plan wie vorher');
+  eq(a.$('S.coach.wu.acc.length'), 0, 'W11-Eintrag des zurückgenommenen Wunsches fällt weg, die Rücknahme zählt nicht');
+  ok(cwP(a, cwA('kuerzen', 'diese:Sa', '', 45)).ok, 'danach geht heute noch ein Wunsch');
+  /* auch direkt mit nicht_pendeln und nach dem Sperren mit tag_wieder statt doch_pendeln (KI-Wahl) */
+  const b = await cwPd(); eq(await cwTake(b, 'I am not commuting on Thursday', cwA('nicht_pendeln', 'diese:Do', '', 0, 'Suggestion: no commute on Thursday.')), 'vorschlag'); ok(b.$('S.plan[3].noCom'));
+  const r = cwP(b, cwA('tag_wieder', 'diese:Do')); ok(r.ok && r.aktion === 'doch_pendeln', 'tag_wieder ohne Sperre nach „nicht pendeln“ wird doch_pendeln: ' + r.grund);
+  a.noErrors(); b.noErrors();
+});
+
+test('Altfall: Tag gesperrt (tag_frei) → „Donnerstag doch fahren“ → tag_wieder: ursprüngliche Einheit zurück, Paket art frei, Rückgängig', async () => {
+  const a = await cwPd(); a.$('bkUndo = null'); const before = a.$('JSON.stringify(S.plan)');
+  eq(await cwTake(a, 'Donnerstag geht gar nicht', cwA('tag_frei', 'diese:Do', '', 0, 'Vorschlag: Donnerstag frei.')), 'vorschlag'); ok(a.$('S.blocked[3]'), 'gesperrt (wie bisher)');
+  const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Donnerstag doch fahren'))`)); eq([p.tage[3].art, p.tage[3].gesperrt], ['frei', false], 'selbst gesperrter Tag: art frei, nicht gesperrt');
+  const K = await cwLib('coach-wunsch'); ok(K.kiWuPaket(p) && K.kiWuPaket(p).tage[3].art === 'frei', 'Server nimmt das Paket mit pendeln und frei an');
+  ok(cwP(a, cwA('kuerzen', 'diese:Do', '', 30)).grund.includes('gesperrt'), 'andere Aktionen bleiben am gesperrten Tag gesperrt');
+  const after1 = a.$('JSON.stringify(S.plan)');
+  eq(await cwTake(a, 'Am Donnerstag will ich aber fahren', cwA('tag_wieder', 'diese:Do', '', 0, 'Vorschlag: Donnerstag wieder freigeben.')), 'vorschlag');
+  eq(a.$('JSON.stringify(S.plan)'), before, 'ursprüngliche Einheit zurück'); ok(!a.$('S.blocked[3]'), 'frei'); eq(a.$('S.coach.wu.acc.length'), 0, 'W11-Eintrag weg');
+  ok(/Frage an den Coach: Donnerstag wieder freigeben/.test(a.$('bkUndo.why')));
+  const v = await a.$('bkGet(bkUndo.k)'); a.w.bkWriteRaw(v); const b = await boot({now:cwMon, store:a.store()}); eq(b.$('JSON.stringify(S.plan)'), after1, 'Rückgängig: wieder gesperrt'); ok(b.$('S.blocked[3]'));
+  /* doch_pendeln an einem gesperrten Pendeltag gibt ihn frei */
+  const r = cwP(b, cwA('doch_pendeln', 'diese:Do')); ok(r.ok && r.aktion === 'tag_wieder' && r.ex.k === 'frei', 'doch_pendeln am gesperrten Tag → tag_wieder');
+  a.noErrors(); b.noErrors();
+});
+
+test('Reiner Pendeltag und geteilter Tag: nicht_pendeln wie „Heute nicht pendeln“ (P7, lrcComLim); kein Pendeltag, nächste Woche, Eventtag', async () => {
+  const a = await cwPd(), c = await cwPd();
+  let r = cwP(a, cwA('nicht_pendeln', 'diese:Mi')); ok(r.ok, r.grund); eq(r.ex.k, 'nocom');
+  c.$('toggleCom(2)'); eq(r.zeilen, [`Mittwoch: „${c.$('S.plan[2].n')}“ am Stück statt auf Hin- und Rückweg (${c.$('mm(S.plan[2].m)')}).`], 'gleich wie in der Wochenansicht');
+  a.$("S.plan[6] = D('long', 'Long Ride', 75, 56, 75, '', 'x', 'y')"); r = cwP(a, cwA('nicht_pendeln', 'diese:Do')); ok(r.ok, r.grund); ok(/\(1 Std\.\)/.test(r.zeilen[0]), 'Grenze R6: Long Ride 75 → höchstens 60 am Stück: ' + r.zeilen[0]);
+  a.$("S.plan[1] = splitComDay(S.p, S.plan[1], 1)"); ok(a.$('S.plan[1].parts[0].iv'), 'geteilte Intervalle'); r = cwP(a, cwA('nicht_pendeln', 'diese:Di')); ok(r.ok, r.grund);
+  eq(r.ex, {k:'nocom', i:1});
+  r = cwP(a, cwA('nicht_pendeln', 'diese:Sa')); ok(!r.ok && /kein Pendeln geplant/.test(r.grund), 'P9: kein Pendeltag'); ok(!a.$('S.blocked[5]'), 'nie gesperrt');
+  r = cwP(a, cwA('nicht_pendeln', 'naechste:Do')); ok(!r.ok && /Woche im Voraus planen/.test(r.grund), 'P8: nächste Woche über „Woche im Voraus planen“');
+  r = cwP(a, cwA('doch_pendeln', 'naechste:Do')); ok(!r.ok && /Woche im Voraus planen/.test(r.grund));
+  r = cwP(a, cwA('doch_pendeln', 'diese:Do')); ok(!r.ok && /pendelst du schon/.test(r.grund));
+  /* P6: zusätzlich pendeln am Ruhetag → Verweis auf die Zusatzfahrt mit Gegenvorschlag */
+  r = cwP(a, cwA('doch_pendeln', 'diese:Fr')); ok(!r.ok && /Zusatzfahrt/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.aktion === 'zusatz', 'Gegenvorschlag: lockere Zusatzfahrt');
+  r = cwP(a, cwA('doch_pendeln', 'diese:Sa')); ok(!r.ok && /Zusatzfahrt/.test(r.grund) && !r.gegen, 'Trainingstag: kein Pendeln dazu');
+  /* Umdeutung nur am Pendeltag */
+  a.setNow(cwMon); eq(a.$(`coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Sa'))}, {frage:'Samstag nicht pendeln'}).aktion`), 'tag_frei', 'kein Pendeltag: bleibt tag_frei');
+  eq(a.$(`coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Mi'))}, {frage:"I can't commute on Wednesday"}).aktion`), 'nicht_pendeln', 'Englisch: commut');
+  eq(a.$(`coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Mi'))}, {frage:'Mittwoch geht gar nicht'}).aktion`), 'tag_frei', 'ohne Pendelwort bleibt tag_frei');
+  /* Eventtag bleibt gesperrt */
+  a.$("S.plan[6] = D('race', 'Eventtag: Testrennen Nord', 300, 60, 80, '', 'x', 'y'); blockDay(6, true)");
+  r = cwP(a, cwA('tag_wieder', 'diese:So')); ok(!r.ok && /Eventtag/.test(r.grund), 'Eventtag: ' + r.grund);
+  eq(JSON.parse(a.$(`JSON.stringify(coWuPaket('x'))`)).tage[6].gesperrt, true, 'gesperrter Eventtag bleibt im Paket gesperrt');
+  a.setNow(cwMon + 2 * 864e5); r = cwP(a, cwA('tag_wieder', 'diese:Mo')); ok(!r.ok && /Vergangene/.test(r.grund), 'Vergangenheit');
+  a.noErrors(); c.noErrors();
+});
+
+test('tag_wieder nach verlegter und nach entfallener Einheit; P3 erneut verschoben; P4 zwei harte Tage → Gegenvorschlag locker statt hart; P1 harte Einheit', async () => {
+  /* verlegt: Do Sweet Spot wandert auf Fr, tag_wieder holt ihn zurück */
+  const a = await cwApp(); a.$('blockDay(3); save()'); eq(a.$('S.plan[4].from'), 3, 'verlegt auf Fr');
+  let r = cwP(a, cwA('tag_wieder', 'diese:Do')); ok(r.ok, r.grund); eq(r.zeilen.map(z => z.i), [3, 4], 'Do zurück, Fr frei'); eq(r.hin.length, 0);
+  cwDo(a, cwA('tag_wieder', 'diese:Do')); eq([a.$('S.plan[3].n'), a.$('S.plan[4].t')], ['Sweet Spot 3×12', 'rest'], 'zurückgeholt, nicht doppelt');
+  /* P3: verlegte Einheit erneut verschoben → nur der Tag wird frei */
+  const b = await cwApp(); b.$('blockDay(3); moveDay(4, 0); save()'); eq(b.$('S.plan[0].from'), 4);
+  r = cwP(b, cwA('tag_wieder', 'diese:Do')); ok(r.ok, r.grund); ok(/liegt inzwischen auf einem anderen Tag/.test(r.grund), r.grund); eq(r.zeilen.length, 1); eq(r.zeilen[0].p, {n:'', blocked:false}, 'Ruhetag');
+  cwDo(b, cwA('tag_wieder', 'diese:Do')); eq(b.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12').length"), 1, 'nicht doppelt'); ok(!b.$('S.blocked[3]'));
+  /* entfallen (tag_frei mit drop) und harte Einheit: P1 erst mit der Einheit im Plan zählt sie nicht mehr */
+  const c = await cwApp(); c.$("S.plan[5] = {...D('thr', 'Schwelle 2×15', 70, 95, 100, '', 'x', 'y'), iv:{wu:15, reps:2, work:15, rest:5, lo:95, hi:100, cd:10}}; save()");
+  r = cwP(c, cwA('tag_frei', 'diese:Do')); ok(r.ok && r.ex.drop && r.hw === 1); cwDo(c, cwA('tag_frei', 'diese:Do')); eq(c.$('S.coach.wu.acc[0].h'), 1);
+  r = cwP(c, cwA('tag_wieder', 'diese:Do')); ok(r.ok, r.grund); eq(r.zeilen[0].p.n, 'Sweet Spot 3×12', 'entfallene Einheit zurück');
+  cwDo(c, cwA('tag_wieder', 'diese:Do')); eq(c.$('S.coach.wu.acc.length'), 0, 'Einheit wieder im Plan: Eintrag fällt ganz weg');
+  /* P4: inzwischen ist Mi hart → zwei harte Tage → ablehnen, Gegenvorschlag am Tag selbst locker statt hart */
+  const d = await cwApp(); d.$("S.plan[5] = {...D('thr', 'Schwelle 2×15', 70, 95, 100, '', 'x', 'y'), iv:{wu:15, reps:2, work:15, rest:5, lo:95, hi:100, cd:10}}; save()");
+  cwDo(d, cwA('tag_frei', 'diese:Do')); d.$("S.plan[2] = {...D('thr', 'Schwelle 3×10', 70, 95, 100, '', 'x', 'y'), iv:{wu:15, reps:3, work:10, rest:5, lo:95, hi:100, cd:10}}; save()");
+  r = cwP(d, cwA('tag_wieder', 'diese:Do')); ok(!r.ok && /zwei harte Tage/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.ex.easy, 'Gegenvorschlag locker');
+  ok(/wieder freigeben, locker statt hart/.test(r.gegen.titel), r.gegen.titel); eq(r.gegen.zeilen[0].p.n, 'Locker statt hart');
+  cwDo(d, cwA('tag_wieder', 'diese:Do'), true); eq([d.$('S.plan[3].n'), !!d.$('S.blocked[3]'), !!d.$('S.plan[3].adapted')], ['Locker statt hart', false, true], 'übernommen');
+  eq(JSON.parse(d.$('JSON.stringify(S.coach.wu.acc)')).map(q => [q.h, q.r, q.z.length]), [[1, 1, 0]], 'harte Einheit fehlt weiter: zählt für „2 in 14 Tagen“, nicht für W11');
+  ok(cwP(d, cwA('kuerzen', 'diese:Sa', '', 45)).ok, 'W11 frei');
+  /* P4 auch vor dem Event (W7) */
+  const e = await cwApp({}, "S.p.subs = [{id:'k1', name:'Kriterium Rheinau', date:'2026-11-14', prio:'B'}]"); e.$('blockDay(3, true); save()');
+  r = cwP(e, cwA('tag_wieder', 'diese:Do')); ok(!r.ok && /vor deinem Event/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ex.easy, 'Gegenvorschlag locker');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
+
+test('Ruhiger Modus (P5) und Tapering: doch_pendeln und nicht_pendeln erlaubt, tag_wieder nur ohne harte Einheit; Englisch', async () => {
+  const a = await cwPd(); a.$("coRule = () => ({id:'R0v', kn:null, calm:true})");
+  let r = cwP(a, cwA('nicht_pendeln', 'diese:Do')); ok(r.ok, r.grund); cwDo(a, cwA('nicht_pendeln', 'diese:Do'));
+  r = cwP(a, cwA('doch_pendeln', 'diese:Do')); ok(r.ok, 'doch_pendeln erlaubt: ' + r.grund);
+  a.$('blockDay(2, true); blockDay(1, true); save()');
+  r = cwP(a, cwA('tag_wieder', 'diese:Mi')); ok(r.ok, 'lockere Einheit zurück: ' + r.grund);
+  r = cwP(a, cwA('tag_wieder', 'diese:Di')); ok(!r.ok && /Erholung im Vordergrund/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.ex.easy, 'Gegenvorschlag locker statt hart');
+  const b = await cwPd(); b.$("coWuPh = w => ({key:'taper'})");
+  ok(cwP(b, cwA('nicht_pendeln', 'diese:Do')).ok, 'Tapering: nicht_pendeln'); b.$('blockDay(2, true); save()'); ok(cwP(b, cwA('tag_wieder', 'diese:Mi')).ok, 'Tapering: tag_wieder');
+  await b.en(); r = cwP(b, cwA('nicht_pendeln', 'diese:Sa')); ok(!/[äöüß]/.test(b.w.trText(r.grund)), 'Englisch: ' + b.w.trText(r.grund));
+  r = cwP(b, cwA('nicht_pendeln', 'naechste:Do')); ok(!/[äöüß]/.test(b.w.trText(r.grund)), 'Englisch: ' + b.w.trText(r.grund));
+  a.noErrors(); b.noErrors();
+});
+
+test('Server und Schema: neue Aktionen und Arten gleich in App, Server, Prompt und Probeskript', async () => {
+  const K = await cwLib('coach-wunsch'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), a = await cwApp();
+  ['nicht_pendeln', 'doch_pendeln', 'tag_wieder'].forEach(x => { ok(K.KI_WU_AKTIONEN.includes(x) && KI_WU_PROMPT.includes(x), x); eq(K.kiWuAntwort({...CW_OK, aktion:x, tag:'diese:Do', minuten:0}).aktion, x); });
+  eq(a.$('JSON.stringify(CO_WU_AKT)'), JSON.stringify(K.KI_WU_AKTIONEN)); ok(K.KI_WU_ART.includes('pendeln') && K.KI_WU_ART.includes('frei'));
+  const t0 = cwPk().tage[0]; eq(K.kiWuPaket(cwPk({tage:[{...t0, art:'pendeln', min:80}, {...t0, wd:'Di', art:'frei'}]})).tage.map(x => x.art), ['pendeln', 'frei']);
+  const py = await (await fetch('../tools/coach-probe.py', {cache:'no-store'})).text(); eq(JSON.parse(py.match(/SCHEMA_WU = json\.loads\('''(.*)'''\)/)[1]), K.KI_WU_SCHEMA);
+  ok(/"aktion":"nicht_pendeln"/.test(KI_WU_PROMPT) && /I'm not commuting on Thursday/.test(KI_WU_PROMPT) && /"aktion":"tag_wieder"/.test(KI_WU_PROMPT) && /nie tag_frei/.test(KI_WU_PROMPT), 'Beispiele DE/EN im Prompt');
+  a.noErrors();
+});

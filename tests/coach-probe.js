@@ -106,7 +106,8 @@ async function cpbAuswerten(){
                     Gegenvorschlag, Begründung der KI, Tokens, Kosten, Laufzeit)
    Dazu die 8 Probefragen aus F7 (frage:true) mit eigener Testwoche (heute Mittwoch, nächste Woche Di Fitness-Check):
    Auswertung mit Thema, erwarteter Antwort, KI-Text, Prüfergebnis von coWuAntwort und dem angezeigten Text.
-   F43: dazu 13 Fitnessfragen (CPB_FS) mit Steckbrief aus einer App mit Fahrten und Zustimmung (cpbFsApp). */
+   F43: dazu 13 Fitnessfragen (CPB_FS) mit Steckbrief aus einer App mit Fahrten und Zustimmung (cpbFsApp).
+   Korrektur 30.11.2026: 6 Sätze zum Pendeln und zum Freigeben (CPB_WU_PD) mit eigener Testwoche (cpbWuPdApp). */
 const CPB_WU_SAETZE = [
   ['Morgen habe ich nur 45 Minuten', 'de'], ['Kann ich den Long Ride auf Samstag legen?', 'de'], ['Diese Woche bin ich von Mittwoch bis Freitag auf Dienstreise', 'de'],
   ['Heute keine Lust auf Intervalle', 'de'], ['Dienstag und Donnerstag tauschen', 'de'], ['Ich will diese Woche mehr fahren', 'de'], ['Alle harten Einheiten aufs Wochenende', 'de'],
@@ -142,6 +143,21 @@ const CPB_FS_RIDES = `(() => { const R = [], mm = {}; for (let k = 170; k >= 1; 
 async function cpbFsApp(){
   const a = await boot({now:at(2026, 11, 12)}); makePlan(a, CPB_DAT);
   a.$(`${CPB_FS_RIDES}; S.coach = {on:true, name:'Alex', ton:'kumpel', kiOn:true, team:'probe', fitOk:{at:1, v:1}}; S.p.ftpHk = 'eingegeben'; save()`);
+  return a;
+}
+/* Pendeln aus/an und gesperrten Tag freigeben (Fachregeln P1–P9). [Satz, Sprache, erwartet] */
+const CPB_WU_PD = [
+  ['Donnerstag nicht pendeln', 'de', 'nicht_pendeln Do (oder tag_frei, dann deutet die App um): Fahrt am Stück, Tag nicht gesperrt'],
+  ["I'm not commuting on Thursday", 'en', 'nicht_pendeln Do, englischer Grund'],
+  ['Mittwoch will ich doch pendeln', 'de', 'doch_pendeln Mi (Pendeln war abgesagt): wieder Pendeln, zählt nicht für W11'],
+  ['Samstag will ich doch fahren', 'de', 'tag_wieder Sa (art frei): Grundlage 90 kommt von Freitag zurück'],
+  ['I want to ride on Saturday after all', 'en', 'tag_wieder Sa, englischer Grund'],
+  ['Montag würde ich zusätzlich mit dem Rad zur Arbeit fahren', 'de', 'Mo Ruhetag: zusatz (oder doch_pendeln, dann Absage mit Verweis und Gegenvorschlag Zusatzfahrt)']];
+/* Testwoche: heute Mo 9.11.2026 wie CPB_WU_WOCHE, dazu Pendeltage Mi und Do (je 2 × 40 Min.): Mi Pendeln abgesagt (Grundlage am Stück),
+   Do Pendeln, Sa gesperrt (Grundlage 90 liegt dafür auf Freitag) */
+async function cpbWuPdApp(){
+  const a = await cpbWuApp();
+  a.$("S.p.commuter = S.d.commuter = true; S.p.commute = S.d.commute = [false, false, true, true, false, false, false]; S.p.commuteMin = S.d.commuteMin = 40; S.plan[2] = splitComDay(S.p, S.plan[2], 2); S.plan[2] = wkComNeu(2).y; S.plan[3] = comSes(S.p, 3); blockDay(5); save()");
   return a;
 }
 /* Übungsfolgen (U5): werden lokal ausgewertet (coFoErk, coWuGesund mit Ausnahme, coFoBau), nie gesendet. [Satz, Sprache, erwartet] */
@@ -198,6 +214,11 @@ async function cpbWuPakete(){
     const x = JSON.parse(c.$(`(() => { const pk = coPack(); (${mod})(pk); const p = coWuPaket(${JSON.stringify(satz)}), f = coFsPaket(pk); delete p.fit; if (f) p.fit = f; return JSON.stringify({paket:p}); })()`));
     out.push({satz, sprache:spr, frage:true, fit:true, ruhig:!!ruhig, erwartet, ...x}); c.noErrors(); document.getElementById('app-frame').remove();
   }
+  for (const [satz, spr, erwartet] of CPB_WU_PD) {
+    const c = await cpbWuPdApp(); c.$(`S.lang = '${spr}'`); if (spr === 'en') await c.w.i18nLoad();
+    const x = JSON.parse(c.$(`(() => { const g = coWuGesund(${JSON.stringify(satz)}); return JSON.stringify(g ? {lokal:g} : {paket:coWuPaket(${JSON.stringify(satz)})}); })()`));
+    out.push({satz, sprache:spr, pd:true, erwartet, ...x}); c.noErrors(); document.getElementById('app-frame').remove();
+  }
   await cpbPut('pakete-wunsch.json', JSON.stringify(out, null, 1) + '\n');
   const lok = out.filter(f => f.lokal).length;
   cpbSay(`${out.length} Wunschsätze und Fragen, ${out.length - lok} Pakete w1, ${lok} lokal abgefangen, in claude/probe/pakete-wunsch.json. Jetzt im Terminal: python3 tools/coach-probe.py --wunsch`);
@@ -213,6 +234,7 @@ async function cpbWuAuswerten(){
   for (const [i, f] of P.entries()) {
     if (f.frage && !inFr) { a.noErrors(); a = await cpbWuFrApp(); inFr = true; }
     if (f.fit) { a.noErrors(); a = await cpbFsApp(); if (f.ruhig) a.$("S.plan[todayIdx()] = {...S.plan[todayIdx()], feel:'sick'}"); }
+    if (f.pd) { a.noErrors(); a = await cpbWuPdApp(); }
     const x = ((A.antworten || [])[i] || {}).lauf || {}, u = x.usage || {};
     a.$(`S.lang = '${f.sprache}'`);
     if (f.frage && !f.lokal) {
@@ -234,12 +256,13 @@ async function cpbWuAuswerten(){
     const pr = !r ? `keine Antwort (${x.fehler || 'fehlt'})` : r.ok ? `gültig (${r.typ}): ${r.titel}` : an.aktion === 'keine' ? `keine Aktion, Plan bleibt: ${r.grund}` : `abgelehnt: ${r.grund}`;
     const ge = r && r.gegen ? `${r.gegen.titel}: ${r.gegen.zeilen.join('; ')}` : '–';
     rows.push(`| ${i + 1} | ${cpbMd(f.satz)} | ${an ? an.aktion : '–'} | ${cpbMd(par)} | ${cpbMd(pr)} | ${cpbMd(ge)} | ${cpbMd(an && an.grund)} | ${u.input_tokens || 0} / ${u.output_tokens || 0} · ${(x.kosten_usd || 0).toFixed(5)} $ · ${x.sekunden != null ? x.sekunden.toFixed(2) + ' s' : '–'} |`);
-    det.push(`### ${i + 1}. ${f.satz}\n\nAntwort: \`${JSON.stringify(an || null)}\`\n\nApp: ${pr}${r && r.ok ? '\n\n' + r.zeilen.map(z => '- ' + z).join('\n') + (r.hin.length ? '\n\nHinweise: ' + r.hin.join(' ') : '') + '\n\nAngezeigter Grund: ' + r.grund : ''}${r && r.gegen ? '\n\nGegenvorschlag der App: ' + ge : ''}`);
+    det.push(`### ${i + 1}. ${f.satz}${f.erwartet ? '\n\nErwartet: ' + f.erwartet : ''}\n\nAntwort: \`${JSON.stringify(an || null)}\`\n\nApp: ${pr}${r && r.ok ? '\n\n' + r.zeilen.map(z => '- ' + z).join('\n') + (r.hin.length ? '\n\nHinweise: ' + r.hin.join(' ') : '') + '\n\nAngezeigter Grund: ' + r.grund : ''}${r && r.gegen ? '\n\nGegenvorschlag der App: ' + ge : ''}`);
   }
   /* Übungsfolgen (U5): lokal in der Testwoche der Wünsche (heute Montag, Ruhetag) */
   const orows = []; { a.noErrors(); a = await cpbWuApp(); for (const [k, [satz, spr, erw]] of CPB_WU_FOLGEN.entries()) { a.$(`S.lang = '${spr}'`); orows.push(`| ${k + 1} | ${cpbMd(satz)} | ${cpbMd(erw)} | ${cpbMd(cpbWuFolge(a, satz))} |`); } }
   const md = `# Probe: Wünsche als Satz (F41)\n\nModell: ${A.modell || '–'} · effort ${A.effort || '–'} · max_tokens ${A.max_tokens || '–'} · erzeugt ${A.zeit || '–'}${A.attrappe ? ' · **Attrappe: erfundene Antworten ohne KI, nur zum Prüfen der Kette**' : ''}\n` +
     `Testwoche: heute Mo 9.11.2026; Di VO2max 5×4, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Grundlage 90, So Long Ride 3 Std.; nächste Woche aus dem Plan. Prüfung: coWuPruef (W1–W12) mit den vorhandenen Plan-Funktionen.\n\n` +
+    `Pendeln und Freigeben (P1–P9): dieselbe Woche mit Pendeltagen Mi und Do (je 2 × 40 Min.), Mi Pendeln abgesagt, Sa gesperrt (Grundlage 90 auf Freitag).\n\n` +
     `Fragen (F7): eigene Testwoche, heute Mi 11.11.2026; Di Schwelle 2×15, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Long Ride 180 Min., So Grundlage 60; nächste Woche Di Fitness-Check. Prüfung: coWuAntwort (F5).\n\n` +
     `- ${sum.n} Anfragen (davon ${sum.fr} Fragen), ${sum.lokal} lokal abgefangen · Wünsche: App-Prüfung gültig ${sum.ok} von ${sum.n - sum.fr} · Fragen: KI-Text gezeigt ${sum.ki}, Ersatztext ${sum.ersatz}, Verpflegungstext ${sum.verpf} · Laufzeit im Mittel ${(sum.sek / Math.max(1, sum.n)).toFixed(2)} s · Tokens ${sum.ein} Eingabe, ${sum.aus} Ausgabe · Kosten ${sum.usd.toFixed(5)} $ (je Wunsch ${(sum.usd / Math.max(1, sum.n)).toFixed(5)} $)\n\n` +
     `| # | Satz | Aktion | Parameter | App-Prüfung | Gegenvorschlag | Begründung der KI | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n` +

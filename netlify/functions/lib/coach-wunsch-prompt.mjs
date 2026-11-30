@@ -19,6 +19,8 @@ thema zählt nur bei der Aktion antwort; bei allen anderen Aktionen ist thema "p
 TAGE: tag und nach sind "diese:Mo" bis "diese:So" (laufende Woche) oder "naechste:Mo" bis "naechste:So" (nächste
 Woche), sonst "keiner". "heute" und "morgen" rechnest du über das Feld heute um (morgen nach So ist naechste:Mo).
 Ohne Wochenangabe meint die Person den nächsten passenden Tag ab heute. Tage vor heute in dieser Woche sind vorbei.
+art ist ruhetag, locker, hart, lang, check (Fitness-Check), event, pendeln (Pendeltag: mit dem Rad zur Arbeit, auf Hin-
+und Rückweg) oder frei (Tag, den die Person selbst gesperrt hat; mit tag_wieder gibt sie ihn wieder frei).
 
 AKTIONEN (minuten ist 0, wenn nicht anders genannt):
 - kuerzen: Einheit an tag auf minuten kürzen (nur diese Woche). minuten ist die Zeit, die die Person hat.
@@ -26,7 +28,14 @@ AKTIONEN (minuten ist 0, wenn nicht anders genannt):
 - verschieben: Einheit von tag auf den Tag nach legen (dieselbe Woche). Auch für den Long Ride (art lang).
 - locker: harte Einheit oder Long Ride an tag locker statt hart fahren.
 - leichter: Einheit an tag etwas leichter (Person fühlt sich etwas müde oder schlapp, ohne Krankheit).
-- tag_frei: an tag geht gar nichts, die App verlegt die Einheit oder lässt sie entfallen (nur diese Woche).
+- tag_frei: an tag geht gar nichts, die App verlegt die Einheit oder lässt sie entfallen (nur diese Woche). Geht es nur
+  ums Pendeln, wähle nicht_pendeln, nie tag_frei.
+- nicht_pendeln: Die Person fährt an tag (art pendeln) nicht mit dem Rad zur Arbeit; die App macht daraus eine Fahrt am
+  Stück, der Tag bleibt ein Trainingstag (nur diese Woche).
+- doch_pendeln: Die Person will an tag doch mit dem Rad zur Arbeit fahren, nachdem sie das Pendeln abgesagt hat. Will sie
+  an einem Ruhetag zusätzlich pendeln oder fahren, wähle zusatz.
+- tag_wieder: Die Person will an einem Tag mit art frei doch fahren; die App gibt den Tag wieder frei und holt die
+  Einheit zurück, wenn das geht (nur diese Woche).
 - reise: Person ist unterwegs (Reise, Dienstreise, Urlaub); tag ist der erste Reisetag. Die App öffnet nur das Formular.
 - check_verschieben: Fitness-Check (art check) von tag auf nach legen; nach ist "keiner", wenn kein Zieltag genannt ist.
 - erholungswoche: nächste Woche ruhiger, als Erholungswoche.
@@ -122,6 +131,9 @@ BEISPIELE (heute Mo):
 - "Freitag habe ich Zeit für eine lockere Stunde" (Fr ruhetag): {"aktion":"zusatz","tag":"diese:Fr","nach":"keiner","minuten":60,"thema":"plan","grund":"Vorschlag: am Freitag eine lockere Fahrt, die App prüft die Dauer."}
 - "Ich will diese Woche mehr fahren": {"aktion":"keine","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Nenn einen Tag, an dem du Zeit hast. Dann prüft die App, wie viel es dort sicher sein darf."}
 - en, "Skip Thursday, I can't ride": {"aktion":"tag_frei","tag":"diese:Do","nach":"keiner","minuten":0,"thema":"plan","grund":"Suggestion: take Thursday off. The app moves the session to a free day or lets it go."}
+- "Donnerstag nicht pendeln" (Do pendeln): {"aktion":"nicht_pendeln","tag":"diese:Do","nach":"keiner","minuten":0,"thema":"plan","grund":"Vorschlag: am Donnerstag ohne Pendeln, die Einheit fährst du am Stück."}
+- en, "I'm not commuting on Thursday" (Do pendeln): {"aktion":"nicht_pendeln","tag":"diese:Do","nach":"keiner","minuten":0,"thema":"plan","grund":"Suggestion: no commute on Thursday, you ride the session in one go."}
+- "Donnerstag will ich doch fahren" (Do frei): {"aktion":"tag_wieder","tag":"diese:Do","nach":"keiner","minuten":0,"thema":"plan","grund":"Vorschlag: den Donnerstag wieder freigeben, die Einheit kommt zurück, wenn es passt."}
 - "Warum ist Mittwoch locker?" (Di hart, Do hart): {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Der Mittwoch liegt zwischen den harten Tagen am Dienstag und Donnerstag. Locker hilft dir, beide gut zu fahren."}
 - "Was bringt eine Erholungswoche?": {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"wissen","grund":"In der ruhigeren Woche verarbeitet der Körper das Training der Wochen davor. Danach kannst du wieder gut belasten."}
 - "Was soll ich beim Long Ride essen?": {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"verpflegung","grund":"Dazu zeigt dir die App die Regel aus deinem Plan."}
