@@ -24,6 +24,7 @@ function mvSimP(P0, i, j, mode){
   else if (mode === 'both') { const a = HARD.includes(x.t) || !mvRide(y) ? x : y, o = a === x ? y : x;
     P[j] = {...unsplit(a), m:a.m + o.m, n:`${a.n} + ${o.n}`, st:`${a.st || ''} Danach ${o.n} anhängen (${mm(o.m)}).`, moved:true, from:i, both:{a:{...a}, b:{...o}}}; P[i] = {...REST}; }
   else { P[j] = {...unsplit(x), moved:true, from:i}; P[i] = {...REST}; }
+  [i, j].forEach(k => { if (P[k] && P[k].wpRep) { P[k] = {...P[k]}; delete P[k].wpRep; } }); /* F45: Ersatzvermerk gilt nur am Platz der Sperre */
   return P;
 }
 /* Prüfung als Vorschlag: neue harte Doppeltage, wegfallender Ruhetag, Wetter am neuen Tag */

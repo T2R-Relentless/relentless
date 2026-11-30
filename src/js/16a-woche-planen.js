@@ -25,7 +25,7 @@ const wpReset = () => { wpSel = null; wpPend = null; wpLast = null; wpMsg = null
 function wpToggle(w){ const on = !wpOn(); wpReset(); wpUiSet({on, nx:on && w === S.wk + 1 ? 1 : 0}); render(); }
 function wpWeek(nx){ wpReset(); wpUiSet({nx:nx ? 1 : 0}); render(); }
 /* „Wusstest du schon?“ und Neuigkeiten: Woche öffnen und zum Knopf springen */
-function wpDyk(){ vw = null; dykSet('week', 'woplan'); }
+function wpDyk(){ vw = null; wpReset(); wpUiSet({on:true, nx:0}); dykSet('week', 'woplan'); setTimeout(() => { try { const f = document.querySelector('#fx-woplan ~ .wp-body .wp-r:not(.lock):not(.off) .wp-main'); if (f) f.focus({preventScroll:true}); } catch (e) { elog(e); } }, 150); }
 
 /* ---------- Was zählt als hart (T5, T6, T7) ---------- */
 const wpHd = x => !!x && x.m > 0 && (HARD.includes(x.t) || x.t === 'race' || x.t === 'test');
@@ -45,11 +45,12 @@ function wpEdge(w){
   try { next = w < wpTot() ? genWeek(p, w + 1)[0] : null; } catch (e) { elog(e); }
   return {prev, next, w};
 }
-/* Kranktage (2b): Datum aller als krank gemeldeten Tage dieser und der Vorwoche */
+/* Kranktage (2b): Datum aller als krank oder verletzt gemeldeten Tage dieser und der Vorwoche ({d, inj}) */
 function wpSickDates(){
   const o = [], p = S.p; if (!p) return o;
-  (S.plan || []).forEach((x, k) => { if (x && x.feel === 'sick') o.push(wpDate(S.wk, k)); });
-  if (S.prevPlan && S.prevPlan.w === S.wk - 1) (S.prevPlan.plan || []).forEach((x, k) => { if (x && x.feel === 'sick') o.push(wpDate(S.wk - 1, k)); });
+  const add = (x, w, k) => { if (wpSick(x)) o.push({d:wpDate(w, k), inj:x.feel === 'inj'}); };
+  (S.plan || []).forEach((x, k) => add(x, S.wk, k));
+  if (S.prevPlan && S.prevPlan.w === S.wk - 1) (S.prevPlan.plan || []).forEach((x, k) => add(x, S.wk - 1, k));
   return o;
 }
 /* A- und B-Events mit Datum (Hauptevent zählt als A) */
@@ -69,19 +70,21 @@ function wpHints(L, w, cx){
   const nm = k => DAYS[k];
   /* 2b: hart, Long Ride oder Check in den 2 Tagen nach einem Kranktag */
   const sk = wpSickDates();
-  if (sk.length) for (let k = 0; k < 7; k++) { const x = L[k], dk = wpDate(w, k); if (wpKey(x) && sk.some(s => s < dk && addD(s, 2) >= dk)) add('sk:' + k, 1, `Am ${nm(k)} steht „${x.n}“ kurz nach deinem Kranktag. Fahr nach einer Krankheit erst zwei Tage locker.`, [k]); }
+  if (sk.length) for (let k = 0; k < 7; k++) { const x = L[k], dk = wpDate(w, k), s = wpKey(x) ? sk.find(q => q.d < dk && addD(q.d, 2) >= dk) : null;
+    if (s) add('sk:' + k, 1, s.inj ? `Am ${nm(k)} steht „${x.n}“ kurz nach deinen Schmerzen. Fahr erst wieder hart, wenn der Alltag schmerzfrei geht, und dann zuerst locker.` : `Am ${nm(k)} steht „${x.n}“ kurz nach deinem Kranktag. Fahr nach einer Krankheit erst zwei Tage locker.`, [k]); }
   /* T5, T11, T12: harte Tage hintereinander, der Fitness-Check zählt als hart */
   for (let k = -1; k < 7; k++) {
     const a = E(k), b = E(k + 1); if (!a || !b) continue;
     if (wpHd(a) && wpHd(b)) {
-      if (b.t === 'test' && k >= 0) add('tv:' + (k + 1), 2, `Am Tag vor dem Fitness-Check (${nm(k + 1)}) steht eine harte Einheit. Ausgeruht fällt der Test genauer aus.`, [k, k + 1]);
+      if (b.t === 'test' && k <= 5) add('tv:' + (k + 1), 2, `Am Tag vor dem Fitness-Check (${nm(k + 1)}) steht eine harte Einheit. Ausgeruht fällt der Test genauer aus.`, [k, k + 1]);
       else if (a.t === 'test' && k + 1 <= 6 && k >= 0) add('hh:' + k, 2, `Direkt nach dem Fitness-Check am ${nm(k)} folgt am ${nm(k + 1)} eine harte Einheit. Besser einen lockeren Tag dazwischen.`, [k, k + 1]);
       else if (k === -1) add('hh:-1', 3, `Sonntag der Vorwoche und ${DAYS[0]} wären dann zwei harte Tage hintereinander.`, [0]);
       else if (k === 6) add('hh:6', 3, `${DAYS[6]} und ${DAYS[0]} der nächsten Woche wären dann zwei harte Tage hintereinander.`, [6]);
       else add('hh:' + k, 3, `${DAYS[k]} und ${DAYS[k + 1]} wären dann zwei harte Tage hintereinander. Das ermüdet mehr, als es bringt.`, [k, k + 1]);
-    } else if (b.t === 'test' && b.m > 0 && k >= 0 && (wpLg(a) || (a.m > 120 && a.t !== 'rest'))) add('tv:' + (k + 1), 2, `Am Tag vor dem Fitness-Check (${nm(k + 1)}) steht eine lange Fahrt. Ausgeruht fällt der Test genauer aus.`, [k, k + 1]);
+    } else if (b.t === 'test' && b.m > 0 && k <= 5 && (wpLg(a) || (a.m > 120 && a.t !== 'rest'))) add('tv:' + (k + 1), 2, `Am Tag vor dem Fitness-Check (${nm(k + 1)}) steht eine lange Fahrt. Ausgeruht fällt der Test genauer aus.`, [k, k + 1]);
     /* T6: Long Ride neben hart (mild); vor dem Check gilt T11 */
-    else if (k >= 0 && k < 6 && ((wpLg(a) && wpHd(b) && b.t !== 'test') || (wpHd(a) && wpLg(b)))) { const l = wpLg(a) ? k : k + 1, h = l === k ? k + 1 : k; add('lh:' + k, 12, `Long Ride am ${nm(l)} neben der harten Einheit am ${nm(h)}: Geht, wenn der Long Ride wirklich locker bleibt.`, [l]); }
+    else if ((wpLg(a) && wpHd(b) && b.t !== 'test') || (wpHd(a) && wpLg(b))) { const l = wpLg(a) ? k : k + 1, h = l === k ? k + 1 : k, nx = q => q === -1 ? `${DAYS[6]} der Vorwoche` : q === 7 ? `${DAYS[0]} der nächsten Woche` : DAYS[q]; /* auch über die Wochengrenze */
+      add('lh:' + k, 12, `Long Ride am ${nx(l)} neben der harten Einheit am ${nx(h)}: Geht, wenn der Long Ride wirklich locker bleibt.`, [l, h].filter(q => q >= 0 && q <= 6)); }
   }
   /* T10 Masters: nur ein Tag zwischen zwei harten Einheiten (Long Ride zählt nicht) */
   try { if (gapOf(S.p)) for (let k = -1; k < 6; k++) { const a = E(k), b = E(k + 2); if (wpHd(a) && wpHd(b) && !wpHd(E(k + 1)) && k + 2 <= 7) add('ma:' + k, 6, `Zwischen ${k === -1 ? 'Sonntag der Vorwoche' : nm(k)} und ${k + 2 === 7 ? DAYS[0] + ' der nächsten Woche' : nm(k + 2)} liegt nur ein Tag. Mit „mehr Abstand“ brauchen harte Einheiten zwei freie oder lockere Tage dazwischen.`, [k, k + 2].filter(q => q >= 0 && q <= 6)); } } catch (e) { elog(e); }
@@ -95,7 +98,7 @@ function wpHints(L, w, cx){
   }
   for (let k = 0; k < 7; k++) { const x = L[k]; if (!x || !(x.m > 0)) continue; const dk = wpDate(w, k);
     /* T8: Intervalle oder Check auf dem Arbeitsweg */
-    if (x.parts && (x.t === 'test' || x.parts.some(q => q.iv))) add('cm:' + k, 10, `${nm(k)}: Intervalle nicht im Stadtverkehr. Fahr sie auf einer ruhigen Strecke ohne Ampeln, nicht auf dem Arbeitsweg.`, [k]);
+    if (x.parts && (x.t === 'test' || x.parts.some(q => q.iv))) add('cm:' + k, 10, `${nm(k)}: Intervalle nicht im Stadtverkehr. Fahr die Intervalle auf dem Hinweg nur auf einem ruhigen Abschnitt ohne Ampeln. Geht das nicht, lass das Pendeln an diesem Tag aus.`, [k]);
     const r = wpWx(dk, k, x); if (!r) continue;
     /* T13: Hitze am Fitness-Check */
     if (x.t === 'test' && r.tmax >= 28) add('th:' + k + ':' + x.n, 5, `Vorhersage für ${nm(k)}: bis ${Math.round(r.tmax)} °C. Der Wert des Fitness-Checks fällt bei Hitze niedriger aus.`, [k]);
@@ -187,15 +190,19 @@ function wpSimOv(w, fn){
 }
 function wpComOk(w, i){
   const p = S.p; if (!isComm(p)) return false;
-  if (w === S.wk) { const y = S.plan[i], t = todayIdx(); return !(i < t || S.blocked[i] || S.done[i] || !y || !(y.t === 'com' || y.t === 'rest' || y.parts || y.noCom || comAble(y))) && !wpSick(y) && !wpEvDay(y); }
+  if (i === 6 && !wpComOn(w, i)) return true; /* Knopf bleibt, wpCom erklärt „Sonntags kein Pendeln“ */
+  if (w === S.wk) { const y = S.plan[i], t = todayIdx(); return !(i < t || S.blocked[i] || S.done[i] || !y || !(y.t === 'com' || y.t === 'rest' || y.t === 'test' || y.parts || y.noCom || comAble(y))) && !wpSick(y) && !wpEvDay(y); } /* Check: Knopf bleibt, wpCom erklärt */
   const o = (S.ov && S.ov[w]) || {off:{}}; return !(o.off && o.off[i]);
 }
 function wpComOn(w, i){
   if (w === S.wk) { const y = S.plan[i]; return !!y && (y.t === 'com' || !!y.parts); }
-  const o = (S.ov && S.ov[w]) || {com:{}}, c = o.com || {}; return c[i] === undefined ? !!S.p.commute[i] : !!c[i];
+  const o = (S.ov && S.ov[w]) || {com:{}}, c = o.com || {}; return c[i] === undefined ? !!S.p.commute[i] && i !== 6 : !!c[i];
 }
 function wpCom(w, i){
   wpMsg = null; wpLast = null; wpPend = null; wpSel = null; if (!wpComOk(w, i)) return render();
+  /* Fachprüfung: kein Pendeln am Tag des Fitness-Checks (wie placeTest, nie im Stadtverkehr) */
+  if (i === 6 && !wpComOn(w, i)) { wpMsg = {w, i, t:'Sonntags kein Pendeln.'}; return render(); }
+  const X = wpPlan(w)[i]; if (X && X.t === 'test' && !wpComOn(w, i)) { wpMsg = {w, i, t:'Am Tag des Fitness-Checks kein Pendeln. Verschiebe den Check zuerst.'}; return render(); }
   let P0, P;
   if (w === S.wk) { const r = wkComNeu(i); if (!r) return render(); P0 = S.plan; P = S.plan.map(x => ({...x})); P[i] = r.y; }
   else { P0 = wpPlan(w); P = wpSimOv(w, o => { const b = S.p.commute[i], nv = !(o.com[i] === undefined ? b : o.com[i]); if (nv === b) delete o.com[i]; else o.com[i] = nv; }); }
@@ -220,7 +227,8 @@ function wpBase(){
   const t = todayIdx(), P = S.plan.map(x => ({...x})), J = wpJset(), weg = [];
   J.forEach(b => { const h = P[b].held; let back = h ? wkOhneVid(h) : {...REST};
     if (h && h.vid) { const k = P.findIndex((y, q) => q !== b && wkVidVon(y) === h.vid);
-      if (k >= 0) { const y = P[k]; if (y.moved && y.from === b && y.vid === h.vid && k >= t && !S.done[k]) P[k] = y.wpRep ? {...y.wpRep} : {...REST}; else { back = {...REST}; weg.push({b, n:h.n}); } } }
+      if (k >= 0) { const y = P[k]; if (y.moved && y.from === b && y.vid === h.vid && k >= t && !S.done[k]) P[k] = y.wpRep ? {...y.wpRep} : {...REST}; else { back = {...REST}; weg.push({b, n:h.n}); } }
+      else if (wkVidGehalten(b, h.vid)) { back = {...REST}; weg.push({b, n:h.n}); } /* von einem anderen gesperrten Tag zurückgehalten (Coach) */ }
     P[b] = back; });
   return {P, J, weg};
 }
@@ -236,7 +244,7 @@ function wpJoint(J0){
     Q[b] = {...REST, n:'Tag gesperrt', st:'Du hast diesen Tag für diese Woche gesperrt.', tip:'Du kannst ihn jederzeit wieder freigeben.', blocked:true, wpJ:1, held:null};
     if (!keep) return;
     if (keep.t === 'com') { Q[b].held = keep; notes.push({t:`${DAYS[b]} gesperrt`, x:`Das Pendeln am ${DAYS[b]} entfällt, weil der Tag gesperrt ist.`, d:b}); return; }
-    const u = {...keep, vid:'wp' + S.wk + '-' + b}; Q[b].held = u; units.push({b, u}); });
+    const u = {...keep, vid:keep.vid || 'wp' + S.wk + '-' + b}; /* vorhandene Kennung behalten (Coach-Sperre, P3) */ Q[b].held = u; units.push({b, u}); });
   units.sort((A, B) => wpRank(A.u) - wpRank(B.u) || A.b - B.b);
   /* fest gesperrt: andere Sperren (ohne wpJ) und die neue Menge J; die bisher von hier gesperrten Tage sind in der Originalwoche frei */
   const used = new Set(), out = k => J.includes(k) || (!!S.blocked[k] && !base.J.includes(k)), restLeft = () => Q.filter((y, k) => !paRide(y) && !(y && y.blocked) && !out(k)).length;
@@ -246,7 +254,7 @@ function wpJoint(J0){
   units.forEach(({b, u}) => {
     const okD = j => j >= t && !S.done[j] && !out(j) && !used.has(j) && !(wpKey(u) && tp2(j));
     let C = restLeft() > 1 ? [0, 1, 2, 3, 4, 5, 6].filter(j => okD(j) && wpFree(Q[j])) : [], rep = null;
-    const y0 = {...unsplit(u), moved:true, from:b, vid:u.vid};
+    const y0 = {...unsplit(u), moved:true, from:b, vid:u.vid}; delete y0.wpRep;
     if (!C.length) { C = [0, 1, 2, 3, 4, 5, 6].filter(j => okD(j) && paRide(Q[j]) && !mvLocked(Q[j]) && Q[j].t !== 'com' && !Q[j].parts && !Q[j].feel && !Q[j].moved && wpRank(Q[j]) > wpRank(u)); rep = true; }
     if (!C.length) {
       if (u.t === 'test') { gone = true; notes.push({t:`${DAYS[b]} gesperrt`, x:coWuCheckTxt(wpDue(S.wk)), d:b}); }
@@ -312,7 +320,15 @@ function wpDoOff(w, i, J, e, warns){
   } else { const P0 = wpPlan(w); toggleOff(w, i); wpTestSync(P0, w); save(); render(); }
 }
 /* Nächste Woche: gespeicherte Verschiebungen einzeln zurücknehmen (T3) */
-function wpOpDel(w, k){ const o = woOps(w)[k]; if (!o) return; wpReset(); wpPre(`Woche ${w}: Änderung zurückgenommen`); woDel(w, k); save(); render(); }
+function wpOpDel(w, k){ const o = woOps(w)[k]; if (!o) return; wpReset(); wpPre(`Woche ${w}: Änderung zurückgenommen`); woDel(w, k); wpResig(w, k); save(); render(); }
+/* Nach dem Entfernen einer Änderung: Signaturen der folgenden Verschiebungen neu berechnen, damit sie nicht verfallen. Nur, wenn am
+   Ausgangstag noch dieselbe Einheit (Name n) steht; sonst bliebe sie ja eine andere Einheit und verfällt zu Recht mit Hinweis. */
+function wpResig(w, k0){
+  const o = S.ov && S.ov[w]; if (!o || !Array.isArray(o.ops)) return; const all = o.ops;
+  try { for (let k = k0; k < all.length; k++) { const op = all[k]; if (!op || op.op !== 'mv' || op.a == null) continue;
+    o.ops = all.slice(0, k); const a = coWuPreSig(w, op.i), b = coWuPreSig(w, op.j); o.ops = all;
+    if ((a !== op.a || b !== op.b) && a && op.n && JSON.parse(a)[2] === op.n) { op.a = a; op.b = b; } } } catch (e) { elog(e); } finally { o.ops = all; }
+}
 
 /* ---------- Anzeige ---------- */
 const WP_IC = {
@@ -345,7 +361,8 @@ function wpRow(w, i, P, cx, tl){
   const comV = isComm(S.p), cOk = comV && wpComOk(w, i), cOn = comV && wpComOn(w, i), oOk = wpOffOk(w, i), oOn = wpOffOn(w, i);
   let extra = '';
   if (wpPend && wpPend.w === w && wpPend.row === i) { const a = wpPend, b = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
-    extra = `<div class="wp-warn wp-ask" role="alert">${a.warns.map(t => `<p>${wpI('warn', 16)}<span>${esc(t)}</span></p>`).join('')}<div class="mt-2 flex flex-wrap gap-2">${b('wpGo(false)', 'Trotzdem', a.easy == null)}${a.easy != null ? b('wpGo(true)', `${DAYS[a.easy]} locker machen`, true) : ''}${b('wpCancel()', 'Abbrechen', false)}</div></div>`; }
+    const q = a.k === 'swap' ? (a.mode === 'swap' ? `${DAYS[a.i]} und ${DAYS[a.j]} tauschen?` : `${DAYS[a.i]} auf ${DAYS[a.j]} verschieben?`) : a.k === 'com' ? (wpComOn(w, a.i) ? `${DAYS[a.i]}: Pendeln ausschalten?` : `${DAYS[a.i]}: Pendeln einschalten?`) : `${DAYS[a.i]} als nicht möglich markieren?`;
+    extra = `<div class="wp-warn wp-ask" role="alert"><p class="wp-q">${q}</p>${a.warns.map(t => `<p>${wpI('warn', 16)}<span>${esc(t)}</span></p>`).join('')}${a.easy != null ? `<div class="mt-2">${b('wpGo(true)', `${DAYS[a.easy]} locker machen`, true)}</div>` : ''}<div class="mt-2 flex flex-wrap items-center gap-2">${b('wpGo(false)', 'Trotzdem', a.easy == null)}<button class="wp-txt" onclick="wpCancel()">Abbrechen</button></div></div>`; }
   else if (wpMsg && wpMsg.w === w && wpMsg.i === i) extra = `<div class="wp-warn wp-no" role="alert"><p>${wpI('block', 16)}<span>${esc(wpMsg.t)}</span></p>${wpMsg.ev ? `<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="wpReset();goPg('event')">Zu den Event-Einstellungen</button>` : ''}</div>`;
   else if (wpLast && wpLast.w === w && wpLast.i === i) extra = wpBox(wpLast.warns);
   else if (tg && !lock) { const r = (() => { try { const P0 = P, a = wpSel.i; if (wpLock(w, a, P0) || !tl.includes(i)) return null; const ra = paRide(P0[a]), rb = paRide(P0[i]); if (!ra && !rb) return null; const s = ra ? a : i, d = ra ? i : a, mo = ra && rb ? 'swap' : 'move'; return wpCheck(mvSimP(P0, s, d, mo), P0, w, {cx, lite:true, days:[s, d]}).warns[0] || ''; } catch (e) { elog(e); return null; } })();
@@ -353,7 +370,7 @@ function wpRow(w, i, P, cx, tl){
   const cls = ['wp-r', sel ? 'sel' : '', tg && !lock ? 'tgt' : '', off ? 'off' : '', lock && !off ? 'lock' : ''].filter(Boolean).join(' ');
   return `<div class="${cls}"><div class="wp-row${comV ? '' : ' nocom'}">
     <button class="wp-main" onclick="wpTap(${ja(w)},${ja(i)})" aria-pressed="${!!sel}"><span class="wp-d">${SD[i]}</span><span class="min-w-0"><span class="wp-n">${esc(name)}</span>${wpHd(x) && !off ? ` <span class="wp-hard">${wpI('bolt', 14)}hart</span>` : ''}<span class="wp-m">${esc(wpMeta(w, i, x))}</span></span></button>
-    ${comV ? `<span class="wp-c"><button class="wp-tg${cOn ? ' on' : ''}" onclick="wpCom(${ja(w)},${ja(i)})" aria-label="Pendeln am ${DAYS[i]}" aria-pressed="${cOn}"${cOk ? '' : ' disabled'}>${wpI('bike')}</button></span>` : ''}
+    ${comV ? `<span class="wp-c"><button class="wp-tg${cOn ? ' on' : ''}" onclick="wpCom(${ja(w)},${ja(i)})" aria-label="Pendeln am ${DAYS[i]}" aria-pressed="${cOn}"${cOk ? '' : ' disabled'}${i === 6 && !cOn ? ' aria-disabled="true" style="opacity:.35"' : ''}>${wpI('bike')}</button></span>` : ''}
     <span class="wp-c"><button class="wp-tg wp-blk${oOn ? ' on' : ''}" onclick="wpOff(${ja(w)},${ja(i)})" aria-label="${DAYS[i]} nicht möglich" aria-pressed="${oOn}"${oOk ? '' : ' disabled'}>${wpI('block')}</button></span>
   </div>${extra}</div>`;
 }
@@ -371,7 +388,7 @@ function wpCard(w){
     const seg = wpNxOk() ? `<div class="wp-seg" role="group" aria-label="Woche wählen"><button class="${nx ? '' : 'on'}" aria-pressed="${!nx}" onclick="wpWeek(0)">Diese Woche</button><button class="${nx ? 'on' : ''}" aria-pressed="${nx}" onclick="wpWeek(1)">Nächste Woche</button></div>` : '';
     const hint = wpSel && wpSel.w === W ? `<div class="wp-selbar"><span class="min-w-0 flex-1"><b>${SD[wpSel.i]}</b> gewählt: Tippe auf den Zieltag.</span><button onclick="wpCancel()">Abbrechen</button></div>`
       : `<p class="wp-hint">Tippe auf einen Tag und dann auf den Zieltag. Ist der Zieltag frei, wird verschoben, sonst getauscht.</p>`;
-    const ops = nx ? woOps(W).map((o, k) => o && o.op === 'mv' ? `<li class="flex items-center gap-2"><span class="min-w-0 flex-1 text-sm">${o.mode === 'swap' ? `${DAYS[o.i]} und ${DAYS[o.j]} getauscht` : `${DAYS[o.i]} auf ${DAYS[o.j]} verschoben`}</span><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="wpOpDel(${ja(W)},${ja(k)})">Zurücknehmen</button></li>` : '').join('') : '';
+    const ops = nx ? woOps(W).map((o, k) => o && o.op === 'mv' ? `<li class="flex items-center gap-2"><span class="min-w-0 flex-1 text-sm">${o.mode === 'swap' ? `${DAYS[o.i]} und ${DAYS[o.j]} getauscht` : `${DAYS[o.i]} auf ${DAYS[o.j]} verschoben`}</span><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="wpOpDel(${ja(W)},${ja(k)})" data-noi18n>${lang() === 'en' ? 'Remove' : 'Zurücknehmen'}</button></li>` : '').join('') : '';
     const lost = nx && strWeek !== W ? woNote(P, W) : '';
     return `<div class="mb-3">${btn}<div class="wp-body">${seg}<p class="eyebrow mt-2">${wpRange(W)}</p>${hint}
       <div class="wp-list"><div class="wp-h${comV ? '' : ' nocom'}"><span>Tag und Einheit</span>${comV ? '<span>Pendeln</span>' : ''}<span>Nicht möglich</span></div>${P.map((x, i) => wpRow(W, i, P, cx, tl)).join('')}</div>

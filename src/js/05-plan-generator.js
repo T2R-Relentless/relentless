@@ -347,7 +347,7 @@ function genWeekCore(p, w, base){
   const BVC = ['85–95 U/min', '90 U/min, Blöcke 105–115', 'frei, 80–100 U/min', '90–100 U/min', '85–95 U/min, Sprints 110–130', '85–95 U/min'];
   const baseVar = (m, i) => { const n = rec || k === 'taper' || m < 45 ? 0 : ((w - 1) * 3 + i) % BV.length, v = BV[n]; return D('base', v[0], m, 56, 75, BVC[n], v[1], v[2]); };
   const cap = i => capOf(p, i), capS = (x, i) => x.m <= cap(i) ? x : x.iv ? fitIv(x, cap(i)) : {...x, m: Math.max(30, cap(i)), st: x.st + ' Auf deine verfügbare Zeit gekürzt.'};
-  const out = Array(7).fill(null), av = p.avail.map((a,i) => a || i === p.longDay), cm = p.commute.map((c,i) => c && av[i]);
+  const out = Array(7).fill(null), av = p.avail.map((a,i) => a || i === p.longDay), cm = p.commute.map((c,i) => c && av[i] && i !== 6); /* F45: sonntags kein Pendeln (ältere Daten mit Sonntag werden ignoriert) */
   const splitDay = (x, i) => splitComDay(p, x, i);
   const put = (i, s) => { out[i] = cm[i] && s.t !== 'com' ? splitDay(s, i) : {...s}; };
   const isK = j => out[j] && ['long','sst','thr','vo2'].includes(out[j].t);

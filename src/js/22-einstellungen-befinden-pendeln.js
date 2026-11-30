@@ -206,14 +206,14 @@ function feelCtl(x, i, cur){
 PSRC.iocill = 'https://pubmed.ncbi.nlm.nih.gov/27535991/';
 
 /* ---------- Pendeln und Zeit pro Tag: Arbeitsweg (einfache Strecke) ist fest, an Pendeltagen gilt mindestens Hin- plus Rückweg ---------- */
-const comOn = (d, i) => !!(d && d.commuter && d.commute && d.commute[i] && d.avail && d.avail[i]);
+const comOn = (d, i) => i !== 6 && !!(d && d.commuter && d.commute && d.commute[i] && d.avail && d.avail[i]);
 const comLeg = d => d && d.commuteMin > 0 ? d.commuteMin : 20;
 const comFix = (d, i) => comOn(d, i) ? 2 * comLeg(d) : 0;
 function normDays(d){
   if (!d || !d.dayMin || !d.avail) return;
   if (!d.comV2) {
     /* Früher war an Pendeltagen die Tageszeit selbst der Arbeitsweg (je zur Hälfte). Daraus die einfache Strecke ableiten. */
-    if (d.perDay && d.commuter) { const ls = d.commute.map((c, i) => c && d.avail[i] && d.dayMin[i] > 0 ? d.dayMin[i] / 2 : null).filter(Boolean).sort((a, b) => a - b); if (ls.length) d.commuteMin = Math.max(5, Math.floor(ls[0] / 5) * 5); }
+    if (d.perDay && d.commuter) { const ls = d.commute.map((c, i) => c && i !== 6 && d.avail[i] && d.dayMin[i] > 0 ? d.dayMin[i] / 2 : null).filter(Boolean).sort((a, b) => a - b); if (ls.length) d.commuteMin = Math.max(5, Math.floor(ls[0] / 5) * 5); }
     d.comV2 = true;
   }
   if (d.perDay) { d.dayMin = d.dayMin.map((m, i) => comOn(d, i) ? Math.max(m || 0, comFix(d, i)) : m); d.hours = Math.max(.5, dsum(d) / 60); }
