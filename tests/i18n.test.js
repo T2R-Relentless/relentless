@@ -30,3 +30,15 @@ test('Keine fehlenden Übersetzungen auf den Seiten der Szenarien', async () => 
   /* Bekannte Lücken stehen im Vergleichsstand. Neue Lücken lassen den Test scheitern. */
   await snap('i18n', 'fehlend', [...miss.keys()].sort());
 });
+
+test('F49: Schontag-Pendeln, Bereich „Unterwegs“, Hinweis und Übungs-Chip auf Englisch', async () => {
+  const a = await boot(); await a.w.i18nLoad(); a.$("S.lang = 'en'"); const t = a.w.trText;
+  eq(t('Nach der Fahrt 10 Min. · Übungen'), 'After the ride 10 min · exercises');
+  eq(t('Heute bitte nicht mit dem Rad zur Arbeit. Nimm Bahn, Auto oder lass dich bringen.'), "Please don't ride to work today. Take the train or car, or get a lift.");
+  eq(t('Schontag nach Krankheit. Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit. Musst du radeln, wähle ‚Doch pendeln‘.'), 'Easy day after illness. If you can, take the train or car to work today. If you have to ride, choose ‘Commute after all’.');
+  eq(t('Sehr locker im kleinen Gang, Puls unter 60 % der maximalen Herzfrequenz. Kein Tempo, keine Anstiege drücken.'), "Very easy in a small gear, heart rate below 60 % of maximum. No pace, don't push the climbs.");
+  eq(t('Dein Arbeitsweg ist länger als ein Schontag (höchstens 45 Min.). Fahr deshalb so locker wie möglich. Fühlst du dich unterwegs schlechter, nimm für den Rückweg Bahn oder Auto.'), 'Your commute is longer than an easy day (45 min max). Ride as easily as you can. If you feel worse on the way, take the train or car home.');
+  eq(t('Nur wenn du seit 24 Stunden fieberfrei bist. Bei Fieber, Schmerzen in der Brust, Atemnot oder Herzstolpern nicht fahren und ärztlich abklären lassen.'), "Only if you've been fever-free for 24 hours. With fever, chest pain, shortness of breath or palpitations, don't ride and see a doctor.");
+  eq(t('Arbeitsweg locker'), 'Easy commute'); eq(t('2 × 55 Min.'), '2 × 55 min');
+  const d = a.$("DYK.find(x => x[0] === 'rzwp')"); eq(t(d[1]), "You now add trips right in “Plan week”. There you see the week's trips, edit or delete them and add new ones."); eq(t(d[2]), "Go to this week's trips");
+});

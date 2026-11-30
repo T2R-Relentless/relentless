@@ -135,6 +135,10 @@ function lrcComLim(i){
 /* Rechenteil von toggleCom (ändert S nicht; auch für „Frag den Coach“, coWuPruef und coWuDo): neuer Tag i mit Logbucheintrag {y, t, x} oder null */
 function wkComNeu(i){
   const x = S.plan[i];
+  if (!x || x.feel === 'sick' || x.feel === 'inj') return null; /* F49, R1: krank oder Schmerzen: kein Rad-Pendeln */
+  /* F49: Schontag (R2–R4): pendeln = genau zwei Arbeitswege sehr locker, nicht pendeln = zurück zur Schontag-Form */
+  if (x.schon && x.parts && x.orig) return {y:x.orig, t:`${DAYS[i]}: ${x.comAdd ? 'doch nicht pendeln' : 'kein Pendeln'}`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Schontag: ${mm(x.orig.m)} locker.`};
+  if (x.schon && !x.parts && !comWe(i) && isComm(S.p) && legOf(S.p, i) > 0 && (x.noCom || comAble(x, i))) { const y = schtgRide(S.p, i, x); return {y, t:`${DAYS[i]}: ${x.noCom ? 'doch pendeln' : 'Pendeltag'}`, x:`Du pendelst am ${DAYS[i]} trotz Schontag mit dem Rad: Hin- und Rückweg je ${mm(y.parts[0].m)}, sehr locker, nichts darauf.`}; }
   if (x.comAdd && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch nicht pendeln`, x:`„${x.orig.n}“ fährst du am ${DAYS[i]} wieder am Stück, wie ursprünglich geplant.`};
   if (comWe(i) && !(x.t === 'com' || x.parts)) return null; /* F45/F46: am Wochenende kein Pendeln, ausschalten geht */
   if (comAble(x, i)) { const y = splitComDay(S.p, x, i); return {y:{...y, comAdd:true, orig:x}, t:`${DAYS[i]}: Pendeltag`, x:`Du pendelst am ${DAYS[i]} mit dem Rad. „${x.n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`}; }

@@ -253,3 +253,66 @@ test('Coach-Karte: dunkel-lila in hell und dunkel, alle Texte ≥ 4,5:1, Knopf �
   a.$("S.theme = 'dark'; save(); render()"); eq(a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()"), '#c084fc');
   a.noErrors();
 });
+
+/* F49: Pendeln am Schontag (claude/f49-fachregeln.md R1–R7). Pendeln Di und Do, Arbeitsweg 55 Min.; Montag, 30.11.2026 (Woche 5) */
+const SCH_D = {...KK_D, commuter:true, commuteMin:55, commute:[false, true, false, true, false, false, false]};
+async function schApp(){ const a = await boot({now:at(2026, 11, 2)}); makePlan(a, SCH_D); a.setNow(at(2026, 11, 30)); a.page(null); return a; }
+const schD = (a, i) => JSON.parse(a.$(`JSON.stringify((x => ({t:x.t, n:x.n, m:x.m, p:x.parts ? x.parts.map(q => [q.m, q.lo, q.hi]) : null, iv:!!x.iv, schon:x.schon || null, noCom:!!x.noCom, fu:x.fu, sickC:x.sickC || null, root:schtgRoot(x).n, tip:x.tip, st:x.st}))(S.plan[${i}]))`));
+const schCard = (a, i) => { a.$(`navGo('week'); open = ${i}; render();`); return a.$(`(() => { const c = [...document.querySelectorAll('#app .panel')].find(e => e.querySelector('.dbadges') && new RegExp('^(' + DAYS[${i}] + '|' + SD[${i}] + ')').test(e.querySelector('.dbadges').textContent.trim())); return c ? JSON.stringify({h:c.querySelector('button').innerHTML, t:c.innerText, x:c.innerHTML}) : '{}'; })()`); };
+const schSST = i => `S.plan[${i}] = splitComDay(S.p, {...D('sst', 'Sweet Spot 3×12', 75, 88, 94, '85–95 U/min', 'x', 'y'), iv:{reps:3, work:12, rest:5, lo:88, hi:94, wu:15, cd:10}}, ${i}); save();`;
+
+test('F49 R2: Schontag nach Krankheit am Pendeltag – kein Pendeln geplant, Hinweis, „Doch pendeln“ mit genau 2 × Arbeitsweg', async () => {
+  const a = await schApp(); eq(schD(a, 1).t, 'com', 'Ausgang: Dienstag Pendeltag');
+  a.$("feelDay(0, 'sick')"); let d = schD(a, 1);
+  eq([d.t, d.m, d.p, d.noCom, d.schon, d.fu, d.root], ['base', 45, null, true, 'ill', 0, 'Pendeln mit dem Rad'], 'Nicht-Pendeltag mit Schontag-Dauer, orig = Pendeltag');
+  ok(/^Schontag nach Krankheit\. Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit\. Musst du radeln, wähle ‚Doch pendeln‘\./.test(d.st), 'Hinweis R2');
+  let c = JSON.parse(schCard(a, 1)); ok(/Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit\./.test(c.t), 'Hinweis auf der Karte'); ok(/>Doch pendeln</.test(c.x) && !/>Pendeln</.test(c.x), '„Doch pendeln“ statt „Pendeln“');
+  ok(/<s>1:50 Std\.<\/s> →/.test(c.h), 'Durchstreichen nur als Verringerung (1:50 Std. → 45 Min.)');
+  a.$('toggleCom(1)'); d = schD(a, 1);
+  eq([d.t, d.n, d.m, d.p, d.iv, d.schon, d.fu], ['rec', 'Arbeitsweg locker', 110, [[55, 45, 55], [55, 45, 55]], false, 'ill', 0], 'R4: genau zwei Arbeitswege, sehr locker, Schutz bleibt (R5)');
+  ok(/Nur wenn du seit 24 Stunden fieberfrei bist\. Bei Fieber, Schmerzen in der Brust, Atemnot oder Herzstolpern nicht fahren/.test(d.tip), 'R6 Abbruchregel');
+  ok(/Dein Arbeitsweg ist länger als ein Schontag \(höchstens 45 Min\.\)/.test(d.tip), 'R4 Hinweis, weil 2 × 55 > 45');
+  c = JSON.parse(schCard(a, 1)); ok(!/<s[ >]/.test(c.h), 'kein Durchstreichen mit „mehr als vorher“'); ok(/Arbeitsweg locker/.test(c.t) && /1:50 Std\./.test(c.t) && /2 × 55 Min\./.test(c.t), 'Anzeige „Arbeitsweg locker · 1:50 Std. (2 × 55 Min.)“');
+  ok(/Sehr locker im kleinen Gang, Puls unter 60 % der maximalen Herzfrequenz\. Kein Tempo, keine Anstiege drücken\./.test(c.t), 'Teile mit R4-Text');
+  ok(/>Heute nicht pendeln</.test(c.x)); a.$('toggleCom(1)'); d = schD(a, 1); eq([d.t, d.m, d.noCom, d.schon], ['base', 45, true, 'ill'], 'zurück zum Schontag');
+  a.$('toggleCom(1)'); a.$('undo(0)'); d = schD(a, 1); eq([d.t, d.m, d.schon], ['com', 110, null], 'Gesund: Pendeltag wie geplant (über alle Schontag-Formen)');
+  a.$("feelDay(0, 'sick')"); a.$('toggleCom(1)'); a.$('undo(1)'); eq(schD(a, 1).t, 'com', '„Originaleinheit wiederherstellen“ am Pendel-Schontag');
+  a.noErrors();
+});
+
+test('F49 R1: krank oder Schmerzen am Pendeltag – kein Rad-Pendeln, Hinweis, „Doch pendeln“ nicht angeboten', async () => {
+  for (const lv of ['sick', 'inj']) {
+    const a = await schApp(); a.$(`feelDay(1, '${lv}')`); const d = schD(a, 1);
+    eq(d.m, 0, lv + ': Ruhetag'); ok(/Heute bitte nicht mit dem Rad zur Arbeit\. Nimm Bahn, Auto oder lass dich bringen\./.test(d.st), lv + ': Hinweis R1');
+    eq(a.$('wkComNeu(1)'), null, lv + ': kein Pendeln über toggleCom'); eq(a.$('wpComOk(S.wk, 1)'), false, lv + ': kein Pendeln in „Woche planen“');
+    const c = JSON.parse(schCard(a, 1)); ok(!/>Doch pendeln<|>Pendeln</.test(c.x), lv + ': kein Knopf zum Pendeln'); a.noErrors();
+  }
+  const b = await schApp(); b.$("feelDay(2, 'sick')"); ok(!/Heute bitte nicht mit dem Rad/.test(schD(b, 2).st), 'kein Pendel-Hinweis an einem Nicht-Pendeltag'); b.noErrors();
+});
+
+test('F49 R3, R4: müde – harter Pendeltag bleibt Pendeltag, sehr locker, kein verlängerter Hinweg, keine Intervalle', async () => {
+  const a = await schApp(); a.$(schSST(1)); const s0 = schD(a, 1); ok(s0.p[0][0] > 55 || s0.iv, 'Ausgang: Intervalle auf dem Hinweg');
+  a.$("feelDayWhy(0, 'heavy', 'sleep')"); let d = schD(a, 1);
+  eq([d.t, d.m, d.p, d.iv, d.schon, d.fu, d.root], ['rec', 110, [[55, 45, 55], [55, 45, 55]], false, 'tired', 0, 'Sweet Spot 3×12'], 'R3: Pendeln bleibt, 2 × Arbeitsweg');
+  ok(!/fieberfrei/.test(d.tip) && /höchstens 60 Min\./.test(d.tip), 'kein Fieber-Hinweis, Grenze 60 Min.');
+  a.$('toggleCom(1)'); d = schD(a, 1); eq([d.t, d.m, d.noCom, d.schon], ['base', 60, true, 'tired'], '„Heute nicht pendeln“: lockere Grundlage');
+  a.$('toggleCom(1)'); eq(schD(a, 1).m, 110, '„Doch pendeln“: wieder 2 × Arbeitsweg');
+  /* Ursache Krankheit: derselbe Tag wird zum Schontag nach Krankheit (R2) */
+  a.$('undo(0)'); eq(schD(a, 1).t, 'sst', 'zurückgenommen'); a.$("feelDayWhy(0, 'heavy', 'ill')"); d = schD(a, 1);
+  eq([d.t, d.m, d.noCom, d.schon, d.fu], ['base', 60, true, 'ill', 0], 'noch angeschlagen: kein Pendeln geplant');
+  /* am Tag selbst: Rekom-Fahrt nur über den Arbeitsweg */
+  const b = await schApp(); b.$(schSST(1)); b.$("feelDayWhy(1, 'heavy', 'sleep')"); d = schD(b, 1); eq([d.t, d.m, d.p.map(q => q[0])], ['rec', 110, [55, 55]], 'richtig platt am Pendeltag: 2 × Arbeitsweg');
+  a.noErrors(); b.noErrors();
+});
+
+test('F49 R7: Pendeln an einem Schontag ohne Pendeln füllt nicht auf, Folgewoche (sickCarry) nach Ursache', async () => {
+  const a = await schApp(); a.$("feelDay(0, 'sick')"); let d = schD(a, 2); eq([d.t, d.m, d.schon, d.noCom], ['base', 60, 'ill', false], 'Mittwoch: Schontag statt Fitness-Check');
+  a.$('toggleCom(2)'); d = schD(a, 2); eq([d.t, d.m, d.p.map(q => q[0]), d.schon, d.fu], ['rec', 110, [55, 55], 'ill', 0], 'Pendeln: genau 2 × Arbeitsweg');
+  const c = JSON.parse(schCard(a, 2)); ok(!/<s[ >]/.test(c.h), 'kein „~~1 Std.~~ → 1:50“'); ok(/>Doch nicht pendeln</.test(c.x));
+  a.$('toggleCom(2)'); eq(schD(a, 2).m, 60, 'zurück zum Schontag');
+  /* Folgewoche: krank am Sonntag → Montag und Dienstag; Dienstag ist Pendeltag */
+  const g = lv => JSON.parse(a.$(`(() => { S.p.sickNext = {w:S.wk + 1, d:[1], lv:'${lv}'}; const x = genWeek(S.p, S.wk + 1)[1]; delete S.p.sickNext; return JSON.stringify({t:x.t, m:x.m, noCom:!!x.noCom, schon:x.schon || null, sickC:x.sickC || null, p:!!x.parts}); })()`));
+  eq(g('sick'), {t:'base', m:45, noCom:true, schon:'ill', sickC:1, p:false}, 'krank: R2 statt Grundlage ohne Hinweis');
+  eq(g('heavy'), {t:'com', m:110, noCom:false, schon:null, sickC:null, p:true}, 'müde: reiner Pendeltag bleibt');
+  a.noErrors();
+});

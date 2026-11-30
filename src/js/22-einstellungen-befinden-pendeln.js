@@ -111,13 +111,17 @@ const FEELT = {tired:'etwas müde', heavy:'richtig platt', neck:'leicht erkälte
 const isHardS = x => x && (HARD.includes(x.t) || x.t === 'test' || x.t === 'race');
 function feelPlan(b, lv){
   const recR = (m, extra) => ({...REC, m, st:`${m} Min. im kleinen Gang, Puls unter 60 % HFmax, flach.${extra || ''}`});
-  if (lv === 'sick') return {...REST, n:'Ruhetag (krank)', st:'Heute kein Training, auch keine Kraft- oder Mobilitätsübungen. Viel trinken, schlafen, gesund werden. Wieder einsteigen, wenn du 24 Stunden fieberfrei bist, und dann zwei Tage locker fahren.', tip:'Training mit Fieber belastet Herz und Kreislauf und kann gefährlich werden.'};
+  /* F49, R1: an einem Pendeltag bei Krankheit oder Schmerzen kein Rad-Pendeln, Hinweis statt Einheit */
+  const noRide = b && (b.t === 'com' || !!b.parts) ? ' Heute bitte nicht mit dem Rad zur Arbeit. Nimm Bahn, Auto oder lass dich bringen.' : '';
+  if (lv === 'sick') return {...REST, n:'Ruhetag (krank)', st:'Heute kein Training, auch keine Kraft- oder Mobilitätsübungen. Viel trinken, schlafen, gesund werden. Wieder einsteigen, wenn du 24 Stunden fieberfrei bist, und dann zwei Tage locker fahren.' + noRide, tip:'Training mit Fieber belastet Herz und Kreislauf und kann gefährlich werden.'};
   /* F39: Schmerzen oder verletzt: Ruhetag, Folgetage bleiben (der Coach fragt jeden Tag nach, coach-bausteine §3) */
-  if (lv === 'inj') return {...REST, n:'Ruhetag (Schmerzen)', st:'Heute kein Training und keine Übungen, die die schmerzende Stelle belasten. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker. Wird es beim Fahren schlimmer, hör auf. Werden die Schmerzen stärker, halten sie mehrere Tage an oder schränken sie dich ein, lass sie ärztlich oder physiotherapeutisch abklären.', tip:''};
+  if (lv === 'inj') return {...REST, n:'Ruhetag (Schmerzen)', st:'Heute kein Training und keine Übungen, die die schmerzende Stelle belasten. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker. Wird es beim Fahren schlimmer, hör auf. Werden die Schmerzen stärker, halten sie mehrere Tage an oder schränken sie dich ein, lass sie ärztlich oder physiotherapeutisch abklären.' + noRide, tip:''};
   if (b.parts) {
     const tot = b.parts.reduce((a, q) => a + q.m, 0);
     if (lv === 'tired') return {...b, t:b.t === 'com' ? 'com' : 'base', n:(b.t === 'com' ? b.n : 'Grundlage Z2') + ' (locker)', iv:null, lo:50, hi:65, m:tot, parts:b.parts.map(q => ({lbl:q.lbl, m:q.m, lo:50, hi:65, st:'Locker in Zone 2, heute ohne Intervalle.'}))};
-    return {...REC, n:'Rekom-Fahrt (Arbeitsweg locker)', m:tot, parts:b.parts.map(q => ({lbl:q.lbl, m:q.m, lo:45, hi:55, st:'Sehr locker im kleinen Gang, Puls unter 60 % HFmax.'})), tip:lv === 'neck' ? 'Nur wenn du dich auf dem Rad gut fühlst, sonst lieber Bahn oder Auto.' : REC.tip};
+    /* F49, R4: nur der Arbeitsweg, kein verlängerter Hinweg */
+    const L = S.p && isComm(S.p) ? legOf(S.p, 0) : 0, pm = q => L > 0 ? Math.min(q.m, L) : q.m;
+    return {...REC, n:'Rekom-Fahrt (Arbeitsweg locker)', m:b.parts.reduce((a, q) => a + pm(q), 0), parts:b.parts.map(q => ({lbl:q.lbl, m:pm(q), lo:45, hi:55, st:'Sehr locker im kleinen Gang, Puls unter 60 % HFmax.'})), tip:lv === 'neck' ? 'Nur wenn du dich auf dem Rad gut fühlst, sonst lieber Bahn oder Auto.' : REC.tip};
   }
   if (!b.m) return {...b};
   if (lv === 'tired') {
@@ -134,7 +138,7 @@ function feelPlan(b, lv){
 }
 function feelDay(i, lv){
   try { coWuUndoFeel(); } catch (e) { elog(e); } /* F44, R13 */
-  const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? cur.orig : cur;
+  const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? (cur.schon ? schtgRoot(cur) : cur.orig) : cur; /* F49: hinter allen Schontag-Formen */
   /* Schnappschuss nur bei echter Änderung, danach „Rückgängig“ (wie applyChk) */
   if (JSON.stringify(cur) !== JSON.stringify({...feelPlan(b, lv), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
   /* Fällt der Fitness-Check weg (krank, leicht erkältet, richtig platt), wird er vorgemerkt und nachgeholt: krank frühestens nach 7 Tagen, sonst nach 3 bzw. 2 Tagen */
@@ -142,21 +146,22 @@ function feelDay(i, lv){
     /* Folge-Check mit mindestens 5 Wochen Abstand zum Nachholtest (testWeeks): Verschiebung im Verlauf nennen */
     const nx1 = testWeeks(S.p).find(w => w > S.wk), gap = nx0 && nx0 !== nx1 ? (nx1 ? ` Der nächste Fitness-Check rückt deshalb in Woche ${nx1}.` : ' Der nächste Fitness-Check entfällt deshalb, weil vor dem Taper kein Platz mehr ist.') : '';
     setTimeout(() => { S.log.unshift({title:'Fitness-Check verschoben', day:i, text:`${why} fällt der Fitness-Check heute aus. Er wird frühestens am ${fmt(from)} nachgeholt, wenn du wieder ganz fit bist. Ausfallen lassen kann man ihn nicht: Nur mit aktuellem Wert stimmen deine Trainingsbereiche.${gap}`}); save(); render(); }, 0); } else if (S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; delete S.d.testDue; } }
-  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.orig; S.log = S.log.filter(l => l.day !== k); } });
+  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = schtgRoot(z.orig); S.log = S.log.filter(l => l.day !== k); } }); /* F49: über alle Schontag-Formen */
   const y = feelPlan(b, lv); S.plan[i] = {...y, adapted:true, orig:b, feel:lv};
   if (lv === 'inj') { try { coInjMark(dstr(i)); } catch (e) { elog(e); } }
   const what = lv === 'sick' ? 'Heute ist Ruhetag. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.' : lv === 'inj' ? 'Heute ist Ruhetag. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker.' : y.t === b.t && y.m === b.m && !y.iv === !b.iv ? 'Die Einheit bleibt, aber betont locker.' : `Statt „${b.n}“ (${mm(b.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan.`;
   note(`${DAYS[i]}: ${FEELT[lv]}`, `${what} Du kannst das jederzeit mit „Originaleinheit wiederherstellen“ zurücknehmen.`, i);
   /* Nach Krankheit oder großer Müdigkeit langsam wieder einsteigen */
-  const ease = (j, m, st) => { const o = S.plan[j]; S.plan[j] = {...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', st, 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:o, fu:i}; return o; };
+  /* F49: Pendeltage nach Ursache (schtgEase): krank R2, müde oder angeschlagen R3 */
+  const ease = (j, m, st, kind) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, kind, {fu:i}); return o; };
   const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel;
   if (lv === 'sick' || lv === 'heavy' || lv === 'neck') sickNextSet(i, lv);
   if (lv === 'sick') {
-    if (free(i + 1)) { const o = ease(i + 1, Math.min(45, S.plan[i + 1].m), 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2, höchstens 45 Min.'); note(`${DAYS[i + 1]}: sanfter Wiedereinstieg`, `„${o.n}“ wurde zu höchstens 45 Min. lockerer Grundlage, damit du nach dem kranken Tag nicht zu früh belastest.`, i + 1); }
-    if (free(i + 2) && isHardS(S.plan[i + 2])) { const o = ease(i + 2, Math.min(60, S.plan[i + 2].m), 'Zweiter Tag nach der Krankheit: noch locker in Zone 2.'); note(`${DAYS[i + 2]}: locker statt hart`, `„${o.n}“ wurde zu lockerer Grundlage. Zwei lockere Tage nach einer Krankheit senken das Risiko für einen Rückfall.`, i + 2); }
+    if (free(i + 1)) { const o = ease(i + 1, Math.min(45, S.plan[i + 1].m), 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2, höchstens 45 Min.', 'ill'); note(`${DAYS[i + 1]}: sanfter Wiedereinstieg`, schtgNote(o, S.plan[i + 1], i + 1) || `„${o.n}“ wurde zu höchstens 45 Min. lockerer Grundlage, damit du nach dem kranken Tag nicht zu früh belastest.`, i + 1); }
+    if (free(i + 2) && isHardS(S.plan[i + 2])) { const o = ease(i + 2, Math.min(60, S.plan[i + 2].m), 'Zweiter Tag nach der Krankheit: noch locker in Zone 2.', 'ill'); note(`${DAYS[i + 2]}: locker statt hart`, schtgNote(o, S.plan[i + 2], i + 2) || `„${o.n}“ wurde zu lockerer Grundlage. Zwei lockere Tage nach einer Krankheit senken das Risiko für einen Rückfall.`, i + 2); }
   } else if ((lv === 'heavy' || lv === 'neck') && free(i + 1) && isHardS(S.plan[i + 1])) {
-    const o = ease(i + 1, Math.min(60, S.plan[i + 1].m), `Nach einem ${lv === 'heavy' ? 'sehr müden' : 'angeschlagenen'} Tag erst locker wieder einsteigen: ${mm(Math.min(60, S.plan[i + 1].m))} in Zone 2.`);
-    note(`${DAYS[i + 1]}: locker statt hart`, `„${o.n}“ wurde zu lockerer Grundlage, damit du nach dem ${lv === 'heavy' ? 'müden' : 'angeschlagenen'} Tag nicht zu früh wieder hart fährst.`, i + 1);
+    const o = ease(i + 1, Math.min(60, S.plan[i + 1].m), `Nach einem ${lv === 'heavy' ? 'sehr müden' : 'angeschlagenen'} Tag erst locker wieder einsteigen: ${mm(Math.min(60, S.plan[i + 1].m))} in Zone 2.`, 'tired');
+    note(`${DAYS[i + 1]}: locker statt hart`, schtgNote(o, S.plan[i + 1], i + 1) || `„${o.n}“ wurde zu lockerer Grundlage, damit du nach dem ${lv === 'heavy' ? 'müden' : 'angeschlagenen'} Tag nicht zu früh wieder hart fährst.`, i + 1);
   }
   feelOpen = null; if (heroTab === 'feel') heroTab = null; flashIdx = i; save(); render(); aeAfter(); /* F42 */
 }
@@ -176,9 +181,14 @@ function feelDayWhy(i, lv, why){
   feelAsk = null;
   const lvA = why === 'ill' ? 'heavy' : lv, ht = heroTab, fo = typeof feelOpen !== 'undefined' ? feelOpen : null; feelDay(i, lvA); heroTab = ht; try { feelOpen = fo; } catch (e) { elog(e); }
   const x = S.plan[i]; if (x) { x.feel = lv; x.feelWhy = why; }
-  const ease = (j, m, st) => { const o = S.plan[j]; S.plan[j] = {...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', st, 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:o, fu:i}; return o; };
+  const ease = (j, m, st) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, 'ill', {fu:i}); return o; };
   const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
-  if (why === 'ill') [i + 1, i + 2].forEach((j, n) => { if (free(j) && isHardS(S.plan[j])) { const o = ease(j, Math.min(60, S.plan[j].m), `${n ? 'Zweiter' : 'Erster'} Tag nach dem angeschlagenen Tag: noch locker in Zone 2.`); note(`${DAYS[j]}: locker statt hart`, `„${o.n}“ wurde zu lockerer Grundlage. Nach einer Krankheit braucht der Körper oft noch ein paar Tage, auch wenn das Fieber weg ist.`, j); } });
+  if (why === 'ill') {
+    /* F49, R2: Ursache Krankheit. Ein Pendeltag, den „richtig platt“ eben locker gemacht hat (R3), wird zum Schontag nach Krankheit */
+    [i + 1, i + 2].forEach(j => { const z = S.plan[j]; if (j < 7 && z && z.fu === i && z.schon === 'tired' && schtgIsCom(S.p, schtgRoot(z), j)) { S.plan[j] = schtgRoot(z); S.log = S.log.filter(l => l.day !== j); } });
+    try { const c = S.p && S.p.sickNext; if (c && c.w === S.wk + 1) c.why = 'ill'; } catch (e) { elog(e); }
+  }
+  if (why === 'ill') [i + 1, i + 2].forEach((j, n) => { if (free(j) && isHardS(S.plan[j])) { const o = ease(j, Math.min(60, S.plan[j].m), `${n ? 'Zweiter' : 'Erster'} Tag nach dem angeschlagenen Tag: noch locker in Zone 2.`); note(`${DAYS[j]}: locker statt hart`, schtgNote(o, S.plan[j], j) || `„${o.n}“ wurde zu lockerer Grundlage. Nach einer Krankheit braucht der Körper oft noch ein paar Tage, auch wenn das Fieber weg ist.`, j); } });
   const adv = {
     ill:'Nach einer Krankheit ist der Körper oft noch einige Tage geschwächt, auch ohne Fieber. Deshalb heute nur locker und die nächsten zwei Tage ohne harte Einheit. Kommen Fieber, Husten oder Gliederschmerzen dazu, wechsle auf „Krank“.',
     sleep:'Schlaf ist der wichtigste Erholungsfaktor. Geh heute früher ins Bett, meist geht es morgen wieder normal weiter.',

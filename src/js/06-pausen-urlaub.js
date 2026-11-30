@@ -70,13 +70,42 @@ function reentFtpCard(){
 function reentFtpGo(ok){ const r = reentFtp; reentFtp = null; if (!r) return render(); if (ok) { S.p.xTests = [...new Set([...(S.p.xTests || []), r.w])]; S.d.xTests = S.p.xTests; setFtpNow(r.ftp, null, 'geschaetzt'); return; } render(); }
 /* Wiedereinstieg im Generator: Umfang begrenzen, harte Einheiten reduzieren */
 function reentHard(hard, re, SST){ if (!re) return hard; if (re.lvl >= 2) return hard.length ? [SST] : []; return hard.slice(0, 1); }
-/* Krankheit am Wochenende: Folgetage der nächsten Woche locker */
+/* Krankheit am Wochenende: Folgetage der nächsten Woche locker. F49: Pendeltage nach Ursache (schtgEase, Fachregeln R2, R3, R7) */
 function sickCarry(P, p, w){
   const c = p && p.sickNext; if (!c || c.w !== w || !Array.isArray(P)) return P;
+  const kind = c.lv === 'sick' || c.why === 'ill' ? 'ill' : 'tired';
   return P.map((x, i) => { const k = c.d.indexOf(i); if (k < 0 || !x || !x.m || x.t === 'race' || /^Eventtag|^Aktivierung/.test(x.n || '')) return x; const hard = HARD.includes(x.t) || x.t === 'test' || x.t === 'long';
-    if (!hard && x.t !== 'base') return x;
+    if (!hard && x.t !== 'base' && !(x.t === 'com' && c.lv === 'sick' && k === 0)) return x; /* F49: erster Tag nach Fieber auch an einem reinen Pendeltag (wie feelDay) */
     const m = Math.min(c.lv === 'sick' && k === 0 ? 45 : 60, x.m);
-    return {...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', c.lv === 'sick' && k === 0 ? 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2.' : 'Nach dem kranken oder sehr müden Tag noch locker in Zone 2.', 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:x, sickC:1}; });
+    return schtgEase(p, x, i, m, c.lv === 'sick' && k === 0 ? 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2.' : 'Nach dem kranken oder sehr müden Tag noch locker in Zone 2.', kind, {sickC:1}); });
+}
+/* ---- F49: Pendeln am Schontag (Fachregeln R1–R7, Trainingswissenschaftler 30.11.2026) ----
+   Ursache „krank“ (kind 'ill'): Pendeltag wird Nicht-Pendeltag mit Schontag-Dauer und Hinweis, „Doch pendeln“ bleibt (R2).
+   Ursache Müdigkeit (kind 'tired'): Pendeln bleibt, sehr locker (R3). Gependelt wird immer genau 2 × Arbeitsweg, nichts darauf (R4).
+   fu/sickC bleiben in beiden Formen erhalten (R5). schon = Ursache, schonM = Schontag-Grenze in Minuten. */
+const schtgIsCom = (p, x, i) => !!x && !comWe(i) && (x.t === 'com' || !!x.parts) && isComm(p) && legOf(p, i) > 0;
+const schtgMark = (y, mk) => { Object.keys(mk || {}).forEach(k => { if (mk[k] != null) y[k] = mk[k]; }); return y; };
+/* Ursprüngliche Einheit hinter allen Schontag-Formen */
+function schtgRoot(x){ let o = x; while (o && o.schon && o.orig) o = o.orig; return o; }
+/* Nicht-Pendeltag mit Schontag-Dauer (orig = ursprünglicher Pendeltag) */
+function schtgOff(o, m, st, kind, mk){
+  return schtgMark({...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', (kind === 'ill' ? 'Schontag nach Krankheit. Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit. Musst du radeln, wähle ‚Doch pendeln‘. ' : '') + st, 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:o, noCom:true, schon:kind, schonM:m}, mk);
+}
+/* Pendeln am Schontag: genau zwei Arbeitswege, sehr locker (R4, R6); n = Form ohne Pendeln, zu der „nicht pendeln“ zurückführt */
+function schtgRide(p, i, n){
+  const L = legOf(p, i), kind = n.schon, lim = n.schonM || 45, part = lbl => ({lbl, m:L, lo:45, hi:55, st:'Sehr locker im kleinen Gang, Puls unter 60 % der maximalen Herzfrequenz. Kein Tempo, keine Anstiege drücken.'});
+  const tip = [kind === 'ill' ? 'Nur wenn du seit 24 Stunden fieberfrei bist. Bei Fieber, Schmerzen in der Brust, Atemnot oder Herzstolpern nicht fahren und ärztlich abklären lassen.' : '', 2 * L > lim ? `Dein Arbeitsweg ist länger als ein Schontag (höchstens ${lim} Min.). Fahr deshalb so locker wie möglich. Fühlst du dich unterwegs schlechter, nimm für den Rückweg Bahn oder Auto.` : ''].filter(Boolean).join(' ') || REC.tip;
+  return schtgMark({...REC, n:'Arbeitsweg locker', m:2 * L, st:'Hin- und Rückweg sehr locker, nichts darauf.', parts:[part('Hinweg'), part('Rückweg')], tip, adapted:true, orig:n, schon:kind, schonM:lim}, {fu:n.fu, sickC:n.sickC, comAdd:n.noCom ? null : true});
+}
+/* Schontag für Tag i (statt der Einheit o): an Pendeltagen nach Ursache, sonst lockere Grundlage wie bisher */
+function schtgEase(p, o, i, m, st, kind, mk){
+  if (schtgIsCom(p, o, i)) { const n = schtgOff(o, m, st, kind, mk); return kind === 'ill' ? n : schtgRide(p, i, n); }
+  return schtgMark({...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', st, 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:o, schon:kind, schonM:m}, mk);
+}
+/* Logbuchtext zum Schontag an Tag j (o = vorherige Einheit, y = neuer Tag) oder '' für den bisherigen Text */
+function schtgNote(o, y, j){
+  if (!y || !y.schon || !schtgIsCom(S.p, o, j)) return '';
+  return y.parts ? `„${o.n}“ bleibt ein Pendeltag, aber sehr locker: Hin- und Rückweg je ${mm(y.parts[0].m)}, nichts darauf.` : `„${o.n}“ wurde zu lockerer Grundlage (höchstens ${mm(y.m)}). Fahr wenn möglich mit Bahn oder Auto zur Arbeit. Musst du radeln, wähle ‚Doch pendeln‘.`;
 }
 function sickNextSet(i, lv){
   if (!S.p) return; const d = lv === 'sick' ? [i + 1, i + 2].filter(j => j >= 7).map(j => j - 7) : i === 6 ? [0] : [];
