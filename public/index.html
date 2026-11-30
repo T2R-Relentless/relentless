@@ -16187,8 +16187,9 @@ function coWuGrenz(W, P, B, o){
   return '';
 }
 const CO_WU_K_HART = 2, CO_WU_K_CHECK = 7; /* R8: Kranktag + 2 bzw. + 7 */
-/* Fachprüfung B4: Datum, ab dem ein entfallener Fitness-Check neu eingeplant wird (Kranktag + 7, ohne Krankheit morgen) */
-function coWuCheckAb(){ const K = coWuKrank(), m = iso(1), k7 = K ? addD(K, CO_WU_K_CHECK) : ''; return k7 > m ? k7 : m; }
+/* Fachprüfung B4: Datum, ab dem ein entfallener Fitness-Check neu eingeplant wird: Maximum aus Kranktag + 7, morgen und
+   nächstem Montag (Entscheidung 30.11.2026: „entfällt diese Woche“, die App ändert in dieser Woche keinen anderen Tag) */
+function coWuCheckAb(){ const K = coWuKrank(); return [iso(1), addD(dstr(0), 7), K ? addD(K, CO_WU_K_CHECK) : ''].reduce((p1, p2) => p2 > p1 ? p2 : p1); }
 const coWuCheckTxt = ds => `Der Fitness-Check entfällt diese Woche, die App plant ihn ab ${fmt(ds)} neu ein.`;
 /* W10 und weitere Hinweise aus paCheck (Wetter, letzter Ruhetag), ohne die harten Paare (die prüft coWuGrenz) */
 function coWuHin(W, P, B, j){
@@ -17042,14 +17043,14 @@ function coWuNfUi(st, rest){
 function coWuUi(){
   if (!coWuOn()) return '';
   coWuFdTag();
-  const st = coWuSt, T = coWuTag(), ki = coWuKi(), voll = T.r >= CO_WU_R, zu = voll && ki /* F44 (Design): bei 16 Feld und Knopf gesperrt */, rest = voll ? 0 : Math.max(0, Math.min(CO_WU_N - T.n, CO_WU_R - T.r)), busy = st.st === 'sendet' || !!st.busy;
+  const st = coWuSt, T = coWuTag(), ki = coWuKi(), voll = T.r >= CO_WU_R /* bei 16 bleiben Feld und Knopf frei (lokale Übungsfolgen); coWuSend sendet nicht mehr an die KI */, rest = voll ? 0 : Math.max(0, Math.min(CO_WU_N - T.n, CO_WU_R - T.r)), busy = st.st === 'sendet' || !!st.busy;
   /* F43: mit Antwort bzw. Vorschlag steht statt des Felds oben das Feld „Nachfragen“ darunter */
   const nfa = ['antwort', 'vorschlag', 'keine', 'rueckfrage'].includes(st.st) && !!st.res && st.fd === iso(0) && ki, faden = nfa ? (st.faden || []) : [], q0 = faden.length && st.st !== 'antwort' && st.st !== 'rueckfrage' ? coWuQ(String(st.frage || '').trim()) : '';
   const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC, 18)}</span>${nfa ? '<span class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</span>' : '<label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>'}${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
   /* Variante b (Entscheidung des Nutzers): zu ist nur der Knopf sichtbar */
   if (!st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px"><button id="coWuBtn" class="ghost !w-auto !px-3 text-sm" style="min-height:44px;display:inline-flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex;color:var(--teal)">${svgI(CO_WU_IC, 18)}</span><span>Frag den Coach</span></button></div>`;
-  const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="${ki ? 'z. B. Morgen nur 45 Minuten?' : 'z. B. Nacken verspannt'}" value="${esc(st.txt || '')}" ${busy || zu ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
-    <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An den Coach senden" ${busy || zu ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
+  const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="${ki ? 'z. B. Morgen nur 45 Minuten?' : 'z. B. Nacken verspannt'}" value="${esc(st.txt || '')}" ${busy ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
+    <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An den Coach senden" ${busy ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
   let body = '';
   if (st.st === 'sendet') body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(q0 + coWuVor(st.res));
