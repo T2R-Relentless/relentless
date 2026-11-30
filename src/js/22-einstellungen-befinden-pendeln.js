@@ -138,7 +138,7 @@ function feelPlan(b, lv){
 }
 function feelDay(i, lv){
   try { coWuUndoFeel(); } catch (e) { elog(e); } /* F44, R13 */
-  const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? (cur.schon ? schtgRoot(cur) : cur.orig) : cur; /* F49: hinter allen Schontag-Formen */
+  const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? (cur.schon ? schtgRoot(cur, cur.fu) : cur.orig) : cur; /* F49: hinter den Schontag-Formen desselben Auslösers */
   /* Schnappschuss nur bei echter Änderung, danach „Rückgängig“ (wie applyChk) */
   if (JSON.stringify(cur) !== JSON.stringify({...feelPlan(b, lv), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
   /* Fällt der Fitness-Check weg (krank, leicht erkältet, richtig platt), wird er vorgemerkt und nachgeholt: krank frühestens nach 7 Tagen, sonst nach 3 bzw. 2 Tagen */
@@ -146,7 +146,7 @@ function feelDay(i, lv){
     /* Folge-Check mit mindestens 5 Wochen Abstand zum Nachholtest (testWeeks): Verschiebung im Verlauf nennen */
     const nx1 = testWeeks(S.p).find(w => w > S.wk), gap = nx0 && nx0 !== nx1 ? (nx1 ? ` Der nächste Fitness-Check rückt deshalb in Woche ${nx1}.` : ' Der nächste Fitness-Check entfällt deshalb, weil vor dem Taper kein Platz mehr ist.') : '';
     setTimeout(() => { S.log.unshift({title:'Fitness-Check verschoben', day:i, text:`${why} fällt der Fitness-Check heute aus. Er wird frühestens am ${fmt(from)} nachgeholt, wenn du wieder ganz fit bist. Ausfallen lassen kann man ihn nicht: Nur mit aktuellem Wert stimmen deine Trainingsbereiche.${gap}`}); save(); render(); }, 0); } else if (S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; delete S.d.testDue; } }
-  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = schtgRoot(z.orig); S.log = S.log.filter(l => l.day !== k); } }); /* F49: über alle Schontag-Formen */
+  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; S.log = S.log.filter(l => l.day !== k); } }); /* F49: nur die Formen dieses Auslösers (R5) */
   const y = feelPlan(b, lv); S.plan[i] = {...y, adapted:true, orig:b, feel:lv};
   if (lv === 'inj') { try { coInjMark(dstr(i)); } catch (e) { elog(e); } }
   const what = lv === 'sick' ? 'Heute ist Ruhetag. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.' : lv === 'inj' ? 'Heute ist Ruhetag. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker.' : y.t === b.t && y.m === b.m && !y.iv === !b.iv ? 'Die Einheit bleibt, aber betont locker.' : `Statt „${b.n}“ (${mm(b.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan.`;
@@ -185,10 +185,11 @@ function feelDayWhy(i, lv, why){
   const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
   if (why === 'ill') {
     /* F49, R2: Ursache Krankheit. Ein Pendeltag, den „richtig platt“ eben locker gemacht hat (R3), wird zum Schontag nach Krankheit */
-    [i + 1, i + 2].forEach(j => { const z = S.plan[j]; if (j < 7 && z && z.fu === i && z.schon === 'tired' && schtgIsCom(S.p, schtgRoot(z), j)) { S.plan[j] = schtgRoot(z); S.log = S.log.filter(l => l.day !== j); } });
-    try { const c = S.p && S.p.sickNext; if (c && c.w === S.wk + 1) c.why = 'ill'; } catch (e) { elog(e); }
+    [i + 1, i + 2].forEach(j => { const z = S.plan[j]; if (j < 7 && z && z.fu === i && z.schon === 'tired' && schtgIsCom(S.p, schtgRoot(z, i), j)) { S.plan[j] = schtgRoot(z, i); S.log = S.log.filter(l => l.day !== j); } });
+    try { [S.p && S.p.sickNext, S.d && S.d.sickNext].forEach(c => { if (c && c.w === S.wk + 1) c.why = 'ill'; }); } catch (e) { elog(e); }
   }
-  if (why === 'ill') [i + 1, i + 2].forEach((j, n) => { if (free(j) && isHardS(S.plan[j])) { const o = ease(j, Math.min(60, S.plan[j].m), `${n ? 'Zweiter' : 'Erster'} Tag nach dem angeschlagenen Tag: noch locker in Zone 2.`); note(`${DAYS[j]}: locker statt hart`, schtgNote(o, S.plan[j], j) || `„${o.n}“ wurde zu lockerer Grundlage. Nach einer Krankheit braucht der Körper oft noch ein paar Tage, auch wenn das Fieber weg ist.`, j); } });
+  /* Erster Tag danach auch an einem reinen Pendeltag Schontag (wie feelDay und sickCarry, R2) */
+  if (why === 'ill') [i + 1, i + 2].forEach((j, n) => { if (free(j) && (isHardS(S.plan[j]) || (!n && S.plan[j].t === 'com' && schtgIsCom(S.p, S.plan[j], j)))) { const o = ease(j, Math.min(60, S.plan[j].m), `${n ? 'Zweiter' : 'Erster'} Tag nach dem angeschlagenen Tag: noch locker in Zone 2.`); note(`${DAYS[j]}: locker statt hart`, schtgNote(o, S.plan[j], j) || `„${o.n}“ wurde zu lockerer Grundlage. Nach einer Krankheit braucht der Körper oft noch ein paar Tage, auch wenn das Fieber weg ist.`, j); } });
   const adv = {
     ill:'Nach einer Krankheit ist der Körper oft noch einige Tage geschwächt, auch ohne Fieber. Deshalb heute nur locker und die nächsten zwei Tage ohne harte Einheit. Kommen Fieber, Husten oder Gliederschmerzen dazu, wechsle auf „Krank“.',
     sleep:'Schlaf ist der wichtigste Erholungsfaktor. Geh heute früher ins Bett, meist geht es morgen wieder normal weiter.',

@@ -245,7 +245,7 @@ test('Durchstreichen nur bei echter Änderung: gleicher Name nein, Namenszusatz 
 test('Etiketten: höchstens 2 im Kopf in fester Rangfolge (W5), übrige in der geöffneten Karte; „verschoben“ nur einmal', async () => {
   const a = await wbApp({}, {cut:false}); const t = a.$('todayIdx()'); eq(t, 1, 'heute Dienstag'); const b = a.$(`S.plan[${t}]`);
   a.$(`S.plan[${t}] = {...${JSON.stringify(b)}, adapted:true, feel:'tired', orig:${JSON.stringify(b)}, moved:true, from:0, varOf:'x'}; S.actual = {${t}:{sec:1800}}; save()`);
-  let h = wbHead(a, t); eq(wbBadges(h), ['Heute', 'Nach Befinden'], 'Kopf: Heute und Anpassung');
+  let h = wbHead(a, t); eq(wbBadges(h), ['Heute', 'Befinden'], 'Kopf: Heute und Anpassung (F49: Kurzform)');
   a.page('week'); a.w.tog(t); let card = wbDoc(a).querySelectorAll('#fx-wkd > div.panel')[t]; const more = card.querySelector('.border-t').innerText;
   ok(/verschoben von Mo/.test(more) && /Variante/.test(more) && /gefahren/.test(more), 'übrige Etiketten in der geöffneten Karte: ' + more.slice(0, 200));
   eq((card.innerText.match(/verschoben/g) || []).length, 1, '„verschoben von Mo“ ersetzt „verschoben“: ' + card.innerText.slice(0, 200)); a.w.tog(t);
@@ -266,7 +266,7 @@ test('Etiketten: höchstens 2 im Kopf in fester Rangfolge (W5), übrige in der g
 
 test('Etiketten bei 375 pt in einer Zeile: längste Paare mit „Heute“, deutsch und englisch; Kopfzeile der Wochenbilanz einzeilig', async () => {
   const a = await wbApp({}, {cut:false}); const t = a.$('todayIdx()'), b = a.$(`S.plan[${t}]`);
-  const C = [[`feel:'tired'`, ['Heute', 'Nach Befinden'], ['Today', 'By feel']], [`fu:0`, ['Heute', 'Schontag'], ['Today', 'Easy day']], [`moved:true, from:2`, ['Heute', 'verschoben von Mi'], ['Today', 'moved from Wed']]];
+  const C = [[`feel:'tired'`, ['Heute', 'Befinden'], ['Today', 'By feel']], [`fu:0`, ['Heute', 'Schontag'], ['Today', 'Easy day']], [`moved:true, from:2`, ['Heute', 'verschoben von Mi'], ['Today', 'moved from Wed']]];
   const f = a.f, w0 = f.style.width;
   try {
     for (const en of [false, true]) {

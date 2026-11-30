@@ -40,5 +40,7 @@ test('F49: Schontag-Pendeln, Bereich „Unterwegs“, Hinweis und Übungs-Chip a
   eq(t('Dein Arbeitsweg ist länger als ein Schontag (höchstens 45 Min.). Fahr deshalb so locker wie möglich. Fühlst du dich unterwegs schlechter, nimm für den Rückweg Bahn oder Auto.'), 'Your commute is longer than an easy day (45 min max). Ride as easily as you can. If you feel worse on the way, take the train or car home.');
   eq(t('Nur wenn du seit 24 Stunden fieberfrei bist. Bei Fieber, Schmerzen in der Brust, Atemnot oder Herzstolpern nicht fahren und ärztlich abklären lassen.'), "Only if you've been fever-free for 24 hours. With fever, chest pain, shortness of breath or palpitations, don't ride and see a doctor.");
   eq(t('Arbeitsweg locker'), 'Easy commute'); eq(t('2 × 55 Min.'), '2 × 55 min');
+  eq(t('Arbeitsweg locker, 2 × 55 Min.: Wasser reicht. Wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.'), "Easy commute, 2 × 55 min: water is enough. Have a proper breakfast and lunch so you're not empty on the way home.");
+  eq(t('Bist du doch geradelt, tippe vorher auf ‚Doch pendeln‘, damit die Belastung stimmt.'), 'If you did ride, tap ‘Commute after all’ first so your load is right.'); eq(t('Befinden'), 'Wellbeing');
   const d = a.$("DYK.find(x => x[0] === 'rzwp')"); eq(t(d[1]), "You now add trips right in “Plan week”. There you see the week's trips, edit or delete them and add new ones."); eq(t(d[2]), "Go to this week's trips");
 });

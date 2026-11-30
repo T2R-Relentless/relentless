@@ -85,11 +85,12 @@ function sickCarry(P, p, w){
    fu/sickC bleiben in beiden Formen erhalten (R5). schon = Ursache, schonM = Schontag-Grenze in Minuten. */
 const schtgIsCom = (p, x, i) => !!x && !comWe(i) && (x.t === 'com' || !!x.parts) && isComm(p) && legOf(p, i) > 0;
 const schtgMark = (y, mk) => { Object.keys(mk || {}).forEach(k => { if (mk[k] != null) y[k] = mk[k]; }); return y; };
-/* Ursprüngliche Einheit hinter allen Schontag-Formen */
-function schtgRoot(x){ let o = x; while (o && o.schon && o.orig) o = o.orig; return o; }
+/* Einheit hinter den Schontag-Formen von x: nur Formen mit demselben Auslöser fu auspacken (Standard x.fu). Ein älterer
+   Schontag mit anderem fu bleibt so erhalten (R5), z. B. Mo krank → Mi Schontag, Di krank → Mi neu, Di zurück → Mi wieder Schontag. */
+function schtgRoot(x, fu){ const f = arguments.length > 1 ? fu : x && x.fu; let o = x; while (o && o.schon && o.orig && o.fu === f) o = o.orig; return o; }
 /* Nicht-Pendeltag mit Schontag-Dauer (orig = ursprünglicher Pendeltag) */
 function schtgOff(o, m, st, kind, mk){
-  return schtgMark({...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', (kind === 'ill' ? 'Schontag nach Krankheit. Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit. Musst du radeln, wähle ‚Doch pendeln‘. ' : '') + st, 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:o, noCom:true, schon:kind, schonM:m}, mk);
+  return schtgMark({...D('base', 'Grundlage Z2', m, 50, 65, '90 U/min', (kind === 'ill' ? 'Schontag nach Krankheit. Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit. Musst du radeln, wähle ‚Doch pendeln‘. Bist du doch geradelt, tippe vorher auf ‚Doch pendeln‘, damit die Belastung stimmt. ' : '') + st, 'Die harte Einheit holst du nicht nach, der Plan läuft danach normal weiter.'), adapted:true, orig:o, noCom:true, schon:kind, schonM:m}, mk);
 }
 /* Pendeln am Schontag: genau zwei Arbeitswege, sehr locker (R4, R6); n = Form ohne Pendeln, zu der „nicht pendeln“ zurückführt */
 function schtgRide(p, i, n){

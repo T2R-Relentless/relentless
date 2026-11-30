@@ -129,7 +129,7 @@ function wkSvg(x, o = {}){
       const yAx = nb ? (lt ? `<line x1="${L}" x2="${W - R}" y1="${y100.toFixed(1)}" y2="${y100.toFixed(1)}" class="wk-ftp"/>` + tx(T + 3, wkL('Puls', 'HR')) + tx(y100, lt) + (Math.abs(yM - y100) > 10 ? tx(yM, Math.round(lt * hrPct(mid) / 100)) : '') : tx(yM, rpeTxt(x)))
         : `<line x1="${L}" x2="${W - R}" y1="${y100.toFixed(1)}" y2="${y100.toFixed(1)}" class="wk-ftp"/>` + tx(y100, np ? 'LTHR' : 'FTP') + tx(Y(50), '50 %');
       axes = `<line x1="${L}" x2="${W - R}" y1="${base}" y2="${base}" class="wk-ax"/>` + yAx
-        + bl.map((b, i) => { const x0 = L + sc.xs[i], x1 = L + sc.xs[i + 1]; return b.part && b.k === 'steady' && x1 - x0 > 70 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(Y(Math.max(b.a, b.b)) - 5).toFixed(1)}" text-anchor="middle" class="tx wk-pl">${esc(b.part)} · ${Math.round(b.lo)}–${Math.round(b.hi)} %</text>` : ''; }).join('')
+        + bl.map((b, i) => { const x0 = L + sc.xs[i], x1 = L + sc.xs[i + 1]; return b.part && b.k === 'steady' && x1 - x0 > 70 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(Y(Math.max(b.a, b.b)) - 5).toFixed(1)}" text-anchor="middle" class="tx wk-pl" data-noi18n>${esc(b.part === 'Hinweg' ? wkL('Hinweg', 'Outbound') : b.part === 'Rückweg' ? wkL('Rückweg', 'Return') : b.part)} · ${Math.round(b.lo)}–${Math.round(b.hi)} %</text>` : ''; }).join('')
         + xt.map(t => { const tx = L + sc.X(t), an = tx > W - R - 12 ? 'end' : 'middle'; return `<text x="${(an === 'end' ? W - R : tx).toFixed(1)}" y="${H - 5}" text-anchor="${an}" class="tx">${tl(t)}</text>`; }).join('');
     }
     if (act && ftp) { const k = Math.max(1, Math.round(20 / act.b)), sm = typeof vzSmooth === 'function' ? vzSmooth(act.p, k) : act.p; let d = '', on = false;

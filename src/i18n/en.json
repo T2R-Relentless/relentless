@@ -8685,5 +8685,9 @@
 "Erhaltung": "Maintenance",
 "Kraft fällt heute noch aus. Mobilität wie geplant.": "No strength today either. Mobility as planned.",
 "Radfrei · Ruhe": "Rest day · rest",
-"Kraft und Mobilität pausieren. Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren.": "Strength and mobility are paused. With chest pain, shortness of breath or palpitations, only resume training after seeing a doctor."
+"Kraft und Mobilität pausieren. Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren.": "Strength and mobility are paused. With chest pain, shortness of breath or palpitations, only resume training after seeing a doctor.",
+"Arbeitsweg locker, {0} × {1} Min.: Wasser reicht.": "Easy commute, {0} × {1} min: water is enough.",
+"Arbeitsweg locker, {0} × {1} Std.: Wasser reicht.": "Easy commute, {0} × {1} h: water is enough.",
+"Wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.": "Have a proper breakfast and lunch so you're not empty on the way home.",
+"Bist du doch geradelt, tippe vorher auf ‚Doch pendeln‘, damit die Belastung stimmt.": "If you did ride, tap ‘Commute after all’ first so your load is right."
 }

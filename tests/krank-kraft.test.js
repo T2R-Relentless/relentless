@@ -316,3 +316,37 @@ test('F49 R7: Pendeln an einem Schontag ohne Pendeln füllt nicht auf, Folgewoch
   eq(g('heavy'), {t:'com', m:110, noCom:false, schon:null, sickC:null, p:true}, 'müde: reiner Pendeltag bleibt');
   a.noErrors();
 });
+
+/* F49, Prüfrunde 1: Schontag-Formen nur desselben Auslösers zurücknehmen (R5), Ursache Krankheit an einem reinen Pendeltag (R2),
+   Ernährung beim Schontag-Pendeln je Weg, kein Durchstreichen des Namens bei R2, kurzes Etikett neben „Heute“, Grafik auf Englisch */
+test('F49 R5: Rücknahme eines späteren Krankheitstags lässt den älteren Schontag stehen', async () => {
+  const a = await schApp(); a.$("feelDay(0, 'sick')"); let m = schD(a, 2); eq([m.t, m.m, m.schon, m.fu], ['base', 60, 'ill', 0], 'Mo krank: Mi Schontag (fu 0)');
+  a.$("feelDay(1, 'sick')"); m = schD(a, 2); eq([m.schon, m.fu], ['ill', 1], 'Di krank: Mi neu (fu 1)');
+  a.$('undo(1)'); m = schD(a, 2); eq([m.t, m.m, m.schon, m.fu], ['base', 60, 'ill', 0], 'Di zurück: Mi wieder Schontag nach Mo, keine harte Originaleinheit');
+  a.$("feelDay(1, 'sick')"); eq(schD(a, 2).fu, 1); a.$("feelDay(1, 'heavy')"); m = schD(a, 2); eq([m.t, m.schon, m.fu], ['base', 'ill', 0], 'neue Meldung am Di: Mi wieder fu-0-Schontag');
+  a.$('undo(0)'); ok(schD(a, 2).fu !== 0, 'Mo zurück: Schontag von Mo aufgehoben');
+  a.noErrors();
+});
+
+test('F49 R2: „noch angeschlagen“ macht auch einen reinen Pendeltag danach zum Schontag; sickNext an beiden Stellen', async () => {
+  const a = await schApp(); a.$("feelDayWhy(0, 'heavy', 'ill')"); const d = schD(a, 1);
+  eq([d.t, d.noCom, d.schon, d.fu, d.root], ['base', true, 'ill', 0, 'Pendeln mit dem Rad'], 'Di: Schontag nach Krankheit, Pendeln wählbar');
+  a.$('undo(0)'); eq(schD(a, 1).t, 'com', 'zurückgenommen: Pendeltag');
+  const b = await schApp(); b.$("feelDayWhy(6, 'heavy', 'ill')"); eq(b.$("[S.p.sickNext && S.p.sickNext.why, S.d.sickNext && S.d.sickNext.why]"), ['ill', 'ill'], 'Ursache in S.p und S.d');
+  a.noErrors(); b.noErrors();
+});
+
+test('F49: Schontag-Pendeln – Ernährung je Weg, Hinweis vor dem Abhaken, Name nicht durchgestrichen, Etikett, Grafik EN', async () => {
+  const a = await schApp(); a.$("feelDay(0, 'sick')");
+  let c = JSON.parse(schCard(a, 1)); ok(!/<s class="mr-1/.test(c.h), 'R2: alter Name nicht durchgestrichen'); ok(/Bist du doch geradelt, tippe vorher auf ‚Doch pendeln‘, damit die Belastung stimmt\./.test(schD(a, 1).st), 'R2-Hinweis');
+  a.$('toggleCom(1)'); const f = a.$('fuelTip(S.plan[1], 1, S.p)');
+  ok(/Arbeitsweg locker, 2 × 55 Min\.: Wasser reicht\. Wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist\./.test(f), 'Pendel-Text');
+  ok(!/Ab der zweiten Stunde|Gel|Riegel|g Kohlenhydrate/.test(f), 'keine Verpflegung wie für eine lange Fahrt: ' + f.replace(/<[^>]+>/g, ' ').slice(0, 300));
+  eq(a.$('(f => [f.onT, f.gels, f.bars])(fuelNums(S.plan[1]))'), [0, 0, 0], 'Kopfbereich: nichts essen');
+  /* Etikett neben „Heute“: Kurzform */
+  const b = await schApp(); b.$("feelDay(0, 'heavy')"); c = JSON.parse(schCard(b, 0)); ok(/>Befinden</.test(c.h) && !/Nach Befinden/.test(c.h), 'neben „Heute“: „Befinden“');
+  b.$("feelDay(2, 'heavy')"); ok(/Nach Befinden/.test(JSON.parse(schCard(b, 2)).h), 'anderer Tag: „Nach Befinden“');
+  /* Grafik: Hinweg/Rückweg auf Englisch */
+  await a.w.i18nLoad(); a.$("S.lang = 'en'"); const g = (a.$('wkSvg(S.plan[1])').match(/wk-pl[^<]*</g) || []).join(' '); ok(/Outbound · /.test(g) && /Return · /.test(g) && !/Hinweg|Rückweg/.test(g), 'SVG-Beschriftung EN: ' + g);
+  a.noErrors(); b.noErrors();
+});

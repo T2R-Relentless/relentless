@@ -9,7 +9,7 @@ function fuelCalc(p){
   const band = x && x.feel === 'sick' ? [3, 5, 'krank: nach Appetit, auf keinen Fall Diät'] : m === 0 ? [3, 5, 'Ruhetag oder sehr leicht'] : m < 75 ? [5, 7, 'etwa 1 Std. Training'] : m <= 240 ? [6, 10, '1 bis 4 Std. Training'] : [8, 12, 'mehr als 4 Std. Training'];
   const kcal = x && m ? Math.round(p.ftp * (TYPES[x.t] ? TYPES[x.t].IF : .65) * m * 60 / 1000 / 10) * 10 : 0;
   const rate = mm => mm < 75 ? [0, 30] : mm <= 150 ? [30, 60] : [60, 90], dur = p.goal === 'event' ? ((evProfile(p) || {}).tev || 0) : 0, r = rate(dur), hrs = dur / 60;
-  const hourly = m >= 75 ? rate(m) : null;
+  const mL = x ? fuelLegM(x) : 0, hourly = mL >= 75 ? rate(mL) : null; /* F49: Schontag-Pendeln je Weg */
   let ev = '';
   if (dur) ev = `<div class="wcalc"><p class="font-semibold">Dein Eventtag: ${p.eventName ? '<span data-noi18n>' + esc(p.eventName) + '</span>' : 'Event'}, etwa ${hm2(dur)} Std.</p>
     ${wtbl(['Was', 'Menge'], [
@@ -149,8 +149,10 @@ Object.assign(FIC, {
   pause:'<path d="M8 5v14M16 5v14"/>'
 });
 const ZTXT = {Z1:'sehr locker', Z2:'locker, Unterhaltung möglich', Z3:'zügig, kurze Sätze', Z4:'hart, an der Schwelle', Z5:'sehr hart, kaum sprechen', Z6:'maximal und nur kurz'};
+/* F49: Schontag-Pendeln (2 × Arbeitsweg) zählt je Weg, nicht als eine lange Fahrt */
+const fuelLegM = x => x && x.schon && x.parts ? Math.max(0, ...x.parts.map(q => q.m || 0)) : (x && x.m) || 0;
 function fuelNums(x){
-  const m = x.m || 0, hard = ['sst', 'thr', 'vo2'].includes(x.t), onT = m <= 60 ? 0 : m <= 90 ? (hard ? 30 : 0) : m <= 150 ? Math.round(m / 60 * 45 / 5) * 5 : Math.round(m / 60 * 70 / 10) * 10;
+  const m = fuelLegM(x), hard = ['sst', 'thr', 'vo2'].includes(x.t), onT = m <= 60 ? 0 : m <= 90 ? (hard ? 30 : 0) : m <= 150 ? Math.round(m / 60 * 45 / 5) * 5 : Math.round(m / 60 * 70 / 10) * 10;
   return {onT, bott:Math.min(2, Math.max(1, Math.round(m / 60))), gels:m > 150 ? Math.round(m / 60) : m > 90 ? 1 : 0, bars:m > 150 ? Math.ceil(m / 60 / 2) : m > 90 ? 1 : 0, every:m > 90, salt:m > 150, drink:hard && m <= 90 ? 'Sportgetränk' : m > 90 ? 'Sportgetränk' : 'Wasser'};
 }
 function heroIcons(x){
@@ -167,7 +169,7 @@ function heroIcons(x){
 
 const fblk = (lbl, txt, ic) => `<div class="fblk">${ic ? `<span class="fic">${fic(ic)}</span>` : ''}<div><p class="fl">${lbl}</p><p>${txt}</p></div></div>`;
 function fuelTip(x, i, p){
-  const kg = kgOf(p), m = x.m || 0, hard = ['sst', 'thr', 'vo2'].includes(x.t), plan = S.plan || [], tm = plan[i + 1], out = [];
+  const kg = kgOf(p), m = fuelLegM(x), hard = ['sst', 'thr', 'vo2'].includes(x.t), plan = S.plan || [], tm = plan[i + 1], out = [];
   const big = tm && (tm.t === 'race' || /^Eventtag/.test(tm.n || '') || (tm.t === 'long' && tm.m >= 180));
   const heavy = kg >= 80, brot = heavy ? 3 : 2;
   let head;
@@ -187,6 +189,7 @@ function fuelTip(x, i, p){
   } else {
     const dur = mm(m), onT = m <= 60 ? 0 : m <= 90 ? (hard ? 30 : 0) : m <= 150 ? Math.round(m / 60 * 45 / 5) * 5 : Math.round(m / 60 * 70 / 10) * 10;
     head = x.t === 'race' ? `Heute ist Rennen (${dur}): Fahr mit vollen Speichern los und iss ab Minute 20 regelmäßig, sonst fehlt dir hinten raus die Energie.`
+      : x.schon && x.parts ? `Arbeitsweg locker, 2 × ${mm(m)}: Wasser reicht. Wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.`
       : x.t === 'com' ? `Pendeltag, insgesamt ${dur} locker. Wasser reicht, wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.`
       : hard ? `${esc(x.n)}, ${dur}: Die Intervalle kosten viel Energie. Iss 2 bis 3 Std. vorher eine Kohlenhydrat-Mahlzeit, dann gelingen die harten Minuten${onT ? ', und nimm ein Sportgetränk mit' : ''}.`
       : m < 60 ? `${esc(x.n)}, nur ${dur} locker: Hier musst du nicht extra essen, eine Flasche Wasser genügt.`

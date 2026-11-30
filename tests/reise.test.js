@@ -324,8 +324,18 @@ test('F49: Bereich „Unterwegs“ in „Woche planen“ – mit und ohne Reise,
   /* spätere Woche: im aufklappbaren Abschnitt „Woche … im Voraus planen“ */
   rzTrip(a, {from:'2026-12-08', to:'2026-12-10', dest:'Paris', tzDest:'Europe/Paris', travelHours:2}); const wP = a.$("Math.floor(ddiff(S.p.start, '2026-12-09') / 7) + 1"); ok(wP >= W + 2, 'Woche der Paris-Reise liegt später: ' + wP);
   a.$('S.fold = S.fold || {}; S.fold.wp = true;'); ok(/id="fx-wprz"/.test(a.$(`weekPanel(${wP}, false)`)) && /Paris/.test(a.$(`weekPanel(${wP}, false)`)), 'spätere Woche: Bereich im Abschnitt');
+  ok((a.$(`weekPanel(${wP}, false)`).match(/wp-rzm/g) || []).length >= 3, 'spätere Woche: Reisetage in „Kein Training möglich“ mit Koffer');
   /* Hinweis „Wusstest du schon?“: Knopf öffnet „Woche planen“ und springt zum Bereich */
   const k = a.$("DYK.find(d => d[0] === 'rzwp')[3]"); eq(k, 'rzWpDyk()', 'Knopf mit Anker'); a.$('wpUiSet({on:false, nx:0}); navGo(null); render();'); a.$(k); await new Promise(r => setTimeout(r, 200));
   ok(a.$('wpOn()') && a.w.document.getElementById('fx-wprz'), '„Woche planen“ offen, Bereich da'); ok(a.w.document.getElementById('fx-wprz').classList.contains('dyk-hit'), 'Bereich hervorgehoben');
+  a.noErrors();
+});
+
+test('F49: Hinweis bei ausgeschaltetem Reisemodus führt zu den Einstellungen, Startseite mit Abstand Koffer–Text', async () => {
+  const a = await seasonWithRides(); a.$('rzWpDyk()'); await new Promise(r => setTimeout(r, 120));
+  eq(a.$('rzOn()'), false, 'nicht automatisch eingeschaltet'); ok(a.w.document.getElementById('fx-rz'), 'Einstellungen Reisemodus offen'); ok(!a.$('wpOn()'), '„Woche planen“ nicht geöffnet');
+  a.w.rzSetMode('on'); const id = rzTrip(a, {from:'2026-11-10', to:'2026-11-13', dest:'Hamburg', tzDest:'Europe/Berlin', travelHours:2}); a.w.rzAccept(id);
+  const h = a.$('rzHome()'); ok(/Hamburg/.test(h) && /class="rzib"/.test(h) && !/inline-flex/.test(h), 'Startseite: Koffer mit Abstand (.rzib)');
+  ok(!/inline-flex items-center gap-2/.test(a.$('rzWizard() + rzDayUi(S.plan[todayIdx()] || {}, todayIdx(), true, iso(0))')), 'auch Assistent und Tageskarte');
   a.noErrors();
 });
