@@ -30,14 +30,14 @@ function woApply(P, w){
       if (i == null && op.st) i = [0, 1, 2, 3, 4, 5, 6].find(j => Q[j] && !Q[j].varOf && vaStim(own(Q[j])) === op.st);
       if (i == null) { lost.push({k, n:op.unit.n, bn:op.bn || ''}); return; }
       const g = Q[i], base = own(g), st = vaStim(base);
-      if (paSig(base) === op.base) { Q[i] = {...op.unit, vOrig:base, varOf:base.n, ovk:k, ...(g.moved ? {moved:true, from:g.from} : {})}; return; }
+      if (paSigEq(paSig(base), op.base)) { Q[i] = {...op.unit, vOrig:base, varOf:base.n, ovk:k, ...(g.moved ? {moved:true, from:g.from} : {})}; return; }
       const T = woTpl(op.vk), y = T && st ? vaBuild(base, T, st) : null;
       Q[i] = y ? {...y, vOrig:base, varOf:base.n, ovk:k, vaRe:1, ...(g.moved ? {moved:true, from:g.from} : {})} : {...g, vaLost:op.unit.n, ovk:k};
     } else if (op.op === 'mv') { if (!Q[op.i] || !Q[op.j] || mvLocked(Q[op.i]) || mvLocked(Q[op.j])) return;
       /* F45: mit Signatur (a, b) nur, solange an beiden Tagen noch dieselben Einheiten stehen (z. B. nach „Nicht möglich“ neu verteilt) */
-      if (op.a != null && op.b != null && (paSig(Q[op.i]) !== op.a || paSig(Q[op.j]) !== op.b)) { lost.push({k, n:op.n || '', bn:'', wu:'mv'}); return; }
+      if (op.a != null && op.b != null && (!paSigEq(paSig(Q[op.i]), op.a) || !paSigEq(paSig(Q[op.j]), op.b))) { lost.push({k, n:op.n || '', bn:'', wu:'mv'}); return; }
       Q = mvSimP(Q, op.i, op.j, op.mode); if (op.easy != null && Q[op.easy] && paHard(Q[op.easy])) Q[op.easy] = mvEasy(Q[op.easy]); }
-    else if (op.op === 'len' || op.op === 'add') { if (!op.u) return; if (Q[op.i] && !mvLocked(Q[op.i]) && paSig(Q[op.i]) === op.base) Q[op.i] = {...op.u}; else lost.push({k, n:op.u.n, bn:'', wu:op.src === 'imp' ? 'imp' : op.op}); } /* F46: Ausgleich (src:'imp') mit eigenem Hinweis */
+    else if (op.op === 'len' || op.op === 'add') { if (!op.u) return; if (Q[op.i] && !mvLocked(Q[op.i]) && paSigEq(paSig(Q[op.i]), op.base)) Q[op.i] = {...op.u}; else lost.push({k, n:op.u.n, bn:'', wu:op.src === 'imp' ? 'imp' : op.op}); } /* F46: Ausgleich (src:'imp') mit eigenem Hinweis */
   } catch (e) { elog(e); } });
   if (lost.length) Q.woLost = lost;
   return Q;

@@ -29,6 +29,9 @@ function paCheck(P, B, o){
   return {warns:out, easy};
 }
 const paSig = x => JSON.stringify(x ? [x.t, x.m, x.n, x.lo, x.hi] : null);
+/* F46: Gespeicherte Signaturen laufen beim Laden durch secTxt (" → ” usw.); verglichen wird deshalb in derselben Form, damit
+   Änderungen kommender Wochen (S.ov[w].ops: base, a, b) und Vorschläge nach Neustart oder Wiederherstellen weiter greifen */
+const paSigEq = (a, b) => typeof a === 'string' && typeof b === 'string' && (a === b || secTxt(a) === secTxt(b));
 function paProp(A, id){
   const base = {}; A.forEach(a => Object.keys(a.d).forEach(d => { base[d] = paSig(S.plan[+d]); }));
   return {alts:A, sel:0, st:'open', base, text:A[0].t, w:S.wk, at:Date.now(), id};
@@ -36,7 +39,7 @@ function paProp(A, id){
 /* Vorschlag noch umsetzbar? Gleiche Woche, Tage nicht vorbei, nicht erledigt und seitdem nicht verändert */
 function paLive(pr){
   if (!pr || pr.st !== 'open' || pr.w !== S.wk || !S.plan) return false;
-  const a = pr.alts[pr.sel || 0]; return Object.keys(a.d).every(d => +d >= todayIdx() && !S.done[+d] && paSig(S.plan[+d]) === pr.base[d]);
+  const a = pr.alts[pr.sel || 0]; return Object.keys(a.d).every(d => +d >= todayIdx() && !S.done[+d] && paSigEq(paSig(S.plan[+d]), pr.base[d]));
 }
 const paExtra = id => (S.p && S.p.extra || {})[id];
 let paEdit = null;

@@ -8553,5 +8553,18 @@
 "Fällt in einer Woche einiges aus, zeigt die Wochenansicht unter {0}, was das für dein Ziel bedeutet.": "If you miss a fair amount in a week, the week view shows under {0} what that means for your goal.",
 "Mit einem Tipp plant die App einen Ausgleich ein: ein oder zwei lockere Einheiten in einer der nächsten Wochen werden etwas länger, nie mehr als {0} % über dem Plan.": "With one tap the app plans compensation: one or two easy sessions in one of the next weeks get a little longer, never more than {0}% above the plan.",
 "Auswirkungen ansehen": "View impact",
-"Diese Woche hast du {0} freien Tag.": "This week you have {0} free day."
+"Diese Woche hast du {0} freien Tag.": "This week you have {0} free day.",
+"Ausfälle wegen Krankheit holst du nicht nach.": "You don't make up sessions missed due to illness.",
+"Der Plan läuft normal weiter.": "The plan continues as normal.",
+"Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein.": "After illness, pain or great fatigue the app does not plan any compensation.",
+"Erst wieder fit werden, ein Ausgleich ist kein Muss.": "Get fit again first; compensation is not a must.",
+"In Woche {0} passt kein Ausgleich, ohne einzelne Einheiten zu stark zu verlängern.": "No compensation fits into week {0} without extending single sessions too much.",
+"Den Rest holst du nicht nach.": "You don't make up the rest.",
+"Dein Ziel bleibt erreichbar.": "Your goal stays reachable.",
+"Bis zum Zieltermin bleibt keine passende Woche mehr (Erholung, Entlastung, Event oder Fitness-Check).": "There is no suitable week left before the target date (recovery, deload, event or fitness check).",
+"Ausgleich eingeplant": "Compensation planned",
+"Ausgleich eingeplant: Woche {0}.": "Compensation planned: week {0}.",
+"Angaben für nächste Woche löschen": "Clear entries for next week",
+"Wochenplan zurückgesetzt": "Weekly plan reset",
+"Angaben für Woche {0} gelöscht": "Entries for week {0} cleared"
 }

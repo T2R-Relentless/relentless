@@ -196,7 +196,7 @@ function wpComOk(w, i){
 }
 function wpComOn(w, i){
   if (w === S.wk) { const y = S.plan[i]; return !!y && (y.t === 'com' || !!y.parts); }
-  const o = (S.ov && S.ov[w]) || {com:{}}, c = o.com || {}; return c[i] === undefined ? !!S.p.commute[i] && !comWe(i) : !!c[i];
+  const o = (S.ov && S.ov[w]) || {com:{}}, c = o.com || {}; return comWe(i) ? false : c[i] === undefined ? !!S.p.commute[i] : !!c[i]; /* F46: alte Angaben fürs Wochenende (com[5|6]) zeigen kein Pendeln an */
 }
 function wpCom(w, i){
   wpMsg = null; wpLast = null; wpPend = null; wpSel = null; if (!wpComOk(w, i)) return render();
@@ -383,7 +383,7 @@ function wpUndoBar(){
 function wpTail(W){
   const p = S.p, cur = W === S.wk, b = (fn, l) => `<button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
   const com = isComm(p) ? `<p class="mt-3 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${wkStdCom(p)}.</span> <span>Am Wochenende kein Pendeln.</span></p>` : '';
-  return com + (cur ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : S.ov && S.ov[W] ? b(`wpReset();clearOv(${ja(W)})`, 'Angaben für diese Woche löschen') : '');
+  return com + (cur ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : ovHasOwn(W) ? b(`wpReset();clearOv(${ja(W)})`, 'Angaben für nächste Woche löschen') : '');
 }
 /* Knopf „Woche planen“ über dem Wochenbereich (diese und nächste Woche) mit der aufklappbaren Liste */
 function wpCard(w){
