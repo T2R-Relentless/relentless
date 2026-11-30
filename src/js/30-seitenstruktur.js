@@ -124,6 +124,11 @@ function fwBtn(w){
   if (!S.p) return ''; const n = fwItems(w).length; if (!n) return '';
   return `<div class="mt-3"><button class="ghost w-full text-sm" style="min-height:44px" onclick="fwExport(${ja(w)})">Ganze Woche als .fit-Paket (${n} ${n === 1 ? 'Workout' : 'Workouts'})</button>${fwMsg && fwMsg.w === w ? `<p class="mt-1 text-sm" style="color:${esc(fwMsg.err ? '#c0392b' : 'var(--ok)')}">${fwMsg.err ? icWarn() : '✓'} ${esc(fwMsg.t)}</p>` : ''}</div>`;
 }
+/* F47: in der Wochenliste als kleiner Link am Ende statt großem Knopf über den Tagen */
+function fwLink(w){
+  if (!S.p) return ''; const n = fwItems(w).length; if (!n) return '';
+  return `<div class="mt-1 text-center"><button class="inline-flex items-center justify-center gap-1.5 px-2 text-sm underline" style="min-height:44px;color:var(--teal)" onclick="fwExport(${ja(w)})"><span>Ganze Woche als .fit-Paket (${n} ${n === 1 ? 'Workout' : 'Workouts'})</span></button>${fwMsg && fwMsg.w === w ? `<p class="text-sm" style="color:${esc(fwMsg.err ? '#c0392b' : 'var(--ok)')}">${fwMsg.err ? icWarn() : '✓'} ${esc(fwMsg.t)}</p>` : ''}</div>`;
+}
 function fwCard(){
   if (!S.p) return ''; const w = S.wk || 1, tot = phases(S.p).slice(-1)[0].to, w2 = Math.min(tot, w + 1);
   return `<section class="panel p-4" id="fx-fw"><h2 class="hd text-xl font-semibold">Ganze Woche aufs Gerät</h2><p class="mt-1 text-sm" style="color:var(--mute)">Eine ZIP-Datei mit je einem Workout (.fit) pro Radeinheit der Woche. Entpacken und die Dateien per USB in den Ordner GARMIN/NewFiles kopieren.</p><div class="mt-3 space-y-2">${fwBtn(w)}${w2 !== w ? fwBtn(w2).replace('Ganze Woche als', 'Nächste Woche als') : ''}</div></section>`;

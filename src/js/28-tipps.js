@@ -77,7 +77,7 @@ const DYK = [
   /* F45: Woche planen (Tauschen, Pendeln, Tage sperren); der Knopf führt direkt zu „Woche planen“ in der Wochenansicht */
   ['woplan', 'Mit „Woche planen“ in der Wochenansicht tauschst du Einheiten mit zwei Tipps, schaltest Pendeln ein oder aus und sperrst Tage, an denen nichts geht. Für diese und die nächste Woche, mit Hinweisen und Rückgängig.', 'Woche planen', "wpDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
   /* F46: Ausgleich aus „Auswirkungen auf deinen Plan“; der Knopf klappt die Karte in der Wochenansicht auf */
-  ['impcmp', 'Fällt in einer Woche einiges aus, zeigt die Wochenansicht unter „Auswirkungen auf deinen Plan“, was das für dein Ziel bedeutet. Mit einem Tipp plant die App einen Ausgleich ein: ein oder zwei lockere Einheiten in einer der nächsten Wochen werden etwas länger, nie mehr als 10 % über dem Plan.', 'Auswirkungen ansehen', "impDyk()", () => impDykOk()],
+  ['impcmp', 'Fällt in einer Woche einiges aus, zeigt die Wochenansicht unter „Ziel-Check“, was das für dein Ziel bedeutet. Mit einem Tipp plant die App einen Ausgleich ein: ein oder zwei lockere Einheiten in einer der nächsten Wochen werden etwas länger, nie mehr als 10 % über dem Plan.', 'Ziel-Check ansehen', "impDyk()", () => impDykOk()],
   /* F39: persönlicher Coach ohne Server */
   ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Kleine Entlastungen übernimmt die App selbst, mit Rückgängig. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */

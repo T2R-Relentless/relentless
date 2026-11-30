@@ -246,6 +246,16 @@ function eventFuelPlan(p){
     ${step(end ? end + ' Uhr' : 'Im Ziel', 'Danach', `In der ersten Stunde zum Beispiel 500 ml Kakao, ein Brötchen und ein Joghurt (etwa ${g(.3)} g Eiweiß). Abends eine richtige Mahlzeit mit Nudeln, Reis oder Kartoffeln. Für jedes Kilo, das du verloren hast, etwa 1,5 Liter trinken.`, 'flag')}
     <p class="text-xs" style="color:var(--mute)">Richtwerte nach ${SRC.acsm}, ${SRC.jeuk} und ${SRC.caf}, umgerechnet in Alltagsportionen. Kohlenhydratmengen der Lebensmittel sind gerundet. Deine Verträglichkeit geht vor, bei Vorerkrankungen ärztlich abklären.</p>`;
 }
+/* F47: Kopf der Woche in einer Zeile; Mobilität und Kraft, Belastungsbereiche und Hinweise aufklappbar (Start zu) */
+function wkSumMore(p, w, plan, tm, cur){
+  const ns = Object.keys(strMap).length, nm = Object.keys(mobMap).length, L = [];
+  if (ns || nm) L.push(`Zusätzlich ${[ns ? ns + ' × Krafttraining' : '', nm ? nm + ' × Mobilität/Stabilität' : ''].filter(Boolean).join(' und ')}.`);
+  L.push(`Zeit nach Belastungsbereich: ${dist(plan)}`);
+  if (tm > tbWkH(p, w) * 60 + 1) L.push('Mehr als verfügbar, weil Event- oder Pendeltage feststehen.');
+  if (!cur) L.push('Vorschau, wird zur Woche hin aktualisiert.');
+  return `<details class="wsec wksum mb-3"${wkSumOpen ? ' open' : ''} ontoggle="wkSumOpen=this.open"><summary style="justify-content:center;min-height:44px;padding:4px 16px"><span class="text-sm font-semibold" style="flex:none;color:var(--teal)">Details zur Woche</span><span class="wchev" aria-hidden="true" style="color:var(--teal)">▾</span></summary><div class="space-y-1 px-4 pb-1 text-center text-sm" style="color:var(--mute)">${L.map(t => `<p>${t}</p>`).join('')}</div></details>`;
+}
+let wkSumOpen = false;
 function dashboard(){
   const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, cw = S.wk, page = pg || 'home', w = page === 'home' ? cw : (vw ?? cw), cur = w === cw && hasStarted(p);
   const plan = cur ? S.plan : genWeek(p, w), P = ph.find(x => w >= x.from && w <= x.to), rec = (w % 4 === 0 || (p.recW || []).includes(w)) && P.key !== 'taper';
@@ -259,9 +269,9 @@ function dashboard(){
   const weekSec = `<section><div class="mb-2 flex items-center gap-2"><button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w<=1?';opacity:.3':''}" onclick="goWeek(${ja(w-1)})" aria-label="Vorherige Woche" ${w<=1?'disabled':''}>‹</button>
       <div class="flex-1 text-center"><h2 class="hd text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</h2><div class="text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</div></div>
       <button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w>=tot?';opacity:.3':''}" onclick="goWeek(${ja(w+1)})" aria-label="Nächste Woche" ${w>=tot?'disabled':''}>›</button></div>
-      <p class="text-center text-sm" style="color:var(--mute)">${mm(tm)} geplant von ${hStd(tbWkH(p, w))} Std. verfügbar${tm > tbWkH(p, w) * 60 + 1 ? ' (mehr, weil Event- oder Pendeltage feststehen)' : ''}, TSS ~${tt}${Object.keys(strMap).length ? ', zusätzlich ' + Object.keys(strMap).length + ' × Krafttraining' : ''}${Object.keys(mobMap).length ? (Object.keys(strMap).length ? ' und ' : ', zusätzlich ') + Object.keys(mobMap).length + ' × Mobilität/Stabilität' : ''}${cur?'':'. Vorschau, wird zur Woche hin aktualisiert.'}</p><p class="mb-2 text-center text-xs" style="color:var(--mute)">Zeit nach Belastungsbereich: ${dist(plan)}</p>
+      <p class="mb-2 text-center text-sm" style="color:var(--mute)">${tm >= 60 ? mm(tm).replace(/ Std\.$/, '') : mm(tm)} von ${hStd(tbWkH(p, w))} Std. · TSS ~${tt}</p>${wkSumMore(p, w, plan, tm, cur)}
       ${weekPanel(w, cur)}${impactCard()}${cycWeek(p, w, plan)}
-      ${mvModal()}${vaModal()}${blWeekSum(w)}${woNote(plan, w)}${rdWeekNote(p, w, plan, cur)}<div class="space-y-2.5" id="fx-wkd">${fwBtn(w)}${plan.map((x, i) => dayCard(x, i, cur) + xrDayRows(w, i)).join('')}</div></section>`;
+      ${mvModal()}${vaModal()}${blWeekSum(w)}${woNote(plan, w)}${rdWeekNote(p, w, plan, cur)}<div class="space-y-2.5" id="fx-wkd">${plan.map((x, i) => dayCard(x, i, cur) + xrDayRows(w, i)).join('')}</div>${fwLink(w)}</section>`;
   const T = {...ST_T, ...RC_T, ...PP_T, ...SET_T, ...EXP_T, ...EV_T, more:'Mehr', 'tool-tire':'Reifendruck', week:'Wochenplan', logbook:'Logbuch', 'lb-ride':'Fahrt', state:'Fortschritt', check:'Plan-Check', event:'Event', overview:'Gesamtplan', rides:'Fahrten analysieren', ex:'Übungen', export:'Export', plans:'Pläne und Sicherung', settings:'Einstellungen', science:'Wissen', cycle:'Zyklus', ms:'Fitness-Checks'};
   foldFlat = page !== 'home';
   let body = '';

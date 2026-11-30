@@ -25,7 +25,8 @@ function logCardV1(){
 }
 /* ---------- Anpassungen innerhalb der Woche ---------- */
 const freeDay = j => S.plan[j].t === 'rest' && !S.plan[j].blocked && !S.blocked[j];
-const bdg = x => [x.blocked && 'gesperrt', x.moved && 'verschoben', x.cut && 'gekürzt', x.soft && !x.cut && 'sanfter Einstieg'].filter(Boolean).map(t => `<b class="rounded-full px-2 text-xs" style="background:#ffd45c;color:#3b2a00">${t}</b>`).join('');
+const bdgL = x => [x.blocked && 'gesperrt', x.moved && 'verschoben', x.cut && 'gekürzt', x.soft && !x.cut && 'sanfter Einstieg'].filter(Boolean).map(t => `<b class="rounded-full px-2 text-xs" style="background:#ffd45c;color:#3b2a00">${t}</b>`);
+const bdg = x => bdgL(x).join('');
 const unsplit = x => { if (!x.parts) return {...x}; const u = {...(x.unsplit || x)}; delete u.parts; delete u.unsplit; return u; };
 const note = (title, text, d) => { S.log.unshift({user:1, title, text, day:-2, d}); if (S.log.length > 20) S.log.length = 20; };
 function target(i){
@@ -203,7 +204,7 @@ function impact(){
   const pct = rem ? lost / rem * 100 : 0, kc = keys.reduce((q, k) => q + k.c, 0), first = W[0];
   const lvl = pct <= 1 && kc === 0 ? 'ok' : pct > 8 || (crit && pct > 3) || (kc >= 3 && pct > 5) ? 'high' : pct > 3 || kc > 0 ? 'mid' : 'ok';
   let cw2 = null; for (let w = first + 1; w < tot && w <= first + 3; w++) { if (W.includes(w) || !impWkOk(p, w, ph)) continue; cw2 = w; break; } /* F46, B3: höchstens 3 Wochen später */
-  return {pct, lost, lostC, lvl, W, keys, kc, cw2, tot, cmp, avg: rem / (tot - S.wk + 1), comp: Math.min(120, Math.max(30, Math.round(Math.max(0, lostC) / 40 * 60 / 15) * 15))};
+  return {pct, lost, lostC, lostMin:Math.round(lostMin), lvl, W, keys, kc, cw2, tot, cmp, avg: rem / (tot - S.wk + 1), comp: Math.min(120, Math.max(30, Math.round(Math.max(0, lostC) / 40 * 60 / 15) * 15))};
 }
 /* Gespeicherte Ausgleichs-Änderungen kommender Wochen [{w, k, o}] (auch solche, deren Einheit sich inzwischen geändert hat) */
 function impOps(){ const out = []; try { Object.keys(S.ov || {}).forEach(k => { const w = +k; if (!(w > S.wk)) return; woOps(w).forEach((o, j) => { if (impIsOp(o)) out.push({w, k:j, o}); }); }); } catch (e) { elog(e); } return out; }
@@ -255,7 +256,7 @@ function impCmpUndo(){
   save(); render();
 }
 /* „Wusstest du schon?“: Woche öffnen, Karte aufklappen, hinspringen */
-function impDyk(){ vw = null; S.fold = S.fold || {}; S.fold.imp = true; save(); navGo('week'); dykFocus(document.getElementById('fx-imp') ? 'fx-imp' : 'fx-wkd'); }
+function impDyk(){ vw = null; S.fold = S.fold || {}; S.fold.imp = true; S.fold.impA = true; save(); navGo('week'); dykFocus(document.getElementById('fx-imp') ? 'fx-imp' : 'fx-wkd'); }
 const impDykOk = () => { try { return !!S.p && !!S.plan && hasStarted(S.p) && (Object.keys(S.blocked || {}).length > 0 || S.plan.some(x => x && (x.cut || x.blocked))); } catch (e) { return false; } };
 /* Zielzeit bzw. Ziel-FTP oder Zeitraum bei größerer Auswirkung (unverändert aus der Karte) */
 function impGoal(r, li){
@@ -274,25 +275,29 @@ function impOnlyCard(L){
   const g = [...new Set(L.map(q => q.w))].sort((a, b) => a - b)[0], R = L.filter(q => q.w === g && q.o.u && q.o.u.wuLen > 0).map(q => ({i:q.o.i, from:q.o.u.wuLen, to:q.o.u.m})).sort((a, b) => a.i - b.i), min = R.reduce((q, y) => q + y.to - y.from, 0);
   const inner = `<div class="rounded-2xl p-4" style="background:#e3f6f0;border:1px solid #0a8f6a"><ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:#064e3b"><li>${R.length ? `Ausgleich eingeplant: Woche ${g}, +${min} Min. (${impRows(R)}).` : `Ausgleich eingeplant: Woche ${g}.`}</li></ul>
     <div class="flex flex-wrap gap-2"><button onclick="impCmpUndo()" class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px">Ausgleich zurücknehmen</button></div></div>`;
-  return `<div class="mb-3" id="fx-imp">${fold('imp', 'Auswirkungen auf deinen Plan', inner, false, 'Ausgleich eingeplant')}</div>`;
+  return `<div class="mb-3" id="fx-imp">${fold('imp', 'Ziel-Check', inner, false, 'Ausgleich eingeplant')}</div>`;
 }
 function impactCard(){
   const r = impact(); if (!r) { const L = impOps(); return L.length ? impOnlyCard(L) : ''; }
+  const ops0 = impOps(); if (r.lvl === 'ok' && !r.cmp && !ops0.length) return ''; /* F47: nur sichtbar, wenn etwas fehlt oder ein Ausgleich eingeplant ist */
   const p = S.p, C = {ok:['#e3f6f0','#0a8f6a','#064e3b','Geringe Auswirkung'], mid:['#fff6dc','#d9a400','#6b4e00','Spürbare Auswirkung'], high:['#fff1e6','#c2410c','#7c2d12','Größere Auswirkung']}[r.lvl];
   const li = [`Belastung: ${r.lost >= 0 ? '−' : '+'}${Math.abs(Math.round(r.lost))} TSS (${Math.abs(r.pct).toFixed(1).replace('.', ',')} % der Restplanung) in Woche ${r.W.join(', ')}.`];
   if (r.kc) li.push(`${r.kc} Schlüsseleinheit${r.kc > 1 ? 'en' : ''} (Long Ride oder Intervalle) betroffen, Woche ${r.keys.map(k => k.w).join(', ')}.`);
-  const B = (fn, l, main) => `<button onclick="${fn}" class="${main ? 'btn' : 'ghost'} mt-3 !w-auto !px-3 text-sm" style="min-height:44px">${l}</button>`, ops = impOps();
-  let btn = '';
+  const B = (fn, l, main) => `<button onclick="${fn}" class="${main ? 'btn' : 'ghost'} mt-3 !w-auto !px-3 text-sm" style="min-height:44px">${l}</button>`, ops = ops0;
+  let btn = '', sub = '', pl = null;
+  const ist = r.lostMin > 0 ? `${r.lostMin} Min. weniger als geplant` : r.lost <= 0 ? 'Mehr Umfang als geplant' : r.kc ? (r.kc > 1 ? `${r.kc} Schlüsseleinheiten fehlen` : '1 Schlüsseleinheit fehlt') : 'Etwas weniger Belastung als geplant';
   if (r.cmp || ops.length) {
     li.push(r.cmp ? `Ausgleich eingeplant: Woche ${r.cmp.w}, +${r.cmp.min} Min. (${impRows(r.cmp.rows)}).` : `Dein Ausgleich in Woche ${ops[0].w} passt nach einer Änderung nicht mehr zum Plan.`);
+    sub = r.cmp ? 'Ausgleich eingeplant' : 'Ausgleich passt nicht mehr';
     if (r.kc) li.push('Die ausgefallene harte Einheit holst du nicht nach, der Plan setzt die Reize wie vorgesehen fort.');
     btn = B('impCmpUndo()', 'Ausgleich zurücknehmen');
     if (r.lvl === 'high') btn = impGoal(r, li) + btn;
   }
-  else if (r.lost <= 0) li.push('Mehr Umfang als geplant. Das hilft, solange Schlaf und Erholung stimmen. Der Plan bleibt unverändert.');
+  else if (r.lost <= 0) { li.push('Mehr Umfang als geplant. Das hilft, solange Schlaf und Erholung stimmen. Der Plan bleibt unverändert.'); sub = ist; }
   else if (r.lvl === 'ok') li.push('Das lässt sich ohne Ausgleich verkraften. Dein Ziel bleibt realistisch.');
   else {
-    const pl = r.cw2 ? impCmpPlan(r) : null, rest = ' Den Rest holst du nicht nach.';
+    pl = r.cw2 ? impCmpPlan(r) : null; const rest = ' Den Rest holst du nicht nach.';
+    sub = ist + '<span> – ' + (pl ? 'Ausgleich möglich' : !(r.lostC > 0) ? 'kein Nachholen nach Krankheit' : impKrank7() ? 'erst wieder fit werden' : !r.cw2 ? 'kein Ausgleich in den nächsten 3 Wochen' : impWhy === 'ctx' ? 'gerade kein Ausgleich' : `kein Platz in Woche ${r.cw2}`) + '</span>';
     if (pl) li.push(`Ausgleich: Plane in Woche ${pl.w} (ab ${wd(p, pl.w)}) ${pl.min} Min. zusätzlichen Grundlagenumfang ein (${impRows(pl.rows)}).`);
     else li.push(!(r.lostC > 0) ? 'Ausfälle wegen Krankheit holst du nicht nach. Der Plan läuft normal weiter.' : impKrank7() ? 'Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein. Erst wieder fit werden, ein Ausgleich ist kein Muss.'
       : !r.cw2 ? 'In den nächsten drei Wochen passt kein Ausgleich (Erholung, Entlastung, Event oder Fitness-Check).' + rest : impWhy === 'ctx' ? `In Woche ${r.cw2} plant die App gerade keinen Ausgleich ein.` : `In Woche ${r.cw2} passt kein Ausgleich, ohne einzelne Einheiten zu stark zu verlängern.${rest}`); /* F46, B1: nie mehr „rund … Min.“ ohne Knopf */
@@ -304,5 +309,7 @@ function impactCard(){
   }
   const inner = `<div class="rounded-2xl p-4" style="background:${esc(C[0])};border:1px solid ${esc(C[1])}">
     <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="mt-2 text-xs" style="opacity:.75;color:${esc(C[2])}">Faustwerte zur Orientierung, kein validiertes Prognosemodell.</p>${btn ? `<div class="flex flex-wrap gap-2">${btn}</div>` : ''}</div>`;
-  return `<div class="mb-3" id="fx-imp">${fold('imp', 'Auswirkungen auf deinen Plan', inner, false, C[3])}</div>`;
+  /* F47: Ist ein Ausgleich möglich (Knopf), startet die Karte offen: eigener Schlüssel, damit ein früher zugeklapptes S.fold.imp nicht gewinnt */
+  const ask = !!pl && !r.cmp && !ops.length;
+  return `<div class="mb-3" id="fx-imp">${fold(ask ? 'impA' : 'imp', 'Ziel-Check', inner, ask, sub || C[3])}</div>`;
 }
