@@ -195,7 +195,9 @@ function impactCard(){
       const nt = Math.min((() => { try { return planCheck(p, true).base.mid; } catch (e) { elog(e); return 9999; } })(), p.ftp + Math.round((p.ftpTarget - p.ftp) * (1 - r.pct / 100 * .8))); li.push(`Ziel-FTP: ${p.ftpTarget} W sind jetzt sehr ehrgeizig. Gut erreichbar sind etwa ${nt} W, auch das ist ein klarer Fortschritt.`); btn = `<button onclick="applyGoal('ftpTarget',${ja(nt)})" class="ghost mt-3 !py-2 text-sm">Ziel-FTP auf ${nt} W setzen</button>`;
     } else li.push(`Zeitraum: Verlängere ihn um etwa ${Math.max(1, Math.ceil(r.lost / r.avg))} Woche(n) unter Mehr bei deinen Plänen mit „Plan anpassen“, damit die Grundlage reicht.`);
   }
-  return `<div class="mb-3 rounded-2xl p-4" style="background:${esc(C[0])};border:1px solid ${esc(C[1])}"><h3 class="hd mb-1 text-xl font-semibold" style="color:${esc(C[2])}">Auswirkungen auf deinen Plan: ${C[3]}</h3>
-    <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="mt-2 text-xs" style="opacity:.75">Faustwerte zur Orientierung, kein validiertes Prognosemodell.</p>${btn}</div>`;
+  /* F46: aufklappbar (Start zu), Stufe in der Kopfzeile, Farbfläche im Inhalt; Anker fx-imp */
+  const inner = `<div class="rounded-2xl p-4" style="background:${esc(C[0])};border:1px solid ${esc(C[1])}">
+    <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="mt-2 text-xs" style="opacity:.75;color:${esc(C[2])}">Faustwerte zur Orientierung, kein validiertes Prognosemodell.</p>${btn}</div>`;
+  return `<div class="mb-3" id="fx-imp">${fold('imp', 'Auswirkungen auf deinen Plan', inner, false, C[3])}</div>`;
 }
 

@@ -8521,5 +8521,8 @@
 "Sonntags kein Pendeln.": "No commuting on Sundays.",
 "Am Wochenende kein Pendeln.": "No commuting on weekends.",
 "Angaben für diese Woche löschen": "Clear entries for this week",
-"Ein Stern markiert Abweichungen vom Standard.": "An asterisk marks changes from the default."
+"Ein Stern markiert Abweichungen vom Standard.": "An asterisk marks changes from the default.",
+"Auswirkungen auf deinen Plan": "Impact on your plan",
+"Geringe Auswirkung": "Low impact",
+"Spürbare Auswirkung": "Noticeable impact"
 }
