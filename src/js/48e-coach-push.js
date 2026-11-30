@@ -240,7 +240,7 @@ function copuSec(){
   const opts = Array.from({length:24}, (_, k) => `<option value="${esc(k)}"${k === h ? ' selected' : ''}>${esc(k)}:00</option>`).join('');
   const hint = su === 'ios' ? `<p class="mt-2 text-sm" style="color:#9a6a00">Auf dem iPhone kommen Benachrichtigungen nur, wenn Relentless zum Home-Bildschirm hinzugefügt ist (Teilen → Zum Home-Bildschirm). Öffne die App dann von dort.</p>`
     : su === 'none' ? `<p class="mt-2 text-sm" style="color:#9a6a00">Dieser Browser kann keine Benachrichtigungen empfangen.</p>` : '';
-  return `<section class="panel mt-3 p-4" id="fx-copu"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(COPU_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Morgen-Benachrichtigung</p></div>
+  return `<section class="panel mt-3 p-4" id="fx-copu"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(COPU_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Morgen-Benachrichtigung</p></div>
     <p class="mt-1 text-sm" style="color:var(--mute)">Jeden Morgen zur gewählten Uhrzeit eine kurze Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Absender ist „Relentless Coach“, ohne deinen Namen.</p>${hint}
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${co ? '' : ';opacity:.55'}"><input id="copuOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${co && !copuBusy ? '' : 'disabled'} onchange="copuSchalter(this.checked)"> Morgens benachrichtigen</label>
     ${co ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Coach einschalten.</p>'}

@@ -308,7 +308,7 @@ function coTeamSec(){
       ${li('Übungen gegen Verspannung:', 'Nacken fest, Hüfte steif? Du bekommst eine kurze Übungsfolge.')}
       ${li('Morgens eine Nachricht:', 'Deine Einheit des Tages, auch bei geschlossener App.')}</ul>
     <p class="mt-2 text-xs" style="color:var(--mute)">Pro nutzt eine KI (Claude von Anthropic). Jede Antwort prüft die App nach den Trainingsregeln, und du entscheidest, was übernommen wird.</p>`;
-  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
+  return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
     ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}
@@ -335,7 +335,7 @@ function coFsSet(v){
 }
 function coFsKarte(){
   try { const c = S.coach || {}; if (!coKiOn() || coFitOk() || c.fitNo) return '';
-    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--tint);border:1px solid var(--line)"><p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_FS_IC, 18)}</span><span>Neu mit Pro: Dein Coach ordnet deine Fitness ein.</span></p>
+    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--tint);border:1px solid var(--line)"><p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu mit Pro: Dein Coach ordnet deine Fitness ein.</span></p>
       <p class="mt-1 text-sm">Trend, Form, FTP und Bestwerte, in Alltagssprache. ${CO_FS_WAS} <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--teal);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p><p class="mt-1 text-xs" style="color:var(--mute)">Du kannst das jederzeit in den Einstellungen unter „Pro-Version“ widerrufen.</p>
       <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Nein danke</button></div></div>`;
   } catch (e) { elog(e); return ''; }
