@@ -15046,7 +15046,7 @@ function dashboard(){
       <div class="flex-1 text-center"><h2 class="hd text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</h2><div class="text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</div></div>
       <button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w>=tot?';opacity:.3':''}" onclick="goWeek(${ja(w+1)})" aria-label="Nächste Woche" ${w>=tot?'disabled':''}>›</button></div>
       <p class="mb-2 text-center text-sm" style="color:var(--mute)">${tm >= 60 ? mm(tm).replace(/ Std\.$/, '') : mm(tm)} von ${hStd(tbWkH(p, w))} Std. · TSS ~${tt}</p>${wkSumMore(p, w, plan, tm, cur)}
-      ${weekPanel(w, cur)}${impH}${cycWeek(p, w, plan)}
+      ${impH}${weekPanel(w, cur)}${cycWeek(p, w, plan)}
       ${mvModal()}${vaModal()}${blWeekSum(w)}${woNote(plan, w)}${rdWeekNote(p, w, plan, cur, !!impH)}<div class="space-y-2.5" id="fx-wkd">${plan.map((x, i) => dayCard(x, i, cur) + xrDayRows(w, i)).join('')}</div>${fwLink(w)}</section>`;
   const T = {...ST_T, ...RC_T, ...PP_T, ...SET_T, ...EXP_T, ...EV_T, more:'Mehr', 'tool-tire':'Reifendruck', week:'Wochenplan', logbook:'Logbuch', 'lb-ride':'Fahrt', state:'Fortschritt', check:'Plan-Check', event:'Event', overview:'Gesamtplan', rides:'Fahrten analysieren', ex:'Übungen', export:'Export', plans:'Pläne und Sicherung', settings:'Einstellungen', science:'Wissen', cycle:'Zyklus', ms:'Fitness-Checks'};
   foldFlat = page !== 'home';
