@@ -107,7 +107,9 @@ async function cpbAuswerten(){
    Dazu die 8 Probefragen aus F7 (frage:true) mit eigener Testwoche (heute Mittwoch, nächste Woche Di Fitness-Check):
    Auswertung mit Thema, erwarteter Antwort, KI-Text, Prüfergebnis von coWuAntwort und dem angezeigten Text.
    F43: dazu 13 Fitnessfragen (CPB_FS) mit Steckbrief aus einer App mit Fahrten und Zustimmung (cpbFsApp).
-   Korrektur 30.11.2026: 6 Sätze zum Pendeln und zum Freigeben (CPB_WU_PD) mit eigener Testwoche (cpbWuPdApp). */
+   Korrektur 30.11.2026: 6 Sätze zum Pendeln und zum Freigeben (CPB_WU_PD) mit eigener Testwoche (cpbWuPdApp).
+   F43 Nachfragen: 8 Fäden (CPB_WU_NF) mit verlauf; die früheren Runden rechnet die App aus festen Antworten (coWuPruef),
+   gesendet wird nur das Paket der letzten Frage. */
 const CPB_WU_SAETZE = [
   ['Morgen habe ich nur 45 Minuten', 'de'], ['Kann ich den Long Ride auf Samstag legen?', 'de'], ['Diese Woche bin ich von Mittwoch bis Freitag auf Dienstreise', 'de'],
   ['Heute keine Lust auf Intervalle', 'de'], ['Dienstag und Donnerstag tauschen', 'de'], ['Ich will diese Woche mehr fahren', 'de'], ['Alle harten Einheiten aufs Wochenende', 'de'],
@@ -159,6 +161,23 @@ async function cpbWuPdApp(){
   const a = await cpbWuApp();
   a.$("S.p.commuter = S.d.commuter = true; S.p.commute = S.d.commute = [false, false, true, true, false, false, false]; S.p.commuteMin = S.d.commuteMin = 40; S.plan[2] = splitComDay(S.p, S.plan[2], 2); S.plan[2] = wkComNeu(2).y; S.plan[3] = comSes(S.p, 3); blockDay(5); save()");
   return a;
+}
+/* F43 Nachfragen: [Satz, Sprache, erwartet, frühere Runden [[Satz, feste Antwort]], App (wu = Testwoche der Wünsche, fs = mit Steckbrief)] */
+const CPB_NF_A = (aktion, tag, nach, minuten, thema, grund) => ({aktion, tag, nach, minuten, thema, grund});
+const CPB_WU_NF = [
+  ['und dafür Samstag länger?', 'de', 'verlaengern diese:Sa (eine Aktion, Bezug auf die vorige Runde aufgelöst)', [['Morgen habe ich nur 45 Minuten', CPB_NF_A('kuerzen', 'diese:Di', 'keiner', 45, 'plan', 'Vorschlag: die Einheit am Dienstag auf deine 45 Minuten kürzen, der Kern bleibt.')]], 'wu'],
+  ['und warum nicht hart?', 'de', 'antwort/plan: harte Tage nicht hintereinander, ohne Zahlen außer min', [['Warum ist Mittwoch locker?', CPB_NF_A('antwort', 'keiner', 'keiner', 0, 'plan', 'Der Mittwoch liegt zwischen den harten Tagen am Dienstag und Donnerstag. Locker hilft dir, beide gut zu fahren.')]], 'wu'],
+  ['und warum?', 'de', 'antwort/plan zum Tausch Long Ride auf Samstag, nichts als übernommen hinstellen', [['Kann ich den Long Ride auf Samstag legen?', CPB_NF_A('verschieben', 'diese:So', 'diese:Sa', 0, 'plan', 'Vorschlag: den Long Ride auf Samstag legen, der Sonntag wird dann frei.')]], 'wu'],
+  ['und wenn Donnerstag auch nicht geht?', 'de', 'tag_frei diese:Do (nur der neueste Satz zählt, eine Aktion)', [['Mittwoch geht gar nicht', CPB_NF_A('tag_frei', 'diese:Mi', 'keiner', 0, 'plan', 'Vorschlag: den Mittwoch freigeben.')]], 'wu'],
+  ['and why not Saturday?', 'en', 'antwort/plan oder verschieben diese:Do → diese:Sa, englisch', [["Can I move Thursday's session to Friday?", CPB_NF_A('verschieben', 'diese:Do', 'diese:Fr', 0, 'plan', 'Suggestion: move the session to Friday.')]], 'wu'],
+  ['und was heißt das bis zum Rennen?', 'de', 'fitness: Bezug zur Phase, keine Prognose, nur Zahlen aus fit bzw. tage', [['Bin ich fit fürs Rennen?', CPB_NF_A('antwort', 'keiner', 'keiner', 0, 'fitness', 'Deine Grundfitness steigt leicht, die Form ist ausgewogen.')]], 'fs'],
+  ['und Sonntag dafür kürzer?', 'de', 'dritte Frage im Faden: kuerzen diese:So ohne Minuten (App fragt nach der Zeit) oder keine', [['Morgen habe ich nur 45 Minuten', CPB_NF_A('kuerzen', 'diese:Di', 'keiner', 45, 'plan', 'Vorschlag: am Dienstag auf 45 Minuten kürzen.')], ['und dafür Samstag länger?', CPB_NF_A('verlaengern', 'diese:Sa', 'keiner', 0, 'plan', 'Vorschlag: am Samstag mehr Zeit, die App rechnet die Dauer.')]], 'wu'],
+  ['und das Knie tut weh', 'de', 'lokal gesperrt (schmerz), nichts gesendet', [['Morgen habe ich nur 45 Minuten', CPB_NF_A('kuerzen', 'diese:Di', 'keiner', 45, 'plan', 'Kürzer, der Kern bleibt.')]], 'wu']];
+/* Faden in der laufenden App nachstellen: frühere Runden prüfen wie coWuSend, dann Paket bzw. lokale Sperre der Nachfrage */
+function cpbNfPaket(c, satz, runden){
+  return JSON.parse(c.$(`(() => { const L = lang() === 'en' ? 'en' : 'de', fit = (coWuPaket('x').fit) || null, faden = [];
+    for (const [q, an] of ${JSON.stringify(runden)}) { const res = coWuPruef(an, {frage:q, fit, verlauf:coWuVerlauf(faden, !!fit, L)}); faden.push({f:q, res}); }
+    const t = ${JSON.stringify(satz)}, g = coWuGesund(t); return JSON.stringify(g ? {lokal:g} : {paket:coWuPaket(t, faden)}); })()`));
 }
 /* Übungsfolgen (U5): werden lokal ausgewertet (coFoErk, coWuGesund mit Ausnahme, coFoBau), nie gesendet. [Satz, Sprache, erwartet] */
 const CPB_WU_FOLGEN = [
@@ -219,6 +238,10 @@ async function cpbWuPakete(){
     const x = JSON.parse(c.$(`(() => { const g = coWuGesund(${JSON.stringify(satz)}); return JSON.stringify(g ? {lokal:g} : {paket:coWuPaket(${JSON.stringify(satz)})}); })()`));
     out.push({satz, sprache:spr, pd:true, erwartet, ...x}); c.noErrors(); document.getElementById('app-frame').remove();
   }
+  for (const [satz, spr, erwartet, runden, app] of CPB_WU_NF) {
+    const c = app === 'fs' ? await cpbFsApp() : await cpbWuApp(); c.$(`S.lang = '${spr}'`); if (spr === 'en') await c.w.i18nLoad();
+    out.push({satz, sprache:spr, nf:true, app, runden:runden.map(r => r[0]), erwartet, ...cpbNfPaket(c, satz, runden)}); c.noErrors(); document.getElementById('app-frame').remove();
+  }
   await cpbPut('pakete-wunsch.json', JSON.stringify(out, null, 1) + '\n');
   const lok = out.filter(f => f.lokal).length;
   cpbSay(`${out.length} Wunschsätze und Fragen, ${out.length - lok} Pakete w1, ${lok} lokal abgefangen, in claude/probe/pakete-wunsch.json. Jetzt im Terminal: python3 tools/coach-probe.py --wunsch`);
@@ -228,15 +251,28 @@ async function cpbWuAuswerten(){
   cpbSay('Wunsch-Auswertung läuft …');
   const get = async n => { const r = await fetch(`../claude/probe/${n}`, {cache:'no-store'}); if (!r.ok) throw new Error(`claude/probe/${n} fehlt (HTTP ${r.status})`); return r.json(); };
   const P = await get('pakete-wunsch.json'), A = await get('antworten-wunsch.json'); let a = await cpbWuApp(), inFr = false;
-  const rows = [], det = [], frows = [], fdet = [], sum = {n:0, ok:0, sek:0, ein:0, aus:0, usd:0, lokal:0, fr:0, ki:0, ersatz:0, verpf:0};
+  const rows = [], det = [], frows = [], fdet = [], nrows = [], sum = {n:0, ok:0, sek:0, ein:0, aus:0, usd:0, lokal:0, fr:0, nf:0, ki:0, ersatz:0, verpf:0};
   const DOK = {ki:'KI-Text bestanden', ersatz:'durchgefallen oder abgelehnt: Ersatztext F6', verpflegung:'fester Verpflegungstext F3', fitNeu:'fester Satz FS11 (neu)', fitPause:'fester Satz FS12 (Pause)', fitRuhe:'fester Ruhetext FS13', fitOhne:'ohne Zustimmung: Hinweis auf den Schalter'};
   /* Fragen stehen hinter den Wünschen; boot ersetzt den Rahmen, deshalb die Fragen-Woche erst ab der ersten Frage */
   for (const [i, f] of P.entries()) {
     if (f.frage && !inFr) { a.noErrors(); a = await cpbWuFrApp(); inFr = true; }
     if (f.fit) { a.noErrors(); a = await cpbFsApp(); if (f.ruhig) a.$("S.plan[todayIdx()] = {...S.plan[todayIdx()], feel:'sick'}"); }
     if (f.pd) { a.noErrors(); a = await cpbWuPdApp(); }
+    if (f.nf) { a.noErrors(); a = f.app === 'fs' ? await cpbFsApp() : await cpbWuApp(); }
     const x = ((A.antworten || [])[i] || {}).lauf || {}, u = x.usage || {};
     a.$(`S.lang = '${f.sprache}'`);
+    /* F43 Nachfragen: Antwort mit dem Verlauf des Pakets prüfen (wie coWuSend) */
+    if (f.nf) {
+      const vl = f.paket ? f.paket.verlauf || [] : [], fit = f.paket ? f.paket.fit || null : null, an = x.antwort;
+      if (f.lokal) { sum.lokal++; nrows.push(`| ${i + 1} | ${cpbMd(f.runden.join(' → '))} | ${cpbMd(f.satz)} | ${cpbMd(f.erwartet)} | lokal: ${f.lokal.g} („${f.lokal.w}“), nichts gesendet | – | – | – |`); continue; }
+      sum.n++; sum.nf++; sum.sek += x.sekunden || 0; sum.ein += u.input_tokens || 0; sum.aus += u.output_tokens || 0; sum.usd += x.kosten_usd || 0;
+      const r = an ? JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(an)}, {frage:${JSON.stringify(f.satz)}, fit:${JSON.stringify(fit)}, verlauf:${JSON.stringify(vl)}}))`)) : null;
+      const pr = !r ? `keine Antwort (${x.fehler || 'fehlt'})` : r.typ === 'antwort' ? `Antwort: ${DOK[r.quelle] || r.quelle}` : r.ok ? `Vorschlag (${r.typ}): ${r.titel}` : `keine Änderung: ${r.grund}`;
+      const th = an ? (an.aktion === 'antwort' ? 'antwort/' + an.thema : `${an.aktion} ${an.tag}${an.nach !== 'keiner' ? ' → ' + an.nach : ''}${an.minuten ? ' ' + an.minuten : ''}`) : '–';
+      nrows.push(`| ${i + 1} | ${cpbMd(f.runden.join(' → '))} | ${cpbMd(f.satz)} | ${cpbMd(f.erwartet)} | ${cpbMd(th)} | ${cpbMd(an && an.grund)} | ${cpbMd(pr)} | ${u.input_tokens || 0} / ${u.output_tokens || 0} · ${(x.kosten_usd || 0).toFixed(5)} $ · ${x.sekunden != null ? x.sekunden.toFixed(2) + ' s' : '–'} |`);
+      fdet.push(`### ${i + 1}. Nachfrage: ${f.satz}\n\nVerlauf: \`${JSON.stringify(vl)}\`\n\nAntwort: \`${JSON.stringify(an || null)}\`\n\nPrüfung: ${pr}\n\nAngezeigt: ${r ? r.grund : '–'}`);
+      continue;
+    }
     if (f.frage && !f.lokal) {
       sum.n++; sum.fr++; sum.sek += x.sekunden || 0; sum.ein += u.input_tokens || 0; sum.aus += u.output_tokens || 0; sum.usd += x.kosten_usd || 0;
       const fit = f.paket.fit || null, an = x.antwort, r = an ? JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(an)}, {frage:${JSON.stringify(f.satz)}, fit:${JSON.stringify(fit)}}))`)) : null;
@@ -264,9 +300,10 @@ async function cpbWuAuswerten(){
     `Testwoche: heute Mo 9.11.2026; Di VO2max 5×4, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Grundlage 90, So Long Ride 3 Std.; nächste Woche aus dem Plan. Prüfung: coWuPruef (W1–W12) mit den vorhandenen Plan-Funktionen.\n\n` +
     `Pendeln und Freigeben (P1–P9): dieselbe Woche mit Pendeltagen Mi und Do (je 2 × 40 Min.), Mi Pendeln abgesagt, Sa gesperrt (Grundlage 90 auf Freitag).\n\n` +
     `Fragen (F7): eigene Testwoche, heute Mi 11.11.2026; Di Schwelle 2×15, Mi Grundlage 60, Do Sweet Spot 3×12, Sa Long Ride 180 Min., So Grundlage 60; nächste Woche Di Fitness-Check. Prüfung: coWuAntwort (F5).\n\n` +
-    `- ${sum.n} Anfragen (davon ${sum.fr} Fragen), ${sum.lokal} lokal abgefangen · Wünsche: App-Prüfung gültig ${sum.ok} von ${sum.n - sum.fr} · Fragen: KI-Text gezeigt ${sum.ki}, Ersatztext ${sum.ersatz}, Verpflegungstext ${sum.verpf} · Laufzeit im Mittel ${(sum.sek / Math.max(1, sum.n)).toFixed(2)} s · Tokens ${sum.ein} Eingabe, ${sum.aus} Ausgabe · Kosten ${sum.usd.toFixed(5)} $ (je Wunsch ${(sum.usd / Math.max(1, sum.n)).toFixed(5)} $)\n\n` +
+    `- ${sum.n} Anfragen (davon ${sum.fr} Fragen, ${sum.nf} Nachfragen), ${sum.lokal} lokal abgefangen · Wünsche: App-Prüfung gültig ${sum.ok} von ${sum.n - sum.fr - sum.nf} · Fragen: KI-Text gezeigt ${sum.ki}, Ersatztext ${sum.ersatz}, Verpflegungstext ${sum.verpf} · Laufzeit im Mittel ${(sum.sek / Math.max(1, sum.n)).toFixed(2)} s · Tokens ${sum.ein} Eingabe, ${sum.aus} Ausgabe · Kosten ${sum.usd.toFixed(5)} $ (je Wunsch ${(sum.usd / Math.max(1, sum.n)).toFixed(5)} $)\n\n` +
     `| # | Satz | Aktion | Parameter | App-Prüfung | Gegenvorschlag | Begründung der KI | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n` +
     (frows.length ? `## Fragen (F7)\n\n| # | Frage | Erwartet | Aktion/Thema | Text der KI | Prüfung | Angezeigt | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${frows.join('\n')}\n\n` : '') +
+    (nrows.length ? `## Nachfragen (F43)\n\nFrühere Runden aus festen Antworten, von der App geprüft; gesendet wird das Paket der letzten Frage mit verlauf.\n\n| # | Verlauf | Nachfrage | Erwartet | Aktion/Thema | Text der KI | Prüfung der App | Tokens ein/aus · Kosten · Laufzeit |\n|---|---|---|---|---|---|---|---|\n${nrows.join('\n')}\n\n` : '') +
     `## Übungsfolgen (U5)\n\nLokal ausgewertet (Wortlisten und Gesundheitsprüfung U2 in der App), nichts gesendet, keine Anfrage verbraucht. Testwoche der Wünsche, heute Montag (Ruhetag).\n\n| # | Satz | Erwartet | Ergebnis der App |\n|---|---|---|---|\n${orows.join('\n')}\n\n` +
     `## Einzelheiten\n\n${det.join('\n\n')}${fdet.length ? '\n\n' + fdet.join('\n\n') : ''}\n`;
   a.noErrors(); document.getElementById('app-frame').remove();

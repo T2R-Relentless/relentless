@@ -26,6 +26,7 @@ Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie
                     ->  claude/probe/antworten-wunsch.json; lokal abgefangene Sätze (Gesundheitswörter) gehen nicht raus.
                     Dazu die 8 Probefragen (F7, aktion antwort) mit eigener Testwoche (heute Mittwoch) und 13 Fragen zur
                     Fitness (F43, Paket w2 mit Fitness-Steckbrief, eigene App mit 170 Tagen Fahrten).
+                    Dazu 8 Nachfragen (F43, Paket w2 mit verlauf): das Paket geht unverändert mit verlauf an die KI.
                     Danach auf der Seite „Wunsch auswerten“ tippen -> claude/probe/probetexte-wunsch.md. Mit --attrappe
                     ohne Schlüssel und ohne Netz.
 

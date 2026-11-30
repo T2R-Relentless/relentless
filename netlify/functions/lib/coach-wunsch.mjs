@@ -54,11 +54,33 @@ export function kiWuFit(f){
   if ([ftp, umfang, erfuellung, bestwerte].includes(undefined)) return undefined;
   return {v:1, stufe:f.stufe, pause:f.pause, trend:f.trend, form:f.form, ftp, umfang, erfuellung, bestwerte, plan};
 }
+/* ---------- F43: Nachfragen, Verlauf verlauf (nur in w2) ----------
+   Höchstens KI_WU_VL_N frühere Runden desselben Fadens: {f (Satz, 1 bis 140 Zeichen), aktion, tag, nach, minuten, thema
+   (Aufzählungen wie das Schema), g (angezeigter Text, höchstens 200 Zeichen)}, zusammen höchstens KI_WU_VL_MAX Bytes.
+   Genau diese Schlüssel; ein fremder Schlüssel, ein zu langer Text, ein falscher Typ oder zu viele Einträge weisen das ganze
+   Paket ab (nichts wird gekürzt). Eine Fitness-Antwort mit Text nur zusammen mit dem Steckbrief fit. */
+export const KI_WU_VL_N = 2, KI_WU_VL_MAX = 2048;
+const KI_WU_VL_KEYS = ['f', 'aktion', 'tag', 'nach', 'minuten', 'thema', 'g'];
+const vlTxt = (v, lo, hi) => typeof v === 'string' && v.length <= hi && gmText(v, hi).length >= lo;
+export function kiWuVerlauf(vl, fit){
+  if (!Array.isArray(vl) || vl.length < 1 || vl.length > KI_WU_VL_N) return undefined;
+  try { if (new TextEncoder().encode(JSON.stringify(vl)).length > KI_WU_VL_MAX) return undefined; } catch (e) { return undefined; }
+  const out = [];
+  for (const x0 of vl) {
+    const x = obj(x0); if (!x || !genau(x, KI_WU_VL_KEYS)) return undefined;
+    if (!vlTxt(x.f, 1, KI_WU_MAX) || !vlTxt(x.g, 0, 200) || !KI_WU_AKTIONEN.includes(x.aktion) || !KI_WU_TAGE.includes(x.tag) || !KI_WU_TAGE.includes(x.nach)
+      || !ganz(x.minuten, 0, 600) || !KI_WU_THEMEN.includes(x.thema) || (x.thema !== 'plan' && x.aktion !== 'antwort')) return undefined;
+    const g = gmText(x.g, 200); if (x.thema === 'fitness' && g && !fit) return undefined;
+    out.push({f:gmText(x.f, KI_WU_MAX), aktion:x.aktion, tag:x.tag, nach:x.nach, minuten:x.minuten, thema:x.thema, g});
+  }
+  return out;
+}
 /* Paket w1 (ältere App) und w2 (F43): nur feste Felder. Kein Datum, kein Name, kein Befinden (die App schickt keine). w1 enthält
    keine Form- oder FTP-Werte; w2 hat dieselben Felder und höchstens den Steckbrief fit, sonst nichts (unbekannte Felder: abgewiesen). */
 export function kiWuPaket(o){
   o = obj(o); if (!o || (o.v !== 'w1' && o.v !== 'w2')) return undefined;
-  let fit; if (o.v === 'w2') { if (Object.keys(o).some(k => !['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit'].includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; } }
+  let fit, verlauf; if (o.v === 'w2') { if (Object.keys(o).some(k => !['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'].includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
+    if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit); if (!verlauf) return undefined; } }
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, heute = WD.includes(o.heute) ? o.heute : null, wunsch = gmText(o.wunsch, KI_WU_MAX);
   if (!sprache || !heute || !wunsch || !Array.isArray(o.tage) || !o.tage.length || o.tage.length > 14) return undefined;
   const tage = [];
@@ -67,7 +89,7 @@ export function kiWuPaket(o){
     if (!WD.includes(x.wd) || !['diese', 'naechste'].includes(x.woche) || !KI_WU_ART.includes(x.art) || !Number.isInteger(x.min) || x.min < 0 || x.min > 600) return undefined;
     tage.push({wd:x.wd, woche:x.woche, art:x.art, min:x.min, titel:gmText(x.titel, 60) || '', erledigt:x.erledigt === true, gesperrt:x.gesperrt === true});
   }
-  return o.v === 'w2' ? {v:'w2', sprache, heute, wunsch, tage, ...(fit ? {fit} : {})} : {v:'w1', sprache, heute, wunsch, tage};
+  return o.v === 'w2' ? {v:'w2', sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {})} : {v:'w1', sprache, heute, wunsch, tage};
 }
 /* Form der Antwort: genau die sechs Felder, Aufzählungen, ganze Minuten 0 bis 600, Grund gekürzt. Inhalt prüft die App. */
 /* F43: Eine ältere App (Paket w1) kennt das Thema fitness nicht; dort wird es zu ablehnen. */
