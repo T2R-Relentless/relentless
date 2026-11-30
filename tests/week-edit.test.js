@@ -512,17 +512,21 @@ test('F45 Korrektur: Rückfrage mit Titel und Textknopf, Kopfzeile englisch ohne
   ok(b.$('wpOn()'), 'Liste offen'); ok(b.f.contentDocument.querySelectorAll('.wp-r').length === 7, 'Liste sichtbar'); ok(b.f.contentDocument.activeElement && b.f.contentDocument.activeElement.classList.contains('wp-main'), 'Fokus in der Liste');
   a.noErrors(); b.noErrors();
 });
-test('F45 Korrektur (Nutzer): sonntags kein Pendeln, auch mit Sonntag als Pendeltag in alten Daten', async () => {
+test('F45/F46 (Nutzer): am Wochenende kein Pendeln, auch mit Samstag oder Sonntag als Pendeltag in alten Daten', async () => {
   const a = await wpApp(['R', 'B', 'R', 'SST', 'R', 'B2', 'B'], {commuter:true, commute:[false, true, false, false, false, true, true], commuteMin:30});
-  a.$('S.p.commute[6] = true; S.d.commute[6] = true; save()'); ok(a.$('S.p.commute[6]'), 'alte Angabe bleibt gespeichert');
-  for (const w of [2, 3, 4]) { const x = a.$(`genWeek(S.p, ${w})[6]`); ok(x.t !== 'com' && !x.parts, `Woche ${w}: kein Pendel-Sonntag`); }
-  ok(a.$('genWeek(S.p, 2).some((x, i) => i < 6 && (x.t === "com" || x.parts))'), 'unter der Woche weiter Pendeln');
-  ok(!a.$('comAble(S.plan[6], 6)'), 'comAble: Sonntag nein'); ok(a.$('comAble(S.plan[5], 5)'), 'Samstag bleibt möglich'); eq(a.$('wkComNeu(6)'), null, 'kein Pendeln über die Tageskarte');
-  ok(!/>Pendeln</.test(a.$('ctl0(S.plan[6], 6, true)')), 'Tageskarte ohne Pendeln');
-  a.page('week'); a.$('wpToggle(S.wk); wpCom(1, 6)'); ok(a.$("S.plan[6].t !== 'com' && !S.plan[6].parts"), 'Liste: nicht gependelt'); ok(/Sonntags kein Pendeln\./.test(a.text()), 'Hinweis in der Liste');
-  ok(a.f.contentDocument.querySelectorAll('.wp-r')[6].querySelector('.wp-tg[aria-disabled="true"]'), 'Knopf gesperrt');
-  a.$('wpWeek(1); wpCom(2, 6)'); ok(!(a.$('S.ov[2]') && a.$('S.ov[2].com[6]')), 'nächste Woche auch nicht'); a.$('toggleComF(2, 6)'); ok(!(a.$('S.ov[2]') && a.$('S.ov[2].com[6]')), 'auch nicht über den Wochenbereich');
-  ok(/Sonntags kein Pendeln/.test(a.$('S.fold = {...(S.fold || {}), wp:true}; weekPanel(S.wk, true)')), 'Hinweis im Wochenbereich');
-  a.$('tgl("commute", 6)'); ok(a.$('S.d.commute[6]'), 'Einstellungen: Sonntag nicht umschaltbar (alte Angabe unverändert)');
-  await a.en(); ok(a.w.trText('Sonntags kein Pendeln.') === 'No commuting on Sundays.', 'englisch'); a.noErrors();
+  a.$('S.p.commute[5] = S.p.commute[6] = true; S.d.commute[5] = S.d.commute[6] = true; save()'); ok(a.$('S.p.commute[5] && S.p.commute[6]'), 'alte Angaben bleiben gespeichert');
+  for (const w of [2, 3, 4]) { const P = a.$(`genWeek(S.p, ${w})`); for (const i of [5, 6]) ok(P[i].t !== 'com' && !P[i].parts, `Woche ${w}: kein Pendeln am ${i === 5 ? 'Samstag' : 'Sonntag'}`); }
+  ok(a.$('genWeek(S.p, 2).some((x, i) => i < 5 && (x.t === "com" || x.parts))'), 'unter der Woche weiter Pendeln');
+  for (const i of [5, 6]) { ok(!a.$(`comAble(S.plan[${i}], ${i})`), 'comAble: Wochenende nein ' + i); eq(a.$(`wkComNeu(${i})`), null, 'kein Pendeln über die Tageskarte ' + i); ok(!/>Pendeln</.test(a.$(`ctl0(S.plan[${i}], ${i}, true)`)), 'Tageskarte ohne Pendeln ' + i); }
+  a.page('week'); a.$('wpToggle(S.wk); wpCom(1, 5)'); ok(a.$("S.plan[5].t !== 'com' && !S.plan[5].parts"), 'Liste: nicht gependelt'); ok(/Am Wochenende kein Pendeln\./.test(a.text()), 'Hinweis in der Liste');
+  for (const i of [5, 6]) ok(a.f.contentDocument.querySelectorAll('.wp-r')[i].querySelector('.wp-tg[aria-disabled="true"]'), 'Knopf gesperrt ' + i);
+  for (const i of [5, 6]) { a.$(`wpWeek(1); wpCom(2, ${i})`); ok(!(a.$('S.ov[2]') && a.$(`S.ov[2].com[${i}]`)), 'nächste Woche auch nicht ' + i); a.$(`toggleComF(2, ${i})`); ok(!(a.$('S.ov[2]') && a.$(`S.ov[2].com[${i}]`)), 'auch nicht über den Wochenbereich ' + i); }
+  ok(/Am Wochenende kein Pendeln/.test(a.text()), 'Hinweis unter der Liste');
+  a.$('tgl("commute", 5); tgl("commute", 6)'); ok(a.$('S.d.commute[5] && S.d.commute[6]'), 'Einstellungen: Wochenende nicht umschaltbar (alte Angaben unverändert)');
+  await a.en(); ok(a.w.trText('Am Wochenende kein Pendeln.') === 'No commuting on weekends.', 'englisch'); a.noErrors();
+});
+test('F46: Samstag, der in der laufenden Woche schon Pendeltag ist, lässt sich ausschalten', async () => {
+  const a = await wpApp(['R', 'B', 'R', 'SST', 'R', 'B2', 'B'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30});
+  a.$("S.plan[5] = splitComDay(S.p, S.plan[5], 5); save()"); ok(a.$('!!S.plan[5].parts'), 'Samstag ist Pendeltag (alter Stand)');
+  const r = a.$('wkComNeu(5)'); ok(r && !r.y.parts, 'ausschalten möglich'); a.noErrors();
 });

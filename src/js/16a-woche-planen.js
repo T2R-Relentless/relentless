@@ -190,18 +190,18 @@ function wpSimOv(w, fn){
 }
 function wpComOk(w, i){
   const p = S.p; if (!isComm(p)) return false;
-  if (i === 6 && !wpComOn(w, i)) return true; /* Knopf bleibt, wpCom erklärt „Sonntags kein Pendeln“ */
+  if (comWe(i) && !wpComOn(w, i)) return true; /* Knopf bleibt, wpCom erklärt „Am Wochenende kein Pendeln.“ */
   if (w === S.wk) { const y = S.plan[i], t = todayIdx(); return !(i < t || S.blocked[i] || S.done[i] || !y || !(y.t === 'com' || y.t === 'rest' || y.t === 'test' || y.parts || y.noCom || comAble(y))) && !wpSick(y) && !wpEvDay(y); } /* Check: Knopf bleibt, wpCom erklärt */
   const o = (S.ov && S.ov[w]) || {off:{}}; return !(o.off && o.off[i]);
 }
 function wpComOn(w, i){
   if (w === S.wk) { const y = S.plan[i]; return !!y && (y.t === 'com' || !!y.parts); }
-  const o = (S.ov && S.ov[w]) || {com:{}}, c = o.com || {}; return c[i] === undefined ? !!S.p.commute[i] && i !== 6 : !!c[i];
+  const o = (S.ov && S.ov[w]) || {com:{}}, c = o.com || {}; return c[i] === undefined ? !!S.p.commute[i] && !comWe(i) : !!c[i];
 }
 function wpCom(w, i){
   wpMsg = null; wpLast = null; wpPend = null; wpSel = null; if (!wpComOk(w, i)) return render();
   /* Fachprüfung: kein Pendeln am Tag des Fitness-Checks (wie placeTest, nie im Stadtverkehr) */
-  if (i === 6 && !wpComOn(w, i)) { wpMsg = {w, i, t:'Sonntags kein Pendeln.'}; return render(); }
+  if (comWe(i) && !wpComOn(w, i)) { wpMsg = {w, i, t:'Am Wochenende kein Pendeln.'}; return render(); }
   const X = wpPlan(w)[i]; if (X && X.t === 'test' && !wpComOn(w, i)) { wpMsg = {w, i, t:'Am Tag des Fitness-Checks kein Pendeln. Verschiebe den Check zuerst.'}; return render(); }
   let P0, P;
   if (w === S.wk) { const r = wkComNeu(i); if (!r) return render(); P0 = S.plan; P = S.plan.map(x => ({...x})); P[i] = r.y; }
@@ -370,7 +370,7 @@ function wpRow(w, i, P, cx, tl){
   const cls = ['wp-r', sel ? 'sel' : '', tg && !lock ? 'tgt' : '', off ? 'off' : '', lock && !off ? 'lock' : ''].filter(Boolean).join(' ');
   return `<div class="${cls}"><div class="wp-row${comV ? '' : ' nocom'}">
     <button class="wp-main" onclick="wpTap(${ja(w)},${ja(i)})" aria-pressed="${!!sel}"><span class="wp-d">${SD[i]}</span><span class="min-w-0"><span class="wp-n">${esc(name)}</span>${wpHd(x) && !off ? ` <span class="wp-hard">${wpI('bolt', 14)}hart</span>` : ''}<span class="wp-m">${esc(wpMeta(w, i, x))}</span></span></button>
-    ${comV ? `<span class="wp-c"><button class="wp-tg${cOn ? ' on' : ''}" onclick="wpCom(${ja(w)},${ja(i)})" aria-label="Pendeln am ${DAYS[i]}" aria-pressed="${cOn}"${cOk ? '' : ' disabled'}${i === 6 && !cOn ? ' aria-disabled="true" style="opacity:.35"' : ''}>${wpI('bike')}</button></span>` : ''}
+    ${comV ? `<span class="wp-c"><button class="wp-tg${cOn ? ' on' : ''}" onclick="wpCom(${ja(w)},${ja(i)})" aria-label="Pendeln am ${DAYS[i]}" aria-pressed="${cOn}"${cOk ? '' : ' disabled'}${comWe(i) && !cOn ? ' aria-disabled="true" style="opacity:.35"' : ''}>${wpI('bike')}</button></span>` : ''}
     <span class="wp-c"><button class="wp-tg wp-blk${oOn ? ' on' : ''}" onclick="wpOff(${ja(w)},${ja(i)})" aria-label="${DAYS[i]} nicht möglich" aria-pressed="${oOn}"${oOk ? '' : ' disabled'}>${wpI('block')}</button></span>
   </div>${extra}</div>`;
 }
