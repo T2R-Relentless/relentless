@@ -157,7 +157,7 @@ function feelDay(i, lv){
     const o = ease(i + 1, Math.min(60, S.plan[i + 1].m), `Nach einem ${lv === 'heavy' ? 'sehr müden' : 'angeschlagenen'} Tag erst locker wieder einsteigen: ${mm(Math.min(60, S.plan[i + 1].m))} in Zone 2.`);
     note(`${DAYS[i + 1]}: locker statt hart`, `„${o.n}“ wurde zu lockerer Grundlage, damit du nach dem ${lv === 'heavy' ? 'müden' : 'angeschlagenen'} Tag nicht zu früh wieder hart fährst.`, i + 1);
   }
-  feelOpen = null; if (heroTab === 'feel') heroTab = null; flashIdx = i; save(); render();
+  feelOpen = null; if (heroTab === 'feel') heroTab = null; flashIdx = i; save(); render(); aeAfter(); /* F42 */
 }
 /* ---------- Befinden: bei Müdigkeit nachfragen, woher sie kommt ----------
    Müdigkeit kann von wenig Schlaf, Stress oder dem Training kommen, aber auch davon, dass man nach einer Krankheit noch

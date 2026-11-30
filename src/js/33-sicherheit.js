@@ -137,7 +137,7 @@ function bkParse(text){
 /* Aktionen aus Fahrt-Bewertungen werden als Aufruftext gespeichert (z. B. 'setFtpNow(250)') und als onclick ausgegeben.
    Ausgegeben wird nur, was genau einem der Aufrufe entspricht, die die App selbst erzeugt (addRecW(), setFtpNow(Zahl[, Zahl]),
    retest(Zahl)); alles andere wird zu einem leeren Handler (Phase 3.3, Befund A). */
-function exeAct(v){ return typeof v === 'string' && /^(?:addRecW\(\)|setFtpNow\(\d{1,4}(?:\.\d{1,2})?(?:, ?-?\d{1,3})?\)|retest\(-?\d{1,3}\))$/.test(v) ? v : ''; }
+function exeAct(v){ return typeof v === 'string' && /^(?:addRecW\(\)|setFtpNow\(\d{1,4}(?:\.\d{1,2})?(?:, ?-?\d{1,3})?\)|retest\(-?\d{1,3}\)|mfSoften\([0-6]\))$/.test(v) ? v : ''; } /* F42: Kürzen als Vorschlag */
 /* Werte für Inline-Handler (onclick="…"): nur Zahlen, Wahrheitswerte und harmlose Zeichen. Wird beim Bauen um jede
    Einsetzung in on*-Attribute gelegt, damit selbst manipulierte Werte keinen Code bilden können. */
 function ja(v){

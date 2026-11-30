@@ -5,7 +5,11 @@
      aus dem Spiegel wiederhergestellt.
    3 Tägliche Schnappschüsse (die letzten 7) in IndexedDB, wiederherstellbar unter „Meine Pläne“.
    4 Vor Zurücksetzen, Plan löschen und Sicherung laden: automatischer Schnappschuss und „Rückgängig“.
-   5 Erinnerung nach wichtigen Änderungen (neuer oder angepasster Plan, 5 neue Bewertungen) oder spätestens nach 14 Tagen. */
+   5 Erinnerung nach wichtigen Änderungen (neuer oder angepasster Plan, 5 neue Bewertungen) oder spätestens nach 14 Tagen.
+   F42: Die automatischen Entlastungen (S.ae, mit vorheriger Einheit für „Rückgängig“) und der Schalter S.coach.auto stehen im
+   Zustand und damit in der Sicherungsdatei; Sicherungen ohne S.ae laden unverändert (aeSt legt den Speicher bei Bedarf an).
+   F43: Zustimmung zum Fitness-Steckbrief (S.coach.fitOk = {at, v:1}) und Ablehnung (S.coach.fitNo) stehen ebenfalls in S.coach;
+   ältere Sicherungen ohne diese Felder laden ohne Zustimmung, es geht dann kein Steckbrief raus. */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */

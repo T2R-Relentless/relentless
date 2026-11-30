@@ -56,7 +56,7 @@ test('Gesundheitswort: nichts gesendet, Befindensstufen offen, passende Stufe vo
 test('Paket w1: Wochentag, Wunsch, je Tag Art, Minuten, Titel, erledigt, gesperrt; kein Datum, kein Name, keine Eventnamen, keine Form', async () => {
   const a = await cwApp({}, `S.p.subs = [{id:'k1', name:'Kriterium Rheinau', date:'2026-11-21', prio:'B'}]; S.plan[5] = D('base', 'Locker vor Kriterium Rheinau', 60, 56, 70, '', 'x', 'y'); S.done[0] = true`);
   const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Alex hier: vor dem Kriterium Rheinau und dem Testrennen Nord lieber ruhiger'))`));
-  eq(Object.keys(p), ['v', 'sprache', 'heute', 'wunsch', 'tage']); eq([p.v, p.sprache, p.heute], ['w1', 'de', 'Mo']);
+  eq(Object.keys(p), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'ohne Zustimmung kein Steckbrief (F43)'); eq([p.v, p.sprache, p.heute], ['w2', 'de', 'Mo']);
   eq(p.tage.length, 14, 'laufende und nächste Woche'); eq(Object.keys(p.tage[0]), ['wd', 'woche', 'art', 'min', 'titel', 'erledigt', 'gesperrt']);
   eq(p.tage.slice(0, 7).map(x => x.art), ['ruhetag', 'hart', 'locker', 'hart', 'ruhetag', 'locker', 'lang']); eq(p.tage[1].min, 70); eq(p.tage[0].erledigt, true);
   ok(p.tage.slice(7).every(x => x.woche === 'naechste' && x.erledigt === false), 'nächste Woche');
@@ -195,7 +195,7 @@ test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offlin
   h = a.w.document.getElementById('fx-cowu').innerHTML; ok((h.match(/<button/g) || []).length >= 2 && !/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt (Senden, Schließen)'); ok(/<svg/.test(h), 'Symbol als SVG');
   a.w.coWuDrop(); ok(!a.w.document.getElementById('coWuIn'), 'Schließen klappt zu'); a.w.coWuDrop(1); ok(a.w.document.getElementById('coWuIn'), '„Neue Frage“ lässt das Feld offen');
   await cwSend(a, 'Mittwoch geht gar nicht'); eq(f.n(), 1); const q = f.log.find(x => x.u === '/api/coach-wunsch');
-  eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w1'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
+  eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w2'); ok(!('fit' in q.b), 'ohne Zustimmung kein Steckbrief'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
   for (let k = 2; k <= 8; k++) await cwSend(a, 'Frage ' + k); eq(f.n(), 8); await cwSend(a, 'Neunte'); eq(f.n(), 8, 'höchstens 8 am Tag'); eq(a.$('CO_WU_N'), 8); ok(/keine Fragen mehr frei/.test(a.text()));
   a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 9, 'neuer Tag: wieder erlaubt');
   a = await cwApp(); f = cwFake(a); a.page(null); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(a, 'Mittwoch geht nicht'); eq(f.n(), 0, 'offline: kein fetch'); ok(/offline/.test(a.text()));
@@ -297,7 +297,7 @@ test('lib/coach-wunsch.mjs: Whitelist kiWuPaket, Formprüfung kiWuAntwort, Schem
   eq(K.kiWuPaket(cwPk({wunsch:'x'.repeat(300)})).wunsch.length, 140, 'Wunsch gekürzt');
   eq(K.kiWuAntwort(CW_OK), CW_OK); eq(K.kiWuAntwort({...CW_OK, grund:'g'.repeat(400)}).grund.length, 300);
   [{...CW_OK, extra:1}, {...CW_OK, aktion:'haerter'}, {...CW_OK, thema:'gesundheit'}, (({thema, ...x}) => x)(CW_OK), {...CW_OK, tag:'Di'}, {...CW_OK, minuten:45.5}, {...CW_OK, minuten:-5}, {...CW_OK, minuten:700}, {...CW_OK, grund:3}, {spruch:'x'}].forEach(a => eq(K.kiWuAntwort(a), undefined, 'Form: ' + JSON.stringify(a).slice(0, 60)));
-  eq(K.KI_WU_SCHEMA.required, ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund']); eq(K.KI_WU_SCHEMA.properties.thema.enum, ['plan', 'wissen', 'verpflegung', 'ablehnen']); ok(K.KI_WU_AKTIONEN.includes('antwort'), 'Aktion antwort');
+  eq(K.KI_WU_SCHEMA.required, ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund']); eq(K.KI_WU_SCHEMA.properties.thema.enum, ['plan', 'wissen', 'verpflegung', 'ablehnen', 'fitness']); ok(K.KI_WU_AKTIONEN.includes('antwort'), 'Aktion antwort');
   eq(K.kiWuAntwort({...CW_OK, aktion:'antwort', thema:'wissen'}).thema, 'wissen'); eq(K.KI_WU_SCHEMA.additionalProperties, false); eq(K.KI_WU_SCHEMA.properties.aktion.enum, K.KI_WU_AKTIONEN);
   ok(K.KI_WU_AKTIONEN.includes('verlaengern') && K.KI_WU_AKTIONEN.includes('zusatz'), 'Aktionen für mehr Zeit in Zone 2 (V1, V6)'); eq(K.kiWuAntwort({...CW_OK, aktion:'verlaengern', tag:'naechste:Do'}).aktion, 'verlaengern');
   ok(!K.KI_WU_AKTIONEN.some(a => /haerter|streichen|nachhol/.test(a)), 'keine Aktion für härter, streichen, nachholen');
@@ -314,7 +314,7 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   eq(b.system, KI_WU_PROMPT, 'eigener Prompt'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
   ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Pro-Code, keine Kennung an die KI');
   eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2650, 'gemeinsamer Monatszähler');
-  eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1');
+  eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1 und w2');
   eq((await cwCall(K, {...deps, fetch:async () => cwResp({...ok200, content:[{type:'text', text:JSON.stringify({...CW_OK, aktion:'haerter'})}]})})).j, {error:'ki', grund:'format'}, 'unbekannte Aktion: format');
   const id = 'wunsch-fest-000000000001'; const n0 = sent.length;
   for (let k = 0; k < 8; k++) eq((await cwCall(K, deps, {id})).s, 200, 'Wunsch ' + (k + 1)); eq((await cwCall(K, deps, {id})).s, 429, 'neunter Wunsch am Tag');
@@ -876,4 +876,335 @@ test('Korrekturrunde Wunsch nach mehr: V4 ohne Aufsummieren, Erholungsfahrt blei
   ok(/Deine Verlängerung „<span data-noi18n>Grundlage Z2<\/span>“ passt nach der Änderung nicht mehr/.test(e.$(`woNote(genWeek(S.p, ${w}), ${w})`)), 'Hinweis');
   e.$(`woDel(${w}, 0)`); eq(e.$(`woNote(genWeek(S.p, ${w}), ${w})`), '', 'Hinweis entfernt');
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); k.noErrors(); e.noErrors();
+});
+
+/* ---------- Korrektur 30.11.2026: Pendeln aus/an, gesperrten Tag wieder freigeben (Fachregeln P1–P9) ----------
+   Testwoche wie oben, dazu Pendeln: Mi Grundlage 60 auf Hin- und Rückweg verteilt (40 + 40), Do Pendeln (2 × 40). */
+const CW_PD = "S.p.commuter = S.d.commuter = true; S.p.commute = S.d.commute = [false, false, true, true, false, false, false]; S.p.commuteMin = S.d.commuteMin = 40; S.plan[2] = splitComDay(S.p, S.plan[2], 2); S.plan[3] = comSes(S.p, 3)";
+/* Testwoche ohne Pendeln am Do, Sweet Spot bleibt (für tag_wieder nach verlegter bzw. entfallener Einheit) */
+const cwPd = (c, extra) => cwApp(c, CW_PD + '; ' + (extra || ''));
+const cwDo = (a, ant, g) => (a.page(null), a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(ant)}), open:true}; coWuTake(${g ? 1 : 0})`));
+const cwTake = async (a, txt, ant, g) => { cwFake(a, () => ({status:200, body:ant})); a.page(null); await cwSend(a, txt); const st = a.$('coWuSt.st'); a.w.coWuTake(g ? 1 : 0); return st; };
+
+test('Pendeln aus (Nutzerabfolge): „Donnerstag nicht pendeln“ → Fahrt am Stück, Tag nicht gesperrt; „doch fahren“ → wieder Pendeln, zählt nicht für W11', async () => {
+  const a = await cwPd(); a.$('bkUndo = null');
+  const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Donnerstag nicht pendeln'))`)); eq([p.tage[2].art, p.tage[3].art, p.tage[3].gesperrt, p.tage[1].art], ['pendeln', 'pendeln', false, 'hart'], 'Pendeltage im Paket');
+  const before = a.$('JSON.stringify(S.plan)');
+  /* die KI wählt wie im Fehlerfall tag_frei: die App deutet es zu nicht_pendeln um */
+  const st = await cwTake(a, 'Donnerstag nicht pendeln', cwA('tag_frei', 'diese:Do', '', 0, 'Suggestion: take Thursday off.')); eq(st, 'vorschlag');
+  eq([a.$('S.plan[3].t'), a.$('S.plan[3].m'), !!a.$('S.plan[3].noCom'), !!a.$('S.blocked[3]'), !!a.$('S.plan[3].blocked')], ['base', 80, true, false, false], 'Fahrt am Stück, nicht gesperrt');
+  eq(a.$('S.coach.wu.acc.length'), 1, 'normaler Wunsch für W11');
+  ok(/Frage an den Coach: Donnerstag nicht pendeln/.test(a.$('bkUndo.why')), 'Schnappschuss mit Herkunft');
+  /* „am Donnerstag will ich aber fahren“: Rücknahme, am selben Tag erlaubt (P1) */
+  eq(await cwTake(a, 'Am Donnerstag will ich aber fahren', cwA('doch_pendeln', 'diese:Do', '', 0, 'Vorschlag: am Donnerstag wieder pendeln.')), 'vorschlag');
+  eq([a.$('S.plan[3].t'), a.$('S.plan[3].m')], ['com', 80], 'wieder Pendeln'); eq(a.$('JSON.stringify(S.plan)'), before, 'Plan wie vorher');
+  eq(a.$('S.coach.wu.acc.length'), 0, 'W11-Eintrag des zurückgenommenen Wunsches fällt weg, die Rücknahme zählt nicht');
+  ok(cwP(a, cwA('kuerzen', 'diese:Sa', '', 45)).ok, 'danach geht heute noch ein Wunsch');
+  /* auch direkt mit nicht_pendeln und nach dem Sperren mit tag_wieder statt doch_pendeln (KI-Wahl) */
+  const b = await cwPd(); eq(await cwTake(b, 'I am not commuting on Thursday', cwA('nicht_pendeln', 'diese:Do', '', 0, 'Suggestion: no commute on Thursday.')), 'vorschlag'); ok(b.$('S.plan[3].noCom'));
+  const r = cwP(b, cwA('tag_wieder', 'diese:Do')); ok(r.ok && r.aktion === 'doch_pendeln', 'tag_wieder ohne Sperre nach „nicht pendeln“ wird doch_pendeln: ' + r.grund);
+  a.noErrors(); b.noErrors();
+});
+
+test('Altfall: Tag gesperrt (tag_frei) → „Donnerstag doch fahren“ → tag_wieder: ursprüngliche Einheit zurück, Paket art frei, Rückgängig', async () => {
+  const a = await cwPd(); a.$('bkUndo = null'); const before = a.$('JSON.stringify(S.plan)');
+  eq(await cwTake(a, 'Donnerstag geht gar nicht', cwA('tag_frei', 'diese:Do', '', 0, 'Vorschlag: Donnerstag frei.')), 'vorschlag'); ok(a.$('S.blocked[3]'), 'gesperrt (wie bisher)');
+  const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Donnerstag doch fahren'))`)); eq([p.tage[3].art, p.tage[3].gesperrt], ['frei', false], 'selbst gesperrter Tag: art frei, nicht gesperrt');
+  const K = await cwLib('coach-wunsch'); ok(K.kiWuPaket(p) && K.kiWuPaket(p).tage[3].art === 'frei', 'Server nimmt das Paket mit pendeln und frei an');
+  ok(cwP(a, cwA('kuerzen', 'diese:Do', '', 30)).grund.includes('gesperrt'), 'andere Aktionen bleiben am gesperrten Tag gesperrt');
+  const after1 = a.$('JSON.stringify(S.plan)');
+  eq(await cwTake(a, 'Am Donnerstag will ich aber fahren', cwA('tag_wieder', 'diese:Do', '', 0, 'Vorschlag: Donnerstag wieder freigeben.')), 'vorschlag');
+  eq(a.$('JSON.stringify(S.plan)'), before, 'ursprüngliche Einheit zurück'); ok(!a.$('S.blocked[3]'), 'frei'); eq(a.$('S.coach.wu.acc.length'), 0, 'W11-Eintrag weg');
+  ok(/Frage an den Coach: Donnerstag wieder freigeben/.test(a.$('bkUndo.why')));
+  const v = await a.$('bkGet(bkUndo.k)'); a.w.bkWriteRaw(v); const b = await boot({now:cwMon, store:a.store()}); eq(b.$('JSON.stringify(S.plan)'), after1, 'Rückgängig: wieder gesperrt'); ok(b.$('S.blocked[3]'));
+  /* doch_pendeln an einem gesperrten Pendeltag gibt ihn frei */
+  const r = cwP(b, cwA('doch_pendeln', 'diese:Do')); ok(r.ok && r.aktion === 'tag_wieder' && r.ex.k === 'frei', 'doch_pendeln am gesperrten Tag → tag_wieder');
+  a.noErrors(); b.noErrors();
+});
+
+test('Reiner Pendeltag und geteilter Tag: nicht_pendeln wie „Heute nicht pendeln“ (P7, lrcComLim); kein Pendeltag, nächste Woche, Eventtag', async () => {
+  const a = await cwPd(), c = await cwPd();
+  let r = cwP(a, cwA('nicht_pendeln', 'diese:Mi')); ok(r.ok, r.grund); eq(r.ex.k, 'nocom');
+  c.$('toggleCom(2)'); eq(r.zeilen, [`Mittwoch: „${c.$('S.plan[2].n')}“ am Stück statt auf Hin- und Rückweg (${c.$('mm(S.plan[2].m)')}).`], 'gleich wie in der Wochenansicht');
+  a.$("S.plan[6] = D('long', 'Long Ride', 75, 56, 75, '', 'x', 'y')"); r = cwP(a, cwA('nicht_pendeln', 'diese:Do')); ok(r.ok, r.grund); ok(/\(1 Std\.\)/.test(r.zeilen[0]), 'Grenze R6: Long Ride 75 → höchstens 60 am Stück: ' + r.zeilen[0]);
+  a.$("S.plan[1] = splitComDay(S.p, S.plan[1], 1)"); ok(a.$('S.plan[1].parts[0].iv'), 'geteilte Intervalle'); r = cwP(a, cwA('nicht_pendeln', 'diese:Di')); ok(r.ok, r.grund);
+  eq(r.ex, {k:'nocom', i:1});
+  r = cwP(a, cwA('nicht_pendeln', 'diese:Sa')); ok(!r.ok && /kein Pendeln geplant/.test(r.grund), 'P9: kein Pendeltag'); ok(!a.$('S.blocked[5]'), 'nie gesperrt');
+  r = cwP(a, cwA('nicht_pendeln', 'naechste:Do')); ok(!r.ok && /Woche im Voraus planen/.test(r.grund), 'P8: nächste Woche über „Woche im Voraus planen“');
+  r = cwP(a, cwA('doch_pendeln', 'naechste:Do')); ok(!r.ok && /Woche im Voraus planen/.test(r.grund));
+  r = cwP(a, cwA('doch_pendeln', 'diese:Do')); ok(!r.ok && /pendelst du schon/.test(r.grund));
+  /* P6: zusätzlich pendeln am Ruhetag → Verweis auf die Zusatzfahrt mit Gegenvorschlag */
+  r = cwP(a, cwA('doch_pendeln', 'diese:Fr')); ok(!r.ok && /Zusatzfahrt/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.aktion === 'zusatz', 'Gegenvorschlag: lockere Zusatzfahrt');
+  r = cwP(a, cwA('doch_pendeln', 'diese:Sa')); ok(!r.ok && /Zusatzfahrt/.test(r.grund) && !r.gegen, 'Trainingstag: kein Pendeln dazu');
+  /* Umdeutung nur am Pendeltag */
+  a.setNow(cwMon); eq(a.$(`coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Sa'))}, {frage:'Samstag nicht pendeln'}).aktion`), 'tag_frei', 'kein Pendeltag: bleibt tag_frei');
+  eq(a.$(`coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Mi'))}, {frage:"I can't commute on Wednesday"}).aktion`), 'nicht_pendeln', 'Englisch: commut');
+  eq(a.$(`coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Mi'))}, {frage:'Mittwoch geht gar nicht'}).aktion`), 'tag_frei', 'ohne Pendelwort bleibt tag_frei');
+  /* Eventtag bleibt gesperrt */
+  a.$("S.plan[6] = D('race', 'Eventtag: Testrennen Nord', 300, 60, 80, '', 'x', 'y'); blockDay(6, true)");
+  r = cwP(a, cwA('tag_wieder', 'diese:So')); ok(!r.ok && /Eventtag/.test(r.grund), 'Eventtag: ' + r.grund);
+  eq(JSON.parse(a.$(`JSON.stringify(coWuPaket('x'))`)).tage[6].gesperrt, true, 'gesperrter Eventtag bleibt im Paket gesperrt');
+  a.setNow(cwMon + 2 * 864e5); r = cwP(a, cwA('tag_wieder', 'diese:Mo')); ok(!r.ok && /Vergangene/.test(r.grund), 'Vergangenheit');
+  a.noErrors(); c.noErrors();
+});
+
+test('tag_wieder nach verlegter und nach entfallener Einheit; P3 erneut verschoben; P4 zwei harte Tage → Gegenvorschlag locker statt hart; P1 harte Einheit', async () => {
+  /* verlegt: Do Sweet Spot wandert auf Fr, tag_wieder holt ihn zurück */
+  const a = await cwApp(); a.$('blockDay(3); save()'); eq(a.$('S.plan[4].from'), 3, 'verlegt auf Fr');
+  let r = cwP(a, cwA('tag_wieder', 'diese:Do')); ok(r.ok, r.grund); eq(r.zeilen.map(z => z.i), [3, 4], 'Do zurück, Fr frei'); eq(r.hin.length, 0);
+  cwDo(a, cwA('tag_wieder', 'diese:Do')); eq([a.$('S.plan[3].n'), a.$('S.plan[4].t')], ['Sweet Spot 3×12', 'rest'], 'zurückgeholt, nicht doppelt');
+  /* P3: verlegte Einheit erneut verschoben → nur der Tag wird frei */
+  const b = await cwApp(); b.$('blockDay(3); moveDay(4, 0); save()'); eq(b.$('S.plan[0].from'), 4);
+  r = cwP(b, cwA('tag_wieder', 'diese:Do')); ok(r.ok, r.grund); ok(/liegt inzwischen auf einem anderen Tag/.test(r.grund), r.grund); eq(r.zeilen.length, 1); eq(r.zeilen[0].p, {n:'', blocked:false}, 'Ruhetag');
+  cwDo(b, cwA('tag_wieder', 'diese:Do')); eq(b.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12').length"), 1, 'nicht doppelt'); ok(!b.$('S.blocked[3]'));
+  /* entfallen (tag_frei mit drop) und harte Einheit: P1 erst mit der Einheit im Plan zählt sie nicht mehr */
+  const c = await cwApp(); c.$("S.plan[5] = {...D('thr', 'Schwelle 2×15', 70, 95, 100, '', 'x', 'y'), iv:{wu:15, reps:2, work:15, rest:5, lo:95, hi:100, cd:10}}; save()");
+  r = cwP(c, cwA('tag_frei', 'diese:Do')); ok(r.ok && r.ex.drop && r.hw === 1); cwDo(c, cwA('tag_frei', 'diese:Do')); eq(c.$('S.coach.wu.acc[0].h'), 1);
+  r = cwP(c, cwA('tag_wieder', 'diese:Do')); ok(r.ok, r.grund); eq(r.zeilen[0].p.n, 'Sweet Spot 3×12', 'entfallene Einheit zurück');
+  cwDo(c, cwA('tag_wieder', 'diese:Do')); eq(c.$('S.coach.wu.acc.length'), 0, 'Einheit wieder im Plan: Eintrag fällt ganz weg');
+  /* P4: inzwischen ist Mi hart → zwei harte Tage → ablehnen, Gegenvorschlag am Tag selbst locker statt hart */
+  const d = await cwApp(); d.$("S.plan[5] = {...D('thr', 'Schwelle 2×15', 70, 95, 100, '', 'x', 'y'), iv:{wu:15, reps:2, work:15, rest:5, lo:95, hi:100, cd:10}}; save()");
+  cwDo(d, cwA('tag_frei', 'diese:Do')); d.$("S.plan[2] = {...D('thr', 'Schwelle 3×10', 70, 95, 100, '', 'x', 'y'), iv:{wu:15, reps:3, work:10, rest:5, lo:95, hi:100, cd:10}}; save()");
+  r = cwP(d, cwA('tag_wieder', 'diese:Do')); ok(!r.ok && /zwei harte Tage/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.ex.easy, 'Gegenvorschlag locker');
+  ok(/wieder freigeben, locker statt hart/.test(r.gegen.titel), r.gegen.titel); eq(r.gegen.zeilen[0].p.n, 'Locker statt hart');
+  cwDo(d, cwA('tag_wieder', 'diese:Do'), true); eq([d.$('S.plan[3].n'), !!d.$('S.blocked[3]'), !!d.$('S.plan[3].adapted')], ['Locker statt hart', false, true], 'übernommen');
+  eq(JSON.parse(d.$('JSON.stringify(S.coach.wu.acc)')).map(q => [q.h, q.r, q.z.length]), [[1, 1, 0]], 'harte Einheit fehlt weiter: zählt für „2 in 14 Tagen“, nicht für W11');
+  ok(cwP(d, cwA('kuerzen', 'diese:Sa', '', 45)).ok, 'W11 frei');
+  /* P4 auch vor dem Event (W7) */
+  const e = await cwApp({}, "S.p.subs = [{id:'k1', name:'Kriterium Rheinau', date:'2026-11-14', prio:'B'}]"); e.$('blockDay(3, true); save()');
+  r = cwP(e, cwA('tag_wieder', 'diese:Do')); ok(!r.ok && /vor deinem Event/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ex.easy, 'Gegenvorschlag locker');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
+
+test('Ruhiger Modus (P5) und Tapering: doch_pendeln und nicht_pendeln erlaubt, tag_wieder nur ohne harte Einheit; Englisch', async () => {
+  const a = await cwPd(); a.$("coRule = () => ({id:'R0v', kn:null, calm:true})");
+  let r = cwP(a, cwA('nicht_pendeln', 'diese:Do')); ok(r.ok, r.grund); cwDo(a, cwA('nicht_pendeln', 'diese:Do'));
+  r = cwP(a, cwA('doch_pendeln', 'diese:Do')); ok(r.ok, 'doch_pendeln erlaubt: ' + r.grund);
+  a.$('blockDay(2, true); blockDay(1, true); save()');
+  r = cwP(a, cwA('tag_wieder', 'diese:Mi')); ok(r.ok, 'lockere Einheit zurück: ' + r.grund);
+  r = cwP(a, cwA('tag_wieder', 'diese:Di')); ok(!r.ok && /Erholung im Vordergrund/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.ex.easy, 'Gegenvorschlag locker statt hart');
+  const b = await cwPd(); b.$("coWuPh = w => ({key:'taper'})");
+  ok(cwP(b, cwA('nicht_pendeln', 'diese:Do')).ok, 'Tapering: nicht_pendeln'); b.$('blockDay(2, true); save()'); ok(cwP(b, cwA('tag_wieder', 'diese:Mi')).ok, 'Tapering: tag_wieder');
+  await b.en(); r = cwP(b, cwA('nicht_pendeln', 'diese:Sa')); ok(!/[äöüß]/.test(b.w.trText(r.grund)), 'Englisch: ' + b.w.trText(r.grund));
+  r = cwP(b, cwA('nicht_pendeln', 'naechste:Do')); ok(!/[äöüß]/.test(b.w.trText(r.grund)), 'Englisch: ' + b.w.trText(r.grund));
+  a.noErrors(); b.noErrors();
+});
+
+test('Server und Schema: neue Aktionen und Arten gleich in App, Server, Prompt und Probeskript', async () => {
+  const K = await cwLib('coach-wunsch'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), a = await cwApp();
+  ['nicht_pendeln', 'doch_pendeln', 'tag_wieder'].forEach(x => { ok(K.KI_WU_AKTIONEN.includes(x) && KI_WU_PROMPT.includes(x), x); eq(K.kiWuAntwort({...CW_OK, aktion:x, tag:'diese:Do', minuten:0}).aktion, x); });
+  eq(a.$('JSON.stringify(CO_WU_AKT)'), JSON.stringify(K.KI_WU_AKTIONEN)); ok(K.KI_WU_ART.includes('pendeln') && K.KI_WU_ART.includes('frei'));
+  const t0 = cwPk().tage[0]; eq(K.kiWuPaket(cwPk({tage:[{...t0, art:'pendeln', min:80}, {...t0, wd:'Di', art:'frei'}]})).tage.map(x => x.art), ['pendeln', 'frei']);
+  const py = await (await fetch('../tools/coach-probe.py', {cache:'no-store'})).text(); eq(JSON.parse(py.match(/SCHEMA_WU = json\.loads\('''(.*)'''\)/)[1]), K.KI_WU_SCHEMA);
+  ok(/"aktion":"nicht_pendeln"/.test(KI_WU_PROMPT) && /I'm not commuting on Thursday/.test(KI_WU_PROMPT) && /"aktion":"tag_wieder"/.test(KI_WU_PROMPT) && /nie tag_frei/.test(KI_WU_PROMPT), 'Beispiele DE/EN im Prompt');
+  a.noErrors();
+});
+
+/* ---------- F43: Nachfragen in „Frag den Coach“ (Faden aus höchstens 3 Fragen, nur im Speicher, Paket w2 mit verlauf) ---------- */
+/* Server-Attrappe, die nur die Anfragen an /api/coach-wunsch zählt (k = 1, 2, …) */
+const cwFakeN = (a, fn) => { let k = 0; return cwFake(a, b => fn(b, ++k)); };
+const cwNf = async (a, t) => { a.$(`coWuSt.txt = ${JSON.stringify(t)}`); await a.w.coWuSend(1); await a.tick(20); };
+const cwVl = o => ({f:'Morgen habe ich nur 45 Minuten', aktion:'kuerzen', tag:'diese:Di', nach:'keiner', minuten:45, thema:'plan', g:'Vorschlag: Dienstag kürzen. Kürzer, der Kern bleibt.', ...(o || {})});
+const cwFit = {v:1, stufe:'voll', pause:false, trend:'steigt leicht', form:'ausgewogen', ftp:{watt:245, alterWochen:3, quelle:'check', alt:false}, umfang:{stdWoche:[6, 6.5, 7, 7], trend:'gleich', geschaetzt:false}, erfuellung:{erledigt:20, geplant:24}, bestwerte:null,
+  plan:{phase:'Aufbau', woche:5, wochenGesamt:20, eventInTagen:100, eventArt:'rennen', startForm:null}};
+
+test('F43 Nachfragen: Faden auf der Karte, Paket mit verlauf (Inhalt, Längen, ohne Namen), höchstens 3 Fragen, Zähler, nichts in S', async () => {
+  const a = await cwApp(), Q = [cwA('kuerzen', 'diese:Di', '', 45, 'Vorschlag: die Einheit am Dienstag auf deine 45 Minuten kürzen, der Kern bleibt. Locker heißt hier ruhig und gleichmäßig fahren.'), cwA('verlaengern', 'diese:Sa', '', 0, 'Vorschlag: am Samstag mehr Zeit.'), cwQ('plan', 'Am Dienstag bleiben die 45 Minuten, der Samstag bleibt locker.')];
+  const f = cwFakeN(a, (b, k) => ({status:200, body:Q[k - 1] || cwQ('plan', 'x')})); a.page(null);
+  await cwSend(a, 'Alex hier: vor dem Testrennen Nord morgen nur 45 Minuten'); eq(a.$('coWuSt.st'), 'vorschlag'); eq(a.$('coWuSt.fd'), a.$('iso(0)')); eq(a.$('coWuSt.faden.length'), 0);
+  const d = a.w.document; ok(d.getElementById('coWuNf') && !d.getElementById('coWuIn'), 'Feld „Nachfragen“ unter dem Vorschlag statt des Felds oben');
+  ok(/Nachfragen/.test(a.text()) && /Bis zu zwei Nachfragen/.test(a.text()) && /Übernehmen/.test(a.text()), 'Vorschlag bleibt stehen: ' + a.text().slice(0, 400));
+  await cwNf(a, 'und dafür Samstag länger?'); eq(f.n(), 2);
+  const b2 = f.log.filter(x => x.u === '/api/coach-wunsch')[1].b; eq(b2.v, 'w2'); eq(b2.wunsch, 'und dafür Samstag länger?'); eq(b2.verlauf.length, 1);
+  const v = b2.verlauf[0]; eq(Object.keys(v), ['f', 'aktion', 'tag', 'nach', 'minuten', 'thema', 'g']); eq([v.aktion, v.tag, v.nach, v.minuten, v.thema], ['kuerzen', 'diese:Di', 'keiner', 45, 'plan']);
+  ok(!/Alex|Testrennen|Nord/.test(JSON.stringify(b2.verlauf)) && /dem Event/.test(v.f), 'ohne Vorname und Eventnamen: ' + v.f); ok(v.f.length <= 140 && v.g.length <= 200 && v.g.length > 20, 'Längen: ' + v.g);
+  ok(/^Vorschlag: Dienstag kürzen\./.test(v.g), 'angezeigter Text: ' + v.g);
+  eq(a.$('coWuSt.st'), 'vorschlag'); eq(a.$('coWuSt.faden.length'), 1); let t = a.text();
+  ok(/Alex hier/.test(t) && /und dafür Samstag länger\?/.test(t) && /Samstag verlängern/.test(t), 'frühere Runde und aktuelle Runde sichtbar: ' + t.slice(0, 600)); ok(/Noch eine Nachfrage in diesem Faden/.test(t));
+  const K = await cwLib('coach-wunsch'); eq(K.kiWuPaket(b2), b2, 'Server nimmt das Paket der App unverändert an');
+  await cwNf(a, 'warum?'); eq(f.n(), 3); const b3 = f.log.filter(x => x.u === '/api/coach-wunsch')[2].b; eq(b3.verlauf.length, 2); eq(b3.verlauf.map(x => x.aktion), ['kuerzen', 'verlaengern']); eq(b3.verlauf[1].f, 'und dafür Samstag länger?');
+  eq(a.$('coWuSt.st'), 'antwort'); t = a.text(); ok(/Am Dienstag bleiben die 45 Minuten/.test(t), 'Zahl aus dem Verlauf erlaubt: ' + t.slice(0, 600));
+  ok(!d.getElementById('coWuNf') && /Drei Fragen in diesem Faden\. Eine neue Frage beginnt einen neuen Faden\./.test(t) && /Neue Frage/.test(t), 'nach 3 Fragen kein Feld, kurzer Satz');
+  await cwNf(a, 'und noch was?'); eq(f.n(), 3, 'vierte Frage im Faden geht nicht raus');
+  eq(a.$('S.coach.wu.n'), 3, 'jede Nachfrage zählt zu den Fragen des Tages'); ok(!/dafür Samstag|faden/.test(a.$('JSON.stringify(S)')) && !/dafür Samstag/.test(JSON.stringify(a.store())), 'Faden nie in S oder im Speicher');
+  const h = d.getElementById('fx-cowu').innerHTML; ok(!/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt'); ok(!/<input(?![^>]*min-height:44px)/.test(h));
+  a.w.coWuDrop(1); ok(d.getElementById('coWuIn') && !d.getElementById('coWuNf'), '„Neue Frage“ beginnt einen neuen Faden'); eq(a.$('coWuSt.faden'), undefined);
+  await cwSend(a, 'Morgen nur 45 Minuten'); eq(f.log.filter(x => x.u === '/api/coach-wunsch')[3].b.verlauf, undefined, 'neuer Faden ohne Verlauf');
+  /* Grenze des Tages: Nachfrage wird nicht gesendet, Faden bleibt */
+  a.$('S.coach.wu.n = 8; render()'); ok(/keine Fragen mehr frei/.test(a.text()) && !d.getElementById('coWuNf'), 'keine Fragen mehr: kein Feld'); await cwNf(a, 'und warum?'); eq(f.n(), 4);
+  a.noErrors();
+});
+
+test('F43 Nachfragen: Gesundheitswort in der Nachfrage → nichts gesendet; Verlauf ohne Gesundheitswörter und ohne Fitness ohne Steckbrief', async () => {
+  const a = await cwApp(), f = cwFake(a, () => ({status:200, body:cwA('kuerzen', 'diese:Di', '', 45, '')})); a.page(null);
+  await cwSend(a, 'Morgen nur 45 Minuten'); eq(f.n(), 1); await cwNf(a, 'und das Knie tut weh'); eq(f.n(), 1, 'nichts gesendet'); eq(a.$('coWuSt.st'), 'gesund'); eq(a.$('coWuSt.faden'), undefined, 'Faden endet');
+  await cwSend(a, 'Morgen nur 45 Minuten'); await cwNf(a, 'Fieber seit gestern, und Samstag?'); eq(f.n(), 2); eq(a.$('coWuSt.st'), 'gesund');
+  const vl = (rs, fit) => JSON.parse(a.$(`JSON.stringify(coWuVerlauf(${JSON.stringify(rs)}, ${!!fit}, 'de'))`));
+  const krank = {f:'Samstag länger?', res:{ok:false, typ:'keine', aktion:'verlaengern', grund:'So kurz nach der Krankheit plane ich nichts Längeres ein.', zeilen:[], hin:[], ant:{aktion:'verlaengern', tag:'diese:Sa', nach:'keiner', minuten:0, grund:''}}};
+  eq(vl([krank])[0].g, '', 'Text mit Gesundheitswort geht nicht mit'); eq(vl([krank])[0].aktion, 'verlaengern');
+  const fit = {f:'Bin ich fit?', res:{ok:false, typ:'antwort', aktion:'antwort', thema:'fitness', grund:'Deine FTP liegt bei 245 W.', ant:cwQ('fitness', 'x')}};
+  eq(vl([fit])[0].g, '', 'Fitness-Antwort ohne Steckbrief im Paket: ohne Text'); eq(vl([fit], true)[0].g, 'Deine FTP liegt bei 245 W.'); eq(vl([fit])[0].thema, 'fitness');
+  eq(vl([krank, fit, krank]).length, 2, 'höchstens 2 frühere Runden');
+  const lang = {f:'x'.repeat(200), res:{ok:false, typ:'antwort', aktion:'antwort', thema:'plan', grund:'y'.repeat(300), ant:cwQ('plan', 'x')}}; const L = vl([lang]); eq([L[0].f.length, L[0].g.length], [140, 200], 'Längen begrenzt');
+  a.noErrors();
+});
+
+test('F43 Nachfragen: Server weist ungültigen Verlauf ab (Anzahl, fremde Schlüssel, Längen, Typen, Größe, Fitness ohne Steckbrief)', async () => {
+  const K = await cwLib('coach-wunsch'), w2 = o => ({...cwPk(), v:'w2', ...(o || {})});
+  eq(K.kiWuPaket(w2({verlauf:[cwVl()]})).verlauf, [cwVl()], 'gültiger Verlauf bleibt'); eq(K.kiWuPaket(w2({verlauf:[cwVl(), cwVl({aktion:'antwort', tag:'keiner', minuten:0, thema:'wissen', g:''})]})).verlauf.length, 2);
+  eq(K.KI_WU_VL_N, 2); eq(K.KI_WU_VL_MAX, 2048);
+  [[cwVl(), cwVl(), cwVl()], [], 'x', {0:cwVl()}, [{...cwVl(), datum:'2026-11-09'}], [(({g, ...x}) => x)(cwVl())], [cwVl({f:'x'.repeat(141)})], [cwVl({f:''})], [cwVl({f:'   '})], [cwVl({g:'y'.repeat(201)})], [cwVl({g:3})],
+    [cwVl({minuten:45.5})], [cwVl({minuten:700})], [cwVl({aktion:'haerter'})], [cwVl({tag:'Di'})], [cwVl({nach:'uebernaechste:Mo'})], [cwVl({thema:'gesundheit'})], [cwVl({thema:'wissen'})], ['x'], [null],
+    [cwVl({aktion:'antwort', thema:'fitness', g:'Deine FTP liegt bei 245 W.'})], [cwVl({f:'€'.repeat(140), g:'€'.repeat(200)}), cwVl({f:'€'.repeat(140), g:'€'.repeat(200)})]]
+    .forEach(vl => eq(K.kiWuPaket(w2({verlauf:vl})), undefined, 'abgewiesen: ' + JSON.stringify(vl).slice(0, 80)));
+  ok(K.kiWuPaket(w2({verlauf:[cwVl({aktion:'antwort', thema:'fitness', g:''})]})), 'Fitness-Runde ohne Text geht ohne Steckbrief');
+  eq(K.kiWuPaket(w2({verlauf:[cwVl({g:'a\u0000b'})]})).verlauf[0].g, 'a b', 'Steuerzeichen bereinigt');
+  eq(K.kiWuPaket({...cwPk(), verlauf:[cwVl()]}), cwPk(), 'w1 (ältere App) ohne Verlauf');
+  /* App-Paket mit Steckbrief und Fitness-Verlauf besteht die Prüfung */
+  const a = await cwApp(); const p = JSON.parse(a.$(`JSON.stringify({...coWuPaket('und warum?', [{f:'Bin ich fit?', res:{ok:false, typ:'antwort', aktion:'antwort', thema:'fitness', grund:'Deine Form ist ausgewogen.', ant:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'fitness', grund:'x'}}}]), fit:${JSON.stringify(cwFit)}})`));
+  eq(p.verlauf[0].g, '', 'ohne Zustimmung kein Fitness-Text'); ok(K.kiWuPaket(p), 'Paket der App gültig'); a.noErrors();
+});
+
+test('F43 Nachfragen: Fadenende bei Übernehmen, Verwerfen, Schließen, Tageswechsel; während der Anfrage gesperrt; Fehler lassen den Faden stehen', async () => {
+  const a = await cwApp(), f = cwFakeN(a, (b, k) => ({status:200, body:k === 2 ? cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.') : cwQ('plan', 'Am Dienstag steht die harte Einheit.')})); a.page(null); const d = a.w.document;
+  await cwSend(a, 'Warum ist Dienstag hart?'); await cwNf(a, 'dann lieber Dienstag und Donnerstag tauschen'); eq(a.$('coWuSt.st'), 'vorschlag'); eq(a.$('coWuSt.faden.length'), 1);
+  a.w.coWuTake(0); eq(a.$('coWuSt.st'), 'done'); eq(a.$('coWuSt.faden'), undefined, 'Übernehmen beendet den Faden'); ok(!d.getElementById('coWuNf')); eq(a.$('S.plan[1].n'), 'Sweet Spot 3×12');
+  await cwNf(a, 'und warum?'); eq(f.n(), 2, 'nach dem Übernehmen keine Nachfrage');
+  for (const end of ['coWuDrop()', 'coWuDrop(1)']) { await cwSend(a, 'Warum ist Dienstag hart?'); ok(d.getElementById('coWuNf')); a.$(end); eq(a.$('coWuSt.faden'), undefined, end); ok(!d.getElementById('coWuNf')); }
+  /* Tageswechsel */
+  await cwSend(a, 'Warum ist Dienstag hart?'); const n0 = f.n(); a.$('coWuSt.fd = iso(-1); render()'); eq(a.$('coWuSt.st'), 'leer', 'Tageswechsel beendet den Faden'); ok(!d.getElementById('coWuNf'));
+  await cwSend(a, 'Warum ist Dienstag hart?'); a.$('coWuSt.fd = iso(-1)'); await cwNf(a, 'und warum?'); eq(f.n(), n0 + 1, 'nach Tageswechsel geht keine Nachfrage raus');
+  /* während der Anfrage: Knöpfe gesperrt; Antwort nach dem Schließen ändert die Anzeige nicht, zählt aber */
+  const b = await cwApp(); let go; const g = cwFakeN(b, (x, k) => k === 1 ? {status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')} : new Promise(r => { go = () => r({status:200, body:cwQ('plan', 'Spät.')}); })); b.page(null);
+  await cwSend(b, 'Dienstag und Donnerstag tauschen'); b.$("coWuSt.txt = 'und warum?'"); const pr = b.w.coWuSend(1); await b.tick(10);
+  ok(b.$('!!coWuSt.busy'), 'läuft'); ok([...b.w.document.querySelectorAll('#fx-cowu button')].every(x => x.disabled), 'alle Knöpfe gesperrt'); ok(/prüft deine Nachfrage/.test(b.text()));
+  b.$('coWuSt = {st:"leer", txt:"", open:false}'); go(); await pr; await b.tick(10); eq(b.$('coWuSt.st'), 'leer', 'Anzeige bleibt'); eq(b.$('S.coach.wu.n'), 2, 'zählt trotzdem'); eq(g.n(), 2);
+  /* Netzfehler und offline in der Nachfrage: Faden und Vorschlag bleiben, Hinweis unter dem Feld */
+  const c = await cwApp(); cwFakeN(c, (x, k) => k === 1 ? {status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')} : 'netz'); c.page(null);
+  await cwSend(c, 'Dienstag und Donnerstag tauschen'); await cwNf(c, 'und warum?'); eq(c.$('coWuSt.st'), 'vorschlag'); eq(c.$('coWuSt.nfErr'), 'netz'); ok(/nicht geklappt/.test(c.text()) && /Übernehmen/.test(c.text()));
+  eq(c.$('coWuSt.txt'), 'und warum?', 'Satz bleibt im Feld');
+  Object.defineProperty(c.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwNf(c, 'und warum?'); eq(c.$('coWuSt.nfErr'), 'offline'); ok(/Du bist offline/.test(c.text()));
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F43 Nachfragen: knappe Nachfrage mit der vorigen Frage geprüft (Wunsch nach mehr, Pendeln, Ruhetag); Zahlen nur aus dem Verlauf, keine fremden', async () => {
+  const a = await cwApp(), P = (ant, frage, vl) => JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(ant)}, {frage:${JSON.stringify(frage)}${vl ? ', verlauf:' + JSON.stringify(vl) : ''}}))`));
+  const mehr = [cwVl({f:'Ich will diese Woche mehr fahren', aktion:'keine', tag:'keiner', minuten:0, g:'Nenn einen Tag.'})];
+  let r = P(cwA('keine', 'diese:Sa', '', 0, 'Nenn den Tag.'), 'und am Samstag?', mehr); ok(r.ok && r.aktion === 'verlaengern', 'knapp: Richtung der vorigen Frage: ' + r.grund);
+  eq(P(cwA('keine', 'diese:Sa', '', 0, 'Nenn den Tag.'), 'und am Samstag?').aktion, 'keine', 'ohne Verlauf wie bisher');
+  eq(P(cwA('keine', 'diese:Sa', '', 0, 'Dafür passt nichts.'), 'und kürzer?', mehr).aktion, 'keine', '„und kürzer?“ übernimmt kein „mehr“');
+  eq(P(cwA('keine', 'diese:Sa', '', 0, 'Dafür passt nichts.'), 'Am Samstag habe ich einen Termin und kann gar nicht fahren', mehr).aktion, 'keine', 'langer eigener Satz: keine Übernahme');
+  ok(a.$(`(() => { coWuNach = coWuNachCtx([{f:'Morgen nur 45 Minuten', g:''}]); try { return coWuMehrFrage('und dafür Samstag länger?'); } finally { coWuNach = null; } })()`) === 'mehr', '„nur 45“ der vorigen Frage bremst die eigene Richtung nicht');
+  eq(a.$('coWuNach'), null, 'Kontext nach der Prüfung wieder leer');
+  /* Ruhetag: „und warum?“ nach einer Ruhetag-Frage gilt als Ruhetag-Frage */
+  const rt = [cwVl({f:'Warum ist Montag Ruhetag?', aktion:'antwort', tag:'keiner', minuten:0, g:'Ruhe gehört zum Training.'})];
+  eq(P(cwQ('plan', 'Das ist nicht so wichtig.'), 'und warum?').quelle, 'ki'); eq(P(cwQ('plan', 'Das ist nicht so wichtig.'), 'und warum?', rt).quelle, 'ersatz', 'Ruhetag nicht kleinreden, auch in der Nachfrage');
+  /* Zahlen: aus früheren Antworten erlaubt, fremde nicht */
+  const z = [cwVl({g:'Vorschlag: Dienstag kürzen. Die Einheit dauert dann 35 Minuten.'})];
+  eq(P(cwQ('plan', 'Die 35 Minuten am Dienstag bleiben locker.'), 'und warum?').quelle, 'ersatz', 'ohne Verlauf: fremde Zahl');
+  eq(P(cwQ('plan', 'Die 35 Minuten am Dienstag bleiben locker.'), 'und warum?', z).quelle, 'ki', 'Zahl aus dem Verlauf');
+  eq(P(cwQ('plan', 'Die 55 Minuten am Dienstag bleiben locker.'), 'und warum?', z).quelle, 'ersatz', 'andere Zahl weiter gesperrt');
+  eq(P(cwQ('plan', 'Die 35 Minuten am Dienstag bleiben locker.'), 'und warum?', [cwVl({f:'Geht es in 35 Minuten?', g:'Kürzer, der Kern bleibt.'})]).quelle, 'ersatz', 'Zahl nur aus dem angezeigten Text, nicht aus dem Satz der Person');
+  /* Fitness: Minuten aus dem Verlauf erlaubt, Watt nur aus dem Steckbrief */
+  const F = (t, vl) => a.$(`(() => { coWuNach = ${vl ? `coWuNachCtx(${JSON.stringify(vl)})` : 'null'}; try { return coWuText(${JSON.stringify(t)}, {frage:'und warum?', fit:${JSON.stringify(cwFit)}}); } finally { coWuNach = null; } })()`);
+  eq(F('Die 35 Minuten am Dienstag passen zu deiner ausgewogenen Form.'), '', 'Fitness ohne Verlauf: fremde Minuten');
+  ok(F('Die 35 Minuten am Dienstag passen zu deiner ausgewogenen Form.', z), 'Fitness: Minuten aus dem Verlauf');
+  eq(F('Deine FTP liegt bei 35 W.', z), '', 'Watt nur aus dem Steckbrief'); ok(F('Deine FTP liegt bei 245 W.', z), 'Watt aus dem Steckbrief');
+  /* Pendeln: „und Donnerstag auch?“ nach „Mittwoch nicht pendeln“ deutet tag_frei am Pendeltag um */
+  const b = await cwApp({}, "S.p.commuter = S.d.commuter = true; S.p.commute = S.d.commute = [false, false, false, true, false, false, false]; S.p.commuteMin = S.d.commuteMin = 40; S.plan[3] = comSes(S.p, 3)");
+  const Q = (frage, vl) => JSON.parse(b.$(`JSON.stringify(coWuPruef(${JSON.stringify(cwA('tag_frei', 'diese:Do', '', 0, ''))}, {frage:${JSON.stringify(frage)}${vl ? ', verlauf:' + JSON.stringify(vl) : ''}}))`)).aktion;
+  eq(Q('und Donnerstag auch?'), 'tag_frei'); eq(Q('und Donnerstag auch?', [cwVl({f:'Mittwoch nicht pendeln', aktion:'nicht_pendeln', tag:'diese:Mi', minuten:0})]), 'nicht_pendeln', 'knapp: Pendeln aus der vorigen Frage');
+  a.noErrors(); b.noErrors();
+});
+
+test('F43 Nachfragen: Englisch ohne deutsche Reste, Verlauf in der Sprache der App', async () => {
+  const a = await cwApp(); const f = cwFakeN(a, (b, k) => ({status:200, body:k === 1 ? cwA('tauschen', 'diese:Di', 'diese:Do', 0, '') : cwQ('plan', 'Two hard days in a row tire you more than they help.')}));
+  a.w.__iMiss = new Map(); await a.en(); a.page(null); await cwSend(a, 'Swap Tuesday and Thursday'); await cwNf(a, 'and why?'); await cwNf(a, 'and then?');
+  eq([...a.w.__iMiss.keys()], [], 'fehlende Übersetzungen: ' + [...a.w.__iMiss.values()].join(' | '));
+  const box = a.w.document.getElementById('fx-cowu').textContent; ok(/Three questions in this thread/.test(box) && /“Swap Tuesday and Thursday”/.test(box), box.slice(0, 500));
+  ok(!/Vorschlag|Dienstag|Donnerstag|tauschen|Nachfrage/.test(box), 'keine deutschen Reste: ' + box);
+  const v = f.log.filter(x => x.u === '/api/coach-wunsch')[1].b; eq(v.sprache, 'en'); ok(/^Suggestion: /.test(v.verlauf[0].g) && !/Dienstag|tauschen/.test(v.verlauf[0].g), 'Verlauf auf Englisch: ' + v.verlauf[0].g);
+  /* Feld „Nachfragen“ auf Englisch */
+  const b = await cwApp(); cwFake(b, () => ({status:200, body:cwQ('plan', 'Tuesday is hard.')})); b.w.__iMiss = new Map(); await b.en(); b.page(null); await cwSend(b, 'Why is Tuesday hard?');
+  const t = b.w.document.getElementById('fx-cowu'); ok(/Follow-up/.test(t.textContent) && t.querySelector('#coWuNf').placeholder === 'e.g. And why?' && /Send follow-up/.test(t.innerHTML), t.textContent);
+  eq([...b.w.__iMiss.keys()], [], 'fehlende Übersetzungen');
+  a.noErrors(); b.noErrors();
+});
+
+test('F43 Nachfragen: Hinweis „Wusstest du schon?“ mit Anker, Neuigkeiten 232, Datenschutz Abschnitt 8, Prompt VERLAUF', async () => {
+  const a = await cwApp(); eq(a.$("DYK.find(t => t[0] === 'cowunach')[3]"), 'dykCoWu()'); ok(a.$("dykList().some(t => t[0] === 'cowunach')"), 'Hinweis mit Pro-Code sichtbar');
+  a.page('settings'); a.w.dykCoWu(); await a.tick(150); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Knopf führt ins Feld');
+  const W = JSON.parse(a.$("JSON.stringify(WN_DATA['232'])")), x = W.find(y => /Nachfragen/.test(y.de)); ok(x && x.en && x.ic === 'cowu' && x.go === 'fn:dykCoWu', 'Neuigkeit 232: ' + JSON.stringify(W));
+  const ds = a.w.lglDs(); ok(/Bei Nachfragen gehen die vorigen Sätze und Antworten dieses Fadens mit\./.test(ds), 'Datenschutz nennt den Verlauf');
+  a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))'); eq([...a.w.__iMiss.keys()], [], 'Datenschutz englisch');
+  ok(/earlier sentences and answers of this thread/.test(a.$('document.getElementById("dsx").textContent')));
+  a.$("document.body.insertAdjacentHTML('beforeend', `<div id='dykx'>${esc(DYK.find(t => t[0] === 'cowunach')[1])}</div>`); i18nDom(document.getElementById('dykx'))"); eq([...a.w.__iMiss.keys()], [], 'Hinweis englisch'); ok(/Just ask a follow-up/.test(a.$("document.getElementById('dykx').textContent")));
+  const {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'); ok(/VERLAUF \(nur bei Nachfragen\)/.test(KI_WU_PROMPT) && /Es zählt nur\s+der neueste Satz/.test(KI_WU_PROMPT) && /Gültig ist allein tage/.test(KI_WU_PROMPT) && /genau einer Aktion, nie mit zwei/.test(KI_WU_PROMPT) && /nie aus dem Verlauf/.test(KI_WU_PROMPT), 'Prompt-Abschnitt VERLAUF');
+  const bsp = KI_WU_PROMPT.match(/Nachfrage "Und warum nicht hart\?".*?(\{"aktion".*\})/)[1]; ok(a.$(`coWuText(${JSON.stringify(JSON.parse(bsp).grund)}, {frage:'Und warum nicht hart?'})`), 'Beispiel besteht die Prüfung der App');
+  const py = await (await fetch('../tools/coach-probe.py', {cache:'no-store'})).text(); ok(/Nachfragen \(F43, Paket w2 mit verlauf\)/.test(py), 'Probeskript nennt den Verlauf');
+  a.noErrors(); const b = await cwApp({team:''}); ok(!b.$("dykList().some(t => t[0] === 'cowunach')"), 'ohne Pro-Code nicht'); b.noErrors();
+});
+
+/* ---------- F43, Korrekturen nach Code- und Designprüfung ---------- */
+test('P3 über Kennung vid: zwei gleiche „Grundlage Z2“ (eine verschoben) und Pendeltag zur Extra-Z2 melden nicht „verlegt“; Wochenansicht und tag_wieder', async () => {
+  /* Fall 1: Mi Grundlage Z2 gesperrt und entfallen, Sa Grundlage Z2 per moveDay auf Fr verschoben */
+  const a = await cwApp(); a.$('blockDay(2, true); moveDay(5, 4); save()');
+  ok(a.$('S.plan[2].held.vid'), 'zurückgehaltene Einheit mit Kennung'); eq(a.$('S.plan[4].vid'), undefined, 'per moveDay verschobene Einheit ohne fremde Kennung');
+  eq(a.$('wkFreiNeu(2).weg'), false, 'nicht verlegt');
+  let r = cwP(a, cwA('tag_wieder', 'diese:Mi')); ok(r.ok && !/liegt inzwischen/.test(r.grund), r.grund); eq(r.zeilen[0].p.n, 'Grundlage Z2', 'Einheit kommt zurück');
+  a.$('unblockDay(2); save()'); eq([a.$('S.plan[2].n'), a.$('S.plan[2].m'), a.$('S.plan[2].vid')], ['Grundlage Z2', 60, undefined], 'Wochenansicht: Einheit zurück, ohne Kennung');
+  /* Fall 2: Sa Grundlage Z2 gesperrt (entfallen), Do-Pendeln per toggleCom bzw. nicht_pendeln zur Grundlage Z2 am Stück */
+  for (const how of ['toggleCom(3)', 'cwDo']) {
+    const b = await cwPd(); b.$('blockDay(5, true); save()');
+    if (how === 'cwDo') cwDo(b, cwA('nicht_pendeln', 'diese:Do')); else b.$(how + '; save()');
+    eq([b.$('S.plan[3].n'), !!b.$('S.plan[3].noCom')], ['Grundlage Z2', true], how + ': Extra-Z2');
+    eq(b.$('wkFreiNeu(5).weg'), false, how + ': nicht verlegt');
+    r = cwP(b, cwA('tag_wieder', 'diese:Sa')); ok(r.ok && !/liegt inzwischen/.test(r.grund), r.grund); eq(r.zeilen[0].p.n, 'Grundlage Z2');
+    cwDo(b, cwA('tag_wieder', 'diese:Sa')); eq([b.$('S.plan[5].n'), b.$('S.plan[5].m'), !!b.$('S.blocked[5]')], ['Grundlage Z2', 90, false], how + ': tag_wieder holt die Einheit zurück');
+    b.noErrors();
+  }
+  /* echte Verlegung bleibt erkannt (Kennung wandert mit moveDay mit); Altstand ohne vid: nie „verlegt“ */
+  const c = await cwApp(); c.$('blockDay(3); moveDay(4, 0); save()'); eq(c.$('S.plan[0].vid'), c.$('S.plan[3].held.vid')); eq(c.$('wkFreiNeu(3).weg'), true, 'erneut verschoben: verlegt');
+  c.$('c0 = S.plan[3].held.vid; S.plan.forEach(x => { delete x.vid; if (x.held) delete x.held.vid; }); save()'); eq(c.$('wkFreiNeu(3).weg'), false, 'Altstand ohne vid: altes Verhalten');
+  a.noErrors(); c.noErrors();
+});
+
+test('W11-Rücknahme nur für den passenden Wunsch: doch_pendeln nimmt nicht_pendeln zurück, tag_wieder nimmt tag_frei zurück, alte Einträge ohne Aktion bleiben', async () => {
+  const a = await cwPd(); cwDo(a, cwA('nicht_pendeln', 'diese:Do')); eq(a.$('S.coach.wu.acc[0].a'), 'nicht_pendeln', 'Aktion im Eintrag');
+  const ds = a.$('dstr(3)'), set = acc => a.$(`coWuTag(); S.coach.wu.acc = ${JSON.stringify(acc)}`), aks = () => JSON.parse(a.$('JSON.stringify(S.coach.wu.acc)')).map(q => q.a || '-');
+  const E = [{d:'2026-11-09', z:[ds], e:1, h:0, a:'tag_frei'}, {d:'2026-11-09', z:[ds], e:0, h:0, a:'nicht_pendeln'}, {d:'2026-11-09', z:[ds], e:0, h:0}, {d:'2026-11-09', z:[ds], e:0, h:0, a:'kuerzen'}];
+  set(E); a.w.coWuRueck({aktion:'doch_pendeln', ex:{i:3}, back:true}); eq(aks(), ['tag_frei', '-', 'kuerzen'], 'doch_pendeln: nur nicht_pendeln');
+  set(E); a.w.coWuRueck({aktion:'tag_wieder', ex:{i:3}, back:true}); eq(aks(), ['nicht_pendeln', '-', 'kuerzen'], 'tag_wieder: nur tag_frei');
+  set([{d:'2026-11-09', z:[ds], e:1, h:1, a:'tag_frei'}]); a.w.coWuRueck({aktion:'tag_wieder', ex:{i:3}, back:false});
+  eq(JSON.parse(a.$('JSON.stringify(S.coach.wu.acc)')), [{d:'2026-11-09', z:[], e:0, h:1, r:1, a:'tag_frei'}], 'harte Einheit fehlt weiter: bleibt mit r:1');
+  /* Ablauf: kürzen am Do, dann nicht pendeln und doch pendeln → der Eintrag fürs Kürzen bleibt */
+  const b = await cwPd(); cwDo(b, cwA('kuerzen', 'diese:Sa', '', 45)); b.$('S.coach.wu.acc[0].z = [dstr(3)]'); cwDo(b, cwA('nicht_pendeln', 'diese:Do')); cwDo(b, cwA('doch_pendeln', 'diese:Do'));
+  eq(JSON.parse(b.$('JSON.stringify(S.coach.wu.acc)')).map(q => q.a), ['kuerzen'], 'fremder Wunsch am selben Tag bleibt');
+  a.noErrors(); b.noErrors();
+});
+
+test('F43 Design: Fokus nach dem Senden im Feld, Vorlesen über #coWuLive (Antwort, Vorschlag, Absage, Fehler, Englisch), Kopf ohne Label im Faden, Hinweis behält den Faden', async () => {
+  const L = [cwQ('plan', 'Am Dienstag steht die harte Einheit.'), 'netz', cwA('kuerzen', 'diese:Di', '', 45, 'Vorschlag: Dienstag kürzen.')];
+  const a = await cwApp(), f = cwFakeN(a, (b, k) => L[k - 1] === 'netz' ? 'netz' : {status:200, body:L[k - 1] || cwQ('plan', 'x')}); a.page(null); const d = a.w.document, act = () => a.$('document.activeElement && document.activeElement.id'), live = () => d.getElementById('coWuLive').textContent;
+  ok(d.getElementById('coWuLive') && !d.getElementById('app').contains(d.getElementById('coWuLive')) && d.getElementById('coWuLive').getAttribute('aria-live') === 'polite' && d.getElementById('coWuLive').classList.contains('sr-only'), 'dauerhafter Bereich außerhalb von #app');
+  await cwSend(a, 'Warum ist Dienstag hart?'); await a.tick(80); eq(act(), 'coWuNf', 'erste Frage: Cursor im Feld „Nachfragen“'); eq(live(), 'Am Dienstag steht die harte Einheit.', 'Antwort vorgelesen');
+  ok(!d.querySelector('label[for="coWuIn"]') && !d.getElementById('coWuIn'), 'im Faden kein Label ohne Feld');
+  await cwNf(a, 'und warum?'); await a.tick(80); eq(act(), 'coWuNf', 'Fehler: Cursor bleibt im Feld'); ok(/nicht geklappt/.test(live()), 'Fehler vorgelesen: ' + live());
+  await cwNf(a, 'dann kürzen'); await a.tick(80); eq(act(), 'coWuNf'); ok(/^Vorschlag: Dienstag/.test(live()), 'Vorschlag vorgelesen: ' + live()); eq(f.n(), 3);
+  /* Hinweis „Wusstest du schon?“ bei laufendem Faden: Faden bleibt, Cursor in „Nachfragen“ */
+  a.page('settings'); a.w.dykCoWu(); await a.tick(150); eq(a.$('coWuSt.st'), 'vorschlag', 'Faden bleibt'); eq(a.$('coWuSt.faden.length'), 1, 'Fehler zählt nicht als Runde'); eq(act(), 'coWuNf', 'Cursor in „Nachfragen“');
+  /* Absage und erster Fehler ohne Faden */
+  const b = await cwApp(); cwFakeN(b, (x, k) => k === 1 ? {status:200, body:cwA('keine', '', '', 0, 'Dafür passt nichts.')} : 'netz'); b.page(null); const bl = () => b.w.document.getElementById('coWuLive').textContent;
+  await cwSend(b, 'Alles umwerfen'); await b.tick(80); ok(/^Das ändere ich so nicht\. /.test(bl()), 'Absage vorgelesen: ' + bl()); eq(b.$('document.activeElement && document.activeElement.id'), 'coWuNf');
+  b.w.coWuDrop(1); await cwSend(b, 'Warum ist Dienstag hart?'); await b.tick(80); eq(b.$('coWuSt.st'), 'fehler'); eq(b.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Fehler bei der ersten Frage: Cursor im Feld'); ok(/nicht geklappt/.test(bl()));
+  ok(b.w.document.querySelector('label[for="coWuIn"]'), 'ohne Faden: Label am Feld');
+  /* Faden beendet, während die Nachfrage läuft: weder Fokus noch Vorlesen */
+  const c = await cwApp(); let go; cwFakeN(c, (x, k) => k === 1 ? {status:200, body:cwQ('plan', 'Erste Antwort.')} : new Promise(r => { go = () => r({status:200, body:cwQ('plan', 'Spät.')}); })); c.page(null);
+  await cwSend(c, 'Warum ist Dienstag hart?'); await c.tick(80); c.$("coWuSt.txt = 'und warum?'"); const pr = c.w.coWuSend(1); await c.tick(10);
+  c.$('coWuDrop()'); go(); await pr; await c.tick(80); eq(c.w.document.getElementById('coWuLive').textContent, 'Erste Antwort.', 'nichts Neues vorgelesen'); ok(!c.w.document.getElementById('coWuNf'));
+  /* Englisch */
+  const e = await cwApp(); cwFake(e, () => ({status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, '')})); await e.en(); e.page(null); await cwSend(e, 'Swap Tuesday and Thursday'); await e.tick(80);
+  const el = e.w.document.getElementById('coWuLive').textContent; ok(/^Suggestion: /.test(el) && !/[äöüß]|Vorschlag|Dienstag/.test(el), 'Englisch vorgelesen: ' + el);
+  e.$("coWuSt = {...coWuSt, st:'fehler', code:'netz'}"); ok(!/[äöüß]/.test(e.$('coWuLiveTxt(coWuSt)')) && e.$('coWuLiveTxt(coWuSt)'), 'Fehler auf Englisch: ' + e.$('coWuLiveTxt(coWuSt)'));
+  a.noErrors(); b.noErrors(); c.noErrors(); e.noErrors();
 });

@@ -232,3 +232,20 @@ test('Heute nicht pendeln: geteilte Intervalle behalten Kern, Ein- und Ausfahren
   a.$('toggleCom(4)'); a.$("S.plan[6] = {...REST}; S.plan[4] = splitComDay(S.p, {...D('long', 'Long Ride', 150, 56, 75, '85–95 U/min', 'x', 'y')}, 4)"); a.$('toggleCom(4)'); eq(a.$('S.plan[4].m'), a.$('S.plan[4].orig.m'), 'geteilter Long Ride: keine Grenze');
   a.noErrors();
 });
+/* Fachregel P3 (30.11.2026): Freigeben eines gesperrten Tages, dessen verlegte Einheit inzwischen noch einmal verschoben wurde */
+test('Tag freigeben: erneut verschobene Einheit kommt nicht doppelt, Tag wird Ruhetag mit Hinweis; einfacher Fall unverändert', async () => {
+  const a = await boot({now:THU}); makePlan(a, wDat({}));
+  a.$("S.plan = [{...REST}, {...REST}, {...REST}, {...REST}, {...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}, {...REST}, D('long', 'Long Ride', 180, 56, 75, '85–95 U/min', 'x', 'y')]; S.blocked = {}; S.log = []; save()");
+  const n = () => a.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12').length");
+  a.$('toggleBlock(4)'); const j = a.$('S.plan.findIndex(x => x.moved && x.from === 4)'); ok(j >= 0 && j !== 4, 'verlegt auf ' + j);
+  a.$('toggleBlock(4)'); eq([a.$('S.plan[4].n'), n(), a.$(`S.plan[${j}].t`)], ['Sweet Spot 3×12', 1, 'rest'], 'einfacher Fall: zurück auf den Tag, Zieltag frei');
+  a.$('toggleBlock(4)'); const k = a.$('S.plan.findIndex(x => x.moved && x.from === 4)'), z = [0, 1, 2, 3, 5].find(q => q !== k && a.$(`S.plan[${q}].t`) === 'rest' && q >= a.$('todayIdx()'));
+  a.$(`moveDay(${k}, ${z})`); eq(a.$(`S.plan[${z}].from`), k, 'erneut verschoben (from zeigt auf den Zwischentag)');
+  a.$('toggleBlock(4)'); eq(n(), 1, 'nicht doppelt'); eq([a.$('S.plan[4].t'), !!a.$('S.plan[4].blocked'), !!a.$('S.blocked[4]')], ['rest', false, false], 'Tag frei als Ruhetag');
+  ok(/liegt inzwischen auf einem anderen Tag/.test(a.$('S.log[0].text')), 'Hinweis: ' + a.$('S.log[0].text'));
+  await a.en(); const e = a.w.trText(a.$('S.log[0].text')) + ' ' + a.w.trText(a.$('S.log[0].title')); ok(!/[äöüß]|Tag|liegt/.test(e), 'Englisch: ' + e);
+  /* entfallene Einheit kommt zurück */
+  const b = await boot({now:THU}); makePlan(b, wDat({})); const n0 = b.$('S.plan[5].n'); ok(b.$('S.plan[5].m') > 0, 'Einheit am Samstag'); b.$('S.blocked = {}; blockDay(5, true); save()');
+  eq(b.$(`S.plan.filter(x => x.n === ${JSON.stringify(n0)}).length`), 0, 'entfallen'); b.$('toggleBlock(5)'); eq(b.$('S.plan[5].n'), n0, 'entfallene Einheit zurück');
+  a.noErrors(); b.noErrors();
+});

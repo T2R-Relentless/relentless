@@ -35,24 +35,38 @@ const E = {
   anrede:['Rakete', 'Maschine', 'Granate', 'rocket', 'machine', 'legend'],
   wetter:['Regen', 'Gewitter', 'kalt', 'heiß', 'Wind', 'rain', 'thunderstorm', 'cold', 'hot', 'wind']
 };
+/* F43: Fitness-Wörter (Steckbrief, nur mit Zustimmung in der App); gleich CO_FS_TREND, CO_FS_FORM und CO_FS_PH in 48a-coach-paket.js */
+export const KI_FS_TREND = ['steigt deutlich', 'steigt leicht', 'hält', 'sinkt', 'sinkt gewollt', 'sinkt nach Pause'];
+export const KI_FS_FORM = ['sehr frisch', 'frisch', 'ausgewogen', 'müde', 'sehr müde', 'fordernd, noch unsicher', 'noch offen'];
+export const KI_FS_PHASE = ['Allgemeine Vorbereitung', 'Basis', 'Aufbau', 'Spitze', 'Tapering', 'Test und Entlastung', 'Abschluss', 'Form halten', 'Regeneration', 'Wiederaufbau',
+  'General preparation', 'Base', 'Build', 'Peak', 'Test and recovery', 'Finish', 'Maintain form', 'Rebuild'];
 const en = (v, L) => L.includes(v) ? v : null;
 const zahl = (v, lo, hi, ganz) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi && (!ganz || Number.isInteger(v)) ? v : null;
 const txt = (v, n) => { const t = gmText(v, n); return t ? t : null; };
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
-/* Ohne Lage gibt es keinen Spruch, also keine Anfrage. Unbekannte Felder (Name, Form, Plan, Regel …) fallen weg. */
+/* F43: Wörter für den Spruch: genau die Felder trend, form, phase, eventInTagen (je null erlaubt); sonst ungültig (false) */
+const nl = (v, f) => v === null ? null : f(v);
+function kiFitSpruch(f){
+  if (f === undefined) return null;
+  f = obj(f); if (!f) return false;
+  const k = Object.keys(f); if (k.length !== 4 || !['trend', 'form', 'phase', 'eventInTagen'].every(x => k.includes(x))) return false;
+  const o = {trend:nl(f.trend, v => en(v, KI_FS_TREND)), form:nl(f.form, v => en(v, KI_FS_FORM)), phase:nl(f.phase, v => en(v, KI_FS_PHASE)), eventInTagen:nl(f.eventInTagen, v => zahl(v, 0, 730, true))};
+  return k.every(x => f[x] === null || o[x] !== null) ? o : false;
+}
+/* Ohne Lage gibt es keinen Spruch, also keine Anfrage. Unbekannte Felder (Name, Form, Plan, Regel …) fallen weg; ein ungültiges Feld fit (F43) weist das Paket ab. */
 export function kiPaket(o){
   o = obj(o); if (!o || o.v !== 3) return undefined;
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, ton = en(o.ton, E.ton), wt = en(o.wochentag, E.wd), ta = en(o.tagesart, E.tag);
   const sp = obj(o.spruch), lage = sp ? en(sp.lage, E.lage) : null;
   if (!sprache || !ton || !wt || !ta || !lage) return undefined;
-  const ei = obj(o.einheit), st = obj(o.stil);
+  const ei = obj(o.einheit), st = obj(o.stil), fit = kiFitSpruch(o.fit); if (fit === false) return undefined;
   return {v:3, sprache, ton, wochentag:wt, tagesart:ta,
     spruch:{lage, anrede:en(sp.anrede, E.anrede), erf7:typeof sp.erf7 === 'string' && /^\d{1,2} (von|of) \d{1,2}$/.test(sp.erf7) ? sp.erf7 : null, datentag:lage === 'NEU' ? zahl(sp.datentag, 0, 9999, true) : null},
     einheit:ei ? {titel:txt(ei.titel, 60), art:en(ei.art, E.art)} : null,
     wetter:lage === 'WETTER' ? en(o.wetter, E.wetter) : null,
     ruhig:o.ruhig === true,
     stil:st ? {spruch:txt(st.spruch, 160)} : null,
-    verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean)};
+    verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean), ...(fit ? {fit} : {})};
 }
 
 /* ---------- Aufruf der KI (reine Funktion, fetch austauschbar) ---------- */
@@ -85,7 +99,7 @@ export async function kiAufruf(paket, o){
     const b = (Array.isArray(j.content) ? j.content : []).find(c => c && c.type === 'text' && typeof c.text === 'string');
     if (!b) return {ok:false, code:'format', tokens};
     let a; try { a = JSON.parse(b.text); } catch (e) { return {ok:false, code:'format', tokens}; }
-    const antwort = (o.antwort || kiAntwort)(a); if (!antwort) return {ok:false, code:'format', tokens};
+    const antwort = (o.antwort || kiAntwort)(a, paket); if (!antwort) return {ok:false, code:'format', tokens};
     return {ok:true, antwort, tokens};
   } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:KI_PAUSCHAL}; }
   finally { clearTimeout(tm); }

@@ -196,8 +196,9 @@ function mfEvalStore(u, c, cur, re){
     if (u.p != null) { e.part = u.p; e.lbl = S.plan[u.i].parts[u.p].lbl; S.p.exeP = S.p.exeP || {}; const k = u.w + '-' + u.i, arr = S.p.exeP[k] = [...(S.p.exeP[k] || S.plan[u.i].parts.map(() => null))]; arr[u.p] = e; exeCombine(u.w, u.i); }
     else { S.p.exe = S.p.exe || {}; S.p.exe[u.key] = e;
       if (!u.past) { const x = S.plan[u.i]; S.done[u.i] = !!(e.dr >= .6 && hasStarted(S.p) && e.verdict !== 'wrong' && !(e.verdict === 'nodata' && x.t === 'test')); }
-      /* Bewertung jetzt „deutlich unter dem Ziel“: Entschärfen nur als Vorschlag */
-      if (!u.past && e.verdict === 'under') { const j = exeSoftIdx(u.i); if (j >= 0) e.acts.push([mfL(`„${S.plan[j].n}“ am ${DAYS[j]} reduzieren`, `Reduce “${S.plan[j].n}” on ${I_WD[SD[j]] || SD[j]}`), `mfSoften(${ja(j)})`, 0]); }
+      /* Bewertung jetzt „deutlich unter dem Ziel“: wie beim ersten Hochladen (F42, A-E8): heute/morgen automatisch mit Hinweis
+         und Rückgängig, sonst Vorschlag mit Knopf; die Rückmeldung „Neu bewertet …“ bleibt beim Vorschlag stehen */
+      if (!u.past && e.verdict === 'under' && exeSoftIdx(u.i) >= 0) aeSoft(e, u.i, 'under', true);
     }
     try { lbSync(false); } catch (er) { elog(er); }
   }
@@ -377,7 +378,7 @@ function mfStaleUndo(k){
   if (s.k === 'x') { mfSnap(mfL('Frühere Plananpassung zurückgenommen.', 'Earlier plan change reverted.')); const id = s.rec.id, keep = S.p.extra[id]; S.p.extra[id] = s.rec; const sv = bkUndo; try { xrUndo(id); } catch (e) { elog(e); } bkUndo = sv; if (keep) S.p.extra[id] = keep; else delete S.p.extra[id]; delete m.stale[k]; save(); render(); }
 }
 function mfStaleDrop(k){ delete mfSt().stale[k]; save(); render(); }
-function mfSoften(j){ if (!S.plan || !S.plan[j] || S.done[j]) return; mfSnap(mfL('Einheit reduziert.', 'Session reduced.')); const old = exeSoften(j); S.log.unshift({title:'Bewertung: Einheit reduziert', day:j, text:`„${old.n}“ am ${DAYS[j]} reduziert, nach Zustimmung.`}); Object.values(S.p.exe || {}).forEach(e => { if (e && e.acts) e.acts = e.acts.filter(a => a[1] !== `mfSoften(${ja(j)})`); }); save(); render(); }
+function mfSoften(j){ if (!S.plan || !S.plan[j] || S.done[j] || S.plan[j].adapted || !HARD.includes(S.plan[j].t)) return; if (!exeSoftOf(S.plan[j])) return; mfSnap(mfL('Einheit reduziert.', 'Session reduced.')); const old = exeSoften(j); S.log.unshift({title:'Bewertung: Einheit reduziert', day:j, text:`„${old.n}“ am ${DAYS[j]} reduziert, nach Zustimmung.`}); Object.values(S.p.exe || {}).forEach(e => { if (e && e.acts) e.acts = e.acts.filter(a => a[1] !== `mfSoften(${ja(j)})`); }); save(); render(); }
 
 /* ---- Anzeige ---- */
 const mfBtn = (fn, l, main, extra) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}"${extra || ''}>${l}</button>`;

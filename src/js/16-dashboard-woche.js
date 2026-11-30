@@ -35,20 +35,38 @@ function target(i){
 }
 /* F41: drop = die Einheit entfällt, statt verlegt zu werden (Wunsch „Tag geht nicht“, wenn der freie Tag zwei harte Tage hintereinander ergäbe) */
 function blockDay(i, drop){
-  S.blocked[i] = true; const x = S.plan[i];
+  S.blocked[i] = true; const x0 = S.plan[i], v = x0.m > 0 && x0.t !== 'com' ? uid() : '', x = v ? {...x0, vid:v} : x0; /* vid: dieselbe Einheit an zurückgehaltener und verlegter Stelle (P3) */
   S.plan[i] = {...REST, n:'Tag gesperrt', st:'Du hast diesen Tag für diese Woche gesperrt.', tip:'Du kannst ihn jederzeit wieder freigeben.', blocked:true, held: x.m > 0 ? x : null};
   if (x.t === 'com') note(`${DAYS[i]} gesperrt`, `Das Pendeln am ${DAYS[i]} entfällt, weil der Tag gesperrt ist.`, i);
   else if (x.m > 0) {
     const j = drop ? undefined : target(i);
-    if (j !== undefined) { S.plan[j] = {...unsplit(x), moved:true, from:i}; note(`${DAYS[i]} gesperrt`, `„${x.n}“ wurde von ${DAYS[i]} auf ${DAYS[j]} verschoben. Der Plan achtet dabei darauf, harte Einheiten nicht direkt hintereinander zu legen.`, i); }
+    if (j !== undefined) { S.plan[j] = {...unsplit(x), moved:true, from:i, vid:v}; note(`${DAYS[i]} gesperrt`, `„${x.n}“ wurde von ${DAYS[i]} auf ${DAYS[j]} verschoben. Der Plan achtet dabei darauf, harte Einheiten nicht direkt hintereinander zu legen.`, i); }
     else if (drop) note(`${DAYS[i]} gesperrt`, `„${x.n}“ entfällt diese Woche, weil sie an keinem freien Tag ohne zwei harte Tage hintereinander passt. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`, i);
     else note(`${DAYS[i]} gesperrt`, `Für „${x.n}“ gibt es diese Woche keinen freien Tag mehr, die Einheit entfällt. Kein Problem: Eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht, nachholen ist nicht nötig.`, i);
   }
 }
+/* Rechenteil von unblockDay (ändert S nicht; auch für „Frag den Coach“, coWuPruef): Wochenplan nach dem Freigeben von Tag i.
+   Ergebnis {P, j (Tag, von dem die verlegte Einheit zurückkommt, sonst -1), weg (P3: die Einheit liegt inzwischen auf einem anderen Tag)} */
+function wkFreiNeu(i){
+  const P = S.plan.slice(), x = S.plan[i], h = x && x.held, j = S.plan.findIndex(y => y.moved && y.from === i);
+  if (j >= 0 && x.blocked) { const y = {...S.plan[j]}; delete y.moved; delete y.from; P[i] = wkOhneVid(h || y); P[j] = {...REST}; return {P, j, weg:false}; }
+  const weg = !!(x && x.blocked) && wkFreiWeg(i, h);
+  P[i] = h && !weg ? wkOhneVid(h) : {...REST}; return {P, j:-1, weg};
+}
+const wkOhneVid = y => { const z = {...y}; delete z.vid; return z; };
+/* P3 (Fachregel 30.11.2026): Wurde die verlegte Einheit danach noch einmal verschoben (anderes from) oder steht sie ohne
+   Verweis auf einem anderen Tag, käme sie beim Freigeben doppelt. Erkennung über die Kennung vid, die blockDay der
+   zurückgehaltenen und der verlegten Einheit gibt (auch in orig, vOrig bzw. unsplit, wenn die Einheit danach umgewandelt wurde).
+   Ältere Speicherstände ohne vid: nie „verlegt“ (wie früher). Pendeln wird beim Sperren nie verlegt. */
+const wkVidVon = y => !y ? '' : y.vid || (y.orig && y.orig.vid) || (y.vOrig && y.vOrig.vid) || (y.unsplit && y.unsplit.vid) || '';
+function wkFreiWeg(i, h){
+  if (!h || !(h.m > 0) || h.t === 'com' || !h.vid) return false;
+  return S.plan.some((y, k) => k !== i && wkVidVon(y) === h.vid);
+}
 function unblockDay(i){
-  delete S.blocked[i]; const j = S.plan.findIndex(y => y.moved && y.from === i);
-  if (j >= 0 && S.plan[i].blocked) { const y = {...S.plan[j]}; delete y.moved; delete y.from; S.plan[i] = S.plan[i].held ? {...S.plan[i].held} : y; S.plan[j] = {...REST}; } else S.plan[i] = S.plan[i].held ? {...S.plan[i].held} : {...REST};
+  const h = S.plan[i] && S.plan[i].held, r = wkFreiNeu(i); delete S.blocked[i]; r.P.forEach((y, k) => { S.plan[k] = y; });
   S.log = S.log.filter(l => !(l.user && l.d === i));
+  if (r.weg) note(`${DAYS[i]} freigegeben`, `„${h.n}“ liegt inzwischen auf einem anderen Tag. Der ${DAYS[i]} bleibt deshalb ein Ruhetag.`, -1);
 }
 function toggleBlock(i){ S.blocked[i] ? unblockDay(i) : blockDay(i); save(); render(); }
 function moveDay(i, j){
@@ -99,18 +117,20 @@ function lrcComLim(i){
   const L = (S.plan || []).filter((x, j) => j !== i && x && x.t === 'long' && !x.blocked && !(S.blocked && S.blocked[j]) && !/^Eventtag|^Deine Zieltour/.test(x.n || '')).sort((a, b) => b.m - a.m)[0];
   return L && L.m >= 60 ? Math.max(45, L.m - 15) : 60;
 }
-function toggleCom(i){
+/* Rechenteil von toggleCom (ändert S nicht; auch für „Frag den Coach“, coWuPruef und coWuDo): neuer Tag i mit Logbucheintrag {y, t, x} oder null */
+function wkComNeu(i){
   const x = S.plan[i];
-  if (x.comAdd && x.orig) { S.plan[i] = x.orig; note(`${DAYS[i]}: doch nicht pendeln`, `„${x.orig.n}“ fährst du am ${DAYS[i]} wieder am Stück, wie ursprünglich geplant.`, -3); }
-  else if (comAble(x)) { const y = splitComDay(S.p, x, i); S.plan[i] = {...y, comAdd:true, orig:x}; note(`${DAYS[i]}: Pendeltag`, `Du pendelst am ${DAYS[i]} mit dem Rad. „${x.n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`, -3); }
-  else if (x.noCom && x.orig) { S.plan[i] = x.orig; note(`${DAYS[i]}: doch pendeln`, `Du fährst am ${DAYS[i]} wieder mit dem Rad zur Arbeit, wie ursprünglich geplant.`, -3); }
-  else if (x.t === 'com') { const M = Math.min(x.m, lrcComLim(i)), d = x.m - M; S.plan[i] = {...D('base', 'Grundlage Z2', M, 56, 72, '90 U/min', `Statt Hin- und Rückweg eine Fahrt am Stück: ${mm(M)} konstant in Zone 2, Gespräch muss möglich sein.`, d > 0 ? 'Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.' : 'Gleicher Umfang wie das Pendeln, nur in einer Fahrt. Wenn die Zeit heute nicht reicht, nimm „Kürzen“ oder „Tag nicht möglich“.'), noCom:true, orig:x};
-    note(`${DAYS[i]}: kein Pendeln`, d > 0 ? `Du pendelst am ${DAYS[i]} nicht. Statt Hin- und Rückweg fährst du ${mm(M)} am Stück locker in Zone 2. Das ist ${d} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. Die ${mm(x.m)} fährst du stattdessen am Stück als lockere Grundlage, der Wochenumfang bleibt gleich.`, -3); }
-  else if (x.parts) { let u = unsplit(x); const M = x.t === 'long' ? x.m : Math.max(u.m, Math.min(x.m, lrcComLim(i))), ex = M - u.m, f0 = x.m - u.m >= 10 ? x.m : u.m, d = f0 - (ex >= 10 ? M : u.m); /* d > 0 nur, wenn die Grenze gekürzt hat */ if (ex >= 10) u = u.iv ? {...u, m:M, iv:{...u.iv, cd:u.iv.cd + ex}, st:ivTxt(u.iv) + ` · danach ${ex} Min. locker in Zone 2 (statt des Rückwegs)`} : {...u, m:M, st:u.st + (d > 0 ? ` Insgesamt ${mm(M)}.` : ` Insgesamt ${mm(M)}, so bleibt der Umfang des Pendelns erhalten.`)}; S.plan[i] = {...u, noCom:true, orig:x};
-    note(`${DAYS[i]}: kein Pendeln`, d > 0 ? `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt (${mm(u.m)}). Das ist ${d} Min. kürzer als geplant, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt, gleich lang wie geplant (${mm(u.m)}).`, -3); }
-  else if (x.t === 'rest' && !x.blocked) { S.plan[i] = comSes(S.p, i); note(`${DAYS[i]}: zusätzlich pendeln`, `Du pendelst am ${DAYS[i]} außerplanmäßig mit dem Rad. Die lockere Einheit zählt zum Wochenumfang.`, -3); }
-  save(); render();
+  if (x.comAdd && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch nicht pendeln`, x:`„${x.orig.n}“ fährst du am ${DAYS[i]} wieder am Stück, wie ursprünglich geplant.`};
+  if (comAble(x)) { const y = splitComDay(S.p, x, i); return {y:{...y, comAdd:true, orig:x}, t:`${DAYS[i]}: Pendeltag`, x:`Du pendelst am ${DAYS[i]} mit dem Rad. „${x.n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`}; }
+  if (x.noCom && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch pendeln`, x:`Du fährst am ${DAYS[i]} wieder mit dem Rad zur Arbeit, wie ursprünglich geplant.`};
+  if (x.t === 'com') { const M = Math.min(x.m, lrcComLim(i)), d = x.m - M; return {y:{...D('base', 'Grundlage Z2', M, 56, 72, '90 U/min', `Statt Hin- und Rückweg eine Fahrt am Stück: ${mm(M)} konstant in Zone 2, Gespräch muss möglich sein.`, d > 0 ? 'Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.' : 'Gleicher Umfang wie das Pendeln, nur in einer Fahrt. Wenn die Zeit heute nicht reicht, nimm „Kürzen“ oder „Tag nicht möglich“.'), noCom:true, orig:x},
+    t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. Statt Hin- und Rückweg fährst du ${mm(M)} am Stück locker in Zone 2. Das ist ${d} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. Die ${mm(x.m)} fährst du stattdessen am Stück als lockere Grundlage, der Wochenumfang bleibt gleich.`}; }
+  if (x.parts) { let u = unsplit(x); const M = x.t === 'long' ? x.m : Math.max(u.m, Math.min(x.m, lrcComLim(i))), ex = M - u.m, f0 = x.m - u.m >= 10 ? x.m : u.m, d = f0 - (ex >= 10 ? M : u.m); /* d > 0 nur, wenn die Grenze gekürzt hat */ if (ex >= 10) u = u.iv ? {...u, m:M, iv:{...u.iv, cd:u.iv.cd + ex}, st:ivTxt(u.iv) + ` · danach ${ex} Min. locker in Zone 2 (statt des Rückwegs)`} : {...u, m:M, st:u.st + (d > 0 ? ` Insgesamt ${mm(M)}.` : ` Insgesamt ${mm(M)}, so bleibt der Umfang des Pendelns erhalten.`)}; return {y:{...u, noCom:true, orig:x},
+    t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt (${mm(u.m)}). Das ist ${d} Min. kürzer als geplant, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt, gleich lang wie geplant (${mm(u.m)}).`}; }
+  if (x.t === 'rest' && !x.blocked) return {y:comSes(S.p, i), t:`${DAYS[i]}: zusätzlich pendeln`, x:`Du pendelst am ${DAYS[i]} außerplanmäßig mit dem Rad. Die lockere Einheit zählt zum Wochenumfang.`};
+  return null;
 }
+function toggleCom(i){ const r = wkComNeu(i); if (r) { S.plan[i] = r.y; note(r.t, r.x, -3); } save(); render(); }
 function applyGoal(k, v){ S.p[k] = v; S.d[k] = v; if (k === 'targetTime') S.d.tgtMan = S.p.tgtMan = true; if (k === 'ftpTarget') S.d.ftpTargetManual = true; replanCyc(); save(); render(); }
 const dis = x => `<span class="rounded-xl px-3.5 py-2.5 text-sm" style="opacity:.3;border:1px solid var(--line);color:var(--mute)">${x}</span>`;
 const weekPanel = (w, cur) => {

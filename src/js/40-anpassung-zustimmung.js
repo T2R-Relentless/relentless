@@ -3,7 +3,9 @@
    einen geänderten Wochenplan gegen den bisherigen (harte Tage in Folge, letzter Ruhetag, Wetter, Wochenzeit gegen
    Budget). Vorschläge nach Zusatzfahrten liegen in e.prop {alts, sel, st, base, text}: st 'open' → 'ok' (angenommen),
    'no' (abgelehnt), 'undone' (zurückgenommen) oder 'old' (nicht mehr aktuell). Angenommen wird mit Schnappschuss vorher
-   und 10 Minuten „Rückgängig“. */
+   und 10 Minuten „Rückgängig“. Ausnahme F42 (48i-auto-entlastung.js): kleine Entlastungen einer einzelnen Einheit heute oder
+   morgen übernimmt die App ohne Zustimmung, mit Hinweis und gezieltem „Rückgängig“ bis Tagesende; abschaltbar (S.coach.auto).
+   Tausch, Verschieben, Erholungswoche, Wiedereinstieg, FTP und alles, was mehr oder härter macht, bleibt Vorschlag. */
 function paHard(x){ return !!x && x.m > 0 && (HARD.includes(x.t) || x.t === 'long' || x.t === 'race'); }
 function paRide(x){ return !!x && x.m > 0 && x.t !== 'rest'; }
 /* Prüfung eines Wochenplans P gegen den bisherigen Plan B. o.day: Tag, für den das Wetter geprüft wird; o.budget: Minuten pro Woche */

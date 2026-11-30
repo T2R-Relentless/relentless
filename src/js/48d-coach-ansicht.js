@@ -2,8 +2,8 @@
    Standardmäßig an (aus nur bei S.coach.on === false, also nach bewusstem Ausschalten). Der Bericht entsteht bei jedem
    Aufbau der Startseite neu (V-5); „Neu formulieren“ gibt es nicht mehr (Entscheidung des Nutzers, 29.11.2026). Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
-   Speicher S.coach = {on, name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
-   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w}. Kein Server, keine Daten nach außen. */
+   Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
+   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f)}. Kein Server, keine Daten nach außen. */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* Verlauf und Variantenstand für heute festhalten (nur bei Änderung speichern) */
@@ -29,24 +29,27 @@ function coCard(){
   if (r.kn2 && !(c.inj && c.inj.ok === today) && !(pk._i.act && pk._i.act.k === 'ack' && /^R0[ke]/.test(r.id))) btns += coBtn(r.kn2, !r.kn);
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
-  return `<section class="panel p-4" id="fx-cocard" style="border-left:4px solid ${esc(rep.calm ? '#d9a400' : 'var(--teal)')}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>
+  return `<section class="panel p-4" id="fx-cocard" style="border-left:4px solid ${esc(rep.calm ? '#d9a400' : 'var(--teal)')}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${rep.calm ? '' : aeBox(1)}
     <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
-    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}${coWuKarte()}</section>`;
+    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:#9a6a00">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
   S.coach = S.coach || {};
-  if (k === 'on') { S.coach.on = !!v; if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
+  if (k === 'on') { S.coach.on = !!v; if (!v) delete S.coach.fitOk; /* F43: Coach aus widerruft die Zustimmung (ohne fitNo) */ if (!v && S.coach.push && S.coach.push.on) { try { copuAb(true); } catch (e) { elog(e); } } } /* 18d: Coach aus → Push-Eintrag sofort löschen */
   else if (k === 'name') S.coach.name = String(v || '').replace(/[^\p{L}\p{M} .’'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
   else if (k === 'ton' && CO_TON.includes(v)) S.coach.ton = v;
+  else if (k === 'auto') S.coach.auto = !!v; /* F42: kleine Entlastungen automatisch, Standard an */
   if (k === 'on' && v && !S.coach.ton) S.coach.ton = 'kumpel';
   save(); render();
 }
 function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Persönlicher Coach', coOn() ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
 function coSetPage(){
   const c = S.coach || {}, on = coOn(), ton = CO_TON.includes(c.ton) ? c.ton : 'kumpel';
-  return `<section class="panel p-4" id="fx-coach"><p class="text-sm" style="color:var(--mute)">Der Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Den Plan ändert er nur, wenn du auf den Knopf tippst, und du kannst es rückgängig machen.</p>
+  return `<section class="panel p-4" id="fx-coach"><p class="text-sm" style="color:var(--mute)">Der Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Kleine Entlastungen übernimmt die App selbst, mit Hinweis und „Rückgängig“. Alles andere ändert sie nur, wenn du auf den Knopf tippst.</p>
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} onchange="coSet('on', this.checked)"> Coach auf Heute zeigen</label>
+    ${on ? `<label class="mt-2 flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coAuto" type="checkbox" style="width:22px;height:22px" ${aeOn() ? 'checked' : ''} onchange="coSet('auto', this.checked)"> Kleine Anpassungen automatisch</label>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Z. B. locker statt hart bei auffälligem Ruhepuls und Schlaf. Rückgängig bis Tagesende. Mehr oder härter nur als Vorschlag.</p>` : ''}
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
     <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet auf deinem Gerät. Daten gehen nur mit Pro-Code oder Morgen-Benachrichtigung raus. Bei Krankheit oder Schmerzen gibt es keine Sprüche, nur einen Hinweis zur Erholung.</p></section>${coTeamSec()}${copuSec()}`;

@@ -90,3 +90,125 @@ function coPack(){
     verlauf:Array.isArray(c.hist) ? c.hist.slice(-7).map(h => String(h).slice(0, 120)) : [],
     _i:{t, ovl, gap, yd, ill, rec, taper:P.key === 'taper', evDay, noData:noPwr() && !hrMaxOf() && !lthrOf(), lucke:dt >= 28 && erf.n28 >= 4 && erf.d28 / erf.n28 < .5, xAd:!!x.adapted, coSrc:!!x.coSrc, lastUnder:(() => { try { const L = Object.values(p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict).sort((a, b) => (b.at || 0) - (a.at || 0)); return !!(L[0] && L[0].verdict === 'under'); } catch (e) { elog(e); return false; } })(), act:c.act && c.act.d === today ? c.act : null, r10w:c.r10w, wxOk:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), hasEv:!!ev}};
 }
+
+/* ---------- F43: Fitness-Steckbrief für den KI-Coach (Fachregeln FS1–FS14, Entscheidung des Nutzers: nur Stufe 1) ----------
+   Prinzip: Die App rechnet, die KI erklärt. Nur Trainingsdaten, nie Gesundheitsdaten (FS7: kein Ruhepuls, keine HRV, kein Schlaf,
+   kein Befinden, keine Krankheit, kein Gewicht, kein Datum, kein Name, kein Ort, keine Ausreißerlisten). Fitness und Form nur
+   als Wort (FS2), kein VO2max-Trend (verrät Ruhepuls und Gewicht), kein W/kg (FS3), keine ATL/TSS. Der Steckbrief geht nur mit
+   Pro-Code und einmaliger Zustimmung (S.coach.fitOk = {at, v:1}) als Feld fit im Paket w2 an /api/coach-wunsch, im ruhigen Modus
+   (R0, R1, R2, VL4, heute krank oder verletzt, FS13) nie. Trend-, Form- und Startform-Wort kommen aus coReport (cap), damit
+   Bericht, Spruch und Antwort dasselbe sagen. Stufen nach Datentagen (FS1): neu < 7, kurz 7–27, erste 28–41, voll ab 42;
+   „müde“ erst ab 84, Trend erst ab 126 Tagen (beides schon in coReport). */
+const CO_FS_TREND = ['steigt deutlich', 'steigt leicht', 'hält', 'sinkt', 'sinkt gewollt', 'sinkt nach Pause'];
+const CO_FS_FORM = ['sehr frisch', 'frisch', 'ausgewogen', 'müde', 'sehr müde', 'fordernd, noch unsicher', 'noch offen'];
+/* Planphasen als App-Wort, im englischen Paket in der Übersetzung der App */
+const CO_FS_PH = {'Allgemeine Vorbereitung':'General preparation', Basis:'Base', Aufbau:'Build', Spitze:'Peak', Tapering:'Tapering', 'Test und Entlastung':'Test and recovery',
+  Abschluss:'Finish', 'Form halten':'Maintain form', Regeneration:'Regeneration', Wiederaufbau:'Rebuild'};
+/* Bestwerte (FS5): 5 s, 1, 5 und 20 Minuten */
+const CO_FS_BW = [['s5', 5], ['m1', 60], ['m5', 300], ['m20', 1200]];
+const coFitOk = () => { try { return coKiOn() && !!(S.coach && S.coach.fitOk && S.coach.fitOk.v === 1); } catch (e) { elog(e); return false; } };
+const coFsStufe = dt => dt < 7 ? 'neu' : dt < 28 ? 'kurz' : dt < 42 ? 'erste' : 'voll';
+const coFsR5 = w => Math.round(w / 5) * 5, coFsH = h => Math.round(h * 2) / 2;
+/* FS13: ruhiger Modus, Verletzung oder Krankheit heute: kein Steckbrief */
+function coFsRuhig(pk, r){
+  if (!pk || pk.krankOderVerletzt) return true;
+  if (!r || r.calm || /^R0/.test(r.id) || ['R1', 'R2', 'VL4'].includes(r.id)) return true;
+  const f = coFeelAt(iso(0)); return f === 'sick' || f === 'inj';
+}
+/* FS13: in den 14 Tagen nach Krankheit oder Verletzung bzw. 21 Tagen nach Wiedereinstieg (r01, wie coReport) heißt ein
+   sinkender Trend nur „sinkt nach Pause“, ohne Grund */
+function coFsNachR0(){
+  try { for (let k = 0; k <= 14; k++) { const f = coFeelAt(iso(-k)); if (f === 'sick' || f === 'neck' || f === 'inj') return true; }
+    const r01 = S.coach && S.coach.r01; return !!r01 && ddiff(r01, iso(0)) <= 21; } catch (e) { elog(e); return false; }
+}
+/* FS12: Trainingspause: Lücke in der Planerfüllung oder 14 Tage ohne Fahrt und ohne erledigte Einheit */
+function coFsPause(pk){
+  if (pk._i && pk._i.lucke) return true;
+  let L = null; try { L = lastAct(); rideAll().forEach(r => { const d = r.day || (r.ts || '').slice(0, 10); if (d && d <= iso(0) && (!L || d > L)) L = d; }); } catch (e) { elog(e); }
+  return !L || ddiff(L, iso(0)) > 14;
+}
+/* Trend-, Form- und Startform-Wort aus dem Bericht (coReport, Teil cap) */
+function coFsWorte(pk, r){
+  const cap = {}; try { coReport(pk, r, {cap}); } catch (e) { elog(e); }
+  let trend = CO_FS_TREND.includes(cap.trend) ? cap.trend : null; const form = CO_FS_FORM.includes(cap.form) ? cap.form : null;
+  if (trend && /^sinkt/.test(trend) && trend !== 'sinkt gewollt' && coFsNachR0()) trend = 'sinkt nach Pause';
+  return {trend, form, startForm:['frisch', 'ausgeruht'].includes(cap.startForm) ? cap.startForm : null};
+}
+/* FS3: FTP auf 5 W gerundet, Alter in ganzen Wochen seit dem Eintrag mit diesem Wert, Herkunft; ftpAlt ab 8 Wochen oder geschätzt (FS8) */
+function coFsFtp(){
+  const p = S.p || {}, f = Math.round(+(p.ftp || 0)); if (!(f >= 50 && f <= 600)) return null;
+  let d = p.start || iso(0);
+  try { const H = (wfHist() || []).filter(h => h && h.d && h.ftp > 0 && h.d <= iso(0)).slice().sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
+    for (let k = H.length - 1; k >= 0 && Math.round(H[k].ftp) === f; k--) d = H[k].d; } catch (e) { elog(e); }
+  let hk = '', est = false; try { hk = hkDerive(p).ftpHk; est = hk === 'geschaetzt' || ftpAt(iso(0)).est; } catch (e) { elog(e); }
+  const wo = Math.max(0, Math.min(520, Math.floor(ddiff(d, iso(0)) / 7))), quelle = est ? 'geschaetzt' : hk === 'gemessen' ? 'check' : 'eingabe';
+  return {watt:coFsR5(f), alterWochen:wo, quelle, alt:wo >= 8 || quelle === 'geschaetzt'};
+}
+/* FS4: Stunden je Woche der letzten 4 abgeschlossenen Planwochen (älteste zuerst) aus den Fahrten, auf 0,5 gerundet. Ohne Fahrt in
+   einer Woche die erledigten Einheiten aus dem Wochenrückblick (geschaetzt). Trendwort: Mittel der letzten 2 gegen die 2 davor, ab ±15 %. */
+function coFsUmfang(){
+  const p = S.p; if (!p || !p.start) return null;
+  const d0 = wkStart(p, S.wk), seen = new Set(), R = []; let ist = false;
+  try { rideAll().forEach(r => { const d = r.day || (r.ts || '').slice(0, 10), s = +r.sec || 0, k = d + '|' + Math.round(s / 60); if (!d || !(s > 0) || seen.has(k)) return; seen.add(k); R.push({d, s}); }); } catch (e) { elog(e); }
+  const wk = [], est = [];
+  for (let k = 4; k >= 1; k--) {
+    const a = addD(d0, -7 * k), b = addD(a, 6), sec = R.reduce((t, r) => t + (r.d >= a && r.d <= b ? r.s : 0), 0);
+    let h = sec / 3600, e = false;
+    if (sec > 0) ist = true; else { const w = (p.wh || {})[S.wk - k]; if (w && w.dm > 0) { h = w.dm / 60; e = true; } }
+    wk.push(Math.min(60, coFsH(h))); est.push(e);
+  }
+  if (!wk.some(x => x > 0)) return null;
+  const vor = (wk[0] + wk[1]) / 2, nach = (wk[2] + wk[3]) / 2, q = vor > 0 ? nach / vor - 1 : null;
+  return {stdWoche:wk, trend:q == null ? null : q >= .15 ? 'mehr' : q <= -.15 ? 'weniger' : 'gleich', geschaetzt:est.some(Boolean), _ist:ist};
+}
+/* FS5: Bestwerte der letzten 8 Wochen auf 5 W gerundet; neu28: in den letzten 28 Tagen gefahren und höher als alles davor. Ohne Wattmesser nichts. */
+function coFsBest(){
+  try { if (noPwr()) return null;
+    const b = mmBest(iso(-55), iso(0)), v = mmBest('0000-01-01', iso(-28)), out = {};
+    CO_FS_BW.forEach(([k, t]) => { const i = MM_D.indexOf(t), x = b[i]; if (!x || !(x.w >= 50)) return; const pr = v[i]; out[k] = {watt:Math.min(2500, coFsR5(x.w)), neu28:x.d >= iso(-27) && (!pr || x.w > pr.w)}; });
+    return Object.keys(out).length ? out : null; } catch (e) { elog(e); return null; }
+}
+/* FS5 (Fachabnahme): Bestwerte gegen die FTP prüfen. 20 Min. liegen meist bei etwa 105 % der FTP (Allen & Coggan 2010).
+   m20 über 1,15 × FTP: FTP gilt als alt (Verweis auf den Fitness-Check). m20 über 1,3 × FTP oder m5 über 1,6 × FTP:
+   wahrscheinlich Messfehler, keine Bestwerte mitschicken. */
+function coFsPlausi(fit){
+  const f = fit.ftp && fit.ftp.watt, B = fit.bestwerte; if (!(f > 0) || !B) return;
+  const m20 = B.m20 && B.m20.watt, m5 = B.m5 && B.m5.watt;
+  if ((m20 && m20 > 1.3 * f) || (m5 && m5 > 1.6 * f)) { fit.bestwerte = null; return; }
+  if (m20 && m20 > 1.15 * f) fit.ftp.alt = true;
+}
+/* FS6: Plan: Phase (App-Wort), Woche x von y, Tage bis zum Event und Art, kein Eventname; Startform nur bis 14 Tage vor dem Event */
+function coFsPlan(pk, startForm){
+  const P = pk.plan || {}, en = pk.sprache === 'en', ev = P.eventArt === 'race' ? 'rennen' : P.eventArt ? 'event' : 'keins';
+  const t = ev !== 'keins' && Number.isInteger(P.eventInTagen) && P.eventInTagen >= 0 ? Math.min(730, P.eventInTagen) : null;
+  const g = n => Number.isInteger(n) && n >= 1 ? Math.min(104, n) : null;
+  return {phase:CO_FS_PH[P.phase] ? (en ? CO_FS_PH[P.phase] : P.phase) : null, woche:g(P.woche), wochenGesamt:g(P.wochenGesamt), eventInTagen:t, eventArt:ev, startForm:t != null && t <= 14 ? startForm : null};
+}
+/* Steckbrief oder null (ohne Zustimmung, ohne Plan, im ruhigen Modus). Höchstens 1 KB. */
+function coFsPaket(pk){
+  try {
+    if (!coFitOk()) return null; pk = pk || coPack(); if (!pk) return null;
+    const r = coRule(pk); if (coFsRuhig(pk, r)) return null;
+    const stufe = coFsStufe(pk.datentage), w = coFsWorte(pk, r), plan = coFsPlan(pk, w.startForm);
+    if (stufe === 'neu') return {v:1, stufe, plan}; /* FS11: nur der Plan-Block */
+    const pause = coFsPause(pk), um = coFsUmfang(), erf = coErf();
+    const fit = {v:1, stufe, pause, trend:pause ? null : w.trend, form:pause ? null : w.form, ftp:coFsFtp(),
+      umfang:um ? {stdWoche:um.stdWoche, trend:um.trend, geschaetzt:um.geschaetzt} : null,
+      erfuellung:erf.n28 >= 4 ? {erledigt:Math.min(erf.d28, erf.n28), geplant:Math.min(200, erf.n28)} : null,
+      bestwerte:um && !um._ist ? null : coFsBest(), plan};
+    coFsPlausi(fit);
+    if (new TextEncoder().encode(JSON.stringify(fit)).length > 1024) fit.bestwerte = null;
+    return fit;
+  } catch (e) { elog(e); return null; }
+}
+/* FS10: erlaubte Zahlen einer Antwort aus dem Steckbrief (dazu kommen die Minuten des Pakets). Beschriftungen zählen mit:
+   4 Wochen (Umfang), 28 Tage (Erfüllung), 5 s, 1, 5 und 20 Minuten (Bestwerte). */
+function coFsZahlen(fit){
+  const out = new Set(), add = v => { if (typeof v === 'number' && isFinite(v)) out.add(v); }; if (!fit) return out;
+  if (fit.ftp) { add(fit.ftp.watt); add(fit.ftp.alterWochen); }
+  if (fit.umfang) { fit.umfang.stdWoche.forEach(add); add(4); }
+  if (fit.erfuellung) { add(fit.erfuellung.erledigt); add(fit.erfuellung.geplant); add(28); }
+  if (fit.bestwerte) { Object.values(fit.bestwerte).forEach(b => add(b.watt)); [5, 1, 20].forEach(add); }
+  const P = fit.plan || {}; add(P.woche); add(P.wochenGesamt); add(P.eventInTagen);
+  return out;
+}

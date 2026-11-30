@@ -24,7 +24,7 @@ function coRule(pk){
   /* R1: Pause ab 7 Tagen (gapInfo prüft Planlaufzeit, Urlaub, bereits beantwortet) */
   if (!lim && I.gap) return R('R1', 'reent', {calm:true, lage:I.gap.g});
   /* R2: mindestens zwei Überlastungszeichen, ab Tag 14, nächste Woche noch keine Erholungswoche */
-  if (!lim && dt >= 14 && I.ovl.length >= 2 && !((S.p.recW || []).includes(S.wk + 1)) && !(S.ovlSeen && S.ovlSeen > iso(-7))) return R('R2', 'recw', {calm:true});
+  if (!lim && dt >= 14 && (I.ovl.length >= 2 || (aeN14() >= 2 && !I.rec)) && !((S.p.recW || []).includes(S.wk + 1)) && !(S.ovlSeen && S.ovlSeen > iso(-7))) return R('R2', 'recw', {calm:true});
   const yd = I.yd;
   if (!e) {
     /* R10b auch am freien Tag (E-R10b: „heute ist frei geplant“), nicht im Tapering und nicht am Eventtag */
@@ -33,6 +33,9 @@ function coRule(pk){
   }
   /* R3: Gewitter oder Sturmböen, nur draußen, nur mit frischer Vorhersage (W-6) */
   if (e.draussen && w && w.src === 'api' && I.wxOk && ((w.boeen != null && w.boeen >= 60) || w.gewitter === true)) return R('R3', I.evDay ? null : 'mv', {wx:true});
+  /* F42: heute schon automatisch entlastet (aeApply) → dieselbe Regel ohne Knopf und ohne Vorschlags-Satz; Pause, Überlastung und
+     Gewitter (R1–R3) gehen vor */
+  const ae = typeof aeHeute === 'function' ? aeHeute() : null; if (ae) return R(ae.r, null, {auto:true, mk:pk.morgen.k, why:aeYdWhy(ae.g)});
   if (lim) return R(I.evDay ? 'EV' : 'TP', null);
   /* R4: auffällige Morgenwerte vor harter oder langer Einheit (Tag 0–6: nur Schlaf) */
   const mk = dt < 7 ? pk.morgen.k.filter(k => k === 'sleep') : pk.morgen.k;

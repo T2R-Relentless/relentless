@@ -70,15 +70,17 @@ function coKiPrep(pk, r){
   const titel = e ? cap.titel || tn(coTr(e.titel, L)) || null : null, anrede = cap.anr ? cap.anr[L] : null, verlauf = coKiVerlauf(c.hist);
   const form = cap.form || null, wort = lage === 'WETTER' ? coKiWx(w, r.id, Li) : null;
   /* abgeleiteter Merker: heute keine Härte ankündigen. Er sagt nicht, warum: Vorschlag, Ruhetag, Neuling, Befinden und Form fallen zusammen */
-  const ruhig = vor || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
+  const ruhig = vor || !!r.auto || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
   /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
   const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);
   const paket = {v:3, sprache:L, ton:pk.ton, wochentag:pk.wochentag, tagesart:pk.tagesart, spruch, einheit:e ? {titel:evT ? evW : coKiNetT(e, titel, L, evW), art} : null,
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
+  /* F43: mit Zustimmung nur Wörter (Trend, Form, Planphase) und die Tage bis zum Event; Zahlen im Spruch bleiben gesperrt (PR-6) */
+  const fit = coKiFit(pk, cap); if (fit) paket.fit = fit;
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
-    regel:{id, vorschlag:vor, statt:['R4b', 'R6', 'R7'].includes(id) ? cap.titel || null : null, neu:['R4b', 'R6'].includes(id) ? cap.neu || null : null},
+    regel:{id, vorschlag:vor, angepasst:!!r.auto, statt:['R4b', 'R6', 'R7'].includes(id) ? (r.auto && pk.einheitPlan ? tn(coTr(pk.einheitPlan.titel, L)) : cap.titel) || null : null, neu:['R4b', 'R6'].includes(id) && !r.auto ? cap.neu || null : null},
     insight:{trend:cap.trend || null, form, morgen:cap.morgen || null},
     plan:{event:pk.plan.eventArt || evT ? evW : null, erholungswoche:!!I.rec, startForm:cap.startForm || null},
     einheit:e ? {titel, art} : null, morgen:pk.naechste ? {titel:tn(coTr(pk.naechste.titel, L))} : null,
@@ -90,6 +92,13 @@ function coKiPrep(pk, r){
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
   const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|');
   return {paket, pruef, rep, key};
+}
+function coKiFit(pk, cap){
+  try { if (!coFitOk()) return null;
+    const pause = coFsPause(pk), pl = coFsPlan(pk, null); let trend = pause || !CO_FS_TREND.includes(cap.trend) ? null : cap.trend;
+    if (trend && /^sinkt/.test(trend) && trend !== 'sinkt gewollt' && coFsNachR0()) trend = 'sinkt nach Pause';
+    const f = {trend, form:pause || !CO_FS_FORM.includes(cap.form) ? null : cap.form, phase:pl.phase, eventInTagen:pl.eventInTagen};
+    return Object.values(f).some(v => v != null) ? f : null; } catch (e) { elog(e); return null; }
 }
 function coPackKI(pk, r){ try { pk = pk || coPack(); r = r || coRule(pk); const p = coKiPrep(pk, r); return p ? p.paket : null; } catch (e) { elog(e); return null; } }
 
@@ -189,7 +198,9 @@ function coKiCheck(antwort, pruef){
   { const low = coKiOhne(t, schutz).toLowerCase(), rtag = P.tagesart === 'ruhetag' || sp.lage === 'RT' || id === 'RT';
     if (coKiAny(n0, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || (rtag && coKiAny(n0, CO_KI_RT).length)) err('PR-21'); }
   /* PR-22 ein offener Vorschlag ist noch nicht angenommen (Lage VOR, damit auch bei R7p) */
-  if (sp.lage === 'VOR' && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  if (sp.lage === 'VOR' && !rg.angepasst && coKiAny(n0, CO_KI_GETAN).length) err('PR-22');
+  /* F42: automatisch Übernommenes ist kein Vorschlag mehr */
+  if (rg.angepasst && coKiAny(n0, ['vorschlag', 'vorschlagen', 'suggest', 'suggestion']).length) err('PR-22');
   /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
   if ((['CHECK', 'EVENT'].includes(sp.lage) || id === 'EV') && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */
@@ -288,7 +299,7 @@ function coTeamSec(){
   const x = s => `<p class="mt-1 text-xs" style="color:var(--mute)">${s}</p>`;
   /* Werbetext (Wunsch des Nutzers, 29.11.2026): was Pro bringt, nicht was es einschränkt */
   const ok = svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18), li = (b, s) => `<li class="flex items-start gap-2 mt-2"><span aria-hidden="true" style="color:var(--teal);display:flex;flex:none;margin-top:1px">${ok}</span><span class="text-sm"><b>${b}</b> ${s}</span></li>`;
-  const vor = on ? `<p class="mt-1 text-sm">Pro ist aktiv. Frag deinen Coach auf Heute, was du wissen willst, oder lass ihn deinen Plan umbauen.</p>
+  const vor = on ? `<p class="mt-1 text-sm">Pro ist aktiv. Frag deinen Coach auf Heute, was du wissen willst, lass ihn deinen Plan umbauen und deine Fitness einordnen.</p>
     <button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="dykCoWu()">Frag den Coach ausprobieren</button>`
     : `<p class="mt-1 text-sm font-semibold">Dein Coach, der zuhört.</p>
     <p class="mt-1 text-sm" style="color:var(--mute)">Mit Pro sprichst du mit deinem Coach wie mit einem echten Trainer. Ein Satz genügt, er antwortet und passt deinen Plan an.</p>
@@ -300,12 +311,45 @@ function coTeamSec(){
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}
-    <details class="mt-2"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
+    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}
+    <details class="mt-2" id="coKiWas"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
-      ${x('Nie: Name, Gesundheit, Form, Leistungswerte, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
+      ${x('Nur mit „Fitness einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
+      ${x('Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf, Befinden, Gewicht, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }
 DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Pro-Code-Feld */
+
+/* ---------- F43: Zustimmung zum Fitness-Steckbrief ----------
+   Einmalige Karte auf Heute für Pro-Nutzer (coFsKarte, in coCard), Schalter in der Pro-Karte zum Widerruf (coFsSchalter).
+   Speicher (gehört über S.coach zur Sicherung): S.coach.fitOk = {at, v:1} (Zustimmung, Version des Steckbriefs),
+   S.coach.fitNo = {at} (abgelehnt oder widerrufen: die Karte kommt nicht wieder). Ohne fitOk geht kein Steckbrief raus. */
+const CO_FS_IC = '<path d="M3 12h4l3-7 4 14 3-7h4"/>';
+const CO_FS_WAS = 'Dafür gehen Trainingswerte ohne Namen und Gesundheitswerte an Anthropic (USA).';
+function coFsSet(v){
+  S.coach = S.coach || {};
+  if (v) { S.coach.fitOk = {at:Date.now(), v:1}; delete S.coach.fitNo; }
+  else { delete S.coach.fitOk; S.coach.fitNo = {at:Date.now()}; }
+  save(); render();
+}
+function coFsKarte(){
+  try { const c = S.coach || {}; if (!coKiOn() || coFitOk() || c.fitNo) return '';
+    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--tint);border:1px solid var(--line)"><p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--teal)">${svgI(CO_FS_IC, 18)}</span><span>Neu mit Pro: Dein Coach ordnet deine Fitness ein.</span></p>
+      <p class="mt-1 text-sm">Trend, Form, FTP und Bestwerte, in Alltagssprache. ${CO_FS_WAS} <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--teal);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p><p class="mt-1 text-xs" style="color:var(--mute)">Du kannst das jederzeit in den Einstellungen unter „Pro-Version“ widerrufen.</p>
+      <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Nein danke</button></div></div>`;
+  } catch (e) { elog(e); return ''; }
+}
+function coFsSchalter(){
+  return `<div class="mt-3" id="fx-cofit"><label class="flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coFitOk" type="checkbox" style="width:22px;height:22px" ${coFitOk() ? 'checked' : ''} onchange="coFsSet(this.checked)"> Fitness einordnen lassen</label>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Der Coach erklärt dir Trend, Form, FTP und Bestwerte.</p></div>`;
+}
+/* „Was genau?“: zum Aufklapper der Pro-Karte und aufklappen (dort steht die vollständige Liste) */
+function coFsWas(){ dykSet('settings', 'cokiwas'); try { const d = document.getElementById('coKiWas'); if (d) d.open = true; } catch (e) { elog(e); } }
+DYK_AT.cokiwas = ['set-coach', 'coKiWas', '#coKiWas summary'];
+/* „Einschalten“ unter der Antwort ohne Zustimmung: der Datenhinweis steht direkt darüber; danach dieselbe Frage noch einmal stellen */
+function coFsEin(){ const q = String((coWuSt && coWuSt.frage) || ''); coFsSet(true); coWuSt = {st:'leer', txt:q, open:true}; render(); }
+function coFsZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', 'cofit'); }
+DYK_AT.cofit = ['set-coach', 'fx-cofit', '#coFitOk']; /* zum Schalter „Fitness einordnen lassen“ */
+WN_IC.cofit = CO_FS_IC;
 WN_IC.coki = CO_KI_IC;

@@ -85,6 +85,8 @@ const CO_TXT = {
   r6:{k:['Die letzten Tage stecken dir ordentlich in den Beinen, und heute steht {titel} an. Das wird eher zäh als wirksam. Vorschlag: heute locker.', "The last few days are really in your legs, and {titel} is on today. That's more grind than gain. Suggestion: easy today."], a:['Deine Beine haben gerade viel zu tragen. Heute ist hart nicht mutig, sondern teuer. Vorschlag: locker, und beim nächsten Mal wieder volle Qualität.', "Your legs are carrying a lot right now. Going hard today isn't brave, it's expensive. Suggestion: easy, full quality next time."], s:['Deine Ermüdung ist gerade hoch. Eine harte Einheit bringt jetzt wenig. Vorschlag: {neu} statt {titel}.', "Your fatigue is high right now. A hard session won't add much. Suggestion: {neu} instead of {titel}."]},
   r7:['Gestern war schon {why}. Nach intensiver Belastung braucht die Erholung etwa ein bis zwei Tage. Vorschlag: heute locker statt {titel}.', 'Yesterday was already {why}. After intense efforts, recovery takes about one to two days. Suggestion: easy today instead of {titel}.'],
   r7w:{over:['über Plan', 'above plan'], extra:['eine Zusatzfahrt', 'an extra ride'], hard:['hart', 'hard']},
+  /* F42: automatisch übernommen (aeApply): Was und Warum stehen im Hinweis darüber, hier nur der Sicherheitssatz bei VL4 */
+  vl4S:['Wird es beim Fahren schlimmer, hör auf.', 'If riding makes it worse, stop.'],
   r7p:['Zu deiner Zusatzfahrt gibt es schon einen Vorschlag auf der Startseite.', "There's already a suggestion for your extra ride on the home screen."],
   r8:['Bis {tempC} °C in deiner Trainingszeit. Wenn möglich früh oder spät fahren, etwas unter den Zielwerten bleiben und mehr trinken. Oder ein kühlerer Tag.', 'Up to {tempC} °C during your usual ride time. Ride early or late if you can, stay a little below the targets and drink more. Or pick a cooler day.'],
   r8T:{k:['Heute ist Schatten das beste Material.', "Shade is today's best upgrade."], a:['Schlau ist schneller als heiß.', 'Smart beats hot.']},
@@ -283,7 +285,9 @@ function coReport(pk, r, o){
     if (pk.kraft) ein.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])}));
   }
   const w = pk.wetter || {}, wxw = w.gewitter ? g(T.wxG) : coFill(g(T.wxB), {boeen:w.boeen});
-  const add = s => { if (s) ein.push(s); };
+  /* F42: automatisch übernommen (Hinweis zeigt Was und Warum) oder zurückgenommen (wie „Plan so lassen“): kein Vorschlags-Satz */
+  const noVor = (r.auto || (I.act && I.act.ae)) && /^(R4b|R6|R7)$/.test(r.id);
+  const add = s => { if (s && !noVor) ein.push(s); };
   if (o.cap) o.cap.neu = neu;
   if (r.id === 'R3' && I.evDay && o.cap) o.cap.pflicht = coFill(g(T.r3ev), {wx:wxw});
   if (r.id === 'R3') add(I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
@@ -298,9 +302,9 @@ function coReport(pk, r, o){
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
   else if (r.id === 'R10a') add(g(T.r10a));
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
-  else if (r.id === 'VL4') add(g(T.vl4));
+  else if (r.id === 'VL4') add(g(r.auto ? T.vl4S : T.vl4));
   if (r.id === 'R5a') add(g(T.frage));
-  if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? T.vl4 : T.frage);
+  if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? (r.auto ? T.vl4S : T.vl4) : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
   const sug = act || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = [];
   /* F4: „Aktivierung vor dem Event“ (Vortag) bleibt für die Regeln ein geschützter Tag (I.evDay), der Spruch hat aber Lage locker, nicht event */
@@ -329,7 +333,7 @@ function coReport(pk, r, o){
     return coFill(s, vals); };
   /* Fachabnahme: in Lage hart bei müder Form keine großspurigen Varianten (gs), analog zum Druck-Filter */
   const mued = dt >= 28 && stg != null && stg <= 2;
-  const vars = L0 => ((T.sp[L0] || {})[tk] || []).filter(v => !(mued && L0 === 'hart' && v[2] && v[2].gs)).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length));
+  const vars = L0 => ((T.sp[L0] || {})[tk] || []).filter(v => !(mued && L0 === 'hart' && v[2] && v[2].gs)).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length) && !(r.auto && /vorschlag|suggest/i.test(s))); /* F42: Angewendetes nie „Vorschlag“ nennen */
   const SP2 = {vor:['wetter'], wetter:['vor'], verp:['vor'], erf:[kind], neu:[kind === 'hart' || kind === 'locker' ? kind : '']};
   const L0 = cands[0]; let spr = '';
   if (L0) { spr = vars(L0).find(s => lastUse(s) < 0) || '';

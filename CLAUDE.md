@@ -19,11 +19,11 @@ Auch außerhalb von `/aufgabe`: Vor jeder Umsetzung, die mehr als eine kleine Ä
 
 ## Grundregeln
 - Keine Neuentwicklung von Grund auf. Bestehendes Design und Funktionen erhalten. Keine Dateien löschen oder unnötig überschreiben.
-- Keine größeren Änderungen ohne Zustimmung. Planänderungen für laufende Pläne nur mit Zustimmung der Nutzerin bzw. des Nutzers.
+- Keine größeren Änderungen ohne Zustimmung. Planänderungen für laufende Pläne nur mit Zustimmung der Nutzerin bzw. des Nutzers; Ausnahme (Entscheidung 29.11.2026, F42): kleine Entlastungen einer einzelnen Einheit kommen automatisch mit Hinweis und Rückgängig, abschaltbar. Mehr oder härter bleibt immer Vorschlag.
 - Kein Push, kein Merge, kein Deployment ohne ausdrückliche Freigabe („Ja, hochladen“). In der GitHub-Automatik
   (`.github/workflows/claude.yml`) gilt das Label `umsetzen` bzw. `@claude` des Besitzers als Freigabe für Branch und
   Pull Request – der Merge auf `main` bleibt immer beim Nutzer.
-- Daten bleiben im Gerät.
+- Daten bleiben im Gerät. Ausnahmen nur mit Pro-Code und Zustimmung: KI-Coach und Fitness-Steckbrief ohne Gesundheitsdaten (F43, Entscheidung 29.11.2026).
 - Texte auf Deutsch und Englisch (`src/i18n/en.json`), SVG statt Emoji, hell und dunkel, ab 375 pt Breite, Tippflächen mindestens 44 pt.
 - Bei jeder ausgelieferten Änderung die Version hochzählen (`APP_VERSION`/`APP_SW` in `src/js/44-version-neuigkeiten.js`, `public/sw.js`, `public/version.json`) – mit `tools/version.py`.
 - Alle JS-Dateien teilen einen globalen Bereich: neue Funktionen mit Themen-Präfix benennen, keine vorhandenen Namen neu deklarieren.
