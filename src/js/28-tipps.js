@@ -88,6 +88,8 @@ const DYK = [
   ['cofit', 'Mit Pro kann der Coach deine Fitness einordnen: Trend, Form, FTP und Bestwerte, erklärt in Alltagssprache. Dafür gehen Trainingswerte ohne Gesundheitswerte mit, nur wenn du zustimmst.', 'Zur Einstellung', "dykSet('settings','cofit')", () => !!S.p && coKiOn()],
   /* F43: Nachfragen in „Frag den Coach“ (Feld unter der Antwort); der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   ['cowunach', 'Reicht dir die erste Antwort nicht? Frag unter der Antwort einfach nach, etwa „Und warum?“. Bis zu zwei Nachfragen, der Coach kennt dabei deine vorigen Fragen.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
+  /* F44: Rückfrage statt Raten; der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
+  ['cowurf', 'Ist dein Satz nicht eindeutig, fragt der Coach kurz nach und bietet dir passende Knöpfe an. Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit „Übernehmen“.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
