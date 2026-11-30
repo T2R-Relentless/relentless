@@ -154,8 +154,8 @@ const dis = x => `<span class="rounded-xl px-3.5 py-2.5 text-sm" style="opacity:
    Planstart bleibt der Abschnitt der einzige Weg. */
 const wkStdCom = p => p.commute.map((v, i) => v && !comWe(i) ? SD[i] : null).filter(Boolean).join(', ') || 'keine';
 const weekPanel = (w, cur) => {
-  const wc = wpCard(w), rz = rzWeekBtn(w) ? `<div class="mb-2 flex justify-end">${rzWeekBtn(w)}</div>` : '';
-  if (wc) return `<div class="mb-3" id="fx-wp">${wc}${rz}</div>`;
+  const wc = wpCard(w);
+  if (wc) return `<div class="mb-3" id="fx-wp">${wc}</div>`;
   const o = (S.ov && S.ov[w]) || {off:{}, com:{}}, t = todayIdx(), p = S.p, has = !cur && ovHasOwn(w);
   const offRow = SD.map((x, i) => cur ? (i < t ? dis(x) : chip(x, S.blocked[i], `toggleBlock(${ja(i)})`)) : chip(x + (o.off[i] ? '*' : ''), o.off[i], `toggleOff(${ja(w)},${ja(i)})`)).join('');
   const comRow = SD.map((x, i) => {
@@ -165,12 +165,12 @@ const weekPanel = (w, cur) => {
     return chip(x + (o.com[i] !== undefined ? '*' : ''), o.com[i] === undefined ? p.commute[i] : o.com[i], `toggleComF(${ja(w)},${ja(i)})`);
   }).join('');
   const showCom = isComm(p), std = wkStdCom(p);
-  return `<div class="mb-3" id="fx-wp">${rz}${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
+  return `<div class="mb-3" id="fx-wp">${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
   <p class="mb-3 mt-1 text-sm" style="color:var(--mute)">${cur ? 'Sperre Tage, an denen du nicht trainieren kannst: Die Einheit rutscht auf einen freien Tag. Pendeln kannst du zusätzlich ein- oder ausschalten. Einzelne Einheiten lassen sich in der Karte kürzen oder verschieben.' : 'Trage ein, wann du in dieser Woche nicht fahren kannst oder anders pendelst als sonst. Der Plan wird sofort neu verteilt.'}</p>
   <p class="mb-1.5 text-sm font-semibold">Kein Training möglich</p><div class="chips mb-3">${offRow}</div>
   ${showCom ? `<p class="mb-1.5 text-sm font-semibold">Mit dem Rad zur Arbeit</p><div class="chips">${comRow}</div>
   <p class="mt-2 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${std}.</span>${cur ? '' : ' <span>Ein Stern markiert Abweichungen vom Standard.</span>'} <span>Am Wochenende kein Pendeln.</span></p>` : ''}
-  ${cur ? '<button onclick="resetWeek()" class="ghost mt-3 !py-2 text-sm">Wochenplan zurücksetzen</button>' : has ? `<button onclick="clearOv(${ja(w)})" class="ghost mt-3 !py-2 text-sm">Angaben für diese Woche löschen</button>` : ''}`, false)}</div>`;
+  ${cur ? '<button onclick="resetWeek()" class="ghost mt-3 !py-2 text-sm">Wochenplan zurücksetzen</button>' : has ? `<button onclick="clearOv(${ja(w)})" class="ghost mt-3 !py-2 text-sm">Angaben für diese Woche löschen</button>` : ''}${rzWpSec(w)}`, false)}</div>`;
 };
 /* ---------- Auswirkungen auf den Gesamtplan ----------
    F46: Ausgleich (Fachregeln A1–A12, Trainingswissenschaftler 30.11.2026). Der Knopf verlängert in Woche cw2 höchstens zwei lockere
