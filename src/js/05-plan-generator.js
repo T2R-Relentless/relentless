@@ -189,6 +189,8 @@ function evProfCard(p, compact){
   return compact ? `<div class="panel p-4"><p class="eyebrow mb-2">Anforderungsprofil des Events</p>${inner}</div>` : fold('evp', 'Anforderungsprofil des Events', inner, true, t[0]);
 }
 
+/* F46: Am Wochenende (Samstag und Sonntag) kein Pendeln; ältere Daten mit Samstag oder Sonntag werden ignoriert, nicht umgeschrieben */
+function comWe(i){ return i >= 5; }
 /* Woche w erzeugen. Reihenfolge: Zeitbudget des Monats anwenden (Punkt 7, tbApply), Woche bauen (genWeekCore), dann
    gespeicherte Änderungen kommender Wochen einspielen (B4, woApply; nur für den aktiven Plan, nicht für Statistik-Läufe mit base). */
 function genWeek(p, w, base){ const P = genWeekCore(tbApply(p, w), w, base), Q = !base && p && S.p && p === S.p ? sickCarry(woApply(P, w), p, w) : P; return snEstNote(rzApply(Q, p, w), p); /* Paket C: Hinweis bei geschätztem FTP. F29: angenommene Reisen gehören wie Urlaub zum Plan, auch in der Vergleichsbasis */ }
@@ -347,7 +349,7 @@ function genWeekCore(p, w, base){
   const BVC = ['85–95 U/min', '90 U/min, Blöcke 105–115', 'frei, 80–100 U/min', '90–100 U/min', '85–95 U/min, Sprints 110–130', '85–95 U/min'];
   const baseVar = (m, i) => { const n = rec || k === 'taper' || m < 45 ? 0 : ((w - 1) * 3 + i) % BV.length, v = BV[n]; return D('base', v[0], m, 56, 75, BVC[n], v[1], v[2]); };
   const cap = i => capOf(p, i), capS = (x, i) => x.m <= cap(i) ? x : x.iv ? fitIv(x, cap(i)) : {...x, m: Math.max(30, cap(i)), st: x.st + ' Auf deine verfügbare Zeit gekürzt.'};
-  const out = Array(7).fill(null), av = p.avail.map((a,i) => a || i === p.longDay), cm = p.commute.map((c,i) => c && av[i] && i !== 6); /* F45: sonntags kein Pendeln (ältere Daten mit Sonntag werden ignoriert) */
+  const out = Array(7).fill(null), av = p.avail.map((a,i) => a || i === p.longDay), cm = p.commute.map((c,i) => c && av[i] && !comWe(i)); /* F45/F46: am Wochenende kein Pendeln (ältere Daten mit Samstag oder Sonntag werden ignoriert) */
   const splitDay = (x, i) => splitComDay(p, x, i);
   const put = (i, s) => { out[i] = cm[i] && s.t !== 'com' ? splitDay(s, i) : {...s}; };
   const isK = j => out[j] && ['long','sst','thr','vo2'].includes(out[j].t);

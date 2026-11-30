@@ -16,7 +16,7 @@ const DYK = [
   ['tpshort', 'Zwei A-Rennen innerhalb von drei Wochen? Unter Fortschritt → Formkurve zeigt die App, wie viel Fitness das doppelte Tapering kostet, und bietet an, den Plan anzupassen.', 'Vorschlag ansehen', "dykTp()", () => { try { return !!tpShortEv(S.p); } catch (e) { return false; } }],
   ['route', 'Im Logbuch hat jede Fahrt mit GPS ein Höhenprofil mit Steigungen, den längsten Anstieg und die Streckenlinie. Alles wird im Gerät berechnet, ganz ohne Karte und ohne Daten nach außen.', 'Höhenprofil ansehen', "dykTrack()", () => true],
   ['logbook', 'Im Logbuch stehen alle deine Fahrten und Übungseinheiten mit Bewertung an einem Ort. Die Verlaufsgrafik darüber zeigt Kilometer, Zeit und Höhenmeter je Woche und Monat.', 'Logbuch öffnen', "navGo('logbook')", () => true],
-  ['commute', 'Fährst du an einem Trainingstag doch mit dem Rad zur Arbeit? Tippe in der Woche bei der Einheit auf „Pendeln“. Sie wird auf Hin- und Rückweg verteilt, die Intervalle liegen auf dem Hinweg.', 'Woche ansehen', "dykWeek()", () => hasStarted(S.p) && isComm(S.p)],
+  ['commute', 'Fährst du an einem Trainingstag doch mit dem Rad zur Arbeit? Tippe in der Woche bei der Einheit auf „Pendeln“. Sie wird auf Hin- und Rückweg verteilt, die Intervalle liegen auf dem Hinweg.', 'Woche ansehen', "wpDyk()", () => hasStarted(S.p) && isComm(S.p)],
   ['move', 'Passt eine Einheit an einem anderen Tag besser? Tippe in der Woche auf „Verschieben“, auch für „heute statt Sonntag“. Die App achtet darauf, dass harte Einheiten nicht direkt hintereinander liegen.', 'Woche ansehen', "navGo('week')", () => hasStarted(S.p)],
   ['variant', 'Lust auf Abwechslung? Mit „Andere Variante“ tauschst du eine Einheit gegen eine gleichwertige mit demselben Trainingsreiz, auch in kommenden Wochen.', 'Woche ansehen', "navGo('week')", () => true],
   ['seasonchk', 'Der Plan-Check bewertet deine ganze Saison: Jedes Event bekommt eine Ampel, und bei jeder Maßnahme siehst du, wie viele Minuten sie dir bei welchem Rennen bringt.', 'Plan-Check öffnen', "goPg('check')", () => S.p && S.p.goal === 'event' && (S.p.subs || []).length > 0],
@@ -76,6 +76,8 @@ const DYK = [
   ['team', 'Neuigkeiten, Ausfahrten und Termine des Teams findest du auf teamrelentlessriders.de, verlinkt unter Mehr → Team.', 'Zur Homepage', "dykTeam()", () => true],
   /* F45: Woche planen (Tauschen, Pendeln, Tage sperren); der Knopf führt direkt zu „Woche planen“ in der Wochenansicht */
   ['woplan', 'Mit „Woche planen“ in der Wochenansicht tauschst du Einheiten mit zwei Tipps, schaltest Pendeln ein oder aus und sperrst Tage, an denen nichts geht. Für diese und die nächste Woche, mit Hinweisen und Rückgängig.', 'Woche planen', "wpDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
+  /* F46: Ausgleich aus „Auswirkungen auf deinen Plan“; der Knopf klappt die Karte in der Wochenansicht auf */
+  ['impcmp', 'Fällt in einer Woche einiges aus, zeigt die Wochenansicht unter „Auswirkungen auf deinen Plan“, was das für dein Ziel bedeutet. Mit einem Tipp plant die App einen Ausgleich ein: ein oder zwei lockere Einheiten in einer der nächsten Wochen werden etwas länger, nie mehr als 10 % über dem Plan.', 'Auswirkungen ansehen', "impDyk()", () => impDykOk()],
   /* F39: persönlicher Coach ohne Server */
   ['coach', 'Dein persönlicher Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Kleine Entlastungen übernimmt die App selbst, mit Rückgängig. Einschalten unter Einstellungen → Persönlicher Coach.', 'Coach einschalten', "dykSet('settings','coach')", () => !!S.p && !coOn()],
   /* Teil 18d: Morgen-Benachrichtigung des Coachs */
@@ -104,10 +106,10 @@ function dykSet(p, k){ const at = p === 'settings' && DYK_AT[k]; if (at) { goPg(
 function dykFocus(id, sel){ setTimeout(() => { try { const el = id ? document.getElementById(id) : null, f = sel ? [].concat(sel).map(q => document.querySelector(q)).find(Boolean) || null : null, tg = el || (f && f.closest('section')) || f;
   if (tg) tg.scrollIntoView({block:'start'}); if (f) try { f.focus({preventScroll:true}); } catch (e) { elog(e); }
   if (tg) { tg.classList.add('dyk-hit'); setTimeout(() => tg.classList.remove('dyk-hit'), 1800); } } catch (e) { elog(e); } }, 80); }
-/* Woche öffnen und gleich den Bereich „Diese Woche nicht alles machbar?“ (Tage sperren, Pendeln) aufklappen */
 function dykLim(){ if (typeof evOpen !== 'function') return; goPg('event'); evOpen('main'); dykFocus(null, '#evLim'); }
 function dykRd(){ navGo('week'); dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); } /* fx-wkd: Tagesliste der Woche, gibt es immer */
-function dykWeek(){ S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
+/* Woche öffnen: nach dem Planstart direkt „Woche planen“ (F46), sonst den Bereich „Woche … im Voraus planen“ (Tage sperren, Pendeln) aufklappen */
+function dykWeek(){ try { if (S.p && S.plan && S.wk && hasStarted(S.p)) return wpDyk(); } catch (e) { elog(e); } S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
 function dykGarmin(){ try { if (typeof gtOpen !== 'undefined') { gtOpen = true; gtStep = 1; render(); return; } } catch (e) { elog(e); } goPg('rides'); }
 const dykList = () => DYK.filter(t => { try { return t[4](); } catch (e) { elog(e); return false; } }).concat(typeof cmpDyk === 'function' ? cmpDyk() : []); /* F21: Vergleiche */
 function dykPick(force){
@@ -130,7 +132,7 @@ function dykSt(){ navGo('state'); dykFocus('fx-stplan'); }
 function dykTeam(){ window.open('https://teamrelentlessriders.de', '_blank', 'noopener'); }
 /* Aktionen der Tipps ohne eval/new Function: Die Sicherheitsregeln der Website (CSP ohne 'unsafe-eval') blockieren sonst jeden Knopf.
    Erlaubt sind nur die hier genannten Aufrufe mit Text-Argumenten und heroTab='…'. */
-const DYK_FN = {dykLim:() => dykLim(), bkCloudGo:() => bkCloudGo(), dykRd:() => dykRd(), goPg:a => goPg(a), navGo:a => navGo(a), dykSet:(a, b) => dykSet(a, b), dykRides:() => dykRides(), dykGarmin:() => dykGarmin(), dykInst:() => dykInst(), dykTeam:() => dykTeam(), dykSt:() => dykSt(), dykWeek:() => dykWeek(), wpDyk:() => wpDyk(), dykProf:() => dykProf(), dykTrack:() => dykTrack(), dykMm:() => dykMm(), dykVo2:() => dykVo2(), dykTp:() => dykTp(), dykRz:() => dykRz(), dykRzDay:() => dykRzDay(), dykMf:() => dykMf(), dykEv:() => dykEv(), dykImp:() => dykImp(), dykTss:() => dykTss(), render:() => render()};
+const DYK_FN = {dykLim:() => dykLim(), bkCloudGo:() => bkCloudGo(), dykRd:() => dykRd(), goPg:a => goPg(a), navGo:a => navGo(a), dykSet:(a, b) => dykSet(a, b), dykRides:() => dykRides(), dykGarmin:() => dykGarmin(), dykInst:() => dykInst(), dykTeam:() => dykTeam(), dykSt:() => dykSt(), dykWeek:() => dykWeek(), wpDyk:() => wpDyk(), impDyk:() => impDyk(), dykProf:() => dykProf(), dykTrack:() => dykTrack(), dykMm:() => dykMm(), dykVo2:() => dykVo2(), dykTp:() => dykTp(), dykRz:() => dykRz(), dykRzDay:() => dykRzDay(), dykMf:() => dykMf(), dykEv:() => dykEv(), dykImp:() => dykImp(), dykTss:() => dykTss(), render:() => render()};
 function dykRun(st){
   let m = st.match(/^heroTab\s*=\s*'(\w+)'$/); if (m) { heroTab = m[1]; return; }
   m = st.match(/^(\w+)\((.*)\)$/); const f = m && Object.prototype.hasOwnProperty.call(DYK_FN, m[1]) ? DYK_FN[m[1]] : null;

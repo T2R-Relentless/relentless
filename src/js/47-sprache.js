@@ -70,6 +70,7 @@ const I18X = [
  [/^Tipp: (.+)$/, (m, a) => 'Tip: ' + trS(a)],
  [/^Frage an den Coach: (.+)$/, (m, a) => 'Question to the coach: ' + trS(a)], /* F41: Herkunft im Rückgängig-Hinweis */
  [/^Eventtag: (.+)$/, 'Event day: $1'],
+ [/^Standard-Pendeltage: (.+)\.$/, (m, a) => 'Default commute days: ' + (a === 'keine' ? 'none' : a.split(', ').map(d => I_WD[d] || d).join(', ')) + '.'], /* F46: Liste wechselnder Länge */
  [/^Export nicht möglich \((\w+)\)\.$/, 'Export not possible ($1).'],
  [/^(.+) Auf deine verfügbare Zeit angepasst\.$/, (m, a) => trS(a) + '. Adjusted to your available time.'],
  [/^(.+) · danach (\d+) Min\. locker in Zone (\d) \(statt des Rückwegs\)$/, (m, a, n, z) => trS(a) + ' · then ' + n + ' min easy in zone ' + z + ' (instead of the ride home)'],

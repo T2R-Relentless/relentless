@@ -37,6 +37,15 @@ function secJsonOk(v){
   return j !== null && typeof j === 'object' && ok(j, 0) && JSON.stringify(j) === v;
 }
 function secJsonKey(k){ return k === 'goalSeen' || k === 'zxAck'; }
+/* F46: Signaturen der Änderungen kommender Wochen (S.ov[w].ops[i].base, .a, .b; paSig): JSON-Liste [Typ, Minuten, Name, lo, hi]
+   bzw. "null" aus harmlosen Texten und Zahlen. Nur verglichen, nie ausgegeben; sonst würde secTxt " → ” sie unbrauchbar machen. */
+function secSigOk(v){
+  if (typeof v !== 'string' || v.length > 600 || /[<>`'\\]/.test(v)) return false;
+  if (v === 'null') return true;
+  let j; try { j = JSON.parse(v); } catch (e) { return false; }
+  const t = /^[^<>"'`\\\u0000-\u001f]{0,200}$/;
+  return Array.isArray(j) && j.length === 5 && j.every(x => x === null || (typeof x === 'number' && isFinite(x)) || (typeof x === 'string' && t.test(x))) && JSON.stringify(j) === v;
+}
 /* Hinweis: Sets werden erst beim ersten Aufruf gebaut, weil load() diese Funktionen vor dieser Stelle im Skript braucht */
 function secNumKey(k){ return (secNumKey.s || (secNumKey.s = new Set(['dayMin', 'ftp', 'ftpStart', 'ftpTarget', 'ftpKnown', 'weight', 'hours', 'hrMax', 'lthr', 'cycLen', 'commuteMin', 'longDay', 'dist', 'hm', 'km', 'sec', 'tss', 'np', 'IF', 'hr', 'hrv', 'wk', 'rev', 'at', 'created', 'updated', 'reps', 'sets', 'work', 'rest', 'lo', 'hi', 'rlo', 'rhi', 'min', 'owedSince', 't0fix']))).has(k); }
 /* Zahl prüfen: Zahl bleibt, Zahl-Text wird Zahl, leer/null bleibt, alles andere: undefined (Feld fällt weg) */
@@ -69,6 +78,7 @@ function secClean(o, bk){
     if (typeof v === 'string') {
       if (ctx === 'zxsig' && secZxSig(v)) return v;
       if (k && secJsonKey(k) && ctx === 'top' && secJsonOk(v)) return v;
+      if (ctx === 'sig' && secSigOk(v)) return v;
       if (k && secIdKey(k)) {
         if (v === '' && secEmptyOk(k)) return v;
         if (map.has(v)) { changed = true; return map.get(v); }
@@ -84,7 +94,7 @@ function secClean(o, bk){
       return v.slice(0, 20000).map((x, i) => {
         /* Ausnahme: hm einer Fahrt-Bewertung ist eine Liste von Hinweistexten (Phase 3.3, Befund E: sonst wurden sie zu 0) */
         if (k && secNumKey(k) && x !== null && typeof x !== 'object' && !(k === 'hm' && hmTxt)) { const n = secNum(x); if (n !== x) changed = true; return n === undefined ? 0 : n; }
-        return cl(x, d + 1, k, ctx === 'zxent' && i === 1 ? 'zxsig' : null);
+        return cl(x, d + 1, k, ctx === 'zxent' && i === 1 ? 'zxsig' : ctx === 'ops' ? 'op' : null);
       });
     }
     /* oberste Ebene: der Zustand selbst bzw. state in einer Sicherungsdatei; nur dort gelten die JSON-Ausnahmen */
@@ -97,7 +107,7 @@ function secClean(o, bk){
          sonst fiel sie beim Laden weg). Alle anderen Werte unter Zahlenschlüsseln werden als Zahl geprüft. */
       if (kk === 'hr' && secHrHist(x)) { out[nk] = cl(x, d + 1, kk, null); continue; }
       if (secNumKey(kk) && !Array.isArray(x)) { const n = secNum(x); if (n === undefined) { changed = true; continue; } if (n !== x) changed = true; out[nk] = n; continue; }
-      out[nk] = cl(x, d + 1, kk, top ? 'top' : k === 'zxExp' && ctx === 'top' && kk === 'm' ? 'zxm' : ctx === 'zxm' ? 'zxent' : null);
+      out[nk] = cl(x, d + 1, kk, top ? 'top' : k === 'zxExp' && ctx === 'top' && kk === 'm' ? 'zxm' : ctx === 'zxm' ? 'zxent' : kk === 'ops' && Array.isArray(x) && ctx === 'ovw' ? 'ops' : ctx === 'op' && (kk === 'base' || kk === 'a' || kk === 'b') ? 'sig' : k === 'ov' && ctx === 'top' ? 'ovw' : null);
     }
     return out;
   };
