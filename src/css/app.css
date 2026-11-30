@@ -19,6 +19,10 @@
   .cocard .btn:hover{background:#d8b4fe}
   .ghost.cofrag{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--coach);color:var(--coach);background:transparent}
   .ghost.cofrag:hover{background:var(--coachTint);color:var(--coach)}
+  /* F48: Hinweis „Leichter Wiedereinstieg“ in der Kraft-Übungsansicht, getönt mit Symbol (neutral, unabhängig vom Coach) */
+  .sickred{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(0,122,135,.08);border:1px solid rgba(0,122,135,.35);color:var(--ink)}
+  :root[data-theme=dark] .sickred{background:rgba(60,199,192,.12);border-color:rgba(60,199,192,.4)}
+  .sickred-ic{color:var(--teal);display:flex;flex:none;margin-top:1px}
   #coWuIn::placeholder{color:var(--mute);opacity:1} /* F41: Platzhalter im Feld „Frag den Coach“ mit Kontrast ab 4,5:1 */
   .btn{background:var(--ink);color:#fff;font-weight:800;font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;border-radius:0;padding:.95rem 1.2rem;transition:transform .12s,background .15s}
   .btn:hover{background:var(--teal)}

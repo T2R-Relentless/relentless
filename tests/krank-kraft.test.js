@@ -20,8 +20,73 @@ test('R2, R3: krank – Tag 0 bis +2 keine Kraft, Tag 0 keine Mobilität, Tag +1
   const M = JSON.parse(kkM(a)); eq(M.s, [3], 'nur noch Donnerstag'); ok(!M.m[0], 'Tag 0 ohne Mobilität');
   Object.entries(M.m).filter(([k]) => k === '1' || k === '2').forEach(([k, v]) => eq(v, 'sanft?', 'Tag +' + k + ' sanft und freiwillig'));
   const g = a.$('JSON.stringify(sickGentle())'), G = JSON.parse(g); ok(G.m <= 15, 'höchstens 15 Min.: ' + G.m); ok(!G.ex.some(e => ['birddog', 'deadbug', 'sidep', 'plank', 'bridge', 'clam'].includes(e[0])), 'keine Stabilitäts- und Halteübungen');
-  a.page(null); eq(kkHero(a), 'Heute | Ruhetag · krank gemeldet | Heute kein Rad, keine Kraft, keine Mobilität. Schlafen, trinken, auskurieren.');
+  a.page(null); eq(kkHero(a), 'Heute | Ruhetag · krank gemeldet | Heute kein Training, auch keine Kraft- oder Mobilitätsübungen. Viel trinken, schlafen, gesund werden. Wieder einsteigen, wenn du 24 Stunden fieberfrei bist, und dann zwei Tage locker fahren.', 'W1: Tag 0 mit dem bisherigen Text des Tages');
   a.noErrors();
+});
+
+test('W1: Meldetag krank und Schmerzen – neuer Titel, darunter der bisherige Text des Tages, auch ohne Coach', async () => {
+  for (const on of [true, false]) {
+    const a = await kkApp(16); if (!on) a.$('S.coach.on = false; save()'); a.$("feelDay(0, 'sick')"); a.page(null);
+    eq(kkHero(a), 'Heute | Ruhetag · krank gemeldet | ' + a.$('S.plan[0].st'), 'krank, Coach ' + on); ok(/24 Stunden fieberfrei bist, und dann zwei Tage locker fahren/.test(kkHero(a)), kkHero(a));
+    const b = await kkApp(16); if (!on) b.$('S.coach.on = false; save()'); b.$("feelDay(0, 'inj')"); b.page(null);
+    ok(/^Heute \| Radfrei · Schmerzen \| Heute kein Training und keine Übungen, die die schmerzende Stelle belasten\..*ärztlich oder physiotherapeutisch abklären\.$/.test(kkHero(b)), 'Schmerzen, Coach ' + on + ': ' + kkHero(b));
+    b.setNow(at(2026, 11, 17)); b.page(null); ok(/Kraft und Mobilität pausieren, bis der Alltag schmerzfrei geht/.test(kkHero(b)), 'Tag +1 wieder mit Pausenzeile: ' + kkHero(b));
+    a.noErrors(); b.noErrors();
+  }
+});
+
+test('W2: nach einem Ruhetag wegen Warnzeichen ab Tag +1 „Radfrei · Ruhe“ mit ärztlicher Abklärung (DE und EN)', async () => {
+  const a = await kkApp(16); a.$("S.coach.team = 'Rot-Weiss-2027'; S.plan[1] = {...REST}; save()"); a.$('coWuWarnRuhe()'); eq(a.$('S.plan[0].n'), 'Ruhetag (Warnzeichen)');
+  a.page(null); ok(/^Heute \| Ruhetag \(Warnzeichen\) \| Heute kein Training und keine Übungen\. Bei Brustschmerz/.test(kkHero(a)), 'Tag 0 behält den eigenen Text: ' + kkHero(a));
+  a.setNow(at(2026, 11, 17)); a.page(null); eq(JSON.parse(kkP(a, '2026-11-17')).warn, true);
+  eq(kkHero(a), 'Heute | Radfrei · Ruhe | Kraft und Mobilität pausieren. Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren.');
+  a.setNow(at(2026, 11, 18)); a.page(null); ok(/Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren\./.test(kkHero(a)) && !/schmerzfrei geht/.test(kkHero(a)), 'Tag +2 mit Fahrt: ' + kkHero(a));
+  a.setNow(at(2026, 11, 17)); await a.en(); a.page(null); eq(kkHero(a), 'Today | Rest day · rest | Strength and mobility are paused. With chest pain, shortness of breath or palpitations, only resume training after seeing a doctor.');
+  /* Gegenprobe: gewöhnliche Schmerzmeldung ohne Warnzeichen */
+  const b = await kkApp(16); b.$("feelDay(0, 'inj')"); b.setNow(at(2026, 11, 17)); b.page(null); ok(!JSON.parse(kkP(b, '2026-11-17')).warn, 'ohne Warnzeichen kein warn');
+  a.noErrors(); b.noErrors();
+});
+
+test('K1: keine ausgefallene Fahrt gestern in der Schonzeit nach Krankheit (bis 2 Tage nach dem letzten kranken Tag)', async () => {
+  const a = await kkApp(16); a.$("feelDay(0, 'sick')"); ok(a.$('S.plan[1].m > 0'), 'Dienstag mit Fahrt');
+  a.setNow(at(2026, 11, 18)); a.page(null); eq(a.$('coYesterday().miss'), false, 'Tag +1 verpasst: kein Ausfall');
+  a.setNow(at(2026, 11, 19)); a.page(null); eq(a.$('coYesterday().miss'), false, 'Tag +2 verpasst: kein Ausfall');
+  a.setNow(at(2026, 11, 20)); a.page(null); eq(a.$('coYesterday().miss'), a.$('S.plan[3].m > 0'), 'Tag +3 wieder normal');
+  const b = await kkApp(16); b.setNow(at(2026, 11, 18)); b.page(null); eq(b.$('coYesterday().miss'), true, 'Gegenprobe ohne Krankmeldung');
+  a.noErrors(); b.noErrors();
+});
+
+test('K2: leicht erkältet am Tag +1 – „Kraft fällt heute noch aus. Mobilität wie geplant.“ (DE und EN)', async () => {
+  const a = await kkApp(16); a.$('S.plan[1] = {...REST}; save()'); a.$("feelDay(0, 'neck')");
+  a.setNow(at(2026, 11, 17)); a.page(null); ok(kkHero(a).startsWith('Heute | Radfrei · leicht erkältet | Kraft fällt heute noch aus. Mobilität wie geplant.'), kkHero(a));
+  await a.en(); a.page(null); ok(kkHero(a).startsWith('Today | Rest day · mild cold | No strength today either. Mobility as planned.'), kkHero(a));
+  a.noErrors();
+});
+
+test('Coach-Text am radfreien Krafttag ohne Widerspruch, in der Kraftpause nichts zu Kraft', async () => {
+  const a = await kkApp(16); a.$('coDataDays = () => 160'); const rep = () => JSON.parse(a.$("(() => { const pk = coPack(), r = coRule(pk); return JSON.stringify({k:pk.kraft, ...coReport(pk, r)}); })()"));
+  let r = rep(); eq(r.k, 'str'); ok(/^Heute radfrei, dafür steht Krafttraining an\./.test(r.einheit) && !/Heute kein Training|Im Plan steht heute/.test(r.einheit), r.einheit);
+  await a.en(); a.page(null); r = rep(); ok(/^No ride today, strength training instead\./.test(r.einheit), r.einheit);
+  const b = await kkApp(16); b.$('coDataDays = () => 160'); b.$("feelDay(0, 'sick')"); b.setNow(at(2026, 11, 17)); b.$('S.plan[1] = {...REST}; save()'); b.page(null);
+  const t = b.$("(document.getElementById('fx-cocard') || {}).innerText || ''"); ok(!/Krafttraining|Im Plan steht heute/.test(t), 'Pause: ' + t);
+  a.noErrors(); b.noErrors();
+});
+
+test('Code: Verletzungspause endet spätestens nach 14 Tagen, auch bei späterem „Heute geht es wieder“', async () => {
+  const a = await kkApp(16);
+  a.$("S.coach.inj = {last:'2026-11-16', ok:'2026-12-20'}"); eq(a.$("sickInjEnd('2026-11-16')"), '2026-12-01', 'ok zu spät: nach 14 Tagen');
+  a.$("S.coach.inj = {last:'2026-11-16', ok:'2026-11-20'}"); eq(a.$("sickInjEnd('2026-11-16')"), '2026-11-20', 'ok in der Pause');
+  a.$("S.coach.inj = {last:'2026-11-16', ok:'2026-11-10'}"); eq(a.$("sickInjEnd('2026-11-16')"), '2026-12-01', 'ok vor der Meldung zählt nicht');
+  a.noErrors();
+});
+
+test('Heute-Karte bleibt in der Pause nur auf heute, solange heute nichts erledigt ist', async () => {
+  const a = await kkApp(16); a.$("feelDay(0, 'sick')"); a.setNow(at(2026, 11, 17)); a.page(null);
+  ok(/^Heute \|/.test(kkHero(a)), 'vorher: ' + kkHero(a)); ok(a.$('S.plan[1].m > 0'), 'Dienstag mit Fahrt');
+  a.$('tick(1)'); a.page(null); ok(!/^Heute \|/.test(kkHero(a)), 'nach dem Haken nächste Einheit: ' + kkHero(a));
+  const b = await kkApp(16); b.$('S.plan[1] = {...REST}; save()'); b.$("feelDay(0, 'sick')"); b.setNow(at(2026, 11, 17)); b.page(null);
+  ok(/^Heute \| Radfrei · Erholung nach Krankheit/.test(kkHero(b)), 'ohne Haken bleibt heute: ' + kkHero(b));
+  a.noErrors(); b.noErrors();
 });
 
 test('Heute-Karte: Tag +1 radfrei, Tag +2 mit Fahrt, Tag +3 erste Kraft mit weniger Sätzen; nie „Kraft“ und „Erholung“ zugleich (R1)', async () => {
@@ -92,17 +157,23 @@ test('R1, R14: dieselben Zahlen in Woche, Heute, Übungsansicht, Coach-Paket, Pu
   const cal = JSON.parse(a.$("JSON.stringify(calItems('week', true).find(x => x.i === 3))")); ok(cal && (cal.desc + cal.sum).includes(`Kraft ${s.m} Min.`), 'Kalender: ' + (cal && cal.desc));
   ok(!JSON.parse(a.$("JSON.stringify(calItems('week', true))")).some(x => x.i < 3 && /Kraft/.test(x.desc + x.sum)), 'Kalender: keine Kraft in der Pause');
   ok(a.$("sqSession('str', 3).items.filter(x => !x.core).every(x => x.d.sets === 2)"), 'Übungssequenz mit 2 Sätzen');
+  /* K3: Dauer aus der reduzierten Sequenz (mit Aufwärmen) – Karte, Übungsansicht und Ablaufgrafik gleich */
+  eq(s.m, a.$("Math.min(strSession(S.p, sickMaps(S.p, S.wk, S.plan).sm[3].kind).m, Math.max(25, Math.round((sqTotal(sqSession('str', 3), sqCfg()).s / 60 + SQ_WARM) / 5) * 5))"), 'Dauer = reduzierte Sequenz + Aufwärmen');
+  ok(new RegExp(`Kraft ${s.m} Min\\.`).test(a.$("document.querySelector('#app .hero').innerText")), 'Karte zeigt ' + s.m + ' Min.');
   a.$("heroOpen('str')"); const t = a.$("document.querySelector('.hpane').innerText"); ok(/Krafttraining, etwa \d+ Min\./.test(t) && t.includes(`etwa ${s.m} Min.`) && /Leichter Wiedereinstieg: Last wie zuletzt oder etwas leichter\. Fühlst du dich noch nicht fit, lass die Kraft heute weg\./.test(t) && /2 × /.test(t) && /4 Wdh\. in Reserve/.test(t), 'Übungsansicht: ' + t.slice(0, 500));
   ok(/je 2 Sätze/.test(t), 'Rumpf bleibt je 2 Sätze');
+  const sr = a.w.document.querySelector('.hpane .sickred'); ok(sr && sr.querySelector('svg') && getComputedStyle(sr).backgroundColor !== 'rgba(0, 0, 0, 0)', 'Wiedereinstieg als getönter Kasten mit Symbol');
   a.page('week'); ok(a.$('strMap[3].red') && !a.$('strMap[0]'), 'Wochenplan gleich');
   a.noErrors();
 });
 
 test('R11, R12, R13: Reduktion je Einheit, verbraucht mit Haken, vererbt bis 10 Tage, neue Meldung startet neu', async () => {
   const a = await kkApp(16);
-  const r = k => JSON.parse(a.$(`JSON.stringify((s => { const x = sickRed(s); return {sets:x.lines.map(l => l.r.split(' × ')[0]), core:x.core.length === s.core.length, reps:x.lines.every((l, i) => l.r.split(' × ')[1] === s.lines[i].r.split(' × ')[1]), m0:s.m, m:x.m, rir:x.rir, less:x.red.less} })({...strSession(S.p, '${k}'), m:{tech:40, base:50, build:45, erh:30, leicht:30}['${k}']}))`));
-  eq(r('base').sets[0], '2–3'); eq(r('base').m, 35, 'Maximalkraft 50 → 35'); eq(r('tech').sets[0], '2'); eq(r('tech').m, 25, 'Technik 40 → 25'); eq(r('build').m, 30);
-  eq(r('erh').sets[0], '2'); eq(r('erh').m, 30, 'Erhaltung bleibt'); eq(r('erh').less, false); eq(r('leicht').sets[0], '2');
+  const r = k => JSON.parse(a.$(`JSON.stringify((s => { const x = sickRed(s); return {sets:x.lines.map(l => l.r.split(' × ')[0]), core:x.core.length === s.core.length, reps:x.lines.every((l, i) => l.r.split(' × ')[1] === s.lines[i].r.split(' × ')[1]), m0:s.m, m:x.m, sq:Math.max(25, sqMin(x, 0)), rir:x.rir, less:x.red.less} })(strSession(S.p, '${k}')))`));
+  /* K3: Dauer wie strSession aus der reduzierten Sequenz (sqMin, mit Aufwärmen), mindestens 25 Min., nie mehr als die volle Einheit */
+  eq(r('base').sets[0], '2–3'); ok(r('base').m < r('base').m0, 'Maximalkraft kürzer: ' + JSON.stringify(r('base'))); eq(r('base').m, Math.min(r('base').m0, r('base').sq), 'Maximalkraft = sqMin');
+  eq(r('tech').sets[0], '2'); ok(r('tech').m < r('tech').m0, 'Technik kürzer'); eq(r('tech').m, Math.min(r('tech').m0, r('tech').sq)); ok(r('build').m < r('build').m0, 'Kraft ausbauen kürzer');
+  eq(r('erh').sets[0], '2'); eq(r('erh').m, r('erh').m0, 'Erhaltung bleibt'); eq(r('erh').less, false); eq(r('leicht').sets[0], '2'); eq(r('leicht').m, r('leicht').m0);
   ['base', 'tech', 'build', 'erh', 'leicht'].forEach(k => { const x = r(k); ok(x.core && x.reps, k + ': Rumpf und Wiederholungen gleich'); eq(x.rir, '4 Wdh. in Reserve', k); ok(x.m >= 25, k); });
   /* verbraucht mit Haken (auch teilweise) */
   a.$("feelDay(0, 'sick')"); eq(JSON.parse(kkM(a)).r, [3]); a.$('S.strDone = {[`${S.p.start}|2|3`]:"part"}');
@@ -118,10 +189,12 @@ test('R11, R12, R13: Reduktion je Einheit, verbraucht mit Haken, vererbt bis 10 
 
 test('Englisch: Texte der Heute-Karte und der Übungsansicht', async () => {
   const a = await kkApp(16); a.$('S.plan[1] = {...REST}; save()'); a.$("feelDay(0, 'sick')"); await a.en(); a.page(null);
-  ok(/Rest day · ill \| No riding, no strength, no mobility today\. Sleep, drink, recover\./.test(kkHero(a)), kkHero(a));
+  ok(/^Today \| Rest day · ill \| No training today/.test(kkHero(a)) && !/Heute|Ruhetag/.test(kkHero(a)), 'W1 englisch: ' + kkHero(a));
   a.setNow(at(2026, 11, 17)); a.page(null); ok(/Rest day · recovering from illness \| Strength is paused until Thursday\. If you've been fever-free for 24 hours, up to 15 minutes of gentle mobility is fine\./.test(kkHero(a)), kkHero(a));
   a.setNow(at(2026, 11, 19)); a.page(null); ok(/First strength session after your break: one set fewer per exercise, 4 reps in reserve\./.test(kkHero(a)), kkHero(a));
-  a.$("heroOpen('str')"); ok(/Easy return: Same load as last time or a little lighter\. If you don't feel fit yet, skip strength today\./i.test(a.$("document.querySelector('.hpane').innerText")), a.$("document.querySelector('.hpane').innerText").slice(0, 400));
+  ok(/Kraft|Technik und Grundlagen/.test(a.$("document.querySelector('#app .hero').innerText")) === false, 'keine deutschen Reste: ' + a.$("document.querySelector('#app .hero').innerText").slice(0, 300));
+  a.$("heroOpen('str')"); ok(!/Technik und Grundlagen|Maximalkraft|Kraft ausbauen/.test(a.$("document.querySelector('.hpane').innerText")), 'Krafttitel übersetzt: ' + a.$("document.querySelector('.hpane').innerText").slice(0, 120));
+  ok(/Easy return: Same load as last time or a little lighter\. If you don't feel fit yet, skip strength today\./i.test(a.$("document.querySelector('.hpane').innerText")), a.$("document.querySelector('.hpane').innerText").slice(0, 400));
   const b = await kkApp(16); b.$("feelDay(0, 'inj')"); await b.en(); b.setNow(at(2026, 11, 17)); b.page(null); ok(/Strength and mobility are paused until everyday life is pain-free\. Then tap “I'm fine today”\./.test(kkHero(b)), kkHero(b));
   a.noErrors(); b.noErrors();
 });
@@ -145,6 +218,11 @@ test('Coach-Karte: dunkel-lila in hell und dunkel, alle Texte ≥ 4,5:1, Knopf �
       const z = a.w.document.querySelector('#fx-cofitask .btn'); ok(z && z.textContent === 'Zustimmen', 'Pro-Kasten mit Zustimmen'); eq(a.$("getComputedStyle(document.getElementById('fx-cofitask')).borderTopColor"), 'rgb(147, 51, 234)', 'Pro-Kasten lila Rand'); }
     a.noErrors();
   }
+  /* Einstellungen: „Frag den Coach ausprobieren“ im selben Stil wie der Knopf auf der Karte (cofrag, Fragezeichen-Symbol) */
+  for (const th of ['light', 'dark']) { const a = await kkApp(20); a.$(`S.coach.team = 'Rot-Weiss-2027'; S.theme = '${th}'; save(); goPg('set-coach')`); await a.tick(40);
+    const b = [...a.w.document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Frag den Coach ausprobieren'); ok(b, th + ': Knopf da');
+    ok(b.classList.contains('cofrag') && b.innerHTML.includes('M9.8 8.9') && b.offsetHeight >= 44, th + ': cofrag mit Symbol');
+    eq(getComputedStyle(b).color, a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()") === '#7e22ce' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Coach-Lila'); a.noErrors(); }
   /* andere Coach-Stellen: Lila je Design lesbar */
   const a = await kkApp(20); a.$("S.theme = 'light'; save(); render()"); eq(a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()"), '#7e22ce');
   a.$("S.theme = 'dark'; save(); render()"); eq(a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()"), '#c084fc');

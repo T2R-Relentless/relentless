@@ -98,6 +98,7 @@ const CO_TXT = {
   r10lf:{l:['locker', 'easy'], f:['frei', 'free']},
   rt:{k:[['Heute kein Training.', 'No training today.'], ['Morgen wartet {next}, {nextDauer} Minuten.', 'Tomorrow: {next}, {nextDauer} minutes.']], a:[['Pflichtprogramm: Beine hoch, früh ins Bett, sonst nichts.', 'Mandatory: feet up, early night, nothing else.'], ['Morgen {next}, {nextDauer} Minuten.', 'Tomorrow {next}, {nextDauer} minutes.']], s:[['Heute kein Training. Die Anpassung an das Training entsteht in der Erholung.', 'No training today. Adaptation happens during recovery.'], ['Morgen: {next}, {nextDauer} Minuten.', 'Tomorrow: {next}, {nextDauer} minutes.']]},
   rtKraft:['Im Plan steht heute {kraft}.', "Today's plan includes {kraft}."],
+  rtRadfrei:['Heute radfrei, dafür steht {kraft} an.', 'No ride today, {kraft} instead.'], /* F48: radfreier Tag mit Kraft oder Mobilität, kein „Heute kein Training“ */
   kraftW:{str:['Krafttraining', 'strength training'], mob:['Mobilität', 'mobility'], stab:['Stabilität', 'stability work']},
   frage:['Wie fühlst du dich? Ein Tipp genügt, und die App passt die Einheit an, falls nötig.', 'How do you feel? One tap and the app adjusts the session if needed.'],
   vl4:['Erste Fahrt nach Schmerzen: besser locker. Wird es beim Fahren schlimmer, hör auf.', 'First ride after pain: keep it easy. If riding makes it worse, stop.'],
@@ -281,8 +282,7 @@ function coReport(pk, r, o){
     titel = qq(titel);
     if (r.id !== 'R5') ein.push(kern ? coFill(g(T.e0[aTone]), {titel, kernWort:kern, dauer:e.dauerMin}) : coFill(g(T.e0n[aTone]), {titel, dauer:e.dauerMin}));
   } else {
-    const RT = T.rt[tk]; ein.push(g(RT[0])); if (pk.naechste) ein.push(coFill(g(RT[1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
-    if (pk.kraft) ein.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])}));
+    const RT = T.rt[tk]; ein.push(pk.kraft ? coFill(g(T.rtRadfrei), {kraft:g(T.kraftW[pk.kraft])}) : g(RT[0])); if (pk.naechste) ein.push(coFill(g(RT[1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
   }
   const w = pk.wetter || {}, wxw = w.gewitter ? g(T.wxG) : coFill(g(T.wxB), {boeen:w.boeen});
   /* F42: automatisch übernommen (Hinweis zeigt Was und Warum) oder zurückgenommen (wie „Plan so lassen“): kein Vorschlags-Satz */

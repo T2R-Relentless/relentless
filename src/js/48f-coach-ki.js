@@ -300,7 +300,7 @@ function coTeamSec(){
   /* Werbetext (Wunsch des Nutzers, 29.11.2026): was Pro bringt, nicht was es einschränkt */
   const ok = svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18), li = (b, s) => `<li class="flex items-start gap-2 mt-2"><span aria-hidden="true" style="color:var(--teal);display:flex;flex:none;margin-top:1px">${ok}</span><span class="text-sm"><b>${b}</b> ${s}</span></li>`;
   const vor = on ? `<p class="mt-1 text-sm">Pro ist aktiv. Frag deinen Coach auf Heute, was du wissen willst, lass ihn deinen Plan umbauen und deine Fitness einordnen.</p>
-    <button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="dykCoWu()">Frag den Coach ausprobieren</button>`
+    <button class="ghost cofrag mt-3 text-sm" style="min-height:44px" onclick="dykCoWu()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach ausprobieren</span></button>`
     : `<p class="mt-1 text-sm font-semibold">Dein Coach, der zuhört.</p>
     <p class="mt-1 text-sm" style="color:var(--mute)">Mit Pro sprichst du mit deinem Coach wie mit einem echten Trainer. Ein Satz genügt, er antwortet und passt deinen Plan an.</p>
     <ul class="mt-1" style="list-style:none;padding:0">${li('Plan per Satz ändern:', '„Morgen nur 45 Minuten?“ oder „Long Ride lieber am Samstag“. Ein Tipp auf Übernehmen, fertig.')}

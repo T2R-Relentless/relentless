@@ -115,8 +115,10 @@ function heroDay(p){ try { /* npOver gilt nur während dieses Aufbaus, siehe fin
   if (hasStarted(p) && endOf(p) && iso(0) > endOf(p)) return seasonOver(p);
   const started = hasStarted(p), plan = S.plan || [], t = started ? todayIdx() : 0, so = started ? 0 : startOff(p);
   const has = j => plan[j] && (plan[j].m > 0 || strMap[j] || mobMap[j]), done = j => (!plan[j].m || S.done[j] || (S.actual && S.actual[j] && !(plan[j].parts && exePNext(j) != null))) && (!strMap[j] || (S.strDone || {})[strKey(j)]) && (!mobMap[j] || mobMap[j].opt || (S.mobDone || {})[mobKey(j)]);
-  /* F48: während einer Pause nach Krankmeldung zeigt die Karte heute die Erholung (06-krank-kraft.js) */
-  const zT = started ? sickStrPause(iso(0)) : null;
+  /* F48: während einer Pause nach Krankmeldung zeigt die Karte heute die Erholung (06-krank-kraft.js), aber nur, solange heute
+     nichts erledigt ist (sonst weiter zur nächsten Einheit) */
+  const dn0 = started && plan[t] && (S.done[t] || (S.actual && S.actual[t]) || (S.strDone || {})[strKey(t)] || (S.mobDone || {})[mobKey(t)]);
+  const zT = started && !dn0 ? sickStrPause(iso(0)) : null;
   let i = -1; for (let j = Math.max(t, so); j < 7; j++) if ((has(j) && !(started && done(j))) || (started && j === t && plan[j] && (plan[j].feel || zT))) { i = j; break; }
   if (i < 0) { const nx = genWeek(p, Math.min(S.wk + 1, phases(p).slice(-1)[0].to)), k = nx.findIndex(x => x.m > 0);
     return `<section class="hero"><p class="eyebrow" style="color:var(--ice)">Diese Woche</p><p class="hd mt-1 text-3xl font-semibold">Alles erledigt. Stark.</p><p class="mt-2 text-sm" style="opacity:.8">${k >= 0 ? `Nächste Einheit: ${DAYS[k]}, ${esc(nx[k].n)} (${mm(nx[k].m)}).` : 'Genieße die freien Tage.'}</p></section>`; }
@@ -129,7 +131,7 @@ function heroDay(p){ try { /* npOver gilt nur während dieses Aufbaus, siehe fin
   const fuelChip = ['fuel', `${mini('fuel', heroTab === 'fuel' ? '#071747' : '#fff')}<span>Essen: Tipps und Beispiele</span>`];
   const extras = [sm ? ['str', `${mini('str', heroTab === 'str' ? '#071747' : '#fff')}<span>Kraft ${sm.m} Min. · Übungen${(S.strDone || {})[strKey(i)] ? ' ✓' : ''}</span>`] : null, mb ? ['mob', `${mini(mb.n === 'Mobilität' ? 'mob' : 'stab', heroTab === 'mob' ? '#071747' : '#fff')}<span>${mb.n} ${mb.m} Min. · Übungen${(S.mobDone || {})[mobKey(i)] ? ' ✓' : ''}</span>`] : null].filter(Boolean);
   const st = x.parts ? x.parts.map(q => q.lbl + ': ' + q.st).join(' ') : x.st; heroIdx = i;
-  const zH = started && !(x.feel === 'inj' && x.n !== 'Ruhetag (Schmerzen)') ? sickHero(sickStrPause(dstr(i)), !!x.m) : null /* Warnzeichen-Ruhetag (48g) behält seinen eigenen Text */, zL = zH ? `<p class="mt-2 text-sm" style="opacity:.85">${esc(zH.l)}</p>` : '', rL = sickRedLine(sm) ? `<p class="mt-2 text-sm" style="opacity:.85">${esc(sickRedLine(sm))}</p>` : ''; npOver = x && x.rz && x.rz.rpe ? true : npFlag(i);
+  const zH = started && !(x.feel === 'inj' && x.n !== 'Ruhetag (Schmerzen)') ? sickHero(sickStrPause(dstr(i)), !!x.m, x) : null /* Warnzeichen-Ruhetag (48g) behält seinen eigenen Text */, zL = zH ? `<p class="mt-2 text-sm" style="opacity:.85">${esc(zH.l)}</p>` : '', rL = sickRedLine(sm) ? `<p class="mt-2 text-sm" style="opacity:.85">${esc(sickRedLine(sm))}</p>` : ''; npOver = x && x.rz && x.rz.rpe ? true : npFlag(i);
   return `<section class="hero" style="border-left-color:${esc(x.m ? T.c : 'var(--ice)')}"><p class="eyebrow" style="color:var(--ice)">${lbl}</p>
     <p class="hd mt-1 text-3xl font-semibold leading-tight ${esc(rideDn ? 'line-through' : '')}">${zH && zH.t ? esc(zH.t) : x.feel === 'sick' || x.feel === 'inj' ? esc(x.n) : x.m ? esc(x.n) : sm || mb ? 'Radfrei · ' + esc([sm ? 'Kraft' : '', mb ? mb.n : ''].filter(Boolean).join(' und ')) : 'Radfrei'}</p>
     ${x.m ? `<div class="hmeta"><b>${mm(x.m)}</b>${heroInt(x)}${S.p && hkEst(S.p) && !noPwr() && x.t !== 'test' ? '<span>FTP geschätzt</span>' : ''}<span>${znLbl(x)} · TSS ~${tss(x)}</span></div>

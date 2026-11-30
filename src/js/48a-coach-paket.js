@@ -35,9 +35,11 @@ function coYesterday(){
   const exs = Object.values(p.exe || {}).filter(e => e && e.day === y), xs = Object.values(p.extra || {}).filter(e => e && e.day === y);
   const ride = a && a.o && a.o.m > 0 && a.o.t !== 'rest' && a.o.t !== 'com';
   const ill = f => f === 'sick' || f === 'neck' || f === 'inj';
-  if (ride && !a.done && !a.blk && !exs.length && !vacOn(p, y) && !ill(a.x && a.x.feel)) {
+  /* F48 (K1): in der Schonzeit nach Krankheit (bis 2 Tage nach dem letzten kranken Tag) gilt eine Fahrt nicht als ausgefallen */
+  const schon = d => { const z = typeof sickStrPause === 'function' ? sickStrPause(d) : null; return !!(z && z.lv === 'sick'); };
+  if (ride && !a.done && !a.blk && !exs.length && !vacOn(p, y) && !ill(a.x && a.x.feel) && !schon(y)) {
     o.miss = true; o.missHard = paHard(a.o) || a.o.t === 'test'; o.titel = a.o.n || ''; o.test = a.o.t === 'test'; o.m = a.o.m;
-    const b = coAt(iso(-2)); o.miss2 = !!(b && b.o && b.o.m > 0 && b.o.t !== 'rest' && b.o.t !== 'com' && !b.done && !b.blk);
+    const b = coAt(iso(-2)); o.miss2 = !!(b && b.o && b.o.m > 0 && b.o.t !== 'rest' && b.o.t !== 'com' && !b.done && !b.blk && !ill(b.x && b.x.feel) && !schon(iso(-2)));
   }
   const ftp = p.ftp || 0;
   if (exs.some(e => e.verdict === 'over' && e.x && !HARD.includes(e.x.t) && e.x.t !== 'long')) o.hard = 'over';

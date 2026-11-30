@@ -4750,7 +4750,7 @@
 "{0} Einheiten wurden nicht erledigt.": "{0} sessions were not completed.",
 "Nachholen musst du sie nicht.": "No need to make up for it.",
 "Tipp für heute ausblenden": "Hide today's tip",
-"Wieder fit?": "Feeling better?",
+"Wieder fit?": "Better?",
 "Kurz krank zu sein kostet kaum Form.": "Being ill for a short time costs hardly any fitness.",
 "Deutlich sinkt die Ausdauer erst nach etwa zwei Wochen ohne Training, und was du dir aufgebaut hast, kommt danach schneller zurück als beim ersten Mal.": "Endurance only drops noticeably after about two weeks without training, and what you have built comes back faster than the first time.",
 "Bis zu deinem Event sind es noch {0} Wochen, genug Zeit: Ein paar Tage Pause ändern daran nichts.": "There are still {0} weeks until your event, plenty of time: a few days off change nothing.",
@@ -8641,5 +8641,12 @@
 "Erste Kraft nach der Pause: {0} Wiederholungen in Reserve.": "First strength session after your break: {0} reps in reserve.",
 "Leichter Wiedereinstieg:": "Easy return:",
 "Last wie zuletzt oder etwas leichter. Fühlst du dich noch nicht fit, lass die Kraft heute weg.": "Same load as last time or a little lighter. If you don't feel fit yet, skip strength today.",
-"Freiwillig und sanft: nur wenn du seit {0} Stunden fieberfrei bist. Ruhig dehnen und die Gelenke bewegen, höchstens {1} Min.": "Optional and gentle: only if you've been fever-free for {0} hours. Stretch calmly and move your joints, {1} minutes at most."
+"Freiwillig und sanft: nur wenn du seit {0} Stunden fieberfrei bist. Ruhig dehnen und die Gelenke bewegen, höchstens {1} Min.": "Optional and gentle: only if you've been fever-free for {0} hours. Stretch calmly and move your joints, {1} minutes at most.",
+"Technik und Grundlagen": "Technique and basics",
+"Maximalkraft aufbauen": "Build maximal strength",
+"Kraft ausbauen": "Build strength",
+"Erhaltung": "Maintenance",
+"Kraft fällt heute noch aus. Mobilität wie geplant.": "No strength today either. Mobility as planned.",
+"Radfrei · Ruhe": "Rest day · rest",
+"Kraft und Mobilität pausieren. Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren.": "Strength and mobility are paused. With chest pain, shortness of breath or palpitations, only resume training after seeing a doctor."
 }
