@@ -97,14 +97,22 @@ function rdExtraOk(p, w, plan, i){
     return true;
   } catch (e) { elog(e); return false; }
 }
-function rdWeekNote(p, w, plan, cur){
+/* F47: freiwillige Zusatzfahrt allein (Knopf oder Rückfrage); steht in der Wochenbilanz, wenn die Karte sichtbar ist */
+function rdExtraUi(p, w, plan, cur){
+  if (!p || !Array.isArray(plan) || !cur || !plan.some(x => !(x && x.m))) return '';
+  const ix = plan.map((x, i) => !(x && x.m) && p.avail[i] ? i : -1).filter(i => i >= 0).find(i => rdExtraOk(p, w, plan, i));
+  if (ix == null) return '';
+  return (rdAsk === ix ? rdAskUi(p, w, plan, ix) : `<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="rdAsk=${ja(ix)};render()">Lockere Zusatzfahrt am ${DAYS[ix]} einplanen (freiwillig)</button><p class="mt-1 text-xs" style="color:var(--mute)">Ein freier Tag ist genauso wertvoll.</p>`).replace(/^(<\w+ class="(?:[^"]*? )?)mt-2 /, '$1');
+}
+/* noX: Zusatzfahrt steht schon in der Wochenbilanz (F47), hier nur noch der Ruhetag-Vorschlag */
+function rdWeekNote(p, w, plan, cur, noX){
   if (!p || !Array.isArray(plan)) return '';
   const free = plan.map((x, i) => !(x && x.m) && p.avail[i] ? i : -1).filter(i => i >= 0), off = plan.filter(x => !(x && x.m)).length;
   const sug = cur && !rdMinOf(p, w + 1) && !p.rdNo && !p.rdOff ? (() => { try { return genWeek(p, w + 1).filter(x => !(x && x.m > 0)).length < rdMinShould(p); } catch (e) { elog(e); return false; } })() : false;
   const ix = cur ? free.find(i => rdExtraOk(p, w, plan, i)) : undefined;
   if (!off && !sug) return '';
   let h = ''; /* F47: Satz „Diese Woche hast du N freie Tage …“ entfällt, der Kasten bleibt für Zusatzfahrt und Ruhetag-Vorschlag */
-  if (ix != null) h += rdAsk === ix ? rdAskUi(p, w, plan, ix) : `<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="rdAsk=${ja(ix)};render()">Lockere Zusatzfahrt am ${DAYS[ix]} einplanen (freiwillig)</button><p class="mt-1 text-xs" style="color:var(--mute)">Ein freier Tag ist genauso wertvoll.</p>`;
+  if (ix != null && !noX) h += rdAsk === ix ? rdAskUi(p, w, plan, ix) : `<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="rdAsk=${ja(ix)};render()">Lockere Zusatzfahrt am ${DAYS[ix]} einplanen (freiwillig)</button><p class="mt-1 text-xs" style="color:var(--mute)">Ein freier Tag ist genauso wertvoll.</p>`;
   if (sug) h += `<div class="mt-2 p-3 text-sm" style="background:#fff6dc;border-left:3px solid #d9a400"><p><b>${rdMinShould(p) === 2 ? 'Nächste Woche hat weniger als zwei Ruhetage.' : 'Nächste Woche hat keinen Ruhetag.'}</b> Mindestens ein freier Tag pro Woche hilft der Erholung. Soll die App ab nächster Woche ${rdMinShould(p) === 2 ? 'zwei freie Tage' : 'einen freien Tag'} einplanen? Die Wochenzeit bleibt, die übrigen Fahrten werden etwas länger.</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3" style="min-height:44px" onclick="rdTake()">Ab nächster Woche übernehmen</button><button class="ghost !w-auto !px-3" style="min-height:44px" onclick="rdSkip()">Nein, danke</button></div></div>`;
   if (!h) return ''; h = h.replace(/^(<\w+ class="(?:[^"]*? )?)mt-2 /, '$1');
   return `<div class="panel p-3" id="fx-rd">${h}</div>`;
