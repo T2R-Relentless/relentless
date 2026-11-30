@@ -19,7 +19,11 @@
    false; Eventtag, Urlaub und Vergangenheit bleiben gesperrt). Eine Rücknahme (doch_pendeln, tag_wieder) zählt nicht für
    W11 und nimmt den W11-Eintrag des Tages zurück; gestrichene harte Einheiten zählen weiter, solange die Einheit nicht
    wieder im Plan steht (Eintrag mit r:1 ohne Zieltag und ohne Entlastung). W2 vergleicht mit dem Plan ohne die eigene
-   Änderung (held bzw. orig), W3 bis W9 mit dem aktuellen Plan. */
+   Änderung (held bzw. orig), W3 bis W9 mit dem aktuellen Plan.
+   F44 (Fachregeln R1–R16, 30.11.2026): Paket w3; Rückfrage statt Raten (coWuRf, coWuWahl); zwei Zähler (n verwertbare
+   Antworten, r alle Anfragen); W11 nur noch für Umbauten (R1, R2), Entlastungen frei und nur leichter vom aktuellen Stand (R3),
+   verlegte Einheit wandert nicht noch einmal (R4), Hinweise R6, nach Krankmeldung nichts Hartes bis Kranktag + 2 und kein
+   Check vor Kranktag + 7 (R8), Rücknahme eines Umbaus frei (R12), kein Rückgängig über die Leiste nach Befinden (R13). */
 const CO_WU_IC = '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>';
 const CO_WU_IC_ANT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'; /* Sprechblase für Antworten */
 const CO_WU_N = 8; /* zu Beginn 8 Fragen je Tag (Entscheidung des Nutzers, 29.11.2026), gleich KI_WU_N auf dem Server */
@@ -465,7 +469,7 @@ function coWuRfMin(f){ const n = String(f || '').toLowerCase(); let m = null;
   return m; }
 function coWuRfLbl(r){
   const ex = r.ex || {}, A = r.aktion, nw = ex.w != null && ex.w !== S.wk, i = ex.i, j = ex.j, d = k => nw ? `${SD[k]} nächste Woche` : DAYS[k];
-  if (A === 'kuerzen') return `${DAYS[i]} kürzen (${ex.y.m} Min.)`;
+  if (A === 'kuerzen') return `${DAYS[i]} kürzen (${coWuR5((r.ant && r.ant.minuten) || ex.y.m)} Min.)`; /* gewünschte Minuten, die Zeile nennt die gerechnete Dauer */
   if (A === 'locker') return `${DAYS[i]} locker fahren`;
   if (A === 'leichter') return `${DAYS[i]} etwas leichter`;
   if (A === 'tag_frei') return `${DAYS[i]} freigeben`;

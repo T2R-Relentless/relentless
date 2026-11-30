@@ -8425,5 +8425,7 @@
 "Von {0} auf {1} legen": "Move {0} to {1}",
 "Zusatzfahrt {0}": "Extra ride {0}",
 "Zusatzfahrt {0} nächste Woche": "Extra ride {0} next week",
-"Heute gingen schon viele Anfragen an den Coach.": "Many requests have already gone to the coach today."
+"Heute gingen schon viele Anfragen an den Coach.": "Many requests have already gone to the coach today.",
+"Ist dein Satz nicht eindeutig, fragt der Coach kurz nach und bietet dir passende Knöpfe an.": "If your sentence isn't clear, the coach asks back briefly and offers you matching buttons.",
+"Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit {0}.": "Tapping one shows the suggestion; nothing changes until you tap {0}."
 }
