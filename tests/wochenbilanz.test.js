@@ -20,14 +20,15 @@ const wbBadges = h => [...h.querySelectorAll('.dbadges > b')].map(b => b.textCon
 
 test('Balken: gefahren + offen + fehlt = Soll der Woche, nie über 100 %, aria-label und Legende mit allen Werten', async () => {
   /* [Beschreibung, Vorbereitung, erwartet gefahren] – Dienstag (heute) ist die einzige Einheit, die noch bleibt */
-  const C = [['nichts gefahren', '', 0], ['heute erledigt', 'S.done[1] = true', 'm'], ['heute teilweise (30 Min. hochgeladen)', 'S.actual = {1:{sec:1800}}', 30],
-    ['heute länger gefahren als geplant', 'S.done[1] = true; S.actual = {1:{sec:S.plan[1].m * 60 * 3}}', 'm']];
+  /* heute nur teilweise ohne Haken (z. B. Pendeln nur Hinweg): der Rest bleibt offen; mit Haken fehlt der Rest */
+  const C = [['nichts gefahren', '', 0], ['heute erledigt', 'S.done[1] = true', 'm'], ['heute teilweise (30 Min. hochgeladen, ohne Haken)', 'S.actual = {1:{sec:1800}}', 30],
+    ['heute teilweise mit Haken', 'S.done[1] = true; S.actual = {1:{sec:1800}}', 30], ['heute länger gefahren als geplant', 'S.done[1] = true; S.actual = {1:{sec:S.plan[1].m * 60 * 3}}', 'm']];
   for (const [nm, prep, d0] of C) {
     const a = await wbApp(); const m1 = a.$('S.plan[1].m'); ok(m1 > 0, 'Dienstag mit Einheit'); a.$(`${prep}; save(); render()`); a.page('week');
-    const B = a.$('impBal()'), done = d0 === 'm' ? m1 : d0, on = !!prep; ok(B, nm + ': Bilanz');
+    const B = a.$('impBal()'), done = d0 === 'm' ? m1 : d0, on = /S\.done/.test(prep); ok(B, nm + ': Bilanz');
     eq(B.soll, a.soll, nm + ': Soll = geplante Woche vor den Ausfällen'); eq(B.done, done, nm + ': gefahren (je Tag höchstens geplant)');
     /* heute erledigt bzw. hochgeladen: der Rest des Tages fehlt (kürzer gefahren), nichts mehr offen */
-    eq(B.done + B.open + B.lost, B.soll, nm + ': Summe = Soll'); eq(B.lost, a.soll - m1 + (on ? m1 - done : 0), nm + ': fehlt'); eq(B.open, on ? 0 : m1, nm + ': offen');
+    eq(B.done + B.open + B.lost, B.soll, nm + ': Summe = Soll'); eq(B.lost, a.soll - m1 + (on ? m1 - done : 0), nm + ': fehlt'); eq(B.open, on ? 0 : m1 - done, nm + ': offen');
     ok([B.done, B.open, B.lost].every(v => v >= 0), nm + ': keine negativen Teile');
     const bar = wbCard(a).querySelector('.wb-bar'); ok(bar && bar.getAttribute('role') === 'img', nm + ': Balken als Grafik');
     const w = [...bar.children].map(s => parseFloat(s.style.width)); ok(w.every(x => x > 0), nm + ': nur Teile über 0 gezeigt ' + w);
@@ -46,7 +47,7 @@ test('Balken bleibt zugeklappt sichtbar; Ausfall schraffiert; Text nicht nur üb
   eq(wbDoc(a).querySelector('#fx-imp button[aria-expanded]').getAttribute('aria-expanded'), 'false', 'zugeklappt');
   const bar = wbCard(a).querySelector('.wb-bar'); ok(bar, 'Balken auch zugeklappt'); ok(bar.querySelector('.wb-x'), 'Teil „fällt aus“');
   ok(/repeating-linear-gradient/.test(a.w.getComputedStyle(bar.querySelector('.wb-x')).backgroundImage), 'schraffiert');
-  ok(/Ausgleich in Woche \d+ möglich · Ziel bleibt erreichbar/.test(wbCard(a).innerText), 'Zeile zu Ausgleich und Ziel: ' + wbCard(a).innerText);
+  ok(/Ausgleich in Woche \d+ · Ziel bleibt erreichbar/.test(wbCard(a).innerText), 'Zeile zu Ausgleich und Ziel: ' + wbCard(a).innerText);
   await a.en(); a.page('week'); const c = wbCard(a), al = c.querySelector('.wb-bar').getAttribute('aria-label');
   ok(/^Done \d+:\d\d h, open \d+:\d\d h, missing \d+:\d\d h$/.test(al), 'aria-label englisch: ' + al);
   ok(/Week balance/.test(c.innerText) && /Missing \d+:\d\d/.test(c.innerText) && /−\d+:\d\d h/.test(c.innerText) && /Make-up in week \d+ · Goal still within reach/.test(c.innerText), 'Kopf englisch: ' + c.innerText);
@@ -86,8 +87,8 @@ test('Aufgeklappt höchstens 2 Punkte (was fehlt, Ausgleich) plus kleiner Faustw
     const a = await wbApp(); a.$(`${prep}; S.fold = {imp:true, impA:true}; save(); render()`); a.page('week'); const c = wbCard(a), t = c.innerText;
     const L = c.querySelectorAll('ul > li'); ok(L.length >= 1 && L.length <= 2, `${prep || 'Ausgangslage'}: ${L.length} Punkte`);
     ok(/Faustwerte, keine Prognose\./.test(t), 'Faustwert-Hinweis'); ok(!/TSS|Restplanung|Belastung:|%/.test(c.querySelector('ul').innerText), 'keine TSS-/Prozentzeile: ' + t);
-    const B = a.$('impBal()'); ok(L[0].innerText.startsWith(`Fehlt: ${wbHm(B.lost)} Std.`), 'Punkt 1 = Fehlt wie im Kopf: ' + L[0].innerText);
-    ok(/davon der Long Ride \(Schlüsseleinheit\)\. Harte Einheiten holst du nicht nach\./.test(L[0].innerText), 'Schlüsseleinheit genannt: ' + L[0].innerText);
+    const B = a.$('impBal()'); eq(L[0].innerText, `Fehlt: ${wbHm(B.lost)} Std., davon der Long Ride (Schlüsseleinheit). Harte Einheiten holst du nicht nach.`, 'Punkt 1 = ganzer Satz, Fehlt wie im Kopf');
+    ok(!/\.\./.test(L[0].innerText), 'kein doppelter Punkt');
     if (!prep) { ok(/^Ausgleich Woche \d+: \+\d+ Min\. locker \((Mo|Di|Mi|Do|Fr|Sa|So) \d+→\d+(, (Mo|Di|Mi|Do|Fr|Sa|So) \d+→\d+)? Min\.\)(, max\. 110 % des Plans)?\.\n/.test(L[1].innerText), 'Punkt 2 kurz: ' + L[1].innerText);
       eq(L[1].querySelector('button[onclick="impCmpGo()"]').textContent, 'Ausgleich einplanen', 'Knopf „Ausgleich einplanen“'); }
     if (/sick/.test(prep)) ok(/Ausfälle wegen Krankheit|Nach Krankheit/.test(L[1].innerText) && !L[1].querySelector('button'), 'Krankheit: kurzer Grund ohne Knopf');
@@ -111,6 +112,42 @@ test('Fehlt-Berechnung: gestrichen + kürzer gefahren + vergangener Tag ohne Fah
   /* ohne Änderung der Planung, nur verpasste vergangene Tage: fehlt = diese Tage */
   const b = await wk2(); const B2 = b.$('impBal()'); eq(B2.lost, past.reduce((q, i) => q + P[i], 0), 'vergangene Tage ohne Fahrt fehlen'); eq(B2.cut, 0, 'nichts gestrichen');
   a.noErrors(); b.noErrors();
+});
+
+test('Ohne Haken (N1): vergangene Tage ohne Fahrt getrennt genannt, deutsch und englisch; Haken ändert weder lostMin noch den Ausgleich', async () => {
+  const a = await boot({now:at(2026, 11, 9)}); makePlan(a, WB_D({endDate:'2027-01-17'})); a.setNow(at(2026, 11, 19)); a.$('S.fold = {imp:true, impA:true}; S.ov = {}; S.log = []; save(); render()');
+  const P = a.$('S.plan.map(x => x && x.m > 0 ? x.m : 0)'), past = [0, 1, 2].filter(i => P[i] > 0), cut = [3, 4, 5, 6].filter(i => P[i] > 0 && !['long', 'sst', 'thr', 'vo2'].includes(a.$(`S.plan[${i}].t`)));
+  ok(past.length >= 1 && cut.length >= 1, 'vergangene Trainingstage und kommende lockere Einheiten: ' + P + ' / ' + a.$('S.plan.map(x => x.t)'));
+  a.$(`${cut.map(i => `S.plan[${i}] = {...REST}`).join('; ')}; save(); render()`); a.page('week'); ok(wbCard(a), 'Karte sichtbar: ' + JSON.stringify(a.$('impact()')));
+  const r0 = a.$('impact()'), pl0 = a.$('JSON.stringify(impCmpPlan(impact()))'), B = a.$('impBal()'), unt = past.reduce((q, i) => q + P[i], 0), SDn = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  eq(r0.kc, 0, 'keine Schlüsseleinheit gestrichen'); ok(pl0 !== 'null', 'Ausgleich möglich'); eq([B.unt, B.untD], [unt, past], 'Anteil ohne Haken');
+  const L = () => wbCard(a).querySelectorAll('ul > li')[0].innerText;
+  eq(L(), `Fehlt: ${wbHm(B.lost)} Std., davon ${wbHm(unt)} ohne Haken (${past.map(i => SDn[i]).join(', ')}). Doch gefahren? In der Tageskarte abhaken.`, 'Punkt 1 mit Anteil ohne Haken, ohne Schlüsseleinheit');
+  const lg = wbCard(a).querySelector('.wb-lgs').innerText; ok(lg.includes(`Fehlt ${wbHm(B.lost)}`), 'Legende bleibt „Fehlt“: ' + lg);
+  await a.en(); a.page('week'); const EN = {Mo:'Mon', Di:'Tue', Mi:'Wed'};
+  eq(L(), `Missing: ${wbHm(B.lost)} h, incl. ${wbHm(unt)} not ticked (${past.map(i => EN[SDn[i]]).join(', ')}). Did ride? Tick it in the day card.`, 'englisch');
+  /* Haken nachgetragen: nur die Anzeige ändert sich, Ausgleich und lostMin nicht (Ausgleich hängt nie an „Fehlt“) */
+  a.$(`S.lang = 'de'; ${past.map(i => `S.done[${i}] = true`).join('; ')}; save(); render()`); a.page('week');
+  const r1 = a.$('impact()'); eq([r1.lostMin, r1.lostC, r1.comp], [r0.lostMin, r0.lostC, r0.comp], 'lostMin, lostC und Ausgleichsmenge unverändert');
+  eq(a.$('JSON.stringify(impCmpPlan(impact()))'), pl0, 'Ausgleichsvorschlag unverändert'); eq(a.$('impBal().unt'), 0, 'nichts mehr ohne Haken');
+  ok(!/ohne Haken|Doch gefahren/.test(L()) && !/\.\./.test(L()), 'ohne Haken-Satz und ohne doppelten Punkt: ' + L()); a.noErrors();
+});
+
+test('Gestrichene Schlüsseleinheit und Anteil ohne Haken in einem Satz (DE/EN)', async () => {
+  const a = await boot({now:at(2026, 11, 9)}); makePlan(a, WB_D({})); a.setNow(at(2026, 11, 19)); a.$('S.fold = {imp:true, impA:true}; S.ov = {}; S.log = []; save(); render()');
+  const lr = a.$("S.plan.findIndex(x => x && x.t === 'long')"); ok(lr > 3, 'Long Ride nach heute: ' + lr);
+  a.$(`S.plan[${lr}] = {...REST}; save(); render()`); a.page('week'); const B = a.$('impBal()'); ok(B.unt > 0, 'Anteil ohne Haken');
+  const L = () => wbCard(a).querySelectorAll('ul > li')[0].innerText, d = B.untD.map(i => ['Mo', 'Di', 'Mi'][i]).join(', ');
+  eq(L(), `Fehlt: ${wbHm(B.lost)} Std., davon der Long Ride (Schlüsseleinheit) und ${wbHm(B.unt)} ohne Haken (${d}). Doch gefahren? In der Tageskarte abhaken. Harte Einheiten holst du nicht nach.`, 'deutsch');
+  await a.en(); a.page('week'); ok(L().startsWith(`Missing: ${wbHm(B.lost)} h incl. the long ride (key session) and ${wbHm(B.unt)} not ticked (`) && /Did ride\? Tick it in the day card\. Hard sessions aren't made up\.$/.test(L()), 'englisch: ' + L()); a.noErrors();
+});
+
+test('Heute nur Pendel-Hinweg ohne Haken: der Rest ist offen, nicht „Fehlt“', async () => {
+  const a = await wbApp({commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30}); const x = a.$('S.plan[1]');
+  ok(x && x.parts && x.parts.length === 2, 'heute Pendeln mit Hin- und Rückweg'); const leg = x.parts[0].m;
+  const B0 = a.$('impBal()'); a.$(`S.actual = {1:{sec:${leg * 60}, tss:20, ids:['hin']}}; save(); render()`); a.page('week'); const B = a.$('impBal()');
+  ok(!a.$('S.done[1]'), 'ohne Haken'); eq(B.lost, B0.lost, 'Fehlt unverändert'); eq(B.done, leg, 'Hinweg gefahren'); eq(B.open, x.m - leg, 'Rückweg offen');
+  eq(B.done + B.open + B.lost, B.soll, 'Summe = Soll'); ok(wbCard(a).querySelector('.wb-lgs').innerText.includes(`Offen ${wbHm(x.m - leg)}`), 'Legende offen'); a.noErrors();
 });
 
 test('Kopf ohne Balken: „120 Min. weniger in Woche X“; Schlüsseleinheit auch bei mehr Umfang (lost < 0) behalten', async () => {
@@ -140,14 +177,14 @@ test('Reihenfolge: Wochenbilanz steht über „Woche planen“; Kopf in einer Ze
   const a = await wbApp(); const d = wbDoc(a), i = d.getElementById('fx-imp'), wp = d.getElementById('fx-wp'), wkd = d.getElementById('fx-wkd');
   ok(i && wp, 'beide da'); ok(i.compareDocumentPosition(wp) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'Bilanz vor „Woche planen“');
   ok(i.compareDocumentPosition(wkd) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'Bilanz vor den Tagen');
-  const t = a.text(); ok(/\n\d+:\d\d von \d+(:\d\d)? Std\. · TSS ~\d+\n/.test(t), 'Kopf in einer Zeile: ' + t.slice(0, 300));
+  const t = a.text(); ok(/\nGeplant \d+:\d\d von \d+:\d\d Std\. · TSS ~\d+\n/.test(t), 'Kopf in einer Zeile: ' + t.slice(0, 300));
   ok(!/geplant von|verfügbar|freie Tage|freien Tag\. Erholung/.test(t), 'alter Kopf und Satz zu freien Tagen entfallen');
   const det = d.querySelector('details.wksum'); ok(det && !det.open, 'Details zu'); ok(/Zeit nach Belastungsbereich/.test(det.textContent), 'Belastungsbereiche in den Details');
   const sm = det.querySelector('summary'); ok(sm.getBoundingClientRect().height >= 44, 'Tippfläche Details ≥ 44');
   const fb = d.querySelector('button[onclick^="fwExport("]'); ok(fb && /Ganze Woche als \.fit-Paket/.test(fb.textContent), '.fit-Link');
   ok(!wkd.contains(fb) && (wkd.compareDocumentPosition(fb) & a.w.Node.DOCUMENT_POSITION_FOLLOWING), 'Link nach der Tagesliste');
   ok(fb.getBoundingClientRect().height >= 44, 'Tippfläche Link ≥ 44');
-  await a.en(); const e = a.page('week'); ok(/\n\d+:\d\d of \d+(:\d\d)? h · TSS ~\d+\n/.test(e) && /Week details/.test(e), 'englisch: ' + e.slice(0, 300));
+  await a.en(); const e = a.page('week'); ok(/\nPlanned \d+:\d\d of \d+:\d\d h · TSS ~\d+\n/.test(e) && /Week details/.test(e), 'englisch: ' + e.slice(0, 300));
   ok(wbDoc(a).getElementById('fx-imp').compareDocumentPosition(wbDoc(a).getElementById('fx-wp')) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'englisch: gleiche Reihenfolge'); a.noErrors();
 });
 
@@ -247,13 +284,15 @@ test('Etiketten bei 375 pt in einer Zeile: längste Paare mit „Heute“, deuts
     }
   } finally { f.style.width = w0; if (f.parentNode) f.parentNode.style.width = ''; }
   eq(a.w.trText('Nach Befinden'), 'By feel', 'englischer Text'); a.noErrors();
-  /* Kopfzeile der Wochenbilanz (englisch) bei 375 pt einzeilig */
-  const c = await wbApp(); await c.en(); c.page('week'); c.f.style.width = '375px'; c.f.parentNode.style.width = '375px'; await c.tick(60);
-  try {
-    const ln = [...wbCard(c).querySelectorAll('p.font-semibold')].find(p => / · /.test(p.innerText)); ok(ln && /^Make-up in week \d+ · Goal still within reach$/.test(ln.innerText), 'Zeile: ' + (ln && ln.innerText));
-    ok(ln.getBoundingClientRect().height < 2 * parseFloat(c.w.getComputedStyle(ln).lineHeight), 'eine Zeile bei 375 pt');
-  } finally { c.f.style.width = ''; c.f.parentNode.style.width = ''; }
-  c.noErrors();
+  /* Kopfzeile der Wochenbilanz (deutsch und englisch) bei 375 pt einzeilig */
+  for (const [en, re] of [[false, /^Ausgleich in Woche \d+ · Ziel bleibt erreichbar$/], [true, /^Make-up in week \d+ · Goal still within reach$/]]) {
+    const c = await wbApp(); if (en) await c.en(); c.page('week'); c.f.style.width = '375px'; c.f.parentNode.style.width = '375px'; await c.tick(60);
+    try {
+      const ln = [...wbCard(c).querySelectorAll('p.font-semibold')].find(p => / · /.test(p.innerText)); ok(ln && re.test(ln.innerText), 'Zeile: ' + (ln && ln.innerText));
+      ok(ln.getBoundingClientRect().height < 2 * parseFloat(c.w.getComputedStyle(ln).lineHeight), (en ? 'englisch' : 'deutsch') + ': eine Zeile bei 375 pt');
+    } finally { c.f.style.width = ''; c.f.parentNode.style.width = ''; }
+    c.noErrors();
+  }
 });
 
 test('Faustwert-Hinweis im dunklen gelben Kasten mit Kontrast ≥ 4,5:1 (hell und dunkel)', async () => {

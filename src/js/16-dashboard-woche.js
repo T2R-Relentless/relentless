@@ -282,14 +282,16 @@ function impBal(){
   try {
     const p = S.p; if (!p || !Array.isArray(S.plan) || !hasStarted(p)) return null;
     const t = todayIdx(), a = S.plan.map(impOhne), b = genWeek(p, S.wk, true).map((x, i) => i < t || (i === t && a[i] && a[i].kept) ? a[i] : x), sm = L => L.reduce((q, x) => q + (x && x.m > 0 ? x.m : 0), 0);
-    const soll = sm(b), ist = sm(a), cut = Math.max(0, soll - ist); let done = 0, gap = 0, open = 0;
+    const soll = sm(b), ist = sm(a), cut = Math.max(0, soll - ist), untD = []; let done = 0, gap = 0, open = 0, unt = 0;
     a.forEach((x, i) => {
-      if (!(x && x.m > 0)) return; const ac = S.actual && S.actual[i];
-      if ((S.done || {})[i] || ac) { const d = Math.min(x.m, ac ? Math.round((ac.sec || 0) / 60) : x.m); done += d; gap += x.m - d; }
-      else if (i < t) gap += x.m; else open += x.m;
+      if (!(x && x.m > 0)) return; const ac = S.actual && S.actual[i], dn = (S.done || {})[i];
+      /* heute (oder später) nur eine Teilfahrt ohne Haken, z. B. Pendeln nur Hinweg: der Rest ist noch offen, nicht verpasst */
+      if (dn || ac) { const d = Math.min(x.m, ac ? Math.round((ac.sec || 0) / 60) : x.m); done += d; if (!dn && i >= t) open += x.m - d; else gap += x.m - d; }
+      else if (i < t) { gap += x.m; unt += x.m; untD.push(i); } /* vergangen, ohne Fahrt und ohne Haken: nur Anzeige (F47, N1), nie für den Ausgleich */
+      else open += x.m;
     });
     const lost = cut + gap, tot = done + open + lost;
-    return tot > 0 ? {soll, ist, done, open, lost, cut, gap, tot, diff:lost > 0 ? -lost : ist - soll} : null;
+    return tot > 0 ? {soll, ist, done, open, lost, cut, gap, unt, untD, tot, diff:lost > 0 ? -lost : ist - soll} : null;
   } catch (e) { elog(e); return null; }
 }
 /* Balken mit Legende (nur Teile über 0); Bedeutung nicht nur über Farbe (Legende mit Zeiten, aria-label mit allen drei Werten) */
@@ -333,7 +335,10 @@ function impactCard(rdx = ''){
   /* Punkt 1: was fehlt (Zeit wie im Kopf, Schlüsseleinheit); bei mehr Umfang bleibt nur die Schlüsseleinheit */
   const kcT = r.kc === 1 ? (r.keys.some(k => k.lr) ? 'der Long Ride (Schlüsseleinheit)' : 'eine Intervalleinheit (Schlüsseleinheit)') : r.kc > 1 ? `${r.kc} Schlüsseleinheiten` : '';
   const fm = bar ? Math.max(0, bar.lost) : r.lost > 0 ? Math.max(0, r.lostMin) : 0;
-  const miss = fm > 0 ? [`Fehlt: ${impHm(fm)} Std.${kcT ? `, davon ${kcT}` : ''}.`] : kcT ? [r.kc > 1 ? `Es fehlen ${kcT}.` : `Es fehlt ${kcT}.`] : [];
+  /* N1: Anteil ohne Haken (vergangene Tage ohne Fahrt) getrennt nennen; Schlüsseleinheit nur, wenn sie wirklich gestrichen wurde (r.kc) */
+  const un = bar && fm > 0 && bar.unt > 0 ? `${impHm(bar.unt)} ohne Haken (${bar.untD.map(i => SD[i]).join(', ')})` : '', dv = [kcT, un].filter(Boolean).join(' und ');
+  const miss = fm > 0 ? [dv ? `Fehlt: ${impHm(fm)} Std., davon ${dv}.` : `Fehlt: ${impHm(fm)} Std.`] : kcT ? [r.kc > 1 ? `Es fehlen ${kcT}.` : `Es fehlt ${kcT}.`] : [];
+  if (un) miss.push('Doch gefahren? In der Tageskarte abhaken.');
   if (r.kc) miss.push('Harte Einheiten holst du nicht nach.');
   let cmpL = [], cmpB = '', goalL = [], goalB = '', line = '', pl = null;
   if (r.cmp || ops.length) {
@@ -346,7 +351,7 @@ function impactCard(rdx = ''){
   else if (r.lvl === 'ok') { cmpL.push('Das lässt sich ohne Ausgleich verkraften. Dein Ziel bleibt realistisch.'); line = 'Kein Ausgleich nötig'; }
   else {
     pl = r.cw2 ? impCmpPlan(r) : null; const rest = ' Den Rest holst du nicht nach.';
-    line = pl ? `Ausgleich in Woche ${pl.w} möglich` : !(r.lostC > 0) ? 'Kein Nachholen nach Krankheit' : impKrank7() ? 'Erst wieder fit werden' : !r.cw2 ? 'Kein Ausgleich in den nächsten 3 Wochen' : impWhy === 'ctx' ? 'Heute erst erholen – Ausgleich später' : `Kein Platz in Woche ${r.cw2}`;
+    line = pl ? `Ausgleich in Woche ${pl.w}` : !(r.lostC > 0) ? 'Kein Nachholen nach Krankheit' : impKrank7() ? 'Erst wieder fit werden' : !r.cw2 ? 'Kein Ausgleich in den nächsten 3 Wochen' : impWhy === 'ctx' ? 'Heute erst erholen – Ausgleich später' : `Kein Platz in Woche ${r.cw2}`;
     /* Nur ein Teil passt wegen der 110-%-Grenze: kurzer Zusatz */
     if (pl) cmpL.push(`Ausgleich Woche ${pl.w}: +${pl.min} Min. locker (${impRk(pl.rows)})${pl.part && pl.room ? ', max. 110 % des Plans' : ''}.`);
     else cmpL.push(!(r.lostC > 0) ? 'Ausfälle wegen Krankheit holst du nicht nach. Der Plan läuft normal weiter.' : impKrank7() ? 'Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein. Erst wieder fit werden, ein Ausgleich ist kein Muss.'
