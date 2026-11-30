@@ -39,8 +39,8 @@ test('Knopf: höchstens 2 lockere Einheiten werden länger (Grenzen je Einheit),
   P0.forEach((x, i) => { if (!(x.m > 0)) eq([P1[i].t, P1[i].m], [x.t, x.m], `freier Tag ${i} bleibt frei`); });
   eq(JSON.stringify(hard(P1)), JSON.stringify(hard(P0)), 'keine harte Einheit hinzu oder geändert');
   eq(a.$(`S.ov[${w}].ops.every(o => o.src === 'imp' && o.op === 'len' && !!o.base && o.u.imp === 1)`), true, 'Änderung der Woche mit Signatur (src imp)');
-  const rows = ch.map(i => `${a.$('SD')[i]} ${P0[i].m}→${P1[i].m} Min.`).join(', '), plus = ch.reduce((q, i) => q + P1[i].m - P0[i].m, 0);
-  ok(agCard(a).includes(`Ausgleich eingeplant: Woche ${w}, +${plus} Min. (${rows}).`), 'Karte nennt die tatsächlichen Minuten: ' + agCard(a));
+  const rows = ch.map(i => `${a.$('SD')[i]} ${P0[i].m}→${P1[i].m} Min.`).join(', '), rowsK = ch.map(i => `${a.$('SD')[i]} ${P0[i].m}→${P1[i].m}`).join(', ') + ' Min.', plus = ch.reduce((q, i) => q + P1[i].m - P0[i].m, 0);
+  ok(agCard(a).includes(`Ausgleich eingeplant: Woche ${w}, +${plus} Min. (${rowsK}).`), 'Karte nennt die tatsächlichen Minuten: ' + agCard(a));
   ok(a.$(`S.log.some(l => l.title === 'Woche ${w}: Ausgleich eingeplant' && l.text.includes(${JSON.stringify(rows)}))`), 'Logbuch');
   a.noErrors();
 });

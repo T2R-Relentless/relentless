@@ -541,7 +541,7 @@ test('F46 Ausgleich: Knopf plant höchstens 2 lockere Einheiten ein, cw2 bleibt,
   const pl = a.$('impCmpPlan(impact())'); ok(pl && pl.rows.length >= 1 && pl.rows.length <= 2, 'höchstens 2 Einheiten');
   pl.rows.forEach(q => { ok(['base', 'long'].includes(pl.P0[q.i].t), 'nur Grundlage oder Long Ride'); ok((q.to - q.from) % 15 === 0 && q.to - q.from >= 15, '15-Min.-Stufen'); });
   ok(a.$(`coWuMin(impCmpPlan(impact()).P) <= Math.floor(coWuBasis(genWeek(S.p, ${r0.cw2})) * 1.1)`), 'Woche höchstens 110 %');
-  a.page('week'); ok(/Ausgleich in Woche \d+ einplanen/.test(a.text()), 'Knopf in der Karte'); ok(/Die ausgefallene harte Einheit holst du nicht nach/.test(a.text()), 'A6-Text');
+  a.page('week'); ok(/Ausgleich in Woche \d+ möglich/.test(a.text()) && /\nAusgleich einplanen\n/.test(a.text()), 'Knopf in der Karte'); ok(/Harte Einheiten holst du nicht nach/.test(a.text()), 'A6-Text');
   a.$('impCmpGo(true)'); const r1 = impR(a);
   eq(r1.cw2, r0.cw2, 'cw2 wandert nicht weiter'); eq(JSON.stringify(r1.W), JSON.stringify(r0.W), 'Ausgleichswoche zählt nicht als geänderte Woche'); ok(r1.lost < r0.lost, 'Gewinn mit lost verrechnet');
   ok(r1.cmp && r1.cmp.w === r0.cw2 && r1.cmp.min === pl.min, 'eingeplant');

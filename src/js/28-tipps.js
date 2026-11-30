@@ -107,8 +107,8 @@ function dykFocus(id, sel){ setTimeout(() => { try { const el = id ? document.ge
   if (tg) tg.scrollIntoView({block:'start'}); if (f) try { f.focus({preventScroll:true}); } catch (e) { elog(e); }
   if (tg) { tg.classList.add('dyk-hit'); setTimeout(() => tg.classList.remove('dyk-hit'), 1800); } } catch (e) { elog(e); } }, 80); }
 function dykLim(){ if (typeof evOpen !== 'function') return; goPg('event'); evOpen('main'); dykFocus(null, '#evLim'); }
-/* F47: Die Zusatzfahrt steht in der Wochenbilanz (fx-imp), solange die Karte sichtbar ist; dann die Karte aufklappen. fx-wkd: Tagesliste, gibt es immer */
-function dykRd(){ vw = null; navGo('week'); if (!document.getElementById('fx-rd') && document.getElementById('fx-imp')) { S.fold = S.fold || {}; S.fold.imp = true; S.fold.impA = true; save(); render(); } dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); }
+/* F47: Die Zusatzfahrt steht in der Wochenbilanz (fx-imp), solange die Karte sichtbar ist; dann die Karte aufklappen, aber nur, wenn es eine Zusatzfahrt gibt. fx-wkd: Tagesliste, gibt es immer */
+function dykRd(){ vw = null; navGo('week'); if (!document.getElementById('fx-rd') && document.getElementById('fx-imp') && (() => { try { return !!rdExtraUi(S.p, S.wk, S.plan, true); } catch (e) { elog(e); return false; } })()) { S.fold = S.fold || {}; S.fold.imp = true; S.fold.impA = true; save(); render(); } dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); }
 /* Woche öffnen: nach dem Planstart direkt „Woche planen“ (F46), sonst den Bereich „Woche … im Voraus planen“ (Tage sperren, Pendeln) aufklappen */
 function dykWeek(){ try { if (S.p && S.plan && S.wk && hasStarted(S.p)) return wpDyk(); } catch (e) { elog(e); } S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
 function dykGarmin(){ try { if (typeof gtOpen !== 'undefined') { gtOpen = true; gtStep = 1; render(); return; } } catch (e) { elog(e); } goPg('rides'); }

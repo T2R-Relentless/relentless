@@ -111,16 +111,23 @@ const mini = (k, c) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="no
 /* Ruhetag an einem Tag, den die Person als Trainingstag angegeben hat: kurz sagen, dass das gewollt ist */
 /* Paket C, Punkt 7: Der Ruhetag-Hinweis steht nur noch einmal pro Woche über der Tagesliste (rdWeekNote) */
 const restWhy = () => '';
-/* F47: Etiketten einer Tageskarte. Im Kopf höchstens 2 (Rangfolge: Heute, Anpassung, Rest), die übrigen in der geöffneten Karte.
-   Pendeln (Hin- und Rückweg) ist kein Etikett mehr, sondern ein Symbol neben der Dauer. */
+/* F47: Etiketten einer Tageskarte. Im Kopf höchstens 2, die übrigen in der geöffneten Karte. Rangfolge (Fachabnahme F47, W5):
+   Heute → Krank/Anpassung → gesperrt/gekürzt/sanfter Einstieg → verschoben/Variante → gefahren → Zyklustag/Reise.
+   „verschoben von Mo“ ersetzt das allgemeine „verschoben“. Pendeln ist kein Etikett, sondern ein Symbol neben der Dauer. */
 function dayBadges(x, i, cur, t){
   const B = (bg, c, l, b) => `<b class="rounded-full px-2 text-xs" style="background:${bg};color:${c}${b ? ';border:1px solid var(--line)' : ''}">${l}</b>`, nx = cur || (typeof strWeek === 'number' && strWeek > S.wk);
-  const hi = [i === t ? B('var(--ice)', '#071747', 'Heute') : '', x.feel === 'sick' ? B('#fca5a5', '#450a0a', 'Krank') : x.adapted ? B('#34d399', '#04231a', adLabel(x)) : ''];
-  const c = cycInfo(S.p, dstrW(i)), lo = [nx && x.moved && x.from != null ? B('var(--tint)', 'var(--teal)', `verschoben von ${SD[x.from]}`, 1) : '', nx && x.varOf ? B('var(--tint)', 'var(--teal)', 'Variante', 1) : '',
-    c ? `<b class="rounded-full px-2 text-xs" style="background:${esc(c.bg)};color:${esc(c.col)}">Zyklustag ${c.day} · ${c.label}</b>` : '', x.cycMoved && x.cycMoved.from !== undefined ? B('#7a64c6', '#fff', `vom ${SD[x.cycMoved.from]} verlegt`) : '',
-    ...bdgL(x), rzBadge(x, dstrW(i)), cur && S.actual && S.actual[i] ? B('#FC4C02', '#fff', 'gefahren') : ''];
-  const L = [...hi, ...lo].filter(Boolean);
+  const c = cycInfo(S.p, dstrW(i)), mvF = nx && x.moved && x.from != null;
+  const L = [i === t ? B('var(--ice)', '#071747', 'Heute') : '', x.feel === 'sick' ? B('#fca5a5', '#450a0a', 'Krank') : x.adapted ? B('#34d399', '#04231a', adLabel(x)) : '',
+    ...bdgL({...x, moved:false}), mvF ? B('var(--tint)', 'var(--teal)', `verschoben von ${SD[x.from]}`, 1) : x.moved ? bdgL({moved:true})[0] : '', nx && x.varOf ? B('var(--tint)', 'var(--teal)', 'Variante', 1) : '',
+    x.cycMoved && x.cycMoved.from !== undefined ? B('#7a64c6', '#fff', `vom ${SD[x.cycMoved.from]} verlegt`) : '', cur && S.actual && S.actual[i] ? B('#FC4C02', '#fff', 'gefahren') : '',
+    c ? `<b class="rounded-full px-2 text-xs" style="background:${esc(c.bg)};color:${esc(c.col)}">Zyklustag ${c.day} · ${c.label}</b>` : '', rzBadge(x, dstrW(i))].filter(Boolean);
   return {top:L.slice(0, 2), more:L.slice(2)};
+}
+/* Kopfzeile der Tageskarte: eine Zeile (kein Umbruch). Bei zwei Etiketten kurzer Wochentag; das letzte Etikett kürzt notfalls mit „…“ (title = voller Text) */
+function dayBadgeRow(L, i){
+  const st = (h, add, ttl) => { const tl = ttl ? ` title="${esc(h.replace(/<[^>]+>/g, '').trim())}"` : ''; return / style="/.test(h.split('>')[0]) ? h.replace(/ style="/, `${tl} style="${add};`) : h.replace(/^<b/, `<b${tl} style="${add}"`); };
+  const T = L.map((h, k) => k === L.length - 1 ? st(h, 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', 1) : st(h, 'flex:none;white-space:nowrap'));
+  return `<span class="dbadges flex items-center gap-2 text-sm" style="flex-wrap:nowrap;min-width:0;color:var(--mute)"><span style="flex:none">${L.length > 1 ? SD[i] : DAYS[i]}</span>${T.join('')}</span>`;
 }
 /* Aktionen einer Einheit: „Erledigt“ als Hauptknopf, alle Änderungen gesammelt unter „Einheit anpassen“ */
 let dayAdjOpen = null;
@@ -142,7 +149,7 @@ function dayCard(x, i, cur = true){ try { /* npOver gilt nur während dieses Auf
   const bd = dayBadges(x, i, cur, t);
   const head = `<button onclick="tog(${ja(i)})" class="flex w-full items-center gap-3 p-3.5 text-left">
     <span class="w-1.5 self-stretch rounded-full" style="background:${esc(x.m ? T.c : extras ? '#007f8d' : T.c)}"></span>
-    <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-2 text-sm" style="color:var(--mute)">${DAYS[i]}${bd.top.join('')}</span>
+    <span class="min-w-0 flex-1">${dayBadgeRow(bd.top, i)}
       <span class="hd block text-xl font-semibold ${esc(dn?'line-through opacity-60':'')}">${x.orig && x.orig.n && x.orig.n !== x.n && !String(x.n || '').startsWith(x.orig.n) ?`<s class="mr-1 text-base font-medium" style="color:var(--mute)">${esc(x.orig.n)}</s>`:''}${x.m || !extras ? esc(x.n) : 'Radfrei · ' + esc([sm ? 'Kraft' : '', mb ? mb.n : ''].filter(Boolean).join(' und '))}</span>${x.m > 0 ? wkSvg(x, {mode:'mini'}) : ''}${chips}${restWhy(x, i)}</span>
     <span class="shrink-0 text-right">${x.orig && (x.orig.m || 0) !== (x.m || 0) ? `<span class="block text-xs" style="color:var(--mute)"><s>${x.orig.m ? mm(x.orig.m) : 'frei'}</s> →</span>` : ''}<span class="hd flex items-center justify-end gap-1 text-lg font-semibold" style="color:${esc(T.c)}">${x.parts ? `<span class="inline-flex" role="img" aria-label="Hin- und Rückweg" title="Hin- und Rückweg">${mini('com', T.c)}</span>` : ''}<span>${x.m ? mm(x.m) : extras ? '' : 'frei'}</span></span><span class="text-xs" style="color:var(--mute)">${x.m ? 'TSS ~' + tss(x) : ''}${extras && total ? `<br>Tag gesamt ${mm(total)}` : ''}</span></span></button>`;
   let det = '';
