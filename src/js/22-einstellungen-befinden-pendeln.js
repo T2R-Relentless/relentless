@@ -133,6 +133,7 @@ function feelPlan(b, lv){
   return recR(Math.min(45, b.m), ' Fühlt es sich nach 15 Min. schlechter an, abbrechen. Kein Krafttraining heute.');
 }
 function feelDay(i, lv){
+  try { coWuUndoFeel(); } catch (e) { elog(e); } /* F44, R13 */
   const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? cur.orig : cur;
   /* Schnappschuss nur bei echter Änderung, danach „Rückgängig“ (wie applyChk) */
   if (JSON.stringify(cur) !== JSON.stringify({...feelPlan(b, lv), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
