@@ -35,12 +35,12 @@ function target(i){
 }
 /* F41: drop = die Einheit entfällt, statt verlegt zu werden (Wunsch „Tag geht nicht“, wenn der freie Tag zwei harte Tage hintereinander ergäbe) */
 function blockDay(i, drop){
-  S.blocked[i] = true; const x = S.plan[i];
+  S.blocked[i] = true; const x0 = S.plan[i], v = x0.m > 0 && x0.t !== 'com' ? uid() : '', x = v ? {...x0, vid:v} : x0; /* vid: dieselbe Einheit an zurückgehaltener und verlegter Stelle (P3) */
   S.plan[i] = {...REST, n:'Tag gesperrt', st:'Du hast diesen Tag für diese Woche gesperrt.', tip:'Du kannst ihn jederzeit wieder freigeben.', blocked:true, held: x.m > 0 ? x : null};
   if (x.t === 'com') note(`${DAYS[i]} gesperrt`, `Das Pendeln am ${DAYS[i]} entfällt, weil der Tag gesperrt ist.`, i);
   else if (x.m > 0) {
     const j = drop ? undefined : target(i);
-    if (j !== undefined) { S.plan[j] = {...unsplit(x), moved:true, from:i}; note(`${DAYS[i]} gesperrt`, `„${x.n}“ wurde von ${DAYS[i]} auf ${DAYS[j]} verschoben. Der Plan achtet dabei darauf, harte Einheiten nicht direkt hintereinander zu legen.`, i); }
+    if (j !== undefined) { S.plan[j] = {...unsplit(x), moved:true, from:i, vid:v}; note(`${DAYS[i]} gesperrt`, `„${x.n}“ wurde von ${DAYS[i]} auf ${DAYS[j]} verschoben. Der Plan achtet dabei darauf, harte Einheiten nicht direkt hintereinander zu legen.`, i); }
     else if (drop) note(`${DAYS[i]} gesperrt`, `„${x.n}“ entfällt diese Woche, weil sie an keinem freien Tag ohne zwei harte Tage hintereinander passt. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`, i);
     else note(`${DAYS[i]} gesperrt`, `Für „${x.n}“ gibt es diese Woche keinen freien Tag mehr, die Einheit entfällt. Kein Problem: Eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht, nachholen ist nicht nötig.`, i);
   }
@@ -49,18 +49,19 @@ function blockDay(i, drop){
    Ergebnis {P, j (Tag, von dem die verlegte Einheit zurückkommt, sonst -1), weg (P3: die Einheit liegt inzwischen auf einem anderen Tag)} */
 function wkFreiNeu(i){
   const P = S.plan.slice(), x = S.plan[i], h = x && x.held, j = S.plan.findIndex(y => y.moved && y.from === i);
-  if (j >= 0 && x.blocked) { const y = {...S.plan[j]}; delete y.moved; delete y.from; P[i] = h ? {...h} : y; P[j] = {...REST}; return {P, j, weg:false}; }
+  if (j >= 0 && x.blocked) { const y = {...S.plan[j]}; delete y.moved; delete y.from; P[i] = wkOhneVid(h || y); P[j] = {...REST}; return {P, j, weg:false}; }
   const weg = !!(x && x.blocked) && wkFreiWeg(i, h);
-  P[i] = h && !weg ? {...h} : {...REST}; return {P, j:-1, weg};
+  P[i] = h && !weg ? wkOhneVid(h) : {...REST}; return {P, j:-1, weg};
 }
+const wkOhneVid = y => { const z = {...y}; delete z.vid; return z; };
 /* P3 (Fachregel 30.11.2026): Wurde die verlegte Einheit danach noch einmal verschoben (anderes from) oder steht sie ohne
-   Verweis auf einem anderen Tag, käme sie beim Freigeben doppelt. Erkennung: gleiche Art und gleicher Titel auf einem
-   anderen Tag, verschoben von dort oder öfter als im erzeugten Wochenplan. Pendeln wird beim Sperren nie verlegt. */
+   Verweis auf einem anderen Tag, käme sie beim Freigeben doppelt. Erkennung über die Kennung vid, die blockDay der
+   zurückgehaltenen und der verlegten Einheit gibt (auch in orig, vOrig bzw. unsplit, wenn die Einheit danach umgewandelt wurde).
+   Ältere Speicherstände ohne vid: nie „verlegt“ (wie früher). Pendeln wird beim Sperren nie verlegt. */
+const wkVidVon = y => !y ? '' : y.vid || (y.orig && y.orig.vid) || (y.vOrig && y.vOrig.vid) || (y.unsplit && y.unsplit.vid) || '';
 function wkFreiWeg(i, h){
-  if (!h || !(h.m > 0) || h.t === 'com') return false;
-  const u = unsplit(h), same = y => !!y && y.m > 0 && y.t === u.t && unsplit(y).n === u.n, a = S.plan.filter((y, k) => k !== i && same(y));
-  if (a.some(y => y.moved && y.from !== i)) return true;
-  try { return a.length > genWeek(S.p, S.wk).filter((y, k) => k !== i && same(y)).length; } catch (e) { elog(e); return false; }
+  if (!h || !(h.m > 0) || h.t === 'com' || !h.vid) return false;
+  return S.plan.some((y, k) => k !== i && wkVidVon(y) === h.vid);
 }
 function unblockDay(i){
   const h = S.plan[i] && S.plan[i].held, r = wkFreiNeu(i); delete S.blocked[i]; r.P.forEach((y, k) => { S.plan[k] = y; });

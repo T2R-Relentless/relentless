@@ -785,10 +785,10 @@ async function coWuSend(nf){
   /* Absicherung: ohne Pro-Code gibt es den Knopf nicht; fehlt er trotzdem (z. B. im selben Moment gelöscht), nichts senden, kurz erklären */
   if (!coWuKi()) { coWuSt = {st:'ohneKi', frage:txt, txt, open:true}; return render(); }
   /* Fehler bei einer Nachfrage: der Faden bleibt stehen, der Hinweis steht unter dem Feld */
-  const nfE = code => { coWuSt = {...st, nfErr:code, txt, open:true}; render(); };
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (nf) return nfE('offline'); coWuSt = {...st, st:'offline', open:true}; return render(); }
-  const T = coWuTag(); if (T.n >= CO_WU_N) { if (nf) return nfE('rate'); coWuSt = {...st, st:'fehler', code:'rate', open:true}; return render(); }
-  const dev = copuDev(true); if (!dev) { if (nf) return nfE('fehler'); coWuSt = {...st, st:'fehler', code:'fehler', open:true}; return render(); }
+  const nfE = code => { coWuSt = {...st, nfErr:code, txt, open:true}; render(); coWuNachSend(); };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (nf) return nfE('offline'); coWuSt = {...st, st:'offline', open:true}; render(); return coWuNachSend(); }
+  const T = coWuTag(); if (T.n >= CO_WU_N) { if (nf) return nfE('rate'); coWuSt = {...st, st:'fehler', code:'rate', open:true}; render(); return coWuNachSend(); }
+  const dev = copuDev(true); if (!dev) { if (nf) return nfE('fehler'); coWuSt = {...st, st:'fehler', code:'fehler', open:true}; render(); return coWuNachSend(); }
   const faden = nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], paket = coWuPaket(txt, faden), tok = {};
   coWuSt = nf ? {...st, busy:tok, nfErr:'', txt, open:true} : {st:'sendet', txt, open:true}; render();
   let s = 0, j = null;
@@ -810,6 +810,29 @@ async function coWuSend(nf){
   }
   try { save(); } catch (e) { elog(e); }
   try { if (document.getElementById('fx-cocard')) render(); } catch (e) { elog(e); }
+  if (!weg) coWuNachSend();
+}
+/* F43 (Design): nach Antwort, Ablehnung, Vorschlag oder Fehler den Cursor zurück ins Feld (sonst geht er mit dem neu
+   aufgebauten Feld verloren) und das Ergebnis über den dauerhaften Bereich #coWuLive vorlesen (außerhalb von #app) */
+function coWuNachSend(){
+  try { coWuSag(coWuLiveTxt(coWuSt)); } catch (e) { elog(e); }
+  setTimeout(() => { try { const el = document.getElementById('coWuNf') || document.getElementById('coWuIn'); if (el && !el.disabled) el.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0);
+}
+const CO_WU_OFF = 'Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.';
+/* Vorgelesener Text in der Sprache der App: Titel bzw. Grund (wie im Faden, coWuNfG), sonst der Hinweis des Fehlers */
+function coWuLiveTxt(st){
+  if (!st) return ''; const tr = x => trTxt(String(x || ''));
+  if (st.nfErr) return tr(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler);
+  if (st.st === 'offline') return tr(CO_WU_OFF);
+  if (st.st === 'fehler') return tr(CO_WU_ERR[st.code] || CO_WU_ERR.fehler);
+  if (st.st === 'keine' && st.res) return `${tr('Das ändere ich so nicht')}. ${coWuNfG(st.res)}`;
+  if ((st.st === 'antwort' || st.st === 'vorschlag') && st.res) return coWuNfG(st.res);
+  return '';
+}
+/* erst leeren, dann setzen: so liest der Screenreader auch denselben Text ein zweites Mal vor */
+function coWuSag(t){
+  const el = document.getElementById('coWuLive'); if (!el || !t) return;
+  el.textContent = ''; setTimeout(() => { try { el.textContent = t; } catch (e) { elog(e); } }, 50);
 }
 /* F43: Nachfrage möglich, solange eine Antwort bzw. ein Vorschlag von heute steht und der Faden weniger als 3 Fragen hat */
 const coWuNfKann = st => !!st && ['antwort', 'vorschlag', 'keine'].includes(st.st) && !!st.res && st.fd === iso(0) && (st.faden || []).length < CO_WU_NF;
@@ -844,16 +867,19 @@ function coWuDo(r){
   });
   if (ch && CO_WU_RUECK.includes(r.aktion)) coWuRueck(r);
   else if (ch) { const T = coWuTag(), zl = r.ex.k === 'mv' ? [coWuDs({cur:r.ex.w === S.wk}, r.ex.i), coWuDs({cur:r.ex.w === S.wk}, r.ex.j)] : r.ex.k === 'len' || r.ex.k === 'add' ? [coWuDs({cur:r.ex.w === S.wk}, r.ex.i)] : r.ex.i != null ? [dstr(r.ex.i)] : [];
-    T.acc = [...T.acc, {d:iso(0), z:zl, e:CO_WU_ENTL.includes(r.aktion) ? 1 : 0, h:r.hw || 0}].slice(-20); }
+    T.acc = [...T.acc, {d:iso(0), z:zl, e:CO_WU_ENTL.includes(r.aktion) ? 1 : 0, h:r.hw || 0, a:r.aktion}].slice(-20); }
   else coWuSt = {st:'keine', res:{ok:false, grund:'Damit ändert sich am Plan nichts.'}, txt:'', open:true};
   try { save(); } catch (e) { elog(e); }
   render();
 }
 /* P1: Die Rücknahme zählt nicht für W11; der Eintrag des Tages fällt weg (Zieltag, Entlastung). Eine gestrichene harte
-   Einheit zählt weiter, bis sie wirklich wieder im Plan steht (r.back): dann bleibt der Eintrag mit r:1, ohne Zieltag. */
+   Einheit zählt weiter, bis sie wirklich wieder im Plan steht (r.back): dann bleibt der Eintrag mit r:1, ohne Zieltag.
+   Zurückgenommen wird nur der passende Wunsch (Aktion im Eintrag): doch_pendeln nimmt nicht_pendeln zurück, tag_wieder
+   nimmt tag_frei zurück. Ältere Einträge ohne Aktion bleiben stehen. */
+const CO_WU_RUECK_VON = {doch_pendeln:'nicht_pendeln', tag_wieder:'tag_frei'};
 function coWuRueck(r){
-  const T = coWuTag(), ds = dstr(r.ex.i);
-  T.acc = T.acc.map(q => q && !q.r && (q.z || []).includes(ds) ? (q.h > 0 && !r.back ? {d:q.d, z:[], e:0, h:q.h, r:1} : null) : q).filter(Boolean);
+  const T = coWuTag(), ds = dstr(r.ex.i), von = CO_WU_RUECK_VON[r.aktion];
+  T.acc = T.acc.map(q => q && !q.r && von && q.a === von && (q.z || []).includes(ds) ? (q.h > 0 && !r.back ? {d:q.d, z:[], e:0, h:q.h, r:1, a:q.a} : null) : q).filter(Boolean);
 }
 /* neu: „Neue Frage“ lässt das Feld offen und setzt den Cursor hinein; „Verwerfen“ und „Schließen“ klappen es zu */
 function coWuDrop(neu){ coWuSt = {st:'leer', txt:'', open:!!neu}; if (neu) coWuAuf(); else render(); }
@@ -901,7 +927,7 @@ function coWuNfUi(st, rest){
   const zeile = t => `<div class="mt-2 flex flex-wrap items-center gap-2"><p ${mute}>${t}</p>${neu}</div>`;
   if (n >= CO_WU_NF) return zeile('Drei Fragen in diesem Faden. Eine neue Frage beginnt einen neuen Faden.');
   if (!rest && !busy) return zeile('Für heute sind keine Fragen mehr frei.');
-  const err = st.nfErr ? `<p class="mt-1 text-sm" role="status" style="color:#9a6a00">${esc(st.nfErr === 'offline' ? 'Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.' : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>` : '';
+  const err = st.nfErr ? `<p class="mt-1 text-sm" role="status" style="color:#9a6a00">${esc(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>` : '';
   const hin = n ? 'Noch eine Nachfrage in diesem Faden.' : 'Bis zu zwei Nachfragen, sie zählen zu den Fragen des Tages.';
   return `<div class="mt-3" id="fx-cowunf"><label for="coWuNf" class="text-sm font-semibold">Nachfragen</label><div class="mt-1 flex gap-2"><input id="coWuNf" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="z. B. Und warum?" value="${esc(st.txt || '')}" ${busy ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend(1)}">
     <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="Nachfrage senden" ${busy ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuNf').value;coWuSend(1)">${svgI(CO_WU_IC, 20)}</button></div>${busy ? `<p class="mt-1 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Nachfrage …</p>` : ''}${err}${zeile(hin)}</div>`;
@@ -912,7 +938,7 @@ function coWuUi(){
   const st = coWuSt, T = coWuTag(), ki = coWuKi(), rest = Math.max(0, CO_WU_N - T.n), busy = st.st === 'sendet' || !!st.busy;
   /* F43: mit Antwort bzw. Vorschlag steht statt des Felds oben das Feld „Nachfragen“ darunter */
   const nfa = ['antwort', 'vorschlag', 'keine'].includes(st.st) && !!st.res && st.fd === iso(0) && ki, faden = nfa ? (st.faden || []) : [], q0 = faden.length && st.st !== 'antwort' ? coWuQ(String(st.frage || '').trim()) : '';
-  const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC, 18)}</span><label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
+  const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--teal);display:flex">${svgI(CO_WU_IC, 18)}</span>${nfa ? '<span class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</span>' : '<label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>'}${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
   /* Variante b (Entscheidung des Nutzers): zu ist nur der Knopf sichtbar */
   if (!st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px"><button id="coWuBtn" class="ghost !w-auto !px-3 text-sm" style="min-height:44px;display:inline-flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex;color:var(--teal)">${svgI(CO_WU_IC, 18)}</span><span>Frag den Coach</span></button></div>`;
   const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="${ki ? 'z. B. Morgen nur 45 Minuten?' : 'z. B. Nacken verspannt'}" value="${esc(st.txt || '')}" ${busy ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
@@ -942,7 +968,9 @@ function coWuUi(){
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
 }
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
-function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Pro-Code kein Knopf: zum Pro-Code-Feld */ coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
+function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Pro-Code kein Knopf: zum Pro-Code-Feld */
+  coWuFdTag(); if (coWuKi() && coWuNfKann(coWuSt)) { coWuSt = {...coWuSt, open:true}; navGo(null); return dykFocus('fx-cowunf', ['#coWuNf']); } /* laufender Faden bleibt, Cursor in „Nachfragen“ */
+  coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
 DYK_FN.dykCoWu = () => dykCoWu();
 
 /* Aufruf aus coCard (48d): Fehler hier lassen die Karte stehen */

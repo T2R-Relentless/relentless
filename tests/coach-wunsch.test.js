@@ -1144,3 +1144,67 @@ test('F43 Nachfragen: Hinweis „Wusstest du schon?“ mit Anker, Neuigkeiten 23
   const py = await (await fetch('../tools/coach-probe.py', {cache:'no-store'})).text(); ok(/Nachfragen \(F43, Paket w2 mit verlauf\)/.test(py), 'Probeskript nennt den Verlauf');
   a.noErrors(); const b = await cwApp({team:''}); ok(!b.$("dykList().some(t => t[0] === 'cowunach')"), 'ohne Pro-Code nicht'); b.noErrors();
 });
+
+/* ---------- F43, Korrekturen nach Code- und Designprüfung ---------- */
+test('P3 über Kennung vid: zwei gleiche „Grundlage Z2“ (eine verschoben) und Pendeltag zur Extra-Z2 melden nicht „verlegt“; Wochenansicht und tag_wieder', async () => {
+  /* Fall 1: Mi Grundlage Z2 gesperrt und entfallen, Sa Grundlage Z2 per moveDay auf Fr verschoben */
+  const a = await cwApp(); a.$('blockDay(2, true); moveDay(5, 4); save()');
+  ok(a.$('S.plan[2].held.vid'), 'zurückgehaltene Einheit mit Kennung'); eq(a.$('S.plan[4].vid'), undefined, 'per moveDay verschobene Einheit ohne fremde Kennung');
+  eq(a.$('wkFreiNeu(2).weg'), false, 'nicht verlegt');
+  let r = cwP(a, cwA('tag_wieder', 'diese:Mi')); ok(r.ok && !/liegt inzwischen/.test(r.grund), r.grund); eq(r.zeilen[0].p.n, 'Grundlage Z2', 'Einheit kommt zurück');
+  a.$('unblockDay(2); save()'); eq([a.$('S.plan[2].n'), a.$('S.plan[2].m'), a.$('S.plan[2].vid')], ['Grundlage Z2', 60, undefined], 'Wochenansicht: Einheit zurück, ohne Kennung');
+  /* Fall 2: Sa Grundlage Z2 gesperrt (entfallen), Do-Pendeln per toggleCom bzw. nicht_pendeln zur Grundlage Z2 am Stück */
+  for (const how of ['toggleCom(3)', 'cwDo']) {
+    const b = await cwPd(); b.$('blockDay(5, true); save()');
+    if (how === 'cwDo') cwDo(b, cwA('nicht_pendeln', 'diese:Do')); else b.$(how + '; save()');
+    eq([b.$('S.plan[3].n'), !!b.$('S.plan[3].noCom')], ['Grundlage Z2', true], how + ': Extra-Z2');
+    eq(b.$('wkFreiNeu(5).weg'), false, how + ': nicht verlegt');
+    r = cwP(b, cwA('tag_wieder', 'diese:Sa')); ok(r.ok && !/liegt inzwischen/.test(r.grund), r.grund); eq(r.zeilen[0].p.n, 'Grundlage Z2');
+    cwDo(b, cwA('tag_wieder', 'diese:Sa')); eq([b.$('S.plan[5].n'), b.$('S.plan[5].m'), !!b.$('S.blocked[5]')], ['Grundlage Z2', 90, false], how + ': tag_wieder holt die Einheit zurück');
+    b.noErrors();
+  }
+  /* echte Verlegung bleibt erkannt (Kennung wandert mit moveDay mit); Altstand ohne vid: nie „verlegt“ */
+  const c = await cwApp(); c.$('blockDay(3); moveDay(4, 0); save()'); eq(c.$('S.plan[0].vid'), c.$('S.plan[3].held.vid')); eq(c.$('wkFreiNeu(3).weg'), true, 'erneut verschoben: verlegt');
+  c.$('c0 = S.plan[3].held.vid; S.plan.forEach(x => { delete x.vid; if (x.held) delete x.held.vid; }); save()'); eq(c.$('wkFreiNeu(3).weg'), false, 'Altstand ohne vid: altes Verhalten');
+  a.noErrors(); c.noErrors();
+});
+
+test('W11-Rücknahme nur für den passenden Wunsch: doch_pendeln nimmt nicht_pendeln zurück, tag_wieder nimmt tag_frei zurück, alte Einträge ohne Aktion bleiben', async () => {
+  const a = await cwPd(); cwDo(a, cwA('nicht_pendeln', 'diese:Do')); eq(a.$('S.coach.wu.acc[0].a'), 'nicht_pendeln', 'Aktion im Eintrag');
+  const ds = a.$('dstr(3)'), set = acc => a.$(`coWuTag(); S.coach.wu.acc = ${JSON.stringify(acc)}`), aks = () => JSON.parse(a.$('JSON.stringify(S.coach.wu.acc)')).map(q => q.a || '-');
+  const E = [{d:'2026-11-09', z:[ds], e:1, h:0, a:'tag_frei'}, {d:'2026-11-09', z:[ds], e:0, h:0, a:'nicht_pendeln'}, {d:'2026-11-09', z:[ds], e:0, h:0}, {d:'2026-11-09', z:[ds], e:0, h:0, a:'kuerzen'}];
+  set(E); a.w.coWuRueck({aktion:'doch_pendeln', ex:{i:3}, back:true}); eq(aks(), ['tag_frei', '-', 'kuerzen'], 'doch_pendeln: nur nicht_pendeln');
+  set(E); a.w.coWuRueck({aktion:'tag_wieder', ex:{i:3}, back:true}); eq(aks(), ['nicht_pendeln', '-', 'kuerzen'], 'tag_wieder: nur tag_frei');
+  set([{d:'2026-11-09', z:[ds], e:1, h:1, a:'tag_frei'}]); a.w.coWuRueck({aktion:'tag_wieder', ex:{i:3}, back:false});
+  eq(JSON.parse(a.$('JSON.stringify(S.coach.wu.acc)')), [{d:'2026-11-09', z:[], e:0, h:1, r:1, a:'tag_frei'}], 'harte Einheit fehlt weiter: bleibt mit r:1');
+  /* Ablauf: kürzen am Do, dann nicht pendeln und doch pendeln → der Eintrag fürs Kürzen bleibt */
+  const b = await cwPd(); cwDo(b, cwA('kuerzen', 'diese:Sa', '', 45)); b.$('S.coach.wu.acc[0].z = [dstr(3)]'); cwDo(b, cwA('nicht_pendeln', 'diese:Do')); cwDo(b, cwA('doch_pendeln', 'diese:Do'));
+  eq(JSON.parse(b.$('JSON.stringify(S.coach.wu.acc)')).map(q => q.a), ['kuerzen'], 'fremder Wunsch am selben Tag bleibt');
+  a.noErrors(); b.noErrors();
+});
+
+test('F43 Design: Fokus nach dem Senden im Feld, Vorlesen über #coWuLive (Antwort, Vorschlag, Absage, Fehler, Englisch), Kopf ohne Label im Faden, Hinweis behält den Faden', async () => {
+  const L = [cwQ('plan', 'Am Dienstag steht die harte Einheit.'), 'netz', cwA('kuerzen', 'diese:Di', '', 45, 'Vorschlag: Dienstag kürzen.')];
+  const a = await cwApp(), f = cwFakeN(a, (b, k) => L[k - 1] === 'netz' ? 'netz' : {status:200, body:L[k - 1] || cwQ('plan', 'x')}); a.page(null); const d = a.w.document, act = () => a.$('document.activeElement && document.activeElement.id'), live = () => d.getElementById('coWuLive').textContent;
+  ok(d.getElementById('coWuLive') && !d.getElementById('app').contains(d.getElementById('coWuLive')) && d.getElementById('coWuLive').getAttribute('aria-live') === 'polite' && d.getElementById('coWuLive').classList.contains('sr-only'), 'dauerhafter Bereich außerhalb von #app');
+  await cwSend(a, 'Warum ist Dienstag hart?'); await a.tick(80); eq(act(), 'coWuNf', 'erste Frage: Cursor im Feld „Nachfragen“'); eq(live(), 'Am Dienstag steht die harte Einheit.', 'Antwort vorgelesen');
+  ok(!d.querySelector('label[for="coWuIn"]') && !d.getElementById('coWuIn'), 'im Faden kein Label ohne Feld');
+  await cwNf(a, 'und warum?'); await a.tick(80); eq(act(), 'coWuNf', 'Fehler: Cursor bleibt im Feld'); ok(/nicht geklappt/.test(live()), 'Fehler vorgelesen: ' + live());
+  await cwNf(a, 'dann kürzen'); await a.tick(80); eq(act(), 'coWuNf'); ok(/^Vorschlag: Dienstag/.test(live()), 'Vorschlag vorgelesen: ' + live()); eq(f.n(), 3);
+  /* Hinweis „Wusstest du schon?“ bei laufendem Faden: Faden bleibt, Cursor in „Nachfragen“ */
+  a.page('settings'); a.w.dykCoWu(); await a.tick(150); eq(a.$('coWuSt.st'), 'vorschlag', 'Faden bleibt'); eq(a.$('coWuSt.faden.length'), 1, 'Fehler zählt nicht als Runde'); eq(act(), 'coWuNf', 'Cursor in „Nachfragen“');
+  /* Absage und erster Fehler ohne Faden */
+  const b = await cwApp(); cwFakeN(b, (x, k) => k === 1 ? {status:200, body:cwA('keine', '', '', 0, 'Dafür passt nichts.')} : 'netz'); b.page(null); const bl = () => b.w.document.getElementById('coWuLive').textContent;
+  await cwSend(b, 'Alles umwerfen'); await b.tick(80); ok(/^Das ändere ich so nicht\. /.test(bl()), 'Absage vorgelesen: ' + bl()); eq(b.$('document.activeElement && document.activeElement.id'), 'coWuNf');
+  b.w.coWuDrop(1); await cwSend(b, 'Warum ist Dienstag hart?'); await b.tick(80); eq(b.$('coWuSt.st'), 'fehler'); eq(b.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Fehler bei der ersten Frage: Cursor im Feld'); ok(/nicht geklappt/.test(bl()));
+  ok(b.w.document.querySelector('label[for="coWuIn"]'), 'ohne Faden: Label am Feld');
+  /* Faden beendet, während die Nachfrage läuft: weder Fokus noch Vorlesen */
+  const c = await cwApp(); let go; cwFakeN(c, (x, k) => k === 1 ? {status:200, body:cwQ('plan', 'Erste Antwort.')} : new Promise(r => { go = () => r({status:200, body:cwQ('plan', 'Spät.')}); })); c.page(null);
+  await cwSend(c, 'Warum ist Dienstag hart?'); await c.tick(80); c.$("coWuSt.txt = 'und warum?'"); const pr = c.w.coWuSend(1); await c.tick(10);
+  c.$('coWuDrop()'); go(); await pr; await c.tick(80); eq(c.w.document.getElementById('coWuLive').textContent, 'Erste Antwort.', 'nichts Neues vorgelesen'); ok(!c.w.document.getElementById('coWuNf'));
+  /* Englisch */
+  const e = await cwApp(); cwFake(e, () => ({status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, '')})); await e.en(); e.page(null); await cwSend(e, 'Swap Tuesday and Thursday'); await e.tick(80);
+  const el = e.w.document.getElementById('coWuLive').textContent; ok(/^Suggestion: /.test(el) && !/[äöüß]|Vorschlag|Dienstag/.test(el), 'Englisch vorgelesen: ' + el);
+  e.$("coWuSt = {...coWuSt, st:'fehler', code:'netz'}"); ok(!/[äöüß]/.test(e.$('coWuLiveTxt(coWuSt)')) && e.$('coWuLiveTxt(coWuSt)'), 'Fehler auf Englisch: ' + e.$('coWuLiveTxt(coWuSt)'));
+  a.noErrors(); b.noErrors(); c.noErrors(); e.noErrors();
+});
