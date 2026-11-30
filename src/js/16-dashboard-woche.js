@@ -122,6 +122,7 @@ const ovHasOwn = w => { const o = S.ov && S.ov[w]; return !!o && (Object.keys(o.
 function clearOv(w){
   try { const m = `Angaben für Woche ${w} gelöscht`; if (typeof wpShown === 'function' && wpShown()) wpPre(m); else bkPre(m); } catch (e) { elog(e); }
   if (S.ov && S.ov[w]) { const k = woOps(w).filter(impIsOp); if (k.length) S.ov[w] = {off:{}, com:{}, ops:k}; else delete S.ov[w]; }
+  if (w !== S.wk) try { wpTestSync(null, w); } catch (e) { elog(e); } /* eigene Vormerkung des Fitness-Checks zurücknehmen, wenn er wieder in der Woche liegt */
   save(); render();
 }
 /* Ohne Pendeln: Die Fahrt am Stück bleibt mindestens 15 Min. kürzer als der Long Ride der Woche (geplante Dauer), mindestens 45 Min.;
@@ -154,7 +155,7 @@ const wkStdCom = p => p.commute.map((v, i) => v && !comWe(i) ? SD[i] : null).fil
 const weekPanel = (w, cur) => {
   const wc = wpCard(w), rz = rzWeekBtn(w) ? `<div class="mb-2 flex justify-end">${rzWeekBtn(w)}</div>` : '';
   if (wc) return `<div class="mb-3" id="fx-wp">${wc}${rz}</div>`;
-  const o = (S.ov && S.ov[w]) || {off:{}, com:{}}, t = todayIdx(), p = S.p, has = !cur && S.ov && S.ov[w];
+  const o = (S.ov && S.ov[w]) || {off:{}, com:{}}, t = todayIdx(), p = S.p, has = !cur && ovHasOwn(w);
   const offRow = SD.map((x, i) => cur ? (i < t ? dis(x) : chip(x, S.blocked[i], `toggleBlock(${ja(i)})`)) : chip(x + (o.off[i] ? '*' : ''), o.off[i], `toggleOff(${ja(w)},${ja(i)})`)).join('');
   const comRow = SD.map((x, i) => {
     if (comWe(i) && !(cur ? S.plan[i] && (S.plan[i].t === 'com' || S.plan[i].parts) : (S.ov && S.ov[w] && S.ov[w].com && S.ov[w].com[i]))) return dis(x);
@@ -212,26 +213,26 @@ const impRows = L => L.map(q => `${SD[q.i]} ${q.from}→${q.to} Min.`).join(', '
 /* A1–A5: Ausgleich für Woche cw2 berechnen (ändert nichts). {w, rows:[{i, from, to, base, u}], P0, P, min, part, room} oder null */
 function impCmpPlan(r){
   try {
-    const p = S.p; if (!r || r.lvl === 'ok' || !(r.lostC > 0) || !r.cw2 || !p || !S.wk || !hasStarted(p) || r.cw2 <= S.wk || impOps().length || impKrank7()) return null;
+    impWhy = ''; const p = S.p; if (!r || r.lvl === 'ok' || !(r.lostC > 0) || !r.cw2 || !p || !S.wk || !hasStarted(p) || r.cw2 <= S.wk || impOps().length || impKrank7()) return null;
     const w = r.cw2, P0 = genWeek(p, w), P = P0.slice(), o = (S.ov && S.ov[w] && S.ov[w].off) || {}, c = coWuMehrCtx(), rows = [];
     const ok = (x, i) => !!x && x.m > 0 && (x.t === 'base' || (x.t === 'long' && !/^Eventsimulation/.test(x.n || ''))) && !x.parts && !x.adapted && !x.sickC && !x.feel && !x.wuLen && !x.wuAdd && !x.varOf && !x.vOrig && !x.imp && !x.vac && !x.rz && !o[i]
       && !mvLocked(x) && !/^(Eventtag|Aktivierung|Deine Zieltour|Wochenend-Block)/.test(x.n || '') && coWuPreSig(w, i) === paSig(x);
     const K = P0.map((x, i) => ok(x, i) ? i : -1).filter(i => i >= 0).sort((i, j) => (P0[i].t === 'long') - (P0[j].t === 'long') || P0[j].m - P0[i].m);
-    let need = r.comp;
+    let need = r.comp, sp = 0;
     for (const i of K) {
       if (rows.length >= 2 || need < 15) break;
       const x = P[i], ds = addD(p.start, (w - 1) * 7 + i), W2 = {P, w, cur:false};
-      if (coWuMehrSperre(W2, i, ds, false, c)) continue; /* B2: Schmerzen, Ruhe-Modus, vor dem Event, Hitze usw. wie beim Wunsch nach mehr */
+      if (coWuMehrSperre(W2, i, ds, false, c)) { sp++; continue; } /* B2: Schmerzen, Ruhe-Modus, vor dem Event, Hitze usw. wie beim Wunsch nach mehr */
       const mx = coWuMehrMax(W2, i, false, c, ds), add = Math.floor(Math.min(mx.max - x.m, need) / 15) * 15;
       if (add < 15) continue;
       const u = {...x, m:x.m + add, st:(x.st ? x.st + ' ' : '') + `Als Ausgleich ${add} Min. länger, die zusätzliche Zeit locker in Zone 2.`, wuLen:x.m, imp:1};
       rows.push({i, from:x.m, to:u.m, base:coWuPreSig(w, i), u}); P[i] = u; need -= add;
     }
-    const min = rows.reduce((q, y) => q + y.to - y.from, 0); if (min < 15) return null;
+    const min = rows.reduce((q, y) => q + y.to - y.from, 0); if (min < 15) { if (K.length && sp === K.length) impWhy = 'ctx'; return null; } /* ctx: alle Kandidaten durch Ruhe-Modus, Hitze, Schmerzen, Event o. Ä. gesperrt (Mengengrenzen sind vorher ausgefiltert) */
     return {w, rows, P0, P, min, part:min < r.comp, room:Math.floor(coWuBasis(P) * CO_WU_V.woche) - coWuMin(P) < 15};
   } catch (e) { elog(e); return null; }
 }
-let impAsk = null;
+let impAsk = null, impWhy = '';
 /* A11: Knopf = Zustimmung. Erst prüfen (paCheck für cw2), Hinweise zeigen statt still übernehmen; dann Schnappschuss, Logbuch, Rückgängig */
 function impCmpGo(force){
   const pl = impCmpPlan(impact()); impAsk = null; if (!pl) return render();
@@ -294,7 +295,7 @@ function impactCard(){
     const pl = r.cw2 ? impCmpPlan(r) : null, rest = ' Den Rest holst du nicht nach.';
     if (pl) li.push(`Ausgleich: Plane in Woche ${pl.w} (ab ${wd(p, pl.w)}) ${pl.min} Min. zusätzlichen Grundlagenumfang ein (${impRows(pl.rows)}).`);
     else li.push(!(r.lostC > 0) ? 'Ausfälle wegen Krankheit holst du nicht nach. Der Plan läuft normal weiter.' : impKrank7() ? 'Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein. Erst wieder fit werden, ein Ausgleich ist kein Muss.'
-      : !r.cw2 ? 'Bis zum Zieltermin bleibt keine passende Woche mehr (Erholung, Entlastung, Event oder Fitness-Check).' : `In Woche ${r.cw2} passt kein Ausgleich, ohne einzelne Einheiten zu stark zu verlängern.${rest}`); /* F46, B1: nie mehr „rund … Min.“ ohne Knopf */
+      : !r.cw2 ? 'In den nächsten drei Wochen passt kein Ausgleich (Erholung, Entlastung, Event oder Fitness-Check).' + rest : impWhy === 'ctx' ? `In Woche ${r.cw2} plant die App gerade keinen Ausgleich ein.` : `In Woche ${r.cw2} passt kein Ausgleich, ohne einzelne Einheiten zu stark zu verlängern.${rest}`); /* F46, B1: nie mehr „rund … Min.“ ohne Knopf */
     if (pl && pl.part) li.push((pl.room ? `Mehr passt nicht in Woche ${pl.w}, sonst steigt der Umfang über 110 % des Plans.` : `Mehr passt nicht in Woche ${pl.w}, ohne einzelne Einheiten zu stark zu verlängern.`) + rest);
     if (r.kc) li.push('Die ausgefallene harte Einheit holst du nicht nach, der Plan setzt die Reize wie vorgesehen fort.');
     if (r.lvl === 'mid') li.push(pl ? 'Mit diesem Ausgleich bleibt dein Ziel erreichbar.' : 'Dein Ziel bleibt erreichbar.');

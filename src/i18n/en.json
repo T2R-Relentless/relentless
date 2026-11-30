@@ -8566,5 +8566,7 @@
 "Ausgleich eingeplant: Woche {0}.": "Compensation planned: week {0}.",
 "Angaben für nächste Woche löschen": "Clear entries for next week",
 "Wochenplan zurückgesetzt": "Weekly plan reset",
-"Angaben für Woche {0} gelöscht": "Entries for week {0} cleared"
+"Angaben für Woche {0} gelöscht": "Entries for week {0} cleared",
+"In den nächsten drei Wochen passt kein Ausgleich (Erholung, Entlastung, Event oder Fitness-Check).": "No compensation fits into the next three weeks (recovery, deload, event or fitness check).",
+"In Woche {0} plant die App gerade keinen Ausgleich ein.": "The app is not planning any compensation in week {0} at the moment."
 }

@@ -107,7 +107,7 @@ test('Ausgleichswoche überspringt Erholung, Fitness-Check, Zwischenevent, Wiede
   const f = await boot({now:AG_TUE}); makePlan(f, {goal:'event', eventName:'X', eventDate:'2027-01-24', dist:150, hm:2000, ftp:250, weight:75, hours:10, startDate:'2026-11-09'});
   f.setNow(at(2027, 1, 5)); f.$('render()'); eq(f.$('S.wk'), 9); eq(f.$("phases(S.p).filter(x => x.key === 'taper').map(x => [x.from, x.to])"), [[10, 11]], 'Taper');
   f.$(`${AG_CUT()}; S.fold = {imp:true}; save(); render()`); const rf = agR(f); ok(rf && rf.cw2 === null, 'keine Ausgleichswoche: ' + JSON.stringify(rf)); ok(!agBtn(f), 'kein Knopf');
-  if (rf.lvl !== 'ok') ok(/keine passende Woche mehr/.test(agCard(f)), 'Text ohne Knopf');
+  if (rf.lvl !== 'ok') ok(/In den nächsten drei Wochen passt kein Ausgleich/.test(agCard(f)), 'Text ohne Knopf');
   for (const [x, w] of [[a, 4], [a, 5], [b, 2], [c, 2], [d, 2], [e, 2], [f, 10], [f, 11]]) eq(x.$(`impWkOk(S.p, ${w}, phases(S.p))`), false, `impWkOk Woche ${w}`);
   [a, b, c, d, e, f].forEach(x => x.noErrors());
 });
@@ -239,4 +239,17 @@ test('Abschnitt nur noch ab der übernächsten Woche und vor dem Planstart; List
   ok(/nicht alles machbar|im Voraus planen/.test(v.text()), 'vor dem Start: Abschnitt'); eq(v.$('wpCard(S.wk)'), '', 'kein „Woche planen“'); ok(v.f.contentDocument.querySelectorAll('#fx-wp .chips').length >= 2, 'Reihen');
   ok(/Standard-Pendeltage: Di, Do\./.test(v.text()), 'Pendeltage');
   a.noErrors(); n.noErrors(); v.noErrors();
+});
+
+/* Runde 2: „Angaben für nächste Woche löschen“ nimmt die eigene Vormerkung des Fitness-Checks zurück (kein zweiter Check) */
+test('Löschen der nächsten Woche: gesperrter Check-Tag kommt zurück, Vormerkung (wp:1) entfällt, kein zweiter Check', async () => {
+  const a = await boot({now:at(2026, 11, 11)}); makePlan(a, {...AG_TD, test0:false}); const t = a.$('testWeeks(S.p).find(w => w > 2)'); ok(t > 2, 'Testwoche ' + t);
+  a.setNow(at(2026, 11, 9 + 7 * (t - 2) + 1)); a.$('render()'); eq(a.$('S.wk'), t - 1, 'Woche davor');
+  const i = a.$(`genWeek(S.p, ${t}).findIndex(x => x.t === 'test')`), w2 = a.$(`JSON.stringify(genWeek(S.p, ${t + 1}).map(x => x.t))`); ok(i >= 0, 'Check in der nächsten Woche');
+  a.page('week'); a.$('wpToggle(S.wk); wpWeek(1)');
+  for (const j of [i, 0, 1, 2, 3, 4, 5, 6]) { if (!a.$(`genWeek(S.p, ${t}).some(x => x.t === 'test')`)) break; if (!a.$(`((S.ov || {})[${t}] || {off:{}}).off[${j}]`)) a.$(`wpOff(${t}, ${j}); if (wpPend) wpGo(false)`); } /* Check rutscht zuerst auf einen anderen Tag */
+  ok(a.$(`S.ov[${t}] && S.ov[${t}].off[${i}]`) && !a.$(`genWeek(S.p, ${t}).some(x => x.t === 'test')`), 'Check fällt in der Woche weg'); ok(a.$(`S.p.testDue && S.p.testDue.wp && S.p.testDue.w === ${t}`), 'Vormerkung wp:1');
+  const cl = a.f.contentDocument.querySelector('[onclick^="wpReset();clearOv"]'); ok(cl, 'Löschen angeboten'); cl.click();
+  ok(!a.$(`S.ov[${t}]`), 'gelöscht'); ok(!(a.$('S.p.testDue') && a.$('S.p.testDue.wp')), 'Vormerkung zurückgenommen: ' + JSON.stringify(a.$('S.p.testDue')));
+  eq(a.$(`genWeek(S.p, ${t}).filter(x => x.t === 'test').length`), 1, 'Check wieder in der Woche'); eq(a.$(`JSON.stringify(genWeek(S.p, ${t + 1}).map(x => x.t))`), w2, 'kein zweiter Check danach'); a.noErrors();
 });
