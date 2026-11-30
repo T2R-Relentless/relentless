@@ -335,8 +335,8 @@ function coFsSet(v){
 }
 function coFsKarte(){
   try { const c = S.coach || {}; if (!coKiOn() || coFitOk() || c.fitNo) return '';
-    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--tint);border:1px solid var(--line)"><p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu mit Pro: Dein Coach ordnet deine Fitness ein.</span></p>
-      <p class="mt-1 text-sm">Trend, Form, FTP und Bestwerte, in Alltagssprache. ${CO_FS_WAS} <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--teal);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p><p class="mt-1 text-xs" style="color:var(--mute)">Du kannst das jederzeit in den Einstellungen unter „Pro-Version“ widerrufen.</p>
+    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--coachBox, var(--tint));border:1px solid var(--coachLine)"><p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu mit Pro: Dein Coach ordnet deine Fitness ein.</span></p>
+      <p class="mt-1 text-sm">Trend, Form, FTP und Bestwerte, in Alltagssprache. ${CO_FS_WAS} <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p><p class="mt-1 text-xs" style="color:var(--mute)">Du kannst das jederzeit in den Einstellungen unter „Pro-Version“ widerrufen.</p>
       <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Nein danke</button></div></div>`;
   } catch (e) { elog(e); return ''; }
 }
