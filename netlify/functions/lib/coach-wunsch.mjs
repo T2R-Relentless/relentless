@@ -1,6 +1,6 @@
 /* Kern von /api/coach-wunsch (F41 „Coach versteht Wünsche als Satz“), Regeln: claude/f41-fachregeln.md (Paket und
    Schnittstelle). Nutzt Team-Code, Budget, Grenzen und den KI-Aufruf aus lib/coach.mjs (kiAnfrageMit) mit eigenem
-   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_N je Gerät und UTC-Tag). Das Monatsbudget
+   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_MAXN je Gerät und UTC-Tag). Das Monatsbudget
    teilt sich der Wunsch mit dem Spruch (gleicher Zähler). An die KI geht nur Systemprompt + bereinigtes Paket w1, ohne IP,
    Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, thema, grund}; ob die Aktion gilt, prüft und
    rechnet die App (W1 bis W12, bei verlaengern und zusatz V1 bis V12 mit den Obergrenzen). Gesundheitswörter fängt die App vor dem Senden ab.
@@ -12,11 +12,17 @@ import {kiAnfrageMit, KI_FS_TREND, KI_FS_FORM, KI_FS_PHASE} from './coach.mjs';
 import {KI_WU_PROMPT} from './coach-wunsch-prompt.mjs';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'antwort', 'keine'];
+export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'rueckfrage', 'antwort', 'keine'];
+/* F44: Kandidaten einer Rückfrage sind nur Plan-Aktionen (keine Antwort, keine weitere Rückfrage) */
+export const KI_WU_OPT_AKT = KI_WU_AKTIONEN.filter(a => !['rueckfrage', 'antwort', 'keine'].includes(a));
+export const KI_WU_OPT_N = 3;
 export const KI_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen', 'fitness'];
 export const KI_WU_TAGE = ['keiner', ...WD.map(d => 'diese:' + d), ...WD.map(d => 'naechste:' + d)];
+/* F44: optionen ist immer Pflicht (sonst leeres Array); 2 bis 3 Kandidaten nur bei aktion rueckfrage */
 export const KI_WU_SCHEMA = {type:'object', properties:{aktion:{type:'string', enum:KI_WU_AKTIONEN}, tag:{type:'string', enum:KI_WU_TAGE}, nach:{type:'string', enum:KI_WU_TAGE},
-  minuten:{type:'integer'}, thema:{type:'string', enum:KI_WU_THEMEN}, grund:{type:'string'}}, required:['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund'], additionalProperties:false};
+  minuten:{type:'integer'}, thema:{type:'string', enum:KI_WU_THEMEN}, grund:{type:'string'},
+  optionen:{type:'array', items:{type:'object', properties:{aktion:{type:'string', enum:KI_WU_OPT_AKT}, tag:{type:'string', enum:KI_WU_TAGE}, nach:{type:'string', enum:KI_WU_TAGE}, minuten:{type:'integer'}},
+    required:['aktion', 'tag', 'nach', 'minuten'], additionalProperties:false}}}, required:['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund', 'optionen'], additionalProperties:false};
 export const KI_WU_FELDER = ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund'];
 export const KI_WU_ART = ['ruhetag', 'locker', 'hart', 'lang', 'check', 'event', 'pendeln', 'frei']; /* pendeln: Pendeltag; frei: selbst gesperrter Tag (Korrektur 30.11.2026) */
 export const KI_WU_MAX = 140;
@@ -75,11 +81,11 @@ export function kiWuVerlauf(vl, fit){
   }
   return out;
 }
-/* Paket w1 (ältere App) und w2 (F43): nur feste Felder. Kein Datum, kein Name, kein Befinden (die App schickt keine). w1 enthält
+/* Paket w1 (ältere App), w2 (F43) und w3 (F44, gleiche Felder wie w2, versteht die Rückfrage): nur feste Felder. Kein Datum, kein Name, kein Befinden (die App schickt keine). w1 enthält
    keine Form- oder FTP-Werte; w2 hat dieselben Felder und höchstens den Steckbrief fit, sonst nichts (unbekannte Felder: abgewiesen). */
 export function kiWuPaket(o){
-  o = obj(o); if (!o || (o.v !== 'w1' && o.v !== 'w2')) return undefined;
-  let fit, verlauf; if (o.v === 'w2') { if (Object.keys(o).some(k => !['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'].includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
+  o = obj(o); if (!o || !['w1', 'w2', 'w3'].includes(o.v)) return undefined;
+  let fit, verlauf; if (o.v !== 'w1') { if (Object.keys(o).some(k => !['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'].includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
     if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit); if (!verlauf) return undefined; } }
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, heute = WD.includes(o.heute) ? o.heute : null, wunsch = gmText(o.wunsch, KI_WU_MAX);
   if (!sprache || !heute || !wunsch || !Array.isArray(o.tage) || !o.tage.length || o.tage.length > 14) return undefined;
@@ -89,20 +95,29 @@ export function kiWuPaket(o){
     if (!WD.includes(x.wd) || !['diese', 'naechste'].includes(x.woche) || !KI_WU_ART.includes(x.art) || !Number.isInteger(x.min) || x.min < 0 || x.min > 600) return undefined;
     tage.push({wd:x.wd, woche:x.woche, art:x.art, min:x.min, titel:gmText(x.titel, 60) || '', erledigt:x.erledigt === true, gesperrt:x.gesperrt === true});
   }
-  return o.v === 'w2' ? {v:'w2', sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {})} : {v:'w1', sprache, heute, wunsch, tage};
+  return o.v !== 'w1' ? {v:o.v, sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {})} : {v:'w1', sprache, heute, wunsch, tage};
 }
 /* Form der Antwort: genau die sechs Felder, Aufzählungen, ganze Minuten 0 bis 600, Grund gekürzt. Inhalt prüft die App. */
-/* F43: Eine ältere App (Paket w1) kennt das Thema fitness nicht; dort wird es zu ablehnen. */
+/* F43: Eine ältere App (Paket w1) kennt das Thema fitness nicht; dort wird es zu ablehnen.
+   F44: optionen (Kandidaten der Rückfrage) gehen nur an eine App mit Paket w3, und nur bei aktion rueckfrage (höchstens 3,
+   ungültige Einträge fallen weg). Für w1 und w2 wird aus rueckfrage ein keine, optionen entfällt (alte Apps kennen beides nicht). */
+const kiWuOpt = o => { o = obj(o); return o && genau(o, ['aktion', 'tag', 'nach', 'minuten']) && KI_WU_OPT_AKT.includes(o.aktion) && KI_WU_TAGE.includes(o.tag) && KI_WU_TAGE.includes(o.nach) && ganz(o.minuten, 0, 600)
+  ? {aktion:o.aktion, tag:o.tag, nach:o.nach, minuten:o.minuten} : null; };
 export function kiWuAntwort(a, paket){
   if (!obj(a)) return undefined;
-  const k = Object.keys(a); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
+  const k = Object.keys(a).filter(f => f !== 'optionen'); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
   if (!KI_WU_AKTIONEN.includes(a.aktion) || !KI_WU_TAGE.includes(a.tag) || !KI_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || !KI_WU_THEMEN.includes(a.thema) || typeof a.grund !== 'string') return undefined;
-  const thema = a.thema === 'fitness' && !(paket && paket.v === 'w2') ? 'ablehnen' : a.thema;
-  return {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema, grund:a.grund.slice(0, 300)};
+  if ('optionen' in a && !Array.isArray(a.optionen)) return undefined;
+  const v = paket && paket.v, thema = a.thema === 'fitness' && !(v === 'w2' || v === 'w3') ? 'ablehnen' : a.thema;
+  const out = {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema, grund:a.grund.slice(0, 300)};
+  if (v !== 'w3') { if (out.aktion === 'rueckfrage') { out.aktion = 'keine'; out.thema = 'plan'; } return out; }
+  out.optionen = out.aktion === 'rueckfrage' ? (a.optionen || []).map(kiWuOpt).filter(Boolean).slice(0, KI_WU_OPT_N) : [];
+  return out;
 }
-/* Fragen je Gerät und Tag: zu Beginn 8 (Entscheidung des Nutzers, 29.11.2026), gleich CO_WU_N in der App */
-export const KI_WU_N = 8;
-/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_N Wünsche je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
-const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_N, 864e5);
+/* Fragen je Gerät und Tag: zu Beginn 8 (Entscheidung des Nutzers, 29.11.2026), gleich CO_WU_N in der App. Die App zählt
+   seit F44 nur verwertbare Antworten gegen die 8; die harte Grenze am Server für alle Anfragen ist KI_WU_MAXN (gleich CO_WU_R). */
+export const KI_WU_N = 8, KI_WU_MAXN = 16;
+/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_MAXN Anfragen je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
+const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 864e5);
 export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:KI_WU_SCHEMA, prompt:KI_WU_PROMPT, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu'};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }

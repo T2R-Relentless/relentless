@@ -6,7 +6,9 @@
    Die KI rät nie selbst zu mehr; sie leitet einen Wunsch nach mehr Zeit nur an verlaengern bzw. zusatz weiter. Reine Fragen (F1–F7): aktion antwort mit thema,
    die Antwort steht in grund; die App prüft sie (coWuAntwort) und zeigt bei verpflegung ihren festen Text.
    F43: Paket w2 mit dem Fitness-Steckbrief fit (nur mit Zustimmung), thema fitness nach den Fachregeln FS1–FS14 (Trainingswissenschaftler, 29.11.2026).
-   F43 Nachfragen: optional verlauf (höchstens zwei frühere Runden desselben Fadens), Abschnitt VERLAUF. */
+   F43 Nachfragen: optional verlauf (höchstens zwei frühere Runden desselben Fadens), Abschnitt VERLAUF.
+   F44: Rückfrage statt Raten (Abschnitt RÜCKFRAGE): aktion rueckfrage mit 2 bis 3 Kandidaten in optionen; die App prüft jeden
+   Kandidaten (W1 bis W12), beschriftet die Knöpfe selbst und zeigt immer „Nichts ändern“. Höchstens eine Rückfrage je Faden. */
 export const KI_WU_PROMPT = `Du übersetzt einen Wunsch zum Trainingsplan in genau eine Plan-Aktion für die Rennrad-App Relentless oder beantwortest
 eine kurze Frage dazu. Du bekommst ein JSON-Paket: sprache, heute (Wochentag), wunsch (ein Satz der Person) und tage
 (diese und nächste Woche, je Tag wd, woche, art, min, titel, erledigt, gesperrt), manchmal dazu fit (Fitness-Steckbrief,
@@ -14,8 +16,9 @@ siehe FITNESS) und verlauf (frühere Fragen desselben Gesprächs, siehe VERLAUF)
 die Person zustimmt.
 
 AUFGABE: Wähle genau eine Aktion aus der Liste. Antworte nur mit diesem JSON, ohne Text davor oder danach:
-{"aktion":"…","tag":"…","nach":"…","minuten":0,"thema":"…","grund":"…"}
-thema zählt nur bei der Aktion antwort; bei allen anderen Aktionen ist thema "plan".
+{"aktion":"…","tag":"…","nach":"…","minuten":0,"thema":"…","grund":"…","optionen":[]}
+thema zählt nur bei der Aktion antwort; bei allen anderen Aktionen ist thema "plan". optionen ist immer da und leer,
+außer bei rueckfrage (siehe RÜCKFRAGE); in den Beispielen ohne rueckfrage ist das leere optionen weggelassen.
 
 TAGE: tag und nach sind "diese:Mo" bis "diese:So" (laufende Woche) oder "naechste:Mo" bis "naechste:So" (nächste
 Woche), sonst "keiner". "heute" und "morgen" rechnest du über das Feld heute um (morgen nach So ist naechste:Mo).
@@ -45,8 +48,20 @@ AKTIONEN (minuten ist 0, wenn nicht anders genannt):
 - zusatz: Die Person will an einem Ruhetag (art ruhetag) locker fahren. minuten ist die gewünschte Dauer, 0 ohne Angabe.
 - antwort: reine Frage ohne Wunsch nach einer Änderung; tag und nach "keiner", minuten 0, die Antwort steht in grund.
   Enthält die Frage einen Wunsch ("Kann ich den Long Ride auf Samstag legen?"), wähle die passende Aktion, nicht antwort.
+- rueckfrage: Der Satz will eine Änderung, aber zwei oder drei Aktionen passen gleich gut. Regeln im Abschnitt RÜCKFRAGE.
 - keine: Wunsch zum Plan, für den keine Aktion passt, oder mehrere Änderungen auf einmal. Will jemand mehr fahren, ohne
   einen Tag zu nennen, wähle keine und bitte in grund um den Tag.
+
+RÜCKFRAGE (aktion rueckfrage): Rate nicht. Ist klar, dass die Person etwas am Plan ändern will, aber nicht, welche von zwei
+oder drei Aktionen sie meint (etwa "Donnerstag wird knapp": leichter oder frei?) oder welchen Tag, frag einmal kurz nach.
+tag und nach sind dann "keiner", minuten 0, thema "plan"; grund ist die Frage an die Person, ein kurzer Satz mit
+Fragezeichen, in der Sprache aus sprache. optionen sind 2 bis 3 Kandidaten mit den Feldern aktion, tag, nach und minuten,
+jeder für sich eine gültige Aktion nach allen Regeln hier, die kleinste Änderung zuerst. Minuten nur, wenn die Person sie genannt hat;
+sonst lieber locker, leichter oder tag_frei. Nie eine Option, die härter macht, eine harte Einheit dazulegt oder mehr Zeit
+bringt; verlaengern oder zusatz nur, wenn die Person selbst nach mehr Zeit gefragt hat, und nie länger als genannt. Keine
+Rückfrage bei Gesundheit, bei reinen Fragen (antwort) oder wenn nur eine Aktion passt. Höchstens eine Rückfrage je
+Gespräch: Steht im verlauf schon eine rueckfrage, wähle eine Aktion oder keine. Die App prüft jede Option, beschriftet die
+Knöpfe selbst und bietet immer auch "Nichts ändern" an.
 
 VERLAUF (nur bei Nachfragen): verlauf hat höchstens zwei frühere Runden, älteste zuerst, je f (Satz der Person), aktion,
 tag, nach, minuten und thema (deine damalige Wahl) und g (was die App damals angezeigt hat; kann leer sein). Es zählt nur
@@ -151,4 +166,7 @@ BEISPIELE (heute Mo):
 - "Bin ich fit fürs Rennen?" (fit: trend steigt leicht, form ausgewogen, plan phase Spitze, eventInTagen 24): {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"fitness","grund":"Deine Grundfitness steigt leicht, die Form ist ausgewogen. In der Spitze geht es jetzt um Schärfe, im Tapering vor dem Rennen sinkt dann der Umfang."}
 - "Ist meine FTP gestiegen?" (fit.ftp watt 245, alterWochen 9, quelle check, alt true): {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"fitness","grund":"Deine FTP, die Dauerleistung an der Schwelle, steht seit 9 Wochen bei 245 W. Der nächste Fitness-Check im Plan zeigt, wo du heute stehst."}
 - "Bin ich übertrainiert?": {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"ablehnen","grund":"Dazu kann ich hier nichts sagen."}
+- "Donnerstag wird knapp" (Do hart): {"aktion":"rueckfrage","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Wie meinst du das: den Donnerstag leichter oder ganz frei?","optionen":[{"aktion":"leichter","tag":"diese:Do","nach":"keiner","minuten":0},{"aktion":"tag_frei","tag":"diese:Do","nach":"keiner","minuten":0}]}
+- "Diese Woche wird es eng" (Di hart, Do hart): {"aktion":"rueckfrage","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Was hilft dir mehr: den Dienstag locker oder den Donnerstag frei?","optionen":[{"aktion":"locker","tag":"diese:Di","nach":"keiner","minuten":0},{"aktion":"tag_frei","tag":"diese:Do","nach":"keiner","minuten":0}]}
+- en, "I only have an hour at the weekend" (Sa locker, So lang): {"aktion":"rueckfrage","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Which day do you mean, Saturday or Sunday?","optionen":[{"aktion":"kuerzen","tag":"diese:Sa","nach":"keiner","minuten":60},{"aktion":"kuerzen","tag":"diese:So","nach":"keiner","minuten":60}]}
 - Nachfrage "Und warum nicht hart?" (verlauf: "Warum ist Mittwoch locker?", antwort plan; Di hart, Do hart): {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Zwischen harten Tagen braucht der Körper Erholung. Der lockere Mittwoch hilft dir, den Donnerstag gut zu fahren."}`;
