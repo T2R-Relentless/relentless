@@ -5,7 +5,7 @@ function icsDate(p, w, i){ const d = new Date(p.start + 'T12:00:00'); d.setDate(
 function calItems(scope, raw){
   const p = S.p, ph = phases(p), tot = ph[ph.length - 1].to, started = hasStarted(p), cw = started ? S.wk : 1, to = scope === 'week' ? cw : tot, today = iso(0), sw = strWeek, out = [];
   for (let w = cw; w <= to; w++) {
-    const plan = w === S.wk && S.plan && started ? S.plan : genWeek(p, w), sm = strOf(p, w, plan), mb = mobOf(p, w, plan, sm);
+    const plan = w === S.wk && S.plan && started ? S.plan : genWeek(p, w), {sm, mb} = sickMaps(p, w, plan); /* F48 */
     plan.forEach((x, i) => {
       const d = icsDate(p, w, i); if (d < today || (p.startDate && d < p.startDate)) return;
       const ext = [sm[i] ? `Kraft ${sm[i].m} Min.` : '', mb[i] ? `${mb[i].n} ${mb[i].m} Min.` : ''].filter(Boolean), dur = (x.m || 0) || ((sm[i] ? sm[i].m : 0) + (mb[i] ? mb[i].m : 0));

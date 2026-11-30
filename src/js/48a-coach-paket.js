@@ -35,9 +35,11 @@ function coYesterday(){
   const exs = Object.values(p.exe || {}).filter(e => e && e.day === y), xs = Object.values(p.extra || {}).filter(e => e && e.day === y);
   const ride = a && a.o && a.o.m > 0 && a.o.t !== 'rest' && a.o.t !== 'com';
   const ill = f => f === 'sick' || f === 'neck' || f === 'inj';
-  if (ride && !a.done && !a.blk && !exs.length && !vacOn(p, y) && !ill(a.x && a.x.feel)) {
+  /* F48 (K1): in der Schonzeit nach Krankheit (bis 2 Tage nach dem letzten kranken Tag) gilt eine Fahrt nicht als ausgefallen */
+  const schon = d => { const z = typeof sickStrPause === 'function' ? sickStrPause(d) : null; return !!(z && z.lv === 'sick'); };
+  if (ride && !a.done && !a.blk && !exs.length && !vacOn(p, y) && !ill(a.x && a.x.feel) && !schon(y)) {
     o.miss = true; o.missHard = paHard(a.o) || a.o.t === 'test'; o.titel = a.o.n || ''; o.test = a.o.t === 'test'; o.m = a.o.m;
-    const b = coAt(iso(-2)); o.miss2 = !!(b && b.o && b.o.m > 0 && b.o.t !== 'rest' && b.o.t !== 'com' && !b.done && !b.blk);
+    const b = coAt(iso(-2)); o.miss2 = !!(b && b.o && b.o.m > 0 && b.o.t !== 'rest' && b.o.t !== 'com' && !b.done && !b.blk && !ill(b.x && b.x.feel) && !schon(iso(-2)));
   }
   const ftp = p.ftp || 0;
   if (exs.some(e => e.verdict === 'over' && e.x && !HARD.includes(e.x.t) && e.x.t !== 'long')) o.hard = 'over';
@@ -50,7 +52,7 @@ function coYesterday(){
 function coIll(){
   const p = S.p, t0 = iso(0), out = {lv:null, wann:null}; if (!p) return out;
   for (let k = 0; k <= 2; k++) { const f = coFeelAt(iso(-k)); if (f === 'sick' || f === 'neck') { out.lv = out.lv === 'sick' ? 'sick' : f; } }
-  try { const c = p.sickNext; if (c && c.w === S.wk && (c.d || []).includes(todayIdx()) && !out.lv) out.lv = c.lv === 'neck' ? 'neck' : 'sick'; } catch (e) { elog(e); }
+  try { const c = p.sickNext; if (c && c.w === S.wk && c.lv !== 'heavy' && (c.d || []).includes(todayIdx()) && !out.lv) out.lv = c.lv === 'neck' ? 'neck' : 'sick'; } catch (e) { elog(e); }
   /* verletzt: letzter Eintrag höchstens 14 Tage her und danach kein „Heute geht es wieder“ (Entscheidung B) */
   const inj = (S.coach && S.coach.inj) || {}; let last = inj.last || null;
   for (let k = 0; k <= 14; k++) { if (coFeelAt(iso(-k)) === 'inj') { if (!last || iso(-k) > last) last = iso(-k); break; } }
@@ -75,7 +77,7 @@ function coPack(){
   let ovl = []; try { ovl = ovlSignals(); } catch (e) { elog(e); }
   let gap = null; try { gap = gapInfo(); } catch (e) { elog(e); }
   let zeit = null; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, cur = whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}); try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } const lw = (p.wh || {})[S.wk - 1]; zeit = {stdDieseWoche:coR(cur.dm / 60, 2), stdLetzteWoche:lw ? coR((lw.dm || 0) / 60, 2) : null}; } catch (e) { elog(e); }
-  let kraft = ''; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, sm = strOf(p, S.wk, S.plan), mb = mobOf(p, S.wk, S.plan, sm); try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } kraft = sm[t] ? 'str' : mb[t] ? (mb[t].n === 'Mobilität' ? 'mob' : 'stab') : ''; } catch (e) { elog(e); }
+  let kraft = ''; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, {sm, mb} = sickMaps(p, S.wk, S.plan); /* F48 */ try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } kraft = sm[t] ? 'str' : mb[t] ? (mb[t].n === 'Mobilität' ? 'mob' : 'stab') : ''; } catch (e) { elog(e); }
   const nx = (() => { try { const y = t < 6 ? S.plan[t + 1] : genWeek(p, Math.min(S.wk + 1, ph.length ? ph[ph.length - 1].to : S.wk + 1))[0]; return y && y.m > 0 && y.t !== 'rest' ? {titel:y.n, dauerMin:Math.round(y.m / 5) * 5, t:y.t, lo:y.lo, hi:y.hi} : null; } catch (e) { elog(e); return null; } })();
   const hard = ride && (HARD.includes(x.t) || x.t === 'test' || x.t === 'race'), long = ride && (x.t === 'long' || x.m >= 150);
   const indoor = /indoor/.test(x.vk || '') || /Rolle/.test(x.n || '');

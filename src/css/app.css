@@ -1,5 +1,10 @@
   :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
-    --bg:#f5f9fa;--panel:#ffffff;--line:#d3e1e5;--ink:#0b1c49;--mute:#5b6f80;--ice:#00bcb3;--teal:#007a87;--navy:#071747;--tint:#eaf3f5;--ok:#0a8f6a}
+    --bg:#f5f9fa;--panel:#ffffff;--line:#d3e1e5;--ink:#0b1c49;--mute:#5b6f80;--ice:#00bcb3;--teal:#007a87;--navy:#071747;--tint:#eaf3f5;--ok:#0a8f6a;
+    --coach:#7e22ce;--coachTint:#f7f0fd;--coachCard:#1f1036;--coachLine:#9333ea;--coachInk:#f3e8ff;--coachAcc:#c084fc;--coWarn:#9a6a00;--coWarnLine:#d9a400}
+  /* F48: Coach-Farbe Elektro-Lila (gibt es sonst nicht in der App). --coach: Lila als Text und Symbol auf hellem bzw. dunklem Grund
+     (hell #7e22ce 6,6:1, dunkel #c084fc 6,4:1). Die Coach-Karte ist in beiden Designs dunkel-lila (--coachCard, Rand --coachLine) mit
+     hellem Text (--coachInk). Gemessen auf #1f1036: Text 15,0:1, gedämpft 9,5:1, Lila 6,7:1, Warntext 12,3:1, Grün 11,6:1,
+     „Zustimmen“ (#1f1036 auf #c084fc) 6,7:1, Rand 3,3:1. Auf den inneren Kästen (#2b1650 bzw. Pro-Kasten #160b28) jeweils ≥ 5,9:1. */
   html{scroll-padding-top:env(safe-area-inset-top,0px)}
   body{background:var(--bg);color:var(--ink);font-family:'Geist',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;margin:0;-webkit-tap-highlight-color:transparent}
   .hd{font-family:'Arial Black',Impact,'Geist',sans-serif;font-weight:900!important;letter-spacing:-.02em;text-transform:uppercase}
@@ -7,6 +12,17 @@
   .rounded-xl,.rounded-2xl,.rounded-lg{border-radius:0!important}
   .inp{width:100%;background:#fff;border:1px solid var(--line);border-radius:0;padding:.8rem .9rem;color:var(--ink);font-size:1rem}
   .inp:focus,button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+  .panel.cocard{--panel:var(--coachCard);--bg:var(--coachCard);--ink:var(--coachInk);--mute:#c9b6e4;--line:#4b2a7a;--tint:#2b1650;--teal:var(--coachAcc);--ice:var(--coachAcc);
+    --coach:var(--coachAcc);--coachTint:#2b1650;--btnbg:var(--coachAcc);--btnfg:var(--coachCard);--ok:#6ee7b7;--coWarn:#fcd34d;--coWarnLine:#eab308;--coachBox:#160b28;
+    background:var(--coachCard);border:1px solid var(--coachLine);color:var(--ink);box-shadow:none;color-scheme:dark}
+  .cocard .inp{border-color:var(--coachLine)}
+  .cocard .btn:hover{background:#d8b4fe}
+  .ghost.cofrag{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--coach);color:var(--coach);background:transparent}
+  .ghost.cofrag:hover{background:var(--coachTint);color:var(--coach)}
+  /* F48: Hinweis „Leichter Wiedereinstieg“ in der Kraft-Übungsansicht, getönt mit Symbol (neutral, unabhängig vom Coach) */
+  .sickred{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(0,122,135,.08);border:1px solid rgba(0,122,135,.35);color:var(--ink)}
+  :root[data-theme=dark] .sickred{background:rgba(60,199,192,.12);border-color:rgba(60,199,192,.4)}
+  .sickred-ic{color:var(--teal);display:flex;flex:none;margin-top:1px}
   #coWuIn::placeholder{color:var(--mute);opacity:1} /* F41: Platzhalter im Feld „Frag den Coach“ mit Kontrast ab 4,5:1 */
   .btn{background:var(--ink);color:#fff;font-weight:800;font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;border-radius:0;padding:.95rem 1.2rem;transition:transform .12s,background .15s}
   .btn:hover{background:var(--teal)}
@@ -314,7 +330,7 @@
   .hpane .fblk,.hpane .fsi{background:var(--tint)}
   .exph.on{background:var(--tint)}
   .hero{background:var(--heroBg)}
-  :root[data-theme=dark]{color-scheme:dark;--bg:#0a1324;--panel:#111d33;--line:#25344f;--ink:#e6edf6;--mute:#93a5bb;--tint:#16243d;--teal:#3cc7c0;--ok:#34c79a;--btnbg:#00bcb3;--btnfg:#04212a;--heroBg:#0f2154}
+  :root[data-theme=dark]{color-scheme:dark;--bg:#0a1324;--panel:#111d33;--line:#25344f;--ink:#e6edf6;--mute:#93a5bb;--tint:#16243d;--teal:#3cc7c0;--ok:#34c79a;--btnbg:#00bcb3;--btnfg:#04212a;--heroBg:#0f2154;--coach:#c084fc;--coachTint:#1b1a3b;--coWarn:#f6d58a}
   :root[data-theme=dark] .brand{background:#071334;box-shadow:0 0 0 100vmax #071334}
   :root[data-theme=dark] .panel{box-shadow:none}
   :root[data-theme=dark] .hd2{fill:var(--ink)}
