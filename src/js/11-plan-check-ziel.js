@@ -391,7 +391,7 @@ function editOnly(step){ edit(); S.only = step; S.step = step; save(); render();
 function onlyApply(){ S.only = null; finish(); if (S.step === 0) { pgFrom = 'more'; pg = 'settings'; goalMsg = ''; render(); scrollTop0(); } }
 function onlyCancel(){ S.only = null; cancelEdit(); pgFrom = 'more'; pg = 'settings'; render(); }
 function edit(){ S.only = null; pg = null; goalMsg = ''; S.d = {...S.p, tb:S.p.tb ? JSON.parse(JSON.stringify(S.p.tb)) : S.p.tb, avail:[...S.p.avail], commute:[...S.p.commute], commuter: isComm(S.p), dayMin:[...(S.p.dayMin || [60,60,60,60,60,180,240])]}; S.edit = true; S.step = 1; save(); render(); }
-function tgl(k, i){
+function tgl(k, i){ if (k === 'commute' && i === 6) return; /* F45: sonntags kein Pendeln */
   if (k === 'avail' && i === S.d.longDay) return;
   S.d[k][i] = !S.d[k][i]; if (k === 'commute' && S.d[k][i]) S.d.avail[i] = true; if (k === 'commute') comToggled(S.d, i, S.d.commute[i]);
   if (k === 'avail' && !S.d.avail[i]) S.d.commute[i] = false;
@@ -402,7 +402,7 @@ function setCommuter(v){ if (!v) S.d.commute.forEach((c, i) => { if (c && S.d.av
 /* Konsistenz: Gesamtzeit = Summe der Tage. Beim Umschalten wird der jeweils andere Wert aus dem aktuellen abgeleitet. */
 const dsum = d => d.avail.reduce((q, a, i) => q + (a ? (d.dayMin[i] || 0) : 0), 0);
 const hStd = h => { const m = Math.round((h || 0) * 60); return m % 60 ? hm2(m) : String(m / 60); };
-const comSum = d => d.commuter && !d.perDay ? d.commute.filter((c, i) => c && d.avail[i]).length * 2 * (d.commuteMin > 0 ? d.commuteMin : 20) : 0;
+const comSum = d => d.commuter && !d.perDay ? d.commute.filter((c, i) => c && d.avail[i] && i !== 6).length * 2 * (d.commuteMin > 0 ? d.commuteMin : 20) : 0;
 function togglePerDay(){
   const d = S.d; d.perDay = !d.perDay;
   if (d.perDay) { if (Math.abs(dsum(d) - (d.hours || 0) * 60) > 5) d.dayMin = spreadH(d, d.hours > 0 ? d.hours : 6); d.hours = dsum(d) / 60; }

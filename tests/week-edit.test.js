@@ -249,3 +249,280 @@ test('Tag freigeben: erneut verschobene Einheit kommt nicht doppelt, Tag wird Ru
   eq(b.$(`S.plan.filter(x => x.n === ${JSON.stringify(n0)}).length`), 0, 'entfallen'); b.$('toggleBlock(5)'); eq(b.$('S.plan[5].n'), n0, 'entfallene Einheit zurück');
   a.noErrors(); b.noErrors();
 });
+
+/* ---------- F45: „Woche planen“ (Fachregeln T1–T22, Entscheidungen 1a, 2b, 3b) ---------- */
+const WP_MON = at(2026, 11, 9), WP_U = {
+  R:'({...REST})', B:"D('base', 'Grundlage Z2', 60, 56, 72, '', 'x', 'y')", B2:"D('base', 'Grundlage lang', 90, 56, 72, '', 'x', 'y')", L:"D('long', 'Long Ride', 180, 56, 75, '', 'x', 'y')",
+  SST:"({...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}})",
+  VO2:"({...D('vo2', 'VO2max 5×4', 75, 106, 120, '', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:120, cd:10}})",
+  T:'TESTX(S.p)', COM:"D('com', 'Pendeln mit dem Rad', 60, 45, 60, '', 'x', 'y')", REC:"D('rec', 'Rekom-Fahrt', 45, 40, 55, '', 'x', 'y')"};
+const wpWeekSrc = L => '[' + L.map(k => WP_U[k]).join(', ') + ']';
+async function wpApp(L, d, now){
+  const a = await boot({now:now || WP_MON}); makePlan(a, wDat({commute:[false, false, false, false, false, false, false], startDate:'2026-11-09', ...(d || {})}));
+  a.$(`S.p.tests = false; S.plan = ${wpWeekSrc(L)}; S.blocked = {}; S.done = {}; S.log = []; S.prevPlan = null; S.ov = {}; bkUndo = null; save(); render()`);
+  return a;
+}
+const wpNames = a => a.$('S.plan.map(x => x.t === "rest" ? (x.blocked ? "X" : "-") : x.n)');
+async function wpUndoBack(a, now){ const v = await a.$('bkGet(bkUndo.k)'); ok(v && v.state, 'Schnappschuss im Gerät'); a.w.bkWriteRaw(v); const b = await boot({now:now || WP_MON, store:a.store()}); return b; }
+
+test('F45 Woche planen: Knopf in der Wochenansicht, Liste mit 7 Zeilen, Umschalter, Spaltenüberschriften, 44 pt', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'VO2', 'R', 'L'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30});
+  a.page('week'); const doc = a.f.contentDocument; ok(doc.getElementById('fx-woplan'), 'Knopf „Woche planen“'); ok(/Woche planen/.test(a.text()));
+  a.$('wpToggle(S.wk)'); const t = a.text(); ok(/Diese Woche/.test(t) && /Nächste Woche/.test(t), 'Umschalter'); ok(/Tag und Einheit/.test(t) && /Pendeln/.test(t) && /Nicht möglich/.test(t), 'Spaltenüberschriften');
+  eq(doc.querySelectorAll('.wp-r').length, 7, '7 Zeilen');
+  a.f.style.width = '375px'; a.f.style.height = '900px'; await a.tick(30);
+  const tg = [...doc.querySelectorAll('.wp-tg')]; eq(tg.length, 14, 'je Zeile Pendeln und Nicht möglich');
+  tg.forEach(b => { const r = b.getBoundingClientRect(); ok(r.width >= 44 && r.height >= 44, 'Tippfläche ' + r.width + '×' + r.height); ok(b.getAttribute('aria-label'), 'aria-label'); ok(!b.textContent.trim(), 'nur Symbol'); });
+  ok(doc.documentElement.scrollWidth <= 376, 'keine waagrechte Scrollleiste bei 375 pt: ' + doc.documentElement.scrollWidth);
+  a.$('wpWeek(1)'); ok(/Vorschau/.test(a.text()), 'nächste Woche'); eq(a.$('wpWk()'), a.$('S.wk + 1'));
+  a.f.style.width = ''; a.f.style.height = ''; a.noErrors();
+});
+
+test('F45 Tauschen und Verschieben in dieser Woche, mit Rückgängig', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']); a.page('week'); a.$('wpToggle(S.wk)');
+  const before = a.$('JSON.stringify(S.plan)');
+  a.$('wpTap(1, 2)'); ok(a.$('wpSel && wpSel.i === 2'), 'Tag A gewählt'); ok(/gewählt: Tippe auf den Zieltag/.test(a.text()), 'Hinweis „gewählt“');
+  a.$('wpTap(1, 4)'); eq(wpNames(a), ['-', 'Sweet Spot 3×12', 'Grundlage lang', '-', 'Grundlage Z2', '-', 'Long Ride'], 'getauscht');
+  ok(a.$('!!bkUndo && bkUndo.wp'), 'Schnappschuss'); ok(/Rückgängig/.test(a.$('wpUndoBar()')) && /Mittwoch und Freitag getauscht/.test(a.$('wpUndoBar()')), 'Leiste „Rückgängig“');
+  eq(a.$('bkUndoBar()'), '', 'keine zweite Leiste oben'); ok(/haben die Tage getauscht/.test(a.$('S.log[0].text')), 'Logbuch');
+  a.$('wpTap(1, 4)'); a.$('wpTap(1, 3)'); eq(wpNames(a)[3], 'Grundlage Z2', 'auf freien Tag verschoben'); eq(wpNames(a)[4], '-'); ok(/Freitag auf Donnerstag verschoben/.test(a.$('wpUndoBar()')));
+  a.noErrors(); const b = await wpUndoBack(a); eq([b.$('S.plan[3].t'), b.$('S.plan[4].n')], ['rest', 'Grundlage Z2'], 'Rückgängig: Stand vor dem letzten Schritt');
+  const c = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']); c.$('wpTap(1, 2); wpTap(1, 4)'); c.noErrors(); const d = await wpUndoBack(c);
+  eq(d.$('JSON.stringify(S.plan.map(x => x.n))'), JSON.stringify(JSON.parse(before).map(x => x.n)), 'Rückgängig stellt den Plan wieder her');
+});
+
+test('F45 Tauschen und Verschieben in der nächsten Woche (woAdd mit Signatur)', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']); a.page('week'); a.$('wpToggle(S.wk); wpWeek(1)');
+  const P = a.$('genWeek(S.p, 2)'), rides = P.map((x, k) => x.m > 0 && !/^Eventtag|^Aktivierung/.test(x.n) ? k : -1).filter(k => k >= 0), free = P.map((x, k) => x.m > 0 ? -1 : k).filter(k => k >= 0);
+  ok(rides.length >= 2 && free.length, 'Woche 2: ' + P.map(x => x.t));
+  const [i, j] = rides; a.$(`wpTap(2, ${i}); wpTap(2, ${j}); if (wpPend) wpGo(false)`);
+  const Q = a.$('genWeek(S.p, 2)'); eq([Q[i].n, Q[j].n], [P[j].n, P[i].n], 'getauscht'); const op = a.$('S.ov[2].ops[0]');
+  eq(op.op, 'mv'); ok(op.a && op.b && op.n === P[i].n, 'Signatur gespeichert'); ok(/Woche 2/.test(a.$('S.log[0].title')), 'Logbuch'); ok(a.$('bkUndo.wp'), 'Rückgängig');
+  ok(/getauscht/.test(a.text()) && /Zurücknehmen/.test(a.text()), 'Änderung einzeln zurücknehmbar');
+  a.$(`wpTap(2, ${rides[rides.length - 1]}); wpTap(2, ${free[0]}); if (wpPend) wpGo(false)`); eq(a.$(`genWeek(S.p, 2)[${free[0]}].n`), a.$(`(${JSON.stringify(Q)})[${rides[rides.length - 1]}].n`), 'auf freien Tag verschoben');
+  a.$('wpOpDel(2, 0)'); eq(a.$('S.ov[2].ops.length'), 1, 'einzeln zurückgenommen'); a.noErrors();
+});
+
+test('F45 Nächste Woche: erst tauschen, dann „Nicht möglich“ trifft nie die falsche Einheit', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']);
+  const P = a.$('genWeek(S.p, 2)'), rides = P.map((x, k) => x.m > 0 ? k : -1).filter(k => k >= 0), [i, j] = rides;
+  a.$(`wpTap(2, ${i}); wpTap(2, ${j}); if (wpPend) wpGo(false)`); const op = a.$('S.ov[2].ops[0]');
+  /* Ein anderer Trainingstag wird gesperrt: der Generator verteilt die Woche neu */
+  const k = rides.find(q => q !== i && q !== j) ?? rides[2]; a.$(`wpOff(2, ${k}); if (wpPend) wpGo(false)`); ok(a.$(`S.ov[2].off[${k}]`), 'gesperrt'); eq(a.$('S.ov[2].ops.length'), 1, 'Änderung bleibt gespeichert (cleanOv)');
+  const Q = a.$('genWeek(S.p, 2)'), lost = Q.woLost && Q.woLost.some(x => x.wu === 'mv');
+  if (lost) ok(/Deine Verschiebung/.test(a.$('woNote(genWeek(S.p, 2), 2)')), 'Hinweis, wenn die Verschiebung nicht mehr passt');
+  else eq([a.$(`paSig(genWeek(S.p, 2)[${op.j}])`) !== null, a.$(`genWeek(S.p, 2)[${op.j}].n`)], [true, op.n], 'angewendet nur auf dieselbe Einheit');
+  /* Gegenprobe: veraltete Signatur → nicht angewendet, Hinweis */
+  a.$('S.ov[2].ops[0].a = "alt"'); const R = a.$('genWeek(S.p, 2)'); ok(R.woLost && R.woLost[0].wu === 'mv', 'verfällt mit Hinweis');
+  /* ältere Einträge ohne Signatur wie bisher */
+  a.$('delete S.ov[2].ops[0].a; delete S.ov[2].ops[0].b'); ok(!(a.$('genWeek(S.p, 2)').woLost || []).length, 'Altdaten ohne Signatur: angewendet');
+  a.$(`wpOff(2, ${k})`); ok(a.$('S.ov[2] && S.ov[2].ops.length === 1'), 'Sperre zurückgenommen, Änderung bleibt'); a.noErrors();
+});
+
+test('F45 Hinweise T5, T11, T12: Fitness-Check zählt als hart, Hinweis nur bei neuer Lage, höchstens 3', async () => {
+  const a = await wpApp(['SST', 'R', 'T', 'R', 'B', 'R', 'L']);
+  const r1 = a.$('wpSwapCheck(1, 0, 3)'); ok(r1.warns.some(t => /Direkt nach dem Fitness-Check am Mittwoch folgt am Donnerstag eine harte Einheit/.test(t)), 'T5/T12: ' + r1.warns);
+  const r2 = a.$('wpSwapCheck(1, 0, 1)'); ok(r2.warns.some(t => /Am Tag vor dem Fitness-Check \(Mittwoch\) steht eine harte Einheit/.test(t)), 'T11 hart: ' + r2.warns);
+  const r3 = a.$('wpSwapCheck(1, 6, 1)'); ok(r3.warns.some(t => /Am Tag vor dem Fitness-Check \(Mittwoch\) steht eine lange Fahrt/.test(t)), 'T11 Long Ride: ' + r3.warns);
+  eq(a.$('wpCheck(S.plan, S.plan, 1).warns'), [], 'ohne Änderung kein Hinweis');
+  const b = await wpApp(['SST', 'SST', 'R', 'R', 'R', 'R', 'R']); eq(b.$(`wpCheck(${wpWeekSrc(['SST', 'SST', 'R', 'R', 'B', 'R', 'R'])}, S.plan, 1).warns`), [], 'bestehendes Paar: kein neuer Hinweis');
+  const c = b.$(`wpCheck(${wpWeekSrc(['SST', 'VO2', 'T', 'L', 'SST', 'VO2', 'R'])}, ${wpWeekSrc(['SST', 'R', 'B', 'R', 'B', 'R', 'R'])}, 1)`);
+  ok(c.all.length > 3, 'viele Lagen: ' + c.all.length); eq(c.warns.length, 3, 'höchstens 3'); ok(c.all[0].p <= c.all[1].p && c.all[1].p <= c.all[2].p, 'wichtigster zuerst'); a.noErrors();
+});
+
+test('F45 Hinweise T6 (Long Ride neben hart mild), T7 (Pendeln nicht hart, Fahrtag, Budget), T8, T10 Masters', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B', 'R', 'L']);
+  const r = a.$('wpSwapCheck(1, 6, 2)'); ok(r.warns.some(t => /Long Ride am Mittwoch neben der harten Einheit am Dienstag: Geht, wenn der Long Ride wirklich locker bleibt/.test(t)), 'T6: ' + r.warns);
+  ok(!r.warns.some(t => /zwei harte Tage/.test(t)), 'Long Ride zählt nicht als hart'); eq(r.easy, null, 'kein „locker machen“ beim milden Hinweis');
+  eq(a.$(`wpHints(${wpWeekSrc(['SST', 'COM', 'SST', 'COM', 'R', 'R', 'R'])}, 1, {}).filter(h => /^hh/.test(h.k)).length`), 0, 'T7: Pendeln zählt nicht als hart');
+  const b = await wpApp(['SST', 'B2', 'B2', 'B2', 'B2', 'R', 'B2'], {commuter:true, commute:[false, false, false, false, false, false, false], commuteMin:30});
+  b.page('week'); b.$('wpToggle(S.wk); wpCom(1, 5)'); const w = b.$('wpPend && wpPend.warns') || []; ok(w.some(t => /letzte Ruhetag/.test(t)), 'T7: Pendeln kostet den letzten Ruhetag: ' + w); ok(w.some(t => /verfügbar sind/.test(t)), 'T7: über 110 % des Budgets');
+  b.$('wpGo(false)'); eq(b.$('S.plan[5].t'), 'com', 'Trotzdem: Pendeln eingeplant'); ok(/letzte Ruhetag/.test(b.text()), 'Hinweis bleibt in der Zeile');
+  b.$("S.plan[1] = splitComDay(S.p, S.plan[0], 1)"); ok(b.$(`wpHints(S.plan, 1, {}).some(h => /^cm:1/.test(h.k) && /Intervalle nicht im Stadtverkehr/.test(h.t))`), 'T8');
+  const c = await wpApp(['SST', 'R', 'B', 'R', 'VO2', 'R', 'L'], {gap2:true}); ok(c.$('gapOf(S.p)'), 'mehr Abstand');
+  ok(c.$('wpSwapCheck(1, 4, 2)').warns.some(t => /liegt nur ein Tag/.test(t)), 'T10 Masters'); ok(!c.$('wpSwapCheck(1, 6, 2)').warns.some(t => /liegt nur ein Tag/.test(t)), 'T10: Long Ride zählt nicht');
+  const d = await wpApp(['SST', 'R', 'B', 'R', 'VO2', 'R', 'L'], {gap2:false}); ok(!d.$('wpSwapCheck(1, 4, 2)').warns.some(t => /liegt nur ein Tag/.test(t)), 'ohne „mehr Abstand“ kein Hinweis');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F45 Hinweise T13, T15, T16, T17, 2b und „Tag locker machen“', async () => {
+  const a = await wpApp(['R', 'B', 'T', 'R', 'B', 'R', 'L']);
+  /* T13/T16: Vorhersage für die nächsten Tage (31 °C am Donnerstag, Regen am Freitag), Handeingabe zählt nicht */
+  a.$(`S.wx = true; const t = [], T = [], P = [], R = [], W = []; for (let k = 0; k < 14; k++) for (let h = 0; h < 24; h++) { const d = addD('2026-11-09', k); t.push(d + 'T' + String(h).padStart(2, '0') + ':00'); T.push(d === '2026-11-12' ? 31 : 12); P.push(d === '2026-11-13' ? 80 : 0); R.push(0); W.push(5); } S.wxData = {t, T, P, R, W}`);
+  ok(a.$('wpSwapCheck(1, 2, 3)').warns.some(t => /Vorhersage für Donnerstag: bis 31 °C\. Der Wert des Fitness-Checks fällt bei Hitze niedriger aus/.test(t)), 'T13');
+  ok(a.$('wpSwapCheck(1, 1, 5)').warns.every(t => !/Vorhersage/.test(t)), 'trocken: kein Wetterhinweis');
+  a.$("S.plan[5] = D('base', 'Grundlage Z2', 60, 56, 72, '', 'x', 'y'); S.plan[4] = {...REST}"); ok(a.$('wpSwapCheck(1, 5, 4)').warns.some(t => /Vorhersage für Freitag: Regen/.test(t)), 'T16 Regen');
+  a.$("S.wxData = null; S.wxMan = {'2026-11-13': {b:0, wet:true}}"); ok(!a.$('wpSwapCheck(1, 5, 4)').warns.some(t => /Regen/.test(t)), 'T16: nur echte Vorhersage');
+  ok(a.$("wpWx('2026-11-20', 4, {t:'base', m:60}) === null"), 'T16: höchstens 7 Tage voraus');
+  /* T15: B-Event am Sonntag → Freitag (−2) ohne hart; A-Event am Dienstag → Mi/Do ohne hart */
+  const b = await wpApp(['R', 'SST', 'B', 'R', 'R', 'R', 'R']); b.$("S.p.subs = [{id:'k1', name:'Kriterium Nord', date:'2026-11-15', prio:'B'}]");
+  ok(b.$('wpSwapCheck(1, 1, 4)').warns.some(t => /zwei Tage vor „Kriterium Nord“/.test(t)), 'T15 Tag −2'); b.$("S.p.subs = [{id:'k2', name:'Rennen Süd', date:'2026-11-09', prio:'A'}]");
+  ok(b.$('wpSwapCheck(1, 1, 3)').warns.some(t => /kurz nach „Rennen Süd“/.test(t)) === false && b.$('wpSwapCheck(1, 1, 3)').warns.length === 0, 'T15: dritter Tag nach A ist frei');
+  b.$("S.p.subs = [{id:'k2', name:'Rennen Süd', date:'2026-11-10', prio:'A'}]"); ok(b.$('wpSwapCheck(1, 1, 3)').warns.some(t => /kurz nach „Rennen Süd“/.test(t)), 'T15 nach A-Event');
+  /* T17: Sonntag davor für die nächste Woche aus S.plan[6] */
+  const c = await wpApp(['R', 'R', 'R', 'R', 'R', 'R', 'SST']); eq(c.$('wpEdge(2).prev.n'), 'Sweet Spot 3×12', 'T17 wpEdge');
+  ok(c.$(`wpHints(${wpWeekSrc(['VO2', 'R', 'R', 'R', 'R', 'R', 'R'])}, 2, wpEdge(2)).some(h => h.k === 'hh:-1')`), 'T17 Hinweis über die Wochengrenze');
+  ok(c.$(`paCheck(${wpWeekSrc(['VO2', 'R', 'R', 'R', 'R', 'R', 'R'])}, ${wpWeekSrc(['R', 'R', 'R', 'R', 'R', 'R', 'R'])}, {w:2}).warns.some(t => /Sonntag der Vorwoche/.test(t))`), 'T17 auch in paCheck');
+  /* 2b: Hinweis an den 2 Tagen nach dem Kranktag; „Tag locker machen“ */
+  const d = await wpApp(['R', 'B', 'R', 'SST', 'R', 'R', 'L']); d.$("S.plan[0] = {...REST, n:'Ruhetag (krank)', feel:'sick'}");
+  ok(d.$('wpSwapCheck(1, 3, 2)').warns.some(t => /kurz nach deinem Kranktag/.test(t)), '2b Hinweis'); ok(!d.$('wpSwapCheck(1, 3, 4)').warns.some(t => /Kranktag/.test(t)), '2b: ab Tag 3 kein Hinweis');
+  const e = await wpApp(['R', 'SST', 'R', 'B', 'VO2', 'R', 'L']); e.page('week'); e.$('wpToggle(S.wk); wpTap(1, 4); wpTap(1, 2)');
+  ok(e.$('wpPend && wpPend.easy') === 1, 'locker machen: Di'); ok(/Dienstag locker machen/.test(e.text()) && /Trotzdem/.test(e.text()) && /Abbrechen/.test(e.text()), 'Auswahl in der Zeile');
+  e.$('wpGo(true)'); ok(e.$('S.plan[1].adapted') && e.$('S.plan[1].t') === 'base', 'Di locker'); eq(e.$('S.plan[2].n'), 'VO2max 5×4', 'verschoben');
+  e.$('wpTap(1, 6); wpTap(1, 3)'); ok(e.$('!!wpPend'), 'Hinweis'); e.$('wpCancel()'); eq(e.$('S.plan[6].n'), 'Long Ride', 'Abbrechen ändert nichts');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
+
+test('F45 Sperren T1 und 2b: vergangen, erledigt, Eventtag, Kranktag', async () => {
+  const a = await wpApp(['B', 'R', 'SST', 'R', 'B', 'R', 'L'], {}, THU);
+  ok(/vorbei/.test(a.$('wpSwapCheck(1, 4, 0).no')), 'vergangener Tag'); a.$('S.done[4] = true'); ok(/erledigt/.test(a.$('wpSwapCheck(1, 6, 4).no')), 'erledigter Tag');
+  a.$("S.done = {}; S.plan[5] = D('race', 'Eventtag: Testrennen Nord', 240, 60, 80, '', 'x', 'y')"); ok(/Eventtag/.test(a.$('wpSwapCheck(1, 4, 5).no')), 'Eventtag nicht tauschbar');
+  a.page('week'); a.$('wpToggle(S.wk)'); const pl = a.$('JSON.stringify(S.plan)'); a.$('wpTap(1, 4); wpTap(1, 5)'); eq(a.$('JSON.stringify(S.plan)'), pl, 'unverändert');
+  a.$('wpOff(1, 5)'); ok(!a.$('S.blocked[5]'), 'Eventtag nicht sperrbar'); ok(/Event-Einstellungen/.test(a.text()), 'Verweis auf die Event-Einstellungen');
+  a.$('toggleBlock(5)'); ok(!a.$('S.blocked[5]'), 'auch über den Wochenbereich nicht');
+  a.$('wpOff(1, 1)'); ok(!a.$('S.blocked[1]'), 'vergangener Tag nicht sperrbar');
+  const b = await wpApp(['R', 'SST', 'B', 'R', 'B', 'R', 'L']); b.$("S.plan[0] = {...REST, n:'Ruhetag (krank)', feel:'sick'}");
+  ok(/krank gemeldet\. Harte Einheiten, Long Ride und Fitness-Check gehen dort nicht/.test(b.$('wpSwapCheck(1, 1, 0).no')), '2b: hart auf den Kranktag gesperrt');
+  ok(b.$('wpSwapCheck(1, 6, 0).no'), '2b: Long Ride auch'); ok(/krank gemeldet/.test(b.$('wpLock(1, 0)')), 'Kranktag nicht wählbar');
+  ok(!b.$('wpComOk(1, 0)'), 'kein Pendeln am Kranktag'); a.noErrors(); b.noErrors();
+});
+
+test('F45 Mehrere gesperrte Tage: gemeinsam berechnet, unabhängig von der Reihenfolge (T18–T22)', async () => {
+  const W = ['R', 'SST', 'B', 'R', 'VO2', 'R', 'L'], seq = async s => { const a = await wpApp(W); s.forEach(i => a.$(`wpBlockGo(${i})`)); return a; };
+  const A = await seq([1, 4]), B = await seq([4, 1]), C = await seq([4, 1, 4, 6, 4, 6]);
+  const st = a => a.$('JSON.stringify([S.plan, S.blocked])');
+  eq(st(A), st(B), 'Reihenfolge egal'); eq(st(A), st(C), 'auch nach Hin und Her'); eq(A.$('Object.keys(S.blocked).sort()'), ['1', '4']);
+  ok(A.$('S.plan.filter(x => /Sweet Spot|VO2max/.test(x.n) && !x.blocked).length') >= 1, 'verlegt'); ok(A.$('S.plan.some(x => !x.m && !x.blocked)'), 'T20: ein freier Tag bleibt');
+  ok(A.$('S.plan.every((x, k) => !(x.moved && x.m > 0) || S.plan.filter(y => y === x).length === 1)'), 'nie zwei Einheiten an einem Tag');
+  /* über den Wochenbereich (toggleBlock) dasselbe Ergebnis */
+  const D = await wpApp(W); D.$('toggleBlock(4); toggleBlock(1)'); eq(st(D), st(A), 'toggleBlock nutzt dieselbe Berechnung');
+  /* T22: freigeben stellt die Originalwoche wieder her, ohne doppelte Einheit */
+  A.$('wpBlockGo(1); wpBlockGo(4)'); eq(wpNames(A), ['-', 'Sweet Spot 3×12', 'Grundlage Z2', '-', 'VO2max 5×4', '-', 'Long Ride'], 'Original'); eq(A.$('S.blocked'), {}, 'nichts gesperrt');
+  /* T19: wichtigere Einheit zuerst; was nicht unterkommt, entfällt; nie der letzte freie Tag */
+  const E = await wpApp(['R', 'R', 'SST', 'B', 'B', 'B', 'L']); E.$('wpBlockGo(5); wpBlockGo(6)');
+  eq(E.$("S.plan.filter(x => x.n === 'Long Ride' && !x.blocked).length"), 1, 'Long Ride untergebracht'); eq(E.$('S.plan.filter(x => !x.m && !x.blocked).length'), 1, 'ein freier Tag bleibt');
+  ok(E.$("S.log.some(l => /„Grundlage Z2“ gibt es diese Woche keinen freien Tag mehr/.test(l.text))"), 'Grundlage entfällt mit Hinweis');
+  /* T20: eine wichtigere Einheit ersetzt eine weniger wichtige */
+  const F = await wpApp(['R', 'SST', 'B', 'B', 'B', 'B', 'L']); F.$('wpBlockGo(6)'); const j = F.$("S.plan.findIndex(x => x.n === 'Long Ride' && !x.blocked)");
+  ok(j >= 2 && j <= 5, 'Long Ride ersetzt eine Grundlage: ' + j); ok(F.$(`S.plan[${j}].wpRep.n`) === 'Grundlage Z2', 'ersetzte Einheit gemerkt'); ok(/Dafür entfällt dort/.test(F.$('S.log[0].text')), 'Hinweis');
+  F.$('wpBlockGo(6)'); eq(wpNames(F), ['-', 'Sweet Spot 3×12', 'Grundlage Z2', 'Grundlage Z2', 'Grundlage Z2', 'Grundlage Z2', 'Long Ride'], 'freigeben: ersetzte Einheit zurück');
+  /* Pendeln wird nie verlegt */
+  const G = await wpApp(['R', 'COM', 'B', 'R', 'B', 'R', 'L']); G.$('wpBlockGo(1)'); eq(G.$("S.plan.filter(x => x.t === 'com').length"), 0, 'Pendeln entfällt'); G.$('wpBlockGo(1)'); eq(G.$('S.plan[1].t'), 'com', 'zurück');
+  /* ältere Sperre (Coach, ohne wpJ) bleibt feste Vorgabe und wird wie bisher freigegeben */
+  const H = await wpApp(W); H.$('blockDay(2, true); wpBlockGo(4)'); ok(H.$('S.blocked[2] && !S.plan[2].wpJ'), 'Coach-Sperre bleibt'); H.$('toggleBlock(2)'); eq(H.$('S.plan[2].n'), 'Grundlage Z2', 'ältere Sperre freigegeben');
+  A.noErrors(); E.noErrors(); F.noErrors(); G.noErrors(); H.noErrors();
+});
+
+test('F45 Fitness-Check fällt weg: wird nachgeholt (T14), kommt beim Freigeben zurück', async () => {
+  const a = await wpApp(['R', 'R', 'R', 'T', 'COM', 'COM', 'COM'], {}, THU); a.$('S.p.testDue = undefined');
+  a.page('week'); a.$('wpToggle(S.wk); wpOff(1, 3); if (wpPend) wpGo(false)');
+  ok(a.$('S.blocked[3]'), 'gesperrt'); eq(a.$("S.plan.filter(x => x.t === 'test').length"), 0, 'kein Platz: Check entfällt diese Woche');
+  ok(a.$('S.p.testDue && S.p.testDue.wp && testOwed(S.p)'), 'nachgeholt (testDue)'); ok(/plant ihn ab .* neu ein/.test(a.$('S.log[0].text')), 'Hinweis');
+  a.$('wpOff(1, 3)'); eq(a.$('S.plan[3].t'), 'test', 'freigegeben: Check zurück'); ok(!a.$('S.p.testDue'), 'Vormerkung zurückgenommen');
+  /* andere offene Vormerkung (Krankheit) bleibt */
+  a.$("S.p.testDue = {from:'2026-11-20', w:1}; wpOff(1, 3); if (wpPend) wpGo(false); wpOff(1, 3)"); eq(a.$('S.p.testDue.from'), '2026-11-20', 'fremde Vormerkung unangetastet');
+  /* verlegbar: Check wandert auf einen freien Tag, kein Nachholen */
+  const b = await wpApp(['R', 'R', 'T', 'R', 'B', 'R', 'L']); b.$('wpBlockGo(2)'); eq(b.$("S.plan.filter(x => x.t === 'test' && !x.blocked).length"), 1, 'verlegt'); ok(!b.$('S.p.testDue'), 'nichts vorgemerkt');
+  a.noErrors(); b.noErrors();
+});
+
+test('F45 Pendeln und Nicht möglich in der nächsten Woche (toggleComF, toggleOff), Rückgängig', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30});
+  a.page('week'); a.$('wpToggle(S.wk); wpWeek(1)'); const before = a.$('JSON.stringify(S.ov || {})');
+  a.$('wpOff(2, 2); if (wpPend) wpGo(false)'); ok(a.$('S.ov[2].off[2]'), 'nicht möglich'); ok(a.$('genWeek(S.p, 2)[2].m') === 0, 'Tag frei');
+  ok(/die Woche wird neu verteilt/.test(a.text()), 'Anzeige'); ok(!a.$('wpComOk(2, 2)'), 'Pendeln am gesperrten Tag aus');
+  a.$('wpOff(2, 2)'); ok(!(a.$('S.ov[2]') && a.$('S.ov[2].off[2]')), 'wieder möglich');
+  a.$('wpCom(2, 3); if (wpPend) wpGo(false)'); eq(a.$('S.ov[2].com[3]'), true, 'Pendeln nächste Woche'); ok(a.$('bkUndo.wp'), 'Rückgängig'); a.noErrors();
+  const b = await wpUndoBack(a); eq(b.$('JSON.stringify(S.ov || {})'), before, 'Rückgängig stellt den Stand wieder her');
+});
+
+test('F45 Woche planen auf Englisch, Hinweis „Wusstest du schon?“ mit Anker, Neuigkeiten', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'VO2', 'R', 'L'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30});
+  const t = a.$("DYK.find(x => x[0] === 'woplan')"); ok(t, 'Hinweis woplan'); eq(t[3], 'wpDyk()');
+  a.page(null); a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(150); eq(a.$('pg'), 'week'); ok(a.f.contentDocument.querySelector('#fx-woplan.dyk-hit'), 'Anker auf dem Knopf');
+  ok(a.$('Object.values(WN_DATA).flat().some(x => x.go === "fn:wpDyk")'), 'Neuigkeiten-Eintrag');
+  await a.en(); ok(a.w.trText(t[1]) !== t[1] && !/[äöüß]/.test(a.w.trText(t[1])), 'Hinweis englisch'); ok(a.w.trText(t[2]) !== t[2], 'Knopf englisch');
+  a.page('week'); a.$('wpToggle(S.wk); wpTap(1, 4); wpTap(1, 2)'); await a.tick(50);
+  const card = a.f.contentDocument.getElementById('fx-woplan').parentNode.innerText; ok(/Plan week/.test(card), card.slice(0, 200));
+  ok(!/Woche planen|Tippe|Nicht möglich|Pendeln|Tag und Einheit|Diese Woche|Nächste Woche|Trotzdem|Abbrechen|Rückgängig|hart\b|vorbei|frei\b|wären dann|Geht, wenn/.test(card), 'kein Deutsch: ' + card);
+  const L = ["wpSwapCheck(1, 1, 3)", "wpSwapCheck(1, 6, 2)"]; for (const c of L) a.$(c).warns.forEach(x => { const e = a.w.trText(x); ok(e !== x && !/[äöüß]|Tag|hart\b/.test(e), 'Hinweis englisch: ' + e); });
+  const b = await wpApp(['SST', 'R', 'T', 'R', 'B', 'L', 'R'], {gap2:true}); await b.en(); b.$("S.p.subs = [{id:'k1', name:'Kriterium Nord', date:'2026-11-15', prio:'B'}]; S.plan[0] = {...REST, n:'Ruhetag (krank)', feel:'sick'}");
+  const H = b.$(`wpHints(${wpWeekSrc(['R', 'SST', 'T', 'VO2', 'L', 'VO2', 'L'])}, 1, wpEdge(1)).map(h => h.t)`).concat(b.$(`wpHints(${wpWeekSrc(['R', 'L', 'T', 'R', 'SST', 'R', 'R'])}, 1, {}).map(h => h.t)`));
+  ok(H.length >= 6, 'viele Hinweise: ' + H.length); H.forEach(x => { const e = b.w.trText(x); ok(e !== x && !/[äöüß]|\bTag\b|hart\b|Fitness-Check|Kranktag/.test(e), 'englisch: ' + x + ' → ' + e); });
+  ['wpLock(1, 0)', 'wpSwapCheck(1, 1, 0).no'].forEach(c => { const x = b.$(c), e = b.w.trText(x); ok(e !== x && !/[äöüß]|krank/.test(e), 'Sperre englisch: ' + e); });
+  a.noErrors(); b.noErrors();
+});
+
+/* ---------- F45: Korrekturen nach Code-, Design- und Fachprüfung ---------- */
+const wpCnt = (a, n) => a.$(`S.plan.filter(x => x.n === ${JSON.stringify(n)} && !x.blocked).length + S.plan.filter(x => x.blocked && x.held && x.held.n === ${JSON.stringify(n)}).length`);
+for (const drop of [false, true]) test(`F45 Korrektur: Planer-Sperre, dann Coach-Sperre auf dem Zieltag (${drop ? 'entfällt' : 'verlegt'}), dann weiterer Tipp: keine doppelte Einheit`, async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']); a.$('wpBlockGo(1)'); const j = a.$("S.plan.findIndex(x => x.n === 'Sweet Spot 3×12' && !x.blocked)"); ok(j >= 0 && j !== 1, 'verlegt auf ' + j);
+  a.$(`blockDay(${j}, ${drop}); save()`); eq(a.$(`S.plan[${j}].held.vid`), a.$('S.plan[1].held.vid'), 'Coach-Sperre behält die Kennung');
+  const free = a.$(`[2, 4, 6].find(k => !S.blocked[k])`); a.$(`wpBlockGo(${free})`); ok(wpCnt(a, 'Sweet Spot 3×12') <= 2, 'höchstens zurückgehalten und einmal im Plan');
+  eq(a.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12' && !x.blocked).length") <= 1, true, 'nie doppelt im Plan');
+  a.$('wpBlockGo(1)'); eq(a.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12' && !x.blocked).length") <= 1, true, 'Planer-Tag freigegeben: nicht doppelt');
+  ok(a.$("S.plan[1].n !== 'Sweet Spot 3×12'"), 'die Einheit gehört jetzt zur Coach-Sperre und kommt nicht zurück'); a.noErrors();
+});
+test('F45 Korrektur: Coach-Sperre, dann Planer-Sperre auf dem Coach-Zieltag, dann Coach „wieder freigeben“: keine doppelte Einheit', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']); a.$('blockDay(1); save()'); const j = a.$('S.plan.findIndex(x => x.moved && x.from === 1)'); ok(j >= 0, 'Coach verlegt auf ' + j);
+  a.$(`wpBlockGo(${j})`); eq(a.$(`S.plan[${j}].held.vid`), a.$('S.plan[1].held.vid'), 'Planer behält die Kennung');
+  ok(a.$('wkFreiNeu(1).weg'), 'Vorschau: Einheit liegt woanders'); a.$('unblockDay(1); save()');
+  eq(a.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12' && !x.blocked).length"), 1, 'genau einmal im Plan'); eq(a.$('S.plan[1].t'), 'rest');
+  a.$(`wpBlockGo(${j})`); eq(a.$("S.plan.filter(x => x.n === 'Sweet Spot 3×12').length"), 1, 'auch nach dem Freigeben genau einmal'); a.noErrors();
+});
+test('F45 Korrektur: Freigeben eines Tages mit Ersatz (Coach „wieder freigeben“) bringt die ersetzte Einheit zurück; Ersatzvermerk wandert nicht mit', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'B', 'B', 'B', 'L']); a.$('wpBlockGo(6)'); const j = a.$("S.plan.findIndex(x => x.n === 'Long Ride' && !x.blocked)"); ok(a.$(`!!S.plan[${j}].wpRep`), 'Ersatz');
+  const r = a.$('wkFreiNeu(6)'); eq([r.j, r.P[j].n, r.P[6].n, !!r.P[6].wpRep], [j, 'Grundlage Z2', 'Long Ride', false], 'Vorschau (auch coWuPruef)');
+  a.$('unblockDay(6)'); eq(wpNames(a), ['-', 'Sweet Spot 3×12', 'Grundlage Z2', 'Grundlage Z2', 'Grundlage Z2', 'Grundlage Z2', 'Long Ride'], 'ersetzte Einheit zurück');
+  a.$('wpBlockGo(6)'); const k = a.$("S.plan.findIndex(x => x.n === 'Long Ride' && !x.blocked)"); a.$(`S.plan = mvSimP(S.plan, ${k}, 0, 'move')`);
+  ok(a.$('S.plan.every(x => !x.wpRep)'), 'mvSimP trägt wpRep nicht weiter'); a.noErrors();
+});
+test('F45 Korrektur: Änderung der nächsten Woche entfernen, folgende Verschiebung bleibt gültig', async () => {
+  const a = await wpApp(['R', 'SST', 'B', 'R', 'B2', 'R', 'L']); const P = a.$('genWeek(S.p, 2)'), rides = P.map((x, k) => x.m > 0 ? k : -1).filter(k => k >= 0), free = P.map((x, k) => x.m > 0 ? -1 : k).filter(k => k >= 0);
+  ok(rides.length >= 2 && free.length, 'Woche 2');
+  a.$(`wpTap(2, ${rides[0]}); wpTap(2, ${free[0]}); if (wpPend) wpGo(false)`); a.$(`wpTap(2, ${rides[1]}); wpTap(2, ${rides[0]}); if (wpPend) wpGo(false)`); eq(a.$('S.ov[2].ops.length'), 2);
+  a.$('wpOpDel(2, 0)'); eq(a.$('S.ov[2].ops.length'), 1); ok(!(a.$('genWeek(S.p, 2)').woLost || []).length, 'nicht verfallen');
+  eq(a.$(`genWeek(S.p, 2)[${rides[0]}].n`), P[rides[1]].n, 'Verschiebung wirkt weiter'); a.noErrors();
+});
+test('F45 Korrektur: kein Pendeln am Fitness-Check-Tag (Liste und Tageskarte), neuer T8-Text', async () => {
+  const a = await wpApp(['R', 'B', 'T', 'R', 'B2', 'R', 'L'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30});
+  ok(!a.$('comAble(S.plan[2])'), 'comAble schließt den Check aus'); ok(!/>Pendeln</.test(a.$('ctl0(S.plan[2], 2, true)')), 'Tageskarte ohne Pendeln');
+  a.page('week'); a.$('wpToggle(S.wk); wpCom(1, 2)'); eq(a.$('S.plan[2].t'), 'test', 'unverändert'); ok(/Am Tag des Fitness-Checks kein Pendeln\. Verschiebe den Check zuerst\./.test(a.text()), 'Hinweis in der Zeile');
+  ok(a.$('wpHints([{...REST}, splitComDay(S.p, ' + WP_U.SST + ', 1), {...REST}, {...REST}, {...REST}, {...REST}, {...REST}], 1, {}).some(h => /Fahr die Intervalle auf dem Hinweg nur auf einem ruhigen Abschnitt ohne Ampeln\. Geht das nicht, lass das Pendeln an diesem Tag aus\./.test(h.t))'), 'T8-Text');
+  await a.en(); a.$('wpCom(1, 2)'); ok(/No commuting on the day of the fitness check\. Move the check first\./.test(a.text()), 'englisch'); a.noErrors();
+});
+test('F45 Korrektur: T11 und T6 über die Wochengrenze, 2b auch bei Schmerzen', async () => {
+  const a = await wpApp(['R', 'R', 'R', 'R', 'R', 'R', 'R']);
+  ok(a.$(`wpHints([TESTX(S.p), {...REST}, {...REST}, {...REST}, {...REST}, {...REST}, {...REST}], 1, {prev:${WP_U.L}, next:null}).some(h => h.k === 'tv:0' && /lange Fahrt/.test(h.t))`), 'T11: Long Ride am Sonntag davor');
+  ok(a.$(`wpHints([${WP_U.VO2}, {...REST}, {...REST}, {...REST}, {...REST}, {...REST}, ${WP_U.L}], 1, {prev:${WP_U.L}, next:${WP_U.SST}}).filter(h => /^lh:/.test(h.k)).length`) === 2, 'T6 über beide Grenzen');
+  a.$("S.plan[0] = {...REST, n:'Ruhetag (Schmerzen)', feel:'inj'}"); ok(a.$(`wpHints([{...REST}, ${WP_U.VO2}, {...REST}, {...REST}, {...REST}, {...REST}, {...REST}], 1, {}).some(h => /^sk:1/.test(h.k) && /Schmerzen/.test(h.t))`), '2b bei Schmerzen');
+  ok(/krank gemeldet/.test(a.$('wpLock(1, 0)')), 'verletzt gemeldeter Tag gesperrt'); a.noErrors();
+});
+test('F45 Korrektur: Rückfrage mit Titel und Textknopf, Kopfzeile englisch ohne Überlappung, „Remove“, Hinweis öffnet die Liste', async () => {
+  const a = await wpApp(['R', 'SST', 'R', 'B', 'VO2', 'R', 'L'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30}); a.page('week');
+  a.$('wpToggle(S.wk); wpTap(1, 4); wpTap(1, 2)'); const doc = a.f.contentDocument, ask = doc.querySelector('.wp-ask'); ok(ask, 'Rückfrage');
+  ok(/Donnerstag auf Mittwoch verschieben\?|Freitag auf Mittwoch verschieben\?/.test(ask.querySelector('.wp-q').textContent), 'Titel: ' + ask.querySelector('.wp-q').textContent);
+  ok(ask.querySelector('.wp-txt') && /Abbrechen/.test(ask.querySelector('.wp-txt').textContent), 'Abbrechen als Textknopf');
+  await a.en(); a.$('wpCancel(); wpWeek(1)'); const P = a.$('genWeek(S.p, 2)'), r = P.map((x, k) => x.m > 0 ? k : -1).filter(k => k >= 0); a.$(`wpTap(2, ${r[0]}); wpTap(2, ${r[1]}); if (wpPend) wpGo(false)`);
+  ok(/Remove/.test(a.f.contentDocument.querySelector('#fx-woplan').parentNode.innerText) && !/\bUndo\b(?![\s\S]*\bUndo\b)/.test(''), 'Remove');
+  a.f.style.width = '375px'; await a.tick(30); [...a.f.contentDocument.querySelectorAll('.wp-h span')].forEach(s => ok(s.scrollWidth <= s.clientWidth + 1, 'Kopfzeile passt: ' + s.textContent + ' ' + s.scrollWidth + '/' + s.clientWidth));
+  const hs = [...a.f.contentDocument.querySelectorAll('.wp-h span')].map(s => s.getBoundingClientRect()); for (let k = 1; k < hs.length; k++) ok(hs[k].left >= hs[k - 1].right - 1, 'keine Überlappung');
+  a.f.style.width = '';
+  const b = await wpApp(['R', 'SST', 'B', 'R', 'VO2', 'R', 'L']); b.page(null); b.$("dykGo('wpDyk()')"); await b.tick(250);
+  ok(b.$('wpOn()'), 'Liste offen'); ok(b.f.contentDocument.querySelectorAll('.wp-r').length === 7, 'Liste sichtbar'); ok(b.f.contentDocument.activeElement && b.f.contentDocument.activeElement.classList.contains('wp-main'), 'Fokus in der Liste');
+  a.noErrors(); b.noErrors();
+});
+test('F45 Korrektur (Nutzer): sonntags kein Pendeln, auch mit Sonntag als Pendeltag in alten Daten', async () => {
+  const a = await wpApp(['R', 'B', 'R', 'SST', 'R', 'B2', 'B'], {commuter:true, commute:[false, true, false, false, false, true, true], commuteMin:30});
+  a.$('S.p.commute[6] = true; S.d.commute[6] = true; save()'); ok(a.$('S.p.commute[6]'), 'alte Angabe bleibt gespeichert');
+  for (const w of [2, 3, 4]) { const x = a.$(`genWeek(S.p, ${w})[6]`); ok(x.t !== 'com' && !x.parts, `Woche ${w}: kein Pendel-Sonntag`); }
+  ok(a.$('genWeek(S.p, 2).some((x, i) => i < 6 && (x.t === "com" || x.parts))'), 'unter der Woche weiter Pendeln');
+  ok(!a.$('comAble(S.plan[6], 6)'), 'comAble: Sonntag nein'); ok(a.$('comAble(S.plan[5], 5)'), 'Samstag bleibt möglich'); eq(a.$('wkComNeu(6)'), null, 'kein Pendeln über die Tageskarte');
+  ok(!/>Pendeln</.test(a.$('ctl0(S.plan[6], 6, true)')), 'Tageskarte ohne Pendeln');
+  a.page('week'); a.$('wpToggle(S.wk); wpCom(1, 6)'); ok(a.$("S.plan[6].t !== 'com' && !S.plan[6].parts"), 'Liste: nicht gependelt'); ok(/Sonntags kein Pendeln\./.test(a.text()), 'Hinweis in der Liste');
+  ok(a.f.contentDocument.querySelectorAll('.wp-r')[6].querySelector('.wp-tg[aria-disabled="true"]'), 'Knopf gesperrt');
+  a.$('wpWeek(1); wpCom(2, 6)'); ok(!(a.$('S.ov[2]') && a.$('S.ov[2].com[6]')), 'nächste Woche auch nicht'); a.$('toggleComF(2, 6)'); ok(!(a.$('S.ov[2]') && a.$('S.ov[2].com[6]')), 'auch nicht über den Wochenbereich');
+  ok(/Sonntags kein Pendeln/.test(a.$('S.fold = {...(S.fold || {}), wp:true}; weekPanel(S.wk, true)')), 'Hinweis im Wochenbereich');
+  a.$('tgl("commute", 6)'); ok(a.$('S.d.commute[6]'), 'Einstellungen: Sonntag nicht umschaltbar (alte Angabe unverändert)');
+  await a.en(); ok(a.w.trText('Sonntags kein Pendeln.') === 'No commuting on Sundays.', 'englisch'); a.noErrors();
+});

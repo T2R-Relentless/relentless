@@ -16,7 +16,7 @@ function paCheck(P, B, o){
      8 Std. pro Woche vor einer dritten harten Einheit warnen. o.w: Woche des geänderten Plans (Standard: laufende Woche). */
   try { const wk = o.w != null ? o.w : S.wk, p = S.p;
     if (p && p.start && wk) {
-      const tot = phases(p).slice(-1)[0].to, prevSun = wk === S.wk && S.prevPlan && S.prevPlan.w === S.wk - 1 ? (S.prevPlan.plan || [])[6] : wk > 1 ? genWeek(p, wk - 1)[6] : null, nextMon = wk < tot ? genWeek(p, wk + 1)[0] : null;
+      const tot = phases(p).slice(-1)[0].to, prevSun = wk === S.wk && S.prevPlan && S.prevPlan.w === S.wk - 1 ? (S.prevPlan.plan || [])[6] : wk === S.wk + 1 && S.plan ? S.plan[6] /* F45, T17: Sonntag davor wie geplant */ : wk > 1 ? genWeek(p, wk - 1)[6] : null, nextMon = wk < tot ? genWeek(p, wk + 1)[0] : null;
       if (paHard(P[0]) && paHard(prevSun) && !paHard(B[0])) out.push(`Sonntag der Vorwoche und ${DAYS[0]} wären dann zwei harte Tage hintereinander.`);
       if (paHard(P[6]) && paHard(nextMon) && !paHard(B[6])) out.push(`${DAYS[6]} und ${DAYS[0]} der nächsten Woche wären dann zwei harte Tage hintereinander.`);
       const hc = L => L.filter(x => x && x.m > 0 && (HARD.includes(x.t) || x.t === 'race' || x.t === 'test')).length, hrs = (o.budget > 0 ? o.budget / 60 : 0) || tbWkH(p, wk) || p.hours || 0;
