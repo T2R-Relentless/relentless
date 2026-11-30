@@ -160,44 +160,127 @@ const weekPanel = (w, cur) => {
   <p class="mt-2 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${std}.</span>${cur ? '' : ' <span>Ein Stern markiert Abweichungen vom Standard.</span>'} <span>Am Wochenende kein Pendeln.</span></p>` : ''}
   ${cur ? '<button onclick="resetWeek()" class="ghost mt-3 !py-2 text-sm">Wochenplan zurücksetzen</button>' : has ? `<button onclick="clearOv(${ja(w)})" class="ghost mt-3 !py-2 text-sm">Angaben für diese Woche löschen</button>` : ''}`, false)}</div>`;
 };
-/* ---------- Auswirkungen auf den Gesamtplan ---------- */
+/* ---------- Auswirkungen auf den Gesamtplan ----------
+   F46: Ausgleich (Fachregeln A1–A12, Trainingswissenschaftler 30.11.2026). Der Knopf verlängert in Woche cw2 höchstens zwei lockere
+   Einheiten (Grundlage, dann Long Ride) als Änderung der Woche (woAdd, op 'len' mit src:'imp'); die Einheit trägt imp:1 und wuLen
+   (alte Dauer). impact() vergleicht jede Woche ohne Ausgleich mit dem Plan, sonst würde die Ausgleichswoche zur „geänderten Woche“
+   und cw2 wanderte weiter; die Mehrminuten zählen als Gewinn gegen lost (A8). Krankheitsausfälle zählen nicht für den Ausgleich (A9). */
+const impIsOp = o => !!o && o.src === 'imp';
+const impOhne = x => x && x.imp && x.wuLen > 0 ? {...x, m:x.wuLen} : x;
+const impKrankX = x => !!x && (!!x.sickC || x.feel === 'sick' || x.feel === 'neck');
+/* A7: Woche, in der ein Ausgleich passt (keine Erholung, kein Taper, kein Event, Rennen, Fitness-Check, Wiedereinstieg, Krankheitsfolge) */
+function impWkOk(p, w, ph){
+  try {
+    const P = ph.find(x => w >= x.from && w <= x.to) || {};
+    if (P.key === 'taper' || P.rec || recWk(p, w) || (p.recW || []).includes(w) || subsInWeek(p, w).length || reentOf(p, w) || (p.sickNext && p.sickNext.w === w)) return false;
+    return !genWeek(p, w).some(x => x && x.m > 0 && (x.t === 'race' || x.t === 'test' || /^(Eventtag|Aktivierung|A-Event|Zwischenevent|Deine Zieltour)/.test(x.n || '')));
+  } catch (e) { elog(e); return false; }
+}
 function impact(){
   const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, KEY = ['long','sst','thr','vo2'], sm = (a, f) => a.reduce((q, x) => q + f(x), 0);
-  let rem = 0, lost = 0, lostMin = 0, W = [], keys = [], crit = false;
+  let rem = 0, lost = 0, lostMin = 0, lostC = 0, gain = 0, gainM = 0, W = [], keys = [], crit = false, cmp = null;
   for (let w = S.wk; w <= tot; w++) {
-    const a = w === S.wk ? S.plan : genWeek(p, w), b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
-    const bt = sm(b, tss), at = sm(a, tss), bk = b.filter(x => KEY.includes(x.t)).length, ak = a.filter(x => KEY.includes(x.t)).length;
+    const a1 = w === S.wk ? S.plan : genWeek(p, w), a = a1.map(impOhne), b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
+    const bt = sm(b, tss), at = sm(a, tss), bk = b.filter(x => KEY.includes(x.t)).length, ak = a.filter(x => KEY.includes(x.t)).length, f = P.key === 'peak' ? 1.5 : 1;
     rem += bt;
-    if (bt !== at || bk !== ak) { lost += (bt - at) * (P.key === 'peak' ? 1.5 : 1); lostMin += sm(b, x => x.m) - sm(a, x => x.m); W.push(w); if (bk > ak) { keys.push({w, c: bk - ak}); if (P.key === 'peak' || P.key === 'taper') crit = true; } }
+    if (bt !== at || bk !== ak) { lost += (bt - at) * f; lostMin += sm(b, x => x.m) - sm(a, x => x.m); lostC += (bt - sm(a.map((x, i) => impKrankX(x) ? b[i] : x), tss)) * f; W.push(w); if (bk > ak) { keys.push({w, c: bk - ak}); if (P.key === 'peak' || P.key === 'taper') crit = true; } }
+    const g = a1.map((x, i) => x && x.imp && x.wuLen > 0 ? {i, from:x.wuLen, to:x.m} : null).filter(Boolean);
+    if (g.length) { gain += (sm(a1, tss) - at) * f; gainM += sm(a1, x => x.m) - sm(a, x => x.m); if (w > S.wk && !cmp) cmp = {w, rows:g, min:g.reduce((q, y) => q + y.to - y.from, 0)}; }
   }
   if (!W.length) return null;
+  lost -= gain; lostMin -= gainM; lostC -= gain;
   const pct = rem ? lost / rem * 100 : 0, kc = keys.reduce((q, k) => q + k.c, 0), first = W[0];
   const lvl = pct <= 1 && kc === 0 ? 'ok' : pct > 8 || (crit && pct > 3) || (kc >= 3 && pct > 5) ? 'high' : pct > 3 || kc > 0 ? 'mid' : 'ok';
-  let cw2 = null; for (let w = first + 1; w < tot; w++) { if (W.includes(w) || recWk(S.p, w) || ph.find(x => w >= x.from && w <= x.to).key === 'taper') continue; cw2 = w; break; }
-  return {pct, lost, lvl, W, keys, kc, cw2, tot, avg: rem / (tot - S.wk + 1), comp: Math.min(120, Math.max(30, Math.round(Math.max(0, lost) / 40 * 60 / 15) * 15))};
+  let cw2 = null; for (let w = first + 1; w < tot; w++) { if (W.includes(w) || !impWkOk(p, w, ph)) continue; cw2 = w; break; }
+  return {pct, lost, lostC, lvl, W, keys, kc, cw2, tot, cmp, avg: rem / (tot - S.wk + 1), comp: Math.min(120, Math.max(30, Math.round(Math.max(0, lostC) / 40 * 60 / 15) * 15))};
+}
+/* Gespeicherte Ausgleichs-Änderungen kommender Wochen [{w, k, o}] (auch solche, deren Einheit sich inzwischen geändert hat) */
+function impOps(){ const out = []; try { Object.keys(S.ov || {}).forEach(k => { const w = +k; if (!(w > S.wk)) return; woOps(w).forEach((o, j) => { if (impIsOp(o)) out.push({w, k:j, o}); }); }); } catch (e) { elog(e); } return out; }
+/* A10: krank, leicht erkältet oder richtig platt in den letzten 7 Tagen (oder Krankheitsfolge in der nächsten Woche offen) */
+function impKrank7(){ try { if (S.p && S.p.sickNext && S.p.sickNext.w >= S.wk) return true; for (let k = 0; k < 7; k++) if (['sick', 'neck', 'heavy'].includes(coFeelAt(iso(-k)))) return true; } catch (e) { elog(e); } return false; }
+const impRows = L => L.map(q => `${SD[q.i]} ${q.from}→${q.to} Min.`).join(', ');
+/* A1–A5: Ausgleich für Woche cw2 berechnen (ändert nichts). {w, rows:[{i, from, to, base, u}], P0, P, min, part, room} oder null */
+function impCmpPlan(r){
+  try {
+    const p = S.p; if (!r || r.lvl === 'ok' || !(r.lostC > 0) || !r.cw2 || !p || !S.wk || !hasStarted(p) || r.cw2 <= S.wk || impOps().length || impKrank7()) return null;
+    const w = r.cw2, P0 = genWeek(p, w), P = P0.slice(), o = (S.ov && S.ov[w] && S.ov[w].off) || {}, c = {K:coWuKrank()}, rows = [];
+    const ok = (x, i) => !!x && x.m > 0 && (x.t === 'base' || (x.t === 'long' && !/^Eventsimulation/.test(x.n || ''))) && !x.parts && !x.adapted && !x.sickC && !x.feel && !x.wuLen && !x.wuAdd && !x.varOf && !x.vOrig && !x.imp && !x.vac && !x.rz && !o[i]
+      && !mvLocked(x) && !/^(Eventtag|Aktivierung|Deine Zieltour|Wochenend-Block)/.test(x.n || '') && coWuPreSig(w, i) === paSig(x);
+    const K = P0.map((x, i) => ok(x, i) ? i : -1).filter(i => i >= 0).sort((i, j) => (P0[i].t === 'long') - (P0[j].t === 'long') || P0[j].m - P0[i].m);
+    let need = r.comp;
+    for (const i of K) {
+      if (rows.length >= 2 || need < 15) break;
+      const x = P[i], mx = coWuMehrMax({P, w, cur:false}, i, false, c, addD(p.start, (w - 1) * 7 + i)), add = Math.floor(Math.min(mx.max - x.m, need) / 15) * 15;
+      if (add < 15) continue;
+      const u = {...x, m:x.m + add, st:(x.st ? x.st + ' ' : '') + `Als Ausgleich ${add} Min. länger, die zusätzliche Zeit locker in Zone 2.`, wuLen:x.m, imp:1};
+      rows.push({i, from:x.m, to:u.m, base:coWuPreSig(w, i), u}); P[i] = u; need -= add;
+    }
+    const min = rows.reduce((q, y) => q + y.to - y.from, 0); if (min < 15) return null;
+    return {w, rows, P0, P, min, part:min < r.comp, room:Math.floor(coWuBasis(P) * CO_WU_V.woche) - coWuMin(P) < 15};
+  } catch (e) { elog(e); return null; }
+}
+let impAsk = null;
+/* A11: Knopf = Zustimmung. Erst prüfen (paCheck für cw2), Hinweise zeigen statt still übernehmen; dann Schnappschuss, Logbuch, Rückgängig */
+function impCmpGo(force){
+  const pl = impCmpPlan(impact()); impAsk = null; if (!pl) return render();
+  if (!force) {
+    let bud = 0; try { const b = Math.round(tbWkH(S.p, pl.w) * 60); if (b > 0 && coWuMin(pl.P0) <= b * 1.1) bud = b; } catch (e) { elog(e); }
+    const c = paCheck(pl.P, pl.P0, {w:pl.w, budget:bud}); if (c.warns.length) { impAsk = {w:pl.w, warns:c.warns}; return render(); }
+  }
+  bkPre(`Ausgleich in Woche ${pl.w} eingeplant`);
+  pl.rows.forEach(q => woAdd(pl.w, {op:'len', i:q.i, base:q.base, u:q.u, src:'imp'}));
+  note(`Woche ${pl.w}: Ausgleich eingeplant`, `Als Ausgleich werden in Woche ${pl.w} lockere Einheiten länger (${impRows(pl.rows)}), zusammen ${pl.min} Min. mehr, locker in Zone 2.`, -1);
+  save(); render();
+}
+function impCmpAbbr(){ impAsk = null; render(); }
+/* A12: Ausgleich zurücknehmen (alle Ausgleichs-Änderungen, von hinten, damit die Stellen stimmen) */
+function impCmpUndo(){
+  const L = impOps(); impAsk = null; if (!L.length) return render();
+  bkPre('Ausgleich zurückgenommen');
+  L.sort((a, b) => b.w - a.w || b.k - a.k).forEach(q => woDel(q.w, q.k));
+  note(`Woche ${L[0].w}: Ausgleich zurückgenommen`, 'Die Woche ist wieder so geplant wie vorher.', -1);
+  save(); render();
+}
+/* „Wusstest du schon?“: Woche öffnen, Karte aufklappen, hinspringen */
+function impDyk(){ vw = null; S.fold = S.fold || {}; S.fold.imp = true; save(); navGo('week'); dykFocus(document.getElementById('fx-imp') ? 'fx-imp' : 'fx-wkd'); }
+const impDykOk = () => { try { return !!S.p && !!S.plan && hasStarted(S.p) && (Object.keys(S.blocked || {}).length > 0 || S.plan.some(x => x && (x.cut || x.blocked))); } catch (e) { return false; } };
+/* Zielzeit bzw. Ziel-FTP oder Zeitraum bei größerer Auswirkung (unverändert aus der Karte) */
+function impGoal(r, li){
+  const p = S.p; let btn = '';
+  if (p.goal === 'event') {
+    const m = /^(\d+):(\d{1,2})$/.exec(String(p.targetTime).trim());
+    if (m) { const b = +m[1] * 60 + +m[2], pc = (() => { try { const t = planCheck(p, true).sc[0].t; return t ? Math.ceil(t / 5) * 5 : 0; } catch (e) { elog(e); return 0; } })(), n = Math.max(pc, b + Math.max(5, Math.round(b * r.pct / 100 * .25 / 5) * 5)), nt = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; li.push(`Zielzeit: ${p.targetTime} Std. ist jetzt sehr ehrgeizig. Gut erreichbar sind etwa ${nt} Std., das wäre ein starkes Ergebnis.`); btn = `<button onclick="applyGoal('targetTime','${ja(nt)}')" class="ghost mt-3 !py-2 text-sm">Zielzeit auf ${nt} setzen</button>`; }
+    else li.push('Zielzeit: Deine Zielzeit ist jetzt sehr ehrgeizig. Ein kleiner Puffer nimmt Druck raus.');
+  } else if (p.goal === 'ftp' && p.ftpTarget > p.ftp) {
+    const nt = Math.min((() => { try { return planCheck(p, true).base.mid; } catch (e) { elog(e); return 9999; } })(), p.ftp + Math.round((p.ftpTarget - p.ftp) * (1 - r.pct / 100 * .8))); li.push(`Ziel-FTP: ${p.ftpTarget} W sind jetzt sehr ehrgeizig. Gut erreichbar sind etwa ${nt} W, auch das ist ein klarer Fortschritt.`); btn = `<button onclick="applyGoal('ftpTarget',${ja(nt)})" class="ghost mt-3 !py-2 text-sm">Ziel-FTP auf ${nt} W setzen</button>`;
+  } else li.push(`Zeitraum: Verlängere ihn um etwa ${Math.max(1, Math.ceil(r.lost / r.avg))} Woche(n) unter Mehr bei deinen Plänen mit „Plan anpassen“, damit die Grundlage reicht.`);
+  return btn;
 }
 function impactCard(){
   const r = impact(); if (!r) return '';
   const p = S.p, C = {ok:['#e3f6f0','#0a8f6a','#064e3b','Geringe Auswirkung'], mid:['#fff6dc','#d9a400','#6b4e00','Spürbare Auswirkung'], high:['#fff1e6','#c2410c','#7c2d12','Größere Auswirkung']}[r.lvl];
   const li = [`Belastung: ${r.lost >= 0 ? '−' : '+'}${Math.abs(Math.round(r.lost))} TSS (${Math.abs(r.pct).toFixed(1).replace('.', ',')} % der Restplanung) in Woche ${r.W.join(', ')}.`];
   if (r.kc) li.push(`${r.kc} Schlüsseleinheit${r.kc > 1 ? 'en' : ''} (Long Ride oder Intervalle) betroffen, Woche ${r.keys.map(k => k.w).join(', ')}.`);
+  const B = (fn, l, main) => `<button onclick="${fn}" class="${main ? 'btn' : 'ghost'} mt-3 !w-auto !px-3 text-sm" style="min-height:44px">${l}</button>`, ops = impOps();
   let btn = '';
-  if (r.lost <= 0) li.push('Mehr Umfang als geplant. Das hilft, solange Schlaf und Erholung stimmen. Der Plan bleibt unverändert.');
+  if (r.cmp || ops.length) {
+    li.push(r.cmp ? `Ausgleich eingeplant: Woche ${r.cmp.w}, +${r.cmp.min} Min. (${impRows(r.cmp.rows)}).` : `Dein Ausgleich in Woche ${ops[0].w} passt nach einer Änderung nicht mehr zum Plan.`);
+    if (r.kc) li.push('Die ausgefallene harte Einheit holst du nicht nach, der Plan setzt die Reize wie vorgesehen fort.');
+    btn = B('impCmpUndo()', 'Ausgleich zurücknehmen');
+    if (r.lvl === 'high') btn = impGoal(r, li) + btn;
+  }
+  else if (r.lost <= 0) li.push('Mehr Umfang als geplant. Das hilft, solange Schlaf und Erholung stimmen. Der Plan bleibt unverändert.');
   else if (r.lvl === 'ok') li.push('Das lässt sich ohne Ausgleich verkraften. Dein Ziel bleibt realistisch.');
   else {
-    li.push(r.cw2 ? `Ausgleich: Plane in Woche ${r.cw2} (ab ${wd(p, r.cw2)}) rund ${r.comp} Min. zusätzlichen Grundlagenumfang ein, z. B. als längere Ausfahrt.${r.kc ? ' Eine ausgefallene harte Einheit holst du dort nach, indem du eine Grundlageneinheit ersetzt.' : ''}` : 'Ausgleich: Bis zum Zieltermin bleibt kein Wochenfenster mehr, das nicht Erholung oder Entlastung ist.');
+    const pl = r.cw2 ? impCmpPlan(r) : null;
+    li.push(!r.cw2 ? 'Ausgleich: Bis zum Zieltermin bleibt kein Wochenfenster mehr, das nicht Erholung oder Entlastung ist.' : pl ? `Ausgleich: Plane in Woche ${pl.w} (ab ${wd(p, pl.w)}) ${pl.min} Min. zusätzlichen Grundlagenumfang ein (${impRows(pl.rows)}).` : `Ausgleich: Plane in Woche ${r.cw2} (ab ${wd(p, r.cw2)}) rund ${r.comp} Min. zusätzlichen Grundlagenumfang ein, z. B. als längere Ausfahrt.`);
+    if (pl && pl.part) li.push(pl.room ? `Mehr passt nicht in Woche ${pl.w}, sonst steigt der Umfang über 110 % des Plans.` : `Mehr passt nicht in Woche ${pl.w}, ohne einzelne Einheiten zu stark zu verlängern.`);
+    if (r.kc) li.push('Die ausgefallene harte Einheit holst du nicht nach, der Plan setzt die Reize wie vorgesehen fort.');
     if (r.lvl === 'mid') li.push('Mit diesem Ausgleich bleibt dein Ziel erreichbar.');
-    else if (p.goal === 'event') {
-      const m = /^(\d+):(\d{1,2})$/.exec(String(p.targetTime).trim());
-      if (m) { const b = +m[1] * 60 + +m[2], pc = (() => { try { const t = planCheck(p, true).sc[0].t; return t ? Math.ceil(t / 5) * 5 : 0; } catch (e) { elog(e); return 0; } })(), n = Math.max(pc, b + Math.max(5, Math.round(b * r.pct / 100 * .25 / 5) * 5)), nt = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; li.push(`Zielzeit: ${p.targetTime} Std. ist jetzt sehr ehrgeizig. Gut erreichbar sind etwa ${nt} Std., das wäre ein starkes Ergebnis.`); btn = `<button onclick="applyGoal('targetTime','${ja(nt)}')" class="ghost mt-3 !py-2 text-sm">Zielzeit auf ${nt} setzen</button>`; }
-      else li.push('Zielzeit: Deine Zielzeit ist jetzt sehr ehrgeizig. Ein kleiner Puffer nimmt Druck raus.');
-    } else if (p.goal === 'ftp' && p.ftpTarget > p.ftp) {
-      const nt = Math.min((() => { try { return planCheck(p, true).base.mid; } catch (e) { elog(e); return 9999; } })(), p.ftp + Math.round((p.ftpTarget - p.ftp) * (1 - r.pct / 100 * .8))); li.push(`Ziel-FTP: ${p.ftpTarget} W sind jetzt sehr ehrgeizig. Gut erreichbar sind etwa ${nt} W, auch das ist ein klarer Fortschritt.`); btn = `<button onclick="applyGoal('ftpTarget',${ja(nt)})" class="ghost mt-3 !py-2 text-sm">Ziel-FTP auf ${nt} W setzen</button>`;
-    } else li.push(`Zeitraum: Verlängere ihn um etwa ${Math.max(1, Math.ceil(r.lost / r.avg))} Woche(n) unter Mehr bei deinen Plänen mit „Plan anpassen“, damit die Grundlage reicht.`);
+    else btn = impGoal(r, li);
+    if (pl) btn = (impAsk && impAsk.w === pl.w ? `<div class="wp-warn wp-ask mt-3" role="alert"><p class="wp-q">Ausgleich in Woche ${pl.w} trotzdem einplanen?</p>${impAsk.warns.map(t => `<p>${wpI('warn', 16)}<span>${esc(t)}</span></p>`).join('')}<div class="mt-2 flex flex-wrap items-center gap-2">${B('impCmpGo(true)', 'Trotzdem einplanen', true).replace(' mt-3', '')}<button class="wp-txt" onclick="impCmpAbbr()">Abbrechen</button></div></div>` : B('impCmpGo()', `Ausgleich in Woche ${pl.w} einplanen`, true)) + btn;
   }
-  /* F46: aufklappbar (Start zu), Stufe in der Kopfzeile, Farbfläche im Inhalt; Anker fx-imp */
   const inner = `<div class="rounded-2xl p-4" style="background:${esc(C[0])};border:1px solid ${esc(C[1])}">
-    <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="mt-2 text-xs" style="opacity:.75;color:${esc(C[2])}">Faustwerte zur Orientierung, kein validiertes Prognosemodell.</p>${btn}</div>`;
+    <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed" style="color:${esc(C[2])}">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="mt-2 text-xs" style="opacity:.75;color:${esc(C[2])}">Faustwerte zur Orientierung, kein validiertes Prognosemodell.</p>${btn ? `<div class="flex flex-wrap gap-2">${btn}</div>` : ''}</div>`;
   return `<div class="mb-3" id="fx-imp">${fold('imp', 'Auswirkungen auf deinen Plan', inner, false, C[3])}</div>`;
 }
-

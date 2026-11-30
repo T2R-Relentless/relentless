@@ -530,3 +530,35 @@ test('F46: Samstag, der in der laufenden Woche schon Pendeltag ist, lässt sich 
   a.$("S.plan[5] = splitComDay(S.p, S.plan[5], 5); save()"); ok(a.$('!!S.plan[5].parts'), 'Samstag ist Pendeltag (alter Stand)');
   const r = a.$('wkComNeu(5)'); ok(r && !r.y.parts, 'ausschalten möglich'); a.noErrors();
 });
+
+/* ---------- F46: Ausgleich aus „Auswirkungen auf deinen Plan“ (Fachregeln A1–A12) ---------- */
+const impDat = d => ({goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-03-28', hours:12, startDate:'2026-11-09', commute:[false, false, false, false, false, false, false], ...d});
+async function impApp(d){ const a = await boot({now:at(2026, 11, 10)}); makePlan(a, impDat(d)); a.$('[2, 3, 4, 5, 6].forEach(i => { if (S.plan[i].m > 0) S.plan[i] = {...REST}; }); S.fold = {...(S.fold || {}), imp:true}; save()'); return a; }
+const impR = a => a.$('(r => r && {lvl:r.lvl, cw2:r.cw2, lost:r.lost, W:r.W, cmp:r.cmp})(impact())');
+
+test('F46 Ausgleich: Knopf plant höchstens 2 lockere Einheiten ein, cw2 bleibt, Gewinn wird verrechnet, Zurücknehmen stellt her', async () => {
+  const a = await impApp(); const r0 = impR(a); ok(r0 && r0.lvl !== 'ok' && r0.cw2 > a.$('S.wk'), 'Ausgangslage: Auswirkung mit Ausgleichswoche ' + JSON.stringify(r0));
+  const pl = a.$('impCmpPlan(impact())'); ok(pl && pl.rows.length >= 1 && pl.rows.length <= 2, 'höchstens 2 Einheiten');
+  pl.rows.forEach(q => { ok(['base', 'long'].includes(pl.P0[q.i].t), 'nur Grundlage oder Long Ride'); ok((q.to - q.from) % 15 === 0 && q.to - q.from >= 15, '15-Min.-Stufen'); });
+  ok(a.$(`coWuMin(impCmpPlan(impact()).P) <= Math.floor(coWuBasis(genWeek(S.p, ${r0.cw2})) * 1.1)`), 'Woche höchstens 110 %');
+  a.page('week'); ok(/Ausgleich in Woche \d+ einplanen/.test(a.text()), 'Knopf in der Karte'); ok(/Die ausgefallene harte Einheit holst du nicht nach/.test(a.text()), 'A6-Text');
+  a.$('impCmpGo(true)'); const r1 = impR(a);
+  eq(r1.cw2, r0.cw2, 'cw2 wandert nicht weiter'); eq(JSON.stringify(r1.W), JSON.stringify(r0.W), 'Ausgleichswoche zählt nicht als geänderte Woche'); ok(r1.lost < r0.lost, 'Gewinn mit lost verrechnet');
+  ok(r1.cmp && r1.cmp.w === r0.cw2 && r1.cmp.min === pl.min, 'eingeplant');
+  ok(a.$('impOps().every(q => q.o.src === "imp" && q.o.op === "len")'), 'Ops mit src:imp'); ok(/Ausgleich eingeplant: Woche/.test(a.text()) && /Ausgleich zurücknehmen/.test(a.text()) && !/einplanen/.test(a.$('impactCard()')), 'Zeile statt zweitem Knopf');
+  ok(a.$('!!bkUndo') && /Ausgleich/.test(a.$('bkUndo.why')), 'Schnappschuss mit Rückgängig'); ok(a.$('S.log.some(l => /Ausgleich eingeplant/.test(l.title))'), 'Logbuch');
+  a.$('impCmpUndo()'); eq(a.$('impOps().length'), 0, 'zurückgenommen'); eq(Math.round(impR(a).lost), Math.round(r0.lost), 'wie vorher'); a.noErrors();
+});
+test('F46 Ausgleich: kein Knopf nach Krankheit, vor Planstart oder ohne Verlust; Rechnung prüft vorher (paCheck)', async () => {
+  const a = await impApp(); a.$("S.plan[0] = {...S.plan[0], feel:'sick'}"); eq(a.$('impCmpPlan(impact())'), null, 'krank in den letzten 7 Tagen');
+  a.$("S.plan[0] = {...S.plan[0], feel:'heavy'}"); eq(a.$('impCmpPlan(impact())'), null, 'richtig platt');
+  const b = await boot({now:at(2026, 11, 10)}); makePlan(b, impDat({})); eq(b.$('impact()'), null, 'ohne Änderung keine Karte');
+  const c = await impApp(); c.$('impAsk = null; const _p = paCheck; paCheck = () => ({warns:["Testhinweis"], easy:null}); impCmpGo(); paCheck = _p'); ok(c.$('impAsk && impAsk.warns[0] === "Testhinweis"'), 'Hinweis statt still übernehmen'); eq(c.$('impOps().length'), 0, 'noch nichts gespeichert');
+  c.page('week'); ok(/Trotzdem einplanen/.test(c.text()), 'Trotzdem'); c.$('impCmpAbbr()'); eq(c.$('impAsk'), null); a.noErrors(); c.noErrors();
+});
+test('F46 Ausgleich: geänderte Einheit → Hinweis statt stillem Verwerfen, Karte aufklappbar über den Hinweis', async () => {
+  const a = await impApp(); a.$('impCmpGo(true)'); const w = a.$('impOps()[0].w'), i = a.$('impOps()[0].o.i');
+  a.$(`S.ov[${w}].ops.forEach(o => { o.base = 'anders'; })`); ok(a.$(`!!genWeek(S.p, ${w}).woLost`), 'Änderung verfällt mit Hinweis'); ok(/passt nach einer Änderung nicht mehr/.test(a.$('impactCard()')), 'Karte nennt es');
+  a.$(`goWeek(${w})`); a.page('week'); ok(/Dein Ausgleich/.test(a.text()), 'Hinweis in der Woche ' + i);
+  a.$('vw = null; S.fold = {}; save()'); a.page(null); a.$("dykGo('impDyk()')"); await a.tick(150); ok(a.$('S.fold.imp'), 'Karte aufgeklappt'); ok(a.f.contentDocument.getElementById('fx-imp'), 'Anker fx-imp'); a.noErrors();
+});
