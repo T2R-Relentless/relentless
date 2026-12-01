@@ -383,10 +383,17 @@ function coAwPanel(pk, set){
   const zu = b('coAwZu()', 'Doch nicht', false), box = inner => `<div class="mt-3 pt-3" id="fx-coaw" style="border-top:1px solid var(--line)">${inner}</div>`;
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => L ? '“' + s + '”' : '„' + s + '“', tit = s => qq(tn(coTr(s, L ? 'en' : 'de'))), dau = m => L ? (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min') : mm(m);
   const fo = (k, l, s) => `<button class="feelo" style="min-height:44px" onclick="${k}"><b>${l}</b>${s ? `<span>${s}</span>` : ''}</button>`;
-  if (a.k === 'krank' || a.k === 'mk') {
-    const F = FEELS.filter(f => a.k === 'mk' || ['neck', 'sick', 'inj'].includes(f[0]));
+  if (a.k === 'krank' || a.k === 'mk' || a.k === 'weh') {
+    const F = FEELS.filter(f => a.k === 'mk' || (a.k === 'weh' ? ['inj'] : ['neck', 'sick', 'inj']).includes(f[0]));
     return box(`<p class="text-sm font-semibold">Was trifft es am besten?</p><div class="mt-2 grid gap-2" style="grid-auto-rows:1fr">${F.map(f => fo(`coAwFeel('${ja(f[0])}')`, f[1], f[2])).join('')}</div>
-      ${ka([a.k === 'krank' ? b('coAwAlle()', 'Alle Stufen', false) : null, zu])}`);
+      ${ka([a.k !== 'mk' ? b('coAwAlle()', 'Alle Stufen', false) : null, zu])}`);
+  }
+  /* „Noch angeschlagen“ bei einer Erkältung von gestern, Einheit heute noch nicht angepasst: erst der Vorschlag, dann „Übernehmen“ (2.0) */
+  if (a.k === 'erk') {
+    let y = null; try { y = feelPlan(x.adapted && x.orig ? x.orig : x, 'neck'); } catch (er) { elog(er); }
+    const kopf = y && y.n && x.n ? esc(L ? `${tit(y.n)} (${dau(y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(y.n)} (${dau(y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`) : esc(L ? 'Ride only easy and shorter today.' : 'Heute nur locker und kürzer fahren.');
+    return box(`<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${kopf}</p><p class="mt-1 text-sm" style="color:var(--mute)">Nachholen musst du nichts.</p>
+      ${ka([b("coIllErk('ja')", 'Übernehmen', true), b("coIllErk('nein')", 'Plan so lassen', false), zu])}`);
   }
   if (a.k === 'pn') return box(`<p class="text-sm font-semibold">Was passt heute nicht?</p>${ka([...(set.alle || []).map(k => coAwBtn(k, false)), zu])}`);
   if (a.k === 'zeit' && !a.min) return box(`<p class="text-sm font-semibold">Wie viel Zeit hast du heute?</p>${ka([...coAwZeiten(x).map(m => b(`coAwZeit(${m})`, `${m} Min.`, false)), zu])}`);
@@ -414,11 +421,59 @@ function coAwPanel(pk, set){
   }
   return '';
 }
-/* Kachelzeile der Antworten samt offener Auswahl; eng: direkt unter den Kacheln der Regel */
-function coAwUi(pk, r, fahrt, eng){
+/* Bildstand-Korrektur 2: je Karte höchstens eine Kachelgruppe. Hat die Nachricht eigene Knöpfe (Regel, Frage nach Krankheit,
+   „Plan angepasst“), entfällt die Kachelzeile der Antworten (eigen); das Befinden bleibt über eine ruhige Textzeile erreichbar
+   (2.0a). Steht die Frage nicht schon im Kernsatz, bekommt die Zeile eine kurze Frage als Überschrift (frage). */
+function coAwUi(pk, r, fahrt, eigen, frage){
   let set = null; try { set = coAwSet(pk, r, fahrt); } catch (e) { elog(e); return ''; }
-  const ks = [...set.b, ...set.o]; if (!ks.length) return '';
-  return coKa(ks.map(k => coAwBtn(k, false)), {id:'fx-coawz', aria:'Antworten', eng}) + coAwPanel(pk, set);
+  const ks = [...set.b, ...set.o]; if (eigen || !ks.length || (r.id === 'R0k' && !(r.k >= 1))) return coAwLinkUi(pk, r);
+  const L = pk.sprache === 'en' ? 1 : 0, f = !frage ? null : set.o.length ? ['Passt das heute für dich?', 'Does that work for you today?'] : CO_ILLQ_F;
+  return (f ? `<p class="mt-3 text-sm font-semibold" id="fx-coawf" data-noi18n lang="${L ? 'en' : 'de'}">${f[L]}</p>` : '') + coKa(ks.map(k => coAwBtn(k, false)), {id:'fx-coawz', aria:f ? f[0] : 'Antworten', eng:!!f}) + coAwPanel(pk, set);
+}
+/* Textzeile statt Kacheln: „Müde oder krank melden“ (alle Stufen mit einem Tipp), am Tag einer Krank-, Erkältungs- oder
+   Schmerzmeldung „Befinden ändern“, in der Frage nach einer Krankheit nur „Schmerzen melden“ (krank steht dort als Kachel) */
+function coAwLinkUi(pk, r, nur){
+  const x = (S.plan || [])[pk._i.t] || {}, a = coAwNow(), k = nur || (['sick', 'neck', 'inj'].includes(x.feel) || /^R0[kev]/.test(r.id) ? 'krank' : 'mk');
+  const l = k === 'weh' ? 'Schmerzen melden' : k === 'krank' ? (['sick', 'neck', 'inj'].includes(x.feel) ? 'Befinden ändern' : 'Krank melden') : 'Müde oder krank melden', auf = !!(a && a.k === k);
+  return `<div class="colinks mt-1" id="fx-coawl"><button class="colink" data-aw="${esc(k)}" aria-expanded="${auf}" onclick="coAwTip('${ja(k)}')">${l}</button></div>${auf ? coAwPanel(pk, {alle:[]}) : ''}`;
+}
+/* ---------- Nach Krankheit (R0k ab Tag +1) und bei Erkältung (R0e): eine Frage, drei gleich große Kacheln ----------
+   „Wieder gesund“ ist die Gesundmeldung aus F50 1.2 (coWellSet, die lockeren Tage bleiben, R0g), „Noch angeschlagen“ quittiert
+   die Nachricht (wie bisher „Verstanden“), „Noch krank“ trägt krank für heute ein (feelDay, Erholung beginnt neu) bzw. zeigt bei
+   einer Erkältung die Wahl erkältet, krank, Schmerzen (2.0a). Die gewählte Kachel bleibt markiert; ein zweiter Tipp nimmt
+   „Wieder gesund“ (F50 1.7) und „Noch angeschlagen“ zurück. */
+const CO_ILLQ = {well:'Wieder gesund', ack:'Noch angeschlagen', sick:'Noch krank'};
+const CO_ILLQ_F = ['Wie geht es dir heute?', 'How are you today?'];
+/* '' (keine Frage) | 'sick' | 'neck': Ursprung der Lage; R0g nur am Tag der Gesundmeldung (dort bleibt die Antwort änderbar) */
+function coIllLage(r){
+  if (!r) return '';
+  if (r.id === 'R0k') return r.k >= 1 ? 'sick' : '';
+  if (r.id === 'R0e') return 'neck';
+  return r.id === 'R0g' && r.kn3 === 'unwell' ? (r.lv === 'sick' ? 'sick' : 'neck') : '';
+}
+const coIllAck = (pk, r) => { const a = pk._i.act; return !!(a && /^R0[ke]$/.test(r.id) && /^R0[ke]$/.test(a.r || '') && (a.k === 'ack' || a.k === 'neck')); };
+function coIllTip(k){
+  const today = iso(0); coMsg = ''; S.coach = S.coach || {};
+  let pk = coPack(), r = coRule(pk); const lg = coIllLage(r), auf = coAwNow() ? coAw.k : '';
+  coAw = null;
+  if (!lg || !CO_ILLQ[k]) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
+  const gesund = r.id === 'R0g';
+  if (k === 'well') { if (gesund) coWellUndo(); else coWellSet('kn'); save(); return render(); }
+  if (k === 'sick') { if (lg === 'sick') return coAwFeel('sick'); if (auf !== 'krank') coAw = {d:today, k:'krank'}; return render(); }
+  if (gesund) { coWellUndo(); save(); pk = coPack(); r = coRule(pk); if (!/^R0[ke]$/.test(r ? r.id : '') || coIllAck(pk, r)) return render(); }
+  else if (coIllAck(pk, r)) { if (pk._i.act.k === 'ack') { delete S.coach.act; save(); } return render(); }
+  if (r.erkNeu) { if (auf !== 'erk') coAw = {d:today, k:'erk'}; return render(); }
+  coTake('ack');
+}
+function coIllErk(wie){ coAw = null; coTake(wie === 'ja' ? 'neck' : 'ack'); }
+function coIllUi(pk, r){
+  const lg = coIllLage(r); if (!lg) return '';
+  const L = pk.sprache === 'en' ? 1 : 0, e = pk.einheit, a = coAwNow(), ack = coIllAck(pk, r), on = r.id === 'R0g' ? 'well' : ack ? 'ack' : '';
+  const kn = k => coKaBtn(`coIllTip('${ja(k)}')`, CO_ILLQ[k], false, `data-ill="${esc(k)}" aria-pressed="${on === k}" ${(k === 'sick' && lg === 'neck') || (k === 'ack' && r.erkNeu && !ack) ? `aria-expanded="${!!(a && a.k === (k === 'sick' ? 'krank' : 'erk'))}" ` : ''}`);
+  const best = !ack ? '' : pk._i.act.k === 'neck' ? 'Alles klar. Die Einheit ist an die Erkältung angepasst.' : r.erkNeu ? 'Alles klar. Der Plan bleibt, wie er ist.' : !e ? 'Alles klar. Heute bleibt Ruhetag.' : e.eventTag ? 'Alles klar.' : 'Alles klar. Heute bleibt es locker.';
+  return `<div id="fx-coill"><p class="mt-3 text-sm font-semibold" data-noi18n lang="${L ? 'en' : 'de'}">${CO_ILLQ_F[L]}</p>${coKa(['well', 'ack', 'sick'].map(kn), {eng:true, aria:CO_ILLQ_F[0]})}
+    ${lg === 'sick' ? '<p class="mt-1 text-xs" style="color:var(--mute)"><span>„Wieder gesund“:</span> <span>Nur wenn du seit 24 Stunden fieberfrei bist.</span></p>' : ''}${best ? `<p class="mt-2 text-sm" id="fx-coillb" role="status">${best}</p>` : ''}
+    ${lg === 'sick' ? coAwLinkUi(pk, r, 'weh') : a && (a.k === 'krank' || a.k === 'erk') ? coAwPanel(pk, {alle:[]}) : ''}</div>`;
 }
 /* ---------- „Wie war’s?“ nach der Fahrt: schnelle Anstrengungs-Rückmeldung in der Karte ----------
    Kein zweites Maß: geschrieben wird das vorhandene Feld rpe der Bewertung über exeFeel (13), gemessen an der dort
@@ -441,11 +496,11 @@ function coRpeUi(fr){
 }
 /* Unter der Rückmeldung: Anstrengung, dann als ruhige Textzeile „Zur Fahrt-Bewertung“ und „Krank melden“ (2.0a: Krank bleibt in
    jeder Lage erreichbar, hier bewusst ohne eigene Kachel) samt der Stufenwahl */
-function coFahrtUi(pk, r, fr){
+function coFahrtUi(pk, r, fr, eigen){
   if (!fr) return '';
-  const x = (S.plan || [])[pk._i.t] || {}, krank = ['sick', 'neck', 'inj'].includes(x.feel), a = coAwNow();
+  const x = (S.plan || [])[pk._i.t] || {}, krank = ['sick', 'neck', 'inj'].includes(x.feel) || !!coIllLage(r), a = coAwNow(); /* in der Frage nach einer Krankheit steht „Noch krank“ schon als Kachel */
   const links = [fr.teil ? '' : '<button class="colink" onclick="coFahrtAuf()">Zur Fahrt-Bewertung</button>', krank ? '' : `<button class="colink" data-aw="krank" aria-expanded="${!!(a && a.k === 'krank')}" onclick="coAwTip('krank')">Krank melden</button>`].filter(Boolean);
-  return `${coRpeUi(fr)}${links.length ? `<div class="colinks mt-1">${links.join('')}</div>` : ''}${a && a.k === 'krank' ? coAwPanel(pk, {alle:[]}) : ''}`;
+  return `${eigen ? '' : coRpeUi(fr)}${links.length ? `<div class="colinks mt-1">${links.join('')}</div>` : ''}${a && a.k === 'krank' ? coAwPanel(pk, {alle:[]}) : ''}`;
 }
 /* „Mehr“: der bisherige Bericht (Begründung, Details, Spruch), aufklappbar; Sicherheitssätze stehen außerhalb (4.1) */
 function coMehrUi(html, L){

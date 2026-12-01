@@ -37,6 +37,9 @@ function coCard(){
   if (r.kn3) btns.push(B(r.kn3, r.kn3 === 'well' && (ackR0 || !btns.length)));
   /* höchstens ein Hauptknopf je Karte: der erste bleibt, weitere werden Nebenknöpfe */
   let hk = false; btns.forEach(q => { if (q.main && hk) q.main = false; hk = hk || q.main; });
+  /* Bildstand-Korrektur 2: nach Krankheit und bei Erkältung ersetzt eine Frage mit drei Kacheln die Knöpfe der Regel (coIllUi, 48k) */
+  let illQ = ''; try { illQ = coIllUi(pk, r); } catch (e) { elog(e); }
+  if (illQ) btns = [];
   if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
@@ -51,10 +54,12 @@ function coCard(){
   const mehrCalm = ['R0g', 'R1', 'R2'].includes(r.id) || (r.id === 'R0k' && r.k >= 1);
   const mehr = rep.calm ? (mehrCalm ? p(rep.insight) + p(rep.mehrE) : '') : ers ? p(rep.insight) : p(rep.insight) + p(rep.mehrE != null ? rep.mehrE : rep.einheit) + p(rep.spruch, 'font-style:italic;color:var(--mute)');
   const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
-  const zus = (r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : '') + (r.hs ? coHrInfo(aeK.includes('aeWhy')) : '');
-  const knH = btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
-  let awH = ''; try { awH = fr ? coFahrtUi(pk, r, fr) : coAwUi(pk, r, fr, !!knH && !zus); } catch (e) { elog(e); }
-  return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
+  const zus = r.hs ? coHrInfo(aeK.includes('aeWhy')) : '';
+  const knH = illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
+  /* je Karte höchstens eine Kachelgruppe: mit eigenen Knöpfen (Regel, Frage, „Plan angepasst“) bleibt vom Befinden eine Textzeile */
+  const eigen = !!knH || aeK.includes('<button');
+  let awH = ''; try { awH = fr ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, fr, eigen, !/\?\s*$/.test(kern) && r.id !== 'R5a'); } catch (e) { elog(e); }
+  return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
     ${knH}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
