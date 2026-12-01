@@ -205,7 +205,7 @@ test('Wetter: Böen und Gewitter aus der Vorhersage im Trainingsfenster (W-2, W-
 
 test('Doppelte Karten: Überlastung und Hitze nur im Coach (Entscheidung D)', async () => {
   const a = await coApp(); a.$("S.ovlSeen = null; ovlSignals = () => ['a', 'b']; coDataDays = () => 160");
-  let t = a.page(null); ok(/mehrere Zeichen deuten/.test(t) && !/Viel Belastung, wenig Erholung/.test(t), 'nur der Coach zeigt die Erholungswoche');
+  let t = a.page(null); ok(/Mehrere Zeichen deuten/.test(t) && !/Viel Belastung, wenig Erholung/.test(t), 'nur der Coach zeigt die Erholungswoche (F51: Kernsatz der Karte)');
   a.$('S.coach.on = false'); ok(/Viel Belastung, wenig Erholung/.test(a.page(null)), 'Coach aus: Karte wie bisher'); a.noErrors();
 });
 
@@ -241,8 +241,11 @@ test('R10b: nicht im Tapering, nicht vor langer Einheit, freier Tag nur mit Zeit
 
 test('Erkältung von gestern, heute nicht angepasst: Ersatztext und „An Erkältung anpassen“ mit einem Schnappschuss', async () => {
   const a = await coApp(); a.setNow(at(2026, 11, 11)); a.$("feelDay(2, 'neck'); S.plan[3] = {...D('base', 'Grundlage Z2', 90, 56, 70, '90 U/min', 'x', 'y')}"); a.setNow(coThu); a.$('bkUndo = null; window.__n = 0; const _bp = bkPre; bkPre = w => { if (!bkMute) window.__n++; return _bp(w); }');
-  const x = coRun(a); eq(x.r.id, 'R0e'); eq(x.r.kn, 'neck'); ok(/locker und kürzer/.test(x.rep.einheit) && !x.rep.spruch); ok(/An Erkältung anpassen/.test(a.page(null)) && /Verstanden/.test(a.text()));
-  a.w.coTake('neck'); eq(a.$('S.plan[3].feel'), 'neck'); eq(a.$('window.__n'), 1, 'genau ein Schnappschuss'); ok(/Vom Coach vorgeschlagen: An Erkältung anpassen/.test(a.$('bkUndo.why')));
+  const x = coRun(a); eq(x.r.id, 'R0e'); eq(x.r.kn, 'neck'); ok(/locker und kürzer/.test(x.rep.einheit) && !x.rep.spruch);
+  /* F51: statt der Knöpfe „An Erkältung anpassen“ und „Verstanden“ eine Frage mit drei Kacheln; „Noch angeschlagen“ zeigt erst den Vorschlag */
+  const cc = () => a.$("document.getElementById('fx-cocard').innerText"); a.page(null); let t = cc(); ok(/Wie geht es dir heute\?/.test(t) && /Wieder gesund/.test(t) && /Noch angeschlagen/.test(t) && /Noch krank/.test(t) && !/An Erkältung anpassen|Verstanden/.test(t), 'Frage mit drei Kacheln: ' + t);
+  a.w.coIllTip('ack'); t = cc(); ok(/Vorschlag:/.test(t) && /Übernehmen/.test(t) && /Plan so lassen/.test(t) && !/Doch nicht/.test(t), 'Vorschlag mit Übernehmen und Plan so lassen: ' + t); eq(a.$('S.plan[3].feel') || null, null, 'vor „Übernehmen“ nichts geändert');
+  a.w.coIllErk('ja'); eq(a.$('S.plan[3].feel'), 'neck'); eq(a.$('window.__n'), 1, 'genau ein Schnappschuss'); ok(/Vom Coach vorgeschlagen: An Erkältung anpassen/.test(a.$('bkUndo.why')));
   ok(/Der Plan ist schon angepasst/.test(coRun(a).rep.einheit), 'danach der normale C-ERK-Text'); a.noErrors();
 });
 
@@ -362,7 +365,7 @@ test('F50: krank an Tag 0 und Tag +1, „Heute geht es wieder“ ab Tag +1, Plan
   const z = await coApp(); z.$("feelDay(3, 'sick')"); let r = coF50R(z); eq(r.id, 'R0k'); eq(r.kn3, null, 'Tag 0: kein Knopf'); ok(/Heute zählt nur Erholung/.test(r.txt)); z.noErrors();
   const a = await coApp(); a.setNow(at(2026, 11, 11)); a.$("feelDay(todayIdx(), 'sick')"); a.setNow(coThu); a.page(null); const p0 = coF50Sig(a);
   r = coF50R(a); eq(r.id, 'R0k'); eq(r.kn3, 'well', 'Tag +1: Knopf'); ok(/Erholung nach Krankheit/.test(r.txt) && !/Heute zählt nur Erholung/.test(r.txt), 'Tag +1: passt zum Plan: ' + r.txt); ok(r.w >= 30 && r.w <= 60, 'Wörter ' + r.w);
-  const card = a.$("document.getElementById('fx-cocard').innerText"); ok(/Heute geht es wieder/.test(card) && /Nur wenn du seit 24 Stunden fieberfrei bist/.test(card), 'Knopf mit Fieber-Zeile');
+  const card = a.$("document.getElementById('fx-cocard').innerText"); ok(/Wieder gesund/.test(card) && /Nur wenn du seit 24 Stunden fieberfrei bist/.test(card), 'Kachel „Wieder gesund“ mit Fieber-Zeile (F51)');
   a.$('bkUndo = null'); a.w.coTake('well'); eq(a.$('S.coach.well'), '2026-11-12'); eq(coF50Sig(a), p0, 'Plan unverändert'); ok(!a.$('bkUndo'), 'kein Schnappschuss');
   r = coF50R(a); eq(r.id, 'R0g'); eq(r.kn3, 'unwell'); ok(/Heute und morgen bleibt es trotzdem locker/.test(r.txt) && /Ab Samstag/.test(r.txt) && /Herzstolpern/.test(r.txt), r.txt); ok(r.w >= 30 && r.w <= 60, 'Wörter ' + r.w);
   ok(!a.$('coAt(iso(0)).x.feel') && a.$('coAt(iso(0)).x.m') <= 45, 'lockerer Tag bleibt');

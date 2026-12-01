@@ -15,7 +15,8 @@ const fpBase = m => `D('base', 'Grundlage Z2', ${m}, 56, 72, '90 U/min', 'x', 'y
 /* Regel und Bericht; mod: Funktionstext pk => {…} */
 const fpR = (a, mod) => JSON.parse(a.$(`(() => { const pk = coPack(); (${mod || '() => {}'})(pk); const r = coRule(pk), rep = coReport(pk, r); return JSON.stringify({id:r.id, kn:r.kn, kn2:r.kn2, kn3:r.kn3, k:r.k, fv:r.fv, plus:r.plus, st:r.st, hs:pk._i.hs, bef:pk.befinden, calm:!!rep.calm, txt:[rep.insight, rep.einheit, rep.spruch].join(' '), w:rep.words}); })()`));
 const fpCard = a => { a.page(null); return a.$("(() => { const c = document.getElementById('fx-cocard'); return c ? c.innerText : ''; })()"); };
-const fpBtns = a => { a.page(null); return a.$("[...document.querySelectorAll('#fx-cocard button[onclick^=\"coTake\"]')].map(b => b.getAttribute('onclick').replace(/^coTake\\('|'\\)$/g, ''))"); };
+/* F51: nach Krankheit und bei Erkältung stehen statt der Regel-Knöpfe die Kacheln der Frage „Wie geht es dir heute?“ (coIllTip) */
+const fpBtns = a => { a.page(null); return a.$("[...document.querySelectorAll('#fx-cocard button[onclick^=\"coTake\"], #fx-cocard button[onclick^=\"coIllTip\"]')].map(b => b.getAttribute('onclick').replace(/^(coTake|coIllTip)\\('|'\\)$/g, ''))"); };
 const fpState = a => a.$('JSON.stringify({plan:S.plan, p:S.p, ov:S.ov || null, blocked:S.blocked || null})');
 /* Schnappschuss des letzten Plan-Knopfs zurückspielen (wie „Rückgängig“ in der Leiste) und neu starten */
 async function fpBack(a, now){ const v = await a.$('bkGet(bkUndo.k)'); ok(v && v.state, 'Schnappschuss im Gerät'); a.w.bkWriteRaw(v); return boot({now:now || FP_THU, store:a.store()}); }
@@ -31,11 +32,11 @@ const fpSig = a => a.$('JSON.stringify(coHrSig())');
 test('1.1, 1.2: krank Tag 0 nur Erholung ohne Knopf, Tag +1 und +2 „Erholung nach Krankheit“ mit Knopf und Fieber-Zeile, Tag +3 normal', async () => {
   const a = await fpApp({now:at(2026, 11, 10)}); a.$("feelDay(todayIdx(), 'sick')");
   let r = fpR(a); eq(r.id, 'R0k'); eq(r.k, 0); eq(r.kn3, null, 'Tag 0: kein „Heute geht es wieder“'); ok(/Heute zählt nur Erholung/.test(r.txt), r.txt);
-  let c = fpCard(a); ok(!/Heute geht es wieder/.test(c) && !/fieberfrei bist\./.test(c), 'Tag 0: weder Knopf noch Fieber-Zeile: ' + c); ok(!fpBtns(a).includes('well'));
+  let c = fpCard(a); ok(!/Heute geht es wieder|Wieder gesund/.test(c) && !/fieberfrei bist\./.test(c), 'Tag 0: weder Knopf noch Fieber-Zeile: ' + c); ok(!fpBtns(a).includes('well'));
   for (const [day, k] of [[11, 1], [12, 2]]) {
     a.setNow(at(2026, 11, day)); r = fpR(a); eq(r.id, 'R0k', 'Tag +' + k); eq(r.k, k); eq(r.kn3, 'well', 'Tag +' + k + ': Knopf');
     ok(/Erholung nach Krankheit/.test(r.txt) && !/Heute zählt nur Erholung/.test(r.txt), 'Tag +' + k + ': ' + r.txt); ok(r.calm && r.w >= 30 && r.w <= 60, 'ruhig, Wörter ' + r.w);
-    c = fpCard(a); ok(/Heute geht es wieder/.test(c) && /Nur wenn du seit 24 Stunden fieberfrei bist\./.test(c), 'Tag +' + k + ': Knopf mit Fieber-Zeile'); ok(fpBtns(a).includes('well'));
+    c = fpCard(a); ok(/Wieder gesund/.test(c) && /Nur wenn du seit 24 Stunden fieberfrei bist\./.test(c), 'Tag +' + k + ': Knopf mit Fieber-Zeile'); ok(fpBtns(a).includes('well'));
   }
   a.setNow(at(2026, 11, 13)); r = fpR(a); ok(!/^R0/.test(r.id), 'Tag +3: keine Krank-Nachricht mehr: ' + r.id); ok(!/Erholung nach Krankheit|Heute zählt nur Erholung/.test(r.txt));
   a.noErrors();
@@ -48,9 +49,10 @@ test('1.1: Tag +1 auf einem Ruhetag – eigener Text ohne „locker fahren“, K
 
 test('1.2: leicht erkältet – Knopf schon an Tag 0, ohne Fieber-Zeile; Gesundmeldung beendet die Nachricht sofort', async () => {
   const a = await fpApp(); a.$("feelDay(todayIdx(), 'neck')");
-  eq(fpR(a).kn3, 'well'); const c = fpCard(a); ok(/Heute geht es wieder/.test(c), 'Knopf'); ok(!/fieberfrei bist\./.test(c), 'keine Fieber-Zeile bei Erkältung'); ok(fpBtns(a).includes('well'));
+  eq(fpR(a).kn3, 'well'); const c = fpCard(a); ok(/Wieder gesund/.test(c), 'Knopf'); ok(!/fieberfrei bist\./.test(c), 'keine Fieber-Zeile bei Erkältung'); ok(fpBtns(a).includes('well'));
   const s0 = fpState(a); a.w.coTake('well'); eq(fpState(a), s0, 'Plan unverändert'); const r = fpR(a); eq(r.id, 'R0g'); ok(/schön, dass es dir besser geht/.test(r.txt) && /ersten Minuten bewusst locker/.test(r.txt), r.txt);
-  ok(fpBtns(a).includes('unwell'), 'Rückgängig am selben Tag'); a.noErrors();
+  a.page(null); eq(a.$("document.querySelector('#fx-cocard button[data-ill=well]').getAttribute('aria-pressed')"), 'true', 'Rückgängig am selben Tag: zweiter Tipp auf die markierte Kachel „Wieder gesund“');
+  a.w.coIllTip('well'); eq(fpR(a).id, 'R0e', 'zurückgenommen'); a.noErrors();
 });
 
 test('1.3, 1.6: Gesundmeldung an Tag +1 – Plan, Schontage, Kraftpause und Mobilität bleiben gleich; R0g bis Tag +2, danach normal', async () => {

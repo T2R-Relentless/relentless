@@ -175,7 +175,7 @@ function ckFake(a, srv){
 }
 const CK_PASS = '({ok:true, codes:[], fehler:[], a:{spruch:"KI-Spruch für heute, ganz ohne Eile."}})';
 test('Karte: erst 18b, dann KI-Spruch über dem 18b-Bericht; Kopfzeilen und Paket v3; höchstens 2 Aufrufe; Fehlercodes gezählt', async () => {
-  const a = await ckApp({kiOn:true, team:'Rot-Weiss-2027'}); a.$('coDataDays = () => 160');
+  const a = await ckApp({kiOn:true, team:'Rot-Weiss-2027'}); a.$('coDataDays = () => 160; coMehrAuf = true'); /* F51: Bericht und Spruch stehen unter „Mehr“, hier aufgeklappt */
   const f = ckFake(a, () => ({status:200, body:{spruch:'z'}}));
   a.$(`coKiCheck = () => ${CK_PASS}`);
   let t = a.page(null); ok(/Dein Coach/.test(t) && !/KI-Spruch/.test(t), 'sofort der 18b-Bericht'); ok(!/Spruch von der KI|Spruch aus festen Bausteinen/.test(t), 'während der Anfrage keine Kennzeichnung');
@@ -191,9 +191,9 @@ test('Karte: erst 18b, dann KI-Spruch über dem 18b-Bericht; Kopfzeilen und Pake
   ok(!/Neu formulieren/.test(a.page(null)) && a.$("typeof coAlt") === 'undefined', 'kein „Neu formulieren“ mehr'); eq(f.n(), 1);
   /* nächster Tag: wieder erlaubt, der neue Aufruf kennt den Spruch von gestern */
   a.setNow(ckThu + 864e5); a.page(null); await a.tick(40); eq(f.n(), 2, 'neuer Tag: neuer Spruch'); a.noErrors();
-  const b2 = await boot({now:ckThu + 864e5, store:a.store()}); ckFake(b2); b2.$('coDataDays = () => 160'); ok(/KI-Spruch für heute/.test(b2.page(null)), 'nach Neustart: gespeicherter KI-Spruch für heute'); b2.noErrors();
+  const b2 = await boot({now:ckThu + 864e5, store:a.store()}); ckFake(b2); b2.$('coDataDays = () => 160; coMehrAuf = true'); ok(/KI-Spruch für heute/.test(b2.page(null)), 'nach Neustart: gespeicherter KI-Spruch für heute'); b2.noErrors();
   /* Prüfung nicht bestanden: 18b-Spruch bleibt, Code wird gezählt, kein zweiter Versuch */
-  const c = await ckApp({kiOn:true, team:'x'}); c.$('coDataDays = () => 160'); const g = ckFake(c, () => ({status:200, body:{spruch:'Dein Gewicht sinkt, Alex.'}}));
+  const c = await ckApp({kiOn:true, team:'x'}); c.$('coDataDays = () => 160; coMehrAuf = true'); const g = ckFake(c, () => ({status:200, body:{spruch:'Dein Gewicht sinkt, Alex.'}}));
   c.page(null); const s18 = c.$('coPrep().rep.spruch'); await c.tick(40); eq(g.n(), 1); t = c.text(); ok(!/Spruch aus festen Bausteinen/.test(t) && !/Gewicht sinkt/.test(t) && t.includes(s18), 'durchgefallen: 18b-Spruch ohne Hinweis');
   ok(c.$('S.coach.kiErr["PR-4"]') >= 1 && c.$('S.coach.kiErr["PR-8"]') >= 1, 'Fehlercodes lokal gezählt: ' + JSON.stringify(c.$('S.coach.kiErr')));
   c.page(null); await c.tick(40); eq(g.n(), 1, 'kein zweiter Versuch');
