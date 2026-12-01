@@ -1129,3 +1129,14 @@ test('Letzte Runde: krank nach der Fahrt ohne doppeltes „24 Stunden fieberfrei
   const o = await caApp(); o.$("S.mo = {}; for (let k = 1; k <= 30; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58, sleep:'bad'}; save(); aeRun()"); o.page(null);
   eq(caKern(o), 'Plan angepasst: heute 60 Minuten locker statt „Sweet Spot 3 × 12“.'); await o.en(); await o.tick(30); eq(caKern(o), 'Plan adjusted: today 60 minutes easy instead of “Sweet Spot 3 × 12”.'); o.noErrors();
 });
+
+test('Randfälle: Haken weg am abgehakten Fitness-Check mit Krankmeldung: Check gilt nicht mehr als gefahren und wird nachgeholt; „wieder schmerzfrei“ nach dem Tag bleibt, wenn der Haken des Schmerztags entfernt wird', async () => {
+  const a = await caApp({unit:CA_TEST}); a.w.tick(3); await a.tick(30); ok(caJ(a, 'S.p.testDone').includes(a.$('S.wk')), 'Check abgehakt'); a.$("feelMsg=null;feelDay(3, 'sick')"); await a.tick(30); eq(caJ(a, '[S.plan[3].t, S.plan[3].feelNur, !!S.p.testDue]'), ['test', 1, false]);
+  a.w.tick(3); await a.tick(60); eq(caJ(a, '[S.plan[3].feel, S.plan[3].m, S.plan[3].orig.t, !!S.p.testDue]'), ['sick', 0, 'test', true], 'Ruhetag, Check vorgemerkt'); ok(!caJ(a, 'S.p.testDone').includes(a.$('S.wk')), 'nicht mehr als gefahren gezählt: ' + a.$('JSON.stringify(S.p.testDone)')); a.noErrors();
+  /* Gegenprobe: normaler Haken am Fitness-Check wie bisher */
+  const g = await caApp({unit:CA_TEST}); g.w.tick(3); ok(caJ(g, 'S.p.testDone').includes(g.$('S.wk'))); g.w.tick(3); ok(!caJ(g, 'S.p.testDone').includes(g.$('S.wk'))); g.noErrors();
+  /* Schmerzen nach der Fahrt am Mittwoch, Donnerstag „wieder schmerzfrei“, dann Haken am Mittwoch entfernt */
+  const b = await caApp(); b.$('S.plan[2] = ' + CA_BASE + '; save()'); b.setNow(at(2026, 11, 11)); b.page(null); b.$("S.done[2] = true; feelMsg=null; feelDay(2, 'inj')"); await b.tick(30); eq(b.$('S.plan[2].feelNur'), 1);
+  b.setNow(caThu); b.page(null); eq(b.$('coRule(coPack()).id'), 'R0v'); b.$("S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; save()"); b.page(null); ok(b.$('coRule(coPack()).id') !== 'R0v', 'wieder schmerzfrei');
+  b.w.tick(2); await b.tick(30); eq(caJ(b, '[S.plan[2].feel || null, S.plan[2].m, S.coach.inj.ok]'), [null, 75, b.$('iso(0)')], 'Eintrag entfällt, Meldung bleibt'); ok(b.$('coRule(coPack()).id') !== 'R0v', 'R0v kommt nicht zurück'); b.noErrors();
+});

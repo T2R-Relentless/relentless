@@ -4635,7 +4635,7 @@ function undo(i, was){
   if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   S.plan[i] = x.schon ? schtgRoot(x) : x.orig; S.log = S.log.filter(l => l.day !== i); [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; /* F49: nur die Formen dieses Auslösers (R5) */ S.log = S.log.filter(l => l.day !== k); } }); save(); render();
 }
-function tick(i){ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: Nur-Eintrag zum Befinden auflösen (krank, erkältet, Schmerzen werden zur normalen Anpassung, feelNurAuf) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurAuf(i); } catch (e) { elog(e); } try { if (S.plan[i] && S.plan[i].t === 'test' && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
+function tick(i){ const t0 = (S.plan[i] || {}).t; /* Typ vor feelNurAuf: Ein Fitness-Check, der dabei zum Ruhetag wird, gilt nicht mehr als gefahren */ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: Nur-Eintrag zum Befinden auflösen (krank, erkältet, Schmerzen werden zur normalen Anpassung, feelNurAuf) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurAuf(i); } catch (e) { elog(e); } try { if (S.plan[i] && (S.plan[i].t === 'test' || t0 === 'test') && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
 function tog(i){ open = open === i ? null : i; render(); }
 let askReset = false;
 function reset(){ askReset = true; render(); }
@@ -7075,10 +7075,10 @@ function feelNurWeg(i){
 }
 /* Haken einer Einheit mit Nur-Eintrag entfernt (keine Fahrt): Krank, erkältet und Schmerzen verschwinden nicht still, sondern werden
    zur normalen Anpassung des Tages (feelDay: Ruhetag bzw. Anpassung mit Original, Folgetage, Schnappschuss, Verlaufszeile). Müde und
-   platt entfallen wie bisher. Wurde nach dem Tag schon „Wieder gesund“ gemeldet, bleibt die Gesundmeldung: Der Eintrag entfällt nur. */
+   platt entfallen wie bisher. Wurde nach dem Tag schon „Wieder gesund“ bzw. „wieder schmerzfrei“ gemeldet, bleibt diese Meldung: Der Eintrag entfällt nur. */
 function feelNurAuf(i){
   const x = (S.plan || [])[i]; if (!x || !x.feelNur) return false;
-  let well = false; try { const w = coWellAt(); well = !!w && w >= dstr(i); } catch (e) { elog(e); }
+  let well = false; try { const w = coWellAt(), ok = S.coach && S.coach.inj && S.coach.inj.ok; well = x.feel === 'inj' ? !!ok && ok >= dstr(i) /* „wieder schmerzfrei“ nach dem Tag gemeldet */ : !!w && w >= dstr(i); } catch (e) { elog(e); }
   if (['sick', 'neck', 'inj'].includes(x.feel) && !well) { const lv = x.feel; feelNurWeg(i); feelDay(i, lv); return true; }
   return feelNurWeg(i);
 }

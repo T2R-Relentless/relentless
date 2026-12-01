@@ -150,10 +150,10 @@ function feelNurWeg(i){
 }
 /* Haken einer Einheit mit Nur-Eintrag entfernt (keine Fahrt): Krank, erkältet und Schmerzen verschwinden nicht still, sondern werden
    zur normalen Anpassung des Tages (feelDay: Ruhetag bzw. Anpassung mit Original, Folgetage, Schnappschuss, Verlaufszeile). Müde und
-   platt entfallen wie bisher. Wurde nach dem Tag schon „Wieder gesund“ gemeldet, bleibt die Gesundmeldung: Der Eintrag entfällt nur. */
+   platt entfallen wie bisher. Wurde nach dem Tag schon „Wieder gesund“ bzw. „wieder schmerzfrei“ gemeldet, bleibt diese Meldung: Der Eintrag entfällt nur. */
 function feelNurAuf(i){
   const x = (S.plan || [])[i]; if (!x || !x.feelNur) return false;
-  let well = false; try { const w = coWellAt(); well = !!w && w >= dstr(i); } catch (e) { elog(e); }
+  let well = false; try { const w = coWellAt(), ok = S.coach && S.coach.inj && S.coach.inj.ok; well = x.feel === 'inj' ? !!ok && ok >= dstr(i) /* „wieder schmerzfrei“ nach dem Tag gemeldet */ : !!w && w >= dstr(i); } catch (e) { elog(e); }
   if (['sick', 'neck', 'inj'].includes(x.feel) && !well) { const lv = x.feel; feelNurWeg(i); feelDay(i, lv); return true; }
   return feelNurWeg(i);
 }
