@@ -148,7 +148,7 @@ test('5.7: „Befinden“ an jedem Tag erreichbar (nach der Fahrt, am Ruhetag); 
   a.$(CA_EXE); a.page(null); const b0 = a.w.document.getElementById('hero-feel0'); ok(b0 && b0.offsetHeight >= 44, 'nach der Fahrt: Befinden heute, Tippfläche'); ok(/Befinden heute/.test(hero(a)), hero(a));
   b0.click(); ok(/Wie geht es dir heute\?/.test(a.$("document.querySelector('.hpane .feelb').innerText")), 'Abfrage für heute');
   a.$("feelMsg=null;feelDay(3, 'sick')"); await a.tick(30);
-  eq(caJ(a, "[!!S.p.exe[S.wk + '-3'], !!S.done[3], S.plan[3].feel, !!S.plan[3].orig]"), [true, true, 'sick', true], 'Fahrt bleibt');
+  eq(caJ(a, "[!!S.p.exe[S.wk + '-3'], !!S.done[3], S.plan[3].feel, !!S.plan[3].orig, S.plan[3].n, S.plan[3].m]"), [true, true, 'sick', false, 'Sweet Spot 3×12', 75], 'Fahrt bleibt, die gefahrene Einheit wird nicht umgeschrieben (Teil 6)');
   ok(/Fahrt gespeichert\./.test(caCard(a)), 'U0: ' + caCard(a)); ok(/Wieder fit\?/.test(hero(a)), 'Weg zurück: ' + hero(a)); ok(/Sweet Spot|Grundlage/.test(a.$("JSON.stringify(S.plan[4])")), 'Folgetag bleibt Einheit');
   a.noErrors();
   const r = await caApp({unit:'{...REST}'}); ok(r.w.document.getElementById('hero-feel0'), 'reiner Ruhetag'); r.w.document.getElementById('hero-feel0').click();
@@ -392,7 +392,8 @@ test('2.7: Long Ride mehr als 25 % kürzer: zuerst Verlegen oder Tauschen vorsch
   /* Gegenprobe: Ein anderer Tag hält alle Grenzen, „Geht heute nicht“ schlägt ihn vor */
   a.w.coAwTip('anders'); a.w.coAwTip('geht'); await a.tick(30); ok(/Vorschlag: „Long Ride“ \(3 Std\.\) am (Freitag|Samstag)/.test(caCard(a)), 'ein anderer Tag passt: ' + caCard(a)); a.w.coAwZu();
   a.w.coAwTip('anders'); a.w.coAwTip('zeit'); a.w.coAwZeit(90); await a.tick(30); const c = a.$("document.getElementById('fx-coaw').innerText").replace(/\s+/g, ' ');
-  ok(/am (Freitag|Samstag|Sonntag)|verleg|tausch/i.test(c), '90 statt 180 Min. (50 % kürzer): erst Verlegen/Tauschen nennen: ' + c); a.noErrors();
+  ok(/Für den Long Ride reicht die Zeit heute nicht\. Vorschlag: auf (Freitag|Samstag|Sonntag) legen\./.test(c), '90 statt 180 Min. (50 % kürzer): erst Verlegen/Tauschen nennen: ' + c);
+  ok(/Übernehmen\s+Trotzdem kürzen\s+Plan so lassen/.test(c) && !/statt „Long Ride“/.test(c), 'Kacheln des Verlegen-Vorschlags, noch kein Kürzungs-Vorschlag: ' + c); a.noErrors();
 });
 
 test('2.1, 2.2: „Keine Lust“ je Tagestyp: halbe Intervalle mit „Nur locker rollen“, Long Ride, Grundlage, Rekom, Fitness-Check, Pendeln, Erholungswoche; 10-Minuten-Satz', async () => {
@@ -592,7 +593,9 @@ test('1.2: Grenzwerte der Urteile (Dauer 0,75 · 0,9 · 1,3; Anstrengung Erwartu
   eq(u(B("{verdict:'over', dr:1.5}")), 'U6', 'zu hart vor „länger“'); eq(u(B("{verdict:'over', dr:1.5, iv:[{st:'hi'}]}", 'thr')), 'U7'); eq(u(B("{hrc:{flag:true}, dr:.7}")), 'U8', 'Puls vor Dauer'); eq(u(B('{dr:.5}', 'race')), 'U14', 'Rennen vor Dauer');
   eq(u(B("{dr:.8, feel:'low'}")), 'U11', 'hart angefühlt vor „etwas kürzer“'); eq(u(B('{}'), '{krank:true}'), 'U0'); eq(u(B("{verdict:'nodata'}"), '{krank:true}'), 'U0', 'krank zuerst');
   /* Lob: 85 Punkte */
-  const lob = (sc, o) => a.$(`coFahrtLob({score:${sc}, x:{t:'base'}}, 'U13', ${o || '{}'})`); eq([lob(84), lob(85), lob(100, '{ruhig:true}')], [false, true, false]);
+  const lob = (sc, o, d) => a.$(`coFahrtLob({score:${sc}, x:{t:'base'}, ${d || 'hasP:true'}}, 'U13', ${o || '{}'})`); eq([lob(84), lob(85), lob(100, '{ruhig:true}')], [false, true, false]);
+  /* Teil 6 (6.2): Lob nur bei bewerteter Intensität (Wattdaten oder Puls-Prüfung) */
+  eq([lob(100, '', 'hasP:false'), lob(100, '', 'hasP:false, hrc:null'), lob(100, '', 'hasP:false, hrc:{flag:false}')], [false, false, true], 'ohne Watt und ohne Puls-Prüfung kein Lob');
   eq(['U12', 'U14', 'U10', 'U7', 'U5', 'U9', 'U11'].map(k => a.$(`coFahrtLob({score:100, x:{t:'base'}}, '${k}', {})`)), Array(7).fill(false), 'kein Lob außerhalb von U13');
   a.noErrors();
 });
@@ -711,8 +714,10 @@ test('Ort: Die Rückmeldung bleibt im Logbuch an der Fahrt (Urteil ohne Folge), 
   eq(caJ(z, 'S.p.extra.zx.rm').u, 'Z1v'); z.$('window.caV = {planned:100, act:50}'); z.setNow(caFri); z.page(null); z.w.lbOpenRide('zx'); await z.tick(30);
   ok(/^Coach: (Zusatzfahrt gespeichert\. Die Woche ist damit voller als geplant\.|Mit der Zusatzfahrt ist die Woche voller als geplant\.)$/.test(zeile(z)), zeile(z)); await z.en(); await z.tick(30); ok(/^Coach: (Extra ride saved\. Your week is now fuller than planned\.|With the extra ride your week is fuller than planned\.)$/.test(zeile(z)), zeile(z)); z.noErrors();
   /* alter Logbuch-Eintrag ohne Schlüssel: Urteil aus den gespeicherten Feldern, ohne Lob */
-  const o = await caApp(); o.$("S.lb = {alt:{k:'p', day:'2026-10-20', w:1, i:1, n:'Grundlage Z2', t:'base', score:95, grade:'Sehr gut umgesetzt', verdict:'ok', msgs:[], adj:'', sm:60, am:60, at:1}}; S.arch = [{id:'alt', n:'Alt', day:'2026-10-20', km:20, sec:3600, tss:30}]; save()");
-  o.w.lbOpenRide('alt'); await o.tick(30); ok(/^Coach: (Dauer und Tempo haben gepasst\.|Die Fahrt lag im Plan\.)$/.test(zeile(o)), 'alte Fahrt: ' + zeile(o)); o.noErrors();
+  const o = await caApp(); o.$("S.lb = {alt:{k:'p', day:'2026-10-20', w:1, i:1, n:'Grundlage Z2', t:'base', score:95, grade:'Sehr gut umgesetzt', verdict:'ok', msgs:[], adj:'', sm:60, am:60, at:1}}; S.arch = [{id:'alt', n:'Alt', day:'2026-10-20', km:20, sec:3600, tss:30, np:150}]; save()");
+  o.w.lbOpenRide('alt'); await o.tick(30); ok(/^Coach: (Dauer und Tempo haben gepasst\.|Die Fahrt lag im Plan\.)$/.test(zeile(o)), 'alte Fahrt: ' + zeile(o));
+  /* Teil 6 (6.2): alte Fahrt ohne Wattdaten: nur die Dauer */
+  o.$("S.arch[0].np = 0; save()"); o.w.lbOpenRide('alt'); await o.tick(30); eq(zeile(o), 'Coach: Die Dauer hat gepasst.', 'alte Fahrt ohne Watt'); o.noErrors();
 });
 
 /* ---------- Teil 3: Gedächtnis, keine Wiederholung ---------- */
@@ -795,7 +800,7 @@ async function caLust(tage, extra){
   const a = await caApp(); a.$(`S.coach.ged = ${JSON.stringify(tage)}.map(k => ({d:iso(-k), r:'OK', k:'ok:0', a:['lust']})); ${extra || ''}; save()`); a.page(null);
   a.w.coAwTip('anders'); a.w.coAwTip('lust'); await a.tick(30); a.caT = a.$("document.getElementById('fx-coaw').innerText"); return a;
 }
-const CA_L2 = /Zweimal wenig Lust in dieser Woche\. Wenn es am Plan liegt: Zeitbudget oder Trainingstage anpassen\./, CA_L3 = /Anhaltend wenig Lust ist oft ein Zeichen für zu viel Belastung oder zu wenig Erholung\. Eine Erholungswoche oder ein kleineres Zeitbudget kann helfen\./, CA_L5 = /Fehlt dir auch im Alltag der Antrieb und hält das an, sprich mit deiner Ärztin oder deinem Arzt\./;
+const CA_L2 = /Zweimal wenig Lust in den letzten sieben Tagen\. Wenn es am Plan liegt: Zeitbudget oder Trainingstage anpassen\./, CA_L3 = /Anhaltend wenig Lust ist oft ein Zeichen für zu viel Belastung oder zu wenig Erholung\. Eine Erholungswoche oder ein kleineres Zeitbudget kann helfen\./, CA_L5 = /Fehlt dir auch im Alltag der Antrieb und hält das an, sprich mit deiner Ärztin oder deinem Arzt\./;
 test('2.4, 2.5, E3: Häufung „Keine Lust“: Hinweis ab 2 in 7 Tagen, ab 3 in 14 Tagen, Satz zum Arztgespräch ab 5 in 14 Tagen; je höchstens einmal in 7 Tagen; Englisch', async () => {
   const hat = (a, A) => [CA_L2, CA_L3, CA_L5].map(r => r.test(a.caT) ? 1 : 0).join('') === A;
   let a = await caLust([]); ok(hat(a, '000'), 'erste Antwort ohne Hinweis: ' + a.caT); ok(!/Ein freier Tag kostet keine Form/.test(a.caT), 'beim ersten Mal kein „frei“ am Intervalltag'); a.noErrors();
@@ -817,7 +822,7 @@ test('2.4, 2.5, E3: Häufung „Keine Lust“: Hinweis ab 2 in 7 Tagen, ab 3 in 
   /* Englisch */
   a = await caLust([2, 5, 8, 11]); await a.en(); await a.tick(30); const t = a.$("document.getElementById('fx-coaw').innerText");
   ok(/Lasting low motivation often signals too much load or too little recovery\. A recovery week or a smaller time budget can help\./.test(t) && /If you also lack drive in everyday life and it lasts, talk to your doctor\./.test(t) && !/Anhaltend|Fehlt dir/.test(t), t);
-  a = await caLust([6]); await a.en(); await a.tick(30); ok(/Low motivation twice this week\. If it's the plan: adjust your time budget or training days\./.test(a.$("document.getElementById('fx-coaw').innerText"))); a.noErrors();
+  a = await caLust([6]); await a.en(); await a.tick(30); ok(/Low motivation twice in the last seven days\. If it's the plan: adjust your time budget or training days\./.test(a.$("document.getElementById('fx-coaw').innerText"))); a.noErrors();
 });
 
 test('2.5: „Keine Lust“ ist kein Überlastungszeichen: kein R2, keine automatische Entlastung, Plan bleibt; „Erholungswoche einlegen“ nur als Knopf mit Rückgängig', async () => {
@@ -942,4 +947,72 @@ test('2.14, 5.6: Sperrtabelle: „Richtig Bock“ nur an normalen Trainingstagen
   /* Tapering: „Keine Lust“ nur als Text, „Richtig Bock“ ohne Angebot */
   const t = await caApp({unit:CA_BASE, morgen:'{...REST}'}); caMod(t, 'pk => { pk._i.taper = true; }'); t.page(null); t.w.coAwTip('anders'); t.w.coAwTip('lust'); await t.tick(30);
   ok(/Die Einheiten sind schon kurz\./.test(caCard(t)) && !/Übernehmen|Nur locker rollen/.test(caCard(t)), caCard(t)); t.w.coAwTip('anders'); t.w.coAwTip('bock'); await t.tick(30); ok(!/länger fahren/.test(caCard(t)) && /Tapering/.test(caKern(t)), caCard(t)); t.noErrors();
+});
+
+/* ---------- Teil 6 der Fachregeln (Nachträge aus der Abnahme) und Korrekturrunde 1 ---------- */
+test('Teil 6 (6.2): nur die Dauer bewertet: „Die Dauer hat gepasst“ ohne Lob; „locker“ und „Tempo“ nur an lockeren Einheiten mit bewerteter Intensität; harte Einheit ohne erkannte Intervalle nur mit Wattdaten; U8w nie mit Puls-Signal', async () => {
+  const lauf = async (unit, o) => { const a = await caApp(unit ? {unit} : {}); a.$(caExe(o)); a.page(null); const r = {rm:caRm(a), kern:caKern(a), card:caCard(a)}; await a.en(); await a.tick(30); r.en = caKern(a); a.noErrors(); return r; };
+  const D = /^(Die Dauer hat gepasst\.|Die Dauer lag im Plan\.)$/, DE = /^(Duration was on target\.|Duration was on plan\.)$/, LOB = /Locker geblieben|Ruhig gefahren|Tempo haben gepasst|Saubere Einheit|Gut umgesetzt|Die Einheit saß|geschafft|Alle Intervalle/;
+  /* Grundlage ganz ohne Watt und ohne Puls-Prüfung: nur die Dauer, kein Lob, auch bei 92 Punkten */
+  let r = await lauf(CA_BASE, '{hasP:false, hrc:null}'); eq([r.rm.u, r.rm.lob, r.rm.d], ['U13', 0, 1]); ok(D.test(r.kern) && !LOB.test(r.card), r.card); ok(DE.test(r.en), r.en);
+  /* Grundlage mit Puls-Prüfung (ohne Watt): Intensität bewertet, Lob möglich */
+  r = await lauf(CA_BASE, '{hasP:false, hrc:{flag:false, ceil:150}}'); eq([r.rm.lob, r.rm.d || 0], [1, 0]); ok(/Locker geblieben|Dauer und Tempo haben gepasst|Ruhig gefahren/.test(r.kern), r.kern);
+  /* Long Ride ohne Watt und Puls: kein „Long Ride geschafft“ */
+  r = await lauf(CA_LONG, '{hasP:false}'); ok(D.test(r.kern) && !LOB.test(r.card.replace(/„Long Ride“/g, '')), r.card);
+  /* harte Einheit ohne erkannte Intervalle: mit Watt „Leistung und Dauer im Plan“, ohne Watt nur die Dauer; nie „locker“ */
+  r = await lauf(null, '{hasP:true, iv:null}'); eq(r.kern, 'Leistung und Dauer im Plan.'); eq(r.en, 'Power and duration as planned.');
+  r = await lauf(null, '{hasP:false, iv:null}'); eq([r.rm.lob, r.rm.d], [0, 1]); ok(D.test(r.kern) && !LOB.test(r.card), r.card); ok(DE.test(r.en), r.en);
+  /* der Schlüssel behält „nur Dauer“ für das Logbuch */
+  const a = await caApp({unit:CA_BASE}); a.$(caExe('{hasP:false, hrc:null}')); a.$("S.arch = [...(S.arch || []), {id:'car', n:'Feierabendrunde', day:iso(0), km:38.2, sec:4500, tss:60, np:0, hm:200}]; save()"); a.page(null);
+  a.w.lbOpenRide('car'); await a.tick(30); ok(/Coach: (Die Dauer hat gepasst\.|Die Dauer lag im Plan\.)/.test(a.text()), 'Logbuch'); eq(caJ(a, 'S.lb.car.rm').d, 1, 'Schlüssel im Logbuch-Eintrag');
+  /* Wärme-Variante nie zusammen mit dem Puls-Signal aus F50 */
+  const u = (e, o) => a.$(`coFahrtUrteil(${e}, ${o || '{}'})`), B = "{verdict:'ok', dr:1, score:92, x:{t:'base'}, a:{tAvg:28}, hrc:{flag:true}}";
+  eq([u(B), u(B, "{hs:{id:'x'}}"), u("{verdict:'ok', dr:1, score:92, x:{t:'base'}, a:{tAvg:28}}", "{hs:{id:'x'}}")], ['U8w', 'U8', 'U8'], 'mit Signal immer U8'); a.noErrors();
+});
+
+test('Teil 6: Befinden nach erledigter Fahrt schreibt die Einheit nicht um (Titel, Dauer, Wochenbilanz bleiben), mildert nur die Folgetage; „Eintrag zurücknehmen“ stellt exakt wieder her', async () => {
+  for (const [lv, hart] of [['sick', true], ['neck', true], ['inj', false], ['heavy', true]]) {
+    const a = await caApp({morgen:CA_SST}); a.$('S.done[3] = true; save()'); a.page(null);
+    const p0 = caJ(a, 'S.plan'), b0 = caJ(a, '(q => ({done:q.done, soll:q.soll, gap:q.gap}))(impBal())');
+    a.$(`feelMsg=null;feelDay(3, '${lv}')`); await a.tick(30); const x = caJ(a, 'S.plan[3]');
+    eq([x.n, x.m, x.t, x.feel, !!x.adapted, !!x.orig, x.feelNur], [p0[3].n, p0[3].m, p0[3].t, lv, false, false, 1], lv + ': Einheit unverändert, nur der Eintrag');
+    eq(caJ(a, '(q => ({done:q.done, soll:q.soll, gap:q.gap}))(impBal())'), b0, lv + ': Wochenbilanz zählt die gefahrene Einheit weiter (gefahren, Soll, keine Lücke am Tag)');
+    const y = caJ(a, 'S.plan[4]'); eq([!!y.adapted, y.fu === 3], [hart, hart], lv + ': Folgetag'); if (hart) ok(y.t === 'base' && y.m <= 60, lv + ': Folgetag locker: ' + y.n);
+    ok(/Die Einheit von heute bleibt, wie sie ist\./.test(a.$('S.log.map(l => l.text).join(" ")')), 'Protokoll nennt, dass die Einheit bleibt');
+    a.$('undo(3)'); await a.tick(30); eq(caN(caJ(a, 'S.plan')), caN(p0), lv + ': zurückgenommen, Plan wie vorher'); a.noErrors();
+  }
+  /* E5 = a: nach erledigter Fahrt nur erkältet, krank, Schmerzen und der Verweis auf „Wie war’s?“ */
+  const a = await caApp(); a.$(CA_EXE); a.page(null); a.w.document.getElementById('hero-feel0').click(); await a.tick(30);
+  const stufen = () => caJ(a, "[...document.querySelectorAll('.hpane .feelb .feelo b')].map(b => b.innerText.trim())"), box = () => a.$("document.querySelector('.hpane .feelb').innerText");
+  eq(stufen(), ['Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(/Müde nach der Fahrt\? Sag es dem Coach unter ‚Wie war’s\?‘\./.test(box()) && /Die Einheit von heute bleibt, wie sie ist\./.test(box()), box());
+  ok(a.$("[...document.querySelectorAll('.hpane .feelb .feelo')].every(b => b.offsetHeight >= 44)"), 'Tippflächen');
+  a.w.__iMiss = new Map(); await a.en(); await a.tick(30); ok(/Tired after the ride\? Tell the coach under ‘How was it\?’\./.test(box()), box()); eq([...a.w.__iMiss.keys()].filter(k => /Müde nach|bleibt, wie sie ist|Befinden/.test(k)), [], 'Englisch vollständig');
+  a.w.setLang('de'); await a.tick(30); a.$("feelMsg=null;feelDay(3, 'neck')"); await a.tick(30); eq(caKern(a), 'Leicht erkältet: Für heute ist alles getan.', 'Kernsatz am erledigten Tag'); ok(!/heute nur locker/.test(caKern(a))); a.noErrors();
+  /* nur abgehakt (ohne Fahrt-Rückmeldung): dieselben drei Stufen, aber kein Verweis auf eine Abfrage, die es nicht gibt */
+  const h = await caApp(); h.$('S.done[3] = true; save()'); h.page(null); h.w.document.getElementById('hero-feel0').click(); await h.tick(30);
+  eq(caJ(h, "[...document.querySelectorAll('.hpane .feelb .feelo b')].map(b => b.innerText.trim())"), ['Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(!/Wie war’s/.test(h.$("document.querySelector('.hpane .feelb').innerText"))); h.noErrors();
+  /* offener Tag: alle Stufen wie bisher, die Einheit wird angepasst */
+  const o = await caApp(); o.$("heroTab = 'feel'; render()"); eq(o.$("document.querySelectorAll('.hpane .feelb .feelo').length"), 6); o.$("feelMsg=null;feelDay(3, 'sick')"); await o.tick(30); eq(caJ(o, '[S.plan[3].m, !!S.plan[3].orig, S.plan[3].feelNur || 0]'), [0, true, 0]); o.noErrors();
+});
+
+test('C1: „Keine Lust“ übernommen: Beschreibung der neuen Einheit ist vollständig englisch (Intervalle halb, locker rollen, Long Ride, Grundlage, Rekom, Erholungswoche)', async () => {
+  for (const [nm, unit, wie, mod, soll] of [['halb', null, 'mini', '', /Half the number today, power and breaks as planned\./], ['rollen', null, 'rollen', '', /Spin really easy, just as it feels good\./], ['Long Ride', CA_LONG, 'mini', '', /1:30 h easy in zone 2, without ramps or intervals\./],
+    ['Grundlage', CA_BASE, 'mini', '', /40 min easy in zone 2\./], ['Rekom', CA_REC.replace("'Rekom'", "'Rekom-Fahrt'"), 'mini', '', /20 min in a light gear, really easy\./], ['Erholungswoche', CA_BASE, 'mini', 'pk => { pk._i.rec = true; }', /30 min easy in zone 2\./]]) {
+    const a = await caApp(unit ? {unit} : {}); if (mod) caMod(a, mod); a.w.coAwTip('anders'); a.w.coAwTip('lust'); a.w.coAwLustJa(wie); await a.tick(30);
+    ok(a.$('S.plan[3].adapted && S.plan[3].coSrc === 1'), nm + ': übernommen'); const st = a.$('S.plan[3].st');
+    a.w.__iMiss = new Map(); await a.en(); a.page(null); a.w.openDay(3); await a.tick(40); const t = a.text().replace(/\s+/g, ' ');
+    ok(soll.test(t), `${nm}: englische Beschreibung (${st}): ` + (t.match(/.{0,80}zone 2.{0,60}|.{0,60}light gear.{0,40}|.{0,60}Half the.{0,40}|.{0,60}Spin really.{0,30}/) || [''])[0]);
+    eq([...a.w.__iMiss.keys()].filter(k => !/^[xy]$/.test(k)), [], nm + ': keine fehlende Übersetzung (x, y: Platzhalter der Testeinheit)'); a.noErrors();
+  }
+});
+
+test('C2: „Wenig Zeit“ übernehmen ist gesperrt, wenn die Einheit inzwischen erledigt ist oder heute schon eine Planänderung übernommen wurde; nichts wird gezählt', async () => {
+  for (const [nm, vor] of [['abgehakt', 'S.done[3] = true; save()'], ['Fahrt hochgeladen', "S.actual = {...(S.actual || {}), 3:{sec:3000}}; save()"], ['Planänderung von heute', "S.coach.act = {d:iso(0), r:'R4a', k:'light'}; save()"]]) {
+    const a = await caApp(); a.w.coAwTip('anders'); a.w.coAwTip('zeit'); a.w.coAwZeit(45); await a.tick(30); ok(/Übernehmen/.test(caCard(a)), 'Vorschlag steht');
+    a.$(vor); const s1 = caSt(a), act1 = a.$('JSON.stringify(S.coach.act || null)'), acc1 = a.$('JSON.stringify(coWuTag().acc)');
+    a.w.coAwZeitJa(); await a.tick(30); eq(caSt(a), s1, nm + ': Plan unverändert'); eq(a.$('JSON.stringify(S.coach.act || null)'), act1, nm + ': kein Knopf des Tages'); eq(a.$('JSON.stringify(coWuTag().acc)'), acc1, nm + ': nichts gezählt');
+    ok(!caJ(a, '(coGedAt(iso(0)) || {a:[]}).a').includes('zeit+'), nm + ': Gedächtnis ohne Übernahme'); ok(/Der Vorschlag ist nicht mehr aktuell\./.test(caCard(a)), nm + ': Hinweis: ' + caCard(a)); a.noErrors();
+  }
+  /* Gegenprobe: ohne Sperre wird übernommen und gezählt */
+  const g = await caApp(); g.w.coAwTip('anders'); g.w.coAwTip('zeit'); g.w.coAwZeit(45); g.w.coAwZeitJa(); await g.tick(30); eq(caJ(g, '[S.plan[3].m <= 45 && S.plan[3].m >= 40, S.coach.act.aw]'), [true, 'zeit']); ok(caJ(g, 'coGedAt(iso(0)).a').includes('zeit+')); g.noErrors();
 });

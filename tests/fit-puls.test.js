@@ -278,7 +278,9 @@ test('Korrektur 2, 5: Länge höchstens 80 Wörter auch mit „Fit“, Stufe 2 u
   a.page(null); const B = a.$("[...document.querySelectorAll('#fx-cocard button[onclick^=\"coTake\"]')].map(b => [b.getAttribute('onclick'), b.className.split(' ')[0]])");
   eq(JSON.stringify(B), JSON.stringify([["coTake('hrok')", 'btn'], ["coTake('calmer')", 'ghost']]), 'Verstanden Hauptknopf, Heute lockerer Nebenknopf');
   ok(/Hitze, wenig Schlaf/.test(a.$("document.getElementById('fx-cohr').textContent")), 'Ursachen in „Wie rechnet die App das?“');
-  ok(a.$("!!document.querySelector('#fx-cohr summary .wchev svg')"), 'Pfeil an der Erklärung');
+  /* F51 (D6): Die Erklärung steht unter „Mehr“, die Karte hat nur einen Aufklapper */
+  ok(a.$("!!document.querySelector('#fx-comehr #fx-cohr') && document.querySelectorAll('#fx-cocard details').length === 1 && !!document.querySelector('#fx-comehr summary .wchev svg')"), 'Erklärung unter „Mehr“, ein Aufklapper mit Pfeil');
+  ok(/Wie rechnet die App das\?/.test(a.$("document.getElementById('fx-cohr').textContent")) && !/Heute lieber ruhiger/.test(a.$("document.querySelector('#fx-comehr > div').textContent")), '„Heute lieber ruhiger“ steht nur im Kernsatz: ' + a.$("document.querySelector('#fx-comehr > div').textContent"));
   a.noErrors();
 });
 
