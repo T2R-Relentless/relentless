@@ -773,7 +773,7 @@ function coWuMehrSperre(W, i, ds, zus, c){
     if (n < V.kSperr) return {g:`So kurz nach der Krankheit plane ich nichts Längeres ein. Ab ${coWuAb(addD(c.K, V.kSperr))} geht es wieder, wenn du dann 24 Stunden fieberfrei bist.`, kurz:'So kurz nach der Krankheit plane ich nichts Längeres ein.', alt:'c'};
     if (n <= V.kBis && zus) return {g:'In der Woche nach der Krankheit plane ich keine zusätzliche Fahrt ein. An einem lockeren Tag geht etwas mehr, wenn du fieberfrei bist.', alt:'c'};
     if (n <= V.kBis && x.t === 'long') return {g:'In der Woche nach der Krankheit wird der Long Ride nicht länger. An einem lockeren Tag geht etwas mehr, wenn du fieberfrei bist.', alt:'c'}; }
-  if (c.calm && !(c.K && ['R0k', 'R0e'].includes(c.rid) && ddiff(c.K, ds) <= V.kBis)) return {g:'Gerade steht Erholung im Vordergrund. Mehr Zeit plant der Coach erst wieder ein, wenn er nicht mehr zur Ruhe rät.'};
+  if (c.calm && !(c.K && ['R0k', 'R0e', 'R0g'].includes(c.rid) && ddiff(c.K, ds) <= V.kBis)) return {g:'Gerade steht Erholung im Vordergrund. Mehr Zeit plant der Coach erst wieder ein, wenn er nicht mehr zur Ruhe rät.'};
   if (c.muede) return {g:'Heute fühlst du dich müde, deshalb plane ich nichts Längeres ein. Frag morgen noch einmal.'};
   if (coWuPh(W.w).key === 'taper') return {g:'Im Tapering bleibt der Umfang bewusst niedrig, damit du ausgeruht zum Event kommst. Nach dem Event geht es wieder.', alt:'bc'};
   let rec = false; try { rec = (p.recW || []).includes(W.w) || recWk(p, W.w) || !!coWuPh(W.w).rec; } catch (e) { elog(e); }

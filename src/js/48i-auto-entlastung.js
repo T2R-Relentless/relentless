@@ -51,6 +51,7 @@ const aeEasyOf = x => D('base', 'Locker statt hart', Math.max(30, Math.min(60, x
 function aeCand(pk, r){
   if (!pk || !r || r.calm || r.auto || !pk.einheit) return null;
   const I = pk._i, t = I.t, x = S.plan[t]; if (I.act || !x) return null;
+  if (pk.befinden === 'fit' || r.id === 'R4p') return null; /* F50 (3.8): bei „Fit und motiviert“ und aus dem Puls-Hinweis nie automatisch */
   const mor = (() => { try { return !!morStat().today; } catch (e) { elog(e); return false; } })(), mk = mor ? ((pk.morgen && pk.morgen.k) || []) : [];
   const feel = ['tired', 'heavy'].includes(pk.befinden);
   let g = null;

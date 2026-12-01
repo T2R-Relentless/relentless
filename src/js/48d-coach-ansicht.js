@@ -3,7 +3,8 @@
    Aufbau der Startseite neu (V-5); „Neu formulieren“ gibt es nicht mehr (Entscheidung des Nutzers, 29.11.2026). Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
-   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f)}. Kein Server, keine Daten nach außen. */
+   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f),
+   F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j)}. Kein Server, keine Daten nach außen. */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* F48: „Frag den Coach“ – Sprechblase mit Fragezeichen (Senden behält den Papierflieger CO_WU_IC) */
@@ -17,23 +18,27 @@ function coCommit(pk, r, rep){
   if (/^R0|^R1/.test(r.id)) c.r01 = today;
   if (JSON.stringify([c.hist, c.lv, c.r01]) !== before) { try { save(); } catch (e) { elog(e); } }
 }
-function coBtn(kn, main){ return `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="coTake('${ja(kn)}')">${CO_KN[kn]}</button>`; }
+function coBtn(kn, main, r){ return `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="coTake('${ja(kn)}')">${esc(kn === 'plus' ? coFitPlusLbl(r) : CO_KN[kn])}</button>`; }
 function coCard(){
   if (!coOn() || !coMemo || !coMemo.r) return '';
   const {pk, r, rep} = coMemo; if (!rep) return '';
   try { coCommit(pk, r, rep); } catch (e) { elog(e); }
   const today = iso(0), c = S.coach || {}, done = pk._i.act && !/^R0/.test(r.id), L = pk.sprache;
   let btns = '';
-  if (pk._i.act && pk._i.act.k === 'ack' && /^R0[ke]/.test(r.id)) btns = '';
+  const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
+  if (ackR0) btns = '';
   else if (r.kn === 'feel') btns = coBtn('feel', true);
   else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? '' : coBtn('ack', false);
-  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, true) + (r.kn2 ? '' : coBtn('keep', false));
-  if (r.kn2 && !(c.inj && c.inj.ok === today) && !(pk._i.act && pk._i.act.k === 'ack' && /^R0[ke]/.test(r.id))) btns += coBtn(r.kn2, !r.kn);
+  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, true, r) + (r.kn2 ? '' : coBtn('keep', false));
+  if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) btns += coBtn(r.kn2, !r.kn || (done && CO_PLAN.includes(r.kn)));
+  /* F50: „Heute geht es wieder“ bzw. „Rückgängig“ bleibt auch nach „Verstanden“ */
+  if (r.kn3) btns += coBtn(r.kn3, r.kn3 === 'well' && (ackR0 || !btns));
+  if (r.id === 'R4p') try { coHrSeen(r.hs); } catch (e) { elog(e); }
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   return `<section class="panel cocard p-4" id="fx-cocard"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${rep.calm ? '' : aeBox(1)}
     <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
-    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : ''}${r.id === 'R4p' ? coHrInfo() : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){

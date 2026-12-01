@@ -6,18 +6,22 @@
 const CO_KN = {
   rest:'Heute Ruhetag', ok:'Heute geht es wieder', ack:'Verstanden', reent:'Wiedereinstieg einplanen', recw:'Erholungswoche einlegen',
   mv:'Auf einen anderen Tag legen', light:'Heute etwas leichter', easy:'Heute locker statt hart', mvtest:'Fitness-Check verschieben',
-  mvmiss:'Verpasste Einheit verlegen', feel:'Wie fühlst du dich heute?', keep:'Plan so lassen', neck:'An Erkältung anpassen'};
+  mvmiss:'Verpasste Einheit verlegen', feel:'Wie fühlst du dich heute?', keep:'Plan so lassen', neck:'An Erkältung anpassen',
+  /* F50: Gesundmeldung nach Krank/Erkältet und ihre Rücknahme, Puls-Hinweis, Plus-Angebot bei „Fit und motiviert“ (Text aus coFitPlusLbl) */
+  well:'Heute geht es wieder', unwell:'Rückgängig', calmer:'Heute lockerer', hrok:'Verstanden', plus:'Länger fahren'};
 /* Knöpfe, die den Plan ändern (bzw. den Verschiebe-Dialog öffnen): höchstens einer pro Tag */
-const CO_PLAN = ['rest', 'reent', 'recw', 'mv', 'light', 'easy', 'mvtest', 'mvmiss', 'neck'];
+const CO_PLAN = ['rest', 'reent', 'recw', 'mv', 'light', 'easy', 'mvtest', 'mvmiss', 'neck', 'calmer', 'plus'];
 function coRule(pk){
   if (!pk) return null;
   const I = pk._i, e = pk.einheit, dt = pk.datentage, w = pk.wetter, ill = I.ill, t = I.t, x = S.plan[t] || {};
   const R = (id, kn, o) => ({id, kn:kn || null, calm:false, ...(o || {})});
-  /* R0: krank, erkältet, verletzt (ruhiger Modus) */
-  if (ill.lv === 'sick') return R('R0k', 'ack', {calm:true});
+  /* R0: krank, erkältet, verletzt (ruhiger Modus). F50: „Heute geht es wieder“ bei krank erst ab Tag +1 (24 h fieberfrei), bei erkältet ab Tag 0 */
+  if (ill.lv === 'sick') return R('R0k', 'ack', {calm:true, k:ill.k || 0, kn3:ill.k >= 1 ? 'well' : null});
   if (ill.inj || (x.feel === 'inj' && !ill.injOk)) return R('R0v', e && !I.xAd ? 'rest' : null, {calm:true, kn2:'ok', wann:ill.inj ? ill.wann : 0});
   /* C-ERK: Eintrag gestern/vorgestern, heute nicht angepasst → „An Erkältung anpassen“ (§6.8) */
-  if (ill.lv === 'neck') { const adj = !e || I.xAd || x.feel === 'neck' || e.eventTag; return R('R0e', adj ? 'ack' : 'neck', {calm:true, kn2:adj ? null : 'ack', erkNeu:!adj}); }
+  if (ill.lv === 'neck') { const adj = !e || I.xAd || x.feel === 'neck' || e.eventTag; return R('R0e', adj ? 'ack' : 'neck', {calm:true, kn2:adj ? null : 'ack', erkNeu:!adj, kn3:'well'}); }
+  /* F50, R0g: gesund gemeldet, lockere Tage laufen noch (bis Tag +2): kurz erklären, warum es locker bleibt */
+  if (ill.wellOk && ddiff(ill.wellOk.last, iso(0)) <= 2) return R('R0g', 'ack', {calm:true, lv:ill.wellOk.lv, last:ill.wellOk.last, kn3:S.coach && S.coach.well === iso(0) ? 'unwell' : null});
   /* VL-4: erste Fahrt nach „Heute geht es wieder“ besser locker */
   if (ill.injOk && e && e.hart && !e.test && !e.eventTag && !I.xAd) return R('VL4', 'easy');
   const lim = I.evDay || I.taper;
@@ -28,7 +32,10 @@ function coRule(pk){
   const yd = I.yd;
   if (!e) {
     /* R10b auch am freien Tag (E-R10b: „heute ist frei geplant“), nicht im Tapering und nicht am Eventtag */
+    /* F50: Puls-Hinweis am Ruhetag nur als Text */
+    if (I.hs && !I.evDay) return coR4p(pk, pk.morgen.k.filter(k => k === 'hr' || k === 'hrv'));
     const r10 = !lim ? coR10(pk) : null; if (r10 && r10.id === 'R10b') return r10;
+    if (I.fit && !I.evDay) return R('R5f', null, {fv:'rest'});
     return R('RT', null);
   }
   /* R3: Gewitter oder Sturmböen, nur draußen, nur mit frischer Vorhersage (W-6) */
@@ -36,7 +43,10 @@ function coRule(pk){
   /* F42: heute schon automatisch entlastet (aeApply) → dieselbe Regel ohne Knopf und ohne Vorschlags-Satz; Pause, Überlastung und
      Gewitter (R1–R3) gehen vor */
   const ae = typeof aeHeute === 'function' ? aeHeute() : null; if (ae) return R(ae.r, null, {auto:true, mk:pk.morgen.k, why:aeYdWhy(ae.g)});
-  if (lim) return R(I.evDay ? 'EV' : 'TP', null);
+  /* F50, R4p: Puls bei gleicher Leistung höher als sonst (nach R0–R3 und automatischer Entlastung, vor R4/R5; im Tapering mit
+     Knopf, E2, nicht am Eventtag und nicht bei der Aktivierung). Morgenwerte (Ruhepuls, HRV) heben auf Stufe 2. */
+  if (I.hs && !I.evDay) return coR4p(pk, pk.morgen.k.filter(k => k === 'hr' || k === 'hrv'));
+  if (lim) return I.fit && !I.evDay ? R('R5f', null, {fv:'taper'}) : R(I.evDay ? 'EV' : 'TP', null);
   /* R4: auffällige Morgenwerte vor harter oder langer Einheit (Tag 0–6: nur Schlaf) */
   const mk = dt < 7 ? pk.morgen.k.filter(k => k === 'sleep') : pk.morgen.k;
   if ((e.hart || e.lang) && !I.xAd && mk.length) {
@@ -55,6 +65,9 @@ function coRule(pk){
   if (w && w.src === 'api' && I.wxOk && w.tmax >= HEAT_T && (e.hart || e.lang || e.test)) return R('R8', 'mv', {wx:true});
   /* R9: Kälte oder Nässe bei Kälte, draußen: nur Hinweis */
   if (e.draussen && w && w.src === 'api' && w.gefuehlt != null && (w.gefuehlt < 3 || (w.nass && w.gefuehlt < 5))) return R('R9', null, {wx:true});
+  /* F50, R5f: „Fit und motiviert“: am harten Tag wie geplant, in der Erholungswoche beim Plan bleiben, an lockeren Grundlagetagen
+     das Angebot „+15–30 Min.“ (Fachregeln Teil 2) */
+  if (I.fit) { const fa = coFitArt(pk); if (fa) return R('R5f', fa.kn || null, fa); }
   /* R10: gestern verpasst */
   const r10 = coR10(pk); if (r10) return r10;
   /* R5a: kein Befinden eingetragen (nur Frage, kein Vorschlag) */
@@ -82,19 +95,25 @@ const coHide = id => { try { return !!(coMemo && coMemo.r && (coMemo.r.id === id
 function coTake(kn){
   const pk = coPack(), r = coRule(pk), t = todayIdx(), today = iso(0);
   S.coach = S.coach || {};
-  if (!r || (r.kn !== kn && r.kn2 !== kn && kn !== 'keep')) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
+  if (!r || (r.kn !== kn && r.kn2 !== kn && r.kn3 !== kn && kn !== 'keep')) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   const plan = CO_PLAN.includes(kn);
   if (plan && pk._i.act && !/^R0/.test(r.id)) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   coMsg = '';
+  /* F50: Gesundmeldung und „Verstanden“ beim Puls-Hinweis ändern den Plan nicht und zählen nicht als Knopf des Tages */
+  if (kn === 'well') { coWellSet('kn'); save(); return render(); }
+  if (kn === 'unwell') { coWellUndo(); save(); return render(); }
+  if (kn === 'hrok') { if (r.hs) S.coach.hr = {...(S.coach.hr || {}), id:r.hs.id, ack:r.hs.id}; save(); return render(); }
   if (kn === 'feel') { heroTab = 'feel'; render(); try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } return; }
   const mvK = kn === 'mv' || kn === 'mvtest' || kn === 'mvmiss';
   if (!mvK) S.coach.act = {d:today, r:r.id, k:kn}; /* Verschieben zählt erst, wenn es im Dialog ausgeführt wird (mvDo) */
   const run = f => coRun('Vom Coach vorgeschlagen: ' + CO_KN[kn], f);
-  if (kn === 'keep' || kn === 'ack') { if (r.id === 'R2') S.ovlSeen = iso(0); save(); return render(); }
+  if (kn === 'keep' || kn === 'ack') { if (r.id === 'R2') S.ovlSeen = iso(0); if (r.id === 'R5f' && kn === 'keep') S.coach.fitNoP = today; save(); return render(); }
   if (kn === 'ok') { S.coach.inj = {...(S.coach.inj || {}), ok:today}; save(); return render(); }
   if (kn === 'rest') { run(() => feelDay(t, 'inj')); render(); return; }
   if (kn === 'neck') { run(() => feelDay(t, 'neck')); render(); return; }
   if (kn === 'light') { run(() => feelDay(t, 'tired')); if (S.plan[t]) { S.plan[t].coSrc = 1; save(); } render(); return; }
+  if (kn === 'calmer') { run(() => coHrEase(t, r.st)); render(); return; }
+  if (kn === 'plus') { coRun('Vom Coach vorgeschlagen: ' + coFitPlusLbl(r), () => coFitPlusDo(t, r)); render(); return; }
   if (kn === 'easy') { run(() => easyDay(t)); if (S.plan[t]) { S.plan[t].coSrc = 1; save(); } render(); return; }
   if (kn === 'recw') { S.ovlSeen = iso(0); run(() => addRecW()); render(); return; }
   if (kn === 'reent') { run(() => reentGo()); render(); return; }
