@@ -49,10 +49,19 @@ function coYesterday(){
   return o;
 }
 /* Krank, erkältet, verletzt: heute oder kürzlich (R0) */
+/* F50: Gesundmeldung (S.coach.well = Datum, „Heute geht es wieder“ oder „Fit und motiviert“): Krank- und Erkältet-Einträge bis
+   einschließlich dieses Datums zählen für den Coach nicht mehr (out.wellOk statt out.lv), der Plan bleibt. Eine spätere Meldung
+   hebt sie auf (coWellClear in feelDay). out.k: Tage seit dem letzten kranken Tag (Fachregel 1.1, Text an Tag 0 bzw. +1/+2). */
 function coIll(){
   const p = S.p, t0 = iso(0), out = {lv:null, wann:null}; if (!p) return out;
-  for (let k = 0; k <= 2; k++) { const f = coFeelAt(iso(-k)); if (f === 'sick' || f === 'neck') { out.lv = out.lv === 'sick' ? 'sick' : f; } }
-  try { const c = p.sickNext; if (c && c.w === S.wk && c.lv !== 'heavy' && (c.d || []).includes(todayIdx()) && !out.lv) out.lv = c.lv === 'neck' ? 'neck' : 'sick'; } catch (e) { elog(e); }
+  const well = coWellAt();
+  const ok = (d, f) => { const w = out.wellOk || (out.wellOk = {lv:f, last:d}); if (f === 'sick') w.lv = 'sick'; if (d > w.last) w.last = d; };
+  for (let k = 0; k <= 2; k++) { const d = iso(-k), f = coFeelAt(d); if (f === 'sick' || f === 'neck') { if (well && d <= well) { ok(d, f); continue; } out.lv = out.lv === 'sick' ? 'sick' : f; if (out.k == null) out.k = k; } }
+  try { const c = p.sickNext; if (c && c.w === S.wk && c.lv !== 'heavy' && (c.d || []).includes(todayIdx()) && !out.lv) {
+    /* Ursprung in der Vorwoche: Sonntag, bei „krank“ nur mit Montag in d sonst Samstag (sickNextSet) */
+    const lv = c.lv === 'neck' ? 'neck' : 'sick', d0 = addD(wkStart(p, S.wk), lv === 'sick' && !(c.d || []).includes(1) ? -2 : -1);
+    if (well && d0 <= well) ok(d0, lv); else { out.lv = lv; if (out.k == null) out.k = Math.max(1, ddiff(d0, t0)); } } } catch (e) { elog(e); }
+  if (out.lv) delete out.wellOk;
   /* verletzt: letzter Eintrag höchstens 14 Tage her und danach kein „Heute geht es wieder“ (Entscheidung B) */
   const inj = (S.coach && S.coach.inj) || {}; let last = inj.last || null;
   for (let k = 0; k <= 14; k++) { if (coFeelAt(iso(-k)) === 'inj') { if (!last || iso(-k) > last) last = iso(-k); break; } }
@@ -75,6 +84,8 @@ function coPack(){
   let wx = null; try { const w = ride ? wxDay(today, t, x) : null; if (w) wx = w.src === 'api' ? {tempC:coR(w.tmax >= HEAT_T ? w.tmax : w.tavg), tmax:coR(w.tmax), gefuehlt:coR(w.eff), regenProzent:coR(w.p), wind:w.wnd >= 30 ? 'stark' : w.wnd >= 15 ? 'mäßig' : 'schwach', boeen:w.gust == null ? null : coR(w.gust), gewitter:w.storm, wxVon:w.sh, wxBis:Math.min(24, w.eh), nass:!!w.wet, frisch:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), src:'api'} : {gefuehlt:coR(w.eff), nass:!!w.wet, src:'man'}; } catch (e) { elog(e); }
   let mor = {n:0, k:[]}; try { const st = morStat(); if (st.today && st.hrBase && st.today.hr >= st.hrBase + 5) mor.k.push('hr'); if (st.hrvLow) mor.k.push('hrv'); if (st.today && st.today.sleep === 'bad') mor.k.push('sleep'); mor.n = mor.k.length; } catch (e) { elog(e); }
   let ovl = []; try { ovl = ovlSignals(); } catch (e) { elog(e); }
+  const fitT = coFitHeute() && !x.feel; /* F50: „Fit und motiviert“ heute, ohne Befindens-Anpassung des Tages */
+  let hs = null; try { hs = coHrSig(); } catch (e) { elog(e); }
   let gap = null; try { gap = gapInfo(); } catch (e) { elog(e); }
   let zeit = null; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, cur = whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}); try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } const lw = (p.wh || {})[S.wk - 1]; zeit = {stdDieseWoche:coR(cur.dm / 60, 2), stdLetzteWoche:lw ? coR((lw.dm || 0) / 60, 2) : null}; } catch (e) { elog(e); }
   let kraft = ''; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, {sm, mb} = sickMaps(p, S.wk, S.plan); /* F48 */ try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } kraft = sm[t] ? 'str' : mb[t] ? (mb[t].n === 'Mobilität' ? 'mob' : 'stab') : ''; } catch (e) { elog(e); }
@@ -88,9 +99,9 @@ function coPack(){
     einheit:ride ? {titel:x.n, dauerMin:Math.round(x.m / 5) * 5, tss:tss(x), t:x.t, lo:x.lo, hi:x.hi, iv:x.iv ? {reps:x.iv.reps, sets:x.iv.sets || 1, work:x.iv.work, rest:x.iv.rest, lo:x.iv.lo, hi:x.iv.hi, seq:!!x.iv.seq} : null, hart:hard, lang:long, test:x.t === 'test', draussen:!indoor, angepasst:!!x.adapted, eventTag:evDay, vortag:/^Aktivierung/.test(x.n || '')} : null,
     einheitPlan:o && o !== x && o.m > 0 ? {titel:o.n, t:o.t} : null, kraft,
     naechste:nx, form, erfuellung:erf.n7 ? {letzte7Tage:erf.d7 + ' von ' + erf.n7, n7:erf.n7, d7:erf.d7, letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null} : {letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null},
-    zeit, befinden:x.feel || null, befindenWarum:x.feelWhy || null, wetter:wx, garmin:null, morgen:mor, vorschlag:null,
+    zeit, befinden:x.feel || (fitT ? 'fit' : null), befindenWarum:x.feelWhy || null, wetter:wx, garmin:null, morgen:mor, vorschlag:null,
     verlauf:Array.isArray(c.hist) ? c.hist.slice(-7).map(h => String(h).slice(0, 120)) : [],
-    _i:{t, ovl, gap, yd, ill, rec, taper:P.key === 'taper', evDay, noData:noPwr() && !hrMaxOf() && !lthrOf(), lucke:dt >= 28 && erf.n28 >= 4 && erf.d28 / erf.n28 < .5, xAd:!!x.adapted, coSrc:!!x.coSrc, lastUnder:(() => { try { const L = Object.values(p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict).sort((a, b) => (b.at || 0) - (a.at || 0)); return !!(L[0] && L[0].verdict === 'under'); } catch (e) { elog(e); return false; } })(), act:c.act && c.act.d === today ? c.act : null, r10w:c.r10w, wxOk:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), hasEv:!!ev}};
+    _i:{t, ovl, gap, yd, ill, rec, hs, fit:fitT, done:!!(S.done && S.done[t]) || !!(S.actual && S.actual[t]), taper:P.key === 'taper', evDay, noData:noPwr() && !hrMaxOf() && !lthrOf(), lucke:dt >= 28 && erf.n28 >= 4 && erf.d28 / erf.n28 < .5, xAd:!!x.adapted, coSrc:!!x.coSrc, lastUnder:(() => { try { const L = Object.values(p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict).sort((a, b) => (b.at || 0) - (a.at || 0)); return !!(L[0] && L[0].verdict === 'under'); } catch (e) { elog(e); return false; } })(), act:c.act && c.act.d === today ? c.act : null, r10w:c.r10w, wxOk:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), hasEv:!!ev}};
 }
 
 /* ---------- F43: Fitness-Steckbrief für den KI-Coach (Fachregeln FS1–FS14, Entscheidung des Nutzers: nur Stufe 1) ----------

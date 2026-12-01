@@ -62,6 +62,10 @@ const CO_TXT = {
   krank:[['{name}, du hast dich krank gemeldet. Heute zählt nur Erholung.', "{name}, you logged that you're ill. Today is only about recovery."], ['Wieder einsteigen, wenn du 24 Stunden fieberfrei bist, und dann zwei Tage locker. Bei anhaltenden oder starken Beschwerden lass dich ärztlich beraten.', "Return once you've been fever-free for 24 hours, then ride easy for two days. If symptoms are strong or don't go away, get medical advice."]],
   erk:[['{name}, du hast „leicht erkältet“ eingetragen.', "{name}, you logged a mild cold."], ['Der Plan ist schon angepasst: heute nur locker, wenn du dich auf dem Rad gut fühlst. Kommen Fieber oder Beschwerden unterhalb des Halses dazu, stell auf „Krank“ um.', 'The plan is already adjusted: easy only, and only if you feel good on the bike. If fever or symptoms below the neck appear, switch to “Ill”.']],
   verl:[['{name}, du hast {wann} Schmerzen oder eine Verletzung eingetragen. Heute geht es nur darum, dass es besser wird.', '{name}, you logged pain or an injury {wann}. Today is only about getting better.'], ['Tut es noch weh, nimm dir den Tag frei. Werden die Schmerzen stärker oder halten sie mehrere Tage an, lass sie ärztlich oder physiotherapeutisch abklären.', 'If it still hurts, take the day off. If the pain gets worse or lasts several days, have it checked by a doctor or physiotherapist.']],
+  /* Korrektur 2: Eintrag nach der Fahrt (Einheit erledigt): Die Fahrt bleibt, der Rat gilt für morgen */
+  krankD:['Danach zwei Tage locker. Bei anhaltenden oder starken Beschwerden lass dich ärztlich beraten.', "Then ride easy for two days. If symptoms are strong or don't go away, get medical advice."],
+  erkD:['Die Fahrt von heute bleibt, wie sie ist. Kommen Fieber oder Beschwerden unterhalb des Halses dazu, stell auf „Krank“ um.', "Today's ride stays as it is. If fever or symptoms below the neck appear, switch to “Ill”."],
+  verlD:['Die Fahrt von heute bleibt. Tut es morgen noch weh, nimm dir den Tag frei. Werden die Schmerzen stärker oder halten sie mehrere Tage an, lass sie ärztlich oder physiotherapeutisch abklären.', "Today's ride stays. If it still hurts tomorrow, take the day off. If the pain gets worse or lasts several days, have it checked by a doctor or physiotherapist."],
   verlHart:['Im Plan steht heute eine harte Einheit.', "Today's plan has a hard session."],
   /* F48: in der Pause nach „Ruhetag (Warnzeichen)“ (sickStrPause … warn) statt des Schmerztexts, wie die Heute-Karte */
   verlWarn:['Bei Brustschmerz, Atemnot oder Herzstolpern erst nach ärztlicher Abklärung wieder trainieren.', 'With chest pain, shortness of breath or palpitations, only resume training after seeing a doctor.'],
@@ -103,6 +107,35 @@ const CO_TXT = {
   rtRadfrei:['Heute radfrei, dafür steht {kraft} an.', 'No ride today, {kraft} instead.'], /* F48: radfreier Tag mit Kraft oder Mobilität, kein „Heute kein Training“ */
   kraftW:{str:['Krafttraining', 'strength training'], mob:['Mobilität', 'mobility'], stab:['Stabilität', 'stability work']},
   frage:['Wie fühlst du dich? Ein Tipp genügt, und die App passt die Einheit an, falls nötig.', 'How do you feel? One tap and the app adjusts the session if needed.'],
+  /* F50 (Fachregeln 1.1, 1.6, 2.6, 3.8, 3.10, 4.4) */
+  krank1:[['{name}, Erholung nach Krankheit: Heute darfst du wieder locker fahren.', '{name}, recovery after illness: today you may ride easy again.'], ['Bleib dabei wirklich locker, harte Einheiten kommen erst in ein paar Tagen wieder. Hast du noch Fieber, ist heute Ruhetag. Bei anhaltenden oder starken Beschwerden lass dich ärztlich beraten.', 'Keep it truly easy, hard sessions only come back in a few days. If you still have a fever, today is a rest day. If symptoms are strong or don\'t go away, get medical advice.']],
+  krank1A:['Bei anhaltenden oder starken Beschwerden lass dich ärztlich beraten.', "If symptoms are strong or don't go away, get medical advice."],
+  krank1r:['{name}, Erholung nach Krankheit: Heute ist ohnehin Ruhetag, das passt gut. Ab dem nächsten Training fährst du zuerst locker, wenn du seit 24 Stunden fieberfrei bist.', '{name}, recovery after illness: today is a rest day anyway, which suits you well. From your next session, ride easy first, once you\'ve been fever-free for 24 hours.'],
+  r0g:{zwei:['{name}, schön, dass es dir besser geht. Heute und morgen bleibt es trotzdem locker: Nach einem Infekt braucht der Körper ein paar Tage, auch wenn du dich schon fit fühlst. Ab {tag} läuft der Plan normal weiter.', "{name}, good to hear you're feeling better. Today and tomorrow stay easy anyway: after an infection your body needs a few days, even when you already feel fit. From {tag} the plan runs as normal."],
+    eins:['{name}, schön, dass es dir besser geht. Heute bleibt es trotzdem locker: Nach einem Infekt braucht der Körper ein paar Tage, auch wenn du dich schon fit fühlst. Ab {tag} läuft der Plan normal weiter.', "{name}, good to hear you're feeling better. Today stays easy anyway: after an infection your body needs a few days, even when you already feel fit. From {tag} the plan runs as normal."],
+    neck:['{name}, schön, dass es dir besser geht. Fahr die ersten Minuten bewusst locker und hör auf dein Gefühl.', "{name}, good to hear you're feeling better. Keep the first minutes deliberately easy and listen to your body."]},
+  r0gW:['Kommen Fieber, Brustschmerz, Atemnot oder Herzstolpern dazu, hör auf und lass dich ärztlich beraten.', 'If fever, chest pain, shortness of breath or palpitations appear, stop and get medical advice.'],
+  /* Fahrt-Satz; die möglichen Ursachen stehen in der aufklappbaren Erklärung (coHrInfo), damit der Text kurz bleibt */
+  r4p:['Dein Puls lag bei der Fahrt am {tag} bei gleicher Leistung etwa {x} % über deinem Üblichen.', 'On your ride on {tag} your heart rate was about {x}% above your usual at the same power.'],
+  r4pH:['Dein Puls lag bei der Fahrt heute bei gleicher Leistung etwa {x} % über deinem Üblichen.', 'On your ride today your heart rate was about {x}% above your usual at the same power.'],
+  r4pR:['Heute lieber ruhiger.', 'Better take it easier today.'],
+  r4p2:{hr:['Auch dein Ruhepuls heute Morgen liegt außerhalb deines Normalbereichs.', 'Your resting heart rate this morning is also outside your normal range.'], hrv:['Auch dein HRV-Wert heute Morgen liegt außerhalb deines Normalbereichs.', 'Your HRV this morning is also outside your normal range.']},
+  r4p2Z:['Zwei Zeichen zusammen sind ein deutlicher Hinweis.', 'Two signs together are a clear hint.'],
+  /* „Fit und motiviert“ mit Puls-Signal: Text nennt beide Wege, „Heute lockerer“ ist dann Nebenknopf (r4pFit0: ohne Knopf) */
+  r4pFit:['Dein Gefühl zählt mehr als eine einzelne Zahl. Fahr ohne Extra-Minuten oder wähle „Heute lockerer“, und brich ab, wenn es sich zäh anfühlt.', 'How you feel counts more than a single number. Ride without extra minutes or choose “Easier today”, and stop if it feels sluggish.'],
+  r4pFit0:['Dein Gefühl zählt mehr als eine einzelne Zahl. Fahr ohne Extra-Minuten und brich ab, wenn es sich zäh anfühlt.', 'How you feel counts more than a single number. Ride without extra minutes and stop if it feels sluggish.'],
+  r4pTest:['Ein Fitness-Check fällt an so einem Tag oft zu niedrig aus. Vorschlag: verschieben.', 'A fitness check on a day like this often comes out too low. Suggestion: move it.'],
+  r4pRep:['Fühlst du dich krank, trag „Krank“ ein. Bleibt der Puls erhöht, lass es ärztlich abklären.', 'If you feel ill, log “Ill”. If your heart rate stays high, get it checked by a doctor.'],
+  r4pOk:['Heute lockerer: {neu} statt {titel}. Die Einheit musst du nicht nachholen.', 'Easier today: {neu} instead of {titel}. No need to make it up.'],
+  r5f:{plus:['Du fühlst dich fit und motiviert. Wenn du Zeit hast: {plus} Min. länger, alles locker in Zone 2. Das stärkt deine Grundlage, ohne dich für {next} zu ermüden. Die Minuten kannst du am Ende anhängen oder auf die Fahrt verteilen.', 'You feel fit and motivated. If you have time: {plus} minutes longer, all easy in zone 2. It builds your base without tiring you for {next}. Add the minutes at the end or spread them over the ride.'],
+    plus0:['Du fühlst dich fit und motiviert. Wenn du Zeit hast: {plus} Min. länger, alles locker in Zone 2. Das stärkt deine Grundlage, ohne dich zu ermüden. Die Minuten kannst du am Ende anhängen oder auf die Fahrt verteilen.', 'You feel fit and motivated. If you have time: {plus} minutes longer, all easy in zone 2. It builds your base without tiring you. Add the minutes at the end or spread them over the ride.'],
+    hard:['Gute Voraussetzung. Fahr {titel} genau nach Vorgabe, das ist heute Reiz genug.', 'Good starting point. Ride {titel} exactly as prescribed, that is stimulus enough today.'],
+    test:['Gute Voraussetzung für den Fitness-Check: Ausgeruht und motiviert misst du am genauesten.', 'Good starting point for the fitness check: rested and motivated gives the most accurate result.'],
+    rec:['Frisch sein ist das Ziel dieser Woche. Bleib beim Plan, dann nimmst du die Frische mit.', 'Feeling fresh is the point of this week. Stick to the plan and carry the freshness forward.'],
+    taper:['Genau so soll sich das Tapering anfühlen. Nicht mehr fahren als geplant, die Frische brauchst du am {evDatum}.', "That's exactly how tapering should feel. Don't ride more than planned, you need the freshness on {evDatum}."],
+    taper0:['Genau so soll sich das Tapering anfühlen. Nicht mehr fahren als geplant, die Frische brauchst du für dein Event.', "That's exactly how tapering should feel. Don't ride more than planned, you need the freshness for your event."],
+    rest:['Heute ist trotzdem Ruhetag. Die Frische nimmst du mit zu {next}.', "It's still a rest day. Take the freshness into {next}."],
+    rest0:['Heute ist trotzdem Ruhetag. Die Frische nimmst du mit in die nächsten Einheiten.', "It's still a rest day. Take the freshness into your next sessions."]},
   vl4:['Erste Fahrt nach Schmerzen: besser locker. Wird es beim Fahren schlimmer, hör auf.', 'First ride after pain: keep it easy. If riding makes it worse, stop.'],
   neuMin:['{m} Minuten locker', '{m} minutes easy'],
   teaser:['Morgen: {next}, {nextDauer} Minuten.', 'Tomorrow: {next}, {nextDauer} minutes.'],
@@ -217,9 +250,15 @@ function coReport(pk, r, o){
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => s ? (L ? '“' + s + '”' : '„' + s + '“') : s;
   const titelR = e ? tn(coTr(e.titel, Lc)) : null, titel0 = qq(titelR);
   const V = {name:'{name}', wo:pk.plan.woche, woGes:pk.plan.wochenGesamt, phase:coTr(pk.plan.phase, Lc), evTage:evT != null && evT >= 1 ? evT : null, ev, datentage:dt};
+  /* F51 (4.1): Sätze, die in der Karte immer sichtbar bleiben (rep.sicher), getrennt vom Rest der Einheit (rep.mehrE, unter „Mehr“).
+     Im ruhigen Modus ist das alles außer mehrS, sonst die festen Warnsätze und die Wetterwarnung von R3 und R8 (wxS). */
+  const mehrS = new Set(), sichF = [g(T.r4pRep), g(T.vl4), g(T.vl4S), g(T.verlWarn)]; let wxS = '';
   const fin = (ins, ein, spr, calm) => {
     const nameIn = s => s.replace(/\{name\}/g, name);
     const rep = {insight:nameIn(ins.filter(Boolean).join(' ')), einheit:nameIn(ein.filter(Boolean).join(' ')), spruch:calm ? '' : spr || '', teaser:''};
+    const istS = s => calm ? !mehrS.has(s) : sichF.includes(s) || (!!wxS && s === wxS), E = ein.filter(Boolean);
+    rep.sicher = E.filter(istS).map(nameIn); rep.mehrE = nameIn(E.filter(s => !istS(s)).join(' '));
+    try { const k = coKern(pk, r, ctx); rep.kern = k.t; rep.kernId = k.id; } catch (er) { elog(er); rep.kern = ''; rep.kernId = ''; }
     if (!calm && pk.naechste) rep.teaser = coFill(g(T.teaser), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin});
     if (evT === 1 && rep.insight) rep.insight = L ? rep.insight.replace(/\b1 days\b/, '1 day') : rep.insight.replace(/\b1 Tage\b/, '1 Tag');
     rep.calm = !!calm; rep.rule = r.id; rep.anr = calm ? null : coAnrIn(rep.spruch); rep.used = ctx.used; rep.words = coWords(rep.insight) + coWords(rep.einheit) + coWords(rep.spruch);
@@ -227,11 +266,21 @@ function coReport(pk, r, o){
   };
   /* ---- Ruhiger Modus (R0–R2), für alle Töne gleich ---- */
   if (r.calm) {
+    /* F50, R0g: gesund gemeldet, die lockeren Tage laufen weiter (1.6) */
+    if (r.id === 'R0g') {
+      const k = ddiff(r.last, today), wd = ds => coTr(DAYS[(new Date(ds + 'T12:00:00').getDay() + 6) % 7], Lc);
+      const t0 = r.lv === 'neck' ? T.r0g.neck : k <= 1 ? T.r0g.zwei : T.r0g.eins;
+      return fin(coNameFirst([coFill(g(t0), {name:'{name}', tag:wd(addD(r.last, 3))})], name, Lc), [g(T.r0gW)], '', true);
+    }
+    /* F50 (1.1): „Heute zählt nur Erholung“ nur am Tag der Meldung, an Tag +1/+2 „Erholung nach Krankheit“ passend zum Plan */
+    /* F51: der erste Satz („Bleib dabei wirklich locker …“) steht unter „Mehr“, Fieber- und Arztsatz bleiben sichtbar */
+    if (r.id === 'R0k' && r.k >= 1 && e) { const kr = g(T.krank1[1]), ki = kr.indexOf('. ') + 1, k1 = ki > 0 ? [kr.slice(0, ki), kr.slice(ki + 1)] : [kr]; if (k1.length > 1) mehrS.add(k1[0]); return fin(coNameFirst([g(T.krank1[0])], name, Lc), k1, '', true); }
+    if (r.id === 'R0k' && r.k >= 1) return fin(coNameFirst([g(T.krank1r)], name, Lc), [g(T.krank1A)], '', true);
     const C = {R0k:T.krank, R0e:T.erk, R0v:T.verl, R1:T.pause, R2:T.ueber}[r.id];
     const wann = r.id === 'R0v' ? (r.wann === 0 || r.wann === 1 ? g(T.wann[r.wann]) : (L ? 'on ' : 'am ') + coTr(DAYS[(todayIdx() - r.wann + 70) % 7], Lc)) : null;
     const ins = coNameFirst([coFill(g(C[0]), {name:'{name}', wann, lage:r.lage})], name, Lc);
     const wz = r.id === 'R0v' && (() => { try { const z = typeof sickStrPause === 'function' ? sickStrPause(today) : null; return !!(z && z.lv === 'inj' && z.warn); } catch (er) { elog(er); return false; } })();
-    const ein = [r.id === 'R0v' && e && e.hart && !I.xAd ? g(T.verlHart) : '', r.erkNeu ? g(T.erkNeu) : wz ? g(T.verlWarn) : g(C[1])];
+    const nach = !!e && I.done, ein = [r.id === 'R0v' && e && e.hart && !I.xAd && !I.done ? g(T.verlHart) : '', r.erkNeu ? g(T.erkNeu) : wz ? g(T.verlWarn) : nach && r.id === 'R0k' ? g(T.krankD) : nach && r.id === 'R0e' ? g(T.erkD) : nach && r.id === 'R0v' ? g(T.verlD) : g(C[1])];
     return fin(ins, ein, '', true);
   }
   /* ---- Insight: (1) Trend bzw. Neuling/Lücke/Stunden, (2) Form (+ Morgen am Ruhetag), (3) Ausblick ---- */
@@ -293,7 +342,7 @@ function coReport(pk, r, o){
   const add = s => { if (s && !noVor) ein.push(s); };
   if (o.cap) o.cap.neu = neu;
   if (r.id === 'R3' && I.evDay && o.cap) o.cap.pflicht = coFill(g(T.r3ev), {wx:wxw});
-  if (r.id === 'R3') add(I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
+  if (r.id === 'R3') add(wxS = I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
   else if (r.id === 'R4a') { add(r.mk && r.mk[0] ? g(T.r4a[r.mk[0]]) + ' ' + coFill(g(T.r4aK), {titel:titel0}) : ''); add(g(T.r4aT[tk])); }
   else if (r.id === 'R4b') add(coFill(g(T.r4b), {neu, titel:titel0}));
   else if (r.id === 'R4c') add(g(T.r4c));
@@ -301,15 +350,26 @@ function coReport(pk, r, o){
   else if (r.id === 'R6') add(coFill(g(T.r6[tk]), {titel:titel0, neu}));
   else if (r.id === 'R7') add(coFill(g(T.r7), {why:g(T.r7w[r.why]), titel:titel0}));
   else if (r.id === 'R7p') add(g(T.r7p));
-  else if (r.id === 'R8') { add(coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
+  else if (r.id === 'R8') { add(wxS = coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
   else if (r.id === 'R10a') add(g(T.r10a));
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
   else if (r.id === 'VL4') add(g(r.auto ? T.vl4S : T.vl4));
+  else if (r.id === 'R4p') coR4pTxt(pk, r, {add, g, L, Lc, qq, tn, titel0, T});
+  else if (r.id === 'R5f') {
+    const nx = pk.naechste ? qq(tn(coTr(pk.naechste.titel, Lc))) : null, F = T.r5f, evD = coEvDatum(L);
+    if (r.fv === 'plus') add(coFill(g(nx ? F.plus : F.plus0), {plus:r.plus, next:nx}));
+    else if (r.fv === 'hard') add(pk.einheit && pk.einheit.test ? g(F.test) : coFill(g(F.hard), {titel:titel0})); /* F51 (Teil 5, 5.6) */
+    else if (r.fv === 'rec') add(g(F.rec));
+    else if (r.fv === 'taper') add(evD ? coFill(g(F.taper), {evDatum:evD}) : g(F.taper0));
+    else if (r.fv === 'rest') add(nx ? coFill(g(F.rest), {next:nx}) : g(F.rest0));
+  }
+  /* F50 (3.8): Puls-Signal bei R4b oder nach automatischer Entlastung: Fahrt-Satz anhängen (auch ohne Vorschlags-Satz) */
+  if (r.hs && r.id !== 'R4p') ein.push(coR4pSatz(r.hs, g, Lc, T));
   if (r.id === 'R5a') add(g(T.frage));
   if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? (r.auto ? T.vl4S : T.vl4) : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
-  const sug = act || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = [];
+  const sug = (act && r.kn !== 'plus') || /^(R3|R4|R6|R7|R8|R9|VL4)/.test(r.id), cands = []; /* F50: das Plus-Angebot ist kein Entlastungs-Vorschlag */
   /* F4: „Aktivierung vor dem Event“ (Vortag) bleibt für die Regeln ein geschützter Tag (I.evDay), der Spruch hat aber Lage locker, nicht event */
   const kind = !e ? '' : e.test ? 'check' : e.eventTag && !e.vortag ? 'event' : e.hart ? 'hart' : 'locker';
   if (sug) cands.push(/^R(3|9)/.test(r.id) ? 'wetter' : 'vor');
@@ -346,8 +406,36 @@ function coReport(pk, r, o){
   let rep = fin(ins, ein, spr, false);
   /* der Anhang „erste Einschätzung“ (5) hängt am Formsatz und fällt nur mit ihm weg */
   for (const drop of [2, 1]) { if (rep.words <= 80) break; if (!parts.some(q => q[0] === drop)) continue; parts = parts.filter(q => q[0] !== drop && !(drop === 2 && q[0] === 5)); rep = fin(insOf(parts), ein, spr, false); }
+  /* F50: beim Puls-Signal (R4p, R4b, R6, R7, automatische Entlastung) bleiben die Sicherheitssätze und der Fahrt-Satz;
+     reicht das nicht, fallen zuerst der Spruch, dann der Ausblick weg */
+  if (rep.words > 80 && r.hs) { spr = ''; rep = fin(insOf(parts), ein, '', false); if (rep.words > 80) { parts = parts.filter(q => q[0] !== 3); rep = fin(insOf(parts), ein, '', false); } }
   /* Unter 60 Wörtern: Kraft/Mobilität und die Einheit von morgen ergänzen (nur Platzhalter aus dem Paket) */
   if (rep.words < 60 && e && r.id !== 'VL4') { const more = []; if (pk.kraft) more.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])})); if (pk.naechste) more.push(coFill(g(T.rt[tk][1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
     for (const m of more) { if (rep.words >= 60 || !m) break; const i = ein.length - (r.id === 'R5a' ? 1 : 0), E2 = ein.slice(); E2.splice(i, 0, m); const r2 = fin(insOf(parts), E2, spr, false); if (r2.words <= 80) { ein = E2; rep = r2; } } }
   return rep;
+}
+
+/* F50: Sätze des Puls-Hinweises R4p (3.8, 3.10, 4.4); h: Hilfen aus coReport */
+function coR4pTxt(pk, r, h){
+  const {add, g, titel0, T} = h, hs = r.hs || {}, fit = pk.befinden === 'fit';
+  if (r.ok) { const {Lc, qq, tn} = h, alt = pk.einheitPlan ? qq(tn(coTr(pk.einheitPlan.titel, Lc))) : null; add(coFill(g(T.r4pOk), {neu:titel0, titel:alt})); return; }
+  add(coR4pSatz(hs, g, h.Lc, T));
+  /* Länge (höchstens 80 Wörter): bei „Fit“ ohne „Zwei Zeichen …“ und ohne Wiederholungssatz; Pflichtsatz steht unter der Karte */
+  const wdh = !fit && (hs.rep || (r.st >= 2 && hs.mo2)); /* Wiederholung: der Satz „Fühlst du dich krank …“ ersetzt „Zwei Zeichen …“ */
+  if (r.st >= 2 && r.mk && r.mk.length) add(g(T.r4p2[r.mk.includes('hr') ? 'hr' : 'hrv']) + (fit || wdh ? '' : ' ' + g(T.r4p2Z)));
+  const ride = pk.einheit && !pk._i.done;
+  if (fit) { if (r.kn === 'calmer') add(g(T.r4pFit)); else if (r.kn === 'mvtest') add(g(T.r4pTest)); else if (ride) add(g(T.r4pFit0)); }
+  else if (r.kn === 'mvtest') add(g(T.r4pTest));
+  else if (ride) add(g(T.r4pR)); /* am Ruhetag und nach erledigter Einheit nur der Befund */
+  if (wdh) add(g(T.r4pRep));
+}
+/* Fahrt-Satz (3.10), auch angehängt an R4b oder eine automatische Entlastung */
+function coR4pSatz(hs, g, Lc, T){
+  const wd = ds => coTr(DAYS[(new Date(ds + 'T12:00:00').getDay() + 6) % 7], Lc);
+  return hs.d === iso(0) ? coFill(g(T.r4pH), {x:hs.pct}) : coFill(g(T.r4p), {tag:wd(hs.d), x:hs.pct});
+}
+/* Eventdatum für das Tapering (ohne Jahr), in der Sprache des Berichts */
+function coEvDatum(L){
+  try { const p = S.p || {}; if (p.goal !== 'event' || !p.eventDate) return null; const d = new Date(p.eventDate + 'T12:00:00');
+    return L ? I_MONEN[d.getMonth()] + ' ' + d.getDate() : d.getDate() + '. ' + I_MON[d.getMonth()]; } catch (e) { elog(e); return null; }
 }

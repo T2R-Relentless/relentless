@@ -226,13 +226,22 @@ const sources = () => fold('src', 'Wissenschaftliche Grundlage', `<div class="te
   <li>Krafttraining: Schweres Krafttraining ergänzt Ausdauertraining bei Radfahrern sinnvoll, in der Saison genügt eine Einheit zur Erhaltung (<a class="underline" target="_blank" rel="noopener" href="https://lida.sport-iat.de/ta/Record/4032491">Rønnestad und Mujika 2014, Übersichtsarbeit</a>; praktische Umsetzung nach <a class="underline" target="_blank" rel="noopener" href="https://roadmancycling.com/blog/what-experts-say-about-strength-training-cyclists">Roadman</a>). Kein Beinkrafttraining in den 48 Stunden vor harten Einheiten ist eine Praxisregel.</li>
   <li>Verpflegung: 30 bis 60 g Kohlenhydrate pro Stunde, bei sehr langen Einheiten bis 90 g (<a class="underline" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4008807/">Jeukendrup 2014</a>, ACSM/AND/DC Position 2016).</li></ul>
   <p class="mt-3 text-xs" style="color:var(--mute)">Grenzen: FTP-Prozentzonen sind Näherungen, individuelle Laktatschwellen weichen ab. Die Drei-Wochen-Belastung plus Erholungswoche ist eine Praxisregel mit begrenzter Evidenz. Viele Studien nutzen trainierte, meist männliche Probanden. Schwellenwerte der Auswirkungskarte sind Faustwerte. Der Zielzeit-Check ist ein physikalisches Faustmodell mit etwa ±10 % Genauigkeit. Kein Ersatz für Trainer- oder ärztlichen Rat.</p></div>`, false);
-function undo(i){
-  const x = S.plan[i]; if (!x || !x.orig) return;
+function undo(i, was){
+  const x = S.plan[i]; if (!x) return;
+  /* F51 (Teil 6): Befinden nach erledigter Fahrt steht nur als Eintrag am Tag. „Eintrag zurücknehmen“ nimmt den Eintrag und die Formen
+     der Folgetage zurück, die Einheit bleibt. „Originaleinheit wiederherstellen“ (was 'orig') stellt bei einer vorher angepassten
+     Einheit das Original her und lässt den Eintrag stehen. */
+  if (x.feelNur && was === 'orig' && x.adapted && x.orig) { const o = x.schon ? schtgRoot(x) : x.orig; if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; } S.plan[i] = {...o, feel:x.feel, feelNur:1, feelVor:'', ...(x.feelWhy ? {feelWhy:x.feelWhy} : {})}; S.log = S.log.filter(l => l.day !== i); save(); render(); return; }
+  if (x.feelNur) {
+    if (x.feel === 'inj') { try { S.coach = S.coach || {}; S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; } catch (e) { elog(e); } }
+    feelNurWeg(i); save(); render(); return;
+  }
+  if (!x.orig) return;
   if (x.feel === 'inj') { try { S.coach = S.coach || {}; S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; } catch (e) { elog(e); } } /* F39: „Wieder schmerzfrei“ wirkt wie „Heute geht es wieder“ (VL-4) */
   if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   S.plan[i] = x.schon ? schtgRoot(x) : x.orig; S.log = S.log.filter(l => l.day !== i); [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; /* F49: nur die Formen dieses Auslösers (R5) */ S.log = S.log.filter(l => l.day !== k); } }); save(); render();
 }
-function tick(i){ S.done[i] = !S.done[i]; try { if (S.plan[i] && S.plan[i].t === 'test' && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
+function tick(i){ const t0 = (S.plan[i] || {}).t; /* Typ vor feelNurAuf: Ein Fitness-Check, der dabei zum Ruhetag wird, gilt nicht mehr als gefahren */ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: Nur-Eintrag zum Befinden auflösen (krank, erkältet, Schmerzen werden zur normalen Anpassung, feelNurAuf) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurAuf(i); } catch (e) { elog(e); } try { if (S.plan[i] && (S.plan[i].t === 'test' || t0 === 'test') && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
 function tog(i){ open = open === i ? null : i; render(); }
 let askReset = false;
 function reset(){ askReset = true; render(); }

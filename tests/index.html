@@ -76,6 +76,8 @@
 <script src="auto-entlastung.test.js"></script>
 <script src="fitness-steckbrief.test.js"></script>
 <script src="krank-kraft.test.js"></script>
+<script src="fit-puls.test.js"></script>
+<script src="coach-antwort.test.js"></script>
 <script>
   const q = new URLSearchParams(location.search), only = q.get('nur') ? new RegExp(q.get('nur'), 'i') : null;
   document.getElementById('run').onclick = () => (window.__run = runAll({only}));

@@ -51,6 +51,7 @@ const aeEasyOf = x => D('base', 'Locker statt hart', Math.max(30, Math.min(60, x
 function aeCand(pk, r){
   if (!pk || !r || r.calm || r.auto || !pk.einheit) return null;
   const I = pk._i, t = I.t, x = S.plan[t]; if (I.act || !x) return null;
+  if (pk.befinden === 'fit' || r.id === 'R4p') return null; /* F50 (3.8): bei „Fit und motiviert“ und aus dem Puls-Hinweis nie automatisch (aeRun prüft ohne Signal) */
   const mor = (() => { try { return !!morStat().today; } catch (e) { elog(e); return false; } })(), mk = mor ? ((pk.morgen && pk.morgen.k) || []) : [];
   const feel = ['tired', 'heavy'].includes(pk.befinden);
   let g = null;
@@ -87,7 +88,8 @@ function aeRun(){
   try {
     if (!aeOn() || !S.p || S.step !== 0 || !S.plan || !hasStarted(S.p) || S.wk !== curWeek(S.p)) return false;
     const n0 = JSON.stringify(S.ae || null); aeClean();
-    const pk = coPack(), r = pk ? coRule(pk) : null, c = aeCand(pk, r), e = c ? aeApply(c) : null;
+    /* F50 (3.8): die Regeln so bewerten, als gäbe es das Puls-Signal nicht; das Signal allein ändert nie automatisch */
+    const pk = coPack(), r = pk ? coRule(pk._i.hs ? {...pk, _i:{...pk._i, hs:null}} : pk) : null, c = aeCand(pk, r), e = c ? aeApply(c) : null;
     if (e || JSON.stringify(S.ae) !== n0) save();
     return !!e;
   } catch (er) { elog(er); return false; }
@@ -162,24 +164,33 @@ function aeWas(e){
   if (e.dn > 0) return `Plan angepasst: „${e.alt}“ ${tag} ${e.dn === 1 ? 'mit einem Intervall weniger' : `mit ${e.dn} Intervallen weniger`}.`;
   return `Plan angepasst: „${e.alt}“ ${tag} ein Viertel kürzer.`;
 }
-/* Hinweis auf Heute: im Coach-Bericht (inner) oder allein; im ruhigen Modus nicht (A-E12) */
-function aeBox(inner){
+/* F51 (D2): Erklärung hinter „Warum?“ (Kasten und Kachelgruppe der Coach-Karte nutzen dieselbe) */
+const aeWarum = e => `<p class="mt-2">${esc(AE_W[e.r] || '')}</p><p class="mt-1 text-xs" style="color:var(--mute)">Kleine Entlastungen übernimmt die App selbst, mehr oder härter schlägt sie nur vor. Abschalten kannst du das unter Einstellungen → Persönlicher Coach.</p><button class="mt-1 text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0" onclick="dykSet('settings','coauto')">Zur Einstellung</button>`;
+/* F51 (D2): automatische Anpassung von heute in der Coach-Karte, wenn der Kernsatz sie schon nennt: kein Kasten mit demselben
+   Satz, sondern unter dem Kernsatz der Grund und die Kachelgruppe „Rückgängig“ · „Warum?“ (gleich große Kacheln, coKa) */
+function aeKarte(e){
+  const g = aeGrund(e), k = ja(e.k);
+  return `<div id="fx-ae" role="status" aria-live="polite">${g ? `<p class="mt-2 text-sm">${esc(g)}</p>` : ''}${coKa([coKaBtn(`aeUndo('${k}')`, 'Rückgängig', false), coKaBtn(`aeWhy=aeWhy==='${k}'?null:'${k}';render()`, 'Warum?', false, `aria-expanded="${aeWhy === e.k}" `)], {aria:'Plan angepasst'})}${aeWhy === e.k ? `<div class="text-sm" id="fx-aew">${aeWarum(e)}</div>` : ''}</div>`;
+}
+/* Hinweis auf Heute: im Coach-Bericht (inner) oder allein; im ruhigen Modus nicht (A-E12). ohne: Kennung eines Eintrags, den die
+   Coach-Karte selbst zeigt (aeKarte) */
+function aeBox(inner, ohne){
   try {
     if (!S.p || !S.plan || !S.ae) return '';
     /* nur bei Krankheit, Erkältung, Schmerzen kein Hinweis (A-E12); bei Pause oder Überlastung bleibt Rückgängig erreichbar */
     const calm = coMemo && coMemo.r ? /^R0/.test(coMemo.r.id) : (() => { try { const ill = coIll(); return !!(ill.lv || ill.inj); } catch (e) { elog(e); return false; } })();
     if (calm) return '';
-    const A = aeSt().L, L = A.filter(aeLive).sort((a, b) => a.i - b.i).slice(0, 2), ask = aeAskNow(), today = iso(0);
+    const A = aeSt().L, L = A.filter(aeLive).filter(e => !ohne || e.k !== ohne).sort((a, b) => a.i - b.i).slice(0, 2), ask = aeAskNow(), today = iso(0);
     const back = A.some(e => e.st === 'undo' && e.und && lstr(new Date(e.und)) === today && (e.pid || null) === (S.pid || null)) && !L.length;
     if (!L.length && !ask && !aeMsg && !back) return '';
     const bt = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
     const one = e => `<div class="${inner ? 'mt-2 ' : ''}p-2.5 text-sm" style="background:var(--tint);border:1px solid var(--line);border-left:3px solid var(--coach)"><p>${esc(aeWas(e))} ${esc(aeGrund(e))}</p>
       <div class="mt-2 flex flex-wrap gap-2">${bt(`aeUndo('${ja(e.k)}')`, 'Rückgängig', false)}<button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" aria-expanded="${aeWhy === e.k}" onclick="aeWhy=aeWhy==='${ja(e.k)}'?null:'${ja(e.k)}';render()">Warum?</button></div>
-      ${aeWhy === e.k ? `<p class="mt-2">${esc(AE_W[e.r] || '')}</p><p class="mt-1 text-xs" style="color:var(--mute)">Kleine Entlastungen übernimmt die App selbst, mehr oder härter schlägt sie nur vor. Abschalten kannst du das unter Einstellungen → Persönlicher Coach.</p><button class="mt-1 text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0" onclick="dykSet('settings','coauto')">Zur Einstellung</button>` : ''}</div>`;
+      ${aeWhy === e.k ? aeWarum(e) : ''}</div>`;
     const q = ask ? `<div class="${inner ? 'mt-2 ' : ''}p-2.5 text-sm" style="background:var(--tint);border:1px solid var(--line);border-left:3px solid var(--coWarnLine)"><p>Du hast automatische Anpassungen zweimal zurückgenommen. Sollen sie künftig nur noch als Vorschlag kommen?</p><div class="mt-2 flex flex-wrap gap-2">${bt('aeAskAns(false)', 'Nein, so lassen', true)}${bt('aeAskAns(true)', 'Ja, nur Vorschläge', false)}</div></div>` : '';
     const m = aeMsg ? `<p class="mt-2 text-sm" style="color:var(--coWarn)">${esc(aeMsg)}</p>` : back ? `<p class="${inner ? 'mt-2 ' : ''}text-sm" style="color:var(--ok)">Zurückgenommen, Plan wie vorgesehen.</p>` : '';
     const body = L.map(one).join(inner ? '' : '<div class="mt-2"></div>') + q + m;
-    return inner ? `<div id="fx-ae" role="status" aria-live="polite">${body}</div>` : `<section class="panel p-4" id="fx-ae" role="status" aria-live="polite">${body}</section>`;
+    return inner ? `<div id="${ohne ? 'fx-ae2' : 'fx-ae'}" role="status" aria-live="polite">${body}</div>` : `<section class="panel p-4" id="fx-ae" role="status" aria-live="polite">${body}</section>`;
   } catch (e) { elog(e); return ''; }
 }
 DYK_AT.coauto = ['set-coach', 'fx-coach', '#coAuto'];

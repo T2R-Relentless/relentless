@@ -3,7 +3,11 @@
    Aufbau der Startseite neu (V-5); „Neu formulieren“ gibt es nicht mehr (Entscheidung des Nutzers, 29.11.2026). Höchstens ein Vorschlag pro
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
-   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f)}. Kein Server, keine Daten nach außen. */
+   inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f),
+   F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j), F51: fitArt ('bereit' | 'erholt', 48j), pos {d, a, l, w} (Positives des Tages, 48k),
+   ged [{d, r, k, a}] (Gedächtnis der letzten 14 Tage: Regel, Kennung des Kernsatzes, Antworten; 48k), lustH {a, b} (Tag des letzten
+   Hinweises bei gehäuftem „Keine Lust“, 48k)}. Kein Server, keine Daten nach außen: hist geht als Kurzform in das KI-Paket,
+   ged und lustH nie (auch nicht in eine Push-Nachricht oder die Statistik). */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* F48: „Frag den Coach“ – Sprechblase mit Fragezeichen (Senden behält den Papierflieger CO_WU_IC) */
@@ -17,23 +21,70 @@ function coCommit(pk, r, rep){
   if (/^R0|^R1/.test(r.id)) c.r01 = today;
   if (JSON.stringify([c.hist, c.lv, c.r01]) !== before) { try { save(); } catch (e) { elog(e); } }
 }
-function coBtn(kn, main){ return `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="coTake('${ja(kn)}')">${CO_KN[kn]}</button>`; }
+/* F51: Knöpfe der Regel als Kacheln im Raster der Karte (coKa, 48k); {kn, main}, der Knopf entsteht erst in coCard */
+function coBtn(kn, main, r){ return coKaBtn(`coTake('${ja(kn)}')`, esc(kn === 'plus' ? coFitPlusLbl(r) : CO_KN[kn]), main); }
 function coCard(){
   if (!coOn() || !coMemo || !coMemo.r) return '';
   const {pk, r, rep} = coMemo; if (!rep) return '';
   try { coCommit(pk, r, rep); } catch (e) { elog(e); }
   const today = iso(0), c = S.coach || {}, done = pk._i.act && !/^R0/.test(r.id), L = pk.sprache;
-  let btns = '';
-  if (pk._i.act && pk._i.act.k === 'ack' && /^R0[ke]/.test(r.id)) btns = '';
-  else if (r.kn === 'feel') btns = coBtn('feel', true);
-  else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? '' : coBtn('ack', false);
-  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, true) + (r.kn2 ? '' : coBtn('keep', false));
-  if (r.kn2 && !(c.inj && c.inj.ok === today) && !(pk._i.act && pk._i.act.k === 'ack' && /^R0[ke]/.test(r.id))) btns += coBtn(r.kn2, !r.kn);
+  let btns = []; coKaL = [];
+  const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
+  const B = (kn, main) => ({kn, main:!!main});
+  if (ackR0) btns = [];
+  else if (r.kn === 'feel') btns = []; /* F51: die Antwort-Kacheln („Bin bereit“, „Richtig Bock“, „Heute anpassen“) ersetzen den Umweg über die Frage */
+  else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? [] : [B('ack', false)];
+  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = [B(r.kn, !r.ghost), ...(r.kn2 ? [] : [B('keep', false)])];
+  if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = B(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? [b2, ...btns] : [...btns, b2]; } /* F50: Hauptknopf zuerst */
+  /* F50: „Heute geht es wieder“ bzw. „Rückgängig“ bleibt auch nach „Verstanden“ */
+  if (r.kn3) btns.push(B(r.kn3, r.kn3 === 'well' && (ackR0 || !btns.length)));
+  /* höchstens ein Hauptknopf je Karte: der erste bleibt, weitere werden Nebenknöpfe */
+  let hk = false; btns.forEach(q => { if (q.main && hk) q.main = false; hk = hk || q.main; });
+  /* Bildstand-Korrektur 2: nach Krankheit und bei Erkältung ersetzt eine Frage mit drei Kacheln die Knöpfe der Regel (coIllUi, 48k) */
+  let illQ = ''; try { illQ = coIllUi(pk, r); } catch (e) { elog(e); }
+  if (illQ) btns = [];
+  if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
-  return `<section class="panel cocard p-4" id="fx-cocard"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${rep.calm ? '' : aeBox(1)}
-    <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
-    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+  /* F51 (D2): Nennt der Kernsatz die automatische Anpassung von heute schon („Plan angepasst: heute …“), steht sie nicht noch
+     einmal als Kasten darüber: Grund, „Rückgängig“ und „Warum?“ folgen als Kachelgruppe unter dem Kernsatz (aeKarte, 48i) */
+  let aeH = null; try { aeH = r.auto && !rep.calm && rep.kern ? aeHeute() : null; } catch (e) { elog(e); }
+  const aeK = rep.calm ? '' : aeBox(1, aeH ? aeH.k : null); /* F50: steht „Plan angepasst“ mit „Warum?“ in der Karte, entfällt die Puls-Erklärung (Pflichtsatz bleibt) */
+  let aeT = ''; try { aeT = aeH ? aeKarte(aeH) : ''; } catch (e) { elog(e); }
+  /* F51: oben der Kernsatz, darunter immer sichtbar Sicherheitssätze und Knöpfe, der bisherige Bericht unter „Mehr“ (4.1, 4.2).
+     Am Tag einer hochgeladenen Fahrt ersetzt die Rückmeldung (Urteil, Folge für morgen) die Nachricht, außer bei R0, R1, R2
+     und dem Puls-Hinweis: dort steht sie sachlich darunter (1.6). */
+  let fr = null; try { fr = coFahrtRm(pk, r); } catch (e) { elog(e); }
+  const ers = !!(fr && fr.ersetzt), kern = ers ? fr.kern : rep.kern || '';
+  /* F51 (3.1): Regel und Kennung des Kernsatzes von heute im Gedächtnis festhalten (lokal, nie im KI-Paket oder in einer Push-Nachricht) */
+  coGedMerk(r, ers && fr.key ? 'F:' + fr.key.u + ':' + (fr.key.v || 0) : rep.kernId || '');
+  const sicher = (rep.sicher || []).filter(s => s && !kern.includes(s)).map(s => p(s)).join('');
+  const frZ = !fr ? '' : ers ? p(fr.folge) : p([fr.kern, fr.folge].filter(Boolean).join(' '));
+  const mehrCalm = ['R0g', 'R1', 'R2'].includes(r.id) || (r.id === 'R0k' && r.k >= 1);
+  /* Sätze, die schon im Kernsatz stehen, nicht unter „Mehr“ wiederholen (z. B. „Heute lieber ruhiger.“ beim Puls-Hinweis) */
+  const oK = t => coMehrOhne(t, kern), mE = oK(rep.mehrE != null ? rep.mehrE : rep.einheit);
+  /* D6: Die Erklärung zum Puls-Hinweis steht unter „Mehr“ (ein Aufklapper je Karte), der Pflichtsatz bleibt sichtbar */
+  const hrE = r.hs && kern && !(aeK + aeT).includes('aeWhy') ? coHrErkl(L) : '';
+  const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE;
+  const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
+  const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : '';
+  const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
+  /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
+  let illK = ''; try { illK = coIllKrUi(pk, r); } catch (e) { elog(e); }
+  /* Bildstand-Korrektur 3: eine positive Zeile unter dem Kernsatz (Antwort auf „Bin bereit“ oder Positives des Tages, coPosUi) */
+  let posH = ''; try { posH = kern ? coPosUi(pk, r, fr) : ''; } catch (e) { elog(e); }
+  /* je Karte höchstens eine Kachelgruppe: mit eigenen Knöpfen (Regel, Frage, „Plan angepasst“) entfällt die Zeile der Antworten */
+  const eigen = !!knH || !!aeT || aeK.includes('<button');
+  /* Zusatzfahrt bei noch offener Einheit (fr.offen): Die Antworten bleiben, darunter der Weg zur Fahrt-Bewertung */
+  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH)) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
+  return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
+    <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
+    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+}
+/* Teile eines Textes weglassen, die wörtlich im Kernsatz stehen (ganze Sätze ab 12 Zeichen) */
+function coMehrOhne(txt, kern){
+  try { const P = String(txt || '').match(/[^.!?]+(?:[.!?]+[“”"’]?|$)\s*/g) || []; if (!kern) return String(txt || '');
+    return P.filter(q => { const t = q.trim(); return !(t.length >= 12 && kern.includes(t)); }).join('').trim(); } catch (e) { elog(e); return String(txt || ''); }
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){

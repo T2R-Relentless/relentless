@@ -133,7 +133,7 @@ function dayBadgeRow(L, i){
 let dayAdjOpen = null;
 function dayActs(x, i, cur, dn){
   const done = x.m && cur ? `<button onclick="tick(${ja(i)})" class="${dn ? 'ghost' : 'btn'} w-full" style="min-height:44px;${esc(dn ? 'color:var(--ok);border-color:var(--ok)' : '')}">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : '';
-  const und = x.adapted && cur ? `<button onclick="undo(${ja(i)})" class="ghost w-full !py-2 text-sm" style="min-height:44px">Originaleinheit wiederherstellen</button>` : '';
+  const und = x.adapted && cur ? `<button onclick="undo(${ja(i)}, 'orig')" class="ghost w-full !py-2 text-sm" style="min-height:44px">Originaleinheit wiederherstellen</button>` : '';
   const c = ctl(x, i, cur), n = (c.match(/<button/g) || []).length;
   const adj = n < 2 ? (c ? `<div class="flex flex-wrap gap-2">${c}</div>` : '')
     : `<details class="wsec dadj"${dayAdjOpen === i || feelOpen === i ? ' open' : ''} ontoggle="dayAdjOpen=this.open?${ja(i)}:(dayAdjOpen===${ja(i)}?null:dayAdjOpen)"><summary><span><span class="block font-semibold">Einheit anpassen</span><span class="mt-0.5 block text-xs" style="color:var(--mute)">Zeit, Tag oder Befinden passen nicht? Hier änderst du die Einheit.</span></span><span class="wchev" aria-hidden="true">▾</span></summary><div class="dgrid">${c}</div></details>`;

@@ -19,6 +19,23 @@
   .cocard .btn:hover{background:#d8b4fe}
   .ghost.cofrag{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--coach);color:var(--coach);background:transparent}
   .ghost.cofrag:hover{background:var(--coachTint);color:var(--coach)}
+  /* F51: Antworten und Regel-Knöpfe der Coach-Karte als gleich große Kacheln (Spaltenzahl je Karte über --cokn, Zeilen gleich hoch,
+     überall 52 pt hoch für zwei Textzeilen, Text mittig). Der Hauptknopf unterscheidet sich nur durch die Farbe. */
+  .cocard .cokach{display:grid;grid-template-columns:repeat(var(--cokn,3),minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+  .cocard .cokach > .coaw{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:52px;padding:.45rem .2rem;font-size:.875rem;line-height:1.25;font-weight:500;letter-spacing:0;text-transform:none;text-align:center;overflow-wrap:break-word;transform:none}
+  .cocard .cokach > .btn.coaw{font-weight:700;border:1px solid var(--btnbg)}
+  .cocard .cokach > .ghost.coaw{border-color:var(--coachLine)}
+  .cocard .cokach > .coaw{gap:4px}
+  .cocard .cokach > .coaw > span{min-width:0}
+  .cocard .cokach > .coaw{position:relative}
+  .cocard .cokach > .coaw > .cochk{position:absolute;top:2px;left:2px;display:flex;color:var(--coach)}
+  .cocard .cokach > .coaw > .cochk svg{width:12px;height:12px}
+  .cocard .cokach > .coaw[aria-pressed=true],.cocard .cokach > .coaw[aria-expanded=true]{border-color:var(--coach);box-shadow:inset 0 0 0 1px var(--coach);background:var(--tint);font-weight:700}
+  .cocard .feelo{border-color:var(--coachLine)}
+  .cocard .colinks{display:flex;flex-wrap:wrap;column-gap:20px}
+  .cocard .colink{min-height:44px;min-width:44px;padding:0;background:none;border:0;color:var(--mute);font-size:.875rem;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
+  .cocard p > .colink{margin-left:8px}
+  .cocard .cokern{font-size:1.02rem;line-height:1.45}
   /* F48: Hinweis „Leichter Wiedereinstieg“ in der Kraft-Übungsansicht, getönt mit Symbol (neutral, unabhängig vom Coach) */
   .sickred{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(0,122,135,.08);border:1px solid rgba(0,122,135,.35);color:var(--ink)}
   :root[data-theme=dark] .sickred{background:rgba(60,199,192,.12);border-color:rgba(60,199,192,.4)}
@@ -582,6 +599,8 @@ button.btn,button.ghost{min-height:44px}
 .hbtn{min-height:44px}
 .hact .hib{font-size:.75rem;min-height:44px}
 @media (max-width:430px){ .hact .hib{flex:1 1 calc(33.333% - 6px)} }
+/* F51 (D3): „Befinden heute“ und „Befinden morgen“ bzw. „Befinden Sa“ stehen nebeneinander: beide einheitlich zweizeilig (Wort je Zeile), nie mitten im Wort getrennt */
+.hact .hib.hfe2 span{max-width:9ch;overflow-wrap:normal}
 .brand{flex-wrap:wrap}
 @media (max-width:359px){ .brand .hd.text-2xl{font-size:1.25rem} .brand img{height:16px!important} }
 /* F36 (12 B): Hinweis beim Laden einer älteren Sicherung, in beiden Designs lesbar */
@@ -637,7 +656,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--teal)}
 .wp-undo{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--ink);color:var(--panel);padding:4px 4px 4px 14px;font-size:.875rem;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .wp-undo button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-weight:700;color:#7fe3dc;background:none;border:0}
 :root[data-theme=dark] .wp-undo{background:#e6edf6;color:#0a1324}
-:root[data-theme=dark] .wp-undo button{color:#007a87}
+:root[data-theme=dark] .wp-undo button{color:#00606b}
+/* F51: Rückgängig-Leisten (Datensicherung, Mehrere Fahrten, Events) wie .wp-undo unten über der Navigation. Als letztes Element
+   im Fluss reservieren sie am Seitenende ihren Platz, ganz unten verdecken sie also nichts. */
+.ubars{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.ubars .wp-undo{position:static;margin-top:0;gap:4px;padding:2px 0 2px 12px;font-size:.8125rem;line-height:1.25;outline:1px solid rgba(255,255,255,.22)}
+:root[data-theme=dark] .ubars .wp-undo{outline-color:rgba(7,23,71,.25)}
+.ubars .wp-undo button{padding:0 8px;font-size:.875rem}
+.ubars .wp-undo .ubar-x{min-width:44px;padding:0;justify-content:center;color:inherit}
+.ubar-t{font-weight:600}
+.ubar-w{opacity:.85}
+html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
+#app:not(:has(.bnav)) .ubars{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+/* F51: Hinweise oben (Update, Speichern, Formular) stehen vor dem Kopf: volle Breite, ab Seitenrand oben, Kopf ohne negativen Rand darunter */
+#app>.topb{margin-left:-16px;margin-right:-16px}
+#app>.topb:first-child{margin-top:-1.25rem}
+#app>.topb+div>.brand:first-child{margin-top:0}
 .wp-warn .wp-q{display:block;font-weight:700;font-size:.85rem;margin-bottom:4px}
 .wp-txt{min-height:44px;padding:0 10px;font-weight:600;font-size:.875rem;color:var(--teal);background:none;border:0;text-decoration:underline;text-underline-offset:3px}
 :root[data-theme=dark] .wp-warn .wp-txt{color:#ecc76a}

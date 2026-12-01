@@ -107,6 +107,8 @@ function hrSettings(){
 /* ---------- Befinden am Tag: Einheit anpassen, wenn man müde oder angeschlagen ist ---------- */
 let feelOpen = null;
 const FEELS = [['tired', 'Etwas müde', 'Kurzer Schlaf, stressiger Tag, Beine nicht ganz frisch'], ['heavy', 'Richtig platt', 'Schwere Beine, schlecht geschlafen, Puls morgens erhöht'], ['neck', 'Leicht erkältet', 'Nur oberhalb des Halses: Schnupfen, Halskratzen, kein Fieber'], ['sick', 'Krank', 'Fieber, Gliederschmerzen, Husten oder Magen-Darm'], ['inj', 'Schmerzen oder verletzt', 'Etwas tut weh, beim Fahren oder im Alltag, zum Beispiel nach einem Sturz']];
+/* F50: positive Stufe oben (nur heute). Sie läuft nicht über feelDay, sondern über coFitMark (48j): Plan bleibt unverändert. */
+const FEEL_FIT = ['fit', 'Fit und motiviert', 'Ausgeschlafen, Beine frisch, Lust auf Training'];
 const FEELT = {tired:'etwas müde', heavy:'richtig platt', neck:'leicht erkältet', sick:'krank', inj:'Schmerzen oder verletzt'};
 const isHardS = x => x && (HARD.includes(x.t) || x.t === 'test' || x.t === 'race');
 function feelPlan(b, lv){
@@ -136,27 +138,53 @@ function feelPlan(b, lv){
   }
   return recR(Math.min(45, b.m), ' Fühlt es sich nach 15 Min. schlechter an, abbrechen. Kein Krafttraining heute.');
 }
+/* F51 (Teil 6): Einheit des Tages schon gefahren oder abgehakt? Dann ändert ein Befinden-Eintrag nur die Folgetage. */
+const feelGefahren = i => { const x = (S.plan || [])[i]; return !!(x && x.m > 0 && ((S.done || {})[i] || (S.actual && S.actual[i]))); };
+const feelOhneNur = x => { const z = {...x}; if (z.feelVor) z.feel = z.feelVor; else delete z.feel; delete z.feelNur; delete z.feelVor; delete z.feelWhy; return z; };
+/* Nur-Eintrag (Befinden nach erledigter Einheit) zurücknehmen: Eintrag, Verlaufszeilen und die Formen der Folgetage; die Einheit bleibt */
+function feelNurWeg(i){
+  const x = (S.plan || [])[i]; if (!x || !x.feelNur) return false;
+  S.plan[i] = feelOhneNur(x); S.log = S.log.filter(l => !(l.user && l.d === i && /bleibt, wie sie ist\./.test(l.text || '')));
+  [i + 1, i + 2].forEach(k => { const q = S.plan[k]; if (q && q.fu === i && q.orig && !(S.actual && S.actual[k]) /* ein gefahrener Folgetag bleibt, wie er gefahren wurde */) { S.plan[k] = q.schon ? schtgRoot(q, i) : q.orig; S.log = S.log.filter(l => l.day !== k && !(l.user && l.day === -2 && l.d === k)); } });
+  return true;
+}
+/* Haken einer Einheit mit Nur-Eintrag entfernt (keine Fahrt): Krank, erkältet und Schmerzen verschwinden nicht still, sondern werden
+   zur normalen Anpassung des Tages (feelDay: Ruhetag bzw. Anpassung mit Original, Folgetage, Schnappschuss, Verlaufszeile). Müde und
+   platt entfallen wie bisher. Wurde nach dem Tag schon „Wieder gesund“ bzw. „wieder schmerzfrei“ gemeldet, bleibt diese Meldung: Der Eintrag entfällt nur. */
+function feelNurAuf(i){
+  const x = (S.plan || [])[i]; if (!x || !x.feelNur) return false;
+  let well = false; try { const w = coWellAt(), ok = S.coach && S.coach.inj && S.coach.inj.ok; well = x.feel === 'inj' ? !!ok && ok >= dstr(i) /* „wieder schmerzfrei“ nach dem Tag gemeldet */ : !!w && w >= dstr(i); } catch (e) { elog(e); }
+  if (['sick', 'neck', 'inj'].includes(x.feel) && !well) { const lv = x.feel; feelNurWeg(i); feelDay(i, lv); return true; }
+  return feelNurWeg(i);
+}
 function feelDay(i, lv){
   try { coWuUndoFeel(); } catch (e) { elog(e); } /* F44, R13 */
-  const cur = S.plan[i]; if (!cur) return; const b = cur.adapted && cur.orig ? (cur.schon ? schtgRoot(cur, cur.fu) : cur.orig) : cur; /* F49: hinter den Schontag-Formen desselben Auslösers */
+  const cur = S.plan[i]; if (!cur) return; const b0 = cur.adapted && cur.orig ? (cur.schon ? schtgRoot(cur, cur.fu) : cur.orig) : cur; /* F49: hinter den Schontag-Formen desselben Auslösers */
+  /* F51 (Teil 6): Eine gefahrene oder abgehakte Einheit wird durch einen späteren Befinden-Eintrag nie umgeschrieben (Titel, Dauer,
+     Wochenbilanz bleiben). Der Eintrag steht nur als feel am Tag (feelNur, feelVor: Stufe davor) und wirkt auf die Folgetage. */
+  const gef = feelGefahren(i);
+  /* Haken inzwischen entfernt: Der Nur-Eintrag gehört nicht zur Einheit, die jetzt angepasst wird */
+  const b = !gef && b0 && b0.feelNur ? feelOhneNur(b0) : b0;
   /* Schnappschuss nur bei echter Änderung, danach „Rückgängig“ (wie applyChk) */
   /* F49, R5: liegt darunter ein älterer Schontag (anderer Auslöser), bleibt er nur als orig erhalten; dessen Marken (fu, schon …) erbt die Meldung nicht */
   const feelOwn = y => { if (!b.schon) return y; const z = {...y}; ['fu', 'schon', 'schonM', 'sickC', 'comAdd', 'noCom'].forEach(k => delete z[k]); return z; };
-  if (JSON.stringify(cur) !== JSON.stringify({...feelOwn(feelPlan(b, lv)), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
+  if (gef ? cur.feel !== lv : JSON.stringify(cur) !== JSON.stringify({...feelOwn(feelPlan(b, lv)), adapted:true, orig:b, feel:lv})) { try { bkPre('Vor dem Anpassen an dein Befinden'); } catch (e) { elog(e); } }
   /* Fällt der Fitness-Check weg (krank, leicht erkältet, richtig platt), wird er vorgemerkt und nachgeholt: krank frühestens nach 7 Tagen, sonst nach 3 bzw. 2 Tagen */
-  if (b.t === 'test' && S.p) { const y0 = feelPlan(b, lv); if (y0.t !== 'test') { const dd = lv === 'sick' || lv === 'inj' ? 7 : lv === 'neck' ? 3 : 2, from = addD(dstr(i), dd), why = lv === 'sick' ? 'Wegen Krankheit' : lv === 'inj' ? 'Wegen der Schmerzen' : lv === 'neck' ? 'Wegen der Erkältung' : 'Weil du heute richtig platt bist,'; const nx0 = testWeeks(S.p).find(w => w > S.wk); S.p.testDue = {from, w:S.wk}; S.d.testDue = S.p.testDue;
+  if (!gef && b.t === 'test' && S.p) { const y0 = feelPlan(b, lv); if (y0.t !== 'test') { const dd = lv === 'sick' || lv === 'inj' ? 7 : lv === 'neck' ? 3 : 2, from = addD(dstr(i), dd), why = lv === 'sick' ? 'Wegen Krankheit' : lv === 'inj' ? 'Wegen der Schmerzen' : lv === 'neck' ? 'Wegen der Erkältung' : 'Weil du heute richtig platt bist,'; const nx0 = testWeeks(S.p).find(w => w > S.wk); S.p.testDue = {from, w:S.wk}; S.d.testDue = S.p.testDue;
     /* Folge-Check mit mindestens 5 Wochen Abstand zum Nachholtest (testWeeks): Verschiebung im Verlauf nennen */
     const nx1 = testWeeks(S.p).find(w => w > S.wk), gap = nx0 && nx0 !== nx1 ? (nx1 ? ` Der nächste Fitness-Check rückt deshalb in Woche ${nx1}.` : ' Der nächste Fitness-Check entfällt deshalb, weil vor dem Taper kein Platz mehr ist.') : '';
     setTimeout(() => { S.log.unshift({title:'Fitness-Check verschoben', day:i, text:`${why} fällt der Fitness-Check heute aus. Er wird frühestens am ${fmt(from)} nachgeholt, wenn du wieder ganz fit bist. Ausfallen lassen kann man ihn nicht: Nur mit aktuellem Wert stimmen deine Trainingsbereiche.${gap}`}); save(); render(); }, 0); } else if (S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; delete S.d.testDue; } }
-  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; S.log = S.log.filter(l => l.day !== k); } }); /* F49: nur die Formen dieses Auslösers (R5) */
-  const y = feelOwn(feelPlan(b, lv)); S.plan[i] = {...y, adapted:true, orig:b, feel:lv};
+  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig && !(S.actual && S.actual[k])) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; S.log = S.log.filter(l => l.day !== k); } }); /* F49: nur die Formen dieses Auslösers (R5) */
+  const y = gef ? cur : feelOwn(feelPlan(b, lv)); S.plan[i] = gef ? {...cur, feel:lv, feelNur:1, feelVor:cur.feelNur ? cur.feelVor || '' : cur.feel || ''} : {...y, adapted:true, orig:b, feel:lv};
+  if (!gef) { delete S.plan[i].feelNur; delete S.plan[i].feelVor; }
   if (lv === 'inj') { try { coInjMark(dstr(i)); } catch (e) { elog(e); } }
-  const what = lv === 'sick' ? 'Heute ist Ruhetag. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.' : lv === 'inj' ? 'Heute ist Ruhetag. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker.' : y.t === b.t && y.m === b.m && !y.iv === !b.iv ? 'Die Einheit bleibt, aber betont locker.' : `Statt „${b.n}“ (${mm(b.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan.`;
-  note(`${DAYS[i]}: ${FEELT[lv]}`, `${what} Du kannst das jederzeit mit „Originaleinheit wiederherstellen“ zurücknehmen.`, i);
+  if (lv === 'sick' || lv === 'neck') { try { coWellClear(dstr(i)); } catch (e) { elog(e); } } /* F50: neue Meldung hebt „Heute geht es wieder“ auf */
+  const what = gef ? 'Die Einheit von heute bleibt, wie sie ist.' + (lv === 'sick' ? ' Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.' : lv === 'inj' ? ' Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker.' : '') : lv === 'sick' ? 'Heute ist Ruhetag. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.' : lv === 'inj' ? 'Heute ist Ruhetag. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker.' : y.t === b.t && y.m === b.m && !y.iv === !b.iv ? 'Die Einheit bleibt, aber betont locker.' : `Statt „${b.n}“ (${mm(b.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan.`;
+  note(`${DAYS[i]}: ${FEELT[lv]}`, gef ? `${what} Du kannst den Eintrag jederzeit unter „Befinden“ zurücknehmen.` : `${what} Du kannst das jederzeit mit „Originaleinheit wiederherstellen“ zurücknehmen.`, i);
   /* Nach Krankheit oder großer Müdigkeit langsam wieder einsteigen */
   /* F49: Pendeltage nach Ursache (schtgEase): krank R2, müde oder angeschlagen R3 */
   const ease = (j, m, st, kind) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, kind, {fu:i}); return o; };
-  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel;
+  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) /* F51: gefahrene Tage nie umschreiben */ && S.plan[j].t !== 'race' && !S.plan[j].feel;
   if (lv === 'sick' || lv === 'heavy' || lv === 'neck') sickNextSet(i, lv);
   if (lv === 'sick') {
     if (free(i + 1)) { const o = ease(i + 1, Math.min(45, S.plan[i + 1].m), 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2, höchstens 45 Min.', 'ill'); note(`${DAYS[i + 1]}: sanfter Wiedereinstieg`, schtgNote(o, S.plan[i + 1], i + 1) || `„${o.n}“ wurde zu höchstens 45 Min. lockerer Grundlage, damit du nach dem kranken Tag nicht zu früh belastest.`, i + 1); }
@@ -165,7 +193,7 @@ function feelDay(i, lv){
     const o = ease(i + 1, Math.min(60, S.plan[i + 1].m), `Nach einem ${lv === 'heavy' ? 'sehr müden' : 'angeschlagenen'} Tag erst locker wieder einsteigen: ${mm(Math.min(60, S.plan[i + 1].m))} in Zone 2.`, 'tired');
     note(`${DAYS[i + 1]}: locker statt hart`, schtgNote(o, S.plan[i + 1], i + 1) || `„${o.n}“ wurde zu lockerer Grundlage, damit du nach dem ${lv === 'heavy' ? 'müden' : 'angeschlagenen'} Tag nicht zu früh wieder hart fährst.`, i + 1);
   }
-  feelOpen = null; if (heroTab === 'feel') heroTab = null; flashIdx = i; save(); render(); aeAfter(); /* F42 */
+  feelOpen = null; if (heroTab === 'feel' || heroTab === 'feel0') heroTab = null; flashIdx = i; save(); render(); aeAfter(); /* F42 */
 }
 /* ---------- Befinden: bei Müdigkeit nachfragen, woher sie kommt ----------
    Müdigkeit kann von wenig Schlaf, Stress oder dem Training kommen, aber auch davon, dass man nach einer Krankheit noch
@@ -184,7 +212,7 @@ function feelDayWhy(i, lv, why){
   const lvA = why === 'ill' ? 'heavy' : lv, ht = heroTab, fo = typeof feelOpen !== 'undefined' ? feelOpen : null; feelDay(i, lvA); heroTab = ht; try { feelOpen = fo; } catch (e) { elog(e); }
   const x = S.plan[i]; if (x) { x.feel = lv; x.feelWhy = why; }
   const ease = (j, m, st) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, 'ill', {fu:i}); return o; };
-  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
+  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
   if (why === 'ill') {
     /* F49, R2: Ursache Krankheit. Ein Pendeltag, den „richtig platt“ eben locker gemacht hat (R3), wird zum Schontag nach Krankheit */
     [i + 1, i + 2].forEach(j => { const z = S.plan[j]; if (j < 7 && z && z.fu === i && z.schon === 'tired' && schtgIsCom(S.p, schtgRoot(z, i), j)) { S.plan[j] = schtgRoot(z, i); S.log = S.log.filter(l => l.day !== j); } });
@@ -192,7 +220,9 @@ function feelDayWhy(i, lv, why){
   }
   /* Erster Tag danach auch an einem reinen Pendeltag Schontag (wie feelDay und sickCarry, R2) */
   if (why === 'ill') [i + 1, i + 2].forEach((j, n) => { if (free(j) && (isHardS(S.plan[j]) || (!n && S.plan[j].t === 'com' && schtgIsCom(S.p, S.plan[j], j)))) { const o = ease(j, Math.min(60, S.plan[j].m), `${n ? 'Zweiter' : 'Erster'} Tag nach dem angeschlagenen Tag: noch locker in Zone 2.`); note(`${DAYS[j]}: locker statt hart`, schtgNote(o, S.plan[j], j) || `„${o.n}“ wurde zu lockerer Grundlage. Nach einer Krankheit braucht der Körper oft noch ein paar Tage, auch wenn das Fieber weg ist.`, j); } });
-  const adv = {
+  const nachF = feelGefahren(i); /* nach der Fahrt: kein Rat zur Einheit von heute */
+  const adv = nachF && why === 'ill' ? 'Nach einer Krankheit ist der Körper oft noch einige Tage geschwächt, auch ohne Fieber. Deshalb die nächsten zwei Tage ohne harte Einheit. Kommen Fieber, Husten oder Gliederschmerzen dazu, wechsle auf „Krank“.'
+    : nachF && why === 'stress' ? 'Stress belastet den Körper ähnlich wie Training. Schlaf und ein ruhiger Abend helfen jetzt am meisten.' : {
     ill:'Nach einer Krankheit ist der Körper oft noch einige Tage geschwächt, auch ohne Fieber. Deshalb heute nur locker und die nächsten zwei Tage ohne harte Einheit. Kommen Fieber, Husten oder Gliederschmerzen dazu, wechsle auf „Krank“.',
     sleep:'Schlaf ist der wichtigste Erholungsfaktor. Geh heute früher ins Bett, meist geht es morgen wieder normal weiter.',
     stress:'Stress belastet den Körper ähnlich wie Training. Locker fahren hilft beim Abschalten, hart fahren käme heute noch obendrauf.',
@@ -205,11 +235,15 @@ function feelDayWhy(i, lv, why){
 }
 let feelMsg = null;
 function feelBox(i){
-  const x = S.plan[i];
-  return `<div class="feelb"><p class="font-semibold">Wie geht es dir ${i === todayIdx() ? 'heute' : 'am ' + DAYS[i]}?</p><p class="mt-0.5 text-sm" style="color:var(--mute)">Die App passt die Einheit an. Du kannst das jederzeit zurücknehmen.</p>
-    ${x && x.feel ? `<p class="mt-2 text-sm" style="color:var(--ok)">✓ Angepasst: ${FEELT[x.feel]}.</p><button class="ghost mt-2 !py-1.5 text-sm" onclick="undo(${ja(i)})">${x.feel === 'sick' ? 'Wieder gesund: Originaleinheit zurück' : x.feel === 'inj' ? 'Wieder schmerzfrei: Originaleinheit zurück' : 'Anpassung zurücknehmen'}</button>` : ''}
+  const x = S.plan[i], gef = feelGefahren(i), nur = !!(x && x.feelNur);
+  /* F51 (E5 = a): nach hochgeladener Fahrt nur erkältet, krank, Schmerzen; „müde“ gehört dann zu „Wie war’s?“ in der Coach-Karte.
+     Ist die Einheit nur abgehakt (kein „Wie war’s?“), bleiben alle Stufen; auch sie ändern dann nur die Folgetage (feelNur). */
+  let rm = false; try { rm = gef && i === todayIdx() && coOn() && !!exeGet(S.wk, i) && !exeGet(S.wk, i).partial; } catch (e) { elog(e); }
+  return `<div class="feelb"><p class="font-semibold">Wie geht es dir ${i === todayIdx() ? 'heute' : 'am ' + DAYS[i]}?</p><p class="mt-0.5 text-sm" style="color:var(--mute)">${gef ? 'Die Einheit von heute bleibt, wie sie ist. Der Eintrag wirkt nur auf die nächsten Tage.' : 'Die App passt die Einheit an. Du kannst das jederzeit zurücknehmen.'}</p>
+    ${i === todayIdx() && coFitHeute() ? coFitOkZeile() : ''}
+    ${x && x.feel ? `<p class="mt-2 text-sm" style="color:var(--ok)">✓ ${nur ? 'Eingetragen' : 'Angepasst'}: ${FEELT[x.feel]}.</p><button class="ghost mt-2 !py-1.5 text-sm" onclick="undo(${ja(i)})">${nur ? 'Eintrag zurücknehmen' : x.feel === 'sick' ? 'Wieder gesund: Originaleinheit zurück' : x.feel === 'inj' ? 'Wieder schmerzfrei: Originaleinheit zurück' : 'Anpassung zurücknehmen'}</button>` : ''}
     ${feelMsg && feelMsg.i === i && feelMsg.t ? `<p class="mt-2 p-2.5 text-sm" style="background:var(--tint);border:1px solid var(--line)">${esc(feelMsg.t)}</p>` : ''}
-    ${feelAsk && feelAsk.i === i ? (() => { const ill = feelRecentIll(i), list = ill ? FEELWHY : [...FEELWHY.slice(1, 4), FEELWHY[0], FEELWHY[4]]; return `<div class="mt-3"><p class="font-semibold">${FEELT[feelAsk.lv][0].toUpperCase() + FEELT[feelAsk.lv].slice(1)}: Was steckt vermutlich dahinter?</p><p class="mt-0.5 text-sm" style="color:var(--mute)">Dann passt die App die Einheit und die nächsten Tage genauer an.${ill ? ' Du warst vor Kurzem krank oder erkältet. Oft steckt das noch in den Knochen.' : ''}</p><div class="mt-2 grid gap-2">${list.map(([k, l, d]) => `<button class="feelo${esc(ill && k === 'ill' ? ' on' : '')}" onclick="feelDayWhy(${ja(i)}, '${ja(feelAsk.lv)}', '${ja(k)}')"><b>${l}</b>${d ? `<span>${d}</span>` : ''}</button>`).join('')}</div><button class="mt-2 text-sm underline" style="color:var(--mute);background:none;border:0" onclick="feelAsk=null;render()">Zurück</button></div>`; })() : `<div class="mt-2 grid gap-2">${FEELS.map(([k, l, s]) => `<button class="feelo${esc(x && x.feel === k ? ' on' : '')}" onclick="${k === 'tired' || k === 'heavy' ? `feelAskWhy(${ja(i)}, '${ja(k)}')` : `feelMsg=null;feelDay(${ja(i)}, '${ja(k)}')`}"><b>${l}</b><span>${s}</span></button>`).join('')}</div>`}
+    ${feelAsk && feelAsk.i === i ? (() => { const ill = feelRecentIll(i), list = ill ? FEELWHY : [...FEELWHY.slice(1, 4), FEELWHY[0], FEELWHY[4]]; return `<div class="mt-3"><p class="font-semibold">${FEELT[feelAsk.lv][0].toUpperCase() + FEELT[feelAsk.lv].slice(1)}: Was steckt vermutlich dahinter?</p><p class="mt-0.5 text-sm" style="color:var(--mute)">Dann passt die App die Einheit und die nächsten Tage genauer an.${ill ? ' Du warst vor Kurzem krank oder erkältet. Oft steckt das noch in den Knochen.' : ''}</p><div class="mt-2 grid gap-2">${list.map(([k, l, d]) => `<button class="feelo${esc(ill && k === 'ill' ? ' on' : '')}" onclick="feelDayWhy(${ja(i)}, '${ja(feelAsk.lv)}', '${ja(k)}')"><b>${l}</b>${d ? `<span>${d}</span>` : ''}</button>`).join('')}</div><button class="mt-2 text-sm underline" style="color:var(--mute);background:none;border:0" onclick="feelAsk=null;render()">Zurück</button></div>`; })() : `<div class="mt-2 grid gap-2">${i === todayIdx() && !gef ? `<button id="feel-fit" class="feelo${esc(coFitHeute() ? ' on' : '')}" aria-pressed="${coFitHeute()}" onclick="coFitMark(${ja(i)})"><b>${FEEL_FIT[1]}</b><span>${FEEL_FIT[2]}</span></button>` : ''}${FEELS.filter(f => !rm || ['neck', 'sick', 'inj'].includes(f[0])).map(([k, l, s]) => `<button class="feelo${esc(x && x.feel === k ? ' on' : '')}" onclick="${k === 'tired' || k === 'heavy' ? `feelAskWhy(${ja(i)}, '${ja(k)}')` : `feelMsg=null;feelDay(${ja(i)}, '${ja(k)}')`}"><b>${l}</b><span>${s}</span></button>`).join('')}</div>${rm ? '<p class="mt-2 text-sm" id="feel-nach" style="color:var(--mute)">Müde nach der Fahrt? Sag es dem Coach unter ‚Wie war’s?‘.</p>' : ''}`}
     <p class="mt-2 text-xs" style="color:var(--mute)">Faustregel bei Erkältung („Neck Check“): Symptome nur oberhalb des Halses erlauben lockeres Bewegen, Fieber oder Symptome unterhalb des Halses heißen Pause. Hohe Belastung bei Krankheit erhöht das Risiko für längere Ausfälle (${pLink('IOC-Konsens 2016', 'iocill')}). Bei Brustschmerzen, Atemnot oder Herzstolpern ärztlich abklären lassen. Nach einem Sturz mit Kopfbeteiligung oder bei Schwindel sofort ärztlichen Rat holen.</p></div>`;
 }
 function feelCtl(x, i, cur){

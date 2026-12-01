@@ -131,7 +131,7 @@ function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid) { evUndo = nul
   S.p = JSON.parse(u.o.p); S.d = JSON.parse(u.o.d); S.plan = JSON.parse(u.o.plan); S.done = JSON.parse(u.o.done); S.log = JSON.parse(u.o.log); const rz = JSON.parse(u.o.rz); if (rz === null) delete S.rz; else S.rz = rz; S.wk = u.o.wk;
   evUndo = null; save(); render(); }
 function evUndoBar(){ if (!evUndo || Date.now() - evUndo.at > 10 * 60e3) return '';
-  return `<div class="flex items-center gap-2 text-sm" role="status" data-noi18n style="background:var(--tint);border:1px solid var(--ice);padding:8px 10px 8px 14px;margin:10px 16px 0;color:var(--ink)"><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button class="ghost !px-3 !py-1 text-sm" style="min-height:44px" onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="text-sm" style="color:var(--mute);min-width:44px;min-height:44px;background:none;border:0" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
+  return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
 /* Kommende Tage der laufenden Woche neu, heute, Vergangenes und Erledigtes bleiben */
 function evReplan(){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
