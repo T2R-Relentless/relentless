@@ -350,3 +350,95 @@ test('Englisch ohne gerade Anführungszeichen, Titel klein bei schmalen Bildschi
   a.$('vo2rFill = {run:1}; vo2rBlock()'); ok(/onclick="vo2rFillStop\(\)"/.test(a.$('vo2rWaitNote()')) && /min-height:44px/.test(a.$('vo2rWaitNote()')), 'Abbrechen-Knopf');
   ok(/vo2rWaitAt = 0/.test(a.$('vo2rFillGo.toString()')), 'Hinweis endet mit dem Lauf'); a.noErrors();
 });
+
+/* ---------- F50: gesund und fit melden, Puls-Hinweis (claude/f50-fachregeln.md) ---------- */
+const coF50R = a => JSON.parse(a.$(`(() => { const pk = coPack(), r = coRule(pk), rep = coReport(pk, r); return JSON.stringify({id:r.id, kn:r.kn, kn2:r.kn2, kn3:r.kn3, fv:r.fv, plus:r.plus, st:r.st, hs:pk._i.hs, bef:pk.befinden, txt:[rep.insight, rep.einheit, rep.spruch].join(' '), w:rep.words}); })()`));
+const coF50Sig = a => a.$('JSON.stringify(S.plan.map(x => [x.t, x.m, x.n]))');
+/* Vergleichsfahrten der letzten 30 Tage (draußen, 4 gleichmäßige Abschnitte 150–195 W) und eine Fahrt am Tag n mit dev Schlägen mehr */
+const coF50Vo2 = (dev, n, o) => `(() => { S.vo2r = {}; for (let k = 2; k <= 30; k += 3) { const j = ((k * 7) % 5) - 2; S.vo2r['r' + k] = {d:iso(-k), s:[150, 165, 180, 195].map((w, q) => w + ':' + (60 + w * .4 + j + (q % 2 ? 1 : -1))).join(',')}; }
+  S.vo2r.cur = {d:iso(${n || 0}), s:[150, 165, 180, 190].map(w => w + ':' + (60 + w * .4 + ${dev})).join(','), ...${JSON.stringify(o || {})}}; save(); })()`;
+
+test('F50: krank an Tag 0 und Tag +1, „Heute geht es wieder“ ab Tag +1, Plan bleibt, neue Meldung hebt auf', async () => {
+  const z = await coApp(); z.$("feelDay(3, 'sick')"); let r = coF50R(z); eq(r.id, 'R0k'); eq(r.kn3, null, 'Tag 0: kein Knopf'); ok(/Heute zählt nur Erholung/.test(r.txt)); z.noErrors();
+  const a = await coApp(); a.setNow(at(2026, 11, 11)); a.$("feelDay(todayIdx(), 'sick')"); a.setNow(coThu); a.page(null); const p0 = coF50Sig(a);
+  r = coF50R(a); eq(r.id, 'R0k'); eq(r.kn3, 'well', 'Tag +1: Knopf'); ok(/Erholung nach Krankheit/.test(r.txt) && !/Heute zählt nur Erholung/.test(r.txt), 'Tag +1: passt zum Plan: ' + r.txt); ok(r.w >= 30 && r.w <= 60, 'Wörter ' + r.w);
+  const card = a.$("document.getElementById('fx-cocard').innerText"); ok(/Heute geht es wieder/.test(card) && /Nur wenn du seit 24 Stunden fieberfrei bist/.test(card), 'Knopf mit Fieber-Zeile');
+  a.$('bkUndo = null'); a.w.coTake('well'); eq(a.$('S.coach.well'), '2026-11-12'); eq(coF50Sig(a), p0, 'Plan unverändert'); ok(!a.$('bkUndo'), 'kein Schnappschuss');
+  r = coF50R(a); eq(r.id, 'R0g'); eq(r.kn3, 'unwell'); ok(/Heute und morgen bleibt es trotzdem locker/.test(r.txt) && /Ab Samstag/.test(r.txt) && /Herzstolpern/.test(r.txt), r.txt); ok(r.w >= 30 && r.w <= 60, 'Wörter ' + r.w);
+  ok(!a.$('coAt(iso(0)).x.feel') && a.$('coAt(iso(0)).x.m') <= 45, 'lockerer Tag bleibt');
+  a.w.coTake('unwell'); ok(!a.$('S.coach.well'), 'Rückgängig'); eq(coF50R(a).id, 'R0k');
+  a.w.coTake('well'); a.$("feelDay(todayIdx(), 'neck')"); ok(!a.$('S.coach.well'), 'neue Meldung hebt auf'); eq(coF50R(a).id, 'R0k');
+  a.setNow(at(2026, 11, 13)); a.$("S.coach.well = '2026-11-11'; delete S.coach.act; save()"); a.page(null); eq(coF50R(a).id, 'R0e', 'Meldung nach der Gesundmeldung zählt');
+  a.noErrors();
+});
+
+test('F50: erkältet ab Tag 0, Vorwoche (sickNext), Wunsch nach mehr bleibt gesperrt', async () => {
+  const a = await coApp(); a.$("feelDay(todayIdx(), 'neck')"); let r = coF50R(a); eq(r.id, 'R0e'); eq(r.kn3, 'well');
+  a.w.coTake('well'); r = coF50R(a); eq(r.id, 'R0g'); ok(/Fahr die ersten Minuten bewusst locker/.test(r.txt), r.txt);
+  /* Sonntag krank, neue Woche: sickNext */
+  const b = await boot({now:at(2026, 11, 15)}); makePlan(b, coDat({})); b.$("S.coach = {on:true, name:'Alex', ton:'kumpel'}; save()"); b.page(null); b.$("feelDay(todayIdx(), 'sick')");
+  b.setNow(at(2026, 11, 16)); b.page(null); r = coF50R(b); eq(r.id, 'R0k'); eq(r.kn3, 'well', 'Montag nach Sonntag krank');
+  b.w.coTake('well'); eq(coF50R(b).id, 'R0g', 'Gesundmeldung gilt auch für sickNext');
+  ok(!b.$("coWuPruef({aktion:'verlaengern', tag:'diese:Mi', nach:'keiner', minuten:0, grund:''}).ok"), 'mehr Zeit kurz nach Krankheit gesperrt');
+  a.noErrors(); b.noErrors();
+});
+
+test('F50: „Fit und motiviert“: eigene Stufe, Plan unverändert, Tag 0 krank nur Hinweis, Tag +1 gesund gemeldet', async () => {
+  const a = await coApp(); a.$("heroTab = 'feel'"); a.page(null);
+  ok(a.w.document.getElementById('feel-fit') && /Fit und motiviert/.test(a.$("document.querySelector('.feelb').innerText")), 'Stufe oben');
+  const p0 = coF50Sig(a); a.$('bkUndo = null'); a.w.coFitMark(3);
+  eq(coF50Sig(a), p0, 'Plan unverändert'); ok(!a.$('bkUndo') && !a.$('S.plan[3].feel'), 'kein Schnappschuss, kein Befinden'); eq(a.$('S.coach.fit'), '2026-11-12');
+  let r = coF50R(a); eq(r.bef, 'fit'); ok(r.id !== 'R5a', 'keine Befindensfrage'); eq(r.fv, 'hard', 'harter Tag: wie geplant'); ok(/Gute Voraussetzungen/.test(r.txt));
+  a.w.coFitUndo(); ok(!a.$('S.coach.fit'));
+  const b = await coApp(); b.$("feelDay(3, 'sick')"); b.w.coFitMark(3); eq(coF50R(b).id, 'R0k'); ok(!b.$('S.coach.well'), 'Tag 0: keine Gesundmeldung'); ok(/Heute bleibt Ruhetag/.test(b.$('feelMsg.t')));
+  const c = await coApp(); c.setNow(at(2026, 11, 11)); c.$("feelDay(todayIdx(), 'sick')"); c.setNow(coThu); c.page(null); const p1 = coF50Sig(c);
+  c.w.coFitMark(3); eq(c.$('S.coach.well'), '2026-11-12'); eq(coF50R(c).id, 'R0g'); eq(coF50Sig(c), p1, 'lockere Tage bleiben');
+  c.w.coFitUndo(); ok(!c.$('S.coach.well'), 'Rücknahme nimmt die Gesundmeldung mit'); a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F50: Plus-Angebot nur an lockeren Grundlagetagen, nach Zustimmung, einmal je Woche, nicht in der Erholungswoche', async () => {
+  const mk = async m => { const a = await coApp(); a.$(`S.plan[3] = D('base', 'Grundlage Z2', ${m}, 56, 72, '90 U/min', 'x', 'y'); save()`); a.page(null); a.w.coFitMark(3); return a; };
+  let a = await mk(75), r = coF50R(a); eq(r.id, 'R5f'); eq(r.kn, 'plus'); eq(r.plus, 15, '< 90 Min.: +15'); ok(/15 Min. länger, alles locker in Zone 2/.test(r.txt), r.txt);
+  ok(/15 Min. länger fahren/.test(a.$("document.getElementById('fx-cocard').innerText")), 'Knopf');
+  a.w.coTake('plus'); eq(a.$('[S.plan[3].m, S.plan[3].fitPlus, !!S.plan[3].orig, !!S.plan[3].adapted]'), [90, 15, true, true]); ok(/Vom Coach vorgeschlagen: 15 Min. länger fahren/.test(a.$('bkUndo.why')), 'Schnappschuss');
+  eq(a.$('S.coach.fitPlus.w'), a.$('S.wk')); ok(coF50R(a).kn !== 'plus', 'kein zweites Angebot');
+  const b = await mk(75); b.w.coTake('keep'); eq(b.$('S.coach.fitNoP'), '2026-11-12'); ok(coF50R(b).kn !== 'plus', 'abgelehnt: heute kein Angebot');
+  const c = await mk(75); c.$("S.p.recW = [S.wk]; save()"); r = coF50R(c); ok(r.kn !== 'plus', 'Erholungswoche: kein Angebot ' + r.id);
+  const d = await mk(75); d.$('S.coach.fitPlus = {w:S.wk, d:iso(-1)}; save()'); ok(coF50R(d).kn !== 'plus', 'schon angenommen diese Woche');
+  const e = await mk(75); e.setNow(at(2026, 11, 8)); e.$("S.prevPlan = S.prevPlan"); e.setNow(coThu); e.$(coF50Vo2(10, 0)); e.page(null); ok(coF50R(e).kn !== 'plus', 'Puls-Signal: kein Angebot');
+  const f = await mk(100); f.$('S.plan[6].m = 240; save()'); r = coF50R(f); eq(r.plus, 30, 'ab 90 Min. +30');
+  f.$('S.plan[6].m = 200; save()'); eq(coF50R(f).plus, 30); f.$('S.plan[6].m = 125; save()'); ok(coF50R(f).kn !== 'plus', 'höchstens Long Ride − 15 Min. bzw. 75 % des Long Rides (Wunsch-Regel V2)');
+  const g = await mk(120); ok(coF50R(g).kn !== 'plus', 'so lang wie der Long Ride: kein Angebot');
+  const h = await mk(75); h.$("S.plan[4] = {...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}; save()"); eq(coF50R(h).plus, 15, 'vor harter Einheit +15 (E1)');
+  h.$("S.plan[4] = D('test', 'Fitness-Check', 60, 0, 0, '', 'x', 'y'); save()"); ok(coF50R(h).kn !== 'plus', 'vor Fitness-Check kein Angebot'); g.noErrors(); h.noErrors();
+  [a, b, c, d, e, f].forEach(x => x.noErrors());
+});
+
+test('F50: Puls bei gleicher Leistung: Schwelle, Ausschlüsse, Stufen, „Heute lockerer“ nur nach Tippen, nie automatisch', async () => {
+  const a = await coApp(); a.$(coF50Vo2(2, 0)); eq(coF50R(a).hs, null, 'üblicher Puls: kein Hinweis');
+  a.$(coF50Vo2(10, 0)); let r = coF50R(a); eq(r.id, 'R4p'); eq(r.kn, 'calmer'); eq(r.st, 1); ok(r.hs.pct >= 5 && r.hs.bpm >= 6, JSON.stringify(r.hs));
+  ok(/etwa 8 % über deinem Üblichen/.test(r.txt) && /Heute lieber ruhiger/.test(r.txt), r.txt);
+  const card = a.$("document.getElementById('fx-cocard') ? document.getElementById('fx-cocard').innerText : ''"); a.page(null);
+  ok(/Kein Ersatz für ärztlichen Rat/.test(a.$("document.getElementById('fx-cocard').innerText")) && a.w.document.getElementById('fx-cohr'), 'Pflichtsatz und Erklärung');
+  eq(a.$('aeCand(coPack(), coRule(coPack()))'), null, 'nie automatisch');
+  const p0 = coF50Sig(a); a.w.coTake('calmer'); ok(coF50Sig(a) !== p0 && a.$('S.plan[3].hrEase') === 1 && !a.$('S.plan[3].feel'), 'Stufe 1: locker, ohne Befinden'); eq(a.$('S.plan[3].m'), 60);
+  r = coF50R(a); ok(/Heute lockerer: „Locker statt hart“ statt/.test(r.txt), r.txt);
+  a.w.coTake('hrok'); eq(coF50R(a).hs, null, 'Verstanden blendet aus');
+  for (const [nm, set] of [['Rolle gegen draußen', coF50Vo2(10, 0, {in:1})], ['Medikamente', coF50Vo2(10, 0) + "; S.vo2rOpt = {med:true}; save()"], ['vor 2 Tagen', coF50Vo2(10, -2)], ['Hitze', coF50Vo2(10, 0, {x:'heat'})], ['krank danach', coF50Vo2(10, -1) + "; feelDay(todayIdx(), 'neck')"]]) {
+    const b = await coApp(); b.$(set); eq(coF50R(b).hs, null, nm); b.noErrors(); }
+  const c = await coApp(); c.$(coF50Vo2(10, 0) + "; S.mo = {}; for (let k = 8; k <= 30; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58}; save()"); r = coF50R(c);
+  eq(r.id, 'R4p', 'vor R4b'); eq(r.st, 2); ok(/Auch dein Ruhepuls heute Morgen/.test(r.txt)); c.w.coTake('calmer'); eq(c.$('[S.plan[3].n, S.plan[3].m]'), ['Grundlage Z2', 60], 'Stufe 2 wie richtig platt');
+  const d = await coApp(); d.$(coF50Vo2(10, 0) + "; S.plan[3] = {...REST}; save()"); r = coF50R(d); eq(r.id, 'R4p'); eq(r.kn, null, 'Ruhetag: nur Text'); ok(!/Heute lieber ruhiger/.test(r.txt));
+  const e = await coApp(); e.$(coF50Vo2(10, 0)); e.w.coFitMark(3); r = coF50R(e); ok(/Dein Gefühl zählt mehr als eine einzelne Zahl/.test(r.txt) && r.kn === 'calmer', 'fit: Text, Knopf bleibt');
+  a.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
+
+test('F50: Englisch, Hinweis mit Anker, alte Sicherung ohne neue Felder', async () => {
+  const a = await coApp(); await a.w.i18nLoad(); a.$("S.lang = 'en'"); const t = a.w.trText;
+  eq(t('Fit und motiviert'), 'Fit and motivated'); eq(t('Heute geht es wieder'), "I'm fine today"); eq(t('Heute lockerer'), 'Easier today'); eq(t('15 Min. länger fahren'), 'Ride 15 min longer');
+  eq(t('Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen.'), 'Not a substitute for medical advice. With chest pain, shortness of breath, palpitations or dizziness: stop and get checked by a doctor.');
+  for (const id of ['fitmeld', 'pulshin']) { const d = a.$(`DYK.find(x => x[0] === '${id}')`); ok(d && t(d[1]) !== d[1] && t(d[2]) !== d[2], 'DYK ' + id + ' übersetzt'); }
+  a.$("S.lang = 'de'"); a.w.coFitDyk(); await a.tick(120); eq(a.$('heroTab'), 'feel'); ok(a.w.document.getElementById('feel-fit'), 'Anker zur Stufe');
+  a.$('S.coach.fit = iso(0); S.coach.well = iso(0); save()'); const raw = JSON.parse(a.store()[a.$('K')]); ['fit', 'well'].forEach(k => delete raw.coach[k]);
+  const b = await boot({now:coThu, store:{...a.store(), [a.$('K')]:JSON.stringify(raw)}}); b.page(null); eq(b.$('coWellAt()'), null); eq(b.$('coFitHeute()'), false); b.noErrors(); a.noErrors();
+});
