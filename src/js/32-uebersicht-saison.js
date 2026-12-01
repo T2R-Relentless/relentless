@@ -24,6 +24,9 @@ function rcHome(){
 function rcDone(k, keep){ S.rcSeen = {...(S.rcSeen || {}), [k]:1}; save(); if (!keep) render(); }
 const RC_PAGES = {rc:() => rcPage(), 'rc-w':() => rcWeekPage(), 'rc-m':() => { rcArchSync(); return rcMonth(rcSel.m || rcPrevMon(iso(0).slice(0, 7))); }, 'rc-y':() => { rcArchSync(); return rcYear(rcSel.y || Number(iso(0).slice(0, 4))); }};
 const RC_T = {rc:'Rückblicke', 'rc-w':'Wochenrückblick', 'rc-m':'Monatsrückblick', 'rc-y':'Jahresrückblick'};
+/* F52: Seitentitel der Rückblicke in Großbuchstaben passen bei 375 pt nicht in eine Zeile; statt mitten im Wort trennt ein
+   weiches Trennzeichen an der Wortfuge („WOCHEN-RÜCKBLICK“). Schon übersetzt (Englisch hat ein Leerzeichen), darum data-noi18n. */
+const rcTitelHy = t => `<span data-noi18n>${esc(trTxt(t)).replace(/^(Wochen|Monats|Jahres)(rückblick)$/, '$1&shy;$2')}</span>`;
 Object.assign(IA_PAR, {rc:'state', 'rc-w':'rc', 'rc-m':'rc', 'rc-y':'rc'});
 ST_ICO.rc = '<path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 13h3M8 16h6"/>';
 function rcSub(){ try { const W = rcWeeks().filter(r => !r.live), last = W[W.length - 1], m = rcPrevMon(iso(0).slice(0, 7)); return [last ? `Woche ${last.w}: ${last.nd}/${last.n}` : '', (S.arch || []).some(a => rcMonKey(a.d) === m) ? RC_MON[Number(m.slice(5)) - 1] : '', 'Jahr'].filter(Boolean).join(' · '); } catch (e) { elog(e); return 'Woche, Monat, Jahr'; } }
