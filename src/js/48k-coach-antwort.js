@@ -54,6 +54,8 @@ const CO_KERN = {
   evVor:[['Morgen ist dein Event. Heute nur kurz aktivieren.', 'Your event is tomorrow. Just a short activation today.']],
   /* Sicherheitsregeln: Der Kernsatz ist die Anweisung (4.1), fest und ohne Varianten (3.3) */
   R0k0:[['Du bist krank gemeldet. Heute ist Ruhetag.', "You logged that you're ill. Today is a rest day."]],
+  /* krank gemeldet, die Einheit von heute ist schon gefahren oder abgehakt (sie bleibt, kein „Heute ist Ruhetag“) */
+  R0kD:[['Krank eingetragen. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.', 'Illness logged. Only train again once you have been fever-free for 24 hours.']],
   R0k1:[['Erholung nach Krankheit: heute nur locker fahren.', 'Recovery after illness: ride easy only today.']],
   /* 3.2: dieselbe Regel am zweiten Tag wird fortgesetzt statt wiederholt; die Anweisung (nur locker) bleibt */
   R0k2:[['Tag 2 nach der Krankheit: weiter nur locker fahren.', 'Day 2 after illness: keep riding easy only.']],
@@ -102,7 +104,7 @@ const CO_KERN_WOCHE = /Alles im Plan|läuft nach Plan/, CO_KERN_NEUTRAL = /Der P
 /* Tabelle und Werte für den Kernsatz der Regel */
 function coKernLage(pk, r){
   const I = pk._i, e = pk.einheit;
-  if (r.id === 'R0k') return r.k >= 1 ? (e ? (r.k >= 2 ? 'R0k2' : 'R0k1') : 'R0k1r') : 'R0k0';
+  if (r.id === 'R0k') return r.k >= 1 ? (e ? (r.k >= 2 ? 'R0k2' : 'R0k1') : 'R0k1r') : e && I.done ? 'R0kD' : 'R0k0';
   if (r.id === 'R0e') return r.erkNeu ? 'R0eNeu' : e && I.done ? 'R0eD' : e ? 'R0e' : 'R0eR';
   if (r.id === 'R0g') return r.lv === 'neck' ? 'R0gN' : ddiff(r.last, iso(0)) <= 1 ? 'R0g2' : 'R0g1';
   if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id;
@@ -143,6 +145,9 @@ function coKern(pk, r, ctx){
     wx:w.gewitter ? T.wxG[L] : coFill(T.wxB[L], {boeen:w.boeen}), tempC:r.id === 'R8' ? w.tmax : w.tempC, titelG:I.yd && I.yd.titel ? tit(I.yd.titel) : null};
   try { const a = I.act, y = a && a.j != null ? (S.plan || [])[a.j] : null; if (y && y.m > 0) { V.titelV = tit(y.n); V.tagV = coTr(DAYS[a.j], Lc); } } catch (er) { elog(er); }
   let lage = coKernLage(pk, r);
+  /* Korrektur 2: Bei einer automatischen Anpassung von heute nennt der Kernsatz, was ersetzt wurde (Satz des Hinweises, aeWas);
+     nur wenn er zu lang wird oder die Übersetzung fehlt, der kürzere Satz der Tabelle */
+  if (lage === 'auto') { try { const ae = aeHeute(), de = ae ? aeWas(ae) : '', s = de && L ? trText(de) : de; if (s && (!L || s !== de) && coWords(s) <= CO_KERN_MAX) return {t:s, id:'auto:w'}; } catch (er) { elog(er); } }
   /* 3.2: nie derselbe Kernsatz wie gestern (Vergleich über den Satz der Tabelle, nicht über Titel und Minuten); Sicherheitstexte
      ausgenommen (3.3). Gibt es keinen anderen passenden Satz, bleibt der erste. */
   let gest = ''; try { gest = coKernFest(lage) ? '' : coKernVon((coGedAt(iso(-1)) || {}).k); } catch (er) { elog(er); }
@@ -387,9 +392,11 @@ function coKa(items, o){
   items = (items || []).filter(Boolean); if (!items.length) return ''; o = o || {}; coKaL.push(items.map(q => q.l));
   return `<div class="cokach ${o.eng ? 'mt-2' : 'mt-3'}"${o.id ? ` id="${esc(o.id)}"` : ''}${o.aria ? ` role="group" aria-label="${esc(o.aria)}"` : ''}>${items.map(q => q.h).join('')}</div>`;
 }
+/* lange Wörter bekommen ein weiches Trennzeichen, damit schmale Kacheln sie an der Silbe und mit Strich trennen statt mitten im Wort */
+const coKaTrenn = l => String(l).replace('angeschlagen', 'an\u00adgeschlagen');
 /* gewählte Kachel (aria-pressed): Häkchen, Füllung und fette Schrift (app.css), nicht nur die Randfarbe */
 const CO_KA_OK = '<path d="M5 12l5 5L20 7"/>';
-const coKaBtn = (fn, l, main, extra) => ({l, h:`<button class="${main ? 'btn' : 'ghost'} coaw" ${extra || ''}onclick="${fn}">${/aria-pressed="true"/.test(extra || '') ? `<span class="cochk" aria-hidden="true">${svgI(CO_KA_OK, 16)}</span>` : ''}<span>${l}</span></button>`});
+const coKaBtn = (fn, l, main, extra) => ({l, h:`<button class="${main ? 'btn' : 'ghost'} coaw" ${extra || ''}onclick="${fn}">${/aria-pressed="true"/.test(extra || '') ? `<span class="cochk" aria-hidden="true">${svgI(CO_KA_OK, 16)}</span>` : ''}<span>${coKaTrenn(l)}</span></button>`});
 const coAwNow = () => (coAw && coAw.d === iso(0) ? coAw : (coAw = null));
 /* Sperrtabelle 2.14: {k: Kacheln der Zeile, alle: Gründe hinter „Heute anpassen“ (Befinden zuerst, dann Zeit, Lust, Verschieben)}.
    Höchstens drei Kacheln. Gibt es keine positive Antwort (z. B. heute schon müde gemeldet), stehen die Gründe direkt in der Zeile.
@@ -402,6 +409,8 @@ function coAwSet(pk, r, fahrt){
   /* Tag durch eine übernommene Antwort frei geworden („Heute frei“, „Geht heute nicht“): keine Ruhetag-Kacheln, nur die Bestätigung
      im Kernsatz und „Rückgängig“ (coAwUi) */
   out.undo = !!(I.act && I.act.aw);
+  /* nach „Bin müde“ über die Kachel: „Rückgängig“ wie bei den anderen Antworten (nimmt die Anpassung an das Befinden zurück, undo) */
+  try { out.undoF = !!e && !I.done && (x.feel === 'tired' || x.feel === 'heavy') && !!x.adapted && !!x.orig && ((coGedAt(iso(0)) || {a:[]}).a || []).includes('muede'); } catch (er) { elog(er); }
   if (!ride) { if (out.undo) return out; if (r.id !== 'R0v' && (!x.feel || mued)) out.k = ['erholt', 'muedeR']; return out; }
   const pos = !x.feel && r.kn3 !== 'well' && r.kn2 !== 'ok' && r.id !== 'R0v';
   let o = [];
@@ -553,13 +562,13 @@ function coAwMini(x, pk){
     v.wu = Math.max(10, v.wu || 0); v.cd = Math.max(5, v.cd || 0); const m = v.wu + ivCore(v) + v.cd;
     return {y:{...x, iv:v, m, n:v.seq || (x.iv.sets || 1) > 1 ? x.n + ' (halb)' : x.n.replace(/(\d+)\s*×\s*(\d+)/, v.reps + '×$2'), st:ivTxt(v) + '. Heute die halbe Zahl, Leistung und Pausen wie geplant.'}, rollen:true, frei:false};
   }
-  if (x.t === 'long') { const m = r5(Math.max(60, Math.min(90, x.m / 2))); return m < x.m ? {y:{...D('base', 'Grundlage Z2', m, 56, 72, '90 U/min', `${mm(m)} locker in Zone 2, ohne Rampen und Intervalle.`, '')}} : null; }
+  if (x.t === 'long') { const m = r5(Math.max(60, Math.min(90, x.m / 2))); return m < x.m ? {y:{...D('base', 'Grundlage Z2', m, 56, 72, '90 U/min', `${mm(m)} locker in Zone 2, ohne Rampen und Intervalle.`, ''), ks:'long'}} : null; } /* ks: war eine Schlüsseleinheit (Konstanz zählt sie nicht als gefahren) */
   const m = r5(Math.max(30, Math.min(60, x.m / 2))); return m < x.m ? {y:{...x, m, hi:Math.min(x.hi || 70, 70), iv:null, n:x.n + ' (kurz)', st:`${mm(m)} locker in Zone 2.`}} : {frei:true, text:['Die Einheit ist schon kurz.', 'The session is already short.']};
 }
 function coAwLustJa(wie){
   const a = coAwNow(); if (!a || a.k !== 'lust') return; const t = todayIdx(), x = S.plan[t]; let pk = null, mi = null;
   try { pk = coPack(); mi = coAwMini(x, pk); } catch (e) { elog(e); }
-  if (!pk || !mi || x.adapted || S.done[t] || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
+  if (!pk || !mi || x.adapted || S.done[t] || (S.actual && S.actual[t]) || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   S.coach = S.coach || {};
   const why = 'Antwort an den Coach: Keine Lust';
   if (wie === 'frei') coRun(why, () => { blockDay(t, true); if (x.t !== 'com') coAwWeg(t, x.n); save(); });
@@ -607,7 +616,7 @@ function coAwGehtFrei(){ const a = coAwNow(); if (!a || a.k !== 'geht') return; 
 function coAwGehtJa(){
   const a = coAwNow(); if (!a || (a.k !== 'geht' && a.k !== 'frei') || !a.g) return; const t = todayIdx(), x = S.plan[t]; let pk = null, g = null;
   try { pk = coPack(); g = coAwGeht(pk, coRule(pk), a.g.art === 'frei' || a.g.art === 'check'); } catch (e) { elog(e); }
-  if (!pk || !g || coAwGehtSig(g) !== a.sig || S.done[t] || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* W12 */
+  if (!pk || !g || coAwGehtSig(g) !== a.sig || S.done[t] || (S.actual && S.actual[t]) || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* W12 */
   S.coach = S.coach || {}; const mv = g.art === 'verl' || g.art === 'tausch', y = g.art === 'tausch' ? S.plan[g.j] : null, why = 'Antwort an den Coach: ' + CO_AW_L[a.k === 'frei' ? 'frei' : 'geht'];
   const weg = n => coAwWeg(t, n);
   const ch = coRun(why, () => {
@@ -723,7 +732,7 @@ function coAwUi(pk, r, fahrt, eigen, frage){
   if (eigen) return '';
   /* D5: „Rückgängig“ als Kachel nach jeder übernommenen Antwort (kürzer, kleiner, frei, verlegt), solange der Schnappschuss der
      letzte ist; danach (z. B. nach einem Neustart) nur der Verweis auf die Datensicherung, wenn er dort wirklich noch liegt */
-  const un = set.undo && coAwUndoOk() ? coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ') : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
+  const un = set.undoF ? coKaBtn(`coAw=null;undo(${ja(pk._i.t)})`, 'Rückgängig', false, 'data-aw="undo" ') : set.undo && coAwUndoOk() ? coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ') : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
   const ks = set.k; if (!ks.length) return un ? coKa([un], {id:'fx-coawu'}) : unZ;
   const L = pk.sprache === 'en' ? 1 : 0, x = (S.plan || [])[pk._i.t] || {}, gew = !!coAwFitArt() || (!pk.einheit && !!x.feel);
   /* nur verneinende Kacheln (z. B. nach „Bin müde“): „Passt etwas nicht?“ statt „Passt das heute für dich?“ */
@@ -880,8 +889,10 @@ function coPosWoche(){
    Haken (nur Vorwoche, S.prevPlan) bzw. eine Bewertung, die nicht „andere Einheit“ lautet (p.exe). */
 function coPosWocheVoll(w){
   const p = S.p, h = (p.wh || {})[w]; if (!h || !(h.n > 0)) return false;
-  if (h.nd >= h.n) return true;
   const pp = S.prevPlan && S.prevPlan.w === w ? S.prevPlan : null, plan = pp ? pp.plan || [] : genWeek(p, w), K = [];
+  /* Teil 6 (2.7): Eine Schlüsseleinheit wurde zur lockeren umgewandelt (Marke ks, z. B. Long Ride unter 90 Min.): Die Woche gilt nicht als voll, auch wenn alles abgehakt ist */
+  if (plan.some(x => x && x.ks)) { let rc = !!h.rec; try { rc = rc || !!recWk(p, w); } catch (e) { elog(e); } return rc ? null : false; }
+  if (h.nd >= h.n) return true;
   plan.forEach((x, i) => { const o = pOrig(plan, i) || x; if (o && o.m > 0 && CO_POS_KEY.includes(o.t)) K.push(i); });
   /* Teil 6 (2.7): Wurde die Schlüsseleinheit zu einer lockeren (z. B. Long Ride unter 90 Min. gekürzt = Grundlage), zählt sie nicht als gefahrene Schlüsseleinheit */
   const key = i => { const e = (p.exe || {})[w + '-' + i], t = e && e.x && e.x.t ? e.x.t : (plan[i] || {}).t; return CO_POS_KEY.includes(t); };

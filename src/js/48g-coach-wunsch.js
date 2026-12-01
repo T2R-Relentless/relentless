@@ -559,6 +559,9 @@ function coWuPruef(ant0, o){
   const n0 = coWuNach; if (o && Array.isArray(o.verlauf)) coWuNach = o.verlauf.length ? coWuNachCtx(o.verlauf) : null;
   try { return coWuPruefK(ant0, o); } finally { coWuNach = n0; }
 }
+/* Long Ride unter 90 Min.: Grundlage Z2. Die Marken des Tages bleiben (orig, adapted, moved/from, held, vOrig, fu), nur Intervalle
+   und Teilstrecken entfallen; ks merkt, dass es eine Schlüsseleinheit war (Konstanz zählt sie nicht als gefahren, 48k) */
+function coWuLangKurz(x, X){ const y = {...x, ...D('base', 'Grundlage Z2', X, x.lo || 56, Math.min(x.hi || 72, 72), x.cad || '90 U/min', `${mm(X)} locker in Zone 2.`, ''), cut:1, ks:'long'}; delete y.iv; delete y.parts; return y; }
 function coWuPruefK(ant0, o){
   o = o || {};
   const a = coWuUmdeut(coWuForm(ant0), o.frage), no = (grund, x) => ({ok:false, typ:'keine', aktion:a ? a.aktion : 'keine', grund, zeilen:[], hin:[], ant:a, ...(x || {})});
@@ -659,7 +662,7 @@ function coWuPruefK(ant0, o){
     if (X >= x.m) return no(`„${x.n}“ dauert schon nur ${mm(x.m)}`);
     /* W6: Intervalle erst Ein-/Ausfahren kürzen, dann Wiederholungen (fitIv); unter 25 Min. oder ohne Platz für die Intervalle lockere Grundlage */
     /* F51 (Teil 6, 2.7): Ein Long Ride unter 90 Min. heißt und zählt als Grundlage (kein „Long Ride geschafft“, keine Schlüsseleinheit) */
-    const y = x.t === 'long' && !x.iv && X < 90 ? {...D('base', 'Grundlage Z2', X, x.lo || 56, Math.min(x.hi || 72, 72), x.cad || '90 U/min', `${mm(X)} locker in Zone 2.`, ''), cut:1}
+    const y = x.t === 'long' && !x.iv && X < 90 ? coWuLangKurz(x, X)
       : x.iv || (HARD.includes(x.t) && X < 25) ? fitIv({...x, iv:x.iv || {wu:0, reps:1, work:x.m, rest:0, cd:0}}, X) : {...x, m:X, cut:1, st:(x.st || '') + ' Auf die gekürzte Dauer angepasst.'};
     const P = B.map(q => ({...q})); P[i] = {...y, wu:1};
     return res(W, P, B, {k:'cut', i, y:P[i]}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} kürzen`, erl:[x.m, X, P[i].m]});
