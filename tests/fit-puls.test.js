@@ -232,7 +232,9 @@ test('4.1–4.3: „Heute lockerer“ Stufe 1 je Einheit, Stufe 2, kein Befinden
 
 test('3.8: nie automatisch – aeRun ändert bei Puls-Hinweis mit Morgenwerten und bei „Fit“ mit Morgenwerten nichts; Wiederholung mit Zusatzsatz', async () => {
   const mo = '; S.mo = {}; for (let k = 8; k <= 30; k++) S.mo[iso(-k)] = {hr:50, hrv:60, sleep:"ok"}; S.mo[iso(0)] = {hr:58, hrv:40, sleep:"bad"}; save()';
-  const a = await fpApp({unit:FP_SST}); a.$(fpVo2(12) + mo); const s0 = fpState(a); a.$('aeRun()'); eq(fpState(a), s0, 'Puls-Hinweis: keine automatische Änderung');
+  /* Puls-Signal mit einem Morgenzeichen (Ruhepuls): R4p Stufe 2, nie automatisch */
+  const a = await fpApp({unit:FP_SST}); a.$('coDataDays = () => 160'); a.$(fpVo2(12) + "; S.mo = {}; for (let k = 8; k <= 30; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58}; save()");
+  eq(fpR(a).id, 'R4p'); const s0 = fpState(a); a.$('aeRun()'); eq(fpState(a), s0, 'Puls-Hinweis: keine automatische Änderung');
   const b = await fpApp({unit:FP_SST}); b.$(mo.slice(2)); const r0 = fpR(b); b.w.coFitMark(3); const s1 = fpState(b); b.$('aeRun()'); eq(fpState(b), s1, '„Fit“ mit Morgenwerten (' + r0.id + '): keine automatische Änderung');
   /* drei auffällige Fahrten in 10 Tagen */
   const c = await fpApp({unit:FP_SST}); c.$(fpVo2(12, {n:20, step:2}) + "; ['p1', 'p2'].forEach((id, q) => { S.vo2r[id] = {d:iso(-3 - 3 * q), s:[150, 165, 180, 190].map(w => w + ':' + (72 + w * .4)).join(',')}; }); save()");
@@ -240,10 +242,67 @@ test('3.8: nie automatisch – aeRun ändert bei Puls-Hinweis mit Morgenwerten u
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
+test('3.8 (Korrektur 1): R4b mit zwei Morgenzeichen bleibt mit Puls-Signal automatisch, Text mit Fahrt-Satz; ohne Automatik R4b mit Knopf; harter Vortag ebenso', async () => {
+  const mo = "; S.mo = {}; for (let k = 1; k <= 30; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58, sleep:'bad'}; save()";
+  const a = await fpApp({unit:FP_SST}); a.$('coDataDays = () => 160'); a.$(fpVo2(12) + mo);
+  let r = fpR(a); eq(r.id, 'R4b', 'R4b vor R4p'); eq(r.kn, 'easy'); ok(r.hs && r.hs.id === 'cur', 'Puls-Signal bleibt am Ergebnis');
+  ok(/Dein Puls lag bei der Fahrt heute bei gleicher Leistung etwa \d+ % über deinem Üblichen/.test(r.txt), 'Fahrt-Satz: ' + r.txt); ok(r.w <= 80, 'Wörter ' + r.w);
+  a.$('aeRun()'); eq(a.$('S.plan[3].aeSrc'), 1, 'automatisch entlastet wie ohne Puls-Signal'); eq(a.$('S.plan[3].n'), 'Locker statt hart');
+  r = fpR(a); eq(r.id, 'R4b'); eq(r.kn, null, 'nach Automatik kein Knopf'); ok(/über deinem Üblichen/.test(r.txt) && r.w <= 80, 'Fahrt-Satz angehängt: ' + r.txt);
+  const c = fpCard(a); ok(/Plan angepasst/.test(c) && /Kein Ersatz für ärztlichen Rat/.test(c), 'Hinweis der Automatik und Pflichtsatz: ' + c); ok(!/Heute lockerer/.test(c), 'kein zweiter Knopf');
+  /* Automatik aus: R4b als Vorschlag mit Fahrt-Satz, ein Knopf */
+  const b = await fpApp({unit:FP_SST}); b.$('coDataDays = () => 160; S.coach.auto = false'); b.$(fpVo2(12) + mo); const s0 = fpState(b); b.$('aeRun()'); eq(fpState(b), s0, 'Automatik aus');
+  r = fpR(b); eq(r.id, 'R4b'); eq(fpBtns(b).filter(k => ['easy', 'calmer'].includes(k)).length, 1, 'ein Plan-Knopf');
+  /* harter Vortag (gestern ungeplant hart) mit Puls-Signal: automatisch wie R7 ohne Signal, Fahrt-Satz angehängt */
+  const d = await fpApp({unit:FP_SST}); d.$('coDataDays = () => 160'); d.$(fpVo2(12, {day:-1}));
+  const yd = "pk => { pk._i.yd = {...pk._i.yd, hard:'over'}; }";
+  ok(d.$(`(() => { const pk = coPack(); (${yd})(pk); const r0 = coRule({...pk, _i:{...pk._i, hs:null}}); return r0.id === 'R7' && !!aeCand(pk, r0); })()`), 'ohne Signal: R7 automatisch');
+  eq(fpR(d, yd).id, 'R4p', 'mit Signal zeigt die Karte vor der Automatik R4p');
+  d.$(`(() => { const pk = coPack(); (${yd})(pk); const r0 = coRule({...pk, _i:{...pk._i, hs:null}}), c = aeCand(pk, r0); if (c) aeApply(c); save(); })()`);
+  r = fpR(d, yd); eq(r.id, 'R7', 'nach der Automatik: R7'); ok(/über deinem Üblichen/.test(r.txt), 'Fahrt-Satz an R7: ' + r.txt); eq(r.kn, null);
+  /* nur Puls-Signal, Grundlage: nie automatisch */
+  const e = await fpApp({unit:fpBase(75)}); e.$('coDataDays = () => 160'); e.$(fpVo2(12)); const s1 = fpState(e); e.$('aeRun()'); eq(fpState(e), s1, 'Puls-Signal allein: keine Änderung');
+  [a, b, d, e].forEach(z => z.noErrors());
+});
+
+test('Korrektur 2, 5: Länge höchstens 80 Wörter auch mit „Fit“, Stufe 2 und Wiederholung; Ursachen in der Erklärung; bei „Fit“ ist „Heute lockerer“ Nebenknopf', async () => {
+  const mo = '; S.mo = {}; for (let k = 8; k <= 30; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58}; save()';
+  const rep = "; ['p1', 'p2'].forEach((id, q) => { S.vo2r[id] = {d:iso(-3 - 3 * q), s:[150, 165, 180, 190].map(w => w + ':' + (72 + w * .4)).join(',')}; }); save()";
+  const a = await fpApp({unit:FP_SST}); a.$(fpVo2(12, {n:20, step:2}) + mo + rep); a.w.coFitMark(3);
+  for (const lg of ['de', 'en']) { if (lg === 'en') await a.en();
+    for (const ton of ['kumpel', 'antreiber', 'sachlich']) { a.$(`S.coach.ton = '${ton}'; S.coach.hist = []`); const r = fpR(a, 'pk => { pk.datentage = 160; }'); eq(r.id, 'R4p'); ok(r.w <= 80, `${lg}/${ton}: ${r.w} Wörter: ${r.txt}`);
+      ok(!/Zwei Zeichen|Two signs|trag „Krank“|log “Ill”/.test(r.txt), 'bei „Fit“ ohne Zusatzsätze: ' + r.txt); ok(!/Hitze|Heat, poor sleep/.test(r.txt), 'Ursachen nicht im Text'); } }
+  a.$("S.lang = 'de'"); const r = fpR(a); ok(/oder wähle „Heute lockerer“/.test(r.txt), 'Text nennt beide Wege: ' + r.txt);
+  a.page(null); const B = a.$("[...document.querySelectorAll('#fx-cocard button[onclick^=\"coTake\"]')].map(b => [b.getAttribute('onclick'), b.className.split(' ')[0]])");
+  eq(JSON.stringify(B), JSON.stringify([["coTake('hrok')", 'btn'], ["coTake('calmer')", 'ghost']]), 'Verstanden Hauptknopf, Heute lockerer Nebenknopf');
+  ok(/Hitze, wenig Schlaf/.test(a.$("document.getElementById('fx-cohr').textContent")), 'Ursachen in „Wie rechnet die App das?“');
+  ok(a.$("!!document.querySelector('#fx-cohr summary .wchev svg')"), 'Pfeil an der Erklärung');
+  a.noErrors();
+});
+
+test('Korrektur 9: Hinweis „Fit“ führt immer zum Feld – Ruhetag, erledigte Einheit, offene Warum-Frage', async () => {
+  for (const [nm, pre] of [['Ruhetag', 'S.plan[3] = {...REST}'], ['erledigt', 'S.done[3] = true'], ['Warum-Frage offen', '']]) {
+    const a = await fpApp({unit:FP_SST}); if (pre) a.$(pre + '; save()'); a.page(null); if (!pre) { a.$("heroTab = 'feel'; feelAskWhy(3, 'tired')"); ok(a.$('!!feelAsk'), 'Frage offen'); }
+    a.w.coFitDyk(); await a.tick(120); eq(a.$("document.querySelectorAll('#feel-fit').length"), 1, nm + ': Feld genau einmal da');
+    a.$("document.getElementById('feel-fit').click()"); eq(a.$('coFitHeute()'), true, nm + ': eingetragen');
+    if (nm === 'Ruhetag') { const r = fpR(a); eq(r.id, 'R5f'); eq(r.fv, 'rest'); ok(/trotzdem Ruhetag/.test(r.txt), r.txt); }
+    a.noErrors();
+  }
+});
+
+test('Korrektur 10: Wiederholung mit 10 Vergleichsfahrten erreichbar, frühere Ausreißer erhöhen die Streuung nicht; üblicher Puls bleibt ohne Hinweis', async () => {
+  const rep = "; ['p1', 'p2'].forEach((id, q) => { S.vo2r[id] = {d:iso(-3 - 3 * q), s:[150, 165, 180, 190].map(w => w + ':' + (72 + w * .4)).join(',')}; }); save()";
+  const a = await fpApp({unit:FP_SST}); a.$(fpVo2(12, {n:10}) + rep); const s = JSON.parse(fpSig(a)); ok(s && s.rep, 'Wiederholung mit 10 Fahrten: ' + JSON.stringify(s));
+  a.$(fpVo2(3, {n:10}) + rep); eq(fpSig(a), 'null', '+3 Schläge trotz früherer Ausreißer: kein Hinweis');
+  a.$(fpVo2(5.6, {n:10, h0:40}) + rep.replace('72 +', '52 +')); eq(fpSig(a), 'null', 'Schwelle unverändert (+5,6 Schläge)');
+  a.noErrors();
+});
+
 test('3.10, 4.4: Puls-Hinweis auf Englisch (Text, Knopf, Pflichtsatz, Erklärung)', async () => {
   const a = await fpApp({unit:FP_SST}); a.$(fpVo2(12)); await a.en(); const r = fpR(a);
-  ok(/your heart rate was about \d+% above your usual at the same power/.test(r.txt) && /Better take it easier today/.test(r.txt), r.txt); ok(!/[äöüß]/.test(r.txt), 'kein Deutsch: ' + r.txt);
+  ok(/your heart rate was about \d+% above your usual at the same power/.test(r.txt) && /Better take it easier today/.test(r.txt), r.txt);
   const c = fpCard(a); ok(/Easier today/.test(c) && /Not a substitute for medical advice/.test(c), 'Knopf und Pflichtsatz: ' + c);
+  ok(/A higher heart rate at the same power can be caused by heat/.test(a.$("document.getElementById('fx-cohr') ? document.getElementById('fx-cohr').textContent : ''")), 'Ursachen auf Englisch');
   ok(/The app compares steady sections of your ride/.test(a.$("document.getElementById('fx-cohr').textContent")), 'Erklärung');
   a.w.coTake('calmer'); ok(/Easier today: .+ instead of .+\. No need to make it up\./.test(fpR(a).txt), fpR(a).txt); a.noErrors();
 });
