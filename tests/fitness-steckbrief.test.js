@@ -35,7 +35,7 @@ test('Bestwerte gegen die FTP geprüft (Fachabnahme): m20 über 1,15 × FTP → 
 test('Steckbrief nur mit Pro-Code und Zustimmung; Paket w2 ohne fit ohne Zustimmung', async () => {
   const a = await fsApp();
   ok(a.$('coFsPaket()'), 'mit Pro-Code und Zustimmung'); ok(a.$("'fit' in coWuPaket('Bin ich fit?')"), 'w2 mit fit');
-  eq(a.$("coWuPaket('x').v"), 'w3');
+  eq(a.$("coWuPaket('x').v"), 'w4'); /* F53: w4 */
   a.$('delete S.coach.fitOk'); eq(a.$('coFsPaket()'), null, 'ohne Zustimmung nichts'); eq(a.$("Object.keys(coWuPaket('x'))"), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'ohne Zustimmung kein Feld fit');
   a.$('S.coach.fitOk = {at:1, v:2}'); eq(a.$('coFsPaket()'), null, 'andere Version zählt nicht');
   a.$("S.coach.fitOk = {at:1, v:1}; S.coach.team = ''"); eq(a.$('coFsPaket()'), null, 'ohne Pro-Code nichts');
@@ -143,7 +143,7 @@ const fsSend = async (a, t) => { a.$(`coWuSt.txt = ${JSON.stringify(t)}`); await
 test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste Sätze bei neu, Pause, ruhigem Modus; ohne Zustimmung Weg zum Schalter', async () => {
   const a = await fsApp(), log = fsFake(a, fsQ('Du bist auf einem guten Weg in deinem Plan.')); a.page(null);
   await fsSend(a, 'Bin ich fit fürs Rennen?'); const b = log.find(x => x.u === '/api/coach-wunsch').b;
-  eq(b.v, 'w3'); ok(b.fit && b.fit.v === 1, 'Steckbrief gesendet'); eq(a.$('coWuSt.res.quelle'), 'ki'); ok(/guten Weg in deinem Plan/.test(a.text()), 'Antwort angezeigt');
+  eq(b.v, 'w4'); ok(b.fit && b.fit.v === 1, 'Steckbrief gesendet'); eq(a.$('coWuSt.res.quelle'), 'ki'); ok(/guten Weg in deinem Plan/.test(a.text()), 'Antwort angezeigt');
   /* erfundene Zahl → Ersatztext */
   fsFake(a, fsQ('Deine FTP liegt bei 999 W.')); await fsSend(a, 'Wie hoch ist meine FTP?'); eq(a.$('coWuSt.res.quelle'), 'ersatz'); ok(/keine sichere Antwort/.test(a.text()));
   /* FTP aus dem Steckbrief, ohne Erklärung der KI → App ergänzt sie */
