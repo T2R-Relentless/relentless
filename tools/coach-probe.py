@@ -47,7 +47,7 @@ URL = 'https://api.anthropic.com/v1/messages'
 # Antwortform, gleich wie KI_ANTWORT_SCHEMA in lib/coach.mjs (der Browser-Test vergleicht beide)
 SCHEMA = json.loads('''{"type":"object","properties":{"spruch":{"type":"string"}},"required":["spruch"],"additionalProperties":false}''')
 # Antwortform des Wunsch-Wegs (F41), gleich wie KI_WU_SCHEMA in lib/coach-wunsch.mjs (der Browser-Test vergleicht beide)
-SCHEMA_WU = json.loads('''{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","verlaengern","zusatz","nicht_pendeln","doch_pendeln","tag_wieder","rueckfrage","antwort","keine"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"},"thema":{"type":"string","enum":["plan","wissen","verpflegung","ablehnen","fitness"]},"grund":{"type":"string"},"optionen":{"type":"array","items":{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","verlaengern","zusatz","nicht_pendeln","doch_pendeln","tag_wieder"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"}},"required":["aktion","tag","nach","minuten"],"additionalProperties":false}}},"required":["aktion","tag","nach","minuten","thema","grund","optionen"],"additionalProperties":false}''')
+SCHEMA_WU = json.loads('''{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","verlaengern","zusatz","nicht_pendeln","doch_pendeln","tag_wieder","rueckfrage","antwort","keine"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"},"thema":{"type":"string","enum":["plan","wissen","verpflegung","ablehnen","fitness"]},"grund":{"type":"string"},"funktion":{"type":"string","enum":["keine","tire","clo","wx","fuel","feel","hr","age","hk","tb","vac","rz","shift","day","move","variant","woplan","rd","commute","impcmp","ms","check","subs","evedit","lim","evall","tpshort","form","pb","mmprof","vo2","tsslb","logbook","up","trace","route","mfday","ex","mob","seq","sci","exp","fw","garmin","imp","backup","bkcloud","plans","coauto","copu"]},"optionen":{"type":"array","items":{"type":"object","properties":{"aktion":{"type":"string","enum":["kuerzen","tauschen","verschieben","locker","leichter","tag_frei","reise","check_verschieben","erholungswoche","verlaengern","zusatz","nicht_pendeln","doch_pendeln","tag_wieder"]},"tag":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"nach":{"type":"string","enum":["keiner","diese:Mo","diese:Di","diese:Mi","diese:Do","diese:Fr","diese:Sa","diese:So","naechste:Mo","naechste:Di","naechste:Mi","naechste:Do","naechste:Fr","naechste:Sa","naechste:So"]},"minuten":{"type":"integer"}},"required":["aktion","tag","nach","minuten"],"additionalProperties":false}}},"required":["aktion","tag","nach","minuten","thema","grund","funktion","optionen"],"additionalProperties":false}''')
 # Denkaufwand: Standard ist KI_EFFORT aus lib/coach.mjs; andere Werte nur mit --effort=… zum Vergleich
 EFFORTS = ('low', 'medium', 'high')
 # Preise Claude Opus 5.5 in US-Dollar je 1 Mio. Tokens
@@ -109,12 +109,12 @@ def kosten(u, effort=None):
 
 
 def form_wu(a):
-    """Wie kiWuAntwort() in lib/coach-wunsch.mjs: genau sieben Felder (F44: optionen als Liste), Aufzählungen, ganze Minuten 0 bis 600."""
+    """Wie kiWuAntwort() in lib/coach-wunsch.mjs: genau acht Felder (F44: optionen als Liste, F53: funktion aus dem Katalog), Aufzählungen, ganze Minuten 0 bis 600."""
     p = SCHEMA_WU['properties']
     return (isinstance(a, dict) and sorted(a) == sorted(SCHEMA_WU['required']) and a['aktion'] in p['aktion']['enum']
             and a['tag'] in p['tag']['enum'] and a['nach'] in p['nach']['enum'] and isinstance(a['minuten'], int)
             and not isinstance(a['minuten'], bool) and 0 <= a['minuten'] <= 600 and a['thema'] in p['thema']['enum']
-            and isinstance(a['grund'], str) and isinstance(a.get('optionen'), list))
+            and isinstance(a['grund'], str) and isinstance(a.get('optionen'), list) and a.get('funktion') in p['funktion']['enum'])
 
 
 def auswerten(j, wunsch=False):
@@ -180,7 +180,7 @@ def attrappe_wu(paket, frage=False, fit=False):
     bei Fitnessfragen (F43) thema fitness."""
     en = paket.get('sprache') == 'en'
     return {'aktion': 'antwort' if frage else 'keine', 'tag': 'keiner', 'nach': 'keiner', 'minuten': 0, 'thema': 'fitness' if fit else 'plan',
-            'grund': 'Mock answer without AI.' if en else 'Attrappe ohne KI.', 'optionen': []}
+            'grund': 'Mock answer without AI.' if en else 'Attrappe ohne KI.', 'funktion': 'keine', 'optionen': []}
 
 
 def main_wunsch(probe, key):
@@ -188,8 +188,8 @@ def main_wunsch(probe, key):
     if not os.path.isfile(pfad):
         sys.exit('Fehler: claude/probe/pakete-wunsch.json fehlt. Zuerst auf http://localhost:8765/tests/coach-probe.html „Wunsch-Pakete erzeugen“ tippen.')
     faelle = json.loads(lies(pfad))
-    if any(f.get('paket') and f['paket'].get('v') not in ('w1', 'w2', 'w3') for f in faelle):
-        sys.exit('Fehler: claude/probe/pakete-wunsch.json enthält keine Pakete w1, w2 oder w3. Bitte „Wunsch-Pakete erzeugen“ neu tippen.')
+    if any(f.get('paket') and f['paket'].get('v') not in ('w1', 'w2', 'w3', 'w4') for f in faelle):
+        sys.exit('Fehler: claude/probe/pakete-wunsch.json enthält keine Pakete w1 bis w4. Bitte „Wunsch-Pakete erzeugen“ neu tippen.')
     system, k = prompt_wu(), konstanten()
     eff = k['KI_EFFORT']
     out = []
