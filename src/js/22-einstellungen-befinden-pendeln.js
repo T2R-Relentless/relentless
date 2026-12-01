@@ -145,8 +145,17 @@ const feelOhneNur = x => { const z = {...x}; if (z.feelVor) z.feel = z.feelVor; 
 function feelNurWeg(i){
   const x = (S.plan || [])[i]; if (!x || !x.feelNur) return false;
   S.plan[i] = feelOhneNur(x); S.log = S.log.filter(l => !(l.user && l.d === i && /bleibt, wie sie ist\./.test(l.text || '')));
-  [i + 1, i + 2].forEach(k => { const q = S.plan[k]; if (q && q.fu === i && q.orig) { S.plan[k] = q.schon ? schtgRoot(q, i) : q.orig; S.log = S.log.filter(l => l.day !== k && !(l.user && l.day === -2 && l.d === k)); } });
+  [i + 1, i + 2].forEach(k => { const q = S.plan[k]; if (q && q.fu === i && q.orig && !(S.actual && S.actual[k]) /* ein gefahrener Folgetag bleibt, wie er gefahren wurde */) { S.plan[k] = q.schon ? schtgRoot(q, i) : q.orig; S.log = S.log.filter(l => l.day !== k && !(l.user && l.day === -2 && l.d === k)); } });
   return true;
+}
+/* Haken einer Einheit mit Nur-Eintrag entfernt (keine Fahrt): Krank, erkältet und Schmerzen verschwinden nicht still, sondern werden
+   zur normalen Anpassung des Tages (feelDay: Ruhetag bzw. Anpassung mit Original, Folgetage, Schnappschuss, Verlaufszeile). Müde und
+   platt entfallen wie bisher. Wurde nach dem Tag schon „Wieder gesund“ gemeldet, bleibt die Gesundmeldung: Der Eintrag entfällt nur. */
+function feelNurAuf(i){
+  const x = (S.plan || [])[i]; if (!x || !x.feelNur) return false;
+  let well = false; try { const w = coWellAt(); well = !!w && w >= dstr(i); } catch (e) { elog(e); }
+  if (['sick', 'neck', 'inj'].includes(x.feel) && !well) { const lv = x.feel; feelNurWeg(i); feelDay(i, lv); return true; }
+  return feelNurWeg(i);
 }
 function feelDay(i, lv){
   try { coWuUndoFeel(); } catch (e) { elog(e); } /* F44, R13 */
@@ -165,7 +174,7 @@ function feelDay(i, lv){
     /* Folge-Check mit mindestens 5 Wochen Abstand zum Nachholtest (testWeeks): Verschiebung im Verlauf nennen */
     const nx1 = testWeeks(S.p).find(w => w > S.wk), gap = nx0 && nx0 !== nx1 ? (nx1 ? ` Der nächste Fitness-Check rückt deshalb in Woche ${nx1}.` : ' Der nächste Fitness-Check entfällt deshalb, weil vor dem Taper kein Platz mehr ist.') : '';
     setTimeout(() => { S.log.unshift({title:'Fitness-Check verschoben', day:i, text:`${why} fällt der Fitness-Check heute aus. Er wird frühestens am ${fmt(from)} nachgeholt, wenn du wieder ganz fit bist. Ausfallen lassen kann man ihn nicht: Nur mit aktuellem Wert stimmen deine Trainingsbereiche.${gap}`}); save(); render(); }, 0); } else if (S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; delete S.d.testDue; } }
-  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; S.log = S.log.filter(l => l.day !== k); } }); /* F49: nur die Formen dieses Auslösers (R5) */
+  [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig && !(S.actual && S.actual[k])) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; S.log = S.log.filter(l => l.day !== k); } }); /* F49: nur die Formen dieses Auslösers (R5) */
   const y = gef ? cur : feelOwn(feelPlan(b, lv)); S.plan[i] = gef ? {...cur, feel:lv, feelNur:1, feelVor:cur.feelNur ? cur.feelVor || '' : cur.feel || ''} : {...y, adapted:true, orig:b, feel:lv};
   if (!gef) { delete S.plan[i].feelNur; delete S.plan[i].feelVor; }
   if (lv === 'inj') { try { coInjMark(dstr(i)); } catch (e) { elog(e); } }
@@ -175,7 +184,7 @@ function feelDay(i, lv){
   /* Nach Krankheit oder großer Müdigkeit langsam wieder einsteigen */
   /* F49: Pendeltage nach Ursache (schtgEase): krank R2, müde oder angeschlagen R3 */
   const ease = (j, m, st, kind) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, kind, {fu:i}); return o; };
-  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel;
+  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) /* F51: gefahrene Tage nie umschreiben */ && S.plan[j].t !== 'race' && !S.plan[j].feel;
   if (lv === 'sick' || lv === 'heavy' || lv === 'neck') sickNextSet(i, lv);
   if (lv === 'sick') {
     if (free(i + 1)) { const o = ease(i + 1, Math.min(45, S.plan[i + 1].m), 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2, höchstens 45 Min.', 'ill'); note(`${DAYS[i + 1]}: sanfter Wiedereinstieg`, schtgNote(o, S.plan[i + 1], i + 1) || `„${o.n}“ wurde zu höchstens 45 Min. lockerer Grundlage, damit du nach dem kranken Tag nicht zu früh belastest.`, i + 1); }
@@ -203,7 +212,7 @@ function feelDayWhy(i, lv, why){
   const lvA = why === 'ill' ? 'heavy' : lv, ht = heroTab, fo = typeof feelOpen !== 'undefined' ? feelOpen : null; feelDay(i, lvA); heroTab = ht; try { feelOpen = fo; } catch (e) { elog(e); }
   const x = S.plan[i]; if (x) { x.feel = lv; x.feelWhy = why; }
   const ease = (j, m, st) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, 'ill', {fu:i}); return o; };
-  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
+  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
   if (why === 'ill') {
     /* F49, R2: Ursache Krankheit. Ein Pendeltag, den „richtig platt“ eben locker gemacht hat (R3), wird zum Schontag nach Krankheit */
     [i + 1, i + 2].forEach(j => { const z = S.plan[j]; if (j < 7 && z && z.fu === i && z.schon === 'tired' && schtgIsCom(S.p, schtgRoot(z, i), j)) { S.plan[j] = schtgRoot(z, i); S.log = S.log.filter(l => l.day !== j); } });

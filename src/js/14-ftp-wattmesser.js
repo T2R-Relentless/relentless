@@ -231,7 +231,7 @@ function undo(i, was){
   /* F51 (Teil 6): Befinden nach erledigter Fahrt steht nur als Eintrag am Tag. „Eintrag zurücknehmen“ nimmt den Eintrag und die Formen
      der Folgetage zurück, die Einheit bleibt. „Originaleinheit wiederherstellen“ (was 'orig') stellt bei einer vorher angepassten
      Einheit das Original her und lässt den Eintrag stehen. */
-  if (x.feelNur && was === 'orig' && x.adapted && x.orig) { const o = x.schon ? schtgRoot(x) : x.orig; S.plan[i] = {...o, feel:x.feel, feelNur:1, feelVor:'', ...(x.feelWhy ? {feelWhy:x.feelWhy} : {})}; S.log = S.log.filter(l => l.day !== i); save(); render(); return; }
+  if (x.feelNur && was === 'orig' && x.adapted && x.orig) { const o = x.schon ? schtgRoot(x) : x.orig; if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; } S.plan[i] = {...o, feel:x.feel, feelNur:1, feelVor:'', ...(x.feelWhy ? {feelWhy:x.feelWhy} : {})}; S.log = S.log.filter(l => l.day !== i); save(); render(); return; }
   if (x.feelNur) {
     if (x.feel === 'inj') { try { S.coach = S.coach || {}; S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; } catch (e) { elog(e); } }
     feelNurWeg(i); save(); render(); return;
@@ -241,7 +241,7 @@ function undo(i, was){
   if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   S.plan[i] = x.schon ? schtgRoot(x) : x.orig; S.log = S.log.filter(l => l.day !== i); [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; /* F49: nur die Formen dieses Auslösers (R5) */ S.log = S.log.filter(l => l.day !== k); } }); save(); render();
 }
-function tick(i){ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: ein Nur-Eintrag zum Befinden gilt nicht mehr (samt Folgetagen) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurWeg(i); } catch (e) { elog(e); } try { if (S.plan[i] && S.plan[i].t === 'test' && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
+function tick(i){ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: Nur-Eintrag zum Befinden auflösen (krank, erkältet, Schmerzen werden zur normalen Anpassung, feelNurAuf) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurAuf(i); } catch (e) { elog(e); } try { if (S.plan[i] && S.plan[i].t === 'test' && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
 function tog(i){ open = open === i ? null : i; render(); }
 let askReset = false;
 function reset(){ askReset = true; render(); }

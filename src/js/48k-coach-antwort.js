@@ -147,7 +147,7 @@ function coKern(pk, r, ctx){
   let lage = coKernLage(pk, r);
   /* Korrektur 2: Bei einer automatischen Anpassung von heute nennt der Kernsatz, was ersetzt wurde (Satz des Hinweises, aeWas);
      nur wenn er zu lang wird oder die Übersetzung fehlt, der kürzere Satz der Tabelle */
-  if (lage === 'auto') { try { const ae = aeHeute(), de = ae ? aeWas(ae) : '', s = de && L ? trText(de) : de; if (s && (!L || s !== de) && coWords(s) <= CO_KERN_MAX) return {t:s, id:'auto:w'}; } catch (er) { elog(er); } }
+  if (lage === 'auto') { try { const ae = aeHeute(), de = ae ? aeWas(ae) : '', s = de && L ? trText(de) : de; if (s && (!L || s !== de) && coWords(tn(s)) <= CO_KERN_MAX) return {t:tn(s), id:'auto:w'}; } catch (er) { elog(er); } }
   /* 3.2: nie derselbe Kernsatz wie gestern (Vergleich über den Satz der Tabelle, nicht über Titel und Minuten); Sicherheitstexte
      ausgenommen (3.3). Gibt es keinen anderen passenden Satz, bleibt der erste. */
   let gest = ''; try { gest = coKernFest(lage) ? '' : coKernVon((coGedAt(iso(-1)) || {}).k); } catch (er) { elog(er); }
@@ -385,7 +385,8 @@ let coKaL = [];
 function coKaCols(G){
   const all = G.flat().map(l => { try { return trTxt(l); } catch (e) { return l; } }); if (!all.length) return 1;
   const n = Math.max(...G.map(g => g.length)), w = Math.max(...all.map(l => Math.max(...String(l).split(/[\s-]+/).map(q => q.length)))), t = Math.max(...all.map(l => String(l).length));
-  return Math.max(1, Math.min(n, w <= 11 && t <= 22 ? 3 : w <= 18 && t <= 38 ? 2 : 1));
+  /* vier Kacheln in einer Gruppe stehen als 2 × 2, nicht als 3 + 1 */
+  return Math.max(1, Math.min(n, G.some(g => g.length === 4) ? 2 : 3, w <= 11 && t <= 22 ? 3 : w <= 18 && t <= 38 ? 2 : 1));
 }
 /* items: [{h: Knopf, l: sichtbarer Text}]; eng: schließt ohne Abstand an das Raster darüber an */
 function coKa(items, o){

@@ -63,6 +63,7 @@ const CO_TXT = {
   erk:[['{name}, du hast „leicht erkältet“ eingetragen.', "{name}, you logged a mild cold."], ['Der Plan ist schon angepasst: heute nur locker, wenn du dich auf dem Rad gut fühlst. Kommen Fieber oder Beschwerden unterhalb des Halses dazu, stell auf „Krank“ um.', 'The plan is already adjusted: easy only, and only if you feel good on the bike. If fever or symptoms below the neck appear, switch to “Ill”.']],
   verl:[['{name}, du hast {wann} Schmerzen oder eine Verletzung eingetragen. Heute geht es nur darum, dass es besser wird.', '{name}, you logged pain or an injury {wann}. Today is only about getting better.'], ['Tut es noch weh, nimm dir den Tag frei. Werden die Schmerzen stärker oder halten sie mehrere Tage an, lass sie ärztlich oder physiotherapeutisch abklären.', 'If it still hurts, take the day off. If the pain gets worse or lasts several days, have it checked by a doctor or physiotherapist.']],
   /* Korrektur 2: Eintrag nach der Fahrt (Einheit erledigt): Die Fahrt bleibt, der Rat gilt für morgen */
+  krankD:['Danach zwei Tage locker. Bei anhaltenden oder starken Beschwerden lass dich ärztlich beraten.', "Then ride easy for two days. If symptoms are strong or don't go away, get medical advice."],
   erkD:['Die Fahrt von heute bleibt, wie sie ist. Kommen Fieber oder Beschwerden unterhalb des Halses dazu, stell auf „Krank“ um.', "Today's ride stays as it is. If fever or symptoms below the neck appear, switch to “Ill”."],
   verlD:['Die Fahrt von heute bleibt. Tut es morgen noch weh, nimm dir den Tag frei. Werden die Schmerzen stärker oder halten sie mehrere Tage an, lass sie ärztlich oder physiotherapeutisch abklären.', "Today's ride stays. If it still hurts tomorrow, take the day off. If the pain gets worse or lasts several days, have it checked by a doctor or physiotherapist."],
   verlHart:['Im Plan steht heute eine harte Einheit.', "Today's plan has a hard session."],
@@ -279,7 +280,7 @@ function coReport(pk, r, o){
     const wann = r.id === 'R0v' ? (r.wann === 0 || r.wann === 1 ? g(T.wann[r.wann]) : (L ? 'on ' : 'am ') + coTr(DAYS[(todayIdx() - r.wann + 70) % 7], Lc)) : null;
     const ins = coNameFirst([coFill(g(C[0]), {name:'{name}', wann, lage:r.lage})], name, Lc);
     const wz = r.id === 'R0v' && (() => { try { const z = typeof sickStrPause === 'function' ? sickStrPause(today) : null; return !!(z && z.lv === 'inj' && z.warn); } catch (er) { elog(er); return false; } })();
-    const nach = !!e && I.done, ein = [r.id === 'R0v' && e && e.hart && !I.xAd && !I.done ? g(T.verlHart) : '', r.erkNeu ? g(T.erkNeu) : wz ? g(T.verlWarn) : nach && r.id === 'R0e' ? g(T.erkD) : nach && r.id === 'R0v' ? g(T.verlD) : g(C[1])];
+    const nach = !!e && I.done, ein = [r.id === 'R0v' && e && e.hart && !I.xAd && !I.done ? g(T.verlHart) : '', r.erkNeu ? g(T.erkNeu) : wz ? g(T.verlWarn) : nach && r.id === 'R0k' ? g(T.krankD) : nach && r.id === 'R0e' ? g(T.erkD) : nach && r.id === 'R0v' ? g(T.verlD) : g(C[1])];
     return fin(ins, ein, '', true);
   }
   /* ---- Insight: (1) Trend bzw. Neuling/Lücke/Stunden, (2) Form (+ Morgen am Ruhetag), (3) Ausblick ---- */
