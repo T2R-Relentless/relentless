@@ -266,7 +266,22 @@ function coFahrtLb(id, l, live){
 /* ---------- Antworten in der Karte (Teil 2) ---------- */
 const CO_AW_L = {gut:'Mir geht’s gut', muede:'Müde', krank:'Krank', mk:'Müde oder krank', zeit:'Wenig Zeit heute', lust:'Keine Lust', geht:'Heute geht nicht', frei:'Heute frei', pn:'Passt heute nicht'};
 /* offene Auswahl in der Karte: {d (heute), k:'krank'|'mk'|'pn'|'zeit'|'lust'|'frei', min, res} */
-let coAw = null, coMehrAuf = false, coAwVarB = false, coAwBAuf = false;
+let coAw = null, coMehrAuf = false;
+/* F51: Kacheln. Alle Antwort- und Regel-Knöpfe der Karte stehen in einem Raster mit gleich breiten Spalten und gleich hohen
+   Zeilen (.cokach). Die Spaltenzahl gilt für die ganze Karte (--cokn am Abschnitt): drei, wenn alle Texte hineinpassen, sonst
+   zwei oder eine. coKa sammelt beim Aufbau die Texte je Gruppe in coKaL, coCard rechnet daraus mit coKaCols die Spalten. */
+let coKaL = [];
+function coKaCols(G){
+  const all = G.flat().map(l => { try { return trTxt(l); } catch (e) { return l; } }); if (!all.length) return 1;
+  const n = Math.max(...G.map(g => g.length)), w = Math.max(...all.map(l => Math.max(...String(l).split(/[\s-]+/).map(q => q.length)))), t = Math.max(...all.map(l => String(l).length));
+  return Math.max(1, Math.min(n, w <= 11 && t <= 22 ? 3 : w <= 18 && t <= 38 ? 2 : 1));
+}
+/* items: [{h: Knopf, l: sichtbarer Text}]; eng: schließt ohne Abstand an das Raster darüber an */
+function coKa(items, o){
+  items = (items || []).filter(Boolean); if (!items.length) return ''; o = o || {}; coKaL.push(items.map(q => q.l));
+  return `<div class="cokach ${o.eng ? 'mt-2' : 'mt-3'}"${o.id ? ` id="${esc(o.id)}"` : ''}${o.aria ? ` role="group" aria-label="${esc(o.aria)}"` : ''}>${items.map(q => q.h).join('')}</div>`;
+}
+const coKaBtn = (fn, l, main, extra) => ({l, h:`<button class="${main ? 'btn' : 'ghost'} coaw" ${extra || ''}onclick="${fn}">${l}</button>`});
 const coAwNow = () => (coAw && coAw.d === iso(0) ? coAw : (coAw = null));
 /* Sperrtabelle 2.14: {b: Befinden, o: Zeit, Lust, Verschieben}. Höchstens drei Knöpfe, davon immer einer zum Befinden:
    passen nicht alle in die Zeile, werden „Müde“ und „Krank“ ein Knopf (alle Stufen mit einem Tipp, 2.0a) und die übrigen
@@ -294,7 +309,7 @@ function coAwSet(pk, r, fahrt){
 }
 /* 2.6: höchstens drei Stufen aus 30/45/60/90, mindestens 20 Min. und mindestens 10 Min. unter der geplanten Dauer */
 function coAwZeiten(x){ return x && x.m > 0 && x.t !== 'test' && x.t !== 'com' && !x.parts ? [30, 45, 60, 90].filter(m => m >= 20 && m <= x.m - 10).slice(-3) : []; }
-function coAwBtn(k, main){ const on = coAwNow() && coAw.k === k; return `<button class="${main ? 'btn' : 'ghost'} coaw !w-auto text-sm" style="min-height:44px;min-width:44px" data-aw="${esc(k)}" ${['gut', 'muede', 'geht'].includes(k) ? '' : `aria-expanded="${!!on}" `}onclick="coAwTip('${ja(k)}')">${CO_AW_L[k]}</button>`; }
+function coAwBtn(k, main){ const on = coAwNow() && coAw.k === k; return coKaBtn(`coAwTip('${ja(k)}')`, CO_AW_L[k], main, `data-aw="${esc(k)}" ${['gut', 'muede', 'geht'].includes(k) ? '' : `aria-expanded="${!!on}" `}`); }
 function coAwTip(k){
   const t = todayIdx(); coMsg = '';
   if (k === 'gut') { coAw = null; return coFitMark(t); }
@@ -363,49 +378,74 @@ function coAwFreiJa(){ const t = todayIdx(); if (!S.plan[t] || !(S.plan[t].m > 0
 function coAwPanel(pk, set){
   const a = coAwNow(); if (!a) return '';
   const L = pk.sprache === 'en' ? 1 : 0, t = pk._i.t, x = S.plan[t] || {}, e = pk.einheit;
-  const b = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
-  const zu = b('coAwZu()', 'Doch nicht', false), box = inner => `<div class="mt-3 p-3" id="fx-coaw" style="background:var(--tint);border:1px solid var(--line)">${inner}</div>`;
+  const b = (fn, l, main) => coKaBtn(fn, l, main), ka = items => coKa(items);
+  /* ohne Rahmen und seitlichen Abstand, damit die Kacheln der Auswahl genauso breit sind wie die der Zeile darüber */
+  const zu = b('coAwZu()', 'Doch nicht', false), box = inner => `<div class="mt-3 pt-3" id="fx-coaw" style="border-top:1px solid var(--line)">${inner}</div>`;
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => L ? '“' + s + '”' : '„' + s + '“', tit = s => qq(tn(coTr(s, L ? 'en' : 'de'))), dau = m => L ? (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min') : mm(m);
   const fo = (k, l, s) => `<button class="feelo" style="min-height:44px" onclick="${k}"><b>${l}</b>${s ? `<span>${s}</span>` : ''}</button>`;
   if (a.k === 'krank' || a.k === 'mk') {
     const F = FEELS.filter(f => a.k === 'mk' || ['neck', 'sick', 'inj'].includes(f[0]));
-    return box(`<p class="text-sm font-semibold">${a.k === 'mk' ? 'Was trifft es am besten?' : 'Was trifft es am besten?'}</p><div class="mt-2 grid gap-2">${F.map(f => fo(`coAwFeel('${ja(f[0])}')`, f[1], f[2])).join('')}</div>
-      <div class="mt-3 flex flex-wrap gap-2">${a.k === 'krank' ? b('coAwAlle()', 'Alle Stufen', false) : ''}${zu}</div>`);
+    return box(`<p class="text-sm font-semibold">Was trifft es am besten?</p><div class="mt-2 grid gap-2" style="grid-auto-rows:1fr">${F.map(f => fo(`coAwFeel('${ja(f[0])}')`, f[1], f[2])).join('')}</div>
+      ${ka([a.k === 'krank' ? b('coAwAlle()', 'Alle Stufen', false) : null, zu])}`);
   }
-  if (a.k === 'pn') return box(`<p class="text-sm font-semibold">Was passt heute nicht?</p><div class="mt-2 flex flex-wrap gap-2">${(set.alle || []).map(k => coAwBtn(k, false)).join('')}</div><div class="mt-3">${zu}</div>`);
-  if (a.k === 'zeit' && !a.min) return box(`<p class="text-sm font-semibold">Wie viel Zeit hast du heute?</p><div class="mt-2 flex flex-wrap gap-2">${coAwZeiten(x).map(m => b(`coAwZeit(${m})`, `${m} Min.`, false)).join('')}</div><div class="mt-3">${zu}</div>`);
+  if (a.k === 'pn') return box(`<p class="text-sm font-semibold">Was passt heute nicht?</p>${ka([...(set.alle || []).map(k => coAwBtn(k, false)), zu])}`);
+  if (a.k === 'zeit' && !a.min) return box(`<p class="text-sm font-semibold">Wie viel Zeit hast du heute?</p>${ka([...coAwZeiten(x).map(m => b(`coAwZeit(${m})`, `${m} Min.`, false)), zu])}`);
   if (a.k === 'zeit') {
     const r = a.res;
-    if (!r || !r.ok || !r.ex || !r.ex.y) return box(`<p class="text-sm font-semibold">Das ändere ich so nicht</p><p class="mt-1 text-sm">${esc((r && r.grund) || 'Für diese Zeit gibt es keinen passenden Vorschlag.')}</p><div class="mt-3 flex flex-wrap gap-2">${b("coAwTip('zeit')", 'Andere Zeit', false)}${zu}</div>`);
+    if (!r || !r.ok || !r.ex || !r.ex.y) return box(`<p class="text-sm font-semibold">Das ändere ich so nicht</p><p class="mt-1 text-sm">${esc((r && r.grund) || 'Für diese Zeit gibt es keinen passenden Vorschlag.')}</p>${ka([b("coAwTip('zeit')", 'Andere Zeit', false), zu])}`);
     const y = r.ex.y;
     return box(`<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${esc(L ? `${tit(y.n)} (${dau(y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(y.n)} (${dau(y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`)}</p>
       <p class="mt-1 text-sm" style="color:var(--mute)">${y.iv && x.iv ? '<span>Leistung und Pausen bleiben, wie sie sind.</span> ' : y.t === x.t ? '<span>Die Zone bleibt, wie sie ist.</span> ' : ''}<span>Nachholen musst du nichts.</span></p>
-      <div class="mt-3 flex flex-wrap gap-2">${b('coAwZeitJa()', 'Übernehmen', true)}${b("coAwTip('zeit')", 'Andere Zeit', false)}${zu}</div>`);
+      ${ka([b('coAwZeitJa()', 'Übernehmen', true), b("coAwTip('zeit')", 'Andere Zeit', false), zu])}`);
   }
   if (a.k === 'lust') {
     let mi = null; try { mi = coAwMini(x, pk); } catch (er) { elog(er); }
-    if (!mi) return box(`<p class="text-sm">Die Einheit ist schon kurz.</p><div class="mt-3">${zu}</div>`);
+    if (!mi) return box(`<p class="text-sm">Die Einheit ist schon kurz.</p>${ka([zu])}`);
     const kopf = mi.y ? `<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${esc(L ? `${tit(mi.y.n)} (${dau(mi.y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(mi.y.n)} (${dau(mi.y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`)}</p>` : '';
     const text = mi.text ? `<p class="${kopf ? 'mt-1 ' : ''}text-sm" data-noi18n lang="${L ? 'en' : 'de'}">${esc(mi.text[L])}</p>` : '';
-    const zehn = mi.y ? '<p class="mt-1 text-sm">Fahr los und entscheide nach 10 Minuten. Hörst du dann auf, ist das in Ordnung.</p>' : '';
+    const zehn = mi.y ? `<p class="mt-1 text-sm" data-noi18n lang="${L ? 'en' : 'de'}">${L ? 'Start and decide after 10 minutes. Stopping then is fine.' : 'Fahr los und entscheide nach 10 Minuten. Hörst du dann auf, ist das in Ordnung.'}</p>` : '';
     const frei = mi.frei ? '<p class="mt-1 text-sm" style="color:var(--mute)">Ein freier Tag kostet keine Form.</p>' : '';
-    const kn = [mi.y ? b("coAwLustJa('mini')", 'Übernehmen', true) : '', mi.rollen ? b("coAwLustJa('rollen')", 'Nur locker rollen', false) : '', mi.frei ? b("coAwLustJa('frei')", 'Heute frei', !mi.y && !!mi.gleich) : '', mi.mv ? b("coAwTip('geht')", 'Fitness-Check verschieben', true) : '', zu].join('');
-    return box(`${kopf}${text}${zehn}${frei}<div class="mt-3 flex flex-wrap gap-2">${kn}</div>`);
+    const kn = [mi.y ? b("coAwLustJa('mini')", 'Übernehmen', true) : null, mi.rollen ? b("coAwLustJa('rollen')", 'Nur locker rollen', false) : null, mi.frei ? b("coAwLustJa('frei')", 'Heute frei', !mi.y && !!mi.gleich) : null, mi.mv ? b("coAwTip('geht')", 'Fitness-Check verschieben', true) : null, zu];
+    return box(`${kopf}${text}${zehn}${frei}${ka(kn)}`);
   }
   if (a.k === 'frei') {
     return box(`<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}">${esc(e ? (L ? `${tit(x.n)} is dropped this week. No need to make it up, a single session hardly matters in the overall plan.` : `${tit(x.n)} entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`) : '')}</p>
-      <div class="mt-3 flex flex-wrap gap-2">${b('coAwFreiJa()', 'Übernehmen', true)}${zu}</div>`);
+      ${ka([b('coAwFreiJa()', 'Übernehmen', true), zu])}`);
   }
   return '';
 }
-/* Knopfzeile (Anordnung A) samt offener Auswahl; Variante B (ein Knopf „Antworten“) nur als Vergleich für die Bilder */
-function coAwUi(pk, r, fahrt){
+/* Kachelzeile der Antworten samt offener Auswahl; eng: direkt unter den Kacheln der Regel */
+function coAwUi(pk, r, fahrt, eng){
   let set = null; try { set = coAwSet(pk, r, fahrt); } catch (e) { elog(e); return ''; }
   const ks = [...set.b, ...set.o]; if (!ks.length) return '';
-  const zeile = `<div class="mt-3 flex flex-wrap gap-2" id="fx-coawz" role="group" aria-label="Antworten">${ks.map(k => coAwBtn(k, false)).join('')}</div>`;
-  if (coAwVarB) { const alle = [...set.b.flatMap(k => k === 'mk' ? ['muede', 'krank'] : [k]), ...(set.alle || [])];
-    return `<div class="mt-3"><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px;display:inline-flex;align-items:center;gap:8px" aria-expanded="${coAwBAuf}" onclick="coAwBAuf=!coAwBAuf;render()"><span aria-hidden="true" style="display:flex">${svgI(CO_IC, 18)}</span><span>Antworten</span></button></div>${coAwBAuf ? `<div class="mt-2 flex flex-wrap gap-2" id="fx-coawz">${alle.map(k => coAwBtn(k, false)).join('')}</div>` : ''}${coAwPanel(pk, set)}`; }
-  return zeile + coAwPanel(pk, set);
+  return coKa(ks.map(k => coAwBtn(k, false)), {id:'fx-coawz', aria:'Antworten', eng}) + coAwPanel(pk, set);
+}
+/* ---------- „Wie war’s?“ nach der Fahrt: schnelle Anstrengungs-Rückmeldung in der Karte ----------
+   Kein zweites Maß: geschrieben wird das vorhandene Feld rpe der Bewertung über exeFeel (13), gemessen an der dort
+   hinterlegten Erwartung je Einheit (RPEX, 1 bis 10). „Passend“ ist die Mitte der Erwartung, „Leicht“ liegt darunter,
+   „Hart“ mehr als einen Punkt darüber (ab dort gilt die Fahrt in der Bewertung und im Urteil U11 als härter als vorgesehen). */
+let coRpeAuf = false;
+const CO_RPE_L = {l:'Leicht', p:'Passend', h:'Hart'};
+function coRpeEx(e){ return RPEX[(e.x || {}).t] || [3, 6]; }
+function coRpeWert(e, k){ const ex = coRpeEx(e); return k === 'l' ? Math.max(1, ex[0] - 2) : k === 'h' ? Math.min(10, ex[1] + 2) : Math.round((ex[0] + ex[1]) / 2); }
+function coRpeStufe(e){ const ex = coRpeEx(e); return !e.rpe ? '' : e.rpe < ex[0] ? 'l' : e.rpe > ex[1] ? 'h' : 'p'; }
+function coRpeSet(k){
+  const h = coFahrtHeute(); if (!h || h.extra || h.teil || !CO_RPE_L[k]) return;
+  coRpeAuf = false; coMsg = ''; exeFeel(S.wk, todayIdx(), 'rpe', coRpeWert(h.e, k));
+}
+function coRpeUi(fr){
+  if (!fr || fr.teil || fr.extra || !fr.e || (fr.key && fr.key.u === 'U0')) return '';
+  const e = fr.e, st = coRpeStufe(e);
+  if (e.rpe && !coRpeAuf) return `<p class="mt-2 text-sm" id="fx-corpe" style="color:var(--mute)"><span>Anstrengung:</span> <b style="color:var(--ink)">${CO_RPE_L[st]}</b> <span data-noi18n>(${esc(e.rpe)}/10)</span> <button class="colink" onclick="coRpeAuf=true;render()">Ändern</button></p>`;
+  return `<div id="fx-corpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${coKa(['l', 'p', 'h'].map(k => coKaBtn(`coRpeSet('${ja(k)}')`, CO_RPE_L[k], false, `aria-pressed="${st === k}" `)), {eng:true, aria:'Wie war’s?'})}</div>`;
+}
+/* Unter der Rückmeldung: Anstrengung, dann als ruhige Textzeile „Zur Fahrt-Bewertung“ und „Krank melden“ (2.0a: Krank bleibt in
+   jeder Lage erreichbar, hier bewusst ohne eigene Kachel) samt der Stufenwahl */
+function coFahrtUi(pk, r, fr){
+  if (!fr) return '';
+  const x = (S.plan || [])[pk._i.t] || {}, krank = ['sick', 'neck', 'inj'].includes(x.feel), a = coAwNow();
+  const links = [fr.teil ? '' : '<button class="colink" onclick="coFahrtAuf()">Zur Fahrt-Bewertung</button>', krank ? '' : `<button class="colink" data-aw="krank" aria-expanded="${!!(a && a.k === 'krank')}" onclick="coAwTip('krank')">Krank melden</button>`].filter(Boolean);
+  return `${coRpeUi(fr)}${links.length ? `<div class="colinks mt-1">${links.join('')}</div>` : ''}${a && a.k === 'krank' ? coAwPanel(pk, {alle:[]}) : ''}`;
 }
 /* „Mehr“: der bisherige Bericht (Begründung, Details, Spruch), aufklappbar; Sicherheitssätze stehen außerhalb (4.1) */
 function coMehrUi(html, L){

@@ -18,21 +18,25 @@ function coCommit(pk, r, rep){
   if (/^R0|^R1/.test(r.id)) c.r01 = today;
   if (JSON.stringify([c.hist, c.lv, c.r01]) !== before) { try { save(); } catch (e) { elog(e); } }
 }
-function coBtn(kn, main, r){ return `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="coTake('${ja(kn)}')">${esc(kn === 'plus' ? coFitPlusLbl(r) : CO_KN[kn])}</button>`; }
+/* F51: Knöpfe der Regel als Kacheln im Raster der Karte (coKa, 48k); {kn, main}, der Knopf entsteht erst in coCard */
+function coBtn(kn, main, r){ return coKaBtn(`coTake('${ja(kn)}')`, esc(kn === 'plus' ? coFitPlusLbl(r) : CO_KN[kn]), main); }
 function coCard(){
   if (!coOn() || !coMemo || !coMemo.r) return '';
   const {pk, r, rep} = coMemo; if (!rep) return '';
   try { coCommit(pk, r, rep); } catch (e) { elog(e); }
   const today = iso(0), c = S.coach || {}, done = pk._i.act && !/^R0/.test(r.id), L = pk.sprache;
-  let btns = '';
+  let btns = []; coKaL = [];
   const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
-  if (ackR0) btns = '';
-  else if (r.kn === 'feel') btns = ''; /* F51: die Antworten „Mir geht’s gut“, „Müde“, „Krank“ ersetzen den Umweg über die Frage */
-  else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? '' : coBtn('ack', false);
-  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, !r.ghost, r) + (r.kn2 ? '' : coBtn('keep', false));
-  if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = coBtn(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? b2 + btns : btns + b2; } /* F50: Hauptknopf zuerst */
+  const B = (kn, main) => ({kn, main:!!main});
+  if (ackR0) btns = [];
+  else if (r.kn === 'feel') btns = []; /* F51: die Antworten „Mir geht’s gut“, „Müde“, „Krank“ ersetzen den Umweg über die Frage */
+  else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? [] : [B('ack', false)];
+  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = [B(r.kn, !r.ghost), ...(r.kn2 ? [] : [B('keep', false)])];
+  if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = B(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? [b2, ...btns] : [...btns, b2]; } /* F50: Hauptknopf zuerst */
   /* F50: „Heute geht es wieder“ bzw. „Rückgängig“ bleibt auch nach „Verstanden“ */
-  if (r.kn3) btns += coBtn(r.kn3, r.kn3 === 'well' && (ackR0 || !btns));
+  if (r.kn3) btns.push(B(r.kn3, r.kn3 === 'well' && (ackR0 || !btns.length)));
+  /* höchstens ein Hauptknopf je Karte: der erste bleibt, weitere werden Nebenknöpfe */
+  let hk = false; btns.forEach(q => { if (q.main && hk) q.main = false; hk = hk || q.main; });
   if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
@@ -44,13 +48,15 @@ function coCard(){
   const ers = !!(fr && fr.ersetzt), kern = ers ? fr.kern : rep.kern || '';
   const sicher = (rep.sicher || []).filter(s => s && !kern.includes(s)).map(s => p(s)).join('');
   const frZ = !fr ? '' : ers ? p(fr.folge) : p([fr.kern, fr.folge].filter(Boolean).join(' '));
-  const frKn = fr && !fr.teil ? `<div class="mt-3"><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFahrtAuf()">Zur Fahrt-Bewertung</button></div>` : '';
   const mehrCalm = ['R0g', 'R1', 'R2'].includes(r.id) || (r.id === 'R0k' && r.k >= 1);
   const mehr = rep.calm ? (mehrCalm ? p(rep.insight) + p(rep.mehrE) : '') : ers ? p(rep.insight) : p(rep.insight) + p(rep.mehrE != null ? rep.mehrE : rep.einheit) + p(rep.spruch, 'font-style:italic;color:var(--mute)');
   const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
-  return `<section class="panel cocard p-4" id="fx-cocard"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
+  const zus = (r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : '') + (r.hs ? coHrInfo(aeK.includes('aeWhy')) : '');
+  const knH = btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
+  let awH = ''; try { awH = fr ? coFahrtUi(pk, r, fr) : coAwUi(pk, r, fr, !!knH && !zus); } catch (e) { elog(e); }
+  return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${btns && !ers ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : ''}${r.hs ? coHrInfo(aeK.includes('aeWhy')) : ''}${fr ? frKn : coAwUi(pk, r, fr)}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    ${knH}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){

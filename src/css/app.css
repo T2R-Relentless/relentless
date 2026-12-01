@@ -19,8 +19,16 @@
   .cocard .btn:hover{background:#d8b4fe}
   .ghost.cofrag{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--coach);color:var(--coach);background:transparent}
   .ghost.cofrag:hover{background:var(--coachTint);color:var(--coach)}
-  /* F51: Antworten in der Coach-Karte als kleinere Nebenknöpfe (Tippfläche bleibt 44 pt) */
-  .cocard .ghost.coaw{border-color:var(--coachLine);font-weight:500;padding:.55rem .8rem}
+  /* F51: Antworten und Regel-Knöpfe der Coach-Karte als gleich große Kacheln (Spaltenzahl je Karte über --cokn, Zeilen gleich hoch,
+     überall 52 pt hoch für zwei Textzeilen, Text mittig). Der Hauptknopf unterscheidet sich nur durch die Farbe. */
+  .cocard .cokach{display:grid;grid-template-columns:repeat(var(--cokn,3),minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+  .cocard .cokach > .coaw{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:52px;padding:.45rem .3rem;font-size:.875rem;line-height:1.25;font-weight:500;letter-spacing:0;text-transform:none;text-align:center;overflow-wrap:break-word;transform:none}
+  .cocard .cokach > .btn.coaw{font-weight:700;border:1px solid var(--btnbg)}
+  .cocard .cokach > .ghost.coaw{border-color:var(--coachLine)}
+  .cocard .cokach > .coaw[aria-pressed=true]{border-color:var(--coach);box-shadow:inset 0 0 0 1px var(--coach)}
+  .cocard .colinks{display:flex;flex-wrap:wrap;column-gap:20px}
+  .cocard .colink{min-height:44px;min-width:44px;padding:0;background:none;border:0;color:var(--mute);font-size:.875rem;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
+  .cocard p > .colink{margin-left:8px}
   .cocard .cokern{font-size:1.02rem;line-height:1.45}
   /* F48: Hinweis „Leichter Wiedereinstieg“ in der Kraft-Übungsansicht, getönt mit Symbol (neutral, unabhängig vom Coach) */
   .sickred{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(0,122,135,.08);border:1px solid rgba(0,122,135,.35);color:var(--ink)}
