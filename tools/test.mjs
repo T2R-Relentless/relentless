@@ -25,7 +25,7 @@ const update = args.includes('--neu');
 const skript = (args.find(a => a.startsWith('--skript=')) || '').slice(9);
 const PORT = 8700 + Math.floor(Math.random() * 60);
 const DBG = PORT + 100;
-const TIMEOUT_MS = 10 * 60 * 1000;
+const TIMEOUT_MS = 18 * 60 * 1000; /* F51: Suite mit ~785 Tests braucht in der CI über 10 Min.; Job-Grenze 20 Min. */
 
 function findChrome() {
   const c = [process.env.CHROME,
