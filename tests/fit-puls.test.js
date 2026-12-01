@@ -326,3 +326,37 @@ test('Wortzahl 60–80 für alle F50-Varianten (R4p Stufe 1/2, mit „Fit“, Wi
   }
   ok(!bad.length, bad.length + ' Fälle außerhalb 60–80 Wörter: ' + bad.map(x => x.k).join('; ') + (bad.length ? '\nz. B.: ' + bad[bad.length - 1].t : ''));
 });
+
+test('Korrektur 2.3/2.4: Puls-Signal an R4b und R7 in DE/EN und allen Tönen höchstens 80 Wörter mit Fahrt-Satz; bei „Plan angepasst“ keine zweite Erklärung', async () => {
+  const mo = "; S.mo = {}; for (let k = 1; k <= 30; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58, sleep:'bad'}; save()";
+  const yd = "pk => { pk._i.yd = {...pk._i.yd, hard:'over'}; }";
+  const lenChk = async (z, id, mod) => { for (const lg of ['de', 'en']) { if (lg === 'en') await z.en();
+    for (const ton of ['kumpel', 'antreiber', 'sachlich']) { z.$(`S.coach.ton = '${ton}'; S.coach.hist = []`); const r = fpR(z, mod); eq(r.id, id, `${lg}/${ton}`);
+      ok(r.w <= 80, `${id} ${lg}/${ton}: ${r.w} Wörter: ${r.txt}`); ok(/über deinem Üblichen|above your usual/.test(r.txt), `${id} ${lg}/${ton}: Fahrt-Satz bleibt: ${r.txt}`); } }
+    z.$("S.lang = 'de'"); };
+  const d = await fpApp({unit:FP_SST}); d.$('coDataDays = () => 160'); d.$(fpVo2(12, {day:-1}));
+  d.$(`(() => { const pk = coPack(); (${yd})(pk); const r0 = coRule({...pk, _i:{...pk._i, hs:null}}), c = aeCand(pk, r0); if (c) aeApply(c); save(); })()`);
+  await lenChk(d, 'R7', yd); d.noErrors();
+  const a = await fpApp({unit:FP_SST}); a.$('coDataDays = () => 160'); a.$(fpVo2(12) + mo); await lenChk(a, 'R4b', null);
+  a.$('aeRun()'); a.page(null);
+  ok(/Plan angepasst/.test(fpCard(a)) && /Warum\?/.test(fpCard(a)), 'Kasten mit Warum?'); ok(!a.$("!!document.getElementById('fx-cohr')"), 'keine zweite Erklärung'); ok(/Kein Ersatz für ärztlichen Rat/.test(fpCard(a)), 'Pflichtsatz bleibt');
+  const b = await fpApp({unit:FP_SST}); b.$('coDataDays = () => 160; S.coach.auto = false'); b.$(fpVo2(12) + mo); b.page(null);
+  ok(b.$("!!document.getElementById('fx-cohr')"), 'ohne Kasten: Erklärung da'); ok(/Kein Ersatz für ärztlichen Rat/.test(fpCard(b)), 'Pflichtsatz');
+  [a, b].forEach(z => z.noErrors());
+});
+
+test('Korrektur 2.1/2.5: Feld „Fit“ in der Coach-Karte nur am Tag des Hinweises, nie doppelt, weg nach Eintragen; Zeile am Ruhetag', async () => {
+  /* Feld der Karte wie nach coFitDyk, wenn das Befinden die Stufe nicht zeigt (Befinden zu) */
+  const a = await fpApp({unit:FP_SST}); a.page(null); a.$("coFitAnk = iso(0); heroTab = null; render()"); await a.tick(20);
+  ok(a.$("!!document.getElementById('fx-cofit')"), 'Feld in der Karte');
+  eq(a.$("document.querySelectorAll('#feel-fit').length"), 1, 'Feld genau einmal');
+  ok(/Trag es ein, wenn du dich heute fit fühlst\./.test(a.$("document.getElementById('fx-cofit').textContent")), 'Zeile bei erledigter Einheit');
+  ok(/Heute ist Ruhetag\. Trag es ein, wenn du dich fit fühlst\./.test(a.$("(() => { const x = S.plan[3]; S.plan[3] = {...REST}; const h = coFitAnkBox(); S.plan[3] = x; return h; })()")), 'Zeile am Ruhetag');
+  a.$("coFitAnk = iso(-1); render()"); ok(!a.$("!!document.getElementById('fx-cofit')"), 'am Folgetag weg'); eq(a.$('coFitAnk'), '', 'zurückgesetzt');
+  a.$("coFitAnk = iso(0); heroTab = null; render()"); a.$("document.getElementById('feel-fit').click()"); eq(a.$('coFitHeute()'), true); eq(a.$('coFitAnk'), '', 'nach Eintragen zurückgesetzt');
+  a.$("coFitAnk = iso(0); heroTab = null; render()"); a.w.coFitUndo(); eq(a.$('coFitAnk'), '', 'nach Zurücknehmen zurückgesetzt');
+  /* Befinden zeigt die Stufe selbst: Feld der Karte entfällt */
+  const b = await fpApp({unit:FP_SST}); b.page(null); b.$("coFitAnk = iso(0); heroTab = 'feel'; feelAsk = null; render()"); await b.tick(20);
+  eq(b.$("document.querySelectorAll('#feel-fit').length"), 1, 'Feld genau einmal'); ok(!b.$("!!document.getElementById('fx-cofit')"), 'Karte ohne zweites Feld');
+  [a, b].forEach(z => z.noErrors());
+});

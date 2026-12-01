@@ -31,12 +31,12 @@ function coFitMark(i){
   if (ill.lv === 'neck' || (ill.lv === 'sick' && ill.k >= 1)) coWellSet('fit');
   feelAsk = null; feelMsg = tag0 ? {i, t:CO_FIT_TAG0} : null;
   if (!tag0) { feelOpen = null; if (heroTab === 'feel') heroTab = null; }
-  save(); render();
+  coFitAnk = ''; save(); render();
 }
 function coFitUndo(){
   const c = S.coach || {}, t = iso(0); if (c.fit !== t) return;
   delete c.fit; delete c.fitNoP; if (c.wellFit === t) coWellUndo();
-  feelMsg = null; save(); render();
+  feelMsg = null; coFitAnk = ''; save(); render();
 }
 
 /* ---------- Teil 2: Angebot „+15–30 Min. Grundlage“ bei „Fit und motiviert“ ----------
@@ -214,25 +214,33 @@ function coHrSeen(hs){
   if (!hs) return; S.coach = S.coach || {}; const h = S.coach.hr || {};
   if (h.id !== hs.id) { S.coach.hr = {id:hs.id, d:iso(0)}; try { save(); } catch (e) { elog(e); } }
 }
-/* Erklärung und Pflichtsatz unter dem Puls-Hinweis (3.10) */
-function coHrInfo(){
-  return `<details class="wsec cohr mt-2 text-sm" id="fx-cohr"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Wie rechnet die App das?</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Ein höherer Puls bei gleicher Leistung kann an Hitze, wenig Schlaf, Stress, zu wenig Trinken oder einem beginnenden Infekt liegen. Die App vergleicht gleichmäßige Abschnitte deiner Fahrt mit deinen Fahrten der letzten 6 Wochen bei ähnlicher Wattzahl. Wer selten gleichmäßig fährt, etwa nur Intervalle oder Gruppenfahrten, bekommt keinen Hinweis.</p></details>
+/* Erklärung und Pflichtsatz unter dem Puls-Hinweis (3.10); ohneErkl: Kasten „Plan angepasst“ mit „Warum?“ steht schon in der Karte,
+   dann nur der Pflichtsatz (keine zweite Erklärung) */
+function coHrInfo(ohneErkl){
+  return `${ohneErkl ? '' : `<details class="wsec cohr mt-2 text-sm" id="fx-cohr"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Wie rechnet die App das?</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Ein höherer Puls bei gleicher Leistung kann an Hitze, wenig Schlaf, Stress, zu wenig Trinken oder einem beginnenden Infekt liegen. Die App vergleicht gleichmäßige Abschnitte deiner Fahrt mit deinen Fahrten der letzten 6 Wochen bei ähnlicher Wattzahl. Wer selten gleichmäßig fährt, etwa nur Intervalle oder Gruppenfahrten, bekommt keinen Hinweis.</p></details>`}
     <p class="mt-3 text-xs" style="color:var(--mute)">Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen.</p>`;
 }
 /* DYK: zum Befinden auf Heute, Stufe „Fit und motiviert“ */
 /* Liegt die Stufe nicht im Befinden auf Heute (Ruhetag, Einheit erledigt, Karte zeigt schon den nächsten Tag), erscheint sie
-   als eigenes Feld in der Coach-Karte (coFitAnkBox), damit der Knopf immer zum Feld führt. Offene Warum-Frage wird geschlossen. */
-let coFitAnk = false;
+   als eigenes Feld in der Coach-Karte (coFitAnkBox), damit der Knopf immer zum Feld führt. Offene Warum-Frage wird geschlossen.
+   coFitAnk merkt den Tag (iso), gilt also nur heute; Eintragen und Zurücknehmen setzen es zurück. */
+let coFitAnk = '';
 function coFitDyk(){
-  try { navGo(null); } catch (e) { elog(e); } feelAsk = null; coFitAnk = false; heroTab = 'feel'; render();
-  if (!document.getElementById('feel-fit')) { coFitAnk = true; render(); }
+  try { navGo(null); } catch (e) { elog(e); } feelAsk = null; coFitAnk = ''; heroTab = 'feel'; render();
+  if (!document.getElementById('feel-fit')) { coFitAnk = iso(0); render(); }
   try { dykFocus(null, '#feel-fit'); } catch (e) { elog(e); }
 }
+/* Das Feld steht nie doppelt: Die Coach-Karte wird vor dem Tageskasten aufgebaut, daher prüft ein Microtask direkt nach
+   render() (vor dem Zeichnen), ob das Befinden die Stufe inzwischen selbst zeigt, und nimmt dann das Feld der Karte heraus. */
+function coFitAnkDedupe(){
+  try { if (document.querySelectorAll('#feel-fit').length > 1) { const b = document.getElementById('fx-cofit'); if (b) b.remove(); } } catch (e) { elog(e); }
+}
 function coFitAnkBox(){
-  if (!coFitAnk) return '';
-  const t = todayIdx(), on = coFitHeute();
-  return `<div class="feelb mt-3" id="fx-cofit"><p class="font-semibold">Wie geht es dir heute?</p>${on ? coFitOkZeile() : ''}<div class="mt-2 grid gap-2"><button id="feel-fit" class="feelo${on ? ' on' : ''}" aria-pressed="${on}" onclick="coFitMark(${t})"><b>${FEEL_FIT[1]}</b><span>${FEEL_FIT[2]}</span></button></div></div>`;
+  if (!coFitAnk || coFitAnk !== iso(0)) { coFitAnk = ''; return ''; }
+  const t = todayIdx(), on = coFitHeute(), x = S.plan && S.plan[t], frei = !(x && x.m > 0);
+  try { queueMicrotask(coFitAnkDedupe); } catch (e) { elog(e); }
+  return `<div class="feelb mt-3" id="fx-cofit"><p class="font-semibold">Wie geht es dir heute?</p>${on ? coFitOkZeile() : `<p class="mt-0.5 text-sm" style="color:var(--mute)">${frei ? 'Heute ist Ruhetag. Trag es ein, wenn du dich fit fühlst.' : 'Trag es ein, wenn du dich heute fit fühlst.'}</p>`}<div class="mt-2 grid gap-2"><button id="feel-fit" class="feelo${on ? ' on' : ''}" aria-pressed="${on}" onclick="coFitMark(${t})"><b>${FEEL_FIT[1]}</b><span>${FEEL_FIT[2]}</span></button></div></div>`;
 }
 /* Bestätigung „Eingetragen“ in normaler Textfarbe mit grünem Häkchen (Kontrast im hellen Design), dazu „Zurücknehmen“ */
 const coFitOkZeile = () => `<p class="mt-2 flex items-start gap-1.5 text-sm"><span style="color:var(--ok);display:flex;flex:none;margin-top:1px">${svgI('<path d="M5 12l5 5L20 7"/>', 18)}</span><span>Eingetragen: fit und motiviert. Der Plan bleibt, wie er ist.</span></p><button class="ghost mt-2 !py-1.5 text-sm" style="min-height:44px" onclick="coFitUndo()">Zurücknehmen</button>`;

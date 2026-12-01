@@ -343,8 +343,6 @@ function coReport(pk, r, o){
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
   else if (r.id === 'VL4') add(g(r.auto ? T.vl4S : T.vl4));
   else if (r.id === 'R4p') coR4pTxt(pk, r, {add, g, L, Lc, qq, tn, titel0, T});
-  /* F50 (3.8): Puls-Signal bei R4b oder nach automatischer Entlastung: Fahrt-Satz anhängen (auch ohne Vorschlags-Satz) */
-  if (r.hs && r.id !== 'R4p') ein.push(coR4pSatz(r.hs, g, Lc, T));
   else if (r.id === 'R5f') {
     const nx = pk.naechste ? qq(tn(coTr(pk.naechste.titel, Lc))) : null, F = T.r5f, evD = coEvDatum(L);
     if (r.fv === 'plus') add(coFill(g(nx ? F.plus : F.plus0), {plus:r.plus, next:nx}));
@@ -353,6 +351,8 @@ function coReport(pk, r, o){
     else if (r.fv === 'taper') add(evD ? coFill(g(F.taper), {evDatum:evD}) : g(F.taper0));
     else if (r.fv === 'rest') add(nx ? coFill(g(F.rest), {next:nx}) : g(F.rest0));
   }
+  /* F50 (3.8): Puls-Signal bei R4b oder nach automatischer Entlastung: Fahrt-Satz anhängen (auch ohne Vorschlags-Satz) */
+  if (r.hs && r.id !== 'R4p') ein.push(coR4pSatz(r.hs, g, Lc, T));
   if (r.id === 'R5a') add(g(T.frage));
   if (o.cap && (r.id === 'VL4' || r.id === 'R5a')) o.cap.pflicht = g(r.id === 'VL4' ? (r.auto ? T.vl4S : T.vl4) : T.frage);
   /* ---- Spruch: Lage nach Rang, kein Spruch zweimal in 7 Tagen ---- */
@@ -393,8 +393,9 @@ function coReport(pk, r, o){
   let rep = fin(ins, ein, spr, false);
   /* der Anhang „erste Einschätzung“ (5) hängt am Formsatz und fällt nur mit ihm weg */
   for (const drop of [2, 1]) { if (rep.words <= 80) break; if (!parts.some(q => q[0] === drop)) continue; parts = parts.filter(q => q[0] !== drop && !(drop === 2 && q[0] === 5)); rep = fin(insOf(parts), ein, spr, false); }
-  /* F50: beim Puls-Hinweis bleiben die Sicherheitssätze; reicht das nicht, fallen zuerst der Spruch, dann der Ausblick weg */
-  if (rep.words > 80 && r.id === 'R4p') { spr = ''; rep = fin(insOf(parts), ein, '', false); if (rep.words > 80) { parts = parts.filter(q => q[0] !== 3); rep = fin(insOf(parts), ein, '', false); } }
+  /* F50: beim Puls-Signal (R4p, R4b, R6, R7, automatische Entlastung) bleiben die Sicherheitssätze und der Fahrt-Satz;
+     reicht das nicht, fallen zuerst der Spruch, dann der Ausblick weg */
+  if (rep.words > 80 && r.hs) { spr = ''; rep = fin(insOf(parts), ein, '', false); if (rep.words > 80) { parts = parts.filter(q => q[0] !== 3); rep = fin(insOf(parts), ein, '', false); } }
   /* Unter 60 Wörtern: Kraft/Mobilität und die Einheit von morgen ergänzen (nur Platzhalter aus dem Paket) */
   if (rep.words < 60 && e && r.id !== 'VL4') { const more = []; if (pk.kraft) more.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])})); if (pk.naechste) more.push(coFill(g(T.rt[tk][1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
     for (const m of more) { if (rep.words >= 60 || !m) break; const i = ein.length - (r.id === 'R5a' ? 1 : 0), E2 = ein.slice(); E2.splice(i, 0, m); const r2 = fin(insOf(parts), E2, spr, false); if (r2.words <= 80) { ein = E2; rep = r2; } } }
