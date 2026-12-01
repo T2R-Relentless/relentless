@@ -76,7 +76,7 @@ const coFnNie = frage => { try { const n = coKiN(frage); return !!(coKiAny(n, CO
 function coFnWahl(j, res, frage, faden){
   try {
     const id = j && typeof j.funktion === 'string' ? j.funktion : ''; if (!id || id === 'keine' || !res) return null;
-    if (res.ok || res.typ === 'rueckfrage' || res.quelle === 'fitOhne' || coFnNie(frage)) return null;
+    if (res.ok || res.gegen || res.typ === 'rueckfrage' || res.quelle === 'fitOhne' || coFnNie(frage)) return null; /* Gegenvorschlag hat schon „Übernehmen“ */
     const z = coFnZiel(id); if (!z) return null;
     if ((faden || []).some(r => r && r.res && r.res.fn && (r.res.fn === id || r.res.fn === z.id))) return null;
     if (z.tab && heroTab === z.tab && !vw) return null;

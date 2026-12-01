@@ -1560,6 +1560,8 @@ test('F53 App: Nachfrage verweist nicht zweimal auf dieselbe Funktion (V1); nich
   a.$("S.rz = {mode:'on'}; save()"); eq([z('rz').a, z('rz').z], ['rzWpDyk()', 'Der Reisemodus passt den Plan an Reisen mit oder ohne Rad an.'], 'Reisemodus an: Reisen der Woche');
   a.$("S.gm = {mode:'web'}; save()"); eq(z('garmin'), null, 'Garmin verbunden: kein Knopf'); ok(z('imp'), 'Import mit Verbindung');
   eq(z('gibtsnicht'), null); eq(z('constructor'), null, 'nur eigene Schlüssel');
+  eq(a.$("coFnWahl({funktion:'form'}, {ok:false, typ:'keine', gegen:{ok:true}}, 'Bin ich in Form?', [])"), null, 'V3: Gegenvorschlag mit „Übernehmen“ ohne Verweis');
+  eq(a.$("coFnWahl({funktion:'form'}, {ok:false, typ:'keine'}, 'Bin ich in Form?', [])"), 'form');
   a.$('coWuFn("constructor")'); a.noErrors();
 });
 
