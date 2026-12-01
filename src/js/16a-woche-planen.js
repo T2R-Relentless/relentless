@@ -369,7 +369,7 @@ function wpRow(w, i, P, cx, tl){
     if (r) extra = wpBox([r], paRide(P[i]) ? 'Nach dem Tausch' : 'Nach dem Verschieben'); }
   const cls = ['wp-r', sel ? 'sel' : '', tg && !lock ? 'tgt' : '', off ? 'off' : '', lock && !off ? 'lock' : ''].filter(Boolean).join(' ');
   return `<div class="${cls}"><div class="wp-row${comV ? '' : ' nocom'}">
-    <button class="wp-main" onclick="wpTap(${ja(w)},${ja(i)})" aria-pressed="${!!sel}"><span class="wp-d">${SD[i]}</span><span class="min-w-0"><span class="wp-n">${esc(name)}</span>${wpHd(x) && !off ? ` <span class="wp-hard">${wpI('bolt', 14)}hart</span>` : ''}<span class="wp-m">${esc(wpMeta(w, i, x))}</span></span></button>
+    <button class="wp-main" onclick="wpTap(${ja(w)},${ja(i)})" aria-pressed="${!!sel}"><span class="wp-d">${SD[i]}</span><span class="min-w-0"><span class="wp-n">${esc(name)}</span>${wpHd(x) && !off ? ` <span class="wp-hard">${wpI('bolt', 14)}hart</span>` : ''}<span class="wp-m">${rzWpMark(wpDate(w, i))}${esc(wpMeta(w, i, x))}</span></span></button>
     ${comV ? `<span class="wp-c"><button class="wp-tg${cOn ? ' on' : ''}" onclick="wpCom(${ja(w)},${ja(i)})" aria-label="Pendeln am ${DAYS[i]}" aria-pressed="${cOn}"${cOk ? '' : ' disabled'}${comWe(i) && !cOn ? ' aria-disabled="true" style="opacity:.35"' : ''}>${wpI('bike')}</button></span>` : ''}
     <span class="wp-c"><button class="wp-tg wp-blk${oOn ? ' on' : ''}" onclick="wpOff(${ja(w)},${ja(i)})" aria-label="${DAYS[i]} nicht möglich" aria-pressed="${oOn}"${oOk ? '' : ' disabled'}>${wpI('block')}</button></span>
   </div>${extra}</div>`;
@@ -378,18 +378,18 @@ function wpUndoBar(){
   if (!bkUndo || !bkUndo.wp || bkUndo.zu || Date.now() - bkUndo.at > 10 * 60e3) return '';
   return `<div class="wp-undo" role="status"><span class="min-w-0 flex-1">${esc(bkUndo.why)}</span><button onclick="bkUndoGo()">${wpI('undo', 18)}Rückgängig</button></div>`;
 }
-/* F46: Ende der Liste: Standard-Pendeltage, Zurücksetzen (diese Woche) bzw. Angaben löschen (nächste Woche, nur wenn es welche gibt);
+/* F46: Ende der Liste: (F49) Bereich „Unterwegs“, Standard-Pendeltage, Zurücksetzen (diese Woche) bzw. Angaben löschen (nächste Woche, nur wenn es welche gibt);
    vorher im Abschnitt „Diese Woche nicht alles machbar?“ */
 function wpTail(W){
   const p = S.p, cur = W === S.wk, b = (fn, l) => `<button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
   const com = isComm(p) ? `<p class="mt-3 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${wkStdCom(p)}.</span> <span>Am Wochenende kein Pendeln.</span></p>` : '';
-  return com + (cur ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : ovHasOwn(W) ? b(`wpReset();clearOv(${ja(W)})`, 'Angaben für nächste Woche löschen') : '');
+  return rzWpSec(W) + com + (cur ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : ovHasOwn(W) ? b(`wpReset();clearOv(${ja(W)})`, 'Angaben für nächste Woche löschen') : '');
 }
 /* Knopf „Woche planen“ über dem Wochenbereich (diese und nächste Woche) mit der aufklappbaren Liste */
 function wpCard(w){
   try {
     const p = S.p; if (!p || !S.plan || !S.wk || !hasStarted(p) || !(w === S.wk || (w === S.wk + 1 && wpNxOk()))) return '';
-    const on = wpOn(), btn = `<button id="fx-woplan" class="wp-open" aria-expanded="${on}" onclick="wpToggle(${ja(w)})">${wpI('cal', 22)}<span class="min-w-0 flex-1 text-left">Woche planen<span class="s">Tauschen, Pendeln, Tage sperren</span></span><span style="color:var(--mute)">${wpI(on ? 'chevD' : 'chev')}</span></button>`;
+    const on = wpOn(), btn = `<button id="fx-woplan" class="wp-open" aria-expanded="${on}" onclick="wpToggle(${ja(w)})">${wpI('cal', 22)}<span class="min-w-0 flex-1 text-left">Woche planen<span class="s">${rzOn() ? 'Tauschen, Pendeln, Tage sperren, Reisen' : 'Tauschen, Pendeln, Tage sperren'}</span></span><span style="color:var(--mute)">${wpI(on ? 'chevD' : 'chev')}</span></button>`;
     if (!on) return `<div class="mb-3">${btn}</div>`;
     const W = wpWk(), P = wpPlan(W), comV = isComm(p), nx = W !== S.wk, sl = wpSel && wpSel.w === W, cx = sl ? wpEdge(W) : null, tl = sl ? mvTargets(wpSel.i, W) : [];
     const seg = wpNxOk() ? `<div class="wp-seg" role="group" aria-label="Woche wählen"><button class="${nx ? '' : 'on'}" aria-pressed="${!nx}" onclick="wpWeek(0)">Diese Woche</button><button class="${nx ? 'on' : ''}" aria-pressed="${nx}" onclick="wpWeek(1)">Nächste Woche</button></div>` : '';

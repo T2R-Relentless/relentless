@@ -548,6 +548,7 @@
   .rzsw[aria-checked=true] .rzsw-k{transform:translateX(24px);border-color:var(--teal)}
   .rzsw:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
   .rzb{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:0 8px;font-size:.75rem;line-height:1.25rem;background:var(--tint);color:var(--teal);border:1px solid var(--line);font-weight:700;margin-right:4px}
+  .rzib{display:inline-flex;align-items:center;gap:8px}
   .rzday{border-left:3px solid var(--teal);background:var(--tint);padding:8px 10px}
   .rzday>*+*{margin-top:6px}
   .rzr{display:grid;grid-template-columns:3.2rem 1fr 1rem 1fr;gap:6px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
