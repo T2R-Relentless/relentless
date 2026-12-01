@@ -8,7 +8,7 @@ const lbTxt = v => String(v == null ? '' : v).slice(0, 700);
 /* Bewertung einer geplanten Einheit (p.exe) bzw. einer zusätzlichen Fahrt (p.extra) in einen Logbuch-Eintrag übersetzen */
 function lbFromExe(e, w, i, pid){
   const x = e.x || {};
-  return {k:'p', day:(e.a && e.a.day) || e.day || null, w, i, n:lbTxt(e.plan || x.n), t:x.t || null, score:e.score != null ? e.score : null, grade:lbTxt(e.grade), verdict:e.verdict || null, ...(e.rm && e.rm.u ? {rm:{u:String(e.rm.u).slice(0, 8), v:+e.rm.v || 0, lob:e.rm.lob ? 1 : 0}} : {}),
+  return {k:'p', day:(e.a && e.a.day) || e.day || null, w, i, n:lbTxt(e.plan || x.n), t:x.t || null, score:e.score != null ? e.score : null, grade:lbTxt(e.grade), verdict:e.verdict || null, ...(e.rm && e.rm.u ? {rm:{u:String(e.rm.u).slice(0, 8), v:+e.rm.v || 0, lob:e.rm.lob ? 1 : 0, ...(e.rm.d ? {d:1} : {})}} : {}),
     msgs:(e.msgs || []).slice(0, 10).map(lbTxt), adj:lbTxt(e.adj), ftp:e.ftp || null, sm:x.m || null, am:e.sec ? Math.round(e.sec / 60) : null, hr:e.hrAvg || null, np:e.np || null,
     mv:x.moved && x.from != null ? x.from : null, vo:x.varOf ? lbTxt(x.varOf) : null, pid:pid || null, at:e.at || Date.now(), px:lbUnit(x)};
 }

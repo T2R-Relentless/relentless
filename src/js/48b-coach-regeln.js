@@ -17,9 +17,9 @@ function coRule(pk){
   const R = (id, kn, o) => ({id, kn:kn || null, calm:false, ...(o || {})});
   /* R0: krank, erkältet, verletzt (ruhiger Modus). F50: „Heute geht es wieder“ bei krank erst ab Tag +1 (24 h fieberfrei), bei erkältet ab Tag 0 */
   if (ill.lv === 'sick') return R('R0k', 'ack', {calm:true, k:ill.k || 0, kn3:ill.k >= 1 ? 'well' : null});
-  if (ill.inj || (x.feel === 'inj' && !ill.injOk)) return R('R0v', e && !I.xAd ? 'rest' : null, {calm:true, kn2:'ok', wann:ill.inj ? ill.wann : 0});
+  if (ill.inj || (x.feel === 'inj' && !ill.injOk)) return R('R0v', e && !I.xAd && !I.done ? 'rest' : null, /* F51 (Teil 6): nach der Fahrt kein „Ruhetag“-Knopf, die Einheit bleibt */ {calm:true, kn2:'ok', wann:ill.inj ? ill.wann : 0});
   /* C-ERK: Eintrag gestern/vorgestern, heute nicht angepasst → „An Erkältung anpassen“ (§6.8) */
-  if (ill.lv === 'neck') { const adj = !e || I.xAd || x.feel === 'neck' || e.eventTag; return R('R0e', adj ? 'ack' : 'neck', {calm:true, kn2:adj ? null : 'ack', erkNeu:!adj, kn3:'well'}); }
+  if (ill.lv === 'neck') { const adj = !e || I.xAd || I.done || x.feel === 'neck' || e.eventTag; return R('R0e', adj ? 'ack' : 'neck', {calm:true, kn2:adj ? null : 'ack', erkNeu:!adj, kn3:'well'}); }
   /* F50, R0g: gesund gemeldet, lockere Tage laufen noch (bis Tag +2): kurz erklären, warum es locker bleibt */
   if (ill.wellOk && ddiff(ill.wellOk.last, iso(0)) <= 2) return R('R0g', 'ack', {calm:true, lv:ill.wellOk.lv, last:ill.wellOk.last, kn3:S.coach && S.coach.well === iso(0) ? 'unwell' : null});
   /* VL-4: erste Fahrt nach „Heute geht es wieder“ besser locker */

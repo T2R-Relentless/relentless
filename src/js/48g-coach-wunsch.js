@@ -658,7 +658,9 @@ function coWuPruefK(ant0, o){
     if (X < 20) return no('Unter 20 Minuten lohnt sich die Einheit kaum. Ich kann den Tag stattdessen freigeben.', {gegen:chkGegen({aktion:'tag_frei', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
     if (X >= x.m) return no(`„${x.n}“ dauert schon nur ${mm(x.m)}`);
     /* W6: Intervalle erst Ein-/Ausfahren kürzen, dann Wiederholungen (fitIv); unter 25 Min. oder ohne Platz für die Intervalle lockere Grundlage */
-    const y = x.iv || (HARD.includes(x.t) && X < 25) ? fitIv({...x, iv:x.iv || {wu:0, reps:1, work:x.m, rest:0, cd:0}}, X) : {...x, m:X, cut:1, st:(x.st || '') + ' Auf die gekürzte Dauer angepasst.'};
+    /* F51 (Teil 6, 2.7): Ein Long Ride unter 90 Min. heißt und zählt als Grundlage (kein „Long Ride geschafft“, keine Schlüsseleinheit) */
+    const y = x.t === 'long' && !x.iv && X < 90 ? {...D('base', 'Grundlage Z2', X, x.lo || 56, Math.min(x.hi || 72, 72), x.cad || '90 U/min', `${mm(X)} locker in Zone 2.`, ''), cut:1}
+      : x.iv || (HARD.includes(x.t) && X < 25) ? fitIv({...x, iv:x.iv || {wu:0, reps:1, work:x.m, rest:0, cd:0}}, X) : {...x, m:X, cut:1, st:(x.st || '') + ' Auf die gekürzte Dauer angepasst.'};
     const P = B.map(q => ({...q})); P[i] = {...y, wu:1};
     return res(W, P, B, {k:'cut', i, y:P[i]}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} kürzen`, erl:[x.m, X, P[i].m]});
   }

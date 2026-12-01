@@ -227,7 +227,15 @@ const sources = () => fold('src', 'Wissenschaftliche Grundlage', `<div class="te
   <li>Verpflegung: 30 bis 60 g Kohlenhydrate pro Stunde, bei sehr langen Einheiten bis 90 g (<a class="underline" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4008807/">Jeukendrup 2014</a>, ACSM/AND/DC Position 2016).</li></ul>
   <p class="mt-3 text-xs" style="color:var(--mute)">Grenzen: FTP-Prozentzonen sind Näherungen, individuelle Laktatschwellen weichen ab. Die Drei-Wochen-Belastung plus Erholungswoche ist eine Praxisregel mit begrenzter Evidenz. Viele Studien nutzen trainierte, meist männliche Probanden. Schwellenwerte der Auswirkungskarte sind Faustwerte. Der Zielzeit-Check ist ein physikalisches Faustmodell mit etwa ±10 % Genauigkeit. Kein Ersatz für Trainer- oder ärztlichen Rat.</p></div>`, false);
 function undo(i){
-  const x = S.plan[i]; if (!x || !x.orig) return;
+  const x = S.plan[i]; if (!x) return;
+  /* F51 (Teil 6): Befinden nach erledigter Fahrt steht nur als Eintrag am Tag: Eintrag und die Formen der Folgetage zurücknehmen, die Einheit bleibt */
+  if (x.feelNur) {
+    if (x.feel === 'inj') { try { S.coach = S.coach || {}; S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; } catch (e) { elog(e); } }
+    const z = {...x}; if (z.feelVor) z.feel = z.feelVor; else delete z.feel; delete z.feelNur; delete z.feelVor; S.plan[i] = z;
+    S.log = S.log.filter(l => !(l.user && l.d === i && /bleibt, wie sie ist\./.test(l.text || '')));
+    [i + 1, i + 2].forEach(k => { const q = S.plan[k]; if (q && q.fu === i && q.orig) { S.plan[k] = q.schon ? schtgRoot(q, i) : q.orig; S.log = S.log.filter(l => l.day !== k); } }); save(); render(); return;
+  }
+  if (!x.orig) return;
   if (x.feel === 'inj') { try { S.coach = S.coach || {}; S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; } catch (e) { elog(e); } } /* F39: „Wieder schmerzfrei“ wirkt wie „Heute geht es wieder“ (VL-4) */
   if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   S.plan[i] = x.schon ? schtgRoot(x) : x.orig; S.log = S.log.filter(l => l.day !== i); [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; /* F49: nur die Formen dieses Auslösers (R5) */ S.log = S.log.filter(l => l.day !== k); } }); save(); render();

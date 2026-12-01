@@ -59,6 +59,8 @@ const CO_KERN = {
   R0e:[['Leicht erkältet: heute nur locker, wenn du dich gut fühlst.', 'Mild cold: easy only today, and only if you feel good.']],
   R0eNeu:[['Leicht erkältet: Vorschlag, heute nur locker und kürzer zu fahren.', 'Mild cold: suggestion, ride only easy and shorter today.']],
   R0eR:[['Leicht erkältet: Heute ist ohnehin Ruhetag.', 'Mild cold: today is a rest day anyway.']],
+  /* Teil 6: erkältet gemeldet, die Einheit von heute ist schon gefahren oder abgehakt (sie bleibt, kein „heute nur locker“) */
+  R0eD:[['Leicht erkältet: Für heute ist alles getan.', 'Mild cold: all done for today.']],
   R0v:[['Du hast Schmerzen eingetragen. Heute geht Besserung vor.', 'You logged pain. Getting better comes first today.']],
   R0g2:[['Schön, dass es dir besser geht. Heute und morgen bleibt es locker.', "Good to hear you're better. Today and tomorrow stay easy."]],
   R0g1:[['Schön, dass es dir besser geht. Heute bleibt es noch locker.', "Good to hear you're better. Today still stays easy."]],
@@ -94,11 +96,12 @@ const CO_KERN_VAR = ['ok', 'r5a', 'rt', 'r10a', 'tp'];
 /* 3.3: Sicherheitstexte wiederholen sich wörtlich (krank, erkältet, Schmerzen, Pause, Überlastung, Gewitter, Hitze, Puls-Hinweis) */
 const coKernFest = lg => /^R0|^R4p/.test(lg) || ['R1', 'R2', 'R3', 'R8', 'VL4', 'ev', 'evVor'].includes(lg);
 const CO_KERN_MAX = 15;
+const CO_KERN_WOCHE = /Alles im Plan|läuft nach Plan/;
 /* Tabelle und Werte für den Kernsatz der Regel */
 function coKernLage(pk, r){
   const I = pk._i, e = pk.einheit;
   if (r.id === 'R0k') return r.k >= 1 ? (e ? (r.k >= 2 ? 'R0k2' : 'R0k1') : 'R0k1r') : 'R0k0';
-  if (r.id === 'R0e') return r.erkNeu ? 'R0eNeu' : e ? 'R0e' : 'R0eR';
+  if (r.id === 'R0e') return r.erkNeu ? 'R0eNeu' : e && I.done ? 'R0eD' : e ? 'R0e' : 'R0eR';
   if (r.id === 'R0g') return r.lv === 'neck' ? 'R0gN' : ddiff(r.last, iso(0)) <= 1 ? 'R0g2' : 'R0g1';
   if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id;
   if (r.id === 'R9') { const w = pk.wetter || {}; return w.regenProzent != null && w.regenProzent < 30 ? 'R9d' : 'R9'; }
@@ -109,7 +112,7 @@ function coKernLage(pk, r){
   if (r.id === 'R7') return 'R7';
   if (r.id === 'R5f') { const art = S.coach && S.coach.fitArt; if (!e) return art === 'erholt' ? (pk.naechste ? 'erholt' : 'erholtR') : 'fRest'; if (art === 'bereit') return 'okBereit'; return {plus:'fPlus', hard:e.test ? 'fTest' : 'fHard', rec:'fRec', taper:'fTaper', rest:'fRest'}[r.fv] || 'ok'; }
   /* 2.8: heute eine Antwort übernommen (kürzer, kleiner, frei) */
-  if (I.act && I.act.aw) return !e && I.act.j != null ? 'awVerl' : I.act.aw === 'frei' || !e ? 'awFrei' : 'awKurz';
+  if (I.act && I.act.aw && !(e && I.done)) return !e && I.act.j != null ? 'awVerl' : I.act.aw === 'frei' || !e ? 'awFrei' : 'awKurz'; /* abgehakt: „Erledigt für heute“ (weiter unten) */
   if (!e) return ['tired', 'heavy'].includes(pk.befinden) ? 'rtMuede' : pk.kraft ? 'rtKraft' : 'rt';
   if (I.done) return pk.naechste ? 'done' : 'doneR';
   if (r.id === 'EV') return e.vortag ? 'evVor' : 'ev';
@@ -118,7 +121,7 @@ function coKernLage(pk, r){
   /* 3.4: Bezug auf gestern, höchstens ein Halbsatz und nur aus Tatsachen der App */
   let gl = false; try { gl = !I.fit && (r.id === 'R5a' || r.id === 'OK') && coGestLust(); } catch (er) { elog(er); }
   if (gl) return 'okLust';
-  let pos = false; try { pos = !I.fit && (r.id === 'R5a' || r.id === 'OK') && !!coPosWahl(pk, r, false); } catch (er) { elog(er); }
+  let pos = false; try { pos = !I.fit && (r.id === 'R5a' || r.id === 'OK') && !!coPosEin(pk, r, false); } catch (er) { elog(er); }
   if (pos) return 'okPos';
   if (r.id === 'R5a') return 'r5a';
   if (I.fit) { const nx = pk.naechste; return S.coach && S.coach.fitArt === 'bereit' ? 'okBereit' : nx && (HARD.includes(nx.t) || ['long', 'test', 'race'].includes(nx.t)) ? 'fVor' : 'fPlan'; }
@@ -131,7 +134,9 @@ function coKernVon(id){ const m = /^(\w+):(\d+)$/.exec(String(id || '')), A = m 
 function coKern(pk, r, ctx){
   const L = pk.sprache === 'en' ? 1 : 0, Lc = L ? 'en' : 'de', I = pk._i, e = pk.einheit, T = CO_TXT, w = pk.wetter || {};
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => s ? (L ? '“' + s + '”' : '„' + s + '“') : s, tit = s => s ? qq(tn(coTr(s, Lc))) : null;
-  const V = {titel:e ? tit(e.titel) : null, dauer:e ? e.dauerMin : null, next:pk.naechste ? tit(pk.naechste.titel) : null, alt:pk.einheitPlan ? tit(pk.einheitPlan.titel) : null,
+  /* Minuten wie im Plan und im Vorschlag (44 Min. bleiben 44 Minuten); das Paket rundet auf 5 */
+  let dau = e ? e.dauerMin : null; try { const xm = (S.plan || [])[I.t]; if (e && xm && xm.m > 0 && xm.n === e.titel && Math.round(xm.m / 5) * 5 === e.dauerMin) dau = Math.round(xm.m); } catch (er) { elog(er); }
+  const V = {titel:e ? tit(e.titel) : null, dauer:dau, next:pk.naechste ? tit(pk.naechste.titel) : null, alt:pk.einheitPlan ? tit(pk.einheitPlan.titel) : null,
     neu:e ? coFill(T.neuMin[L], {m:Math.max(30, Math.min(60, e.dauerMin || 60))}) : null, kraft:pk.kraft ? T.kraftW[pk.kraft][L] : null, lage:r.lage, plus:r.plus,
     wx:w.gewitter ? T.wxG[L] : coFill(T.wxB[L], {boeen:w.boeen}), tempC:r.id === 'R8' ? w.tmax : w.tempC, titelG:I.yd && I.yd.titel ? tit(I.yd.titel) : null};
   try { const a = I.act, y = a && a.j != null ? (S.plan || [])[a.j] : null; if (y && y.m > 0) { V.titelV = tit(y.n); V.tagV = coTr(DAYS[a.j], Lc); } } catch (er) { elog(er); }
@@ -139,8 +144,11 @@ function coKern(pk, r, ctx){
   /* 3.2: nie derselbe Kernsatz wie gestern (Vergleich über den Satz der Tabelle, nicht über Titel und Minuten); Sicherheitstexte
      ausgenommen (3.3). Gibt es keinen anderen passenden Satz, bleibt der erste. */
   let gest = ''; try { gest = coKernFest(lage) ? '' : coKernVon((coGedAt(iso(-1)) || {}).k); } catch (er) { elog(er); }
+  /* Teil 6: „Alles im Plan“ und „Die Woche läuft nach Plan“ nur, wenn in der Wochenbilanz nichts fehlt; sonst die neutrale Variante */
+  let wOk = null; const wocheOk = () => { if (wOk == null) { try { const B = impBal(); wOk = !!B && B.lost === 0; } catch (er) { elog(er); wOk = false; } } return wOk; };
   const take = (lg, i0) => { const A = CO_KERN[lg] || []; let erst = null;
-    for (let k = 0; k < A.length; k++) { const j = (i0 + k) % A.length, s = coFill(A[j][L], V); if (!s || coWords(s) > CO_KERN_MAX) continue; const o = {t:s, id:lg + ':' + j}; if (!gest || A[j][0] !== gest) return o; erst = erst || o; }
+    for (let k = 0; k < A.length; k++) { const j = (i0 + k) % A.length, s = coFill(A[j][L], V); if (!s || coWords(s) > CO_KERN_MAX) continue;
+      if (CO_KERN_WOCHE.test(A[j][0]) && !wocheOk()) continue; const o = {t:s, id:lg + ':' + j}; if (!gest || A[j][0] !== gest) return o; erst = erst || o; }
     return erst; };
   /* Gewitter am Eventtag: der feste Satz der Regel */
   if (lage === 'R3' && I.evDay) { const s = coFill(T.r3ev[L], {wx:V.wx}); if (s) return {t:s, id:'R3ev'}; }
@@ -184,6 +192,8 @@ const CO_FAHRT = {
   /* Bestätigung ohne Lob (1.5: Bedingungen nicht erfüllt oder 70 bis 84 Punkte) */
   U13n:[['Dauer und Tempo haben gepasst.', 'Duration and pace were on target.'], ['Die Fahrt lag im Plan.', 'The ride was on plan.']],
   U13hn:[['{n} von {N} Intervallen im Ziel.', '{n} of {N} intervals on target.'], ['Leistung und Dauer im Plan.', 'Power and duration as planned.']],
+  /* Teil 6 (6.2): nur die Dauer bewertet (keine Wattdaten und keine Puls-Prüfung): kein Lob, kein „locker“, kein „Tempo“ */
+  U13d:[['Die Dauer hat gepasst.', 'Duration was on target.'], ['Die Dauer lag im Plan.', 'Duration was on plan.']],
   U12:[['Etwas kürzer als geplant, der Kern hat gepasst.', 'A bit shorter than planned, the core was right.'], ['Der Kern der Einheit saß, nur die Dauer war etwas kürzer.', 'The core of the session was right, only the duration was a bit shorter.']],
   U9:[['Deutlich kürzer als geplant.', 'Much shorter than planned.'], ['Heute war es deutlich kürzer als im Plan.', 'Today was much shorter than the plan.']],
   U10:[['Länger gefahren als geplant, die Intensität hat gepasst.', 'Longer than planned, intensity was right.'], ['Die Intensität hat gepasst, die Fahrt war länger als geplant.', 'Intensity was right, the ride was longer than planned.']],
@@ -228,7 +238,7 @@ function coFahrtUrteil(e, o){
   if (v === 'under') return 'U5';
   if (v === 'over' && lock) return 'U6';
   if (v === 'over' && e.iv) return 'U7';
-  if (o.hs || (v === 'ok' && e.hrc && e.hrc.flag)) return ((e.a || {}).tAvg >= 25) ? 'U8w' : 'U8';
+  if (o.hs || (v === 'ok' && e.hrc && e.hrc.flag)) return !o.hs && ((e.a || {}).tAvg >= 25) ? 'U8w' : 'U8'; /* Teil 6: mit dem F50-Puls-Signal nie die Wärme-Variante */
   if (t === 'race') return 'U14';
   if (dr != null && dr < .75) return 'U9';
   if (dr != null && dr > 1.3) return 'U10';
@@ -237,9 +247,12 @@ function coFahrtUrteil(e, o){
   if (dr != null && dr < .9) return 'U12';
   return 'U13';
 }
-/* 1.5: Lob nur, wenn alles gilt (U13 mit mindestens 85 Punkten, kein ruhiger Modus, kein Krank/Müde in den letzten 3 Tagen) */
+/* Teil 6 (6.2): Wurde die Intensität bewertet? Wattdaten oder Puls-Prüfung (hrc); sonst hat die App nur die Dauer bewertet */
+const coFahrtInt = e => !!(e && (e.hasP || e.hrc));
+/* 1.5: Lob nur, wenn alles gilt (U13 mit mindestens 85 Punkten, kein ruhiger Modus, kein Krank/Müde in den letzten 3 Tagen);
+   Teil 6: nie, wenn nur die Dauer bewertet wurde */
 function coFahrtLob(e, u, o){
-  if (u !== 'U13' || !(e.score >= 85) || (o && o.ruhig)) return false;
+  if (u !== 'U13' || !(e.score >= 85) || (o && o.ruhig) || !coFahrtInt(e)) return false;
   for (let k = 0; k <= 3; k++) { const f = coFeelAt(iso(-k)); if (['sick', 'neck', 'inj', 'tired', 'heavy'].includes(f)) return false; }
   return true;
 }
@@ -248,16 +261,22 @@ function coFahrtKey(e, o){
   o = o || {}; const today = (e.day || (e.a && e.a.day)) === iso(0);
   if (!today && e.rm && e.rm.u) return e.rm;
   const u = coFahrtUrteil(e, o), lob = coFahrtLob(e, u, o);
-  return {u, v:((coDay(e.day || (e.a && e.a.day) || iso(0)) % 6) + 6) % 6, lob:lob ? 1 : 0}; /* v 0 bis 5: wechselt bei zwei und bei drei Varianten täglich */
+  /* d: nur die Dauer bewertet (bleibt am Schlüssel, damit das Logbuch später denselben Satz zeigt) */
+  return {u, v:((coDay(e.day || (e.a && e.a.day) || iso(0)) % 6) + 6) % 6, lob:lob ? 1 : 0, ...(u === 'U13' && !o.extra && !coFahrtInt(e) ? {d:1} : {})}; /* v 0 bis 5: wechselt bei zwei und bei drei Varianten täglich */
 }
 /* Kernsatz zum Schlüssel in der Sprache L (0 de, 1 en) */
 function coFahrtSatz(e, key, L){
   const x = e.x || {}, iv = Array.isArray(e.iv) ? e.iv : null, N = iv ? iv.length : 0, n = iv ? iv.filter(f => f.st === 'in').length : 0, V = {n, N:N || null};
   let tab = key.u;
   if (key.u === 'U13') {
-    if (x.t === 'long') tab = key.lob ? 'U13long' : 'U13n';
+    /* Teil 6 (6.2): „locker“, „Tempo“ und Lob nur an lockeren Einheiten mit bewerteter Intensität; harte Einheit ohne erkannte
+       Intervalle nur mit Wattdaten („Leistung und Dauer im Plan“); sonst nur die Dauer */
+    const lock = CO_FAHRT_LOCKER.includes(x.t), nurD = !!key.d || (!key.lob && e.hasP === false && !e.hrc);
+    if (nurD) tab = 'U13d';
+    else if (x.t === 'long') tab = key.lob ? 'U13long' : 'U13n';
     else if (iv && N) tab = key.lob ? 'U13h' : 'U13hn';
-    else tab = key.lob ? 'U13l' : 'U13n';
+    else if (lock) tab = key.lob ? 'U13l' : 'U13n';
+    else tab = e.hasP ? 'U13hn' : 'U13d';
   }
   const A = CO_FAHRT[tab] || CO_FAHRT.U13n;
   /* „Alle Intervalle …“ nur, wenn wirklich alle im Ziel lagen; sonst die Variante mit der Zahl */
@@ -333,7 +352,9 @@ function coFahrtLb(id, l, live){
     const L = lang() === 'en' ? 1 : 0; let e = null, key = null;
     if (live && live.cls && !live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : {u:coFahrtUrteil(live, {extra:true}), v:0, lob:0}; }
     else if (live && live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : coFahrtKey(live, {}); }
-    else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, x:{t:l.t}}; key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {}), v:0, lob:0}; }
+    else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, x:{t:l.t}}; /* älterer Eintrag ohne Schlüssel: Intensität gilt nur als bewertet, wenn die Fahrt Wattdaten hat (sonst „Die Dauer hat gepasst“) */
+      let pw = false; try { const ar = [...(S.arch || []), ...(S.man || [])].find(q => q && q.id === id); pw = !!(ar && ar.np > 0); } catch (er) { elog(er); }
+      key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {}), v:0, lob:0, ...(pw ? {} : {d:1})}; e.hasP = pw; }
     else if (l && l.k === 'x') { e = {cls:l.cls}; key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {extra:true}), v:0, lob:0}; }
     if (!e || !key) return '';
     const s = coFahrtSatz(e, key, L); return s ? `<span class="flex items-start gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex;flex:none;margin-top:1px">${svgI(CO_IC, 18)}</span><span><b>Coach:</b> <span data-noi18n lang="${L ? 'en' : 'de'}">${esc(s)}</span></span></span>` : '';
@@ -363,7 +384,9 @@ function coKa(items, o){
   items = (items || []).filter(Boolean); if (!items.length) return ''; o = o || {}; coKaL.push(items.map(q => q.l));
   return `<div class="cokach ${o.eng ? 'mt-2' : 'mt-3'}"${o.id ? ` id="${esc(o.id)}"` : ''}${o.aria ? ` role="group" aria-label="${esc(o.aria)}"` : ''}>${items.map(q => q.h).join('')}</div>`;
 }
-const coKaBtn = (fn, l, main, extra) => ({l, h:`<button class="${main ? 'btn' : 'ghost'} coaw" ${extra || ''}onclick="${fn}">${l}</button>`});
+/* gewählte Kachel (aria-pressed): Häkchen, Füllung und fette Schrift (app.css), nicht nur die Randfarbe */
+const CO_KA_OK = '<path d="M5 12l5 5L20 7"/>';
+const coKaBtn = (fn, l, main, extra) => ({l, h:`<button class="${main ? 'btn' : 'ghost'} coaw" ${extra || ''}onclick="${fn}">${/aria-pressed="true"/.test(extra || '') ? `<span class="cochk" aria-hidden="true">${svgI(CO_KA_OK, 16)}</span>` : ''}<span>${l}</span></button>`});
 const coAwNow = () => (coAw && coAw.d === iso(0) ? coAw : (coAw = null));
 /* Sperrtabelle 2.14: {k: Kacheln der Zeile, alle: Gründe hinter „Heute anpassen“ (Befinden zuerst, dann Zeit, Lust, Verschieben)}.
    Höchstens drei Kacheln. Gibt es keine positive Antwort (z. B. heute schon müde gemeldet), stehen die Gründe direkt in der Zeile.
@@ -375,7 +398,8 @@ function coAwSet(pk, r, fahrt){
   const ride = !!e, mued = x.feel === 'tired' || x.feel === 'heavy';
   /* Tag durch eine übernommene Antwort frei geworden („Heute frei“, „Geht heute nicht“): keine Ruhetag-Kacheln, nur die Bestätigung
      im Kernsatz und „Rückgängig“ (coAwUi) */
-  if (!ride) { if (I.act && I.act.aw) out.undo = true; else if (r.id !== 'R0v' && (!x.feel || mued)) out.k = ['erholt', 'muedeR']; return out; }
+  out.undo = !!(I.act && I.act.aw);
+  if (!ride) { if (out.undo) return out; if (r.id !== 'R0v' && (!x.feel || mued)) out.k = ['erholt', 'muedeR']; return out; }
   const pos = !x.feel && r.kn3 !== 'well' && r.kn2 !== 'ok' && r.id !== 'R0v';
   let o = [];
   if (/^R0[keg]/.test(r.id)) { if (!e.eventTag) o = ['frei']; }
@@ -406,7 +430,7 @@ function coAwFitArt(){
 function coAwBtn(k, main, set){
   const a = coAwNow(), x = (S.plan || [])[todayIdx()] || {};
   const auf = !!a && (a.k === k || (k === 'anders' && a.von === 'anders'));
-  const st = CO_AW_FIT.includes(k) ? `aria-pressed="${coAwFitArt() === k}" ` : k === 'muedeR' ? `aria-pressed="${x.feel === 'tired' || x.feel === 'heavy'}" ` : k === 'muede' ? '' : `aria-expanded="${auf}" aria-pressed="${auf}" `;
+  const st = CO_AW_FIT.includes(k) ? `aria-pressed="${coAwFitArt() === k}" ` : k === 'muedeR' ? `aria-pressed="${x.feel === 'tired' || x.feel === 'heavy'}" ` : k === 'muede' ? '' : `aria-expanded="${auf}" `;
   return coKaBtn(`coAwTip('${ja(k)}')`, CO_AW_L[k], main, `data-aw="${esc(k)}" ${st}`);
 }
 function coAwTip(k){
@@ -442,7 +466,16 @@ function coAwAlle(){ coAw = null; heroTab = 'feel'; feelAsk = null; render(); tr
 function coAwZu(){ coAw = null; render(); }
 /* „Wenig Zeit heute“: Prüfung wie beim Wunsch „kürzen“ (W6, coWuPruef), aber lokal und ohne KI; geändert wird erst mit „Übernehmen“ */
 function coAwZeitRes(min){ return coWuPruef({aktion:'kuerzen', tag:'diese:' + CO_WD[todayIdx()], nach:'keiner', minuten:min, grund:''}, {ohneGegen:true}); }
-function coAwZeit(min){ let res = null; try { res = coAwZeitRes(min); } catch (e) { elog(e); } coAw = {d:iso(0), k:'zeit', von:(coAwNow() || {}).von || '', min, res}; render(); }
+/* Teil 6 (2.7): Long Ride um mehr als ein Viertel kürzer: zuerst Verlegen oder Tauschen vorschlagen, wenn „Geht heute nicht“
+   (coAwGeht) einen Tag findet, der alle Grenzen hält; „Trotzdem kürzen“ führt zum Kürzungs-Vorschlag */
+function coAwZeit(min){
+  let res = null, g = null; try { res = coAwZeitRes(min); } catch (e) { elog(e); }
+  try { const x = (S.plan || [])[todayIdx()] || {}; if (res && res.ok && x.t === 'long' && min < .75 * x.m) { const pk = coPack(), q = coAwGeht(pk, coRule(pk), false); if (q && (q.art === 'verl' || q.art === 'tausch')) g = q; } } catch (e) { elog(e); g = null; }
+  coAw = {d:iso(0), k:'zeit', von:(coAwNow() || {}).von || '', min, res, ...(g ? {g, sig:coAwGehtSig(g), w:coAwW11('verschieben')} : {})}; render();
+}
+function coAwZeitKurz(){ const a = coAwNow(); if (!a || a.k !== 'zeit') return; coAw = {d:a.d, k:'zeit', von:a.von || '', min:a.min, res:a.res}; render(); }
+/* „Übernehmen“ am Verlegen-Vorschlag: derselbe Weg wie „Geht heute nicht“ (neu geprüft, Schnappschuss, Rückgängig) */
+function coAwZeitVerl(){ const a = coAwNow(); if (!a || a.k !== 'zeit' || !a.g) return; coAw = {d:a.d, k:'geht', von:a.von || '', g:a.g, sig:a.sig, w:a.w}; coAwGehtJa(); }
 function coAwZeitNeu(){ coAw = {d:iso(0), k:'zeit', von:(coAwNow() || {}).von || ''}; render(); }
 /* W11 (2.0, 2.12): übernommene Antworten zählen wie übernommene Wünsche (S.coach.wu.acc); die lokale Prüfung selbst zählt nicht
    zu den Anfragen des Tages (n, r zählt nur coWuSend). Hinweise bei vielen Entlastungen kommen aus coWuW11 (höchstens einmal je Woche). */
@@ -455,9 +488,13 @@ function coAwZeitJa(){
   const a = coAwNow(); if (!a || a.k !== 'zeit' || !a.res || !a.res.ok) return;
   let now = null; try { now = coAwZeitRes(a.min); } catch (e) { elog(e); }
   if (!now || !now.ok || now.sig !== a.res.sig || !now.ex || now.ex.k !== 'cut') { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* W12 */
+  /* dieselbe Sperre wie bei „Keine Lust“ und „Geht heute nicht“: nicht nach erledigter Einheit, nicht nach einer Planänderung von heute */
+  const t = todayIdx(); let pk = null; try { pk = coPack(); } catch (e) { elog(e); }
+  if (!pk || now.ex.i !== t || S.done[t] || (S.actual && S.actual[t]) || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   const ex = now.ex; S.coach = S.coach || {};
-  coRun('Antwort an den Coach: Wenig Zeit heute', () => { S.plan[ex.i] = {...ex.y, coSrc:1}; note(`${DAYS[ex.i]} gekürzt`, `Heute kürzer: Die Einheit dauert jetzt ${mm(ex.y.m)} Nachholen musst du nichts.`, -1); save(); });
-  S.coach.act = {d:iso(0), r:'AW', k:'easy', aw:'zeit'}; coAwAcc('kuerzen', now.hw, {w:now}); coGedAw('zeit+'); coAw = null; save(); render();
+  const ch = coRun('Antwort an den Coach: Wenig Zeit heute', () => { S.plan[ex.i] = {...ex.y, coSrc:1}; note(`${DAYS[ex.i]} gekürzt`, `Heute kürzer: Die Einheit dauert jetzt ${mm(ex.y.m)} Nachholen musst du nichts.`, -1); save(); });
+  if (ch) { S.coach.act = {d:iso(0), r:'AW', k:'easy', aw:'zeit'}; coAwAcc('kuerzen', now.hw, {w:now}); coGedAw('zeit+'); }
+  coAw = null; save(); render();
 }
 /* ---------- „Keine Lust“: Häufigkeit (2.4, 2.5, E3) ----------
    Gezählt werden die Tage, an denen die Kachel getippt wurde (auch ohne Übernahme), aus dem Gedächtnis. Die Angabe zählt nie als
@@ -465,7 +502,7 @@ function coAwZeitJa(){
    S.coach.lustH = {a, b}: Tag, an dem der Hinweis 2.4 (zweimal in 7 Tagen) bzw. 2.5 (an 3 von 14 Tagen) zuletzt kam, je höchstens
    einmal in 7 Tagen; am Tag selbst bleibt er stehen. */
 const CO_LUST = {
-  a:['Zweimal wenig Lust in dieser Woche. Wenn es am Plan liegt: Zeitbudget oder Trainingstage anpassen.', "Low motivation twice this week. If it's the plan: adjust your time budget or training days."],
+  a:['Zweimal wenig Lust in den letzten sieben Tagen. Wenn es am Plan liegt: Zeitbudget oder Trainingstage anpassen.', "Low motivation twice in the last seven days. If it's the plan: adjust your time budget or training days."],
   b:['Anhaltend wenig Lust ist oft ein Zeichen für zu viel Belastung oder zu wenig Erholung. Eine Erholungswoche oder ein kleineres Zeitbudget kann helfen.', 'Lasting low motivation often signals too much load or too little recovery. A recovery week or a smaller time budget can help.'],
   arzt:['Fehlt dir auch im Alltag der Antrieb und hält das an, sprich mit deiner Ärztin oder deinem Arzt.', 'If you also lack drive in everyday life and it lasts, talk to your doctor.'],
   key:['Diese Woche ist schon eine Schlüsseleinheit kleiner. Wenn es geht, kürze lieber an einem lockeren Tag oder nimm dort frei. Du entscheidest.', 'One key session is already smaller this week. If you can, rather shorten an easy day or take it off. Your call.'],
@@ -522,7 +559,7 @@ function coAwLustJa(wie){
   if (!pk || !mi || x.adapted || S.done[t] || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   S.coach = S.coach || {};
   const why = 'Antwort an den Coach: Keine Lust';
-  if (wie === 'frei') coRun(why, () => { blockDay(t, true); save(); });
+  if (wie === 'frei') coRun(why, () => { blockDay(t, true); if (x.t !== 'com') coAwWeg(t, x.n); save(); });
   else if (wie === 'rollen') coRun(why, () => { S.plan[t] = {...D('base', 'Locker rollen', Math.max(30, Math.min(45, x.m)), 50, 65, '90 U/min', 'Ganz locker rollen, so wie es sich gut anfühlt.', 'Die harte Einheit musst du nicht nachholen.'), adapted:true, orig:x, coSrc:1}; note(`${DAYS[t]}: locker rollen`, 'Auf deine Antwort hin steht heute nur lockeres Rollen im Plan. Nachholen ist nicht nötig.', t); save(); });
   else if (mi.y) coRun(why, () => { S.plan[t] = {...mi.y, adapted:true, orig:x, coSrc:1}; note(`${DAYS[t]}: kleinere Einheit`, `Auf deine Antwort hin steht heute „${mi.y.n}“ (${mm(mi.y.m)}) im Plan. Nachholen ist nicht nötig.`, t); save(); });
   else return;
@@ -560,6 +597,8 @@ function coAwGeht(pk, r, nurFrei){
   if (!I.taper) for (const j of J) { if (freeDay(j) && pruef(j, 'move')) return {art:'verl', j}; }
   return frei();
 }
+/* Protokolltext von blockDay („… gesperrt“) durch den Satz der Antwort ersetzen: Die Einheit entfällt, nachholen ist nicht nötig */
+function coAwWeg(t, n){ const l = S.log[0]; if (l && l.title === `${DAYS[t]} gesperrt`) l.text = `„${n}“ entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`; }
 const coAwGehtSig = g => JSON.stringify([g.art, g.j == null ? null : g.j, g.due || '', (S.plan || []).map(paSig)]);
 function coAwGehtFrei(){ const a = coAwNow(); if (!a || a.k !== 'geht') return; let g = null; try { const pk = coPack(); g = coAwGeht(pk, coRule(pk), true); } catch (e) { elog(e); } if (!g) { coAw = null; return render(); } coAw = {...a, g, sig:coAwGehtSig(g), w:coAwW11('tag_frei')}; render(); }
 function coAwGehtJa(){
@@ -567,7 +606,7 @@ function coAwGehtJa(){
   try { pk = coPack(); g = coAwGeht(pk, coRule(pk), a.g.art === 'frei' || a.g.art === 'check'); } catch (e) { elog(e); }
   if (!pk || !g || coAwGehtSig(g) !== a.sig || S.done[t] || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* W12 */
   S.coach = S.coach || {}; const mv = g.art === 'verl' || g.art === 'tausch', y = g.art === 'tausch' ? S.plan[g.j] : null, why = 'Antwort an den Coach: ' + CO_AW_L[a.k === 'frei' ? 'frei' : 'geht'];
-  const weg = n => { const l = S.log[0]; if (l && l.title === `${DAYS[t]} gesperrt`) l.text = `„${n}“ entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`; };
+  const weg = n => coAwWeg(t, n);
   const ch = coRun(why, () => {
     if (mv) { mvAsk = {i:t, j:g.j, w:S.wk, mode:g.art === 'tausch' ? 'swap' : 'move'}; mvDo(false); if (y) { blockDay(t, true); weg(y.n); } }
     else { blockDay(t, true); if (g.art === 'check' && S.p) { S.p.testDue = {from:g.due, w:S.wk}; if (S.d) S.d.testDue = S.p.testDue; const l = S.log[0]; if (l && l.title === `${DAYS[t]} gesperrt`) l.text = coWuCheckTxt(g.due); } else if (x.t !== 'com') weg(x.n); }
@@ -600,7 +639,7 @@ function coAwPanel(pk, set){
   if (a.k === 'krank') {
     const F = FEELS.filter(f => ['neck', 'sick', 'inj'].includes(f[0]));
     return box(`<p class="text-sm font-semibold">Was trifft es am besten?</p><div class="mt-2 grid gap-2" style="grid-auto-rows:1fr">${F.map(f => fo(`coAwFeel('${ja(f[0])}')`, f[1], f[2])).join('')}</div>
-      ${ka([b('coAwAlle()', 'Alle Stufen', false)])}`);
+      <div class="colinks mt-1"><button class="colink" onclick="coAwAlle()">Alle Stufen</button></div>`);
   }
   /* „Noch angeschlagen“ bei einer Erkältung von gestern, Einheit heute noch nicht angepasst: erst der Vorschlag, dann „Übernehmen“ (2.0) */
   if (a.k === 'erk') {
@@ -613,6 +652,13 @@ function coAwPanel(pk, set){
   if (a.k === 'zeit') {
     const r = a.res;
     if (!r || !r.ok || !r.ex || !r.ex.y) return box(`<p class="text-sm font-semibold">Das ändere ich so nicht</p><p class="mt-1 text-sm">${esc((r && r.grund) || 'Für diese Zeit gibt es keinen passenden Vorschlag.')}</p>${ka([b('coAwZeitNeu()', 'Andere Zeit', false)])}`);
+    if (a.g) {
+      const g = a.g, yT = g.art === 'tausch' ? S.plan[g.j] : null, tag = coTr(DAYS[g.j], Lc);
+      const kopf = L ? `There is not enough time for the long ride today. Suggestion: move it to ${tag}.` : `Für den Long Ride reicht die Zeit heute nicht. Vorschlag: auf ${tag} legen.`;
+      const sub = (L ? 'Today becomes a day off. ' : 'Heute wird frei. ') + (yT ? (L ? `${tit(yT.n)} is dropped this week. No need to make it up.` : `${tit(yT.n)} entfällt diese Woche. Nachholen musst du nichts.`) : (L ? 'The rest of the week stays as it is.' : 'Der Rest der Woche bleibt, wie er ist.'));
+      return box(`<p class="text-sm" id="fx-coawlr" data-noi18n lang="${Lc}">${esc(kopf)}</p><p class="mt-1 text-sm" style="color:var(--mute)" data-noi18n lang="${Lc}">${esc(sub)}</p>${w11(a.w)}
+        ${ka([b('coAwZeitVerl()', 'Übernehmen', true), b('coAwZeitKurz()', 'Trotzdem kürzen', false), lassen])}`);
+    }
     const y = r.ex.y;
     return box(`${vor(statt(y))}
       <p class="mt-1 text-sm" style="color:var(--mute)">${y.iv && x.iv ? '<span>Leistung und Pausen bleiben, wie sie sind.</span> ' : y.t === x.t ? '<span>Die Zone bleibt, wie sie ist.</span> ' : ''}<span>Nachholen musst du nichts.</span></p>${w11(r)}
@@ -654,17 +700,32 @@ function coAwPanel(pk, set){
    der letzte ist und kein Befinden danach eingetragen wurde (zu, F44 R13) */
 const coAwUndoOk = () => { try { return !!bkUndo && !bkUndo.zu && /^Antwort an den Coach: /.test(bkUndo.why || ''); } catch (e) { elog(e); return false; } };
 function coAwUndo(){ coAw = null; coMsg = ''; if (!coAwUndoOk()) return render(); bkUndoGo(); }
+/* Schnappschuss der Antwort von heute liegt noch in der Datensicherung (Einstellungen → Pläne und Sicherung, Liste „Automatische Sicherungen im Gerät“)?
+   Die Liste (bkList) wird bei Bedarf einmal geladen; bis dahin und ohne Treffer steht nichts (keine falsche Zusage). Nicht, wenn
+   danach ein Befinden eingetragen wurde (bkUndo.zu, F44 R13: Wiederherstellen würde den Eintrag verwerfen). */
+function coAwUndoZeile(){
+  try {
+    if (bkUndo && bkUndo.zu) return '';
+    if (bkList === null) { bkList = []; bkLoadList(); return ''; }
+    const d = iso(0), da = (bkList || []).some(q => q && q.kind === 'pre' && /^Antwort an den Coach: /.test(q.why || '') && lstr(new Date(q.at)) === d);
+    return da ? '<p class="mt-2 text-sm" id="fx-coawus" style="color:var(--mute)">Rückgängig geht noch unter Einstellungen → Pläne und Sicherung: dort den Stand „Antwort an den Coach“ wiederherstellen.</p>' : '';
+  } catch (e) { elog(e); return ''; }
+}
 /* Je Karte höchstens eine Kachelgruppe: Hat die Nachricht eigene Knöpfe (Regel, Frage nach Krankheit, „Plan angepasst“),
    entfällt die Kachelzeile der Antworten (eigen). Bildstand-Korrektur 3: Dort steht auch keine Textzeile mehr („Müde oder krank
    melden“, „Krank melden“, „Befinden ändern“); krank melden geht über „Heute anpassen“ bzw. das Befinden der Heute-Karte.
    Steht die Frage nicht schon im Kernsatz und ist noch nichts gewählt, bekommt die Zeile eine kurze Frage als Überschrift. */
 function coAwUi(pk, r, fahrt, eigen, frage){
   let set = null; try { set = coAwSet(pk, r, fahrt); } catch (e) { elog(e); return ''; }
-  if (set.undo) return !eigen && coAwUndoOk() ? coKa([coKaBtn('coAwUndo()', 'Rückgängig', false)], {id:'fx-coawu'}) : '';
-  const ks = set.k; if (eigen || !ks.length) return '';
+  if (eigen) return '';
+  /* D5: „Rückgängig“ als Kachel nach jeder übernommenen Antwort (kürzer, kleiner, frei, verlegt), solange der Schnappschuss der
+     letzte ist; danach (z. B. nach einem Neustart) nur der Verweis auf die Datensicherung, wenn er dort wirklich noch liegt */
+  const un = set.undo && coAwUndoOk() ? coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ') : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
+  const ks = set.k; if (!ks.length) return un ? coKa([un], {id:'fx-coawu'}) : unZ;
   const L = pk.sprache === 'en' ? 1 : 0, x = (S.plan || [])[pk._i.t] || {}, gew = !!coAwFitArt() || (!pk.einheit && !!x.feel);
-  const f = !frage || gew ? null : pk.einheit ? ['Passt das heute für dich?', 'Does that work for you today?'] : CO_ILLQ_F;
-  return (f ? `<p class="mt-3 text-sm font-semibold" id="fx-coawf" data-noi18n lang="${L ? 'en' : 'de'}">${f[L]}</p>` : '') + coKa(ks.map(k => coAwBtn(k, false, set)), {id:'fx-coawz', aria:f ? f[0] : 'Antworten', eng:!!f}) + coAwPanel(pk, set);
+  /* nur verneinende Kacheln (z. B. nach „Bin müde“): „Passt etwas nicht?“ statt „Passt das heute für dich?“ */
+  const f = !frage || gew ? null : !pk.einheit ? CO_ILLQ_F : ks.some(k => CO_AW_FIT.includes(k)) ? ['Passt das heute für dich?', 'Does that work for you today?'] : ['Passt etwas nicht?', 'Is something not right?'];
+  return (f ? `<p class="mt-3 text-sm font-semibold" id="fx-coawf" data-noi18n lang="${L ? 'en' : 'de'}">${f[L]}</p>` : '') + coKa([...ks.map(k => coAwBtn(k, false, set)), un], {id:'fx-coawz', aria:f ? f[0] : 'Antworten', eng:!!f}) + unZ + coAwPanel(pk, set);
 }
 /* ---------- Nach Krankheit (R0k ab Tag +1) und bei Erkältung (R0e): eine Frage, drei gleich große Kacheln ----------
    „Wieder gesund“ ist die Gesundmeldung aus F50 1.2 (coWellSet, die lockeren Tage bleiben, R0g), „Noch angeschlagen“ quittiert
@@ -819,7 +880,9 @@ function coPosWocheVoll(w){
   if (h.nd >= h.n) return true;
   const pp = S.prevPlan && S.prevPlan.w === w ? S.prevPlan : null, plan = pp ? pp.plan || [] : genWeek(p, w), K = [];
   plan.forEach((x, i) => { const o = pOrig(plan, i) || x; if (o && o.m > 0 && CO_POS_KEY.includes(o.t)) K.push(i); });
-  const ok = i => { const e = (p.exe || {})[w + '-' + i]; return !!(pp && (pp.done || {})[i]) || !!(e && !e.partial && e.verdict && e.verdict !== 'wrong'); };
+  /* Teil 6 (2.7): Wurde die Schlüsseleinheit zu einer lockeren (z. B. Long Ride unter 90 Min. gekürzt = Grundlage), zählt sie nicht als gefahrene Schlüsseleinheit */
+  const key = i => { const e = (p.exe || {})[w + '-' + i], t = e && e.x && e.x.t ? e.x.t : (plan[i] || {}).t; return CO_POS_KEY.includes(t); };
+  const ok = i => { const e = (p.exe || {})[w + '-' + i]; return key(i) && (!!(pp && (pp.done || {})[i]) || !!(e && !e.partial && e.verdict && e.verdict !== 'wrong')); };
   let rec = !!h.rec; try { rec = rec || !!recWk(p, w); } catch (e) { elog(e); }
   if (K.length && K.every(ok)) return true;
   return rec ? null : false;
@@ -880,10 +943,25 @@ function coPosWahl(pk, r, merk){
   const A = CO_POS_ART.filter(darf).sort((a, b) => String(l[a] || '').localeCompare(String(l[b] || '')));
   for (const a of A) {
     const t = txt(coPosKand(a, pk, L)); if (!t) continue;
-    if (merk) { const l2 = {}; CO_POS_ART.forEach(k => { if (typeof l[k] === 'string') l2[k] = l[k]; }); l2[a] = today; c.pos = {d:today, a, l:l2, w:{k:wk, n:w0 + (a === 'woche' ? 1 : 0)}}; try { save(); } catch (e) { elog(e); } }
+    if (merk) coPosMerk(a);
     return {a, t};
   }
   return null;
+}
+/* gewählte Art für heute im Gedächtnis festhalten (einmal je Tag; Zähler des Wochenfortschritts je Planwoche) */
+function coPosMerk(a){
+  const c = S.coach || (S.coach = {}), today = iso(0), m = c.pos && typeof c.pos === 'object' ? c.pos : {}, l = m.l && typeof m.l === 'object' ? m.l : {};
+  if (!CO_POS_ART.includes(a) || (m.d === today && m.a === a)) return;
+  const wk = dstr(0), w0 = m.w && typeof m.w === 'object' && m.w.k === wk && m.w.n > 0 ? Math.round(m.w.n) : 0, l2 = {};
+  CO_POS_ART.forEach(k => { if (typeof l[k] === 'string') l2[k] = l[k]; }); l2[a] = today; c.pos = {d:today, a, l:l2, w:{k:wk, n:w0 + (a === 'woche' ? 1 : 0)}}; try { save(); } catch (e) { elog(e); }
+}
+/* Die Auswahl wird je Aufbau der Karte nur einmal gerechnet (Kernsatz und Zeile nutzen dasselbe Ergebnis; es hängt am Paket des
+   Aufbaus, coMemo.pk, ohne ins Paket zu schreiben). merk: Gedächtnis fortschreiben, sobald die Zeile wirklich in der Karte steht. */
+const coPosMemo = new WeakMap();
+function coPosEin(pk, r, merk){
+  let o = coPosMemo.get(pk); if (!o) { o = {q:coPosWahl(pk, r, false), m:false}; coPosMemo.set(pk, o); }
+  if (merk && o.q && !o.m) { o.m = true; coPosMerk(o.q.a); }
+  return o.q;
 }
 /* Antwort auf „Bin bereit“: worum es heute geht und worauf du achtest, je Einheitstyp, höchstens 20 Wörter, kein Druck.
    Abgeleitet aus den Beschreibungen der Einheiten (Zone 2 mit Gespräch, Intervalle gleichmäßig, Pausen locker, beim Long Ride essen). */
@@ -932,7 +1010,7 @@ function coBereitSatz(pk, r){
 function coPosUi(pk, r, fr){
   if (fr) return '';
   let t = '', a = 'bereit'; try { t = coBereitSatz(pk, r); } catch (e) { elog(e); }
-  if (!t && !coFitHeute()) { let q = null; try { q = coPosWahl(pk, r, true); } catch (e) { elog(e); } if (q) { t = q.t; a = q.a; } }
+  if (!t && !coFitHeute()) { let q = null; try { q = coPosEin(pk, r, true); } catch (e) { elog(e); } if (q) { t = q.t; a = q.a; } }
   return t ? `<p class="mt-2 text-sm" id="fx-copos" data-pos="${esc(a)}">${esc(t)}</p>` : '';
 }
 /* „Mehr“: der bisherige Bericht (Begründung, Details, Spruch), aufklappbar; Sicherheitssätze stehen außerhalb (4.1) */

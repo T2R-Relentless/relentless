@@ -221,10 +221,16 @@ function coHrSeen(hs){
 }
 /* Erklärung und Pflichtsatz unter dem Puls-Hinweis (3.10); ohneErkl: Kasten „Plan angepasst“ mit „Warum?“ steht schon in der Karte,
    dann nur der Pflichtsatz (keine zweite Erklärung) */
+const CO_HR_ERKL = 'Ein höherer Puls bei gleicher Leistung kann an Hitze, wenig Schlaf, Stress, zu wenig Trinken oder einem beginnenden Infekt liegen. Die App vergleicht gleichmäßige Abschnitte deiner Fahrt mit deinen Fahrten der letzten 6 Wochen bei ähnlicher Wattzahl. Wer selten gleichmäßig fährt, etwa nur Intervalle oder Gruppenfahrten, bekommt keinen Hinweis.';
 function coHrInfo(ohneErkl){
   return `${ohneErkl ? '' : `<details class="wsec cohr mt-2 text-sm" id="fx-cohr"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Wie rechnet die App das?</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Ein höherer Puls bei gleicher Leistung kann an Hitze, wenig Schlaf, Stress, zu wenig Trinken oder einem beginnenden Infekt liegen. Die App vergleicht gleichmäßige Abschnitte deiner Fahrt mit deinen Fahrten der letzten 6 Wochen bei ähnlicher Wattzahl. Wer selten gleichmäßig fährt, etwa nur Intervalle oder Gruppenfahrten, bekommt keinen Hinweis.</p></details>`}
+    <p class="mt-1 text-sm" style="color:var(--mute)">${CO_HR_ERKL}</p></details>`}
     <p class="mt-3 text-xs" style="color:var(--mute)">Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen.</p>`;
+}
+/* F51 (D6): dieselbe Erklärung als Abschnitt unter „Mehr“ der Coach-Karte (dort gilt data-noi18n: Sprache des Berichts L) */
+function coHrErkl(L){
+  const en = L === 'en', t = s => { try { return en ? trTxt(s) : s; } catch (e) { elog(e); return s; } };
+  return `<div class="mt-3" id="fx-cohr"><p class="font-semibold">${esc(t('Wie rechnet die App das?'))}</p><p class="mt-1" style="color:var(--mute)">${esc(t(CO_HR_ERKL))}</p></div>`;
 }
 /* DYK: zum Befinden auf Heute, Stufe „Fit und motiviert“ */
 /* Liegt die Stufe nicht im Befinden auf Heute (Ruhetag, Einheit erledigt, Karte zeigt schon den nächsten Tag), erscheint sie
