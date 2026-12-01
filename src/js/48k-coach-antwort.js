@@ -4,7 +4,7 @@
                        unverändert und steht in der Karte unter „Mehr“. Variante über coVar und S.coach.lv (nie dieselbe wie am Vortag).
    coGed()             Gedächtnis der letzten 14 Tage (S.coach.ged: Regel, Kennung des Kernsatzes, Antworten; 3.1). Daraus: kein gleicher
                        Kernsatz an zwei Folgetagen (3.2, Sicherheitstexte ausgenommen), Bezug auf gestern (3.4), Zähler für „Keine Lust“ (2.4, 2.5).
-   coAwSet(pk, r)      Auswahl der Antwort-Kacheln nach der Sperrtabelle 2.14 (höchstens drei; Gründe hinter „Plan anpassen“).
+   coAwSet(pk, r)      Auswahl der Antwort-Kacheln nach der Sperrtabelle 2.14 (höchstens drei; Gründe hinter „Heute anpassen“).
    coAwGeht(pk, r)     „Geht heute nicht“: Tausch, Verlegen oder Entfallen nach Rang 2.10 und den acht Fällen aus 2.11.
    coPosUi(pk, r, fr)  eine positive Zeile unter dem Kernsatz, nur wenn sie stimmt (Bildstand-Korrektur 3, Punkt 4).
    coFahrtRm(e, o)     Urteil und Folge nach einer hochgeladenen Fahrt aus den vorhandenen Feldern der Bewertung (Teil 1, keine neue
@@ -27,7 +27,8 @@ const CO_KERN = {
   erholtR:[['Gut erholt, so soll ein Ruhetag wirken. Morgen ist noch einmal frei.', 'Well rested, that is what a rest day is for. Tomorrow is another day off.'], ['Gut erholt. Morgen ist noch ein freier Tag.', 'Well rested. Tomorrow is one more day off.']],
   rtMuede:[['Noch müde: Dann ist der Ruhetag heute genau richtig.', "Still tired: then today's rest day is just right."], ['Noch müde: Heute ist frei, gönn dir die Pause.', 'Still tired: today is off, take the break.']],
   fVor:[['Schön. Morgen steht {next} an, dafür lohnt sich die Energie.', 'Nice. {next} is up tomorrow, that is where the energy pays off.'], ['Schön. Heb dir die Energie für {next} morgen auf.', 'Nice. Save the energy for {next} tomorrow.']],
-  fPlan:[['Schön. Heute reicht der Plan: {titel}, {dauer} Minuten.', 'Nice. The plan is enough today: {titel}, {dauer} minutes.'], ['Schön. Heute reicht der Plan.', 'Nice. The plan is enough today.']],
+  /* 5.6: Lust auf die Ausführung lenken, nie auf Menge (kein „mehr“, „extra“, „trotzdem nur“, „aber“) */
+  fPlan:[['Schön. Nimm den Schwung mit in {titel}, {dauer} Minuten.', 'Nice. Take that energy into {titel}, {dauer} minutes.'], ['Schön. Nimm den Schwung mit in die Einheit.', 'Nice. Take that energy into the session.']],
   done:[['Erledigt für heute. Morgen: {next}.', 'Done for today. Tomorrow: {next}.'], ['Für heute ist alles getan. Morgen steht {next} an.', 'All done for today. {next} is up tomorrow.']],
   doneR:[['Erledigt für heute. Morgen ist Ruhetag.', 'Done for today. Tomorrow is a rest day.'], ['Für heute ist alles getan. Morgen ist frei.', 'All done for today. Tomorrow is off.']],
   r5a:[['Heute {titel}, {dauer} Minuten. Wie geht es dir?', 'Today: {titel}, {dauer} minutes. How are you feeling?'],
@@ -81,7 +82,8 @@ const CO_KERN = {
   R4pR:[['Dein Puls war zuletzt höher als üblich. Achte heute auf Erholung.', 'Your heart rate was higher than usual lately. Focus on recovery today.']],
   R4pT:[['Dein Puls war zuletzt höher als üblich. Vorschlag: Fitness-Check verschieben.', 'Your heart rate was higher than usual lately. Suggestion: move the fitness check.']],
   fPlus:[['Fit gemeldet. Wenn du Zeit hast: {plus} Minuten länger, alles locker.', 'Logged as fit. If you have time: {plus} minutes longer, all easy.']],
-  fHard:[['Gute Voraussetzung: {titel} fordert dich heute genug.', 'Good starting point: {titel} asks enough of you today.'], ['Gute Voraussetzung: Die Einheit fordert dich heute genug.', 'Good starting point: the session asks enough of you today.']],
+  fHard:[['Gute Voraussetzung. Fahr {titel} genau nach Vorgabe, das ist heute Reiz genug.', 'Good starting point. Ride {titel} exactly as prescribed, that is stimulus enough today.'], ['Gute Voraussetzung. Fahr die Einheit genau nach Vorgabe.', 'Good starting point. Ride the session exactly as prescribed.']],
+  fTest:[['Gute Voraussetzung für den Fitness-Check: Ausgeruht und motiviert misst du am genauesten.', 'Good starting point for the fitness check: rested and motivated gives the most accurate result.']],
   fRec:[['Schön. In der Erholungswoche reicht der Plan: Jetzt wird aus Training Form.', 'Nice. In the recovery week the plan is enough: training turns into form now.'], ['Schön. Bleib in der Erholungswoche beim Plan, die Frische nimmst du mit.', 'Nice. Stick to the plan in the recovery week and carry the freshness forward.']],
   fTaper:[['Schön. Im Tapering reicht der Plan: Die Frische hebst du dir fürs Event auf.', 'Nice. In the taper the plan is enough: save the freshness for your event.'], ['Schön. So soll sich Tapering anfühlen. Heute reicht der Plan.', 'Nice. That is how tapering should feel. The plan is enough today.']],
   fRest:[['Fit gemeldet. Heute bleibt trotzdem Ruhetag.', 'Logged as fit. Today is still a rest day.'], ['Fit gemeldet. Die Frische nimmst du mit in morgen.', 'Logged as fit. Take the freshness into tomorrow.']],
@@ -105,7 +107,7 @@ function coKernLage(pk, r){
   if (r.id === 'VL4') return 'VL4';
   if (r.id === 'R4b' || r.id === 'R6') return 'vor';
   if (r.id === 'R7') return 'R7';
-  if (r.id === 'R5f') { const art = S.coach && S.coach.fitArt; if (!e) return art === 'erholt' ? (pk.naechste ? 'erholt' : 'erholtR') : 'fRest'; if (art === 'bereit') return 'okBereit'; return {plus:'fPlus', hard:'fHard', rec:'fRec', taper:'fTaper', rest:'fRest'}[r.fv] || 'ok'; }
+  if (r.id === 'R5f') { const art = S.coach && S.coach.fitArt; if (!e) return art === 'erholt' ? (pk.naechste ? 'erholt' : 'erholtR') : 'fRest'; if (art === 'bereit') return 'okBereit'; return {plus:'fPlus', hard:e.test ? 'fTest' : 'fHard', rec:'fRec', taper:'fTaper', rest:'fRest'}[r.fv] || 'ok'; }
   /* 2.8: heute eine Antwort übernommen (kürzer, kleiner, frei) */
   if (I.act && I.act.aw) return !e && I.act.j != null ? 'awVerl' : I.act.aw === 'frei' || !e ? 'awFrei' : 'awKurz';
   if (!e) return ['tired', 'heavy'].includes(pk.befinden) ? 'rtMuede' : pk.kraft ? 'rtKraft' : 'rt';
@@ -172,44 +174,45 @@ function coGedN(tok, n){ const a = iso(-(n - 1)); return coGed().filter(g => g.d
 function coGestLust(){ const g = coGedAt(iso(-1)), a = coAt(iso(-1)); return !!(g && g.a.includes('lust+') && a && a.done && a.x && a.x.m > 0); }
 
 /* ---------- Rückmeldung nach der Fahrt: Urteil (1.2) und Folge (1.3) ---------- */
-/* [Kernsatz de, en] je Urteil; U13 mit Varianten (3.2). n, N: Intervalle im Ziel bzw. gesamt. */
+/* [Kernsatz de, en] je Urteil; U13 mit drei Varianten (3.2), die übrigen Urteile mit zwei, damit sich der Satz an Folgetagen nicht
+   wörtlich wiederholt (sachlich, ohne Lob). Fest bleiben U0, U14 und der Puls-Satz U8/U8w (3.3). n, N: Intervalle im Ziel bzw. gesamt. */
 const CO_FAHRT = {
   U0:[['Fahrt gespeichert.', 'Ride saved.']],
   U13l:[['Locker geblieben, genau wie geplant.', 'You kept it easy, exactly as planned.'], ['Dauer und Tempo haben gepasst.', 'Duration and pace were on target.'], ['Ruhig gefahren, so baut sich Grundlage auf.', "Steady and easy, that's how base is built."]],
   U13h:[['Alle Intervalle im Zielbereich. Saubere Einheit.', 'All intervals in the target range. Clean session.'], ['{n} von {N} Intervallen im Ziel. Gut umgesetzt.', '{n} of {N} intervals on target. Well done.'], ['Die Einheit saß: Leistung und Dauer im Plan.', 'Nailed it: power and duration as planned.']],
-  U13long:[['Long Ride geschafft, gleichmäßig und im Plan.', 'Long ride done, steady and on plan.']],
+  U13long:[['Long Ride geschafft, gleichmäßig und im Plan.', 'Long ride done, steady and on plan.'], ['Der Long Ride lag im Plan, gleichmäßig gefahren.', 'The long ride was on plan, ridden steadily.']],
   /* Bestätigung ohne Lob (1.5: Bedingungen nicht erfüllt oder 70 bis 84 Punkte) */
-  U13n:[['Dauer und Tempo haben gepasst.', 'Duration and pace were on target.']],
+  U13n:[['Dauer und Tempo haben gepasst.', 'Duration and pace were on target.'], ['Die Fahrt lag im Plan.', 'The ride was on plan.']],
   U13hn:[['{n} von {N} Intervallen im Ziel.', '{n} of {N} intervals on target.'], ['Leistung und Dauer im Plan.', 'Power and duration as planned.']],
-  U12:[['Etwas kürzer als geplant, der Kern hat gepasst.', 'A bit shorter than planned, the core was right.']],
-  U9:[['Deutlich kürzer als geplant.', 'Much shorter than planned.']],
-  U10:[['Länger gefahren als geplant, die Intensität hat gepasst.', 'Longer than planned, intensity was right.']],
-  U6:[['Für einen lockeren Tag war das zu schnell.', 'That was too fast for an easy day.']],
-  U4:[['Geplant war locker, gefahren bist du Intervalle.', 'Easy was planned, you rode intervals.']],
-  U7:[['Intervalle geschafft, aber härter als vorgegeben.', 'Intervals done, but harder than prescribed.']],
-  U5:[['Die Intervalle lagen heute unter dem Ziel. Das kommt vor.', "Today's intervals were below target. It happens."]],
-  U3:[['Das war eine lockere Fahrt, nicht die geplante Einheit.', 'That was an easy ride, not the planned session.']],
-  U2:[['Als Fitness-Check zählt diese Fahrt nicht.', "This ride doesn't count as a fitness check."]],
-  U1:[['Ohne Watt- und Pulsdaten kann ich die Fahrt nicht bewerten.', "Without power and heart rate data I can't assess this ride."]],
+  U12:[['Etwas kürzer als geplant, der Kern hat gepasst.', 'A bit shorter than planned, the core was right.'], ['Der Kern der Einheit saß, nur die Dauer war etwas kürzer.', 'The core of the session was right, only the duration was a bit shorter.']],
+  U9:[['Deutlich kürzer als geplant.', 'Much shorter than planned.'], ['Heute war es deutlich kürzer als im Plan.', 'Today was much shorter than the plan.']],
+  U10:[['Länger gefahren als geplant, die Intensität hat gepasst.', 'Longer than planned, intensity was right.'], ['Die Intensität hat gepasst, die Fahrt war länger als geplant.', 'Intensity was right, the ride was longer than planned.']],
+  U6:[['Für einen lockeren Tag war das zu schnell.', 'That was too fast for an easy day.'], ['Geplant war locker, die Fahrt lag darüber.', 'Easy was planned, the ride was above that.']],
+  U4:[['Geplant war locker, gefahren bist du Intervalle.', 'Easy was planned, you rode intervals.'], ['Du bist Intervalle gefahren, im Plan stand eine lockere Einheit.', 'You rode intervals, the plan had an easy session.']],
+  U7:[['Intervalle geschafft, aber härter als vorgegeben.', 'Intervals done, but harder than prescribed.'], ['Die Intervalle lagen über der Vorgabe.', 'The intervals were above the target.']],
+  U5:[['Die Intervalle lagen heute unter dem Ziel. Das kommt vor.', "Today's intervals were below target. It happens."], ['Heute lagen die Intervalle unter dem Ziel. So ein Tag kommt vor.', 'The intervals were below target today. Days like this happen.']],
+  U3:[['Das war eine lockere Fahrt, nicht die geplante Einheit.', 'That was an easy ride, not the planned session.'], ['Gefahren bist du locker, im Plan stand eine harte Einheit.', 'You rode easy, the plan had a hard session.']],
+  U2:[['Als Fitness-Check zählt diese Fahrt nicht.', "This ride doesn't count as a fitness check."], ['Diese Fahrt kann ich nicht als Fitness-Check werten.', "I can't count this ride as a fitness check."]],
+  U1:[['Ohne Watt- und Pulsdaten kann ich die Fahrt nicht bewerten.', "Without power and heart rate data I can't assess this ride."], ['Für eine Bewertung fehlen Watt- und Pulsdaten.', 'Power and heart rate data are missing for an assessment.']],
   U8:[['Die Leistung hat gepasst, dein Puls lag höher als üblich.', 'Power was right, your heart rate was higher than usual.']],
   U8w:[['Leistung im Plan. Der höhere Puls passt zur Wärme.', 'Power on plan. The higher heart rate fits the heat.']],
-  U11:[['Die Werte passen, aber es fühlte sich hart an.', 'The numbers fit, but it felt hard.']],
+  U11:[['Die Werte passen, aber es fühlte sich hart an.', 'The numbers fit, but it felt hard.'], ['Nach den Werten hat es gepasst, angefühlt hat es sich hart.', 'By the numbers it fit, by feel it was hard.']],
   U14:[['Rennen geschafft.', 'Race done.']],
-  Z1:[['Lockere Zusatzfahrt, passt in die Woche.', 'Easy extra ride, fits the week.']],
-  Z1v:[['Zusatzfahrt gespeichert. Die Woche ist damit voller als geplant.', 'Extra ride saved. Your week is now fuller than planned.']],
-  Z2:[['Zusatzfahrt mit harten Abschnitten.', 'Extra ride with hard sections.']]};
+  Z1:[['Lockere Zusatzfahrt, passt in die Woche.', 'Easy extra ride, fits the week.'], ['Zusatzfahrt locker gefahren, sie passt in die Woche.', 'Extra ride kept easy, it fits the week.']],
+  Z1v:[['Zusatzfahrt gespeichert. Die Woche ist damit voller als geplant.', 'Extra ride saved. Your week is now fuller than planned.'], ['Mit der Zusatzfahrt ist die Woche voller als geplant.', 'With the extra ride your week is fuller than planned.']],
+  Z2:[['Zusatzfahrt mit harten Abschnitten.', 'Extra ride with hard sections.'], ['Die Zusatzfahrt hatte harte Abschnitte.', 'The extra ride had hard sections.']]};
 const CO_FOLGE = {
   mt:['Morgen: {t}, wie geplant.', 'Tomorrow: {t}, as planned.'], mr:['Morgen ist Ruhetag.', 'Tomorrow is a rest day.'],
   long:['Heute gut essen und trinken. Morgen: {t}.', 'Eat and drink well today. Tomorrow: {t}.'], longR:['Heute gut essen und trinken. Morgen ist Ruhetag.', 'Eat and drink well today. Tomorrow is a rest day.'],
   nn:['Nachholen musst du nichts.', 'No need to make it up.'], nnp:['Nachholen musst du nichts, der Plan läuft normal weiter.', 'No need to make it up, the plan carries on as normal.'],
   mh:['Morgen steht {t} an: heute gut essen und früh schlafen.', '{t} is up tomorrow: eat well and sleep early.'], pl:['Der Plan läuft normal weiter.', 'The plan carries on as normal.'],
-  mhm:['Morgen ist {t} geplant. Schwere Beine? Dann tippe „Müde“.', '{t} is planned tomorrow. Heavy legs? Tap “Tired”.'], ruhig:['Die nächste lockere Einheit bewusst ruhig fahren.', 'Keep the next easy ride deliberately calm.'],
+  mhm:['Morgen ist {t} geplant. Schwere Beine? Dann wähle morgen „Heute anpassen“.', '{t} is planned tomorrow. Heavy legs? Then choose “Adjust today” tomorrow.'], ruhig:['Die nächste lockere Einheit bewusst ruhig fahren.', 'Keep the next easy ride deliberately calm.'],
   vorg:['Beim nächsten Mal an die Vorgabe halten, das spart Erholung.', 'Stick to the target next time, it saves recovery.'],
   entl:['Die nächste harte Einheit ist etwas gekürzt. Rückgängig ist möglich.', 'Your next hard session is slightly shortened. You can undo this.'], bleibt:['Heute gut essen und schlafen, der Plan bleibt.', 'Eat and sleep well today, the plan stays.'],
   verl:['Passt sie noch in die Woche, verleg sie. Sonst lass sie aus.', 'If it still fits this week, move it. Otherwise skip it.'],
   test:['Hol ihn ausgeruht nach einem lockeren Tag nach.', 'Repeat it rested, after an easy day.'],
   puls:['Morgen ruhiger angehen und auf dein Gefühl achten.', 'Take it easier tomorrow and listen to your body.'], warm:['Heute mehr trinken.', 'Drink more today.'],
-  hart:['Bleibt das morgen so, tippe „Müde“.', "If it's the same tomorrow, tap “Tired”."],
+  hart:['Fühlst du dich morgen noch so, wähle „Heute anpassen“.', 'If you still feel like this tomorrow, choose “Adjust today”.'],
   race:['Jetzt zählt Erholung: morgen locker oder frei.', 'Recovery counts now: easy or off tomorrow.'],
   zvor:['Zu dieser Fahrt gibt es einen Vorschlag. Du entscheidest.', "There's a suggestion for this ride. Your call."], zvorT:['Vorschlag: {tag} lockerer. Du entscheidest.', 'Suggestion: easier on {tag}. Your call.'], zl:['Morgen locker bleiben.', 'Stay easy tomorrow.'],
   teil:['Hinweg bewertet, Rückweg fehlt noch.', 'Outbound leg assessed, return leg still missing.']};
@@ -245,7 +248,7 @@ function coFahrtKey(e, o){
   o = o || {}; const today = (e.day || (e.a && e.a.day)) === iso(0);
   if (!today && e.rm && e.rm.u) return e.rm;
   const u = coFahrtUrteil(e, o), lob = coFahrtLob(e, u, o);
-  return {u, v:((coDay(e.day || (e.a && e.a.day) || iso(0)) % 3) + 3) % 3, lob:lob ? 1 : 0};
+  return {u, v:((coDay(e.day || (e.a && e.a.day) || iso(0)) % 6) + 6) % 6, lob:lob ? 1 : 0}; /* v 0 bis 5: wechselt bei zwei und bei drei Varianten täglich */
 }
 /* Kernsatz zum Schlüssel in der Sprache L (0 de, 1 en) */
 function coFahrtSatz(e, key, L){
@@ -278,7 +281,8 @@ function coFahrtFolge(e, key, pk, L){
   if (u === 'U2') return f('test');
   if (u === 'U8') return f('puls');
   if (u === 'U8w') return f('warm');
-  if (u === 'U11') return f('hart');
+  /* 5.5: Folgesatz = Planstand. Gekürzt (automatische Entlastung): entl; Vorschlag an der Bewertung: zvor; sonst der Hinweis für morgen */
+  if (u === 'U11') return /^Deshalb/.test(e.adj || '') ? f('entl') : /^Vorschlag:/.test(e.adj || '') || (e.acts || []).some(a => a && /^mfSoften\(/.test(a[1] || '')) ? f('zvor') : f('hart');
   if (u === 'U14') return f('race');
   if (u === 'Z2') { let pr = false, tag = ''; try { pr = !!(e.prop && paLive(e.prop)); if (pr) { const d = Object.keys((e.prop.alts[e.prop.sel || 0] || {}).d || {}).map(Number).filter(k => k >= 0 && k <= 6).sort((p1, p2) => p1 - p2)[0]; if (d != null) tag = coTr(DAYS[d], L ? 'en' : 'de'); } } catch (er) { elog(er); } return pr ? (tag ? f('zvorT', {tag}) : f('zvor')) : f('zl'); }
   return f('pl');
@@ -337,11 +341,11 @@ function coFahrtLb(id, l, live){
 }
 
 /* ---------- Antworten in der Karte (Teil 2) ---------- */
-/* Bildstand-Korrektur 3: am normalen Trainingstag „Bin bereit“, „Richtig Bock“, „Plan anpassen“; die Gründe (müde, krank, Zeit,
-   Lust, geht nicht) stehen erst nach „Plan anpassen“ unter „Was passt heute nicht?“. Am Ruhetag nur „Gut erholt“ und „Noch müde“. */
-const CO_AW_L = {bereit:'Bin bereit', bock:'Richtig Bock', anders:'Plan anpassen', erholt:'Gut erholt', muedeR:'Noch müde', muede:'Bin müde', krank:'Bin krank', zeit:'Wenig Zeit', lust:'Keine Lust', geht:'Geht heute nicht', frei:'Heute frei'};
+/* Bildstand-Korrektur 3: am normalen Trainingstag „Bin bereit“, „Richtig Bock“, „Heute anpassen“; die Gründe (müde, krank, Zeit,
+   Lust, geht nicht) stehen erst nach „Heute anpassen“ unter „Was passt heute nicht?“. Am Ruhetag nur „Gut erholt“ und „Noch müde“. */
+const CO_AW_L = {bereit:'Bin bereit', bock:'Richtig Bock', anders:'Heute anpassen', erholt:'Gut erholt', muedeR:'Noch müde', muede:'Bin müde', krank:'Bin krank', zeit:'Wenig Zeit', lust:'Keine Lust', geht:'Geht heute nicht', frei:'Heute frei'};
 const CO_AW_FIT = ['bereit', 'bock', 'erholt'];
-/* offene Auswahl in der Karte: {d (heute), k:'anders'|'krank'|'zeit'|'lust'|'geht'|'frei'|'erk', von ('anders': über „Plan anpassen“
+/* offene Auswahl in der Karte: {d (heute), k:'anders'|'krank'|'zeit'|'lust'|'geht'|'frei'|'erk', von ('anders': über „Heute anpassen“
    geöffnet), min, res (Wenig Zeit), g, sig (Geht heute nicht, Heute frei), w (W11-Hinweise)}. Geschlossen wird mit einem zweiten
    Tipp auf die markierte Kachel, die sie geöffnet hat; „Plan so lassen“ lehnt einen Vorschlag ab. */
 let coAw = null, coMehrAuf = false;
@@ -361,7 +365,7 @@ function coKa(items, o){
 }
 const coKaBtn = (fn, l, main, extra) => ({l, h:`<button class="${main ? 'btn' : 'ghost'} coaw" ${extra || ''}onclick="${fn}">${l}</button>`});
 const coAwNow = () => (coAw && coAw.d === iso(0) ? coAw : (coAw = null));
-/* Sperrtabelle 2.14: {k: Kacheln der Zeile, alle: Gründe hinter „Plan anpassen“ (Befinden zuerst, dann Zeit, Lust, Verschieben)}.
+/* Sperrtabelle 2.14: {k: Kacheln der Zeile, alle: Gründe hinter „Heute anpassen“ (Befinden zuerst, dann Zeit, Lust, Verschieben)}.
    Höchstens drei Kacheln. Gibt es keine positive Antwort (z. B. heute schon müde gemeldet), stehen die Gründe direkt in der Zeile.
    Hat die Regel schon einen Vorschlag mit Knopf, entfällt die Zeile in coAwUi (je Karte eine Kachelgruppe). */
 function coAwSet(pk, r, fahrt){
@@ -369,7 +373,9 @@ function coAwSet(pk, r, fahrt){
   if (fahrt || I.done) return out; /* 1.7: nach der Fahrt nur die Abfrage an der Bewertung */
   if (r.id === 'R0k' && !(r.k >= 1)) return out; /* krank, Tag 0: nur die Krank-Wege im Befinden der Heute-Karte */
   const ride = !!e, mued = x.feel === 'tired' || x.feel === 'heavy';
-  if (!ride) { if (r.id !== 'R0v' && (!x.feel || mued)) out.k = ['erholt', 'muedeR']; return out; }
+  /* Tag durch eine übernommene Antwort frei geworden („Heute frei“, „Geht heute nicht“): keine Ruhetag-Kacheln, nur die Bestätigung
+     im Kernsatz und „Rückgängig“ (coAwUi) */
+  if (!ride) { if (I.act && I.act.aw) out.undo = true; else if (r.id !== 'R0v' && (!x.feel || mued)) out.k = ['erholt', 'muedeR']; return out; }
   const pos = !x.feel && r.kn3 !== 'well' && r.kn2 !== 'ok' && r.id !== 'R0v';
   let o = [];
   if (/^R0[keg]/.test(r.id)) { if (!e.eventTag) o = ['frei']; }
@@ -644,12 +650,17 @@ function coAwPanel(pk, set){
   }
   return '';
 }
+/* „Rückgängig“ nach einer übernommenen Antwort, die den Tag frei gemacht hat: der Schnappschuss von coRun (bkUndo), solange er
+   der letzte ist und kein Befinden danach eingetragen wurde (zu, F44 R13) */
+const coAwUndoOk = () => { try { return !!bkUndo && !bkUndo.zu && /^Antwort an den Coach: /.test(bkUndo.why || ''); } catch (e) { elog(e); return false; } };
+function coAwUndo(){ coAw = null; coMsg = ''; if (!coAwUndoOk()) return render(); bkUndoGo(); }
 /* Je Karte höchstens eine Kachelgruppe: Hat die Nachricht eigene Knöpfe (Regel, Frage nach Krankheit, „Plan angepasst“),
    entfällt die Kachelzeile der Antworten (eigen). Bildstand-Korrektur 3: Dort steht auch keine Textzeile mehr („Müde oder krank
-   melden“, „Krank melden“, „Befinden ändern“); krank melden geht über „Plan anpassen“ bzw. das Befinden der Heute-Karte.
+   melden“, „Krank melden“, „Befinden ändern“); krank melden geht über „Heute anpassen“ bzw. das Befinden der Heute-Karte.
    Steht die Frage nicht schon im Kernsatz und ist noch nichts gewählt, bekommt die Zeile eine kurze Frage als Überschrift. */
 function coAwUi(pk, r, fahrt, eigen, frage){
   let set = null; try { set = coAwSet(pk, r, fahrt); } catch (e) { elog(e); return ''; }
+  if (set.undo) return !eigen && coAwUndoOk() ? coKa([coKaBtn('coAwUndo()', 'Rückgängig', false)], {id:'fx-coawu'}) : '';
   const ks = set.k; if (eigen || !ks.length) return '';
   const L = pk.sprache === 'en' ? 1 : 0, x = (S.plan || [])[pk._i.t] || {}, gew = !!coAwFitArt() || (!pk.einheit && !!x.feel);
   const f = !frage || gew ? null : pk.einheit ? ['Passt das heute für dich?', 'Does that work for you today?'] : CO_ILLQ_F;
@@ -694,6 +705,16 @@ function coIllUi(pk, r){
     ${lg === 'sick' ? '<p class="mt-1 text-xs" style="color:var(--mute)"><span>„Wieder gesund“:</span> <span>Nur wenn du seit 24 Stunden fieberfrei bist.</span></p>' : ''}${best ? `<p class="mt-2 text-sm" id="fx-coillb" role="status">${best}</p>` : ''}
     ${a && (a.k === 'krank' || a.k === 'erk') ? coAwPanel(pk, {alle:[]}) : ''}</div>`;
 }
+/* 5.7: „Noch krank“ trägt mit einem Tipp ein. Danach nennt die Karte, was geändert ist, und den Weg zurück. */
+const CO_ILL_KR = ['Krank eingetragen: Heute ist Ruhetag. Versehen? „Wieder fit?“ auf der Heute-Karte nimmt es zurück.', 'Logged as ill: today is a rest day. By mistake? “Fit again?” on the Today card undoes it.'];
+function coIllKrUi(pk, r){
+  try {
+    const x = (S.plan || [])[pk._i.t] || {}, g = coGedAt(iso(0));
+    if (!r || r.id !== 'R0k' || r.k >= 1 || x.feel !== 'sick' || !g || !g.a.includes('ill:sick')) return '';
+    const L = pk.sprache === 'en' ? 1 : 0;
+    return `<p class="mt-2 text-sm" id="fx-coillk" role="status" data-noi18n lang="${L ? 'en' : 'de'}">${esc(CO_ILL_KR[L])}</p>`;
+  } catch (e) { elog(e); return ''; }
+}
 /* ---------- „Wie war’s?“ nach der Fahrt: schnelle Anstrengungs-Rückmeldung in der Karte ----------
    Kein zweites Maß: geschrieben wird das vorhandene Feld rpe der Bewertung über exeFeel (13), gemessen an der dort
    hinterlegten Erwartung je Einheit (RPEX, 1 bis 10). „Passend“ ist die Mitte der Erwartung, „Leicht“ liegt darunter,
@@ -702,40 +723,66 @@ let coRpeAuf = false;
 const CO_RPE_L = {l:'Leicht', p:'Passend', h:'Hart'};
 function coRpeEx(e){ return RPEX[(e.x || {}).t] || [3, 6]; }
 function coRpeWert(e, k){ const ex = coRpeEx(e); return k === 'l' ? Math.max(1, ex[0] - 2) : k === 'h' ? Math.min(10, ex[1] + 2) : Math.round((ex[0] + ex[1]) / 2); }
-function coRpeStufe(e){ const ex = coRpeEx(e); return !e.rpe ? '' : e.rpe < ex[0] ? 'l' : e.rpe > ex[1] ? 'h' : 'p'; }
+/* Die getippte Kachel zuerst (5.5: coRpeStufe(coRpeWert(k)) === k für jeden Typ, auch wenn der Kachelwert am Rand der Erwartung
+   liegt: Rekom „Leicht“ = 1, Fitness-Check und Rennen „Hart“ = 10); sonst (Wert aus der Fahrt-Bewertung) nach der Erwartung */
+function coRpeStufe(e){ const ex = coRpeEx(e), v = e.rpe; if (!v) return ''; return ['p', 'l', 'h'].find(k => coRpeWert(e, k) === v) || (v < ex[0] ? 'l' : v > ex[1] ? 'h' : 'p'); }
+/* „Hart“ wurde auf „Passend“ oder „Leicht“ geändert, die automatische Kürzung der nächsten harten Einheit steht noch (nicht still
+   zurücknehmen): Titel der gekürzten Einheit, sonst '' */
+function coRpeKuerz(e){
+  try { if (!e || !e.soft || !e.aeK || coRpeStufe(e) === 'h' || e.feel === 'low') return ''; const m = /^Deshalb hat die App „(.+?)“ am /.exec(e.adj || ''); return m ? m[1] : ''; } catch (er) { elog(er); return ''; }
+}
+const CO_RPE_KZ = ['Die Kürzung von {t} bleibt. Rückgängig ist möglich.', '{t} stays shortened. You can undo this.'];
 function coRpeSet(k){
   const h = coFahrtHeute(); if (!h || h.extra || h.teil || !CO_RPE_L[k]) return;
   coRpeAuf = false; coMsg = ''; coGedAw('rpe:' + k); exeFeel(S.wk, todayIdx(), 'rpe', coRpeWert(h.e, k));
 }
-function coRpeUi(fr){
+/* Zeile „Die Kürzung von … bleibt“; steht auch, wenn die Karte eigene Knöpfe hat („Plan angepasst“ mit „Rückgängig“) und die
+   Abfrage deshalb entfällt (die Anstrengung wurde dann in der Fahrt-Bewertung geändert) */
+function coRpeKzUi(fr, L){
   if (!fr || fr.teil || fr.extra || !fr.e || (fr.key && fr.key.u === 'U0')) return '';
-  const e = fr.e, st = coRpeStufe(e);
-  if (e.rpe && !coRpeAuf) return `<p class="mt-2 text-sm" id="fx-corpe" style="color:var(--mute)"><span>Anstrengung:</span> <b style="color:var(--ink)">${CO_RPE_L[st]}</b> <span data-noi18n>(${esc(e.rpe)}/10)</span> <button class="colink" onclick="coRpeAuf=true;render()">Ändern</button></p>`;
-  return `<div id="fx-corpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${coKa(['l', 'p', 'h'].map(k => coKaBtn(`coRpeSet('${ja(k)}')`, CO_RPE_L[k], false, `aria-pressed="${st === k}" `)), {eng:true, aria:'Wie war’s?'})}</div>`;
+  const Lc = L ? 'en' : 'de', kz = coRpeKuerz(fr.e), t = kz ? (L ? '“' : '„') + String(coTr(kz, Lc)).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') + (L ? '”' : '“') : '';
+  return t ? `<p class="mt-1 text-sm" id="fx-corpek" data-noi18n lang="${Lc}">${esc(coFill(CO_RPE_KZ[L ? 1 : 0], {t}))}</p>` : '';
+}
+function coRpeUi(fr, L){
+  if (!fr || fr.teil || fr.extra || !fr.e || (fr.key && fr.key.u === 'U0')) return '';
+  const e = fr.e, st = coRpeStufe(e), kzH = coRpeKzUi(fr, L);
+  if (e.rpe && !coRpeAuf) return `<p class="mt-2 text-sm" id="fx-corpe" style="color:var(--mute)"><span>Anstrengung:</span> <b style="color:var(--ink)">${CO_RPE_L[st]}</b> <span data-noi18n>(${esc(e.rpe)}/10)</span> <button class="colink" onclick="coRpeAuf=true;render()">Ändern</button></p>${kzH}`;
+  /* 5.5: an Tagen mit Intervallen und am Long Ride meint „Hart“ oft „so hart wie gedacht“: Bezug nennen */
+  const hz = HARD.includes((e.x || {}).t) || (e.x || {}).t === 'long' ? '<p class="mt-1 text-xs" id="fx-corpeh" style="color:var(--mute)">Gemessen an dem, was die Einheit verlangt.</p>' : '';
+  return `<div id="fx-corpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${hz}${coKa(['l', 'p', 'h'].map(k => coKaBtn(`coRpeSet('${ja(k)}')`, CO_RPE_L[k], false, `aria-pressed="${st === k}" `)), {eng:true, aria:'Wie war’s?'})}</div>`;
 }
 /* Unter der Rückmeldung: Anstrengung, dann als ruhige Textzeile „Zur Fahrt-Bewertung“ (Befinden: Heute-Karte) */
 function coFahrtUi(pk, r, fr, eigen){
   if (!fr) return '';
-  return `${eigen ? '' : coRpeUi(fr)}${fr.teil ? '' : '<div class="colinks mt-1"><button class="colink" onclick="coFahrtAuf()">Zur Fahrt-Bewertung</button></div>'}`;
+  return `${eigen ? coRpeKzUi(fr, pk.sprache === 'en' ? 1 : 0) : coRpeUi(fr, pk.sprache === 'en' ? 1 : 0)}${fr.teil ? '' : '<div class="colinks mt-1"><button class="colink" onclick="coFahrtAuf()">Zur Fahrt-Bewertung</button></div>'}`;
 }
 /* ---------- Bildstand-Korrektur 3: Positives vom Coach ----------
    Unter dem Kernsatz steht höchstens EINE positive Zeile je Tag, und nur, wenn sie stimmt. Keine neue Kennzahl: Alles kommt aus
    vorhandenen Werten (Haken und Fahrten der Woche, Wochenbilanz impBal/impact, Wochenrückblicke p.wh, Bewertungen p.exe,
    Formkurve vzRows). Nie im ruhigen Modus (R0, R1, R2, VL4), nie bei Puls-Hinweis, auffälligen Morgenwerten,
    Überlastungszeichen, automatischer Entlastung, Vorschlägen (R4, R6, R7), Wetterwarnung, nach einem Ausfall gestern oder einer
-   übernommenen Änderung heute, nie bei müde, platt, krank, erkältet, Schmerzen in den letzten 3 Tagen (AN-2, AN-3).
-   Gedächtnis S.coach.pos = {d, a, l:{Art: Datum}} (Teil von S.coach und damit der Sicherung; geht in kein Paket und keine
-   Push-Nachricht): heute bleibt die einmal gewählte Art, dieselbe Art steht nie an zwei Tagen hintereinander, sonst kommt
-   die am längsten nicht gezeigte zuerst.
+   übernommenen Änderung heute, nie bei müde, platt, krank, erkältet, Schmerzen in den letzten 3 Tagen (AN-2, AN-3) und nie bei
+   krank oder Schmerzen in den letzten 14 Tagen (Teil 5, 5.0).
+   Gedächtnis S.coach.pos = {d, a, l:{Art: Datum}, w:{k (Montag der Planwoche), n}} (Teil von S.coach und damit der Sicherung;
+   geht in kein Paket und keine Push-Nachricht; ältere Stände ohne w laden wie bisher): heute bleibt die einmal gewählte Art,
+   dieselbe Art steht nie an zwei Tagen hintereinander, sonst kommt die am längsten nicht gezeigte zuerst. Höchsthäufigkeit je Art
+   (5.0): Wochenfortschritt höchstens 2 × je Planwoche (Zähler w), Konstanz 1 × je 7 Tage, Fitness und Ziel je 1 × je 14 Tage.
+   Jede Zeile läuft vor der Anzeige durch coBanHits (kein „Serie“, „in Folge“, „streak“, „in a row“).
    Die Antwort auf „Bin bereit“ (coBereitSatz) nimmt denselben Platz ein und ersetzt die Zeile. */
 const CO_POS = {
   woche:['{d} von {n} Einheiten geschafft, die Woche läuft.', '{d} of {n} sessions done, the week is on track.'],
   wocheAlle:['Alle {n} Einheiten dieser Woche geschafft.', 'All {n} sessions of this week done.'],
-  konst:['Seit {wo} Wochen alle Schlüsseleinheiten gefahren. Diese Regelmäßigkeit baut Form auf.', 'All key sessions ridden for {wo} weeks. That consistency builds form.'],
-  form:['Deine Fitness steigt seit zwei Wochen. Das Training kommt an.', 'Your fitness has been rising for two weeks. The training is paying off.'],
-  ziel:['Noch {wo} Wochen bis zum {ev}, du liegst im Plan.', '{wo} weeks to your {ev}, you are on plan.']};
+  /* 5.1: festes Rückblick-Fenster (zwei bis vier Wochen), kein Zähler, kein „seit“, nie ein Hinweis, wenn die Bedingung wegfällt */
+  konst:['In den letzten {wo} Wochen hast du alle Schlüsseleinheiten gefahren. Diese Regelmäßigkeit baut Form auf.', 'Over the last {wo} weeks you rode every key session. That consistency builds form.'],
+  /* 5.2: Die Kurve misst Belastung, nicht Leistungsfähigkeit: Bezug auf die Kurve, kein Wirkungsversprechen */
+  form:['Deine Fitness-Kurve steigt seit zwei Wochen. Du baust gleichmäßig auf.', 'Your fitness curve has been rising for two weeks. You are building steadily.'],
+  /* 5.3: nur Planerfüllung, rückblickend, kein Ergebnis-Versprechen */
+  ziel:['Noch {wo} Wochen bis zum {ev}. Bisher bist du im Plan.', '{wo} weeks to your {ev}. So far you are on plan.']};
 const CO_POS_ART = ['woche', 'konst', 'form', 'ziel'];
-const CO_POS_ZW = [['zwei', 'two'], ['drei', 'three'], ['vier', 'four'], ['fünf', 'five'], ['sechs', 'six'], ['sieben', 'seven'], ['acht', 'eight'], ['neun', 'nine'], ['zehn', 'ten'], ['elf', 'eleven'], ['zwölf', 'twelve']];
+const CO_POS_ZW = [['zwei', 'two'], ['drei', 'three'], ['vier', 'four']];
+const CO_POS_FEN = 4; /* Konstanz: Rückblick über höchstens vier abgeschlossene Planwochen */
+const CO_POS_ABST = {konst:7, form:14, ziel:14}; /* frühestens wieder nach so vielen Tagen */
+const CO_POS_WMAX = 2; /* Wochenfortschritt: höchstens so oft je Planwoche */
 const CO_POS_KEY = ['long', 'sst', 'thr', 'vo2'];
 /* darf heute überhaupt etwas Positives stehen? */
 function coPosFrei(pk, r){
@@ -743,13 +790,24 @@ function coPosFrei(pk, r){
   if (!r || r.calm || r.hs || r.auto || !['OK', 'R5a', 'RT', 'TP', 'R9'].includes(r.id)) return false;
   if (I.hs || I.ovl.length || pk.morgen.n > 0 || I.yd.miss || I.yd.hard || I.act || I.lucke || I.ill.lv || I.ill.inj || I.evDay) return false;
   for (let k = 0; k <= 3; k++) { if (coFeelAt(iso(-k))) return false; }
+  /* 5.0: krank oder Schmerzen in den letzten 14 Tagen (Meldungen der laufenden und der Vorwoche, Schmerzen aus dem Coach-Speicher) */
+  try { const a = iso(-14), b = iso(0); if (sickReps().some(q => (q.lv === 'sick' || q.lv === 'inj') && q.d >= a && q.d <= b)) return false; } catch (e) { elog(e); return false; }
   try { if (coFahrtGestern() === 'U13') return false; } catch (e) { elog(e); } /* der Kernsatz nennt dann schon die gelungene Fahrt von gestern (3.4) */
   return true;
 }
+/* Ist-Belastung über 110 % des Plans (V4)? Laufende Woche aus xrWeekTss, Vorwoche aus dem Wochenrückblick (geplant) und den
+   Fahrten dieser Woche. null: Vorwoche nicht bekannt. */
+function coPosUeber(vor){
+  if (!vor) { const wt = xrWeekTss(todayIdx()); return wt.planned > 0 && wt.act > 1.1 * wt.planned; }
+  const p = S.p, w = S.wk - 1, h = (p.wh || {})[w]; if (!h || !(h.pt > 0)) return null;
+  const d0 = wkStart(p, w), d1 = addD(d0, 6), act = allActs().filter(a => a.day >= d0 && a.day <= d1).reduce((q, a) => q + (a.tss || 0), 0);
+  return act > 1.1 * h.pt;
+}
 /* a) Wochenfortschritt: erledigte (Haken oder Fahrt) von geplanten Einheiten der laufenden Woche, Pendeln zählt nicht (wie coErf).
-   Nur ab 2 erledigten und wenn in der Wochenbilanz nichts fehlt (impBal: weder gestrichen noch verpasst noch kürzer gefahren). */
+   Nur ab 2 erledigten und wenn in der Wochenbilanz nichts fehlt (impBal: weder gestrichen noch verpasst noch kürzer gefahren).
+   5.4: kein Lob für mehr als geplant (Ist-Belastung der Woche über 110 % des Plans: keine Zeile). */
 function coPosWoche(){
-  const B = impBal(); if (!B || B.lost > 0) return null; let n = 0, d = 0;
+  const B = impBal(); if (!B || B.lost > 0) return null; if (coPosUeber(false)) return null; let n = 0, d = 0;
   S.plan.forEach((x, i) => { const o = pOrig(S.plan, i) || x; if (!o || !(o.m > 0) || o.t === 'rest' || o.t === 'com') return; n++; if ((S.done || {})[i] || (S.actual && S.actual[i])) d++; });
   return d >= 2 && d <= n ? {k:d === n ? 'wocheAlle' : 'woche', v:{d, n}} : null;
 }
@@ -766,25 +824,37 @@ function coPosWocheVoll(w){
   if (K.length && K.every(ok)) return true;
   return rec ? null : false;
 }
-/* b) Konstanz: mindestens 2 volle Wochen direkt vor der laufenden; in der laufenden Woche fehlt nichts */
+/* b) Konstanz (5.1): festes Rückblick-Fenster über die letzten höchstens vier abgeschlossenen Planwochen, davon mindestens zwei
+   volle direkt vor der laufenden; in der laufenden Woche fehlt nichts. Die Zahl ist zwei, drei oder vier und wächst nie darüber. */
 function coPosKonst(){
   const B = impBal(); if (B && B.lost > 0) return null; let c = 0;
-  for (let w = S.wk - 1; w >= 1 && c < 12; w--) { const v = coPosWocheVoll(w); if (v === false) break; if (v) c++; }
+  for (let w = S.wk - 1; w >= Math.max(1, S.wk - CO_POS_FEN); w--) { const v = coPosWocheVoll(w); if (v === false) break; if (v) c++; }
+  c = Math.min(c, CO_POS_FEN);
   return c >= 2 ? {k:'konst', v:{wo:c}} : null;
 }
 /* c) Fitness (CTL der Formkurve) steigt seit zwei Wochen: heute über vor 7 Tagen über vor 14 Tagen, zusammen mindestens 3 Punkte
-   (die Schwelle „steigt leicht“ aus coFT, hier auf 14 statt 28 Tage), ab 42 Datentagen, mit Watt- oder Pulsdaten, Frische nicht
-   „sehr müde“ (coFS). Die Zahl selbst erscheint nie im Text. */
+   (die Schwelle „steigt leicht“ aus coFT, hier auf 14 statt 28 Tage), ab 42 Datentagen, mit Watt- oder Pulsdaten. Die Zahl
+   selbst erscheint nie im Text. 5.2: höchstens 10 Punkte in 14 Tagen (schnelles Steigern wird nicht gelobt), Frische nicht
+   unter −20 (wie F50 2.1 e), Ist-Belastung der laufenden und der Vorwoche höchstens 110 % des Plans (sonst käme der Anstieg aus
+   „mehr als geplant“; ist die Vorwoche eines laufenden Plans nicht bekannt, steht nichts). */
+const CO_POS_FMAX = 10;
 function coPosForm(pk){
-  if (pk.datentage < 42 || pk._i.noData || pk._i.rec || pk._i.taper) return null; const f = pk.form; if (!f || f.frische == null || coFS(f.frische) <= 1) return null;
+  if (pk.datentage < 42 || pk._i.noData || pk._i.rec || pk._i.taper) return null; const f = pk.form; if (!f || f.frische == null || f.frische < -20) return null;
   const R = vzRows(); if (!R) return null; const at = d => { const q = R.rows.find(z => z.day === d); return q ? q.ctl : null; }, a = at(iso(0)), b = at(iso(-7)), c = at(iso(-14));
-  return a != null && b != null && c != null && a > b && b > c && coFT(a - c) !== '0' && coFT(a - c) !== 'm' ? {k:'form', v:{}} : null;
+  if (!(a != null && b != null && c != null && a > b && b > c && coFT(a - c) !== '0' && coFT(a - c) !== 'm') || a - c > CO_POS_FMAX) return null;
+  if (coPosUeber(false)) return null;
+  if (S.wk > 1 && coPosUeber(true) !== false) return null;
+  return {k:'form', v:{}};
 }
-/* c) Ziel: Event in mindestens 2 Wochen, Wochenbilanz ohne Befund („Ziel bleibt erreichbar“: impact() leer oder Stufe ok, in der
-   laufenden Woche fehlt nichts) und in den letzten 7 Tagen jede geplante Einheit erledigt (coErf) */
+/* d) Ziel: Event in mindestens 2 Wochen, Wochenbilanz ohne Befund („Ziel bleibt erreichbar“: impact() leer oder Stufe ok, in der
+   laufenden Woche fehlt nichts) und in den letzten 7 Tagen jede geplante Einheit erledigt (coErf). 5.3: zusätzlich in den
+   letzten 28 Tagen mindestens 80 % der geplanten Einheiten erledigt (ab 6 geplanten) und kein Befund der Stufe 2 im Ziel-Check
+   (planCheck, eine Quelle mit der Anzeige am Plan). Die Prognose (FTP, Zielzeit) wird nicht herangezogen. */
 function coPosZiel(pk, L){
   const P = pk.plan, t = P.eventInTagen, erf = pk.erfuellung || {}; if (!P.eventArt || !(t >= 14) || !(erf.n7 >= 2) || erf.d7 < erf.n7) return null;
+  const E = coErf(); if (!(E.n28 >= 6) || E.d28 / E.n28 < .8) return null;
   const B = impBal(); if (B && B.lost > 0) return null; const r = impact(); if (r && r.lvl !== 'ok') return null;
+  if (((planCheck(S.p, true) || {}).notes || []).some(q => q && q.lv === 2)) return null;
   const wo = Math.floor(t / 7), ev = (CO_TXT.evArt[P.eventArt] || CO_TXT.evArt.event)[L];
   return {k:'ziel', v:{wo, ev}};
 }
@@ -801,12 +871,16 @@ function coPosKand(a, pk, L){
 function coPosWahl(pk, r, merk){
   if (!pk || !coPosFrei(pk, r)) return null;
   const L = pk.sprache === 'en' ? 1 : 0, c = S.coach || (S.coach = {}), today = iso(0), m = c.pos && typeof c.pos === 'object' ? c.pos : {}, l = m.l && typeof m.l === 'object' ? m.l : {};
-  const txt = q => q ? coFill(CO_POS[q.k][L], q.v) : '';
+  const txt = q => { const t = q ? coFill(CO_POS[q.k][L], q.v) : ''; return t && !coBanHits(t, L ? 'en' : 'de').length ? t : ''; };
   if (m.d === today && CO_POS_ART.includes(m.a)) { const t = txt(coPosKand(m.a, pk, L)); return t ? {a:m.a, t} : null; }
-  const gest = iso(-1), A = CO_POS_ART.filter(a => l[a] !== gest).sort((a, b) => String(l[a] || '').localeCompare(String(l[b] || '')));
+  /* 5.0: Höchsthäufigkeit je Art; der Zähler des Wochenfortschritts gilt je Planwoche (Montag als Kennung) */
+  const gest = iso(-1), wk = dstr(0), w0 = m.w && typeof m.w === 'object' && m.w.k === wk && m.w.n > 0 ? Math.round(m.w.n) : 0;
+  const alt = a => typeof l[a] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l[a]) && l[a] <= today ? ddiff(l[a], today) : 999;
+  const darf = a => l[a] !== gest && alt(a) >= (CO_POS_ABST[a] || 0) && (a !== 'woche' || w0 < CO_POS_WMAX);
+  const A = CO_POS_ART.filter(darf).sort((a, b) => String(l[a] || '').localeCompare(String(l[b] || '')));
   for (const a of A) {
     const t = txt(coPosKand(a, pk, L)); if (!t) continue;
-    if (merk) { const l2 = {}; CO_POS_ART.forEach(k => { if (typeof l[k] === 'string') l2[k] = l[k]; }); l2[a] = today; c.pos = {d:today, a, l:l2}; try { save(); } catch (e) { elog(e); } }
+    if (merk) { const l2 = {}; CO_POS_ART.forEach(k => { if (typeof l[k] === 'string') l2[k] = l[k]; }); l2[a] = today; c.pos = {d:today, a, l:l2, w:{k:wk, n:w0 + (a === 'woche' ? 1 : 0)}}; try { save(); } catch (e) { elog(e); } }
     return {a, t};
   }
   return null;
@@ -820,26 +894,36 @@ const CO_BEREIT = {
   long:[['Der Long Ride baut Ausdauer für lange Tage. Fahr ruhig los und iss von der ersten Stunde an.', 'The long ride builds endurance for long days. Start calm and eat from the first hour.'],
     ['Heute zählt die Dauer. Teil dir die Kraft so ein, dass sich die letzte Stunde noch gut anfühlt.', 'Duration counts today. Pace yourself so the last hour still feels good.'],
     ['Lang und gleichmäßig. Regelmäßig essen und trinken trägt dich bis zum Ende.', 'Long and steady. Eating and drinking regularly carries you to the end.']],
-  rec:[['Heute nur die Beine bewegen: kleiner Gang, ganz locker. Das hilft der Erholung.', 'Just move your legs today: small gear, really easy. That helps recovery.'],
+  rec:[['Heute nur die Beine bewegen: kleiner Gang, ganz locker. Mehr braucht es heute nicht.', 'Just move your legs today: small gear, really easy. Nothing more is needed today.'],
     ['Lockeres Rollen. Fühlt es sich fast zu leicht an, ist es genau richtig.', 'Easy spinning. If it feels almost too easy, it is just right.']],
   sst:[['Sweet Spot ist fordernd, aber kontrolliert. Fahr die Intervalle gleichmäßig und beginne nicht zu schnell.', 'Sweet spot is demanding but controlled. Ride the intervals evenly and do not start too fast.'],
-    ['Heute geht es um lange, gleichmäßige Belastung. Bleib im Zielbereich und atme ruhig.', 'Today is about long, even efforts. Stay in the target range and breathe calmly.']],
+    ['Heute geht es um lange, gleichmäßige Belastung. Bleib im Zielbereich, nicht darüber.', 'Today is about long, even efforts. Stay in the target range, not above it.']],
   thr:[['An der Schwelle zählt Gleichmäßigkeit. Beginne das erste Intervall bewusst ruhig.', 'At threshold, evenness counts. Start the first interval deliberately calm.'],
     ['Heute wird es hart, aber gleichmäßig. Nutz die Pausen ganz zum Erholen.', 'Hard but even today. Use the breaks fully to recover.']],
-  vo2:[['Kurze, harte Intervalle für deine Sauerstoffaufnahme. Fahr dich gut ein und roll die Pausen ganz locker.', 'Short, hard intervals for your oxygen uptake. Warm up well and spin the breaks really easy.'],
+  vo2:[['Kurze, harte Intervalle für deine maximale Sauerstoffaufnahme. Fahr dich gut ein und roll die Pausen ganz locker.', 'Short, hard intervals for your maximal oxygen uptake. Warm up well and spin the breaks really easy.'],
     ['Heute wird es kurz und intensiv. Teil dir die Kraft so ein, dass auch das letzte Intervall sauber bleibt.', 'Short and intense today. Pace yourself so the last interval stays clean too.']],
-  test:[['Fitness-Check: gut einfahren, gleichmäßig beginnen und zum Ende hin steigern.', 'Fitness check: warm up well, start evenly and build towards the end.'],
+  /* Fitness-Check nach Testart des Plans: 20-Minuten-Test (test) oder Rampentest (ramp, Verlauf ist vorgegeben) */
+  test:[['Fitness-Check: gut einfahren und die ersten fünf Minuten nicht überziehen. Dann gleichmäßig bis zum Ende.', 'Fitness check: warm up well and do not overcook the first five minutes. Then steady to the end.'],
     ['Heute misst du, wo du stehst. Ein ruhiger Beginn bringt ein ehrliches Ergebnis.', 'Today you measure where you stand. A calm start gives an honest result.']],
+  ramp:[['Rampentest: locker einfahren, Trittfrequenz halten und jede Stufe mitgehen, bis es nicht mehr geht.', 'Ramp test: warm up easy, hold your cadence and follow each step until you cannot any more.'],
+    ['Heute misst du, wo du stehst. Hart werden nur die letzten Minuten.', 'Today you measure where you stand. Only the last minutes get hard.']],
   com:[['Pendeln zählt als lockere Grundlage. Fahr entspannt und plane ein paar Minuten Puffer ein.', 'Commuting counts as easy base. Ride relaxed and allow a few minutes of buffer.'],
     ['Der Arbeitsweg bringt dir heute Bewegung. Locker bleiben reicht völlig.', 'Your commute gives you movement today. Staying easy is plenty.']],
-  taper:[['Im Tapering zählt Frische: kurz fahren, locker bleiben, Kraft sparen.', 'In the taper, freshness counts: ride short, stay easy, save your strength.'],
+  /* Tapering und Erholungswoche nach Art der heutigen Einheit: locker (taper, recw) oder mit Intervallen (taperIv, recwIv), damit
+     der Satz der Einheit nicht widerspricht (im Tapering bleibt die Intensität, Erholungswochen haben eine kleinere harte Einheit) */
+  taper:[['Im Tapering zählt Frische: kurz fahren, nichts anhängen, Kraft sparen.', 'In the taper, freshness counts: ride short, add nothing, save your strength.'],
+    ['Kurz und frisch. Das Training ist gemacht, jetzt darf es wirken.', 'Short and fresh. The training is done, now it can take effect.']],
+  taperIv:[['Kurze Belastungen halten dich im Tapering wach. Fahr sie wie vorgegeben und nichts dazu.', 'Short efforts keep you sharp in the taper. Ride them as prescribed and add nothing.'],
     ['Kurz und frisch. Das Training ist gemacht, jetzt darf es wirken.', 'Short and fresh. The training is done, now it can take effect.']],
   recw:[['Erholungswoche: Die Einheiten sind bewusst klein. Jetzt wird aus Training Form.', 'Recovery week: the sessions are small on purpose. Training turns into form now.'],
-    ['Heute bewusst locker. In der Erholungswoche verarbeitet der Körper die letzten Wochen.', 'Deliberately easy today. In the recovery week your body absorbs the last weeks.']]};
+    ['Heute bewusst locker. In der Erholungswoche verarbeitet der Körper die letzten Wochen.', 'Deliberately easy today. In the recovery week your body absorbs the last weeks.']],
+  recwIv:[['Erholungswoche: Die Einheiten sind bewusst klein. Jetzt wird aus Training Form.', 'Recovery week: the sessions are small on purpose. Training turns into form now.'],
+    ['Erholungswoche: Die Einheit ist bewusst kleiner. Fahr sie nach Vorgabe, nichts dazu.', 'Recovery week: the session is smaller on purpose. Ride it as prescribed, add nothing.']]};
 const CO_BEREIT_MAX = 20;
 function coBereitSatz(pk, r){
   const I = pk._i, e = pk.einheit; if (!e || !I.fit || I.done || I.evDay || e.eventTag || !r || !(r.id === 'R5f' || r.id === 'OK') || !(S.coach && S.coach.fitArt === 'bereit')) return '';
-  const L = pk.sprache === 'en' ? 1 : 0, A = CO_BEREIT[I.taper ? 'taper' : e.test ? 'test' : I.rec ? 'recw' : I.xAd && !CO_FAHRT_LOCKER.includes(e.t) ? '' : e.t];
+  const L = pk.sprache === 'en' ? 1 : 0, iv = HARD.includes(e.t), ramp = !!S.p && S.p.testArt === 'ramp';
+  const A = CO_BEREIT[e.test ? (ramp ? 'ramp' : 'test') : I.taper ? (iv ? 'taperIv' : 'taper') : I.rec ? (iv ? 'recwIv' : 'recw') : I.xAd && !CO_FAHRT_LOCKER.includes(e.t) ? '' : e.t];
   if (!A) return ''; const n = A.length, i = ((coDay(iso(0)) % n) + n) % n;
   return coWords(A[i][L]) <= CO_BEREIT_MAX ? A[i][L] : '';
 }

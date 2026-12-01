@@ -4,7 +4,7 @@
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
    inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f),
-   F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j), F51: fitArt ('bereit' | 'erholt', 48j), pos {d, a, l} (Positives des Tages, 48k),
+   F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j), F51: fitArt ('bereit' | 'erholt', 48j), pos {d, a, l, w} (Positives des Tages, 48k),
    ged [{d, r, k, a}] (Gedächtnis der letzten 14 Tage: Regel, Kennung des Kernsatzes, Antworten; 48k), lustH {a, b} (Tag des letzten
    Hinweises bei gehäuftem „Keine Lust“, 48k)}. Kein Server, keine Daten nach außen: hist geht als Kurzform in das KI-Paket,
    ged und lustH nie (auch nicht in eine Push-Nachricht oder die Statistik). */
@@ -32,7 +32,7 @@ function coCard(){
   const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
   const B = (kn, main) => ({kn, main:!!main});
   if (ackR0) btns = [];
-  else if (r.kn === 'feel') btns = []; /* F51: die Antwort-Kacheln („Bin bereit“, „Richtig Bock“, „Plan anpassen“) ersetzen den Umweg über die Frage */
+  else if (r.kn === 'feel') btns = []; /* F51: die Antwort-Kacheln („Bin bereit“, „Richtig Bock“, „Heute anpassen“) ersetzen den Umweg über die Frage */
   else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? [] : [B('ack', false)];
   else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = [B(r.kn, !r.ghost), ...(r.kn2 ? [] : [B('keep', false)])];
   if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = B(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? [b2, ...btns] : [...btns, b2]; } /* F50: Hauptknopf zuerst */
@@ -61,6 +61,8 @@ function coCard(){
   const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
   const zus = r.hs ? coHrInfo(aeK.includes('aeWhy')) : '';
   const knH = illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
+  /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
+  let illK = ''; try { illK = coIllKrUi(pk, r); } catch (e) { elog(e); }
   /* Bildstand-Korrektur 3: eine positive Zeile unter dem Kernsatz (Antwort auf „Bin bereit“ oder Positives des Tages, coPosUi) */
   let posH = ''; try { posH = kern ? coPosUi(pk, r, fr) : ''; } catch (e) { elog(e); }
   /* je Karte höchstens eine Kachelgruppe: mit eigenen Knöpfen (Regel, Frage, „Plan angepasst“) entfällt die Zeile der Antworten */
@@ -69,7 +71,7 @@ function coCard(){
   let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH)) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${knH}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    ${illK}${knH}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){

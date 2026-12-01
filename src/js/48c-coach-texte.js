@@ -125,7 +125,8 @@ const CO_TXT = {
   r4pOk:['Heute lockerer: {neu} statt {titel}. Die Einheit musst du nicht nachholen.', 'Easier today: {neu} instead of {titel}. No need to make it up.'],
   r5f:{plus:['Du fühlst dich fit und motiviert. Wenn du Zeit hast: {plus} Min. länger, alles locker in Zone 2. Das stärkt deine Grundlage, ohne dich für {next} zu ermüden. Die Minuten kannst du am Ende anhängen oder auf die Fahrt verteilen.', 'You feel fit and motivated. If you have time: {plus} minutes longer, all easy in zone 2. It builds your base without tiring you for {next}. Add the minutes at the end or spread them over the ride.'],
     plus0:['Du fühlst dich fit und motiviert. Wenn du Zeit hast: {plus} Min. länger, alles locker in Zone 2. Das stärkt deine Grundlage, ohne dich zu ermüden. Die Minuten kannst du am Ende anhängen oder auf die Fahrt verteilen.', 'You feel fit and motivated. If you have time: {plus} minutes longer, all easy in zone 2. It builds your base without tiring you. Add the minutes at the end or spread them over the ride.'],
-    hard:['Gute Voraussetzungen für {titel}. Fahr sie wie geplant, mehr bringt heute nicht mehr.', "Good conditions for {titel}. Ride it as planned, more won't help today."],
+    hard:['Gute Voraussetzung. Fahr {titel} genau nach Vorgabe, das ist heute Reiz genug.', 'Good starting point. Ride {titel} exactly as prescribed, that is stimulus enough today.'],
+    test:['Gute Voraussetzung für den Fitness-Check: Ausgeruht und motiviert misst du am genauesten.', 'Good starting point for the fitness check: rested and motivated gives the most accurate result.'],
     rec:['Frisch sein ist das Ziel dieser Woche. Bleib beim Plan, dann nimmst du die Frische mit.', 'Feeling fresh is the point of this week. Stick to the plan and carry the freshness forward.'],
     taper:['Genau so soll sich das Tapering anfühlen. Nicht mehr fahren als geplant, die Frische brauchst du am {evDatum}.', "That's exactly how tapering should feel. Don't ride more than planned, you need the freshness on {evDatum}."],
     taper0:['Genau so soll sich das Tapering anfühlen. Nicht mehr fahren als geplant, die Frische brauchst du für dein Event.', "That's exactly how tapering should feel. Don't ride more than planned, you need the freshness for your event."],
@@ -354,7 +355,7 @@ function coReport(pk, r, o){
   else if (r.id === 'R5f') {
     const nx = pk.naechste ? qq(tn(coTr(pk.naechste.titel, Lc))) : null, F = T.r5f, evD = coEvDatum(L);
     if (r.fv === 'plus') add(coFill(g(nx ? F.plus : F.plus0), {plus:r.plus, next:nx}));
-    else if (r.fv === 'hard') add(coFill(g(F.hard), {titel:titel0}));
+    else if (r.fv === 'hard') add(pk.einheit && pk.einheit.test ? g(F.test) : coFill(g(F.hard), {titel:titel0})); /* F51 (Teil 5, 5.6) */
     else if (r.fv === 'rec') add(g(F.rec));
     else if (r.fv === 'taper') add(evD ? coFill(g(F.taper), {evDatum:evD}) : g(F.taper0));
     else if (r.fv === 'rest') add(nx ? coFill(g(F.rest), {next:nx}) : g(F.rest0));

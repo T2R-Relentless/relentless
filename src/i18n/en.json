@@ -4753,7 +4753,7 @@
 "{0} Einheiten wurden nicht erledigt.": "{0} sessions were not completed.",
 "Nachholen musst du sie nicht.": "No need to make up for it.",
 "Tipp für heute ausblenden": "Hide today's tip",
-"Wieder fit?": "Better?",
+"Wieder fit?": "Fit again?",
 "Kurz krank zu sein kostet kaum Form.": "Being ill for a short time costs hardly any fitness.",
 "Deutlich sinkt die Ausdauer erst nach etwa zwei Wochen ohne Training, und was du dir aufgebaut hast, kommt danach schneller zurück als beim ersten Mal.": "Endurance only drops noticeably after about two weeks without training, and what you have built comes back faster than the first time.",
 "Bis zu deinem Event sind es noch {0} Wochen, genug Zeit: Ein paar Tage Pause ändern daran nichts.": "There are still {0} weeks until your event, plenty of time: a few days off change nothing.",
@@ -8753,7 +8753,7 @@
 "Antworten": "Replies",
 "Wie war’s?": "How was it?",
 "Leicht": "Easy",
-"Passend": "Right",
+"Passend": "As planned",
 "Hart": "Hard",
 "Anstrengung:": "Effort:",
 "Zur Fahrt-Bewertung": "Open ride review",
@@ -8805,5 +8805,8 @@
 "{0} (kurz), nur {1} Min. locker: Hier musst du nicht extra essen, eine Flasche Wasser genügt.": "{0} (short), only {1} min easy: no extra food needed, one bottle of water is enough.",
 "{0} (halb), nur {1} Min. locker: Hier musst du nicht extra essen, eine Flasche Wasser genügt.": "{0} (half), only {1} min easy: no extra food needed, one bottle of water is enough.",
 "Auf deine Antwort hin steht heute {0} ({1} Min.) im Plan.": "Following your reply, today's plan is {0} ({1} min).",
-"Auf deine Antwort hin steht heute {0} ({1} Std.) im Plan.": "Following your reply, today's plan is {0} ({1} h)."
+"Auf deine Antwort hin steht heute {0} ({1} Std.) im Plan.": "Following your reply, today's plan is {0} ({1} h).",
+"Heute anpassen": "Adjust today",
+"Befinden heute": "Wellbeing today",
+"Gemessen an dem, was die Einheit verlangt.": "Compared with what the session asks for."
 }

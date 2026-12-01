@@ -32,7 +32,7 @@ function coFitMark(i, art){
   const tag0 = ill.lv === 'sick' && !(ill.k >= 1);
   if (ill.lv === 'neck' || (ill.lv === 'sick' && ill.k >= 1)) coWellSet('fit');
   feelAsk = null; feelMsg = tag0 ? {i, t:CO_FIT_TAG0} : null;
-  if (!tag0) { feelOpen = null; if (heroTab === 'feel') heroTab = null; }
+  if (!tag0) { feelOpen = null; if (heroTab === 'feel' || heroTab === 'feel0') heroTab = null; }
   coFitAnk = ''; save(); render();
 }
 function coFitUndo(){
@@ -69,6 +69,8 @@ function coFitPlus(pk){
     /* a) lockere Grundlage, unverändert, nicht erledigt */
     if (!x || x.t !== 'base' || !(x.m > 0) || I.done || CO_FIT_UNIT.some(k => x[k]) || pk.einheit.eventTag) return null;
     if (c.fitNoP === today || I.act) return null;
+    /* F51 (Teil 5, 5.6): gestern eine Einheit ausgefallen (R10a): kein Plus, sonst wird das Angebot zum verdeckten Nachholen */
+    if (I.yd && I.yd.miss) return null;
     /* b) keine Erholungswoche, kein Tapering, kein Event heute bis Tag +2 */
     if (I.rec || I.taper || I.evDay || coFitEvNah()) return null;
     /* c) kein „krank“ in 7 Tagen, kein „leicht erkältet“ in 3 Tagen, keine Schmerzen, „Heute geht es wieder“ nach Schmerzen älter als 7 Tage */

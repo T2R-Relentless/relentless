@@ -12,8 +12,9 @@
    ältere Sicherungen ohne diese Felder laden ohne Zustimmung, es geht dann kein Steckbrief raus.
    F50: Gesund- und Fit-Meldung und Puls-Hinweis (S.coach.well, wellVor, wellFit, fit, fitNoP, fitPlus, hr) stehen ebenfalls in
    S.coach; ältere Sicherungen ohne diese Felder laden wie bisher (keine Gesundmeldung, kein gesehener Hinweis).
-   F51: Art der positiven Antwort (S.coach.fitArt) und das Gedächtnis für Positives vom Coach (S.coach.pos = {d, a, l}) stehen
-   ebenfalls in S.coach; ältere Sicherungen ohne diese Felder laden wie bisher (keine Antwort, noch nichts gezeigt).
+   F51: Art der positiven Antwort (S.coach.fitArt) und das Gedächtnis für Positives vom Coach (S.coach.pos = {d, a, l, w}; w ist
+   der Zähler des Wochenfortschritts je Planwoche) stehen ebenfalls in S.coach; ältere Sicherungen ohne diese Felder (auch pos
+   ohne w) laden wie bisher (keine Antwort, noch nichts gezeigt).
    F51: Das Gedächtnis des Coachs (S.coach.ged = [{d, r, k, a}], höchstens 14 Tage: Regel, Kennung des Kernsatzes, Antworten) und der
    Tag des letzten Hinweises bei gehäuftem „Keine Lust“ (S.coach.lustH = {a, b}) stehen ebenfalls in S.coach. Beim Lesen wird ged
    geprüft und gekürzt (coGed, 48k); ältere Sicherungen ohne diese Felder laden wie bisher (kein Bezug auf gestern, keine Zähler). */
