@@ -29,16 +29,16 @@ function coCard(){
   if (ackR0) btns = '';
   else if (r.kn === 'feel') btns = coBtn('feel', true);
   else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? '' : coBtn('ack', false);
-  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, true, r) + (r.kn2 ? '' : coBtn('keep', false));
-  if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) btns += coBtn(r.kn2, !r.kn || (done && CO_PLAN.includes(r.kn)));
+  else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, !r.ghost, r) + (r.kn2 ? '' : coBtn('keep', false));
+  if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = coBtn(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? b2 + btns : btns + b2; } /* F50: Hauptknopf zuerst */
   /* F50: „Heute geht es wieder“ bzw. „Rückgängig“ bleibt auch nach „Verstanden“ */
   if (r.kn3) btns += coBtn(r.kn3, r.kn3 === 'well' && (ackR0 || !btns));
-  if (r.id === 'R4p') try { coHrSeen(r.hs); } catch (e) { elog(e); }
+  if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   return `<section class="panel cocard p-4" id="fx-cocard"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${rep.calm ? '' : aeBox(1)}
     <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
-    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : ''}${r.id === 'R4p' ? coHrInfo() : ''}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : ''}${r.hs ? coHrInfo() : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){

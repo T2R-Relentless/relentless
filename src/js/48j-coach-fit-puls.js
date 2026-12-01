@@ -22,7 +22,7 @@ function coWellUndo(){
 /* Eine neue Meldung „krank“ oder „leicht erkältet“ am Tag ds hebt eine Gesundmeldung an oder nach ds auf (wie coInjMark) */
 function coWellClear(ds){ const c = S.coach; if (c && coWellAt() && c.well >= ds) { delete c.well; delete c.wellVor; delete c.wellFit; } }
 /* 1.4, 1.5: „Fit und motiviert“ für heute. Zählt als Gesundmeldung wie 1.2 (krank erst ab Tag +1, erkältet ab Tag 0). */
-const CO_FIT_TAG0 = 'Heute bleibt Ruhetag, auch wenn es sich schon besser anfühlt. Krank versehentlich eingetragen? Tippe „Originaleinheit wiederherstellen“.';
+const CO_FIT_TAG0 = 'Heute bleibt Ruhetag, auch wenn es sich schon besser anfühlt. Krank versehentlich eingetragen? Tippe „Wieder gesund: Originaleinheit zurück“.';
 function coFitMark(i){
   if (i !== todayIdx()) return;
   S.coach = S.coach || {}; const t = iso(0); S.coach.fit = t; delete S.coach.fitNoP;
@@ -155,7 +155,10 @@ function coHrEval(L, cur){
   const dv = coHrDev(coHrFit(B.flatMap(o => o.seg)), cur.seg); if (!dv) return null;
   let sd = null;
   if (dv.pct >= CO_HR.pct && dv.bpm >= CO_HR.bpm && B.length >= CO_HR.sdN) {
-    const D = B.map(o => { const x = coHrDev(coHrFit(B.filter(q => q !== o).flatMap(q => q.seg)), o.seg); return x ? x.bpm : null; }).filter(v => v != null);
+    /* Fahrten, die selbst über der Schwelle (+5 %, +6 Schläge) lagen, zählen nicht zur Streuung: sonst verdecken frühere Ausreißer
+       eine Wiederholung. Bleiben dann zu wenige Fahrten, gilt die Streuung über alle (vorsichtig, keine zusätzlichen Hinweise). */
+    const X = B.map(o => coHrDev(coHrFit(B.filter(q => q !== o).flatMap(q => q.seg)), o.seg)).filter(Boolean), N = X.filter(x => !(x.pct >= CO_HR.pct && x.bpm >= CO_HR.bpm));
+    const D = (N.length >= CO_HR.sdN ? N : X).map(x => x.bpm);
     if (D.length >= CO_HR.sdN) { const mu = D.reduce((s, v) => s + v, 0) / D.length; sd = Math.sqrt(D.reduce((s, v) => s + (v - mu) ** 2, 0) / (D.length - 1)); }
   }
   return {...dv, sd, nB:B.length, hit:dv.pct >= CO_HR.pct && dv.bpm >= CO_HR.bpm && (sd == null || dv.bpm >= CO_HR.sdK * sd)};
@@ -190,7 +193,7 @@ function coR4p(pk, mk){
   if (x.hrEase) return {...o, ok:true};
   if (!e || I.done || I.xAd || x.parts || ['rec', 'com'].includes(e.t)) return o;
   if (e.test) return {...o, kn:'mvtest'};
-  return {...o, kn:'calmer'};
+  return {...o, kn:'calmer', ghost:!!I.fit}; /* bei „Fit und motiviert“ Nebenknopf, „Verstanden“ wird Hauptknopf (Text nennt beide Wege) */
 }
 /* Teil 4: „Heute lockerer“. Stufe 1: hart → wie easyDay, Long Ride → Zone 2, −25 % (≥ 60 Min.), Grundlage → wie „etwas müde“.
    Stufe 2: wie „richtig platt“. Setzt kein Befinden (x.feel), nichts wird nachgeholt. */
@@ -213,11 +216,25 @@ function coHrSeen(hs){
 }
 /* Erklärung und Pflichtsatz unter dem Puls-Hinweis (3.10) */
 function coHrInfo(){
-  return `<details class="mt-2 text-sm" id="fx-cohr"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute)">Wie rechnet die App das?</summary>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Die App vergleicht gleichmäßige Abschnitte deiner Fahrt mit deinen Fahrten der letzten 6 Wochen bei ähnlicher Wattzahl. Wer selten gleichmäßig fährt, etwa nur Intervalle oder Gruppenfahrten, bekommt keinen Hinweis.</p></details>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen.</p>`;
+  return `<details class="wsec cohr mt-2 text-sm" id="fx-cohr"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Wie rechnet die App das?</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>
+    <p class="mt-1 text-sm" style="color:var(--mute)">Ein höherer Puls bei gleicher Leistung kann an Hitze, wenig Schlaf, Stress, zu wenig Trinken oder einem beginnenden Infekt liegen. Die App vergleicht gleichmäßige Abschnitte deiner Fahrt mit deinen Fahrten der letzten 6 Wochen bei ähnlicher Wattzahl. Wer selten gleichmäßig fährt, etwa nur Intervalle oder Gruppenfahrten, bekommt keinen Hinweis.</p></details>
+    <p class="mt-3 text-xs" style="color:var(--mute)">Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen.</p>`;
 }
 /* DYK: zum Befinden auf Heute, Stufe „Fit und motiviert“ */
-function coFitDyk(){ try { navGo(null); } catch (e) { elog(e); } heroTab = 'feel'; render(); try { dykFocus(null, '#feel-fit'); } catch (e) { elog(e); } }
+/* Liegt die Stufe nicht im Befinden auf Heute (Ruhetag, Einheit erledigt, Karte zeigt schon den nächsten Tag), erscheint sie
+   als eigenes Feld in der Coach-Karte (coFitAnkBox), damit der Knopf immer zum Feld führt. Offene Warum-Frage wird geschlossen. */
+let coFitAnk = false;
+function coFitDyk(){
+  try { navGo(null); } catch (e) { elog(e); } feelAsk = null; coFitAnk = false; heroTab = 'feel'; render();
+  if (!document.getElementById('feel-fit')) { coFitAnk = true; render(); }
+  try { dykFocus(null, '#feel-fit'); } catch (e) { elog(e); }
+}
+function coFitAnkBox(){
+  if (!coFitAnk) return '';
+  const t = todayIdx(), on = coFitHeute();
+  return `<div class="feelb mt-3" id="fx-cofit"><p class="font-semibold">Wie geht es dir heute?</p>${on ? coFitOkZeile() : ''}<div class="mt-2 grid gap-2"><button id="feel-fit" class="feelo${on ? ' on' : ''}" aria-pressed="${on}" onclick="coFitMark(${t})"><b>${FEEL_FIT[1]}</b><span>${FEEL_FIT[2]}</span></button></div></div>`;
+}
+/* Bestätigung „Eingetragen“ in normaler Textfarbe mit grünem Häkchen (Kontrast im hellen Design), dazu „Zurücknehmen“ */
+const coFitOkZeile = () => `<p class="mt-2 flex items-start gap-1.5 text-sm"><span style="color:var(--ok);display:flex;flex:none;margin-top:1px">${svgI('<path d="M5 12l5 5L20 7"/>', 18)}</span><span>Eingetragen: fit und motiviert. Der Plan bleibt, wie er ist.</span></p><button class="ghost mt-2 !py-1.5 text-sm" style="min-height:44px" onclick="coFitUndo()">Zurücknehmen</button>`;
 /* DYK: Schalter „Medikamente, die den Puls senken“ beim VO2max-Trend (schaltet auch den Puls-Hinweis aus) */
 function coHrDyk(){ try { dykVo2(); setTimeout(() => { try { const d = document.getElementById('fx-v2ropt'); if (d) d.open = true; dykFocus(d ? 'fx-v2ropt' : 'fx-v2', '#v2rOpt-med'); } catch (e) { elog(e); } }, 0); } catch (e) { elog(e); } }

@@ -51,7 +51,7 @@ const aeEasyOf = x => D('base', 'Locker statt hart', Math.max(30, Math.min(60, x
 function aeCand(pk, r){
   if (!pk || !r || r.calm || r.auto || !pk.einheit) return null;
   const I = pk._i, t = I.t, x = S.plan[t]; if (I.act || !x) return null;
-  if (pk.befinden === 'fit' || r.id === 'R4p') return null; /* F50 (3.8): bei „Fit und motiviert“ und aus dem Puls-Hinweis nie automatisch */
+  if (pk.befinden === 'fit' || r.id === 'R4p') return null; /* F50 (3.8): bei „Fit und motiviert“ und aus dem Puls-Hinweis nie automatisch (aeRun prüft ohne Signal) */
   const mor = (() => { try { return !!morStat().today; } catch (e) { elog(e); return false; } })(), mk = mor ? ((pk.morgen && pk.morgen.k) || []) : [];
   const feel = ['tired', 'heavy'].includes(pk.befinden);
   let g = null;
@@ -88,7 +88,8 @@ function aeRun(){
   try {
     if (!aeOn() || !S.p || S.step !== 0 || !S.plan || !hasStarted(S.p) || S.wk !== curWeek(S.p)) return false;
     const n0 = JSON.stringify(S.ae || null); aeClean();
-    const pk = coPack(), r = pk ? coRule(pk) : null, c = aeCand(pk, r), e = c ? aeApply(c) : null;
+    /* F50 (3.8): die Regeln so bewerten, als gäbe es das Puls-Signal nicht; das Signal allein ändert nie automatisch */
+    const pk = coPack(), r = pk ? coRule(pk._i.hs ? {...pk, _i:{...pk._i, hs:null}} : pk) : null, c = aeCand(pk, r), e = c ? aeApply(c) : null;
     if (e || JSON.stringify(S.ae) !== n0) save();
     return !!e;
   } catch (er) { elog(er); return false; }

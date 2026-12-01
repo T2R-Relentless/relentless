@@ -42,13 +42,18 @@ function coRule(pk){
   if (e.draussen && w && w.src === 'api' && I.wxOk && ((w.boeen != null && w.boeen >= 60) || w.gewitter === true)) return R('R3', I.evDay ? null : 'mv', {wx:true});
   /* F42: heute schon automatisch entlastet (aeApply) → dieselbe Regel ohne Knopf und ohne Vorschlags-Satz; Pause, Überlastung und
      Gewitter (R1–R3) gehen vor */
-  const ae = typeof aeHeute === 'function' ? aeHeute() : null; if (ae) return R(ae.r, null, {auto:true, mk:pk.morgen.k, why:aeYdWhy(ae.g)});
-  /* F50, R4p: Puls bei gleicher Leistung höher als sonst (nach R0–R3 und automatischer Entlastung, vor R4/R5; im Tapering mit
-     Knopf, E2, nicht am Eventtag und nicht bei der Aktivierung). Morgenwerte (Ruhepuls, HRV) heben auf Stufe 2. */
-  if (I.hs && !I.evDay) return coR4p(pk, pk.morgen.k.filter(k => k === 'hr' || k === 'hrv'));
-  if (lim) return I.fit && !I.evDay ? R('R5f', null, {fv:'taper'}) : R(I.evDay ? 'EV' : 'TP', null);
+  /* F50: mit Puls-Signal hängt die Karte den Fahrt-Satz an (hs), die Automatik selbst entscheidet ohne das Signal (aeRun) */
+  const ae = typeof aeHeute === 'function' ? aeHeute() : null; if (ae) return R(ae.r, null, {auto:true, mk:pk.morgen.k, why:aeYdWhy(ae.g), hs:I.hs || null});
   /* R4: auffällige Morgenwerte vor harter oder langer Einheit (Tag 0–6: nur Schlaf) */
   const mk = dt < 7 ? pk.morgen.k.filter(k => k === 'sleep') : pk.morgen.k;
+  /* F50, R4p: Puls bei gleicher Leistung höher als sonst (nach R0–R3 und automatischer Entlastung, vor R4/R5; im Tapering mit
+     Knopf, E2, nicht am Eventtag und nicht bei der Aktivierung). Morgenwerte (Ruhepuls, HRV) heben auf Stufe 2. Greift R4b mit
+     mindestens zwei Morgenzeichen, bleibt R4b (samt Automatik und Schlaf im Text) und bekommt den Fahrt-Satz (3.8). */
+  if (I.hs && !I.evDay) {
+    if (!lim && (e.hart || e.lang) && !e.test && !I.xAd && mk.length >= 2) return R('R4b', 'easy', {mk, hs:I.hs});
+    return coR4p(pk, pk.morgen.k.filter(k => k === 'hr' || k === 'hrv'));
+  }
+  if (lim) return I.fit && !I.evDay ? R('R5f', null, {fv:'taper'}) : R(I.evDay ? 'EV' : 'TP', null);
   if ((e.hart || e.lang) && !I.xAd && mk.length) {
     if (e.test) return R('R4c', 'mvtest', {mk});
     if (mk.length >= 2 || ['tired', 'heavy'].includes(pk.befinden)) return R('R4b', 'easy', {mk});
