@@ -13,7 +13,9 @@
 const CO_KERN = {
   ok:[['Heute {titel}, {dauer} Minuten. Alles im Plan.', 'Today: {titel}, {dauer} minutes. All on plan.'],
     ['Heute steht {titel} an: {dauer} Minuten.', '{titel} is up today: {dauer} minutes.'],
-    ['{titel}, {dauer} Minuten. Die Woche läuft nach Plan.', '{titel}, {dauer} minutes. The week is on plan.']],
+    ['{titel}, {dauer} Minuten. Die Woche läuft nach Plan.', '{titel}, {dauer} minutes. The week is on plan.'],
+    /* neutral, nur wenn in der Wochenbilanz etwas fehlt (statt „Alles im Plan“ und „Die Woche läuft nach Plan“) */
+    ['{titel}, {dauer} Minuten. Der Plan läuft normal weiter.', '{titel}, {dauer} minutes. The plan carries on as normal.']],
   kurz:[['Heute {titel}.', 'Today: {titel}.']],
   /* mit einer positiven Zeile darunter (coPosUi): ohne Frage und ohne „Alles im Plan“, die Frage steht dann über den Kacheln */
   okPos:[['Heute steht {titel} an: {dauer} Minuten.', '{titel} is up today: {dauer} minutes.'], ['Heute steht {titel} an.', '{titel} is up today.']],
@@ -60,7 +62,7 @@ const CO_KERN = {
   R0eNeu:[['Leicht erkältet: Vorschlag, heute nur locker und kürzer zu fahren.', 'Mild cold: suggestion, ride only easy and shorter today.']],
   R0eR:[['Leicht erkältet: Heute ist ohnehin Ruhetag.', 'Mild cold: today is a rest day anyway.']],
   /* Teil 6: erkältet gemeldet, die Einheit von heute ist schon gefahren oder abgehakt (sie bleibt, kein „heute nur locker“) */
-  R0eD:[['Leicht erkältet: Für heute ist alles getan.', 'Mild cold: all done for today.']],
+  R0eD:[['Leicht erkältet eingetragen. Morgen nur locker, wenn du dich gut fühlst.', 'Mild cold logged. Tomorrow easy only, and only if you feel good.']],
   R0v:[['Du hast Schmerzen eingetragen. Heute geht Besserung vor.', 'You logged pain. Getting better comes first today.']],
   R0g2:[['Schön, dass es dir besser geht. Heute und morgen bleibt es locker.', "Good to hear you're better. Today and tomorrow stay easy."]],
   R0g1:[['Schön, dass es dir besser geht. Heute bleibt es noch locker.', "Good to hear you're better. Today still stays easy."]],
@@ -96,7 +98,7 @@ const CO_KERN_VAR = ['ok', 'r5a', 'rt', 'r10a', 'tp'];
 /* 3.3: Sicherheitstexte wiederholen sich wörtlich (krank, erkältet, Schmerzen, Pause, Überlastung, Gewitter, Hitze, Puls-Hinweis) */
 const coKernFest = lg => /^R0|^R4p/.test(lg) || ['R1', 'R2', 'R3', 'R8', 'VL4', 'ev', 'evVor'].includes(lg);
 const CO_KERN_MAX = 15;
-const CO_KERN_WOCHE = /Alles im Plan|läuft nach Plan/;
+const CO_KERN_WOCHE = /Alles im Plan|läuft nach Plan/, CO_KERN_NEUTRAL = /Der Plan läuft normal weiter\.$/;
 /* Tabelle und Werte für den Kernsatz der Regel */
 function coKernLage(pk, r){
   const I = pk._i, e = pk.einheit;
@@ -148,7 +150,8 @@ function coKern(pk, r, ctx){
   let wOk = null; const wocheOk = () => { if (wOk == null) { try { const B = impBal(); wOk = !!B && B.lost === 0; } catch (er) { elog(er); wOk = false; } } return wOk; };
   const take = (lg, i0) => { const A = CO_KERN[lg] || []; let erst = null;
     for (let k = 0; k < A.length; k++) { const j = (i0 + k) % A.length, s = coFill(A[j][L], V); if (!s || coWords(s) > CO_KERN_MAX) continue;
-      if (CO_KERN_WOCHE.test(A[j][0]) && !wocheOk()) continue; const o = {t:s, id:lg + ':' + j}; if (!gest || A[j][0] !== gest) return o; erst = erst || o; }
+      if (CO_KERN_WOCHE.test(A[j][0]) && !wocheOk()) continue;
+      if (lg === 'ok' && CO_KERN_NEUTRAL.test(A[j][0]) && wocheOk()) continue; const o = {t:s, id:lg + ':' + j}; if (!gest || A[j][0] !== gest) return o; erst = erst || o; }
     return erst; };
   /* Gewitter am Eventtag: der feste Satz der Regel */
   if (lage === 'R3' && I.evDay) { const s = coFill(T.r3ev[L], {wx:V.wx}); if (s) return {t:s, id:'R3ev'}; }
@@ -194,7 +197,7 @@ const CO_FAHRT = {
   U13hn:[['{n} von {N} Intervallen im Ziel.', '{n} of {N} intervals on target.'], ['Leistung und Dauer im Plan.', 'Power and duration as planned.']],
   /* Teil 6 (6.2): nur die Dauer bewertet (keine Wattdaten und keine Puls-Prüfung): kein Lob, kein „locker“, kein „Tempo“ */
   U13d:[['Die Dauer hat gepasst.', 'Duration was on target.'], ['Die Dauer lag im Plan.', 'Duration was on plan.']],
-  U12:[['Etwas kürzer als geplant, der Kern hat gepasst.', 'A bit shorter than planned, the core was right.'], ['Der Kern der Einheit saß, nur die Dauer war etwas kürzer.', 'The core of the session was right, only the duration was a bit shorter.']],
+  U12:[['Etwas kürzer als geplant, der Kern hat gepasst.', 'A bit shorter than planned, the core was right.'], ['Der Kern der Einheit hat gepasst, nur die Dauer war etwas kürzer.', 'The core of the session was on target, only the duration was a little shorter.']],
   U9:[['Deutlich kürzer als geplant.', 'Much shorter than planned.'], ['Heute war es deutlich kürzer als im Plan.', 'Today was much shorter than the plan.']],
   U10:[['Länger gefahren als geplant, die Intensität hat gepasst.', 'Longer than planned, intensity was right.'], ['Die Intensität hat gepasst, die Fahrt war länger als geplant.', 'Intensity was right, the ride was longer than planned.']],
   U6:[['Für einen lockeren Tag war das zu schnell.', 'That was too fast for an easy day.'], ['Geplant war locker, die Fahrt lag darüber.', 'Easy was planned, the ride was above that.']],
@@ -216,13 +219,13 @@ const CO_FOLGE = {
   long:['Heute gut essen und trinken. Morgen: {t}.', 'Eat and drink well today. Tomorrow: {t}.'], longR:['Heute gut essen und trinken. Morgen ist Ruhetag.', 'Eat and drink well today. Tomorrow is a rest day.'],
   nn:['Nachholen musst du nichts.', 'No need to make it up.'], nnp:['Nachholen musst du nichts, der Plan läuft normal weiter.', 'No need to make it up, the plan carries on as normal.'],
   mh:['Morgen steht {t} an: heute gut essen und früh schlafen.', '{t} is up tomorrow: eat well and sleep early.'], pl:['Der Plan läuft normal weiter.', 'The plan carries on as normal.'],
-  mhm:['Morgen ist {t} geplant. Schwere Beine? Dann wähle morgen „Heute anpassen“.', '{t} is planned tomorrow. Heavy legs? Then choose “Adjust today” tomorrow.'], ruhig:['Die nächste lockere Einheit bewusst ruhig fahren.', 'Keep the next easy ride deliberately calm.'],
+  mhm:['Morgen ist {t} geplant. Sind die Beine dann schwer, wähle in der Coach-Karte „Heute anpassen“.', '{t} is planned tomorrow. If your legs feel heavy then, choose “Adjust today” on the coach card.'], ruhig:['Die nächste lockere Einheit bewusst ruhig fahren.', 'Keep the next easy ride deliberately calm.'],
   vorg:['Beim nächsten Mal an die Vorgabe halten, das spart Erholung.', 'Stick to the target next time, it saves recovery.'],
   entl:['Die nächste harte Einheit ist etwas gekürzt. Rückgängig ist möglich.', 'Your next hard session is slightly shortened. You can undo this.'], bleibt:['Heute gut essen und schlafen, der Plan bleibt.', 'Eat and sleep well today, the plan stays.'],
   verl:['Passt sie noch in die Woche, verleg sie. Sonst lass sie aus.', 'If it still fits this week, move it. Otherwise skip it.'],
   test:['Hol ihn ausgeruht nach einem lockeren Tag nach.', 'Repeat it rested, after an easy day.'],
   puls:['Morgen ruhiger angehen und auf dein Gefühl achten.', 'Take it easier tomorrow and listen to your body.'], warm:['Heute mehr trinken.', 'Drink more today.'],
-  hart:['Fühlst du dich morgen noch so, wähle „Heute anpassen“.', 'If you still feel like this tomorrow, choose “Adjust today”.'],
+  hart:['Fühlst du dich morgen noch so, wähle in der Coach-Karte „Heute anpassen“.', 'If you still feel like this tomorrow, choose “Adjust today” on the coach card.'],
   race:['Jetzt zählt Erholung: morgen locker oder frei.', 'Recovery counts now: easy or off tomorrow.'],
   zvor:['Zu dieser Fahrt gibt es einen Vorschlag. Du entscheidest.', "There's a suggestion for this ride. Your call."], zvorT:['Vorschlag: {tag} lockerer. Du entscheidest.', 'Suggestion: easier on {tag}. Your call.'], zl:['Morgen locker bleiben.', 'Stay easy tomorrow.'],
   teil:['Hinweg bewertet, Rückweg fehlt noch.', 'Outbound leg assessed, return leg still missing.']};
@@ -505,7 +508,7 @@ const CO_LUST = {
   a:['Zweimal wenig Lust in den letzten sieben Tagen. Wenn es am Plan liegt: Zeitbudget oder Trainingstage anpassen.', "Low motivation twice in the last seven days. If it's the plan: adjust your time budget or training days."],
   b:['Anhaltend wenig Lust ist oft ein Zeichen für zu viel Belastung oder zu wenig Erholung. Eine Erholungswoche oder ein kleineres Zeitbudget kann helfen.', 'Lasting low motivation often signals too much load or too little recovery. A recovery week or a smaller time budget can help.'],
   arzt:['Fehlt dir auch im Alltag der Antrieb und hält das an, sprich mit deiner Ärztin oder deinem Arzt.', 'If you also lack drive in everyday life and it lasts, talk to your doctor.'],
-  key:['Diese Woche ist schon eine Schlüsseleinheit kleiner. Wenn es geht, kürze lieber an einem lockeren Tag oder nimm dort frei. Du entscheidest.', 'One key session is already smaller this week. If you can, rather shorten an easy day or take it off. Your call.'],
+  key:['In dieser Woche ist bereits ein Long Ride oder Intervalltraining kleiner. Wenn es für dich passt, spar lieber an einem lockeren Tag. Du entscheidest.', 'A long ride or interval session is already smaller this week. If it works for you, rather cut back on an easy day. Your call.'],
   frei:['Ein freier Tag kostet keine Form.', 'A day off costs no fitness.']};
 function coLustTip(){
   S.coach = S.coach || {}; const c = S.coach, d = iso(0), h = c.lustH && typeof c.lustH === 'object' ? {a:c.lustH.a, b:c.lustH.b} : {}, alt = v => !(typeof v === 'string' && v > iso(-7) && v <= d);

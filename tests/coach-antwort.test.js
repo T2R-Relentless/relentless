@@ -106,7 +106,7 @@ test('5.0, 5.2, 5.3, 5.4: Bedingungen für Fitness, Ziel, Wochenfortschritt; kra
 test('5.5: Folgesatz bei „Hart“ nach Planstand; Hilfszeile an Intervall- und Long-Ride-Tagen; EN „As planned“', async () => {
   const a = await caApp(); const f = adj => a.$(`coFahrtFolge({adj:${JSON.stringify(adj)}, x:{t:'base'}, acts:[]}, {u:'U11'}, {naechste:null}, 0)`);
   eq(f('Deshalb hat die App „Sweet Spot 3×12“ am Freitag angepasst: ein Intervall weniger. Rückgängig auf Heute.'), 'Die nächste harte Einheit ist etwas gekürzt. Rückgängig ist möglich.');
-  eq(f('Vorschlag: „Sweet Spot 3×12“ am Samstag kürzen.'), 'Zu dieser Fahrt gibt es einen Vorschlag. Du entscheidest.'); eq(f('Der Plan läuft wie vorgesehen weiter.'), 'Fühlst du dich morgen noch so, wähle „Heute anpassen“.');
+  eq(f('Vorschlag: „Sweet Spot 3×12“ am Samstag kürzen.'), 'Zu dieser Fahrt gibt es einen Vorschlag. Du entscheidest.'); eq(f('Der Plan läuft wie vorgesehen weiter.'), 'Fühlst du dich morgen noch so, wähle in der Coach-Karte „Heute anpassen“.');
   eq(a.$("coFahrtFolge({adj:'', x:{t:'base'}, acts:[['x', 'mfSoften(5)', 0]]}, {u:'U11'}, {naechste:null}, 1)"), "There's a suggestion for this ride. Your call.");
   a.$(CA_EXE); a.page(null); ok(a.w.document.getElementById('fx-corpeh'), 'Hilfszeile bei Intervallen'); ok(/Wie war’s\?\s+Gemessen an dem, was die Einheit verlangt\.\s+Leicht\s+Passend\s+Hart/.test(caCard(a)), caCard(a));
   await a.en(); ok(/Compared with what the session asks for\./.test(caCard(a)) && /As planned/.test(caCard(a)) && !/Right/.test(caCard(a)), caCard(a)); a.noErrors();
@@ -550,7 +550,7 @@ const CA_URTEIL = [
   ['U10', CA_BASE, '{dr:1.31}', '', 'Länger gefahren als geplant, die Intensität hat gepasst.', 'Der Plan läuft normal weiter.', 'Longer than planned, intensity was right.', 'The plan carries on as normal.'],
   ['U10', CA_BASE, '{dr:1.5}', CA_SST, 'Länger gefahren als geplant, die Intensität hat gepasst.', 'Morgen steht „Sweet Spot 3 × 12“ an: heute gut essen und früh schlafen.', 'Longer than planned, intensity was right.', '“Sweet Spot 3 × 12” is up tomorrow: eat well and sleep early.'],
   ['U6', CA_BASE, "{verdict:'over', score:60}", '', 'Für einen lockeren Tag war das zu schnell.', 'Die nächste lockere Einheit bewusst ruhig fahren.', 'That was too fast for an easy day.', 'Keep the next easy ride deliberately calm.'],
-  ['U6', CA_BASE, "{verdict:'over', score:60}", CA_SST, 'Für einen lockeren Tag war das zu schnell.', 'Morgen ist „Sweet Spot 3 × 12“ geplant. Schwere Beine? Dann wähle morgen „Heute anpassen“.', 'That was too fast for an easy day.', '“Sweet Spot 3 × 12” is planned tomorrow. Heavy legs? Then choose “Adjust today” tomorrow.'],
+  ['U6', CA_BASE, "{verdict:'over', score:60}", CA_SST, 'Für einen lockeren Tag war das zu schnell.', 'Morgen ist „Sweet Spot 3 × 12“ geplant. Sind die Beine dann schwer, wähle in der Coach-Karte „Heute anpassen“.', 'That was too fast for an easy day.', '“Sweet Spot 3 × 12” is planned tomorrow. If your legs feel heavy then, choose “Adjust today” on the coach card.'],
   ['U4', CA_BASE, "{verdict:'over', score:40, grade:'Anderes Training als geplant'}", '', 'Geplant war locker, gefahren bist du Intervalle.', 'Die nächste lockere Einheit bewusst ruhig fahren.', 'Easy was planned, you rode intervals.', 'Keep the next easy ride deliberately calm.'],
   ['U7', CA_SST, `{verdict:'over', ${CA_IN3}}`, '', 'Intervalle geschafft, aber härter als vorgegeben.', 'Beim nächsten Mal an die Vorgabe halten, das spart Erholung.', 'Intervals done, but harder than prescribed.', 'Stick to the target next time, it saves recovery.'],
   ['U5', CA_SST, `{verdict:'under', score:55, ${CA_IN3}}`, '', 'Die Intervalle lagen heute unter dem Ziel. Das kommt vor.', 'Heute gut essen und schlafen, der Plan bleibt.', "Today's intervals were below target. It happens.", 'Eat and sleep well today, the plan stays.'],
@@ -560,8 +560,8 @@ const CA_URTEIL = [
   ['U1', CA_BASE, "{verdict:'nodata', score:null, hasP:false, grade:'Nicht bewertbar'}", '', 'Ohne Watt- und Pulsdaten kann ich die Fahrt nicht bewerten.', 'Der Plan läuft normal weiter.', "Without power and heart rate data I can't assess this ride.", 'The plan carries on as normal.'],
   ['U8', CA_BASE, '{hrc:{flag:true}}', '', 'Die Leistung hat gepasst, dein Puls lag höher als üblich.', 'Morgen ruhiger angehen und auf dein Gefühl achten.', 'Power was right, your heart rate was higher than usual.', 'Take it easier tomorrow and listen to your body.'],
   ['U8', CA_BASE, "{hrc:{flag:true}, a:{n:'Feierabendrunde', day:iso(0), km:38.2, sec:4500, tss:60, np:180, tAvg:25}}", '', 'Leistung im Plan. Der höhere Puls passt zur Wärme.', 'Heute mehr trinken.', 'Power on plan. The higher heart rate fits the heat.', 'Drink more today.'],
-  ['U11', CA_BASE, '{rpe:6}', '', 'Die Werte passen, aber es fühlte sich hart an.', 'Fühlst du dich morgen noch so, wähle „Heute anpassen“.', 'The numbers fit, but it felt hard.', 'If you still feel like this tomorrow, choose “Adjust today”.'],
-  ['U11', CA_BASE, "{feel:'low'}", '', 'Die Werte passen, aber es fühlte sich hart an.', 'Fühlst du dich morgen noch so, wähle „Heute anpassen“.', 'The numbers fit, but it felt hard.', 'If you still feel like this tomorrow, choose “Adjust today”.'],
+  ['U11', CA_BASE, '{rpe:6}', '', 'Die Werte passen, aber es fühlte sich hart an.', 'Fühlst du dich morgen noch so, wähle in der Coach-Karte „Heute anpassen“.', 'The numbers fit, but it felt hard.', 'If you still feel like this tomorrow, choose “Adjust today” on the coach card.'],
+  ['U11', CA_BASE, "{feel:'low'}", '', 'Die Werte passen, aber es fühlte sich hart an.', 'Fühlst du dich morgen noch so, wähle in der Coach-Karte „Heute anpassen“.', 'The numbers fit, but it felt hard.', 'If you still feel like this tomorrow, choose “Adjust today” on the coach card.'],
   ['U14', "D('race', 'Rennen', 120, 80, 100, '90 U/min', 'x', 'y')", '{}', '', 'Rennen geschafft.', 'Jetzt zählt Erholung: morgen locker oder frei.', 'Race done.', 'Recovery counts now: easy or off tomorrow.']];
 test('1.2, 1.3, 1.9: Fahrt-Rückmeldung je Urteil U1 bis U14: Kernsatz und Folge für morgen aus dem Planstand, Deutsch und Englisch, höchstens eine Zahlenangabe', async () => {
   const bad = [];
@@ -675,7 +675,7 @@ test('5.5, 1.7: „Wie war’s?“ für alle Einheitstypen: Leicht, Passend, Har
     a.w.document.querySelector('#fx-corpe .colink').click(); await a.tick(30); await tip('Hart'); eq(e().rpe, Math.min(10, ex[1] + 2), t + ': Hart'); ok(/Anstrengung: Hart/.test(caCard(a)), caCard(a));
     if (['vo2', 'test', 'race'].includes(t)) { eq(caRm(a).u, u0, t + ': „Hart“ ohne Folge'); eq(caJ(a, 'S.plan'), p0); ok(!/fühlte sich hart an|angefühlt hat es sich hart/.test(caCard(a)), caCard(a)); }
     else { eq([caRm(a).u, caRm(a).lob], ['U11', 0], t + ': „Hart“ → U11, Lob entfällt'); ok(/fühlte sich hart an|angefühlt hat es sich hart/.test(caKern(a)), caKern(a));
-      ok(/Fühlst du dich morgen noch so, wähle „Heute anpassen“\.|Die nächste harte Einheit ist etwas gekürzt\. Rückgängig ist möglich\.|Zu dieser Fahrt gibt es einen Vorschlag\. Du entscheidest\./.test(caCard(a)), t + ': Folge nach Planstand: ' + caCard(a)); }
+      ok(/Fühlst du dich morgen noch so, wähle in der Coach-Karte „Heute anpassen“\.|Die nächste harte Einheit ist etwas gekürzt\. Rückgängig ist möglich\.|Zu dieser Fahrt gibt es einen Vorschlag\. Du entscheidest\./.test(caCard(a)), t + ': Folge nach Planstand: ' + caCard(a)); }
     eq(caJ(a, 'coGedAt(iso(0)).a.filter(q => /^rpe:/.test(q))'), ['rpe:p', 'rpe:l', 'rpe:h'], 'Gedächtnis'); a.noErrors('Typ ' + t);
   }
   /* Englisch */
@@ -987,10 +987,17 @@ test('Teil 6: Befinden nach erledigter Fahrt schreibt die Einheit nicht um (Tite
   eq(stufen(), ['Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(/Müde nach der Fahrt\? Sag es dem Coach unter ‚Wie war’s\?‘\./.test(box()) && /Die Einheit von heute bleibt, wie sie ist\./.test(box()), box());
   ok(a.$("[...document.querySelectorAll('.hpane .feelb .feelo')].every(b => b.offsetHeight >= 44)"), 'Tippflächen');
   a.w.__iMiss = new Map(); await a.en(); await a.tick(30); ok(/Tired after the ride\? Tell the coach under ‘How was it\?’\./.test(box()), box()); eq([...a.w.__iMiss.keys()].filter(k => /Müde nach|bleibt, wie sie ist|Befinden/.test(k)), [], 'Englisch vollständig');
-  a.w.setLang('de'); await a.tick(30); a.$("feelMsg=null;feelDay(3, 'neck')"); await a.tick(30); eq(caKern(a), 'Leicht erkältet: Für heute ist alles getan.', 'Kernsatz am erledigten Tag'); ok(!/heute nur locker/.test(caKern(a))); a.noErrors();
-  /* nur abgehakt (ohne Fahrt-Rückmeldung): dieselben drei Stufen, aber kein Verweis auf eine Abfrage, die es nicht gibt */
-  const h = await caApp(); h.$('S.done[3] = true; save()'); h.page(null); h.w.document.getElementById('hero-feel0').click(); await h.tick(30);
-  eq(caJ(h, "[...document.querySelectorAll('.hpane .feelb .feelo b')].map(b => b.innerText.trim())"), ['Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(!/Wie war’s/.test(h.$("document.querySelector('.hpane .feelb').innerText"))); h.noErrors();
+  a.w.setLang('de'); await a.tick(30); a.$("feelMsg=null;feelDay(3, 'neck')"); await a.tick(30); eq(caKern(a), 'Leicht erkältet eingetragen. Morgen nur locker, wenn du dich gut fühlst.', 'Kernsatz am erledigten Tag'); ok(/Wird es schlechter|abbrechen|Fieber|ärztlich/i.test(caCard(a).replace(caKern(a), '')), 'Sicherheitssatz bleibt sichtbar: ' + caCard(a)); ok(!/heute nur locker/.test(caKern(a))); a.noErrors();
+  /* D3: „Befinden heute“ und „Befinden morgen“ dürfen bei 375 pt zweizeilig sein, sind aber gleich hoch und mindestens 44 pt */
+  const m = await caApp(); m.$(CA_EXE); m.page(null); await caW375(m); const hh = caJ(m, "[...document.querySelectorAll('section.hero .hact .hfe2')].map(b => [b.innerText.trim().replace(/\\s+/g, ' '), Math.round(b.getBoundingClientRect().height * 10) / 10])");
+  eq(hh.map(q => q[0]), ['Befinden heute', 'Befinden morgen']); ok(hh[0][1] === hh[1][1] && hh[0][1] >= 44, 'gleich hoch, mindestens 44 pt: ' + JSON.stringify(hh)); m.noErrors();
+  /* nur abgehakt (keine Fahrt hochgeladen, also kein „Wie war’s?“): alle Stufen außer „Fit“, ohne den Verweis; auch „müde“ und „platt“
+     lassen die gefahrene Einheit stehen und mildern nur die Folgetage */
+  const h = await caApp({morgen:CA_SST}); h.$('S.done[3] = true; save()'); h.page(null); h.w.document.getElementById('hero-feel0').click(); await h.tick(30);
+  eq(caJ(h, "[...document.querySelectorAll('.hpane .feelb .feelo b')].map(b => b.innerText.trim())"), ['Etwas müde', 'Richtig platt', 'Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(!/Wie war’s/.test(h.$("document.querySelector('.hpane .feelb').innerText")));
+  const hx = caJ(h, 'S.plan[3]'); h.$("feelAskWhy(3, 'heavy')"); await h.tick(30); h.$("feelDayWhy(3, 'heavy', 'load')"); await h.tick(30); const hy = caJ(h, 'S.plan');
+  eq([hy[3].n, hy[3].m, hy[3].feel, hy[3].feelNur, !!hy[3].orig], [hx.n, hx.m, 'heavy', 1, false], 'platt nach abgehakter Einheit: Einheit bleibt'); ok(hy[4].adapted && hy[4].t === 'base' && hy[4].fu === 3, 'Folgetag locker: ' + hy[4].n);
+  h.$('undo(3)'); await h.tick(30); eq(caJ(h, '[S.plan[3].feel || null, S.plan[4].n]'), [null, 'Sweet Spot 3×12'], 'zurückgenommen'); h.noErrors();
   /* offener Tag: alle Stufen wie bisher, die Einheit wird angepasst */
   const o = await caApp(); o.$("heroTab = 'feel'; render()"); eq(o.$("document.querySelectorAll('.hpane .feelb .feelo').length"), 6); o.$("feelMsg=null;feelDay(3, 'sick')"); await o.tick(30); eq(caJ(o, '[S.plan[3].m, !!S.plan[3].orig, S.plan[3].feelNur || 0]'), [0, true, 0]); o.noErrors();
 });
@@ -1015,4 +1022,13 @@ test('C2: „Wenig Zeit“ übernehmen ist gesperrt, wenn die Einheit inzwischen
   }
   /* Gegenprobe: ohne Sperre wird übernommen und gezählt */
   const g = await caApp(); g.w.coAwTip('anders'); g.w.coAwTip('zeit'); g.w.coAwZeit(45); g.w.coAwZeitJa(); await g.tick(30); eq(caJ(g, '[S.plan[3].m <= 45 && S.plan[3].m >= 40, S.coach.act.aw]'), [true, 'zeit']); ok(caJ(g, 'coGedAt(iso(0)).a').includes('zeit+')); g.noErrors();
+});
+
+test('Teil 6: Kernsatz behauptet den Wochenstand nur, wenn er stimmt: „Alles im Plan“ und „Die Woche läuft nach Plan“ nur ohne Fehlendes, sonst neutral („Der Plan läuft normal weiter“)', async () => {
+  const kerne = a => caJ(a, "(() => { const pk = coPack(), r = {id:'OK', kn:null, calm:false}; return [0, 1, 2, 3, 4, 5, 6, 7].map(k => coReport(pk, r, {alt:k, lv:{}}).kern); })()");
+  const WO = /Alles im Plan|läuft nach Plan/, NE = /Der Plan läuft normal weiter\./;
+  const a = await caApp(); a.$('window.caLost = 0; impBal = (f => () => ({...(f() || {}), lost:window.caLost}))(impBal)'); eq(a.$('impBal().lost'), 0, 'nichts fehlt');
+  let K = kerne(a); ok(K.some(k => WO.test(k)) && !K.some(k => NE.test(k)), 'ohne Fehlendes: ' + JSON.stringify(K));
+  a.$('window.caLost = 41'); ok(a.$('impBal().lost') > 0, 'in der Woche fehlt etwas'); K = kerne(a); ok(!K.some(k => WO.test(k)) && K.some(k => NE.test(k)), 'mit Fehlendem: ' + JSON.stringify(K));
+  await a.en(); K = kerne(a); ok(!K.some(k => /All on plan|week is on plan/.test(k)) && K.some(k => /The plan carries on as normal\./.test(k)), 'EN: ' + JSON.stringify(K)); a.noErrors();
 });
