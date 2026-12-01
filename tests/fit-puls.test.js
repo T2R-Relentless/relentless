@@ -109,7 +109,7 @@ test('1.4: „Fit“ übersteht den Neustart, Englisch der Stufe und des Coach-T
   eq(b.$('coFitHeute()'), true, 'nach Neustart'); eq(fpR(b).fv, 'hard');
   await b.en(); b.$("heroTab = 'feel'"); b.page(null); const t = b.$("document.querySelector('.feelb').innerText");
   ok(/Fit and motivated/.test(t) && /Well rested, fresh legs, keen to train/.test(t), 'Stufe auf Englisch: ' + t.slice(0, 200));
-  const r = fpR(b); ok(/Good conditions for/.test(r.txt) && /Ride it as planned/.test(r.txt), r.txt); ok(!/[äöüß]/.test(r.txt), 'kein Deutsch: ' + r.txt);
+  const r = fpR(b); ok(/Good starting point\. Ride/.test(r.txt) && /exactly as prescribed/.test(r.txt), r.txt); ok(!/[äöüß]/.test(r.txt), 'kein Deutsch: ' + r.txt);
   b.noErrors();
 });
 

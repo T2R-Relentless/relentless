@@ -391,7 +391,7 @@ test('F50: „Fit und motiviert“: eigene Stufe, Plan unverändert, Tag 0 krank
   ok(a.w.document.getElementById('feel-fit') && /Fit und motiviert/.test(a.$("document.querySelector('.feelb').innerText")), 'Stufe oben');
   const p0 = coF50Sig(a); a.$('bkUndo = null'); a.w.coFitMark(3);
   eq(coF50Sig(a), p0, 'Plan unverändert'); ok(!a.$('bkUndo') && !a.$('S.plan[3].feel'), 'kein Schnappschuss, kein Befinden'); eq(a.$('S.coach.fit'), '2026-11-12');
-  let r = coF50R(a); eq(r.bef, 'fit'); ok(r.id !== 'R5a', 'keine Befindensfrage'); eq(r.fv, 'hard', 'harter Tag: wie geplant'); ok(/Gute Voraussetzungen/.test(r.txt));
+  let r = coF50R(a); eq(r.bef, 'fit'); ok(r.id !== 'R5a', 'keine Befindensfrage'); eq(r.fv, 'hard', 'harter Tag: wie geplant'); ok(/Gute Voraussetzung\. Fahr .+ genau nach Vorgabe/.test(r.txt), r.txt);
   a.w.coFitUndo(); ok(!a.$('S.coach.fit'));
   const b = await coApp(); b.$("feelDay(3, 'sick')"); b.w.coFitMark(3); eq(coF50R(b).id, 'R0k'); ok(!b.$('S.coach.well'), 'Tag 0: keine Gesundmeldung'); ok(/Heute bleibt Ruhetag/.test(b.$('feelMsg.t')));
   const c = await coApp(); c.setNow(at(2026, 11, 11)); c.$("feelDay(todayIdx(), 'sick')"); c.setNow(coThu); c.page(null); const p1 = coF50Sig(c);
