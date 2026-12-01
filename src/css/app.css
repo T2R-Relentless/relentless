@@ -25,7 +25,7 @@
   .cocard .cokach > .coaw{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:52px;padding:.45rem .2rem;font-size:.875rem;line-height:1.25;font-weight:500;letter-spacing:0;text-transform:none;text-align:center;overflow-wrap:break-word;transform:none}
   .cocard .cokach > .btn.coaw{font-weight:700;border:1px solid var(--btnbg)}
   .cocard .cokach > .ghost.coaw{border-color:var(--coachLine)}
-  .cocard .cokach > .coaw[aria-pressed=true]{border-color:var(--coach);box-shadow:inset 0 0 0 1px var(--coach)}
+  .cocard .cokach > .coaw[aria-pressed=true],.cocard .cokach > .coaw[aria-expanded=true]{border-color:var(--coach);box-shadow:inset 0 0 0 1px var(--coach)}
   .cocard .colinks{display:flex;flex-wrap:wrap;column-gap:20px}
   .cocard .colink{min-height:44px;min-width:44px;padding:0;background:none;border:0;color:var(--mute);font-size:.875rem;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
   .cocard p > .colink{margin-left:8px}

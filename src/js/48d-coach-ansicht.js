@@ -4,7 +4,10 @@
    Tag, nur per Knopf, mit Schnappschuss und „Rückgängig“ (coTake). Verlauf: höchstens 7 Kurzformen zu je 120 Zeichen.
    Speicher S.coach = {on, auto (F42, kleine Entlastungen automatisch, Standard an), name, ton, hist, lv (letzte Variante je Tabelle), alt (Neu formulieren), act (Knopf heute),
    inj {last, ok}, r01 (letzter Tag im ruhigen Modus wegen R0/R1), r10w, fitOk/fitNo (F43, Zustimmung zum Fitness-Steckbrief, 48f),
-   F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j), F51: fitArt ('bereit' | 'erholt', 48j), pos {d, a, l} (Positives des Tages, 48k)}. Kein Server, keine Daten nach außen. */
+   F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j), F51: fitArt ('bereit' | 'erholt', 48j), pos {d, a, l} (Positives des Tages, 48k),
+   ged [{d, r, k, a}] (Gedächtnis der letzten 14 Tage: Regel, Kennung des Kernsatzes, Antworten; 48k), lustH {a, b} (Tag des letzten
+   Hinweises bei gehäuftem „Keine Lust“, 48k)}. Kein Server, keine Daten nach außen: hist geht als Kurzform in das KI-Paket,
+   ged und lustH nie (auch nicht in eine Push-Nachricht oder die Statistik). */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* F48: „Frag den Coach“ – Sprechblase mit Fragezeichen (Senden behält den Papierflieger CO_WU_IC) */
@@ -29,7 +32,7 @@ function coCard(){
   const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
   const B = (kn, main) => ({kn, main:!!main});
   if (ackR0) btns = [];
-  else if (r.kn === 'feel') btns = []; /* F51: die Antworten „Mir geht’s gut“, „Müde“, „Krank“ ersetzen den Umweg über die Frage */
+  else if (r.kn === 'feel') btns = []; /* F51: die Antwort-Kacheln („Bin bereit“, „Richtig Bock“, „Plan anpassen“) ersetzen den Umweg über die Frage */
   else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? [] : [B('ack', false)];
   else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = [B(r.kn, !r.ghost), ...(r.kn2 ? [] : [B('keep', false)])];
   if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = B(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? [b2, ...btns] : [...btns, b2]; } /* F50: Hauptknopf zuerst */
@@ -49,6 +52,8 @@ function coCard(){
      und dem Puls-Hinweis: dort steht sie sachlich darunter (1.6). */
   let fr = null; try { fr = coFahrtRm(pk, r); } catch (e) { elog(e); }
   const ers = !!(fr && fr.ersetzt), kern = ers ? fr.kern : rep.kern || '';
+  /* F51 (3.1): Regel und Kennung des Kernsatzes von heute im Gedächtnis festhalten (lokal, nie im KI-Paket oder in einer Push-Nachricht) */
+  coGedMerk(r, ers && fr.key ? 'F:' + fr.key.u + ':' + (fr.key.v || 0) : rep.kernId || '');
   const sicher = (rep.sicher || []).filter(s => s && !kern.includes(s)).map(s => p(s)).join('');
   const frZ = !fr ? '' : ers ? p(fr.folge) : p([fr.kern, fr.folge].filter(Boolean).join(' '));
   const mehrCalm = ['R0g', 'R1', 'R2'].includes(r.id) || (r.id === 'R0k' && r.k >= 1);
@@ -60,7 +65,8 @@ function coCard(){
   let posH = ''; try { posH = kern ? coPosUi(pk, r, fr) : ''; } catch (e) { elog(e); }
   /* je Karte höchstens eine Kachelgruppe: mit eigenen Knöpfen (Regel, Frage, „Plan angepasst“) entfällt die Zeile der Antworten */
   const eigen = !!knH || aeK.includes('<button');
-  let awH = ''; try { awH = fr ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, fr, eigen, !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH)); } catch (e) { elog(e); }
+  /* Zusatzfahrt bei noch offener Einheit (fr.offen): Die Antworten bleiben, darunter der Weg zur Fahrt-Bewertung */
+  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH)) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
     ${knH}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;

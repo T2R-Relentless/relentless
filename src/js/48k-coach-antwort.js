@@ -2,7 +2,10 @@
    Alles regelbasiert und lokal: kein KI-Aufruf, kein Pro-Code nötig, nichts geht nach außen (3.1).
    coKern(pk, r, ctx)  Kernsatz der Karte (höchstens 15 Wörter, DE und EN). Der Bericht (insight, einheit, spruch) bleibt
                        unverändert und steht in der Karte unter „Mehr“. Variante über coVar und S.coach.lv (nie dieselbe wie am Vortag).
+   coGed()             Gedächtnis der letzten 14 Tage (S.coach.ged: Regel, Kennung des Kernsatzes, Antworten; 3.1). Daraus: kein gleicher
+                       Kernsatz an zwei Folgetagen (3.2, Sicherheitstexte ausgenommen), Bezug auf gestern (3.4), Zähler für „Keine Lust“ (2.4, 2.5).
    coAwSet(pk, r)      Auswahl der Antwort-Kacheln nach der Sperrtabelle 2.14 (höchstens drei; Gründe hinter „Plan anpassen“).
+   coAwGeht(pk, r)     „Geht heute nicht“: Tausch, Verlegen oder Entfallen nach Rang 2.10 und den acht Fällen aus 2.11.
    coPosUi(pk, r, fr)  eine positive Zeile unter dem Kernsatz, nur wenn sie stimmt (Bildstand-Korrektur 3, Punkt 4).
    coFahrtRm(e, o)     Urteil und Folge nach einer hochgeladenen Fahrt aus den vorhandenen Feldern der Bewertung (Teil 1, keine neue
                        Kennzahl). An der Bewertung bleibt nur der Schlüssel e.rm = {u, v, lob} stehen, der Text entsteht bei der Anzeige.
@@ -14,22 +17,26 @@ const CO_KERN = {
   kurz:[['Heute {titel}.', 'Today: {titel}.']],
   /* mit einer positiven Zeile darunter (coPosUi): ohne Frage und ohne „Alles im Plan“, die Frage steht dann über den Kacheln */
   okPos:[['Heute steht {titel} an: {dauer} Minuten.', '{titel} is up today: {dauer} minutes.'], ['Heute steht {titel} an.', '{titel} is up today.']],
-  okGest:[['Gestern lief nach Plan. Heute {titel}, {dauer} Minuten.', 'Yesterday went to plan. Today: {titel}, {dauer} minutes.']],
+  okGest:[['Gestern lief nach Plan. Heute {titel}, {dauer} Minuten.', 'Yesterday went to plan. Today: {titel}, {dauer} minutes.'], ['Gestern hat gepasst. Heute steht {titel} an.', 'Yesterday was on target. {titel} is up today.']],
+  /* 3.4: gestern die kleinere Einheit nach „Keine Lust“ übernommen und gefahren (einmal, am Folgetag) */
+  okLust:[['Gestern trotz wenig Lust gefahren. Das zählt. Heute {titel}.', 'You rode yesterday despite low motivation. That counts. Today: {titel}.'], ['Gestern trotz wenig Lust gefahren. Das zählt.', 'You rode yesterday despite low motivation. That counts.']],
   /* Bildstand-Korrektur 3: „Bin bereit“ (Satz zur Einheit steht als Zeile darunter, CO_BEREIT), „Gut erholt“ und „Noch müde“ am Ruhetag,
      „Richtig Bock“ ohne Mehr-Angebot: ehrlich, warum heute der Plan reicht */
   okBereit:[['Alles klar. Heute {titel}, {dauer} Minuten.', 'All right. Today: {titel}, {dauer} minutes.'], ['Alles klar. Heute {titel}.', 'All right. Today: {titel}.']],
-  erholt:[['Gut erholt, so soll es sein. Morgen steht {next} an.', 'Well rested, just as it should be. {next} is up tomorrow.'], ['Gut erholt, so soll ein Ruhetag wirken. Morgen ist noch einmal frei.', 'Well rested, that is what a rest day is for. Tomorrow is another day off.']],
-  rtMuede:[['Noch müde: Dann ist der Ruhetag heute genau richtig.', "Still tired: then today's rest day is just right."]],
-  fVor:[['Schön. Morgen steht {next} an, dafür lohnt sich die Energie.', 'Nice. {next} is up tomorrow, that is where the energy pays off.']],
+  erholt:[['Gut erholt, so soll es sein. Morgen steht {next} an.', 'Well rested, just as it should be. {next} is up tomorrow.'], ['Gut erholt. Die Frische nimmst du mit zu {next}.', 'Well rested. Take the freshness into {next}.']],
+  erholtR:[['Gut erholt, so soll ein Ruhetag wirken. Morgen ist noch einmal frei.', 'Well rested, that is what a rest day is for. Tomorrow is another day off.'], ['Gut erholt. Morgen ist noch ein freier Tag.', 'Well rested. Tomorrow is one more day off.']],
+  rtMuede:[['Noch müde: Dann ist der Ruhetag heute genau richtig.', "Still tired: then today's rest day is just right."], ['Noch müde: Heute ist frei, gönn dir die Pause.', 'Still tired: today is off, take the break.']],
+  fVor:[['Schön. Morgen steht {next} an, dafür lohnt sich die Energie.', 'Nice. {next} is up tomorrow, that is where the energy pays off.'], ['Schön. Heb dir die Energie für {next} morgen auf.', 'Nice. Save the energy for {next} tomorrow.']],
   fPlan:[['Schön. Heute reicht der Plan: {titel}, {dauer} Minuten.', 'Nice. The plan is enough today: {titel}, {dauer} minutes.'], ['Schön. Heute reicht der Plan.', 'Nice. The plan is enough today.']],
-  done:[['Erledigt für heute. Morgen: {next}.', 'Done for today. Tomorrow: {next}.'], ['Erledigt für heute. Morgen ist Ruhetag.', 'Done for today. Tomorrow is a rest day.']],
+  done:[['Erledigt für heute. Morgen: {next}.', 'Done for today. Tomorrow: {next}.'], ['Für heute ist alles getan. Morgen steht {next} an.', 'All done for today. {next} is up tomorrow.']],
+  doneR:[['Erledigt für heute. Morgen ist Ruhetag.', 'Done for today. Tomorrow is a rest day.'], ['Für heute ist alles getan. Morgen ist frei.', 'All done for today. Tomorrow is off.']],
   r5a:[['Heute {titel}, {dauer} Minuten. Wie geht es dir?', 'Today: {titel}, {dauer} minutes. How are you feeling?'],
     ['Heute steht {titel} an. Wie fühlst du dich?', '{titel} is up today. How do you feel?'],
     ['{titel}, {dauer} Minuten. Sag mir kurz, wie es dir geht.', '{titel}, {dauer} minutes. Tell me briefly how you feel.']],
   rt:[['Heute Ruhetag. Morgen: {next}.', 'Rest day today. Tomorrow: {next}.'],
     ['Ruhetag: Heute erholen sich die Beine.', 'Rest day: your legs recover today.'],
     ['Heute frei. Die Anpassung passiert in der Pause.', 'Day off. Adaptation happens during rest.']],
-  rtKraft:[['Heute radfrei, dafür steht {kraft} an.', 'No ride today, {kraft} instead.']],
+  rtKraft:[['Heute radfrei, dafür steht {kraft} an.', 'No ride today, {kraft} instead.'], ['Kein Rad heute. Auf dem Plan steht {kraft}.', 'No bike today. {kraft} is on the plan.']],
   r10a:[['Gestern ausgefallen. Heute geht es normal weiter, nachholen musst du nichts.', "Yesterday didn't happen. Today carries on as normal, no need to make it up."],
     ['Gestern war frei statt Fahrt. Der Plan läuft normal weiter.', 'Yesterday was a day off instead of a ride. The plan carries on as normal.'],
     ['Die Einheit von gestern entfällt. Nachholen musst du nichts.', "Yesterday's session is dropped. No need to make it up."]],
@@ -37,12 +44,16 @@ const CO_KERN = {
     ['Heute {titel}, {dauer} Minuten. Im Tapering zählt Frische.', 'Today: {titel}, {dauer} minutes. In the taper, freshness counts.'],
     ['{titel}, {dauer} Minuten. Weniger ist jetzt richtig.', '{titel}, {dauer} minutes. Less is right for now.']],
   awKurz:[['Heute kürzer: {titel}, {dauer} Minuten. Nachholen musst du nichts.', 'Shorter today: {titel}, {dauer} minutes. No need to make it up.'], ['Heute kürzer: {titel}. Nachholen musst du nichts.', 'Shorter today: {titel}. No need to make it up.']],
-  awFrei:[['Heute frei. Ein freier Tag kostet keine Form.', 'Day off today. A day off costs no fitness.']],
+  awFrei:[['Heute frei. Ein freier Tag kostet keine Form.', 'Day off today. A day off costs no fitness.'], ['Heute ist frei. Der Plan läuft morgen normal weiter.', 'Today is off. The plan carries on as normal tomorrow.']],
+  /* „Geht heute nicht“ übernommen: die Einheit liegt jetzt an einem anderen Tag */
+  awVerl:[['Heute frei. {titelV} steht jetzt am {tagV}.', 'Day off today. {titelV} is now on {tagV}.'], ['Heute frei. Die Einheit steht jetzt am {tagV}.', 'Day off today. The session is now on {tagV}.']],
   ev:[['Heute ist dein Event. Fahr dein eigenes Tempo.', 'Today is your event. Ride your own pace.']],
   evVor:[['Morgen ist dein Event. Heute nur kurz aktivieren.', 'Your event is tomorrow. Just a short activation today.']],
   /* Sicherheitsregeln: Der Kernsatz ist die Anweisung (4.1), fest und ohne Varianten (3.3) */
   R0k0:[['Du bist krank gemeldet. Heute ist Ruhetag.', "You logged that you're ill. Today is a rest day."]],
   R0k1:[['Erholung nach Krankheit: heute nur locker fahren.', 'Recovery after illness: ride easy only today.']],
+  /* 3.2: dieselbe Regel am zweiten Tag wird fortgesetzt statt wiederholt; die Anweisung (nur locker) bleibt */
+  R0k2:[['Tag 2 nach der Krankheit: weiter nur locker fahren.', 'Day 2 after illness: keep riding easy only.']],
   R0k1r:[['Erholung nach Krankheit: Heute ist ohnehin Ruhetag.', 'Recovery after illness: today is a rest day anyway.']],
   R0e:[['Leicht erkältet: heute nur locker, wenn du dich gut fühlst.', 'Mild cold: easy only today, and only if you feel good.']],
   R0eNeu:[['Leicht erkältet: Vorschlag, heute nur locker und kürzer zu fahren.', 'Mild cold: suggestion, ride only easy and shorter today.']],
@@ -55,15 +66,15 @@ const CO_KERN = {
   R2:[['Mehrere Zeichen deuten auf viel Belastung und wenig Erholung.', 'Several signs point to a lot of load and little recovery.']],
   R3:[['Heute nicht draußen fahren: {wx} laut Vorhersage.', 'No riding outside today: {wx} in the forecast.']],
   R8:[['Heute wird es heiß: bis {tempC} °C.', 'It gets hot today: up to {tempC} °C.']],
-  R9:[['Kalt und nass draußen: Heute ist die Rolle die bessere Wahl.', 'Cold and wet outside: the trainer is the better choice today.']],
-  R9d:[['Bei {tempC} °C ist die Rolle heute angenehmer.', 'At {tempC} °C the trainer is more comfortable today.']],
-  R4a:[['Vorschlag: {titel} heute etwas leichter.', 'Suggestion: {titel}, a bit easier today.']],
+  R9:[['Kalt und nass draußen: Heute ist die Rolle die bessere Wahl.', 'Cold and wet outside: the trainer is the better choice today.'], ['Wieder kalt und nass: Drinnen fährt es sich heute besser.', 'Cold and wet again: riding indoors is better today.']],
+  R9d:[['Bei {tempC} °C ist die Rolle heute angenehmer.', 'At {tempC} °C the trainer is more comfortable today.'], ['Draußen sind es {tempC} °C: Die Rolle ist heute die warme Wahl.', "It's {tempC} °C outside: the trainer is the warm choice today."]],
+  R4a:[['Vorschlag: {titel} heute etwas leichter.', 'Suggestion: {titel}, a bit easier today.'], ['Vorschlag: Fahr {titel} heute etwas leichter.', 'Suggestion: ride {titel} a bit easier today.']],
   vor:[['Vorschlag: heute {neu} statt {titel}.', 'Suggestion: {neu} today instead of {titel}.'], ['Vorschlag: heute {neu}.', 'Suggestion: {neu} today.']],
   R7:[['Nach gestern: Vorschlag, heute {neu} statt {titel}.', 'After yesterday: suggestion, {neu} today instead of {titel}.']],
   R7p:[['Heute {titel}. Zu deiner Zusatzfahrt gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your extra ride."]],
   R4c:[['Vorschlag: Fitness-Check verschieben, deine Morgenwerte sind auffällig.', 'Suggestion: move the fitness check, your morning values are off.']],
-  auto:[['Plan angepasst: heute {titel}, {dauer} Minuten.', 'Plan adjusted: today {titel}, {dauer} minutes.']],
-  R5:[['Der Plan ist angepasst: heute {titel}, {dauer} Minuten.', 'The plan is adjusted: today {titel}, {dauer} minutes.']],
+  auto:[['Plan angepasst: heute {titel}, {dauer} Minuten.', 'Plan adjusted: today {titel}, {dauer} minutes.'], ['Heute angepasst: {titel}, {dauer} Minuten.', 'Adjusted today: {titel}, {dauer} minutes.']],
+  R5:[['Der Plan ist angepasst: heute {titel}, {dauer} Minuten.', 'The plan is adjusted: today {titel}, {dauer} minutes.'], ['Auf dein Befinden abgestimmt: heute {titel}, {dauer} Minuten.', 'Matched to how you feel: today {titel}, {dauer} minutes.']],
   VL4:[['Erste Fahrt nach Schmerzen: besser locker. Wird es beim Fahren schlimmer, hör auf.', 'First ride after pain: keep it easy. If riding makes it worse, stop.']],
   R4p:[['Dein Puls war zuletzt höher als üblich. Heute lieber ruhiger.', 'Your heart rate was higher than usual lately. Better take it easier today.']],
   R4pOk:[['Heute lockerer: {titel} statt {alt}.', 'Easier today: {titel} instead of {alt}.']],
@@ -71,17 +82,20 @@ const CO_KERN = {
   R4pT:[['Dein Puls war zuletzt höher als üblich. Vorschlag: Fitness-Check verschieben.', 'Your heart rate was higher than usual lately. Suggestion: move the fitness check.']],
   fPlus:[['Fit gemeldet. Wenn du Zeit hast: {plus} Minuten länger, alles locker.', 'Logged as fit. If you have time: {plus} minutes longer, all easy.']],
   fHard:[['Gute Voraussetzung: {titel} fordert dich heute genug.', 'Good starting point: {titel} asks enough of you today.'], ['Gute Voraussetzung: Die Einheit fordert dich heute genug.', 'Good starting point: the session asks enough of you today.']],
-  fRec:[['Schön. In der Erholungswoche reicht der Plan: Jetzt wird aus Training Form.', 'Nice. In the recovery week the plan is enough: training turns into form now.']],
-  fTaper:[['Schön. Im Tapering reicht der Plan: Die Frische hebst du dir fürs Event auf.', 'Nice. In the taper the plan is enough: save the freshness for your event.']],
-  fRest:[['Fit gemeldet. Heute bleibt trotzdem Ruhetag.', 'Logged as fit. Today is still a rest day.']],
+  fRec:[['Schön. In der Erholungswoche reicht der Plan: Jetzt wird aus Training Form.', 'Nice. In the recovery week the plan is enough: training turns into form now.'], ['Schön. Bleib in der Erholungswoche beim Plan, die Frische nimmst du mit.', 'Nice. Stick to the plan in the recovery week and carry the freshness forward.']],
+  fTaper:[['Schön. Im Tapering reicht der Plan: Die Frische hebst du dir fürs Event auf.', 'Nice. In the taper the plan is enough: save the freshness for your event.'], ['Schön. So soll sich Tapering anfühlen. Heute reicht der Plan.', 'Nice. That is how tapering should feel. The plan is enough today.']],
+  fRest:[['Fit gemeldet. Heute bleibt trotzdem Ruhetag.', 'Logged as fit. Today is still a rest day.'], ['Fit gemeldet. Die Frische nimmst du mit in morgen.', 'Logged as fit. Take the freshness into tomorrow.']],
   R10b:[['Gestern ist {titelG} ausgefallen. Vorschlag: heute fahren, wenn du magst.', "Yesterday's {titelG} didn't happen. Suggestion: ride it today if you like."]]};
-/* Lagen mit mehreren Varianten gleicher Aussage (3.2); alle anderen sind fest */
+/* Lagen mit mehreren Varianten gleicher Aussage, reihum nach Tag (3.2). In den übrigen Tabellen steht der erste passende Satz;
+   weitere Einträge sind Ausweichsätze (zu lang, Wert fehlt) und zugleich die Abwechslung, wenn gestern derselbe Satz stand. */
 const CO_KERN_VAR = ['ok', 'r5a', 'rt', 'r10a', 'tp'];
+/* 3.3: Sicherheitstexte wiederholen sich wörtlich (krank, erkältet, Schmerzen, Pause, Überlastung, Gewitter, Hitze, Puls-Hinweis) */
+const coKernFest = lg => /^R0|^R4p/.test(lg) || ['R1', 'R2', 'R3', 'R8', 'VL4', 'ev', 'evVor'].includes(lg);
 const CO_KERN_MAX = 15;
 /* Tabelle und Werte für den Kernsatz der Regel */
 function coKernLage(pk, r){
   const I = pk._i, e = pk.einheit;
-  if (r.id === 'R0k') return r.k >= 1 ? (e ? 'R0k1' : 'R0k1r') : 'R0k0';
+  if (r.id === 'R0k') return r.k >= 1 ? (e ? (r.k >= 2 ? 'R0k2' : 'R0k1') : 'R0k1r') : 'R0k0';
   if (r.id === 'R0e') return r.erkNeu ? 'R0eNeu' : e ? 'R0e' : 'R0eR';
   if (r.id === 'R0g') return r.lv === 'neck' ? 'R0gN' : ddiff(r.last, iso(0)) <= 1 ? 'R0g2' : 'R0g1';
   if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id;
@@ -91,35 +105,71 @@ function coKernLage(pk, r){
   if (r.id === 'VL4') return 'VL4';
   if (r.id === 'R4b' || r.id === 'R6') return 'vor';
   if (r.id === 'R7') return 'R7';
-  if (r.id === 'R5f') { const art = S.coach && S.coach.fitArt; if (!e) return art === 'erholt' ? 'erholt' : 'fRest'; if (art === 'bereit') return 'okBereit'; return {plus:'fPlus', hard:'fHard', rec:'fRec', taper:'fTaper', rest:'fRest'}[r.fv] || 'ok'; }
+  if (r.id === 'R5f') { const art = S.coach && S.coach.fitArt; if (!e) return art === 'erholt' ? (pk.naechste ? 'erholt' : 'erholtR') : 'fRest'; if (art === 'bereit') return 'okBereit'; return {plus:'fPlus', hard:'fHard', rec:'fRec', taper:'fTaper', rest:'fRest'}[r.fv] || 'ok'; }
   /* 2.8: heute eine Antwort übernommen (kürzer, kleiner, frei) */
-  if (I.act && I.act.aw) return I.act.aw === 'frei' || !e ? 'awFrei' : 'awKurz';
+  if (I.act && I.act.aw) return !e && I.act.j != null ? 'awVerl' : I.act.aw === 'frei' || !e ? 'awFrei' : 'awKurz';
   if (!e) return ['tired', 'heavy'].includes(pk.befinden) ? 'rtMuede' : pk.kraft ? 'rtKraft' : 'rt';
-  if (I.done) return 'done';
+  if (I.done) return pk.naechste ? 'done' : 'doneR';
   if (r.id === 'EV') return e.vortag ? 'evVor' : 'ev';
   if (r.id === 'TP') return 'tp';
   if (r.id === 'R10a') return 'r10a';
+  /* 3.4: Bezug auf gestern, höchstens ein Halbsatz und nur aus Tatsachen der App */
+  let gl = false; try { gl = !I.fit && (r.id === 'R5a' || r.id === 'OK') && coGestLust(); } catch (er) { elog(er); }
+  if (gl) return 'okLust';
   let pos = false; try { pos = !I.fit && (r.id === 'R5a' || r.id === 'OK') && !!coPosWahl(pk, r, false); } catch (er) { elog(er); }
   if (pos) return 'okPos';
   if (r.id === 'R5a') return 'r5a';
   if (I.fit) { const nx = pk.naechste; return S.coach && S.coach.fitArt === 'bereit' ? 'okBereit' : nx && (HARD.includes(nx.t) || ['long', 'test', 'race'].includes(nx.t)) ? 'fVor' : 'fPlan'; }
-  /* 3.4: Bezug auf gestern, höchstens ein Halbsatz und nur aus Tatsachen der App (gestern gefahren und getroffen) */
+  /* 3.4: gestern gefahren und getroffen */
   try { if (coFahrtGestern() === 'U13') return 'okGest'; } catch (er) { elog(er); }
   return 'ok';
 }
+/* deutscher Tabellensatz zu einer gespeicherten Kennung („lage:nr“), '' wenn unbekannt */
+function coKernVon(id){ const m = /^(\w+):(\d+)$/.exec(String(id || '')), A = m ? CO_KERN[m[1]] : null; return A && A[+m[2]] ? A[+m[2]][0] : ''; }
 function coKern(pk, r, ctx){
   const L = pk.sprache === 'en' ? 1 : 0, Lc = L ? 'en' : 'de', I = pk._i, e = pk.einheit, T = CO_TXT, w = pk.wetter || {};
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => s ? (L ? '“' + s + '”' : '„' + s + '“') : s, tit = s => s ? qq(tn(coTr(s, Lc))) : null;
   const V = {titel:e ? tit(e.titel) : null, dauer:e ? e.dauerMin : null, next:pk.naechste ? tit(pk.naechste.titel) : null, alt:pk.einheitPlan ? tit(pk.einheitPlan.titel) : null,
     neu:e ? coFill(T.neuMin[L], {m:Math.max(30, Math.min(60, e.dauerMin || 60))}) : null, kraft:pk.kraft ? T.kraftW[pk.kraft][L] : null, lage:r.lage, plus:r.plus,
     wx:w.gewitter ? T.wxG[L] : coFill(T.wxB[L], {boeen:w.boeen}), tempC:r.id === 'R8' ? w.tmax : w.tempC, titelG:I.yd && I.yd.titel ? tit(I.yd.titel) : null};
+  try { const a = I.act, y = a && a.j != null ? (S.plan || [])[a.j] : null; if (y && y.m > 0) { V.titelV = tit(y.n); V.tagV = coTr(DAYS[a.j], Lc); } } catch (er) { elog(er); }
   let lage = coKernLage(pk, r);
-  const take = (lg, i0) => { const A = CO_KERN[lg] || []; for (let k = 0; k < A.length; k++) { const j = (i0 + k) % A.length, s = coFill(A[j][L], V); if (s && coWords(s) <= CO_KERN_MAX) return {t:s, id:lg + ':' + j}; } return null; };
+  /* 3.2: nie derselbe Kernsatz wie gestern (Vergleich über den Satz der Tabelle, nicht über Titel und Minuten); Sicherheitstexte
+     ausgenommen (3.3). Gibt es keinen anderen passenden Satz, bleibt der erste. */
+  let gest = ''; try { gest = coKernFest(lage) ? '' : coKernVon((coGedAt(iso(-1)) || {}).k); } catch (er) { elog(er); }
+  const take = (lg, i0) => { const A = CO_KERN[lg] || []; let erst = null;
+    for (let k = 0; k < A.length; k++) { const j = (i0 + k) % A.length, s = coFill(A[j][L], V); if (!s || coWords(s) > CO_KERN_MAX) continue; const o = {t:s, id:lg + ':' + j}; if (!gest || A[j][0] !== gest) return o; erst = erst || o; }
+    return erst; };
   /* Gewitter am Eventtag: der feste Satz der Regel */
   if (lage === 'R3' && I.evDay) { const s = coFill(T.r3ev[L], {wx:V.wx}); if (s) return {t:s, id:'R3ev'}; }
   const n = (CO_KERN[lage] || []).length, i0 = CO_KERN_VAR.includes(lage) && ctx ? coVar('kn_' + lage, n, ctx) : 0;
   return take(lage, i0) || (lage === 'R7' ? take('vor', 0) : null) || (e ? take('ok', 0) || take('kurz', 0) : take('rt', 1)) || {t:'', id:''};
 }
+
+/* ---------- Gedächtnis des Coachs (3.1) ----------
+   S.coach.ged = [{d (Datum), r (Regel), k (Kennung des Kernsatzes, „lage:nr“ bzw. „F:Urteil“), a:[Antworten]}], höchstens 14 Tage.
+   Antworten: getippte Kachel (bereit, bock, erholt, muede, krank, zeit, lust, geht, frei, ill:…, rpe:…), mit „+“ übernommen
+   (zeit+, lust+, geht+, frei+; lustK+ = verkleinerte Schlüsseleinheit). Teil von S.coach und damit der Sicherung; geht in kein
+   KI-Paket (das Paket liest nur S.coach.hist), keine Push-Nachricht und keine Statistik. Ältere Stände ohne ged laden wie bisher. */
+const CO_GED_TAGE = 14;
+function coGed(){
+  const c = S.coach || {}, a = iso(-(CO_GED_TAGE - 1)), b = iso(0), txt = (v, n) => String(v == null ? '' : v).slice(0, n);
+  return (Array.isArray(c.ged) ? c.ged : []).filter(g => g && typeof g.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.d) && g.d >= a && g.d <= b)
+    .map(g => ({d:g.d, r:txt(g.r, 8), k:txt(g.k, 24), a:(Array.isArray(g.a) ? g.a : []).filter(q => typeof q === 'string').map(q => q.slice(0, 12)).slice(-12)}))
+    .sort((p, q) => p.d.localeCompare(q.d)).filter((g, i, A) => !i || A[i - 1].d !== g.d).slice(-CO_GED_TAGE);
+}
+const coGedAt = ds => coGed().find(g => g.d === ds) || null;
+function coGedHeute(){ const G = coGed(), d = iso(0); let g = G.find(q => q.d === d); if (!g) { g = {d, r:'', k:'', a:[]}; G.push(g); } S.coach = S.coach || {}; S.coach.ged = G; return g; }
+/* Regel und Kernsatz von heute festhalten (nur bei Änderung speichern) */
+function coGedMerk(r, kid){
+  try { const g0 = coGedAt(iso(0)), rid = String((r && r.id) || '').slice(0, 8), k = String(kid || '').slice(0, 24); if (g0 && g0.r === rid && g0.k === k) return;
+    const g = coGedHeute(); g.r = rid; g.k = k; save(); } catch (e) { elog(e); }
+}
+function coGedAw(tok){ try { const g = coGedHeute(); if (!g.a.includes(tok)) g.a = [...g.a, tok].slice(-12); } catch (e) { elog(e); } }
+/* Zahl der Tage mit dieser Antwort in den letzten n Tagen (heute zählt mit) */
+function coGedN(tok, n){ const a = iso(-(n - 1)); return coGed().filter(g => g.d >= a && g.a.includes(tok)).length; }
+/* 3.4: gestern die kleinere Einheit nach „Keine Lust“ übernommen und gefahren */
+function coGestLust(){ const g = coGedAt(iso(-1)), a = coAt(iso(-1)); return !!(g && g.a.includes('lust+') && a && a.done && a.x && a.x.m > 0); }
 
 /* ---------- Rückmeldung nach der Fahrt: Urteil (1.2) und Folge (1.3) ---------- */
 /* [Kernsatz de, en] je Urteil; U13 mit Varianten (3.2). n, N: Intervalle im Ziel bzw. gesamt. */
@@ -161,7 +211,7 @@ const CO_FOLGE = {
   puls:['Morgen ruhiger angehen und auf dein Gefühl achten.', 'Take it easier tomorrow and listen to your body.'], warm:['Heute mehr trinken.', 'Drink more today.'],
   hart:['Bleibt das morgen so, tippe „Müde“.', "If it's the same tomorrow, tap “Tired”."],
   race:['Jetzt zählt Erholung: morgen locker oder frei.', 'Recovery counts now: easy or off tomorrow.'],
-  zvor:['Zu dieser Fahrt gibt es einen Vorschlag. Du entscheidest.', "There's a suggestion for this ride. Your call."], zl:['Morgen locker bleiben.', 'Stay easy tomorrow.'],
+  zvor:['Zu dieser Fahrt gibt es einen Vorschlag. Du entscheidest.', "There's a suggestion for this ride. Your call."], zvorT:['Vorschlag: {tag} lockerer. Du entscheidest.', 'Suggestion: easier on {tag}. Your call.'], zl:['Morgen locker bleiben.', 'Stay easy tomorrow.'],
   teil:['Hinweg bewertet, Rückweg fehlt noch.', 'Outbound leg assessed, return leg still missing.']};
 const CO_FAHRT_LOCKER = ['base', 'long', 'rec', 'com'];
 /* Urteil in Rangfolge 1.2; e: Bewertung (S.p.exe) oder Zusatzfahrt (S.p.extra, o.extra) */
@@ -224,16 +274,25 @@ function coFahrtFolge(e, key, pk, L){
   if (u === 'U6' || u === 'U4') return hart ? f('mhm', {t}) : f('ruhig');
   if (u === 'U7') return f('vorg');
   if (u === 'U5') return /^Deshalb/.test(e.adj || '') ? f('entl') : f('bleibt');
-  if (u === 'U3') return f('nnp'); /* „verlegen, wenn es passt“ erst mit der Prüfung mvCheck (1.4), bis dahin die vorsichtige Fassung */
+  if (u === 'U3') return coFahrtVerl() ? f('verl') : f('nnp'); /* 1.4: „verlegen, wenn es passt“ nur, wenn mvCheck ohne Hinweis einen Tag findet (wie R10b) */
   if (u === 'U2') return f('test');
   if (u === 'U8') return f('puls');
   if (u === 'U8w') return f('warm');
   if (u === 'U11') return f('hart');
   if (u === 'U14') return f('race');
-  if (u === 'Z2') { let pr = false; try { pr = !!(e.prop && paLive(e.prop)); } catch (er) { elog(er); } return pr ? f('zvor') : f('zl'); }
+  if (u === 'Z2') { let pr = false, tag = ''; try { pr = !!(e.prop && paLive(e.prop)); if (pr) { const d = Object.keys((e.prop.alts[e.prop.sel || 0] || {}).d || {}).map(Number).filter(k => k >= 0 && k <= 6).sort((p1, p2) => p1 - p2)[0]; if (d != null) tag = coTr(DAYS[d], L ? 'en' : 'de'); } } catch (er) { elog(er); } return pr ? (tag ? f('zvorT', {tag}) : f('zvor')) : f('zl'); }
   return f('pl');
 }
-/* Fahrt von heute: geplante Einheit (ganzer Tag, 1.2) vor Zusatzfahrt; {e, extra, teil} oder null */
+/* 1.4: Die nicht gefahrene Einheit von heute passt noch in die Woche: ein späterer freier, verfügbarer Tag mit genug Zeit, an
+   dem die Prüfung des Verschiebens (mvCheck) keinen Hinweis hat. Die Einheit darf nicht schon einmal verlegt worden sein. */
+function coFahrtVerl(){
+  try { const t = todayIdx(), x = (S.plan || [])[t], p = S.p; if (!x || !(x.m > 0) || x.moved || x.from != null || x.adapted || !p) return false;
+    for (let j = t + 1; j < 7; j++) { if (!freeDay(j) || !(p.avail || [])[j] || capOf(p, j) < x.m) continue; if (!mvCheck(t, j, 'move').warns.length) return true; }
+  } catch (e) { elog(e); }
+  return false;
+}
+/* Fahrt von heute: geplante Einheit (ganzer Tag, 1.2) vor Zusatzfahrt; {e, extra, teil} oder null. Bei mehreren Fahrten am Tag
+   gibt es eine Rückmeldung: die der geplanten Einheit, sonst die der neuesten Zusatzfahrt. */
 function coFahrtHeute(){
   try {
     const p = S.p; if (!p || !S.plan) return null; const t = todayIdx(), d = iso(0), e = (p.exe || {})[S.wk + '-' + t];
@@ -257,18 +316,21 @@ function coFahrtRm(pk, r){
   let voll = false; try { if (h.extra) { const wt = xrWeekTss(todayIdx()); voll = wt.planned > 0 && wt.act > 1.1 * wt.planned; } } catch (er) { elog(er); }
   const hs = !h.extra && pk._i.hs && pk._i.hs.id === e.rid ? pk._i.hs : null;
   const key = coFahrtKey(e, {krank, extra:!!h.extra, voll, hs, ruhig:sicher || r.id === 'VL4'});
-  if (!h.extra && JSON.stringify(e.rm || null) !== JSON.stringify(key)) { e.rm = key; try { save(); } catch (er) { elog(er); } }
-  return {kern:coFahrtSatz(e, key, L), folge:sicher ? '' : coFahrtFolge(e, key, pk, L), ersetzt:!sicher, key, e, extra:!!h.extra};
+  if (JSON.stringify(e.rm || null) !== JSON.stringify(key)) { e.rm = key; try { save(); } catch (er) { elog(er); } }
+  /* Zusatzfahrt, während die geplante Einheit von heute noch offen ist: Die Nachricht des Tages und die Antworten bleiben, die
+     Rückmeldung steht als Zeile darunter (ohne Folge für morgen, der Tag ist noch nicht vorbei; ein Vorschlag wird genannt) */
+  const offen = !!h.extra && !!pk.einheit && !pk._i.done; let zv = false; try { zv = key.u === 'Z2' && !!e.prop && paLive(e.prop); } catch (er) { elog(er); }
+  return {kern:coFahrtSatz(e, key, L), folge:sicher || (offen && !zv) ? '' : coFahrtFolge(e, key, pk, L), ersetzt:!sicher && !offen, offen, key, e, extra:!!h.extra};
 }
 /* Zeile im Logbuch an der Fahrt: Urteil ohne Folge (die galt nur am Tag der Fahrt). l: Logbuch-Eintrag, live: Bewertung im Plan */
 function coFahrtLb(id, l, live){
   try {
     if (!coOn()) return '';
     const L = lang() === 'en' ? 1 : 0; let e = null, key = null;
-    if (live && live.cls && !live.verdict) { e = live; key = {u:coFahrtUrteil(live, {extra:true}), v:0, lob:0}; }
+    if (live && live.cls && !live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : {u:coFahrtUrteil(live, {extra:true}), v:0, lob:0}; }
     else if (live && live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : coFahrtKey(live, {}); }
     else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, x:{t:l.t}}; key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {}), v:0, lob:0}; }
-    else if (l && l.k === 'x') { e = {cls:l.cls}; key = {u:coFahrtUrteil(e, {extra:true}), v:0, lob:0}; }
+    else if (l && l.k === 'x') { e = {cls:l.cls}; key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {extra:true}), v:0, lob:0}; }
     if (!e || !key) return '';
     const s = coFahrtSatz(e, key, L); return s ? `<span class="flex items-start gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex;flex:none;margin-top:1px">${svgI(CO_IC, 18)}</span><span><b>Coach:</b> <span data-noi18n lang="${L ? 'en' : 'de'}">${esc(s)}</span></span></span>` : '';
   } catch (er) { elog(er); return ''; }
@@ -279,7 +341,9 @@ function coFahrtLb(id, l, live){
    Lust, geht nicht) stehen erst nach „Plan anpassen“ unter „Was passt heute nicht?“. Am Ruhetag nur „Gut erholt“ und „Noch müde“. */
 const CO_AW_L = {bereit:'Bin bereit', bock:'Richtig Bock', anders:'Plan anpassen', erholt:'Gut erholt', muedeR:'Noch müde', muede:'Bin müde', krank:'Bin krank', zeit:'Wenig Zeit', lust:'Keine Lust', geht:'Geht heute nicht', frei:'Heute frei'};
 const CO_AW_FIT = ['bereit', 'bock', 'erholt'];
-/* offene Auswahl in der Karte: {d (heute), k:'anders'|'krank'|'zeit'|'lust'|'frei'|'erk', min, res} */
+/* offene Auswahl in der Karte: {d (heute), k:'anders'|'krank'|'zeit'|'lust'|'geht'|'frei'|'erk', von ('anders': über „Plan anpassen“
+   geöffnet), min, res (Wenig Zeit), g, sig (Geht heute nicht, Heute frei), w (W11-Hinweise)}. Geschlossen wird mit einem zweiten
+   Tipp auf die markierte Kachel, die sie geöffnet hat; „Plan so lassen“ lehnt einen Vorschlag ab. */
 let coAw = null, coMehrAuf = false;
 /* F51: Kacheln. Alle Antwort- und Regel-Knöpfe der Karte stehen in einem Raster mit gleich breiten Spalten und gleich hohen
    Zeilen (.cokach). Die Spaltenzahl gilt für die ganze Karte (--cokn am Abschnitt): drei, wenn alle Texte hineinpassen, sonst
@@ -335,16 +399,28 @@ function coAwFitArt(){
 }
 function coAwBtn(k, main, set){
   const a = coAwNow(), x = (S.plan || [])[todayIdx()] || {};
-  const st = CO_AW_FIT.includes(k) ? `aria-pressed="${coAwFitArt() === k}" ` : k === 'muedeR' ? `aria-pressed="${x.feel === 'tired' || x.feel === 'heavy'}" ` : ['muede', 'geht'].includes(k) ? '' : `aria-expanded="${!!a && (a.k === k || (k === 'anders' && !!set && (set.alle || []).includes(a.k)))}" `;
+  const auf = !!a && (a.k === k || (k === 'anders' && a.von === 'anders'));
+  const st = CO_AW_FIT.includes(k) ? `aria-pressed="${coAwFitArt() === k}" ` : k === 'muedeR' ? `aria-pressed="${x.feel === 'tired' || x.feel === 'heavy'}" ` : k === 'muede' ? '' : `aria-expanded="${auf}" aria-pressed="${auf}" `;
   return coKaBtn(`coAwTip('${ja(k)}')`, CO_AW_L[k], main, `data-aw="${esc(k)}" ${st}`);
 }
 function coAwTip(k){
-  const t = todayIdx(); coMsg = '';
+  const t = todayIdx(), d = iso(0); coMsg = '';
   /* positive Antwort: speichert wie „Fit und motiviert“ (coFitMark, Plan bleibt); ein zweiter Tipp nimmt sie zurück */
-  if (CO_AW_FIT.includes(k)) { coAw = null; if (coAwFitArt() === k) return coFitUndo(); const x = S.plan[t] || {}; if (k === 'erholt' && (x.feel === 'tired' || x.feel === 'heavy')) { try { undo(t); } catch (e) { elog(e); } } /* „Noch müde“ von heute zurücknehmen */ return coFitMark(t, k === 'bock' ? '' : k); }
-  if (k === 'muede' || k === 'muedeR') { coAw = null; const x = S.plan[t] || {}; if (k === 'muedeR' && (x.feel === 'tired' || x.feel === 'heavy')) { try { undo(t); } catch (e) { elog(e); render(); } return; } return coAwFeel('tired'); }
-  if (k === 'geht') { coAw = null; let r = null; try { r = coRule(coPack()); } catch (e) { elog(e); } mvAskGo(t); if (mvAsk) { mvAsk.co = 'mv'; mvAsk.cor = r ? r.id : ''; render(); } return; }
-  coAw = coAwNow() && coAw.k === k ? null : {d:iso(0), k}; render();
+  if (CO_AW_FIT.includes(k)) { coAw = null; if (coAwFitArt() === k) return coFitUndo(); const x = S.plan[t] || {}; if (k === 'erholt' && (x.feel === 'tired' || x.feel === 'heavy')) { try { undo(t); } catch (e) { elog(e); } } /* „Noch müde“ von heute zurücknehmen */ coGedAw(k); return coFitMark(t, k === 'bock' ? '' : k); }
+  if (k === 'muede' || k === 'muedeR') { coAw = null; const x = S.plan[t] || {}; if (k === 'muedeR' && (x.feel === 'tired' || x.feel === 'heavy')) { try { undo(t); } catch (e) { elog(e); render(); } return; } coGedAw('muede'); return coAwFeel('tired'); }
+  /* zweiter Tipp auf die markierte Kachel schließt die Auswahl, auch aus einem Unterschritt heraus */
+  const auf = coAwNow(), von = auf && (auf.k === 'anders' || auf.von === 'anders') ? 'anders' : '';
+  if (auf && (auf.k === k || (k === 'anders' && von))) { coAw = null; return render(); }
+  coAw = {d, k, von};
+  if (k === 'geht' || k === 'frei') {
+    let g = null, w = null; try { const pk = coPack(); g = coAwGeht(pk, coRule(pk), k === 'frei'); if (g) w = coAwW11(g.art === 'verl' || g.art === 'tausch' ? 'verschieben' : 'tag_frei'); } catch (e) { elog(e); }
+    if (!g) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
+    coAw = {d, k, von, g, sig:coAwGehtSig(g), w};
+  }
+  if (k === 'lust') { coGedAw('lust'); try { coLustTip(); coAw.w = coAwW11('kuerzen'); } catch (e) { elog(e); } }
+  else if (k !== 'anders') coGedAw(k);
+  if (k !== 'anders') { try { save(); } catch (e) { elog(e); } }
+  render();
 }
 /* Befinden aus der Karte: müde und platt über die vorhandene Ursachenfrage (2.0a), die übrigen Stufen direkt (feelDay mit eigenem Schnappschuss) */
 function coAwFeel(lv){
@@ -360,15 +436,59 @@ function coAwAlle(){ coAw = null; heroTab = 'feel'; feelAsk = null; render(); tr
 function coAwZu(){ coAw = null; render(); }
 /* „Wenig Zeit heute“: Prüfung wie beim Wunsch „kürzen“ (W6, coWuPruef), aber lokal und ohne KI; geändert wird erst mit „Übernehmen“ */
 function coAwZeitRes(min){ return coWuPruef({aktion:'kuerzen', tag:'diese:' + CO_WD[todayIdx()], nach:'keiner', minuten:min, grund:''}, {ohneGegen:true}); }
-function coAwZeit(min){ let res = null; try { res = coAwZeitRes(min); } catch (e) { elog(e); } coAw = {d:iso(0), k:'zeit', min, res}; render(); }
+function coAwZeit(min){ let res = null; try { res = coAwZeitRes(min); } catch (e) { elog(e); } coAw = {d:iso(0), k:'zeit', von:(coAwNow() || {}).von || '', min, res}; render(); }
+function coAwZeitNeu(){ coAw = {d:iso(0), k:'zeit', von:(coAwNow() || {}).von || ''}; render(); }
+/* W11 (2.0, 2.12): übernommene Antworten zählen wie übernommene Wünsche (S.coach.wu.acc); die lokale Prüfung selbst zählt nicht
+   zu den Anfragen des Tages (n, r zählt nur coWuSend). Hinweise bei vielen Entlastungen kommen aus coWuW11 (höchstens einmal je Woche). */
+function coAwW11(akt, o){ try { const w = coWuW11([dstr(todayIdx())], akt, o); return {hin:w.hin || [], r6:w.r6 || {}}; } catch (e) { elog(e); return {hin:[], r6:{}}; } }
+function coAwAcc(akt, h, o){
+  try { const T = coWuTag(), w = (o && o.w) || {}; T.acc = [...T.acc, {d:iso(0), z:(o && o.z) || [dstr(todayIdx())], e:CO_WU_ENTL.includes(akt) ? 1 : 0, h:h ? 1 : 0, a:akt}].slice(-20);
+    if (w.r6) { if (w.r6.a) T.hw.a = w.r6.a; if (w.r6.b) T.hw.b = w.r6.b; } } catch (e) { elog(e); }
+}
 function coAwZeitJa(){
   const a = coAwNow(); if (!a || a.k !== 'zeit' || !a.res || !a.res.ok) return;
   let now = null; try { now = coAwZeitRes(a.min); } catch (e) { elog(e); }
   if (!now || !now.ok || now.sig !== a.res.sig || !now.ex || now.ex.k !== 'cut') { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* W12 */
   const ex = now.ex; S.coach = S.coach || {};
   coRun('Antwort an den Coach: Wenig Zeit heute', () => { S.plan[ex.i] = {...ex.y, coSrc:1}; note(`${DAYS[ex.i]} gekürzt`, `Heute kürzer: Die Einheit dauert jetzt ${mm(ex.y.m)} Nachholen musst du nichts.`, -1); save(); });
-  S.coach.act = {d:iso(0), r:'AW', k:'easy', aw:'zeit'}; coAw = null; save(); render();
+  S.coach.act = {d:iso(0), r:'AW', k:'easy', aw:'zeit'}; coAwAcc('kuerzen', now.hw, {w:now}); coGedAw('zeit+'); coAw = null; save(); render();
 }
+/* ---------- „Keine Lust“: Häufigkeit (2.4, 2.5, E3) ----------
+   Gezählt werden die Tage, an denen die Kachel getippt wurde (auch ohne Übernahme), aus dem Gedächtnis. Die Angabe zählt nie als
+   Überlastungszeichen (ovlSignals, R2) und löst nie eine automatische Entlastung aus; sie bleibt im Gerät.
+   S.coach.lustH = {a, b}: Tag, an dem der Hinweis 2.4 (zweimal in 7 Tagen) bzw. 2.5 (an 3 von 14 Tagen) zuletzt kam, je höchstens
+   einmal in 7 Tagen; am Tag selbst bleibt er stehen. */
+const CO_LUST = {
+  a:['Zweimal wenig Lust in dieser Woche. Wenn es am Plan liegt: Zeitbudget oder Trainingstage anpassen.', "Low motivation twice this week. If it's the plan: adjust your time budget or training days."],
+  b:['Anhaltend wenig Lust ist oft ein Zeichen für zu viel Belastung oder zu wenig Erholung. Eine Erholungswoche oder ein kleineres Zeitbudget kann helfen.', 'Lasting low motivation often signals too much load or too little recovery. A recovery week or a smaller time budget can help.'],
+  arzt:['Fehlt dir auch im Alltag der Antrieb und hält das an, sprich mit deiner Ärztin oder deinem Arzt.', 'If you also lack drive in everyday life and it lasts, talk to your doctor.'],
+  key:['Diese Woche ist schon eine Schlüsseleinheit kleiner. Wenn es geht, kürze lieber an einem lockeren Tag oder nimm dort frei. Du entscheidest.', 'One key session is already smaller this week. If you can, rather shorten an easy day or take it off. Your call.'],
+  frei:['Ein freier Tag kostet keine Form.', 'A day off costs no fitness.']};
+function coLustTip(){
+  S.coach = S.coach || {}; const c = S.coach, d = iso(0), h = c.lustH && typeof c.lustH === 'object' ? {a:c.lustH.a, b:c.lustH.b} : {}, alt = v => !(typeof v === 'string' && v > iso(-7) && v <= d);
+  const n7 = coGedN('lust', 7), n14 = coGedN('lust', 14);
+  if (n14 >= 3 && (h.b === d || alt(h.b))) h.b = d;
+  else if (n7 >= 2 && h.b !== d && (h.a === d || alt(h.a))) h.a = d;
+  c.lustH = h;
+}
+/* '' | 'a' (2.4) | 'b' (2.5) | 'b5' (2.5 mit dem Satz zum Arztgespräch, E3) */
+function coLustHin(){ const h = (S.coach && S.coach.lustH) || {}, d = iso(0); return h.b === d ? (coGedN('lust', 14) >= 5 ? 'b5' : 'b') : h.a === d ? 'a' : ''; }
+/* 2.5: „Erholungswoche einlegen“ nur unter den Bedingungen von R2 und A10 (ab 14 Datentagen, nicht im Tapering oder am Eventtag,
+   keine Erholungswoche laufend oder schon geplant, nicht nach Krankheit, Plan hat noch eine Woche) */
+function coLustRecwOk(pk){
+  try { const I = pk._i, p = S.p; return pk.datentage >= 14 && !I.taper && !I.evDay && !I.rec && !I.ill.lv && !I.ill.inj && S.wk + 1 <= coWuTot() && !(p.recW || []).includes(S.wk + 1) && !recWk(p, S.wk + 1) && !impKrank7() && !(I.act && CO_PLAN.includes(I.act.k)); } catch (e) { elog(e); return false; }
+}
+function coLustRecw(){
+  const a = coAwNow(); let pk = null; try { pk = coPack(); } catch (e) { elog(e); }
+  if (!a || a.k !== 'lust' || !pk || !coLustHin().startsWith('b') || !coLustRecwOk(pk)) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
+  S.coach = S.coach || {};
+  const ch = coRun('Antwort an den Coach: Keine Lust', () => addRecW());
+  if (ch) { S.coach.act = {d:iso(0), r:'AW', k:'recw'}; coAwAcc('erholungswoche', 0, {z:[]}); coGedAw('recw+'); }
+  coAw = null; save(); render();
+}
+/* in dieser Planwoche vor heute schon eine Schlüsseleinheit (Long Ride, Intervalle) nach „Keine Lust“ verkleinert (2.4) */
+function coLustKeyWoche(){ try { const a = dstr(0), b = iso(0); return coGed().some(g => g.d >= a && g.d < b && g.a.includes('lustK+')); } catch (e) { elog(e); return false; } }
+const coLustKey = x => !!x && x.m > 0 && (x.t === 'long' || HARD.includes(x.t));
 /* „Keine Lust“: kleinste sinnvolle Einheit je Tagestyp (2.2). {y (neue Einheit), was:[de, en], rollen (zweite Wahl, E1 = c), frei, text} */
 function coAwMini(x, pk){
   const I = pk._i, r5 = m => Math.round(m / 5) * 5;
@@ -400,53 +520,127 @@ function coAwLustJa(wie){
   else if (wie === 'rollen') coRun(why, () => { S.plan[t] = {...D('base', 'Locker rollen', Math.max(30, Math.min(45, x.m)), 50, 65, '90 U/min', 'Ganz locker rollen, so wie es sich gut anfühlt.', 'Die harte Einheit musst du nicht nachholen.'), adapted:true, orig:x, coSrc:1}; note(`${DAYS[t]}: locker rollen`, 'Auf deine Antwort hin steht heute nur lockeres Rollen im Plan. Nachholen ist nicht nötig.', t); save(); });
   else if (mi.y) coRun(why, () => { S.plan[t] = {...mi.y, adapted:true, orig:x, coSrc:1}; note(`${DAYS[t]}: kleinere Einheit`, `Auf deine Antwort hin steht heute „${mi.y.n}“ (${mm(mi.y.m)}) im Plan. Nachholen ist nicht nötig.`, t); save(); });
   else return;
-  S.coach.act = {d:iso(0), r:'AW', k:'easy', aw:'lust'}; coAw = null; save(); render();
+  S.coach.act = {d:iso(0), r:'AW', k:wie === 'frei' ? 'rest' : 'easy', aw:wie === 'frei' ? 'frei' : 'lust'};
+  coAwAcc(wie === 'frei' ? 'tag_frei' : wie === 'rollen' ? 'locker' : 'kuerzen', coWuH2(x) && !coWuH2(S.plan[t]), {w:a.w});
+  coGedAw('lust+'); if (wie !== 'frei' && coLustKey(x)) coGedAw('lustK+');
+  coAw = null; save(); render();
 }
-function coAwFreiJa(){ const t = todayIdx(); if (!S.plan[t] || !(S.plan[t].m > 0)) { coAw = null; return render(); } S.coach = S.coach || {}; coRun('Antwort an den Coach: Heute frei', () => { blockDay(t, true); save(); }); S.coach.act = {d:iso(0), r:'AW', k:'rest', aw:'frei'}; coAw = null; save(); render(); }
-/* Auswahl unter der Knopfzeile */
+/* ---------- „Geht heute nicht“ und „Heute frei“ (2.9 bis 2.11) ----------
+   Ergebnis {art, j, due}: 'tausch' (die Einheit rückt an Tag j an die Stelle einer lockeren Einheit, die entfällt; heute wird frei,
+   Ruhetage bleiben), 'verl' (auf den freien, verfügbaren Tag j), 'frei' (entfällt diese Woche), 'check' (der Fitness-Check
+   entfällt nie stillschweigend: Die App plant ihn ab due neu ein, coWuCheckAb). Rang 2.10: Fitness-Check, Long Ride, VO2max,
+   Schwelle, Sweet Spot, Grundlage, Rekom; eine Einheit verdrängt nur eine lockere mit niedrigerem Rang, Tausch geht vor Verlegen.
+   Entfällt statt verlegen (2.11): Rekom und Pendeln; schon einmal verlegt; ruhiger Modus oder Puls-Hinweis; Erholungswoche; im
+   Tapering nur der Tausch; kein Tag, der alle Grenzen hält (coWuGrenz: W2 bis W9, R8), ohne Hinweis ist (coWuHin: letzter Ruhetag,
+   Wetter), verfügbar ist und genug Zeit hat; heute schon ein Umbau (W11). Geändert wird erst mit „Übernehmen“. */
+const CO_GEHT_RANG = ['test', 'long', 'vo2', 'thr', 'sst', 'base', 'rec'];
+function coAwGeht(pk, r, nurFrei){
+  const t = todayIdx(), x = (S.plan || [])[t], I = pk._i, p = S.p; if (!x || !(x.m > 0) || x.t === 'rest' || !p) return null;
+  const frei = () => x.t === 'test' ? {art:'check', due:coWuCheckAb()} : {art:'frei'};
+  const rg = q => { const k = CO_GEHT_RANG.indexOf(q ? q.t : ''); return k < 0 ? 99 : k; };
+  const ruhig = !r || /^R0/.test(r.id) || ['VL4', 'R1', 'R2'].includes(r.id) || !!r.hs || !!I.hs;
+  if (nurFrei || x.t === 'rec' || x.t === 'com' || x.parts || x.moved || x.from != null || ruhig || I.rec || rg(x) > 90) return frei();
+  const W = coWuWochen()[0], B = W.P, ds = i => coWuDs(W, i);
+  const pruef = (j, mode) => {
+    try {
+      if (coWuDone(W, j) || coWuFix(W, j) || !(p.avail || [])[j] || capOf(p, j) < x.m) return false;
+      const P = mvSimP(B, t, j, mode); if (mode === 'swap') P[t] = {...REST, n:'Tag gesperrt', blocked:true};
+      if (x.t === 'test' && j > 0 && j - 1 !== t && coWuHart(P[j - 1])) return false; /* Fitness-Check nur nach einem lockeren oder freien Tag */
+      return !coWuGrenz(W, P, B) && !coWuHin(W, P, B, j).length && !coWuW11([ds(t), ds(j)], 'verschieben', {W, P}).block;
+    } catch (e) { elog(e); return false; }
+  };
+  const J = [0, 1, 2, 3, 4, 5, 6].filter(j => j > t);
+  for (const j of J) { const y = B[j]; if (paRide(y) && ['base', 'rec'].includes(y.t) && !y.parts && !y.adapted && !y.moved && y.from == null && rg(x) < rg(y) && pruef(j, 'swap')) return {art:'tausch', j}; }
+  if (!I.taper) for (const j of J) { if (freeDay(j) && pruef(j, 'move')) return {art:'verl', j}; }
+  return frei();
+}
+const coAwGehtSig = g => JSON.stringify([g.art, g.j == null ? null : g.j, g.due || '', (S.plan || []).map(paSig)]);
+function coAwGehtFrei(){ const a = coAwNow(); if (!a || a.k !== 'geht') return; let g = null; try { const pk = coPack(); g = coAwGeht(pk, coRule(pk), true); } catch (e) { elog(e); } if (!g) { coAw = null; return render(); } coAw = {...a, g, sig:coAwGehtSig(g), w:coAwW11('tag_frei')}; render(); }
+function coAwGehtJa(){
+  const a = coAwNow(); if (!a || (a.k !== 'geht' && a.k !== 'frei') || !a.g) return; const t = todayIdx(), x = S.plan[t]; let pk = null, g = null;
+  try { pk = coPack(); g = coAwGeht(pk, coRule(pk), a.g.art === 'frei' || a.g.art === 'check'); } catch (e) { elog(e); }
+  if (!pk || !g || coAwGehtSig(g) !== a.sig || S.done[t] || (pk._i.act && CO_PLAN.includes(pk._i.act.k))) { coAw = null; coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* W12 */
+  S.coach = S.coach || {}; const mv = g.art === 'verl' || g.art === 'tausch', y = g.art === 'tausch' ? S.plan[g.j] : null, why = 'Antwort an den Coach: ' + CO_AW_L[a.k === 'frei' ? 'frei' : 'geht'];
+  const weg = n => { const l = S.log[0]; if (l && l.title === `${DAYS[t]} gesperrt`) l.text = `„${n}“ entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`; };
+  const ch = coRun(why, () => {
+    if (mv) { mvAsk = {i:t, j:g.j, w:S.wk, mode:g.art === 'tausch' ? 'swap' : 'move'}; mvDo(false); if (y) { blockDay(t, true); weg(y.n); } }
+    else { blockDay(t, true); if (g.art === 'check' && S.p) { S.p.testDue = {from:g.due, w:S.wk}; if (S.d) S.d.testDue = S.p.testDue; const l = S.log[0]; if (l && l.title === `${DAYS[t]} gesperrt`) l.text = coWuCheckTxt(g.due); } else if (x.t !== 'com') weg(x.n); }
+    save();
+  });
+  if (ch) {
+    S.coach.act = {d:iso(0), r:'AW', k:mv ? 'mv' : 'rest', aw:a.k === 'frei' ? 'frei' : 'geht', ...(mv ? {j:g.j} : {})};
+    if (mv) coAwAcc('verschieben', 0, {z:[dstr(t), dstr(g.j)], w:a.w}); else coAwAcc('tag_frei', coWuH2(x), {w:a.w});
+    if (y) coAwAcc('tag_frei', 0, {});
+    coGedAw((a.k === 'frei' ? 'frei' : 'geht') + '+');
+  }
+  coAw = null; save(); render();
+}
+/* Auswahl unter der Kachelzeile. Kein „Doch nicht“: Die markierte Kachel darüber schließt mit einem zweiten Tipp. Wo ein
+   Vorschlag mit „Übernehmen“ steht, lehnt „Plan so lassen“ ihn ab (2.0). */
 function coAwPanel(pk, set){
   const a = coAwNow(); if (!a) return '';
-  const L = pk.sprache === 'en' ? 1 : 0, t = pk._i.t, x = S.plan[t] || {}, e = pk.einheit;
+  const L = pk.sprache === 'en' ? 1 : 0, Lc = L ? 'en' : 'de', t = pk._i.t, x = S.plan[t] || {};
   const b = (fn, l, main) => coKaBtn(fn, l, main), ka = items => coKa(items);
   /* ohne Rahmen und seitlichen Abstand, damit die Kacheln der Auswahl genauso breit sind wie die der Zeile darüber */
-  const zu = b('coAwZu()', 'Doch nicht', false), box = inner => `<div class="mt-3 pt-3" id="fx-coaw" style="border-top:1px solid var(--line)">${inner}</div>`;
-  const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => L ? '“' + s + '”' : '„' + s + '“', tit = s => qq(tn(coTr(s, L ? 'en' : 'de'))), dau = m => L ? (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min') : mm(m);
+  const lassen = b('coAwZu()', 'Plan so lassen', false), box = inner => `<div class="mt-3 pt-3" id="fx-coaw" style="border-top:1px solid var(--line)">${inner}</div>`;
+  const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => L ? '“' + s + '”' : '„' + s + '“', tit = s => qq(tn(coTr(s, Lc))), dau = m => L ? (m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min') : mm(m);
   const fo = (k, l, s) => `<button class="feelo" style="min-height:44px" onclick="${k}"><b>${l}</b>${s ? `<span>${s}</span>` : ''}</button>`;
+  const zw = (txt, cls) => txt ? `<p class="${cls || 'mt-1 text-sm'}" data-noi18n lang="${Lc}">${esc(txt)}</p>` : '';
+  const vor = txt => `<p class="text-sm" data-noi18n lang="${Lc}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${esc(txt)}</p>`;
+  const statt = y => L ? `${tit(y.n)} (${dau(y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(y.n)} (${dau(y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`;
+  /* W11: Hinweis bei vielen Entlastungen (höchstens einmal je Woche), ohne Vorwurf */
+  const w11 = w => ((w && w.hin) || []).map(h => `<p class="mt-1 text-sm" style="color:var(--mute)">${esc(h)}</p>`).join('');
+  const nn = '<p class="mt-1 text-sm" style="color:var(--mute)">Nachholen musst du nichts.</p>';
   if (a.k === 'krank') {
     const F = FEELS.filter(f => ['neck', 'sick', 'inj'].includes(f[0]));
     return box(`<p class="text-sm font-semibold">Was trifft es am besten?</p><div class="mt-2 grid gap-2" style="grid-auto-rows:1fr">${F.map(f => fo(`coAwFeel('${ja(f[0])}')`, f[1], f[2])).join('')}</div>
-      ${ka([b('coAwAlle()', 'Alle Stufen', false), zu])}`);
+      ${ka([b('coAwAlle()', 'Alle Stufen', false)])}`);
   }
   /* „Noch angeschlagen“ bei einer Erkältung von gestern, Einheit heute noch nicht angepasst: erst der Vorschlag, dann „Übernehmen“ (2.0) */
   if (a.k === 'erk') {
     let y = null; try { y = feelPlan(x.adapted && x.orig ? x.orig : x, 'neck'); } catch (er) { elog(er); }
-    const kopf = y && y.n && x.n ? esc(L ? `${tit(y.n)} (${dau(y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(y.n)} (${dau(y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`) : esc(L ? 'Ride only easy and shorter today.' : 'Heute nur locker und kürzer fahren.');
-    return box(`<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${kopf}</p><p class="mt-1 text-sm" style="color:var(--mute)">Nachholen musst du nichts.</p>
-      ${ka([b("coIllErk('ja')", 'Übernehmen', true), b("coIllErk('nein')", 'Plan so lassen', false), zu])}`);
+    return box(`${vor(y && y.n && x.n ? statt(y) : L ? 'Ride only easy and shorter today.' : 'Heute nur locker und kürzer fahren.')}${nn}
+      ${ka([b("coIllErk('ja')", 'Übernehmen', true), b("coIllErk('nein')", 'Plan so lassen', false)])}`);
   }
-  if (a.k === 'anders') return box(`<p class="text-sm font-semibold">Was passt heute nicht?</p>${ka([...(set.alle || []).map(k => coAwBtn(k, false)), zu])}`);
-  if (a.k === 'zeit' && !a.min) return box(`<p class="text-sm font-semibold">Wie viel Zeit hast du heute?</p>${ka([...coAwZeiten(x).map(m => b(`coAwZeit(${m})`, `${m} Min.`, false)), zu])}`);
+  if (a.k === 'anders') return box(`<p class="text-sm font-semibold">Was passt heute nicht?</p>${ka((set.alle || []).map(k => coAwBtn(k, false)))}`);
+  if (a.k === 'zeit' && !a.min) return box(`<p class="text-sm font-semibold">Wie viel Zeit hast du heute?</p>${ka(coAwZeiten(x).map(m => b(`coAwZeit(${m})`, `${m} Min.`, false)))}`);
   if (a.k === 'zeit') {
     const r = a.res;
-    if (!r || !r.ok || !r.ex || !r.ex.y) return box(`<p class="text-sm font-semibold">Das ändere ich so nicht</p><p class="mt-1 text-sm">${esc((r && r.grund) || 'Für diese Zeit gibt es keinen passenden Vorschlag.')}</p>${ka([b("coAwTip('zeit')", 'Andere Zeit', false), zu])}`);
+    if (!r || !r.ok || !r.ex || !r.ex.y) return box(`<p class="text-sm font-semibold">Das ändere ich so nicht</p><p class="mt-1 text-sm">${esc((r && r.grund) || 'Für diese Zeit gibt es keinen passenden Vorschlag.')}</p>${ka([b('coAwZeitNeu()', 'Andere Zeit', false)])}`);
     const y = r.ex.y;
-    return box(`<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${esc(L ? `${tit(y.n)} (${dau(y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(y.n)} (${dau(y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`)}</p>
-      <p class="mt-1 text-sm" style="color:var(--mute)">${y.iv && x.iv ? '<span>Leistung und Pausen bleiben, wie sie sind.</span> ' : y.t === x.t ? '<span>Die Zone bleibt, wie sie ist.</span> ' : ''}<span>Nachholen musst du nichts.</span></p>
-      ${ka([b('coAwZeitJa()', 'Übernehmen', true), b("coAwTip('zeit')", 'Andere Zeit', false), zu])}`);
+    return box(`${vor(statt(y))}
+      <p class="mt-1 text-sm" style="color:var(--mute)">${y.iv && x.iv ? '<span>Leistung und Pausen bleiben, wie sie sind.</span> ' : y.t === x.t ? '<span>Die Zone bleibt, wie sie ist.</span> ' : ''}<span>Nachholen musst du nichts.</span></p>${w11(r)}
+      ${ka([b('coAwZeitJa()', 'Übernehmen', true), b('coAwZeitNeu()', 'Andere Zeit', false), lassen])}`);
   }
   if (a.k === 'lust') {
-    let mi = null; try { mi = coAwMini(x, pk); } catch (er) { elog(er); }
-    if (!mi) return box(`<p class="text-sm">Die Einheit ist schon kurz.</p>${ka([zu])}`);
-    const kopf = mi.y ? `<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}"><b>${L ? 'Suggestion:' : 'Vorschlag:'}</b> ${esc(L ? `${tit(mi.y.n)} (${dau(mi.y.m)}) instead of ${tit(x.n)} (${dau(x.m)}).` : `${tit(mi.y.n)} (${dau(mi.y.m)}) statt ${tit(x.n)} (${dau(x.m)}).`)}</p>` : '';
-    const text = mi.text ? `<p class="${kopf ? 'mt-1 ' : ''}text-sm" data-noi18n lang="${L ? 'en' : 'de'}">${esc(mi.text[L])}</p>` : '';
-    const zehn = mi.y ? `<p class="mt-1 text-sm" data-noi18n lang="${L ? 'en' : 'de'}">${L ? 'Start and decide after 10 minutes. Stopping then is fine.' : 'Fahr los und entscheide nach 10 Minuten. Hörst du dann auf, ist das in Ordnung.'}</p>` : '';
-    const frei = mi.frei ? '<p class="mt-1 text-sm" style="color:var(--mute)">Ein freier Tag kostet keine Form.</p>' : '';
-    const kn = [mi.y ? b("coAwLustJa('mini')", 'Übernehmen', true) : null, mi.rollen ? b("coAwLustJa('rollen')", 'Nur locker rollen', false) : null, mi.frei ? b("coAwLustJa('frei')", 'Heute frei', !mi.y && !!mi.gleich) : null, mi.mv ? b("coAwTip('geht')", 'Fitness-Check verschieben', true) : null, zu];
-    return box(`${kopf}${text}${zehn}${frei}${ka(kn)}`);
+    let mi = null, n7 = 0, recw = false; const hin = coLustHin();
+    try { mi = coAwMini(x, pk); n7 = coGedN('lust', 7); recw = hin.startsWith('b') && coLustRecwOk(pk); } catch (er) { elog(er); }
+    const hinH = (hin === 'a' ? zw(CO_LUST.a[L], 'mt-2 text-sm') : hin ? zw(CO_LUST.b[L], 'mt-2 text-sm') + (hin === 'b5' ? zw(CO_LUST.arzt[L]) : '') : '') + w11(a.w);
+    const rk = recw ? b('coLustRecw()', CO_KN.recw, false) : null;
+    if (!mi) return box(`<p class="text-sm">Die Einheit ist schon kurz.</p>${hinH}${ka([rk])}`);
+    /* 2.3: bei der zweiten Antwort in 7 Tagen ist ein freier Tag ausdrücklich in Ordnung */
+    if (n7 >= 2 && (mi.y || mi.rollen) && !mi.frei) mi = {...mi, frei:true};
+    const key = mi.y && coLustKey(x) && coLustKeyWoche() ? zw(CO_LUST.key[L]) : '';
+    const kopf = mi.y ? vor(statt(mi.y)) : '';
+    const text = mi.text ? zw(mi.text[L], (kopf ? 'mt-1 ' : '') + 'text-sm') : '';
+    const zehn = mi.y ? zw(L ? 'Start and decide after 10 minutes. Stopping then is fine.' : 'Fahr los und entscheide nach 10 Minuten. Hörst du dann auf, ist das in Ordnung.') : '';
+    const frei = mi.frei ? `<p class="mt-1 text-sm" style="color:var(--mute)" data-noi18n lang="${Lc}">${CO_LUST.frei[L]}</p>` : '';
+    const kn = [mi.y ? b("coAwLustJa('mini')", 'Übernehmen', true) : null, mi.rollen ? b("coAwLustJa('rollen')", 'Nur locker rollen', false) : null, mi.frei ? b("coAwLustJa('frei')", 'Heute frei', !mi.y && !!mi.gleich) : null, mi.mv ? b("coAwTip('geht')", 'Fitness-Check verschieben', true) : null, rk];
+    return box(`${kopf}${text}${zehn}${key}${frei}${hinH}${ka([...kn, kn.some(Boolean) && (mi.y || mi.rollen || mi.frei) ? lassen : null])}`);
   }
-  if (a.k === 'frei') {
-    return box(`<p class="text-sm" data-noi18n lang="${L ? 'en' : 'de'}">${esc(e ? (L ? `${tit(x.n)} is dropped this week. No need to make it up, a single session hardly matters in the overall plan.` : `${tit(x.n)} entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`) : '')}</p>
-      ${ka([b('coAwFreiJa()', 'Übernehmen', true), zu])}`);
+  if (a.k === 'geht' || a.k === 'frei') {
+    const g = a.g; if (!g) return '';
+    const entf = n => L ? `${tit(n)} is dropped this week. No need to make it up, a single session hardly matters in the overall plan.` : `${tit(n)} entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.`;
+    if (g.art === 'verl' || g.art === 'tausch') {
+      const y = g.art === 'tausch' ? S.plan[g.j] : null, tag = coTr(DAYS[g.j], Lc);
+      const kopf = L ? `${tit(x.n)} (${dau(x.m)}) on ${tag}${y ? ` instead of ${tit(y.n)}` : ''}. Today becomes a day off.` : `${tit(x.n)} (${dau(x.m)}) am ${tag}${y ? ` statt ${tit(y.n)}` : ''}. Heute wird frei.`;
+      const sub = y ? (L ? `${tit(y.n)} is dropped this week. No need to make it up.` : `${tit(y.n)} entfällt diese Woche. Nachholen musst du nichts.`) : (L ? 'The rest of the week stays as it is.' : 'Der Rest der Woche bleibt, wie er ist.');
+      return box(`${vor(kopf)}<p class="mt-1 text-sm" style="color:var(--mute)" data-noi18n lang="${Lc}">${esc(sub)}</p>${w11(a.w)}
+        ${ka([b('coAwGehtJa()', 'Übernehmen', true), b('coAwGehtFrei()', 'Heute frei', false), lassen])}`);
+    }
+    const txt = g.art === 'check' ? `<p class="text-sm">${esc(coWuCheckTxt(g.due))}</p>` : x.t === 'com' ? `<p class="text-sm" data-noi18n lang="${Lc}">${L ? 'The commute is dropped today. No need to make it up.' : 'Das Pendeln entfällt heute. Nachholen musst du nichts.'}</p>` : `<p class="text-sm" data-noi18n lang="${Lc}">${esc(x.n ? entf(x.n) : '')}</p>`;
+    return box(`${txt}${g.art === 'check' ? '' : `<p class="mt-1 text-sm" style="color:var(--mute)" data-noi18n lang="${Lc}">${CO_LUST.frei[L]}</p>`}${w11(a.w)}
+      ${ka([b('coAwGehtJa()', 'Übernehmen', true), lassen])}`);
   }
   return '';
 }
@@ -482,6 +676,7 @@ function coIllTip(k){
   coAw = null;
   if (!lg || !CO_ILLQ[k]) { coMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   const gesund = r.id === 'R0g';
+  coGedAw('ill:' + k);
   if (k === 'well') { if (gesund) coWellUndo(); else coWellSet('kn'); save(); return render(); }
   if (k === 'sick') { if (lg === 'sick') return coAwFeel('sick'); if (auf !== 'krank') coAw = {d:today, k:'krank'}; return render(); }
   if (gesund) { coWellUndo(); save(); pk = coPack(); r = coRule(pk); if (!/^R0[ke]$/.test(r ? r.id : '') || coIllAck(pk, r)) return render(); }
@@ -510,7 +705,7 @@ function coRpeWert(e, k){ const ex = coRpeEx(e); return k === 'l' ? Math.max(1, 
 function coRpeStufe(e){ const ex = coRpeEx(e); return !e.rpe ? '' : e.rpe < ex[0] ? 'l' : e.rpe > ex[1] ? 'h' : 'p'; }
 function coRpeSet(k){
   const h = coFahrtHeute(); if (!h || h.extra || h.teil || !CO_RPE_L[k]) return;
-  coRpeAuf = false; coMsg = ''; exeFeel(S.wk, todayIdx(), 'rpe', coRpeWert(h.e, k));
+  coRpeAuf = false; coMsg = ''; coGedAw('rpe:' + k); exeFeel(S.wk, todayIdx(), 'rpe', coRpeWert(h.e, k));
 }
 function coRpeUi(fr){
   if (!fr || fr.teil || fr.extra || !fr.e || (fr.key && fr.key.u === 'U0')) return '';
@@ -646,7 +841,7 @@ function coBereitSatz(pk, r){
   const I = pk._i, e = pk.einheit; if (!e || !I.fit || I.done || I.evDay || e.eventTag || !r || !(r.id === 'R5f' || r.id === 'OK') || !(S.coach && S.coach.fitArt === 'bereit')) return '';
   const L = pk.sprache === 'en' ? 1 : 0, A = CO_BEREIT[I.taper ? 'taper' : e.test ? 'test' : I.rec ? 'recw' : I.xAd && !CO_FAHRT_LOCKER.includes(e.t) ? '' : e.t];
   if (!A) return ''; const n = A.length, i = ((coDay(iso(0)) % n) + n) % n;
-  return A[i][L];
+  return coWords(A[i][L]) <= CO_BEREIT_MAX ? A[i][L] : '';
 }
 /* Zeile unter dem Kernsatz: Antwort auf „Bin bereit“, sonst das Positive des Tages. Nicht neben der Rückmeldung nach der Fahrt
    (dort steht das Lob im Urteil) und nicht, wenn heute schon „Richtig Bock“ oder „Gut erholt“ beantwortet ist (Kernsatz). */
@@ -666,4 +861,10 @@ function coFahrtAuf(){
   const h = coFahrtHeute(); if (!h) return;
   if (h.extra) { try { lbOpenRide(h.e.id); } catch (e) { elog(e); } return; }
   exeShow = S.wk + '-' + todayIdx(); render();
+}
+/* DYK und Neuigkeiten: zu den Antwort-Kacheln der Coach-Karte auf Heute. Hat die Karte heute keine Antwort-Zeile (eigene Knöpfe
+   der Regel, Frage nach Krankheit, „Wie war’s?“ nach der Fahrt), führt der Knopf zu den Kacheln, die dort stehen. */
+function coAwDyk(){
+  try { navGo(null); } catch (e) { elog(e); } coAw = null; render();
+  try { dykFocus(null, ['#fx-coawz .coaw', '#fx-coill .coaw', '#fx-corpe .coaw', '#fx-cocard .coaw', '#fx-cokern', '#fx-cocard']); } catch (e) { elog(e); }
 }

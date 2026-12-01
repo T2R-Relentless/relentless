@@ -21,7 +21,7 @@ function lbUnit(x){
   return o;
 }
 function lbFromExtra(e, pid){
-  return {k:'x', day:e.day || null, w:e.w != null ? e.w : null, i:e.i != null ? e.i : null, n:lbTxt(e.n), t:null, score:null, grade:'', verdict:null, cls:e.cls || 'z2',
+  return {k:'x', day:e.day || null, w:e.w != null ? e.w : null, i:e.i != null ? e.i : null, n:lbTxt(e.n), t:null, score:null, grade:'', verdict:null, cls:e.cls || 'z2', ...(e.rm && e.rm.u ? {rm:{u:String(e.rm.u).slice(0, 8), v:+e.rm.v || 0, lob:0}} : {}), /* F51: Schlüssel der Coach-Rückmeldung (z. B. Z1v), Text entsteht bei der Anzeige */
     msgs:(e.msgs || []).slice(0, 10).map(lbTxt), adj:lbTxt(e.adj), prop:e.prop ? lbTxt(e.prop.text) : '', propSt:e.prop ? (e.prop.st || 'open') : '', ftp:(S.p && S.p.ftp) || null, sm:null, am:e.sec ? Math.round(e.sec / 60) : null,
     hr:e.hrAvg || null, np:e.np || null, mv:null, vo:null, pid:pid || null, at:e.at || Date.now()};
 }
