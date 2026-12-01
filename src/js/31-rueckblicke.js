@@ -59,6 +59,14 @@ function rcEvGefahren(e){
     return true;
   } catch (er) { elog(er); return false; }
 }
+/* F52: „Ø Bewertung“ einer Woche nur aus tatsächlich gefahrenen Einheiten (rcEvGefahren). n: Bewertungen der Woche überhaupt;
+   gibt es welche, aber keine zählt, zeigt die Kachel „–“ (sc null). Ohne Bewertungen bleibt wie bisher die TSS-Kachel. */
+function rcWeekSc(w){
+  try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null);
+    const ok = rcEvals().filter(e => e.k && e.k.split('-')[0] === String(w) && rcEvGefahren(e));
+    return {n:all.length, sc:ok.length ? Math.round(ok.reduce((a, e) => a + e.score, 0) / ok.length) : null}; }
+  catch (e) { elog(e); return {n:0, sc:null}; }
+}
 const rcExtras = () => Object.values((S.p && S.p.extra) || {});
 function rcZones(from, to){
   const z = [0, 0, 0, 0, 0, 0, 0]; let any = false;
@@ -107,7 +115,7 @@ function rcWeekLines(r){
   else if (r.nd) L.push(`${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Weniger als geplant, aber jede Einheit zählt für deine Form.`);
   else L.push('Diese Woche kam kein geplantes Training zusammen. Das passiert, wichtig ist der nächste Schritt.');
   if (prs.length) L.push(`Neue Bestleistung: ${prs.map(q => `${q.l} ${q.w} W`).join(', ')}.`);
-  else if (ev && ev.score >= 80) L.push(`Stärkste Einheit: „${rcN(ev.plan || 'Einheit')}“ mit ${ev.score}/100.`);
+  else if (ev && ev.score >= 80) L.push(`<span data-noi18n>${wkL(`Stärkste Einheit: „${esc(ev.plan || 'Einheit')}“ mit ${ev.score}/100.`, `Strongest session: “${esc(trTxt(ev.plan || 'Einheit'))}” with ${ev.score}/100.`)}</span>`); /* F52: Text in der Sprache der App (vorher blieb im Englischen ein Teil deutsch) */
   else if (s.n && rides.length) { const lg = [...rides].sort((a, b) => b.sec - a.sec)[0]; if (lg.sec >= 5400) L.push(`Längste Fahrt: ${rcN(lg.n)}, ${rcKm(lg.km)} km in ${rcH(lg.sec)} Std.`); }
   if (xr.length) L.push(`Dazu ${xr.length === 1 ? 'eine Zusatzfahrt' : xr.length + ' Zusatzfahrten'} mit ${rcH(xr.reduce((q, e) => q + e.sec, 0))} Std.`);
   if (!r.sick && st.cur >= 3 && pc >= .8) L.push(`Das ist deine ${st.cur}. Woche in Folge mit mindestens 80 %.`);
@@ -135,7 +143,7 @@ function rcMonth(mk){
     longest && longest.km >= 30 ? `<b>Längste Fahrt:</b> ${rcN(longest.n)} am ${fmt(longest.d)}, ${rcKm(longest.km)} km in ${rcH(longest.sec)} Std.` : '',
     climb && climb.hm >= 500 && climb !== longest ? `<b>Meiste Höhenmeter:</b> ${rcN(climb.n)}, ${rcKm(climb.hm)} hm.` : climb && climb.hm >= 500 ? `<b>Dabei auch die meisten Höhenmeter:</b> ${rcKm(climb.hm)} hm.` : '',
     hardest && hardest.tss >= 120 && hardest !== longest ? `<b>Härteste Fahrt:</b> ${rcN(hardest.n)} mit TSS ${hardest.tss}.` : '',
-    bestEv && bestEv.score >= 75 ? `<b>Beste Umsetzung:</b> „${rcN(bestEv.plan || 'Einheit')}“ mit ${bestEv.score}/100.` : '',
+    bestEv && bestEv.score >= 75 ? `<span data-noi18n>${wkL(`<b>Beste Umsetzung:</b> „${esc(bestEv.plan || 'Einheit')}“ mit ${bestEv.score}/100.`, `<b>Best execution:</b> “${esc(trTxt(bestEv.plan || 'Einheit'))}” with ${bestEv.score}/100.`)}</span>` : '',
     ...prs.map(q => `<b>Bestleistung ${q.l}:</b> ${q.w} W (${f1(q.w / kg)} W/kg) am ${fmt(q.day)}, vorher ${q.was} W.`),
     f1v && f0 && f1v !== f0 ? `<b>FTP:</b> von ${f0} auf ${f1v} W (${f1v > f0 ? '+' : '−'}${Math.abs(f1v - f0)} W).` : '',
     ...evs.filter(e => e.date <= iso(0)).map(e => `<b>${e.prio === 'A' ? 'Formhöhepunkt' : e.prio + '-Rennen'}:</b> ${rcN(e.name)} am ${fmt(e.date)}.`),

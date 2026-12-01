@@ -85,7 +85,7 @@ function whMsg(r){
 function whBody(r, full){
   const tile = (v, l) => `<div class="rvt"><b>${v}</b><span>${l}</span></div>`;
   const hh = m => m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(m / 60);
-  return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${r.sc != null ? tile(r.sc, 'Ø Bewertung') : tile(r.dt, 'TSS')}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
+  return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '–', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
     <p class="mt-3 text-sm">${(() => { try { const rr = r.from ? r : {...r, from:addD(S.p.start, (r.w - 1) * 7), to:addD(S.p.start, (r.w - 1) * 7 + 6)}; rcArchSync(); const L = rcWeekLines(rr); return L.length ? L.map(x => `<span>${x}</span>`).join(' ') : whMsg(r); } catch (e) { elog(e); return whMsg(r); } })()}${r.hard >= 2 ? ' Mehrere Einheiten fühlten sich härter an als vorgesehen. Achte diese Woche besonders auf Schlaf und Essen.' : ''}</p>${full ? '' : (n => n ? `<p class="mt-2 text-sm" style="color:var(--mute)">${n}</p>` : '')(rcNext())}`;
 }
 function reviewCard(){

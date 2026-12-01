@@ -66,3 +66,22 @@ test('F52: Zonen und Bestwerte zählen weiter jede echte Fahrt, alte Bewertungen
   ok(a.$('!!rcZones(iso(-6), iso(0))'), 'Zonen'); eq(a.$('rcPrs(iso(-6), iso(0)).length'), 1, 'Bestwert'); ok(/Neue Bestleistung: 5 min 320 W/.test(rbWoche(a)), rbWoche(a));
   eq(a.$("S.p.exe[S.wk + '-1'].score"), 100, 'Bewertung bleibt gespeichert'); a.noErrors();
 });
+
+const rbSchnitt = a => { const m = a.$('whBody(rcWeeks().find(r => r.w === S.wk))').match(/<b>([^<]*)<\/b><span>Ø Bewertung<\/span>/); return m ? m[1] : null; };
+test('F52: „Ø Bewertung“ nur aus gefahrenen Einheiten, sonst „–“; ohne Bewertungen wie bisher TSS', async () => {
+  const a = await rbApp(); eq(rbSchnitt(a), null, 'ohne Bewertungen keine Kachel Ø Bewertung'); ok(/<span>TSS<\/span>/.test(a.$('whBody(rcWeeks().find(r => r.w === S.wk))')), 'TSS-Kachel');
+  rbExe(a, 1); rbExe(a, 3, {score:80, x:RB_BASE}); eq(rbSchnitt(a), '90', 'Gegenprobe: Schnitt aus beiden');
+  /* feelDay bewertet die Fahrten der Woche neu, darum die Punkte danach setzen */
+  a.$("feelDay(1, 'sick'); S.p.exe[S.wk + '-1'].score = 100; S.p.exe[S.wk + '-3'].score = 80; save()"); eq(rbSchnitt(a), '80', 'Krankheitstag zählt nicht');
+  a.$("S.p.exe[S.wk + '-3'].verdict = 'nodata'; save()"); eq(rbSchnitt(a), '–', 'keine gültige Bewertung: –');
+  const b = await rbApp(); rbExe(b, 2, {dr:.5, sec:1800}); rbExe(b, 4, {score:70, x:RB_BASE}); b.$("S.p.exe[S.wk + '-4'].partial = true; save()"); eq(rbSchnitt(b), '–', 'zu kurz und Teilfahrt');
+  const c = await rbApp(); rbExe(c, 2); c.$("feelDay(2, 'inj')"); eq(rbSchnitt(c), '–', 'Schmerzen');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F52: Seitentitel der Rückblicke trennen an der Wortfuge statt mitten im Wort (DE), Englisch unverändert', async () => {
+  const a = await rbApp(); rbExe(a, 1); const h = () => a.$("document.querySelector('#app h1').innerHTML");
+  for (const [k, t] of [['rc-w', 'Wochen­rückblick'], ['rc-m', 'Monats­rückblick'], ['rc-y', 'Jahres­rückblick']]) { a.$(`goPg('${k}')`); ok(h().includes(t), k + ': ' + h()); }
+  a.$("goPg('rc')"); ok(/Rückblicke/.test(h()) && !h().includes('­'), 'Übersicht unverändert');
+  await a.en(); a.$("goPg('rc-w')"); ok(/Weekly review/.test(h()) && !h().includes('­'), 'EN: ' + h()); a.noErrors();
+});

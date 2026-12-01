@@ -6502,7 +6502,7 @@ function whMsg(r){
 function whBody(r, full){
   const tile = (v, l) => `<div class="rvt"><b>${v}</b><span>${l}</span></div>`;
   const hh = m => m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(m / 60);
-  return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${r.sc != null ? tile(r.sc, 'Ø Bewertung') : tile(r.dt, 'TSS')}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
+  return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '–', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
     <p class="mt-3 text-sm">${(() => { try { const rr = r.from ? r : {...r, from:addD(S.p.start, (r.w - 1) * 7), to:addD(S.p.start, (r.w - 1) * 7 + 6)}; rcArchSync(); const L = rcWeekLines(rr); return L.length ? L.map(x => `<span>${x}</span>`).join(' ') : whMsg(r); } catch (e) { elog(e); return whMsg(r); } })()}${r.hard >= 2 ? ' Mehrere Einheiten fühlten sich härter an als vorgesehen. Achte diese Woche besonders auf Schlaf und Essen.' : ''}</p>${full ? '' : (n => n ? `<p class="mt-2 text-sm" style="color:var(--mute)">${n}</p>` : '')(rcNext())}`;
 }
 function reviewCard(){
@@ -10873,6 +10873,14 @@ function rcEvGefahren(e){
     return true;
   } catch (er) { elog(er); return false; }
 }
+/* F52: „Ø Bewertung“ einer Woche nur aus tatsächlich gefahrenen Einheiten (rcEvGefahren). n: Bewertungen der Woche überhaupt;
+   gibt es welche, aber keine zählt, zeigt die Kachel „–“ (sc null). Ohne Bewertungen bleibt wie bisher die TSS-Kachel. */
+function rcWeekSc(w){
+  try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null);
+    const ok = rcEvals().filter(e => e.k && e.k.split('-')[0] === String(w) && rcEvGefahren(e));
+    return {n:all.length, sc:ok.length ? Math.round(ok.reduce((a, e) => a + e.score, 0) / ok.length) : null}; }
+  catch (e) { elog(e); return {n:0, sc:null}; }
+}
 const rcExtras = () => Object.values((S.p && S.p.extra) || {});
 function rcZones(from, to){
   const z = [0, 0, 0, 0, 0, 0, 0]; let any = false;
@@ -10921,7 +10929,7 @@ function rcWeekLines(r){
   else if (r.nd) L.push(`${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Weniger als geplant, aber jede Einheit zählt für deine Form.`);
   else L.push('Diese Woche kam kein geplantes Training zusammen. Das passiert, wichtig ist der nächste Schritt.');
   if (prs.length) L.push(`Neue Bestleistung: ${prs.map(q => `${q.l} ${q.w} W`).join(', ')}.`);
-  else if (ev && ev.score >= 80) L.push(`Stärkste Einheit: „${rcN(ev.plan || 'Einheit')}“ mit ${ev.score}/100.`);
+  else if (ev && ev.score >= 80) L.push(`<span data-noi18n>${wkL(`Stärkste Einheit: „${esc(ev.plan || 'Einheit')}“ mit ${ev.score}/100.`, `Strongest session: “${esc(trTxt(ev.plan || 'Einheit'))}” with ${ev.score}/100.`)}</span>`); /* F52: Text in der Sprache der App (vorher blieb im Englischen ein Teil deutsch) */
   else if (s.n && rides.length) { const lg = [...rides].sort((a, b) => b.sec - a.sec)[0]; if (lg.sec >= 5400) L.push(`Längste Fahrt: ${rcN(lg.n)}, ${rcKm(lg.km)} km in ${rcH(lg.sec)} Std.`); }
   if (xr.length) L.push(`Dazu ${xr.length === 1 ? 'eine Zusatzfahrt' : xr.length + ' Zusatzfahrten'} mit ${rcH(xr.reduce((q, e) => q + e.sec, 0))} Std.`);
   if (!r.sick && st.cur >= 3 && pc >= .8) L.push(`Das ist deine ${st.cur}. Woche in Folge mit mindestens 80 %.`);
@@ -10949,7 +10957,7 @@ function rcMonth(mk){
     longest && longest.km >= 30 ? `<b>Längste Fahrt:</b> ${rcN(longest.n)} am ${fmt(longest.d)}, ${rcKm(longest.km)} km in ${rcH(longest.sec)} Std.` : '',
     climb && climb.hm >= 500 && climb !== longest ? `<b>Meiste Höhenmeter:</b> ${rcN(climb.n)}, ${rcKm(climb.hm)} hm.` : climb && climb.hm >= 500 ? `<b>Dabei auch die meisten Höhenmeter:</b> ${rcKm(climb.hm)} hm.` : '',
     hardest && hardest.tss >= 120 && hardest !== longest ? `<b>Härteste Fahrt:</b> ${rcN(hardest.n)} mit TSS ${hardest.tss}.` : '',
-    bestEv && bestEv.score >= 75 ? `<b>Beste Umsetzung:</b> „${rcN(bestEv.plan || 'Einheit')}“ mit ${bestEv.score}/100.` : '',
+    bestEv && bestEv.score >= 75 ? `<span data-noi18n>${wkL(`<b>Beste Umsetzung:</b> „${esc(bestEv.plan || 'Einheit')}“ mit ${bestEv.score}/100.`, `<b>Best execution:</b> “${esc(trTxt(bestEv.plan || 'Einheit'))}” with ${bestEv.score}/100.`)}</span>` : '',
     ...prs.map(q => `<b>Bestleistung ${q.l}:</b> ${q.w} W (${f1(q.w / kg)} W/kg) am ${fmt(q.day)}, vorher ${q.was} W.`),
     f1v && f0 && f1v !== f0 ? `<b>FTP:</b> von ${f0} auf ${f1v} W (${f1v > f0 ? '+' : '−'}${Math.abs(f1v - f0)} W).` : '',
     ...evs.filter(e => e.date <= iso(0)).map(e => `<b>${e.prio === 'A' ? 'Formhöhepunkt' : e.prio + '-Rennen'}:</b> ${rcN(e.name)} am ${fmt(e.date)}.`),
@@ -11035,6 +11043,9 @@ function rcHome(){
 function rcDone(k, keep){ S.rcSeen = {...(S.rcSeen || {}), [k]:1}; save(); if (!keep) render(); }
 const RC_PAGES = {rc:() => rcPage(), 'rc-w':() => rcWeekPage(), 'rc-m':() => { rcArchSync(); return rcMonth(rcSel.m || rcPrevMon(iso(0).slice(0, 7))); }, 'rc-y':() => { rcArchSync(); return rcYear(rcSel.y || Number(iso(0).slice(0, 4))); }};
 const RC_T = {rc:'Rückblicke', 'rc-w':'Wochenrückblick', 'rc-m':'Monatsrückblick', 'rc-y':'Jahresrückblick'};
+/* F52: Seitentitel der Rückblicke in Großbuchstaben passen bei 375 pt nicht in eine Zeile; statt mitten im Wort trennt ein
+   weiches Trennzeichen an der Wortfuge („WOCHEN-RÜCKBLICK“). Schon übersetzt (Englisch hat ein Leerzeichen), darum data-noi18n. */
+const rcTitelHy = t => `<span data-noi18n>${esc(trTxt(t)).replace(/^(Wochen|Monats|Jahres)(rückblick)$/, '$1&shy;$2')}</span>`;
 Object.assign(IA_PAR, {rc:'state', 'rc-w':'rc', 'rc-m':'rc', 'rc-y':'rc'});
 ST_ICO.rc = '<path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 13h3M8 16h6"/>';
 function rcSub(){ try { const W = rcWeeks().filter(r => !r.live), last = W[W.length - 1], m = rcPrevMon(iso(0).slice(0, 7)); return [last ? `Woche ${last.w}: ${last.nd}/${last.n}` : '', (S.arch || []).some(a => rcMonKey(a.d) === m) ? RC_MON[Number(m.slice(5)) - 1] : '', 'Jahr'].filter(Boolean).join(' · '); } catch (e) { elog(e); return 'Woche, Monat, Jahr'; } }
@@ -15447,7 +15458,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2"><button class="ghost shrink-0 whitespace-nowrap !px-3 !py-1.5 text-sm" onclick="goBack()"><span aria-hidden="true">‹</span> <span>${(() => { const par = PGP[page] || PG_PAR[page] || IA_PAR[page]; return par ? T[par] : (TABL[pgFrom] || 'Heute'); })()}</span></button><h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
+    body = `${isTab ? (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2"><button class="ghost shrink-0 whitespace-nowrap !px-3 !py-1.5 text-sm" onclick="goBack()"><span aria-hidden="true">‹</span> <span>${(() => { const par = PGP[page] || PG_PAR[page] || IA_PAR[page]; return par ? T[par] : (TABL[pgFrom] || 'Heute'); })()}</span></button><h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">
