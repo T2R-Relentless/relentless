@@ -21,7 +21,7 @@ test('R4b: automatisch locker statt hart, Hinweis mit Rückgängig und Warum, Lo
   ok(!a.$('bkUndo'), 'keine allgemeine Rückgängig-Leiste (gezielt im Hinweis)');
   /* F51 (D2): Der Kernsatz nennt die Anpassung, der Grund steht darunter; „Plan angepasst“ steht nur einmal in der Karte (kein Kasten mit demselben Satz) */
   const t = a.page(null), kc = a.$("document.getElementById('fx-cocard').innerText");
-  ok(/Plan angepasst: heute „Locker statt hart“, 60 Minuten\.\s+Grund: Ruhepuls und Schlaf sind heute auffällig\./.test(kc), 'Hinweis: ' + kc.slice(0, 400)); eq((kc.match(/Plan angepasst/g) || []).length, 1, 'nicht doppelt: ' + kc.slice(0, 300));
+  ok(/Plan angepasst: heute 60 Minuten locker statt „Sweet Spot 3×12“\.\s+Grund: Ruhepuls und Schlaf sind heute auffällig\./.test(kc), 'Hinweis: ' + kc.slice(0, 400)); eq((kc.match(/Plan angepasst/g) || []).length, 1, 'nicht doppelt: ' + kc.slice(0, 300));
   ok(a.$("(() => { const k = document.getElementById('fx-cokern'), g = document.getElementById('fx-ae'); return !!(k && g && (k.compareDocumentPosition(g) & 4)); })()"), 'Kernsatz zuerst, dann Grund und Kacheln');
   eq(a.$("JSON.stringify([...document.querySelectorAll('#fx-ae .cokach button')].map(b => [b.innerText.trim(), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]).map((q, i, A) => [q[0], q[1] === A[0][1] && q[2] === A[0][2]]))"), JSON.stringify([['Rückgängig', true], ['Warum?', true]]), 'gleich große Kacheln');
   const hint = a.$("aeWas(S.ae.L[0]) + ' ' + aeGrund(S.ae.L[0])"); ok(hint.length <= 120, 'Hinweis kurz: ' + hint.length);

@@ -487,7 +487,7 @@ test('2.11: Fitness-Check entfällt nie stillschweigend: Tausch auf einen Tag na
 const caIll = a => caJ(a, "[...document.querySelectorAll('#fx-coill .cokach [data-ill]')].map(b => [b.innerText.trim(), b.getAttribute('aria-pressed')])");
 test('Krankheits-Frage an Tag +1: „Wieder gesund“ lässt den Plan, „Noch angeschlagen“ quittiert, „Noch krank“ trägt krank ein; zweiter Tipp nimmt zurück; Englisch', async () => {
   const a = await caSick1('sick'), s0 = caSt(a); eq(caJ(a, '[coRule(coPack()).id, coRule(coPack()).k]'), ['R0k', 1]);
-  eq(caIll(a), [['Wieder gesund', 'false'], ['Noch angeschlagen', 'false'], ['Noch krank', 'false']], 'Reihenfolge gesund · angeschlagen · krank, nichts gewählt');
+  eq(caIll(a), [['Wieder gesund', 'false'], ['Noch an\u00adgeschlagen', 'false'], ['Noch krank', 'false']], 'Reihenfolge gesund · angeschlagen · krank, nichts gewählt');
   ok(/Wie geht es dir heute\?/.test(caCard(a)) && !/Verstanden|Heute geht es wieder|Bin bereit|Richtig Bock/.test(caCard(a)), 'nur die Frage: ' + caCard(a)); ok(a.$('S.plan[3].m') > 0 && a.$('S.plan[3].m') <= 45, 'heute nur locker');
   /* Wieder gesund: Plan und Schontage bleiben, kein Schnappschuss der Antwort, Rücknahme per zweitem Tipp */
   a.$('bkUndo = null'); a.w.document.querySelector('#fx-coill [data-ill="well"]').click(); await a.tick(30);
@@ -495,7 +495,7 @@ test('Krankheits-Frage an Tag +1: „Wieder gesund“ lässt den Plan, „Noch a
   eq(caKern(a), 'Schön, dass es dir besser geht. Heute und morgen bleibt es locker.'); ok(/Nur wenn du seit 24 Stunden fieberfrei bist\./.test(caCard(a)), 'fieberfrei-Zeile bleibt');
   a.w.document.querySelector('#fx-coill [data-ill="well"]').click(); await a.tick(30); ok(!a.$('S.coach.well'), 'zweiter Tipp nimmt zurück'); eq(a.$('coRule(coPack()).id'), 'R0k'); eq(caIll(a)[0][1], 'false'); eq(caSt(a), s0);
   /* Noch angeschlagen */
-  a.w.document.querySelector('#fx-coill [data-ill="ack"]').click(); await a.tick(30); eq(caIll(a)[1], ['Noch angeschlagen', 'true']); eq(a.$("document.getElementById('fx-coillb').innerText"), 'Alles klar. Heute bleibt es locker.'); eq(caSt(a), s0, 'Plan unverändert'); ok(!a.$('S.coach.well'));
+  a.w.document.querySelector('#fx-coill [data-ill="ack"]').click(); await a.tick(30); eq(caIll(a)[1], ['Noch an\u00adgeschlagen', 'true']); eq(a.$("document.getElementById('fx-coillb').innerText"), 'Alles klar. Heute bleibt es locker.'); eq(caSt(a), s0, 'Plan unverändert'); ok(!a.$('S.coach.well'));
   ok(/Hast du noch Fieber, ist heute Ruhetag\./.test(caCard(a)), 'Anweisung bleibt nach der Antwort');
   a.w.document.querySelector('#fx-coill [data-ill="ack"]').click(); await a.tick(30); eq(caIll(a)[1][1], 'false', 'zweiter Tipp nimmt zurück'); ok(!a.w.document.getElementById('fx-coillb') && !a.$('S.coach.act'));
   /* Wechsel gesund → angeschlagen hebt die Gesundmeldung auf */
@@ -514,7 +514,7 @@ test('Krankheits-Frage an Tag +1: „Wieder gesund“ lässt den Plan, „Noch a
 test('Krankheits-Frage bei Erkältung: ohne fieberfrei-Zeile, „Noch krank“ öffnet erst die Auswahl (zweiter Tipp schließt), „Wieder gesund“ beendet sofort; Ruhetag', async () => {
   for (const tag of [0, 1]) {
     const a = tag ? await caSick1('neck') : await caApp(); if (!tag) { a.$("feelDay(3, 'neck')"); await a.tick(20); }
-    const s0 = caSt(a); eq(a.$('coRule(coPack()).id'), 'R0e', 'Tag ' + tag); eq(caIll(a).map(q => q[0]), ['Wieder gesund', 'Noch angeschlagen', 'Noch krank']);
+    const s0 = caSt(a); eq(a.$('coRule(coPack()).id'), 'R0e', 'Tag ' + tag); eq(caIll(a).map(q => q[0]), ['Wieder gesund', 'Noch an\u00adgeschlagen', 'Noch krank']);
     ok(!/fieberfrei/.test(caCard(a)), 'keine fieberfrei-Zeile: ' + caCard(a)); ok(/Kommen Fieber oder Beschwerden unterhalb des Halses dazu, stell auf „Krank“ um\./.test(caCard(a)), 'Abbruchregel sichtbar');
     a.w.document.querySelector('#fx-coill [data-ill="sick"]').click(); await a.tick(30); ok(/Was trifft es am besten\?\s+Leicht erkältet[\s\S]+Krank\s+Fieber, Gliederschmerzen, Husten oder Magen-Darm\s+Schmerzen oder verletzt/.test(caCard(a)), 'Auswahl: ' + caCard(a));
     eq(caSt(a), s0, 'noch nichts eingetragen'); eq(a.$("document.querySelector('#fx-coill [data-ill=\"sick\"]').getAttribute('aria-expanded')"), 'true');
@@ -984,7 +984,7 @@ test('Teil 6: Befinden nach erledigter Fahrt schreibt die Einheit nicht um (Tite
   /* E5 = a: nach erledigter Fahrt nur erkältet, krank, Schmerzen und der Verweis auf „Wie war’s?“ */
   const a = await caApp(); a.$(CA_EXE); a.page(null); a.w.document.getElementById('hero-feel0').click(); await a.tick(30);
   const stufen = () => caJ(a, "[...document.querySelectorAll('.hpane .feelb .feelo b')].map(b => b.innerText.trim())"), box = () => a.$("document.querySelector('.hpane .feelb').innerText");
-  eq(stufen(), ['Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(/Müde nach der Fahrt\? Sag es dem Coach unter ‚Wie war’s\?‘\./.test(box()) && /Die Einheit von heute bleibt, wie sie ist\./.test(box()), box());
+  eq(stufen(), ['Leicht erkältet', 'Krank', 'Schmerzen oder verletzt']); ok(/Müde nach der Fahrt\? Sag es dem Coach unter ‚Wie war’s\?‘\./.test(box()) && /Die Einheit von heute bleibt, wie sie ist\. Der Eintrag wirkt nur auf die nächsten Tage\./.test(box()), box());
   ok(a.$("[...document.querySelectorAll('.hpane .feelb .feelo')].every(b => b.offsetHeight >= 44)"), 'Tippflächen');
   a.w.__iMiss = new Map(); await a.en(); await a.tick(30); ok(/Tired after the ride\? Tell the coach under ‘How was it\?’\./.test(box()), box()); eq([...a.w.__iMiss.keys()].filter(k => /Müde nach|bleibt, wie sie ist|Befinden/.test(k)), [], 'Englisch vollständig');
   a.w.setLang('de'); await a.tick(30); a.$("feelMsg=null;feelDay(3, 'neck')"); await a.tick(30); eq(caKern(a), 'Leicht erkältet eingetragen. Morgen nur locker, wenn du dich gut fühlst.', 'Kernsatz am erledigten Tag'); ok(/Wird es schlechter|abbrechen|Fieber|ärztlich/i.test(caCard(a).replace(caKern(a), '')), 'Sicherheitssatz bleibt sichtbar: ' + caCard(a)); ok(!/heute nur locker/.test(caKern(a))); a.noErrors();
@@ -1031,4 +1031,55 @@ test('Teil 6: Kernsatz behauptet den Wochenstand nur, wenn er stimmt: „Alles i
   let K = kerne(a); ok(K.some(k => WO.test(k)) && !K.some(k => NE.test(k)), 'ohne Fehlendes: ' + JSON.stringify(K));
   a.$('window.caLost = 41'); ok(a.$('impBal().lost') > 0, 'in der Woche fehlt etwas'); K = kerne(a); ok(!K.some(k => WO.test(k)) && K.some(k => NE.test(k)), 'mit Fehlendem: ' + JSON.stringify(K));
   await a.en(); K = kerne(a); ok(!K.some(k => /All on plan|week is on plan/.test(k)) && K.some(k => /The plan carries on as normal\./.test(k)), 'EN: ' + JSON.stringify(K)); a.noErrors();
+});
+
+/* ---------- Korrekturrunde 2 ---------- */
+test('Korrektur 2: „krank“ nach erledigter Einheit: Kernsatz ohne „Heute ist Ruhetag“, Sicherheitssatz bleibt; Heute-Karte behält den Titel der gefahrenen Einheit, das Befinden steht als Zeile; erkältet und Schmerzen nennen, dass die Fahrt bleibt', async () => {
+  const hero = a => a.$("document.querySelector('section.hero').innerText");
+  const a = await caApp(); a.$(CA_EXE); a.page(null); a.$("feelMsg=null;feelDay(3, 'sick')"); await a.tick(30);
+  eq(caKern(a), 'Krank eingetragen. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist.'); ok(!/Heute ist Ruhetag/.test(caCard(a)) && /ärztlich beraten/.test(caCard(a)), 'Sicherheitssatz bleibt: ' + caCard(a));
+  ok(/Sweet Spot 3×12/.test(hero(a)) && !/Ruhetag · krank gemeldet|Heute kein Rad/.test(hero(a)) && /Eingetragen: krank\./.test(hero(a)), hero(a)); ok(a.$("!!document.querySelector('section.hero #fx-wk svg')"), 'Grafik der gefahrenen Einheit bleibt');
+  a.w.__iMiss = new Map(); await a.en(); await a.tick(30); eq(caKern(a), 'Illness logged. Only train again once you have been fever-free for 24 hours.'); ok(/Logged: ill\./.test(hero(a)), hero(a)); eq([...a.w.__iMiss.keys()].filter(k => /Eingetragen|bleibt/.test(k)), []); a.noErrors();
+  const e = await caApp(); e.$(CA_EXE); e.page(null); e.$("feelMsg=null;feelDay(3, 'neck')"); await e.tick(30); let c = caCard(e);
+  ok(/Die Fahrt von heute bleibt, wie sie ist\. Kommen Fieber oder Beschwerden unterhalb des Halses dazu, stell auf „Krank“ um\./.test(c) && !/Der Plan ist schon angepasst|heute nur locker/.test(c), c); e.noErrors();
+  const v = await caApp(); v.$(CA_EXE); v.page(null); v.$("feelMsg=null;feelDay(3, 'inj')"); await v.tick(30); c = caCard(v);
+  ok(/Die Fahrt von heute bleibt\. Tut es morgen noch weh, nimm dir den Tag frei\. Werden die Schmerzen stärker oder halten sie mehrere Tage an, lass sie ärztlich oder physiotherapeutisch abklären\./.test(c) && !/Im Plan steht heute eine harte Einheit|Heute Ruhetag/.test(c), c); v.noErrors();
+});
+
+test('Korrektur 2: Nur-Eintrag verschwindet mit dem Haken (samt Folgetag und Verlaufszeile); ohne Haken passt ein neuer Eintrag die Einheit an, ohne Reste des Nur-Eintrags', async () => {
+  const a = await caApp({morgen:CA_SST}); const p0 = caJ(a, 'S.plan'); a.w.tick(3); await a.tick(30); a.$("feelMsg=null;feelDay(3, 'heavy')"); await a.tick(30);
+  eq(caJ(a, '[S.plan[3].feelNur, S.plan[4].fu]'), [1, 3]); ok(/Freitag: locker statt hart/.test(a.$('S.log.map(l => l.title).join("|")')), 'Verlaufszeile des Folgetags');
+  a.w.tick(3); await a.tick(30); eq(caN(caJ(a, 'S.plan')), caN(p0), 'Haken entfernt: Eintrag und Folgetag zurück'); ok(!/locker statt hart|richtig platt/.test(a.$('S.log.map(l => l.title).join("|")')), 'Verlauf ohne die Zeilen: ' + a.$('S.log.map(l => l.title).join("|")')); a.noErrors();
+  /* „Eintrag zurücknehmen“ entfernt auch die Verlaufszeile des Folgetags */
+  const b = await caApp({morgen:CA_SST}); b.w.tick(3); b.$("feelMsg=null;feelDay(3, 'sick')"); await b.tick(30); b.$('undo(3)'); await b.tick(30); ok(!/locker statt hart|sanfter Wiedereinstieg|krank/.test(b.$('S.log.map(l => l.title).join("|")')), b.$('S.log.map(l => l.title).join("|")')); eq(caN(caJ(b, 'S.plan')), caN(p0)); b.noErrors();
+  /* Haken ohne tick() entfernt (z. B. alter Stand): feelDay räumt die Marken selbst auf */
+  const c = await caApp(); c.$("S.done[3] = true; feelMsg=null; feelDay(3, 'sick'); S.done[3] = false; S.plan[3].feelWhy = 'x'; save()"); c.$("feelMsg=null;feelDay(3, 'tired')"); await c.tick(30);
+  const x = caJ(c, 'S.plan[3]'); eq([x.feel, x.feelNur || 0, !!x.adapted, x.orig.feel || null, x.orig.feelNur || 0, x.orig.feelWhy || null], ['tired', 0, true, null, 0, null]); c.$('undo(3)'); await c.tick(30); eq(caN(caJ(c, 'S.plan[3]')), caN(p0[3]), 'Original ohne Reste'); c.noErrors();
+});
+
+test('Korrektur 2: gekürzter Long Ride unter 90 Min. behält die Marken des Tages (verlegt, Original) und trägt ks; Konstanz zählt eine Woche mit umgewandelter Schlüsseleinheit nicht als voll', async () => {
+  const a = await caApp({start:at(2026, 10, 15), unit:"{...D('long', 'Long Ride', 180, 56, 75, '85 U/min', 'x', 'y'), moved:true, from:5, adapted:true, orig:D('base', 'Grundlage Z2', 60, 56, 72, '90 U/min', 'x', 'y')}"});
+  const y = caJ(a, 'coWuLangKurz(S.plan[3], 60)'); eq([y.t, y.n, y.m, y.ks, y.cut, y.moved, y.from, y.adapted, y.orig.n, y.iv || null], ['base', 'Grundlage Z2', 60, 'long', 1, true, 5, true, 'Grundlage Z2', null]);
+  a.w.coAwTip('anders'); a.w.coAwTip('zeit'); a.w.coAwZeit(60); await a.tick(30); ok(/Vorschlag: „Grundlage Z2“ \(1 Std\.\) statt „Long Ride“ \(3 Std\.\)\./.test(caCard(a)), caCard(a)); a.w.coAwZeitJa(); await a.tick(30);
+  eq(caJ(a, '[S.plan[3].t, S.plan[3].ks, S.plan[3].moved, S.plan[3].from, !!S.plan[3].orig, S.plan[3].coSrc]'), ['base', 'long', true, 5, true, 1], 'übernommen, Marken bleiben');
+  a.w.openDay(3); await a.tick(40); ok(/Originaleinheit wiederherstellen/.test(a.text()), '„Originaleinheit wiederherstellen“ bleibt');
+  /* Konstanz: Vorwoche laut Rückblick ganz abgehakt = voll; mit umgewandelter Schlüsseleinheit nicht */
+  ok(a.$('S.wk') >= 2, 'Planwoche ' + a.$('S.wk')); a.$("S.p.wh = {...(S.p.wh || {}), [S.wk - 1]:{w:S.wk - 1, n:4, nd:4}}; S.prevPlan = {w:S.wk - 1, plan:genWeek(S.p, S.wk - 1), done:{}}; S.prevPlan.plan.forEach((x, i) => { if (x && x.m > 0) S.prevPlan.done[i] = true; }); save()");
+  eq(a.$('coPosWocheVoll(S.wk - 1)'), true, 'abgehakte Vorwoche ist voll');
+  a.$("(() => { const P = S.prevPlan.plan; let i = P.findIndex(x => x && x.t === 'long'); if (i < 0) { i = P.findIndex(x => x && x.m > 0); P[i] = D('long', 'Long Ride', 180, 56, 75, '85 U/min', 'x', 'y'); } P[i] = coWuLangKurz(P[i], 60); save(); })()");
+  ok(a.$('coPosWocheVoll(S.wk - 1)') !== true, 'umgewandelter Long Ride: Woche nicht voll: ' + a.$('String(coPosWocheVoll(S.wk - 1))')); a.noErrors();
+});
+
+test('Korrektur 2: neue Texte aus F50 und F51 (auch mit Namen in Anführungszeichen) kommen vollständig englisch aus der Übersetzung', async () => {
+  const a = await caApp(); await a.en(); a.w.__iMiss = new Map();
+  const T = ['Du kannst den Eintrag jederzeit unter „Befinden“ zurücknehmen.', 'Rückgängig geht noch unter Einstellungen → Pläne und Sicherung: dort den Stand „Antwort an den Coach“ wiederherstellen.', 'Die Einheit von heute bleibt, wie sie ist. Du kannst den Eintrag jederzeit unter „Befinden“ zurücknehmen.',
+    'Die Einheit von heute bleibt, wie sie ist. Erst wieder trainieren, wenn du 24 Stunden fieberfrei bist. Du kannst den Eintrag jederzeit unter „Befinden“ zurücknehmen.', 'Die Einheit von heute bleibt, wie sie ist. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker. Du kannst den Eintrag jederzeit unter „Befinden“ zurücknehmen.',
+    'Die Einheit von heute bleibt, wie sie ist. Der Eintrag wirkt nur auf die nächsten Tage.', 'Müde nach der Fahrt? Sag es dem Coach unter ‚Wie war’s?‘.', 'Eintrag zurücknehmen', '✓ Eingetragen: krank.', '✓ Eingetragen: leicht erkältet.', '✓ Eingetragen: Schmerzen oder verletzt.', '✓ Eingetragen: etwas müde.', '✓ Eingetragen: richtig platt.',
+    'Eingetragen: krank.', 'Eingetragen: leicht erkältet.', 'Eingetragen: Schmerzen oder verletzt.', 'Eingetragen: etwas müde.', 'Eingetragen: richtig platt.', 'Befinden heute', 'Befinden morgen', 'Befinden Sa', 'Trotzdem kürzen', 'Plan angepasst', 'Wie rechnet die App das?',
+    'Stress belastet den Körper ähnlich wie Training. Schlaf und ein ruhiger Abend helfen jetzt am meisten.', 'Nach einer Krankheit ist der Körper oft noch einige Tage geschwächt, auch ohne Fieber. Deshalb die nächsten zwei Tage ohne harte Einheit. Kommen Fieber, Husten oder Gliederschmerzen dazu, wechsle auf „Krank“.',
+    '45 Min. locker in Zone 2.', '1:30 Std. locker in Zone 2.', '1 Std. locker in Zone 2, ohne Rampen und Intervalle.', '20 Min. im kleinen Gang, ganz locker.', 'Heute die halbe Zahl, Leistung und Pausen wie geplant.', 'Ganz locker rollen, so wie es sich gut anfühlt.',
+    '„Sweet Spot 3×12“ entfällt diese Woche. Nachholen ist nicht nötig, eine einzelne Einheit fällt im Gesamtplan kaum ins Gewicht.', 'Antwort an den Coach: Wenig Zeit heute', 'Antwort an den Coach: Keine Lust', 'Antwort an den Coach: Geht heute nicht', 'Antwort an den Coach: Heute frei',
+    'Plan angepasst: heute 60 Minuten locker statt „Sweet Spot 3×12“.', 'Grund: Ruhepuls und Schlaf sind heute auffällig.', 'Bin bereit', 'Richtig Bock', 'Heute anpassen', 'Bin müde', 'Bin krank', 'Wenig Zeit', 'Keine Lust', 'Geht heute nicht', 'Heute frei', 'Gut erholt', 'Noch müde', 'Wieder gesund', 'Noch angeschlagen', 'Noch krank', 'Alle Stufen', 'Wie war’s?', 'Leicht', 'Passend', 'Hart', 'Zur Fahrt-Bewertung', 'Rückgängig', 'Warum?', 'Übernehmen', 'Plan so lassen', 'Andere Zeit', 'Nur locker rollen', 'Was passt heute nicht?', 'Was trifft es am besten?', 'Wie viel Zeit hast du heute?', 'Nachholen musst du nichts.', 'Der Vorschlag ist nicht mehr aktuell.', 'Gemessen an dem, was die Einheit verlangt.', 'Fit und motiviert', 'Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen.'];
+  const R = T.map(t => [t, a.w.trText(t)]), de = R.filter(([t, e]) => e === t || /[äöüß„]|\b(und|der|die|das|nicht|heute|unter)\b/i.test(e)).map(q => q[0] + ' → ' + q[1]);
+  eq(de, [], 'unverändert oder noch deutsch'); eq([...a.w.__iMiss.keys()], [], 'fehlende Übersetzungen'); a.noErrors();
 });
