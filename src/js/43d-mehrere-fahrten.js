@@ -313,7 +313,7 @@ function mfUndoGo(){
 }
 function mfUndoBar(){
   if (!mfUndo || Date.now() - mfUndo.at > 10 * 60e3) return '';
-  return `<div class="flex items-center gap-2 text-sm" role="status" data-noi18n style="background:var(--tint);border:1px solid var(--ice);padding:8px 10px 8px 14px;margin:10px 16px 0;color:var(--ink)"><span class="min-w-0 flex-1">${esc(mfUndo.why)}</span><button class="ghost !px-3 !py-1 text-sm" style="min-height:44px" onclick="mfUndoGo()">${mfL('Rückgängig', 'Undo')}</button><button class="text-sm" style="color:var(--mute);min-width:44px;min-height:44px;background:none;border:0" aria-label="${esc(mfL('Hinweis schließen', 'Close notice'))}" onclick="mfUndo=null;render()">${ic('close', 16)}</button></div>`;
+  return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(mfUndo.why)}</span><button onclick="mfUndoGo()">${mfL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(mfL('Hinweis schließen', 'Close notice'))}" onclick="mfUndo=null;render()">${ic('close', 16)}</button></div>`;
 }
 function mfDo(why, day, fn){
   if (!S.p) return; mfSnap(why); const m = mfSt();

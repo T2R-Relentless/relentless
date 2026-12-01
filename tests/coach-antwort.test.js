@@ -343,7 +343,10 @@ test('Bildstand: geöffnete Auswahl hat gleich große Kacheln wie die Zeile, hö
 /* nach einer übernommenen Antwort: Schnappschuss mit Herkunft, Tageszähler der KI-Anfragen bleiben 0, kein Pro-Code nötig */
 function caNach(a, why){
   eq(a.$('bkUndo.why'), why, 'Schnappschuss'); eq(caJ(a, '[coKiOn(), coWuOn(), !!(S.coach.team)]'), [false, false, false], 'läuft ohne Pro-Code');
-  eq(caJ(a, '[S.coach.wu.n, S.coach.wu.r]'), [0, 0], 'Tageszähler der Anfragen'); ok(/Vorheriger Stand gesichert\.[\s\S]*Rückgängig/.test(a.text()), '„Rückgängig“ sichtbar');
+  eq(caJ(a, '[S.coach.wu.n, S.coach.wu.r]'), [0, 0], 'Tageszähler der Anfragen'); ok(/Rückgängig/.test(a.text()), '„Rückgängig“ sichtbar');
+  /* F51: genau ein „Rückgängig“: die Kachel der Coach-Karte oder die Leiste unten, nie beide */
+  const n = caJ(a, "[document.querySelectorAll('#fx-cocard [data-aw=undo]').length, document.querySelectorAll('.ubars #fx-bkundo').length]");
+  eq(n[0] + n[1], 1, 'genau ein „Rückgängig“: ' + JSON.stringify(n));
 }
 test('2.6, 2.7, 2.8: „Wenig Zeit“ 30/45/60: Vorschlag zeigt neu statt alt, erst „Übernehmen“ ändert, Leistung und Pausen bleiben, „Rückgängig“ stellt exakt wieder her', async () => {
   for (const m of [30, 45, 60]) {
@@ -1139,4 +1142,31 @@ test('Randfälle: Haken weg am abgehakten Fitness-Check mit Krankmeldung: Check 
   const b = await caApp(); b.$('S.plan[2] = ' + CA_BASE + '; save()'); b.setNow(at(2026, 11, 11)); b.page(null); b.$("S.done[2] = true; feelMsg=null; feelDay(2, 'inj')"); await b.tick(30); eq(b.$('S.plan[2].feelNur'), 1);
   b.setNow(caThu); b.page(null); eq(b.$('coRule(coPack()).id'), 'R0v'); b.$("S.coach.inj = {...(S.coach.inj || {}), ok:iso(0)}; save()"); b.page(null); ok(b.$('coRule(coPack()).id') !== 'R0v', 'wieder schmerzfrei');
   b.w.tick(2); await b.tick(30); eq(caJ(b, '[S.plan[2].feel || null, S.plan[2].m, S.coach.inj.ok]'), [null, 75, b.$('iso(0)')], 'Eintrag entfällt, Meldung bleibt'); ok(b.$('coRule(coPack()).id') !== 'R0v', 'R0v kommt nicht zurück'); b.noErrors();
+});
+
+/* F51 (Darstellung vor dem Upload): Rückgängig-Leisten schweben unten über der Navigation, überdecken weder den Kopf noch am
+   Seitenende Inhalt; nach einer übernommenen Coach-Antwort nur die Kachel der Karte, keine zweite Leiste */
+test('F51: Rückgängig-Leiste unten, kein doppeltes „Rückgängig“, Hinweise oben nicht unter dem Kopf', async () => {
+  const a = await caApp(); a.f.style.width = '375px'; a.f.parentNode.style.width = '375px'; a.f.style.height = '812px';
+  const box = s => caJ(a, `(e => e ? (q => [q.top, q.bottom, q.left, q.right])(e.getBoundingClientRect()) : null)(document.querySelector('${s}'))`);
+  a.w.coAwTip('anders'); await a.tick(30); a.w.coAwTip('zeit'); await a.tick(30); a.w.coAwZeit(45); a.w.coAwZeitJa(); await a.tick(60);
+  ok(/^Antwort an den Coach: Wenig Zeit heute$/.test(a.$('bkUndo.why')) && a.$('coAwUndoOk()'), 'Schnappschuss der Antwort');
+  eq(caJ(a, "document.querySelectorAll('#fx-cocard [data-aw=undo]').length"), 1, 'Kachel in der Karte'); eq(box('.ubars'), null, 'keine zweite Leiste'); eq(a.$('bkUndoBar()'), '', 'Leiste unterdrückt');
+  a.$("window.caU2 = 0; window.bu0 = bkUndoGo; bkUndoGo = () => { window.caU2++; }"); a.w.document.querySelector('#fx-cocard [data-aw=undo]').click(); eq(a.$('window.caU2'), 1, 'Kachel nimmt bkUndoGo');
+  /* auf einer anderen Seite (Karte nicht sichtbar) erscheint die Leiste */
+  a.$("coAw = null; bkUndoGo = window.bu0; bkPre('Antwort an den Coach: Wenig Zeit heute'); goPg('week')"); await a.tick(30); ok(box('.ubars #fx-bkundo'), 'Leiste auf der Wochenseite');
+  /* andere Änderung: Leiste unten, über der Navigation, unter dem Kopf, Tippflächen, englisch */
+  a.$("goPg(null); bkPre('Vor dem Ändern der FTP'); render()"); await a.tick(30);
+  const u = box('.ubars'), br = box('.brand'), nv = box('.bnav'); ok(u && br && nv, 'Leiste, Kopf, Navigation');
+  ok(u[0] >= br[1] - 1, 'überdeckt den Kopf nicht: ' + JSON.stringify([u, br])); ok(u[1] <= nv[0] + 1 && u[1] >= nv[0] - 40, 'schwebt über der Navigation: ' + JSON.stringify([u, nv]));
+  ok(caJ(a, "[...document.querySelectorAll('.ubars button')].every(b => b.offsetHeight >= 44 && b.offsetWidth >= 44)"), 'Tippflächen ≥ 44');
+  eq(caJ(a, "document.querySelector('.ubars [role=status]') ? 1 : 0"), 1, 'role=status');
+  /* ganz nach unten gescrollt: verdeckt keinen Inhalt */
+  a.$('document.documentElement.scrollTop = 1e6'); await a.tick(30);
+  const e = box('.ubars'), last = caJ(a, "Math.max(...[...document.querySelectorAll('#app section, #app .panel')].filter(x => !x.closest('.ubars') && x.getBoundingClientRect().height).map(x => x.getBoundingClientRect().bottom))");
+  ok(e[0] >= last - 1, 'am Seitenende frei: ' + JSON.stringify([e, last])); a.$('document.documentElement.scrollTop = 0');
+  /* Hinweis oben (anderer Tab) liegt vor dem Kopf, nicht darunter */
+  a.$("syncMsg = 'Test'; render()"); await a.tick(30); const t = box('#app > .topb'), b2 = box('.brand'); ok(t && t[1] <= b2[0] + 1, 'Hinweis oben frei: ' + JSON.stringify([t, b2]));
+  await a.en(); a.$("syncMsg = ''; render()"); await a.tick(30); ok(/Previous state saved\.[\s\S]*Undo/.test(a.$("document.querySelector('.ubars').innerText")), 'englisch');
+  a.noErrors();
 });

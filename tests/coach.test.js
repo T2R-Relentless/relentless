@@ -277,8 +277,8 @@ test('Prüfung: Verschieben verbraucht den Vorschlag erst beim Ausführen, Karte
 
 test('Design: Rückgängig-Leiste unter der Kopfzeile frei, Titel mit Trennstelle, Häkchenfarbe, Symbol und englisches Datum', async () => {
   const a = await coApp(); a.$("bkPre('Vor dem Verschieben einer Einheit'); render()");
-  const h = a.$('bkUndoBar()'); ok(/Vorheriger Stand gesichert\./.test(h) && /margin:0 0 1\.25rem/.test(h));
-  const bar = a.w.document.querySelector('[role=status]'), br = a.w.document.querySelector('.brand'); ok(bar && br && bar.getBoundingClientRect().bottom <= br.getBoundingClientRect().top + 1, 'Leiste nicht verdeckt');
+  const h = a.$('bkUndoBar()'); ok(/Vorheriger Stand gesichert\./.test(h) && /class="wp-undo ubar"/.test(h));
+  const bar = a.w.document.querySelector('.ubars [role=status]'), br = a.w.document.querySelector('.brand'); ok(bar && br && bar.getBoundingClientRect().top >= br.getBoundingClientRect().bottom - 1, 'Leiste (F51 unten) überdeckt den Kopf nicht');
   ok(/Persön&shy;licher/.test(a.$("SET_T['set-coach']"))); ok(/accent-color:var\(--teal\)/.test(a.w.document.documentElement.outerHTML));
   ok(a.$("WN_DATA[226].some(x => x.ic === 'coach' && x.go === 'set:set-coach')") && a.$('!!WN_IC.coach'));
   await a.en(); eq(a.$("mmDay('2026-11-09')"), '9 Nov 2026'); ok(!/Persön/.test(a.page('set-coach').split('\n').slice(0, 8).join(' ')), 'Titel übersetzt'); a.noErrors();

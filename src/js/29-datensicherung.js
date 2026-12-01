@@ -152,10 +152,15 @@ function bkModal(){
   return '';
 }
 const bkWhen = t => { const d = new Date(t); return fmt(lstr(d)) + ', ' + d.toTimeString().slice(0, 5) + ' Uhr'; };
+/* F51: Die Leiste schwebt unten über der Navigation (.wp-undo, Sammelleiste .ubars in render()). bkUndoKarte setzt die
+   Coach-Karte beim Aufbau, wenn sie für genau diesen Schnappschuss schon ihre eigene Kachel „Rückgängig“ zeigt (48k coAwUi):
+   dann keine zweite Leiste. render() baut deshalb die Seite vor den Leisten auf. */
+let bkUndoKarte = 0;
 function bkUndoBar(){
   if (!bkUndo || bkUndo.zu || Date.now() - bkUndo.at > 10 * 60e3) return '';
   if (bkUndo.wp && wpShown()) return ''; /* F45: „Woche planen“ zeigt die Leiste selbst */
-  return `<div class="flex items-center gap-2 text-sm" role="status" style="background:var(--tint);border:1px solid var(--ice);padding:8px 10px 8px 14px;margin:0 0 1.25rem;position:relative;z-index:2;color:var(--ink)"><span class="min-w-0 flex-1"><span class="block">Vorheriger Stand gesichert.</span><span class="block text-xs" style="color:var(--mute)">${esc(bkUndo.why)}</span></span><button class="ghost !px-3 !py-1 text-sm" onclick="bkUndoGo()">Rückgängig</button><button class="text-sm" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);padding:4px 6px;background:none;border:0" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
+  if (bkUndoKarte) return '';
+  return `<div class="wp-undo ubar" role="status" id="fx-bkundo"><span class="min-w-0 flex-1"><span class="ubar-t block">Vorheriger Stand gesichert.</span><span class="ubar-w block text-xs">${esc(bkUndo.why)}</span></span><button onclick="bkUndoGo()">Rückgängig</button><button class="ubar-x" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
 }
 
 /* ---------- Automatische Sicherungen im Gerät (Liste unter „Meine Pläne“) ---------- */

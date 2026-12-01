@@ -733,7 +733,7 @@ function coAwUi(pk, r, fahrt, eigen, frage){
   if (eigen) return '';
   /* D5: „Rückgängig“ als Kachel nach jeder übernommenen Antwort (kürzer, kleiner, frei, verlegt), solange der Schnappschuss der
      letzte ist; danach (z. B. nach einem Neustart) nur der Verweis auf die Datensicherung, wenn er dort wirklich noch liegt */
-  const un = set.undoF ? coKaBtn(`coAw=null;undo(${ja(pk._i.t)})`, 'Rückgängig', false, 'data-aw="undo" ') : set.undo && coAwUndoOk() ? coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ') : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
+  const un = set.undoF ? coKaBtn(`coAw=null;undo(${ja(pk._i.t)})`, 'Rückgängig', false, 'data-aw="undo" ') : set.undo && coAwUndoOk() ? (bkUndoKarte = 1, coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ')) : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
   const ks = set.k; if (!ks.length) return un ? coKa([un], {id:'fx-coawu'}) : unZ;
   const L = pk.sprache === 'en' ? 1 : 0, x = (S.plan || [])[pk._i.t] || {}, gew = !!coAwFitArt() || (!pk.einheit && !!x.feel);
   /* nur verneinende Kacheln (z. B. nach „Bin müde“): „Passt etwas nicht?“ statt „Passt das heute für dich?“ */

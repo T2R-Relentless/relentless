@@ -71,7 +71,7 @@ async function updCheck(){
   } catch (e) { elog(e); }
 }
 function updGo(){ try { track('update-geladen'); } catch (e) { elog(e); } location.reload(); }
-const updBanner = () => updNew ? `<div class="flex items-center gap-2 text-sm" role="status" style="background:#00c2b2;color:#071747;padding:8px 12px 8px 16px;position:sticky;top:0;z-index:70"><span class="min-w-0 flex-1"><span class="block font-semibold">Neue Version verfügbar</span>${updVer ? `<span class="block text-xs">Du hast Version ${APP_VERSION}, neu ist ${updVer}.</span>` : ''}</span><button class="text-sm font-semibold" style="background:#071747;color:#fff;padding:7px 14px" onclick="updGo()">Neu laden</button></div>` : '';
+const updBanner = () => updNew ? `<div class="topb flex items-center gap-2 text-sm" role="status" style="background:#00c2b2;color:#071747;padding:8px 12px 8px 16px;position:sticky;top:0;z-index:70"><span class="min-w-0 flex-1"><span class="block font-semibold">Neue Version verfügbar</span>${updVer ? `<span class="block text-xs">Du hast Version ${APP_VERSION}, neu ist ${updVer}.</span>` : ''}</span><button class="text-sm font-semibold" style="background:#071747;color:#fff;padding:7px 14px" onclick="updGo()">Neu laden</button></div>` : '';
 function updInit(){
   if (!updWeb()) return;
   setTimeout(updCheck, 3000); setInterval(updCheck, 30 * 60e3);

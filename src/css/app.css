@@ -656,7 +656,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--teal)}
 .wp-undo{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--ink);color:var(--panel);padding:4px 4px 4px 14px;font-size:.875rem;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .wp-undo button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-weight:700;color:#7fe3dc;background:none;border:0}
 :root[data-theme=dark] .wp-undo{background:#e6edf6;color:#0a1324}
-:root[data-theme=dark] .wp-undo button{color:#007a87}
+:root[data-theme=dark] .wp-undo button{color:#00606b}
+/* F51: Rückgängig-Leisten (Datensicherung, Mehrere Fahrten, Events) wie .wp-undo unten über der Navigation. Als letztes Element
+   im Fluss reservieren sie am Seitenende ihren Platz, ganz unten verdecken sie also nichts. */
+.ubars{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.ubars .wp-undo{position:static;margin-top:0;gap:4px;padding:2px 0 2px 12px;font-size:.8125rem;line-height:1.25;outline:1px solid rgba(255,255,255,.22)}
+:root[data-theme=dark] .ubars .wp-undo{outline-color:rgba(7,23,71,.25)}
+.ubars .wp-undo button{padding:0 8px;font-size:.875rem}
+.ubars .wp-undo .ubar-x{min-width:44px;padding:0;justify-content:center;color:inherit}
+.ubar-t{font-weight:600}
+.ubar-w{opacity:.85}
+html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
+#app:not(:has(.bnav)) .ubars{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+/* F51: Hinweise oben (Update, Speichern, Formular) stehen vor dem Kopf: volle Breite, ab Seitenrand oben, Kopf ohne negativen Rand darunter */
+#app>.topb{margin-left:-16px;margin-right:-16px}
+#app>.topb:first-child{margin-top:-1.25rem}
+#app>.topb+div>.brand:first-child{margin-top:0}
 .wp-warn .wp-q{display:block;font-weight:700;font-size:.85rem;margin-bottom:4px}
 .wp-txt{min-height:44px;padding:0 10px;font-weight:600;font-size:.875rem;color:var(--teal);background:none;border:0;text-decoration:underline;text-underline-offset:3px}
 :root[data-theme=dark] .wp-warn .wp-txt{color:#ecc76a}

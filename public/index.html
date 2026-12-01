@@ -672,7 +672,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--teal)}
 .wp-undo{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--ink);color:var(--panel);padding:4px 4px 4px 14px;font-size:.875rem;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .wp-undo button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-weight:700;color:#7fe3dc;background:none;border:0}
 :root[data-theme=dark] .wp-undo{background:#e6edf6;color:#0a1324}
-:root[data-theme=dark] .wp-undo button{color:#007a87}
+:root[data-theme=dark] .wp-undo button{color:#00606b}
+/* F51: Rückgängig-Leisten (Datensicherung, Mehrere Fahrten, Events) wie .wp-undo unten über der Navigation. Als letztes Element
+   im Fluss reservieren sie am Seitenende ihren Platz, ganz unten verdecken sie also nichts. */
+.ubars{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.ubars .wp-undo{position:static;margin-top:0;gap:4px;padding:2px 0 2px 12px;font-size:.8125rem;line-height:1.25;outline:1px solid rgba(255,255,255,.22)}
+:root[data-theme=dark] .ubars .wp-undo{outline-color:rgba(7,23,71,.25)}
+.ubars .wp-undo button{padding:0 8px;font-size:.875rem}
+.ubars .wp-undo .ubar-x{min-width:44px;padding:0;justify-content:center;color:inherit}
+.ubar-t{font-weight:600}
+.ubar-w{opacity:.85}
+html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
+#app:not(:has(.bnav)) .ubars{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+/* F51: Hinweise oben (Update, Speichern, Formular) stehen vor dem Kopf: volle Breite, ab Seitenrand oben, Kopf ohne negativen Rand darunter */
+#app>.topb{margin-left:-16px;margin-right:-16px}
+#app>.topb:first-child{margin-top:-1.25rem}
+#app>.topb+div>.brand:first-child{margin-top:0}
 .wp-warn .wp-q{display:block;font-weight:700;font-size:.85rem;margin-bottom:4px}
 .wp-txt{min-height:44px;padding:0 10px;font-weight:600;font-size:.875rem;color:var(--teal);background:none;border:0;text-decoration:underline;text-underline-offset:3px}
 :root[data-theme=dark] .wp-warn .wp-txt{color:#ecc76a}
@@ -1342,10 +1357,10 @@ function save(){
 function storeConflict(){ try { S = load(); } catch (e) { elog(e); } syncMsg = 'Deine Daten wurden in einem anderen Tab oder Fenster geändert. Diese Ansicht zeigt jetzt den neuesten Stand. Deine letzte Änderung hier wurde nicht übernommen, bitte wiederhole sie.'; setTimeout(() => render(), 0); }
 function storeRetry(){ save(); render(); }
 function storeBanner(){
-  const m = syncMsg ? `<div role="status" class="flex items-center gap-2 text-sm" style="background:#e6f7f6;color:#071747;padding:8px 16px;border-bottom:1px solid var(--line)"><span class="min-w-0 flex-1">${esc(syncMsg)}</span><button class="text-sm font-semibold" style="background:none;border:0;color:#071747;text-decoration:underline;min-height:32px" onclick="syncMsg='';render()">OK</button></div>` : '';
+  const m = syncMsg ? `<div role="status" class="topb flex items-center gap-2 text-sm" style="background:#e6f7f6;color:#071747;padding:8px 16px;border-bottom:1px solid var(--line)"><span class="min-w-0 flex-1">${esc(syncMsg)}</span><button class="text-sm font-semibold" style="background:none;border:0;color:#071747;text-decoration:underline;min-height:32px" onclick="syncMsg='';render()">OK</button></div>` : '';
   if (!storeErr) return m;
   const why = {quota:'Der Speicher dieses Browsers für die App ist voll.', blocked:'Der Browser erlaubt der App gerade nicht zu speichern, zum Beispiel im privaten Modus oder wegen der Datenschutz-Einstellungen.'}[storeWhy] || 'Der Browser hat das Speichern abgelehnt.';
-  return m + `<div role="alert" class="text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px;border-bottom:1px solid #f5c2bd"><p><b>Deine Änderungen werden gerade nicht gespeichert.</b> ${why} Wenn du die App jetzt schließt, gehen sie verloren. Lade eine Sicherung herunter.</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 !py-1.5 text-sm" onclick="exportPlans()">Sicherung herunterladen</button><button class="ghost !px-3 !py-1.5 text-sm" onclick="storeRetry()">Erneut speichern</button></div></div>`;
+  return m + `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px;border-bottom:1px solid #f5c2bd"><p><b>Deine Änderungen werden gerade nicht gespeichert.</b> ${why} Wenn du die App jetzt schließt, gehen sie verloren. Lade eine Sicherung herunter.</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 !py-1.5 text-sm" onclick="exportPlans()">Sicherung herunterladen</button><button class="ghost !px-3 !py-1.5 text-sm" onclick="storeRetry()">Erneut speichern</button></div></div>`;
 }
 try { window.addEventListener('storage', e => {
   if (e.storageArea && e.storageArea !== localStorage) return;
@@ -7807,7 +7822,7 @@ async function updCheck(){
   } catch (e) { elog(e); }
 }
 function updGo(){ try { track('update-geladen'); } catch (e) { elog(e); } location.reload(); }
-const updBanner = () => updNew ? `<div class="flex items-center gap-2 text-sm" role="status" style="background:#00c2b2;color:#071747;padding:8px 12px 8px 16px;position:sticky;top:0;z-index:70"><span class="min-w-0 flex-1"><span class="block font-semibold">Neue Version verfügbar</span>${updVer ? `<span class="block text-xs">Du hast Version ${APP_VERSION}, neu ist ${updVer}.</span>` : ''}</span><button class="text-sm font-semibold" style="background:#071747;color:#fff;padding:7px 14px" onclick="updGo()">Neu laden</button></div>` : '';
+const updBanner = () => updNew ? `<div class="topb flex items-center gap-2 text-sm" role="status" style="background:#00c2b2;color:#071747;padding:8px 12px 8px 16px;position:sticky;top:0;z-index:70"><span class="min-w-0 flex-1"><span class="block font-semibold">Neue Version verfügbar</span>${updVer ? `<span class="block text-xs">Du hast Version ${APP_VERSION}, neu ist ${updVer}.</span>` : ''}</span><button class="text-sm font-semibold" style="background:#071747;color:#fff;padding:7px 14px" onclick="updGo()">Neu laden</button></div>` : '';
 function updInit(){
   if (!updWeb()) return;
   setTimeout(updCheck, 3000); setInterval(updCheck, 30 * 60e3);
@@ -10241,10 +10256,15 @@ function bkModal(){
   return '';
 }
 const bkWhen = t => { const d = new Date(t); return fmt(lstr(d)) + ', ' + d.toTimeString().slice(0, 5) + ' Uhr'; };
+/* F51: Die Leiste schwebt unten über der Navigation (.wp-undo, Sammelleiste .ubars in render()). bkUndoKarte setzt die
+   Coach-Karte beim Aufbau, wenn sie für genau diesen Schnappschuss schon ihre eigene Kachel „Rückgängig“ zeigt (48k coAwUi):
+   dann keine zweite Leiste. render() baut deshalb die Seite vor den Leisten auf. */
+let bkUndoKarte = 0;
 function bkUndoBar(){
   if (!bkUndo || bkUndo.zu || Date.now() - bkUndo.at > 10 * 60e3) return '';
   if (bkUndo.wp && wpShown()) return ''; /* F45: „Woche planen“ zeigt die Leiste selbst */
-  return `<div class="flex items-center gap-2 text-sm" role="status" style="background:var(--tint);border:1px solid var(--ice);padding:8px 10px 8px 14px;margin:0 0 1.25rem;position:relative;z-index:2;color:var(--ink)"><span class="min-w-0 flex-1"><span class="block">Vorheriger Stand gesichert.</span><span class="block text-xs" style="color:var(--mute)">${esc(bkUndo.why)}</span></span><button class="ghost !px-3 !py-1 text-sm" onclick="bkUndoGo()">Rückgängig</button><button class="text-sm" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);padding:4px 6px;background:none;border:0" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
+  if (bkUndoKarte) return '';
+  return `<div class="wp-undo ubar" role="status" id="fx-bkundo"><span class="min-w-0 flex-1"><span class="ubar-t block">Vorheriger Stand gesichert.</span><span class="ubar-w block text-xs">${esc(bkUndo.why)}</span></span><button onclick="bkUndoGo()">Rückgängig</button><button class="ubar-x" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
 }
 
 /* ---------- Automatische Sicherungen im Gerät (Liste unter „Meine Pläne“) ---------- */
@@ -14110,7 +14130,7 @@ function mfUndoGo(){
 }
 function mfUndoBar(){
   if (!mfUndo || Date.now() - mfUndo.at > 10 * 60e3) return '';
-  return `<div class="flex items-center gap-2 text-sm" role="status" data-noi18n style="background:var(--tint);border:1px solid var(--ice);padding:8px 10px 8px 14px;margin:10px 16px 0;color:var(--ink)"><span class="min-w-0 flex-1">${esc(mfUndo.why)}</span><button class="ghost !px-3 !py-1 text-sm" style="min-height:44px" onclick="mfUndoGo()">${mfL('Rückgängig', 'Undo')}</button><button class="text-sm" style="color:var(--mute);min-width:44px;min-height:44px;background:none;border:0" aria-label="${esc(mfL('Hinweis schließen', 'Close notice'))}" onclick="mfUndo=null;render()">${ic('close', 16)}</button></div>`;
+  return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(mfUndo.why)}</span><button onclick="mfUndoGo()">${mfL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(mfL('Hinweis schließen', 'Close notice'))}" onclick="mfUndo=null;render()">${ic('close', 16)}</button></div>`;
 }
 function mfDo(why, day, fn){
   if (!S.p) return; mfSnap(why); const m = mfSt();
@@ -14427,7 +14447,7 @@ function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid) { evUndo = nul
   S.p = JSON.parse(u.o.p); S.d = JSON.parse(u.o.d); S.plan = JSON.parse(u.o.plan); S.done = JSON.parse(u.o.done); S.log = JSON.parse(u.o.log); const rz = JSON.parse(u.o.rz); if (rz === null) delete S.rz; else S.rz = rz; S.wk = u.o.wk;
   evUndo = null; save(); render(); }
 function evUndoBar(){ if (!evUndo || Date.now() - evUndo.at > 10 * 60e3) return '';
-  return `<div class="flex items-center gap-2 text-sm" role="status" data-noi18n style="background:var(--tint);border:1px solid var(--ice);padding:8px 10px 8px 14px;margin:10px 16px 0;color:var(--ink)"><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button class="ghost !px-3 !py-1 text-sm" style="min-height:44px" onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="text-sm" style="color:var(--mute);min-width:44px;min-height:44px;background:none;border:0" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
+  return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
 /* Kommende Tage der laufenden Woche neu, heute, Vergangenes und Erledigtes bleiben */
 function evReplan(){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
@@ -19697,7 +19717,7 @@ function coAwUi(pk, r, fahrt, eigen, frage){
   if (eigen) return '';
   /* D5: „Rückgängig“ als Kachel nach jeder übernommenen Antwort (kürzer, kleiner, frei, verlegt), solange der Schnappschuss der
      letzte ist; danach (z. B. nach einem Neustart) nur der Verweis auf die Datensicherung, wenn er dort wirklich noch liegt */
-  const un = set.undoF ? coKaBtn(`coAw=null;undo(${ja(pk._i.t)})`, 'Rückgängig', false, 'data-aw="undo" ') : set.undo && coAwUndoOk() ? coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ') : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
+  const un = set.undoF ? coKaBtn(`coAw=null;undo(${ja(pk._i.t)})`, 'Rückgängig', false, 'data-aw="undo" ') : set.undo && coAwUndoOk() ? (bkUndoKarte = 1, coKaBtn('coAwUndo()', 'Rückgängig', false, 'data-aw="undo" ')) : null, unZ = set.undo && !un ? coAwUndoZeile() : '';
   const ks = set.k; if (!ks.length) return un ? coKa([un], {id:'fx-coawu'}) : unZ;
   const L = pk.sprache === 'en' ? 1 : 0, x = (S.plan || [])[pk._i.t] || {}, gew = !!coAwFitArt() || (!pk.einheit && !!x.feel);
   /* nur verneinende Kacheln (z. B. nach „Bin müde“): „Passt etwas nicht?“ statt „Passt das heute für dich?“ */
@@ -20023,7 +20043,10 @@ function render(){
   if (S.d && S.d.perDay && S.d.mode !== 'light' && S.d.dayMin && S.d.avail) S.d.hours = Math.max(.5, dsum(S.d) / 60);
   if (S.p && S.p.perDay && S.p.dayMin && S.p.avail) S.p.hours = Math.max(.5, dsum(S.p) / 60);
   if (S.p && S.step === 0) { S.blocked = S.blocked || {}; const w = curWeek(S.p); whSnap(w); if (S.wk !== w || !S.plan || S.v !== 3 || S.plan.some(x => HARD.includes(x.t) && !x.iv && !x.adapted)) { S.v = 3; S.blocked = {}; if (S.plan && S.wk && S.wk !== w) { S.prevPlan = {w:S.wk, plan:S.plan, done:S.done || {}}; try { lgArchive(); } catch (e) { elog(e); } } S.wk = w; S.plan = genWeek(S.p, w); S.done = {}; S.log = []; S.note = ''; S.actual = {}; save(); } }
-  document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + bkUndoBar() + mfUndoBar() + evUndoBar() + ((S.p && S.step === 0) ? dashboard() : onboarding()) + wkModal() + exModal() + sqView() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
+  /* F51: Hinweise oben (.topb) liegen vor dem Kopf, ohne dass er sie überdeckt; die Rückgängig-Leisten schweben unten (.ubars)
+     und werden nach der Seite aufgebaut, damit die Coach-Karte ihre eigene Kachel melden kann (bkUndoKarte) */
+  bkUndoKarte = 0; const _pg = (S.p && S.step === 0) ? dashboard() : onboarding(), _ub = bkUndoBar() + mfUndoBar() + evUndoBar();
+  document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
   try { document.documentElement.classList.toggle('modal-open', !!document.querySelector('#app .exov')); } catch (e) { elog(e); }
   flashIdx = null; fkAfter(_fk, _fs);
   try { copuSoon(); } catch (e) { elog(e); } /* 18d: Push-Sätze nach Start und Planänderung abgleichen (gebündelt) */
