@@ -11,7 +11,9 @@
    F43: Zustimmung zum Fitness-Steckbrief (S.coach.fitOk = {at, v:1}) und Ablehnung (S.coach.fitNo) stehen ebenfalls in S.coach;
    ältere Sicherungen ohne diese Felder laden ohne Zustimmung, es geht dann kein Steckbrief raus.
    F50: Gesund- und Fit-Meldung und Puls-Hinweis (S.coach.well, wellVor, wellFit, fit, fitNoP, fitPlus, hr) stehen ebenfalls in
-   S.coach; ältere Sicherungen ohne diese Felder laden wie bisher (keine Gesundmeldung, kein gesehener Hinweis). */
+   S.coach; ältere Sicherungen ohne diese Felder laden wie bisher (keine Gesundmeldung, kein gesehener Hinweis).
+   F51: Art der positiven Antwort (S.coach.fitArt) und das Gedächtnis für Positives vom Coach (S.coach.pos = {d, a, l}) stehen
+   ebenfalls in S.coach; ältere Sicherungen ohne diese Felder laden wie bisher (keine Antwort, noch nichts gezeigt). */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */

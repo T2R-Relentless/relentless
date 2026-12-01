@@ -23,9 +23,11 @@ function coWellUndo(){
 function coWellClear(ds){ const c = S.coach; if (c && coWellAt() && c.well >= ds) { delete c.well; delete c.wellVor; delete c.wellFit; } }
 /* 1.4, 1.5: „Fit und motiviert“ für heute. Zählt als Gesundmeldung wie 1.2 (krank erst ab Tag +1, erkältet ab Tag 0). */
 const CO_FIT_TAG0 = 'Heute bleibt Ruhetag, auch wenn es sich schon besser anfühlt. Krank versehentlich eingetragen? Tippe „Wieder gesund: Originaleinheit zurück“.';
-function coFitMark(i){
+/* art (F51): 'bereit' („Bin bereit“, ohne Plus-Angebot), 'erholt' („Gut erholt“ am Ruhetag); ohne art wie bisher „Fit und motiviert“ = „Richtig Bock“ */
+function coFitMark(i, art){
   if (i !== todayIdx()) return;
   S.coach = S.coach || {}; const t = iso(0); S.coach.fit = t; delete S.coach.fitNoP;
+  if (art === 'bereit' || art === 'erholt') S.coach.fitArt = art; else delete S.coach.fitArt;
   let ill = {}; try { ill = coIll(); } catch (e) { elog(e); }
   const tag0 = ill.lv === 'sick' && !(ill.k >= 1);
   if (ill.lv === 'neck' || (ill.lv === 'sick' && ill.k >= 1)) coWellSet('fit');
@@ -35,7 +37,7 @@ function coFitMark(i){
 }
 function coFitUndo(){
   const c = S.coach || {}, t = iso(0); if (c.fit !== t) return;
-  delete c.fit; delete c.fitNoP; if (c.wellFit === t) coWellUndo();
+  delete c.fit; delete c.fitArt; delete c.fitNoP; if (c.wellFit === t) coWellUndo();
   feelMsg = null; coFitAnk = ''; save(); render();
 }
 
@@ -56,6 +58,7 @@ function coFitEvNah(){
 function coFitArt(pk){
   const I = pk._i, e = pk.einheit; if (!I.fit) return null;
   if (!e) return {fv:'rest'};
+  if (S.coach && S.coach.fitArt === 'bereit') return {fv:'bereit'}; /* F51: „Bin bereit“ drängt kein Plus-Angebot auf */
   if (e.hart || e.lang || e.test) return I.xAd ? null : {fv:'hard'};
   if (I.rec) return {fv:'rec'};
   const o = coFitPlus(pk); return o ? {fv:'plus', kn:'plus', plus:o.plus, y:o.y} : null;
