@@ -8,7 +8,7 @@ const lbTxt = v => String(v == null ? '' : v).slice(0, 700);
 /* Bewertung einer geplanten Einheit (p.exe) bzw. einer zusätzlichen Fahrt (p.extra) in einen Logbuch-Eintrag übersetzen */
 function lbFromExe(e, w, i, pid){
   const x = e.x || {};
-  return {k:'p', day:(e.a && e.a.day) || e.day || null, w, i, n:lbTxt(e.plan || x.n), t:x.t || null, score:e.score != null ? e.score : null, grade:lbTxt(e.grade), verdict:e.verdict || null,
+  return {k:'p', day:(e.a && e.a.day) || e.day || null, w, i, n:lbTxt(e.plan || x.n), t:x.t || null, score:e.score != null ? e.score : null, grade:lbTxt(e.grade), verdict:e.verdict || null, ...(e.rm && e.rm.u ? {rm:{u:String(e.rm.u).slice(0, 8), v:+e.rm.v || 0, lob:e.rm.lob ? 1 : 0}} : {}),
     msgs:(e.msgs || []).slice(0, 10).map(lbTxt), adj:lbTxt(e.adj), ftp:e.ftp || null, sm:x.m || null, am:e.sec ? Math.round(e.sec / 60) : null, hr:e.hrAvg || null, np:e.np || null,
     mv:x.moved && x.from != null ? x.from : null, vo:x.varOf ? lbTxt(x.varOf) : null, pid:pid || null, at:e.at || Date.now(), px:lbUnit(x)};
 }
@@ -120,6 +120,7 @@ function lbRidePage(){
   if (l && l.mv != null) hints.push(`Verschoben von ${DAYS[l.mv]}.`);
   if (l && l.vo) hints.push(`Variante von „${esc(l.vo)}“: gleicher Trainingsreiz, Belastung innerhalb von ±10 %. Die Intervalle wurden gegen die gefahrene Variante geprüft.`);
   const lx = S.p && S.p.extra && S.p.extra[id];
+  { const rm = typeof coFahrtLb === 'function' ? coFahrtLb(id, l, live) : ''; if (rm) hints.unshift(rm); } /* F51: Rückmeldung des Coachs bleibt an der Fahrt */
   if (l && l.adj && !l.prop) hints.push(`<b>Auswirkung auf den Plan:</b> ${l.adj}`);
   if (lx && lx.prop && typeof paUi === 'function') hints.push(paUi(lx));
   else if (l && l.prop) hints.push(`<b>${l.propSt === 'ok' ? 'Umgesetzte Plananpassung' : l.propSt === 'no' ? 'Abgelehnter Vorschlag' : l.propSt === 'undone' ? 'Zurückgenommene Plananpassung' : 'Vorgeschlagene Plananpassung'}:</b> ${l.prop}`);

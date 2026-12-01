@@ -19,6 +19,9 @@
   .cocard .btn:hover{background:#d8b4fe}
   .ghost.cofrag{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--coach);color:var(--coach);background:transparent}
   .ghost.cofrag:hover{background:var(--coachTint);color:var(--coach)}
+  /* F51: Antworten in der Coach-Karte als kleinere Nebenknöpfe (Tippfläche bleibt 44 pt) */
+  .cocard .ghost.coaw{border-color:var(--coachLine);font-weight:500;padding:.55rem .8rem}
+  .cocard .cokern{font-size:1.02rem;line-height:1.45}
   /* F48: Hinweis „Leichter Wiedereinstieg“ in der Kraft-Übungsansicht, getönt mit Symbol (neutral, unabhängig vom Coach) */
   .sickred{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:rgba(0,122,135,.08);border:1px solid rgba(0,122,135,.35);color:var(--ink)}
   :root[data-theme=dark] .sickred{background:rgba(60,199,192,.12);border-color:rgba(60,199,192,.4)}

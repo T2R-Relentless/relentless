@@ -27,7 +27,7 @@ function coCard(){
   let btns = '';
   const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
   if (ackR0) btns = '';
-  else if (r.kn === 'feel') btns = coBtn('feel', true);
+  else if (r.kn === 'feel') btns = ''; /* F51: die Antworten „Mir geht’s gut“, „Müde“, „Krank“ ersetzen den Umweg über die Frage */
   else if (r.kn === 'ack') btns = done || (pk._i.act && pk._i.act.k === 'ack') ? '' : coBtn('ack', false);
   else if (r.kn && !(done && CO_PLAN.includes(r.kn))) btns = coBtn(r.kn, !r.ghost, r) + (r.kn2 ? '' : coBtn('keep', false));
   if (r.kn2 && !(r.kn2 !== 'hrok' && c.inj && c.inj.ok === today) && !ackR0) { const b2 = coBtn(r.kn2, !r.kn || r.ghost || (done && CO_PLAN.includes(r.kn))); btns = r.ghost ? b2 + btns : btns + b2; } /* F50: Hauptknopf zuerst */
@@ -37,9 +37,20 @@ function coCard(){
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   const aeK = rep.calm ? '' : aeBox(1); /* F50: steht „Plan angepasst“ mit „Warum?“ in der Karte, entfällt die Puls-Erklärung (Pflichtsatz bleibt) */
+  /* F51: oben der Kernsatz, darunter immer sichtbar Sicherheitssätze und Knöpfe, der bisherige Bericht unter „Mehr“ (4.1, 4.2).
+     Am Tag einer hochgeladenen Fahrt ersetzt die Rückmeldung (Urteil, Folge für morgen) die Nachricht, außer bei R0, R1, R2
+     und dem Puls-Hinweis: dort steht sie sachlich darunter (1.6). */
+  let fr = null; try { fr = coFahrtRm(pk, r); } catch (e) { elog(e); }
+  const ers = !!(fr && fr.ersetzt), kern = ers ? fr.kern : rep.kern || '';
+  const sicher = (rep.sicher || []).filter(s => s && !kern.includes(s)).map(s => p(s)).join('');
+  const frZ = !fr ? '' : ers ? p(fr.folge) : p([fr.kern, fr.folge].filter(Boolean).join(' '));
+  const frKn = fr && !fr.teil ? `<div class="mt-3"><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFahrtAuf()">Zur Fahrt-Bewertung</button></div>` : '';
+  const mehrCalm = ['R0g', 'R1', 'R2'].includes(r.id) || (r.id === 'R0k' && r.k >= 1);
+  const mehr = rep.calm ? (mehrCalm ? p(rep.insight) + p(rep.mehrE) : '') : ers ? p(rep.insight) : p(rep.insight) + p(rep.mehrE != null ? rep.mehrE : rep.einheit) + p(rep.spruch, 'font-style:italic;color:var(--mute)');
+  const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
   return `<section class="panel cocard p-4" id="fx-cocard"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
-    <div data-noi18n lang="${esc(L)}">${p(rep.insight)}${p(rep.einheit)}${p(rep.spruch, 'font-style:italic;color:var(--mute)')}</div>
-    ${btns ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : ''}${r.hs ? coHrInfo(aeK.includes('aeWhy')) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    <div data-noi18n lang="${esc(L)}">${kernH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
+    ${btns && !ers ? `<div class="mt-3 flex flex-wrap gap-2">${btns}</div>` : ''}${r.kn3 === 'well' && r.id === 'R0k' ? '<p class="mt-1 text-xs" style="color:var(--mute)">Nur wenn du seit 24 Stunden fieberfrei bist.</p>' : ''}${r.hs ? coHrInfo(aeK.includes('aeWhy')) : ''}${fr ? frKn : coAwUi(pk, r, fr)}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
 }
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){

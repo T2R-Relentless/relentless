@@ -245,9 +245,15 @@ function coReport(pk, r, o){
   const tn = s => s ? String(s).replace(/(\d)\s*×\s*(\d)/g, '$1 × $2') : s, qq = s => s ? (L ? '“' + s + '”' : '„' + s + '“') : s;
   const titelR = e ? tn(coTr(e.titel, Lc)) : null, titel0 = qq(titelR);
   const V = {name:'{name}', wo:pk.plan.woche, woGes:pk.plan.wochenGesamt, phase:coTr(pk.plan.phase, Lc), evTage:evT != null && evT >= 1 ? evT : null, ev, datentage:dt};
+  /* F51 (4.1): Sätze, die in der Karte immer sichtbar bleiben (rep.sicher), getrennt vom Rest der Einheit (rep.mehrE, unter „Mehr“).
+     Im ruhigen Modus ist das alles außer mehrS, sonst die festen Warnsätze und die Wetterwarnung von R3 und R8 (wxS). */
+  const mehrS = new Set(), sichF = [g(T.r4pRep), g(T.vl4), g(T.vl4S), g(T.verlWarn)]; let wxS = '';
   const fin = (ins, ein, spr, calm) => {
     const nameIn = s => s.replace(/\{name\}/g, name);
     const rep = {insight:nameIn(ins.filter(Boolean).join(' ')), einheit:nameIn(ein.filter(Boolean).join(' ')), spruch:calm ? '' : spr || '', teaser:''};
+    const istS = s => calm ? !mehrS.has(s) : sichF.includes(s) || (!!wxS && s === wxS), E = ein.filter(Boolean);
+    rep.sicher = E.filter(istS).map(nameIn); rep.mehrE = nameIn(E.filter(s => !istS(s)).join(' '));
+    try { const k = coKern(pk, r, ctx); rep.kern = k.t; rep.kernId = k.id; } catch (er) { elog(er); rep.kern = ''; rep.kernId = ''; }
     if (!calm && pk.naechste) rep.teaser = coFill(g(T.teaser), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin});
     if (evT === 1 && rep.insight) rep.insight = L ? rep.insight.replace(/\b1 days\b/, '1 day') : rep.insight.replace(/\b1 Tage\b/, '1 Tag');
     rep.calm = !!calm; rep.rule = r.id; rep.anr = calm ? null : coAnrIn(rep.spruch); rep.used = ctx.used; rep.words = coWords(rep.insight) + coWords(rep.einheit) + coWords(rep.spruch);
@@ -262,7 +268,9 @@ function coReport(pk, r, o){
       return fin(coNameFirst([coFill(g(t0), {name:'{name}', tag:wd(addD(r.last, 3))})], name, Lc), [g(T.r0gW)], '', true);
     }
     /* F50 (1.1): „Heute zählt nur Erholung“ nur am Tag der Meldung, an Tag +1/+2 „Erholung nach Krankheit“ passend zum Plan */
-    if (r.id === 'R0k' && r.k >= 1) return e ? fin(coNameFirst([g(T.krank1[0])], name, Lc), [g(T.krank1[1])], '', true) : fin(coNameFirst([g(T.krank1r)], name, Lc), [g(T.krank1A)], '', true);
+    /* F51: der erste Satz („Bleib dabei wirklich locker …“) steht unter „Mehr“, Fieber- und Arztsatz bleiben sichtbar */
+    if (r.id === 'R0k' && r.k >= 1 && e) { const kr = g(T.krank1[1]), ki = kr.indexOf('. ') + 1, k1 = ki > 0 ? [kr.slice(0, ki), kr.slice(ki + 1)] : [kr]; if (k1.length > 1) mehrS.add(k1[0]); return fin(coNameFirst([g(T.krank1[0])], name, Lc), k1, '', true); }
+    if (r.id === 'R0k' && r.k >= 1) return fin(coNameFirst([g(T.krank1r)], name, Lc), [g(T.krank1A)], '', true);
     const C = {R0k:T.krank, R0e:T.erk, R0v:T.verl, R1:T.pause, R2:T.ueber}[r.id];
     const wann = r.id === 'R0v' ? (r.wann === 0 || r.wann === 1 ? g(T.wann[r.wann]) : (L ? 'on ' : 'am ') + coTr(DAYS[(todayIdx() - r.wann + 70) % 7], Lc)) : null;
     const ins = coNameFirst([coFill(g(C[0]), {name:'{name}', wann, lage:r.lage})], name, Lc);
@@ -329,7 +337,7 @@ function coReport(pk, r, o){
   const add = s => { if (s && !noVor) ein.push(s); };
   if (o.cap) o.cap.neu = neu;
   if (r.id === 'R3' && I.evDay && o.cap) o.cap.pflicht = coFill(g(T.r3ev), {wx:wxw});
-  if (r.id === 'R3') add(I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
+  if (r.id === 'R3') add(wxS = I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
   else if (r.id === 'R4a') { add(r.mk && r.mk[0] ? g(T.r4a[r.mk[0]]) + ' ' + coFill(g(T.r4aK), {titel:titel0}) : ''); add(g(T.r4aT[tk])); }
   else if (r.id === 'R4b') add(coFill(g(T.r4b), {neu, titel:titel0}));
   else if (r.id === 'R4c') add(g(T.r4c));
@@ -337,7 +345,7 @@ function coReport(pk, r, o){
   else if (r.id === 'R6') add(coFill(g(T.r6[tk]), {titel:titel0, neu}));
   else if (r.id === 'R7') add(coFill(g(T.r7), {why:g(T.r7w[r.why]), titel:titel0}));
   else if (r.id === 'R7p') add(g(T.r7p));
-  else if (r.id === 'R8') { add(coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
+  else if (r.id === 'R8') { add(wxS = coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
   else if (r.id === 'R10a') add(g(T.r10a));
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
