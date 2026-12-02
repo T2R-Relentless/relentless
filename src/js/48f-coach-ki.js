@@ -315,7 +315,8 @@ function coTeamSec(){
     <details class="mt-2" id="coKiWas"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
-      ${x('Nur mit „Fitness einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
+      ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
+      ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
       ${x('Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf, Befinden, Gewicht, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }
@@ -324,25 +325,30 @@ DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Pro-Code-Feld */
 /* ---------- F43: Zustimmung zum Fitness-Steckbrief ----------
    Einmalige Karte auf Heute für Pro-Nutzer (coFsKarte, in coCard), Schalter in der Pro-Karte zum Widerruf (coFsSchalter).
    Speicher (gehört über S.coach zur Sicherung): S.coach.fitOk = {at, v:1} (Zustimmung, Version des Steckbriefs),
-   S.coach.fitNo = {at} (abgelehnt oder widerrufen: die Karte kommt nicht wieder). Ohne fitOk geht kein Steckbrief raus. */
+   S.coach.fitNo = {at} (abgelehnt oder widerrufen: die Karte kommt nicht wieder). Ohne fitOk geht kein Steckbrief raus.
+   F54: Zustimmen setzt v:2 („Fitness und Verlauf einordnen lassen“: Steckbrief, Verlauf, Fahrt, Gedächtnis). Wer bisher v:1 hat,
+   sieht die Karte einmal neu; „Nein danke“ setzt dann S.coach.vlNo und lässt den Steckbrief (v:1) stehen. Ausschalten widerruft beides. */
 const CO_FS_IC = '<path d="M3 12h4l3-7 4 14 3-7h4"/>';
-const CO_FS_WAS = 'Dafür gehen Trainingswerte ohne Namen und Gesundheitswerte an Anthropic (USA).';
 function coFsSet(v){
   S.coach = S.coach || {};
-  if (v) { S.coach.fitOk = {at:Date.now(), v:1}; delete S.coach.fitNo; }
-  else { delete S.coach.fitOk; S.coach.fitNo = {at:Date.now()}; }
+  if (v) { S.coach.fitOk = {at:Date.now(), v:CO_VL_V}; delete S.coach.fitNo; delete S.coach.vlNo; }
+  else { delete S.coach.fitOk; S.coach.fitNo = {at:Date.now()}; S.coach.vlNo = {at:Date.now()}; }
   save(); render();
 }
 function coFsKarte(){
-  try { const c = S.coach || {}; if (!coKiOn() || coFitOk() || c.fitNo) return '';
-    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--coachBox, var(--tint));border:1px solid var(--coachLine)"><p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu mit Pro: Dein Coach ordnet deine Fitness ein.</span></p>
-      <p class="mt-1 text-sm">Trend, Form, FTP und Bestwerte, in Alltagssprache. ${CO_FS_WAS} <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p><p class="mt-1 text-xs" style="color:var(--mute)">Du kannst das jederzeit in den Einstellungen unter „Pro-Version“ widerrufen.</p>
-      <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Nein danke</button></div></div>`;
+  /* F54: neuer Text (Entwurfsblatt Abschnitt 2), einmal auch für alle mit der bisherigen Zustimmung v:1 */
+  try { const c = S.coach || {}; if (!coKiOn() || coVlOk() || c.fitNo || c.vlNo) return '';
+    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--coachBox, var(--tint));border:1px solid var(--coachLine)">${coVlKarteTxt()}
+      <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlNein()">Nein danke</button></div></div>`;
   } catch (e) { elog(e); return ''; }
 }
+/* F54: Schalter „Fitness und Verlauf einordnen lassen“; mit der bisherigen Zustimmung (v:1) bleibt er an, darunter die Frage nach dem Verlauf.
+   Darunter das Coach-Gedächtnis (ansehen und löschen, 48m) */
 function coFsSchalter(){
-  return `<div class="mt-3" id="fx-cofit"><label class="flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coFitOk" type="checkbox" style="width:22px;height:22px" ${coFitOk() ? 'checked' : ''} onchange="coFsSet(this.checked)"> Fitness einordnen lassen</label>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Der Coach erklärt dir Trend, Form, FTP und Bestwerte.</p></div>`;
+  const v1 = coFitOk() && !coVlOk();
+  return `<div class="mt-3" id="fx-cofit"><label class="flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coFitOk" type="checkbox" style="width:22px;height:22px" ${coFitOk() ? 'checked' : ''} onchange="coFsSet(this.checked)"> Fitness und Verlauf einordnen lassen</label>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Der Coach erklärt dir Trend, Form, FTP und Bestwerte und vergleicht mit früher.</p>
+    ${v1 ? `<p class="mt-2 text-sm">Neu: Verlauf, Fahrten und frühere Fragen. Dafür brauchst du die erweiterte Zustimmung.</p><button class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Auch dem Verlauf zustimmen</button>` : ''}</div>${coGdUi()}`;
 }
 /* „Was genau?“: zum Aufklapper der Pro-Karte und aufklappen (dort steht die vollständige Liste) */
 function coFsWas(){ dykSet('settings', 'cokiwas'); try { const d = document.getElementById('coKiWas'); if (d) d.open = true; } catch (e) { elog(e); } }

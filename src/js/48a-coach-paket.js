@@ -119,7 +119,8 @@ const CO_FS_PH = {'Allgemeine Vorbereitung':'General preparation', Basis:'Base',
   Abschluss:'Finish', 'Form halten':'Maintain form', Regeneration:'Regeneration', Wiederaufbau:'Rebuild'};
 /* Bestwerte (FS5): 5 s, 1, 5 und 20 Minuten */
 const CO_FS_BW = [['s5', 5], ['m1', 60], ['m5', 300], ['m20', 1200]];
-const coFitOk = () => { try { return coKiOn() && !!(S.coach && S.coach.fitOk && S.coach.fitOk.v === 1); } catch (e) { elog(e); return false; } };
+/* F54: v 2 = erweiterte Zustimmung „Fitness und Verlauf einordnen lassen“ (schließt den Steckbrief ein); v 1 gilt weiter für den Steckbrief */
+const coFitOk = () => { try { return coKiOn() && !!(S.coach && S.coach.fitOk && (S.coach.fitOk.v === 1 || S.coach.fitOk.v === 2)); } catch (e) { elog(e); return false; } };
 const coFsStufe = dt => dt < 7 ? 'neu' : dt < 28 ? 'kurz' : dt < 42 ? 'erste' : 'voll';
 const coFsR5 = w => Math.round(w / 5) * 5, coFsH = h => Math.round(h * 2) / 2;
 /* FS13: ruhiger Modus, Verletzung oder Krankheit heute: kein Steckbrief */
