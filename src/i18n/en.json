@@ -8969,7 +8969,6 @@
 "Den Fitness-Check streicht der Coach nicht. Verschieben geht.": "The coach never drops the fitness check. Moving it is possible.",
 "Damit würde eine Einheit härter als geplant. Der Coach plant nie höhere Zonen.": "That would make a session harder than planned. The coach never plans higher zones.",
 "Damit fiele der Fitness-Check weg. Der Coach streicht ihn nicht.": "That would drop the fitness check. The coach never removes it.",
-"Unter {0} schlägt der Coach nur Entlastungen vor: kürzer, locker, leichter oder frei.": "Under {0} the coach only suggests making things lighter: shorter, easy, a little easier or a day off.",
 "Gerade steht Erholung im Vordergrund. Der Coach schlägt deshalb nur Entlastungen vor: kürzer, locker, leichter oder frei.": "Recovery comes first right now. So the coach only suggests making things lighter: shorter, easy, a little easier or a day off.",
 "Termine von Events änderst du selbst in der Event-Liste.": "You change event dates yourself in the event list.",
 "Ein anderes Ziel baut den ganzen Plan neu auf. Das passt nicht in einen Vorschlag hier, du änderst es selbst.": "A different goal rebuilds the whole plan. That doesn't fit into a suggestion here, you change it yourself.",
@@ -9027,5 +9026,17 @@
 "{0} habe ich nur eine Stunde, {1} gar keine Zeit": "On {0} I only have an hour, on {1} no time at all",
 "Auf deine Frage hin wurden Einheiten zwischen dieser und der nächsten Woche getauscht. Nachholen ist nicht nötig.": "As you asked, sessions were swapped between this week and next week. No need to make it up.",
 "Für diese Woche geht das nicht.": "That doesn't work for this week.",
-"Für die nächste Woche geht das nicht.": "That doesn't work for next week."
+"Für die nächste Woche geht das nicht.": "That doesn't work for next week.",
+"Bei Fragen zu einem Termin, etwa einem Rennen oder Event, gehen zusätzlich Priorität und Tage bis zu deinen kommenden Events mit, ohne Namen und ohne Datum.": "For questions about a date, such as a race or event, the priority and the number of days until your upcoming events are also sent, without names and without dates.",
+"Unter {0} verlängert der Coach keine Einheit und plant keine zusätzliche Fahrt. Kürzer, lockerer, frei oder anders verteilt geht.": "Under {0} the coach doesn't extend sessions or add extra rides. Shorter, easier, a day off or a different order is possible.",
+"An den kommenden Einheiten ändert sich nichts.": "Nothing changes in the upcoming sessions.",
+"Damit hätte eine Woche zwei Long Rides. Der Coach legt nur einen Long Ride in eine Woche.": "That would give one week two long rides. The coach only puts one long ride in a week.",
+"Damit hätten beide Wochen zusammen mehr Trainingszeit als geplant.": "That would give both weeks together more training time than planned.",
+"Wird die Erholungswoche vorgezogen, stünden danach {0} Belastungswochen am Stück. Ich lege dir stattdessen eine zusätzliche Erholungswoche ein, die geplante bleibt.": "If the recovery week is brought forward, {0} loading weeks in a row would follow. Instead I'll add an extra recovery week, the planned one stays.",
+"Wird die Erholungswoche vorgezogen, stünden danach {0} Belastungswochen am Stück. Mehr als {1} plant der Coach nicht ohne Erholung.": "If the recovery week is brought forward, {0} loading weeks in a row would follow. The coach doesn't plan more than {1} without recovery.",
+"{0} Woche ändert sich": "{0} week changes",
+"{0} Wochen ändern sich": "{0} weeks change",
+"Der Plan hat sich inzwischen geändert, ich habe nichts übernommen.": "Your plan has changed in the meantime, I haven't applied anything.",
+"Ziel, Strecke oder Priorität deines Events änderst du in der Event-Liste.": "You change the goal, route or priority of your event in the event list.",
+"Ein ganz anderes Ziel legst du unter {0} als neuen Plan an.": "You set up a completely different goal as a new plan under {0}."
 }

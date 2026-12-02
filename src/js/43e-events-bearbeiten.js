@@ -131,10 +131,17 @@ function evSnap(why){
   const o = {p:JSON.stringify(S.p), d:JSON.stringify(S.d || null), plan:JSON.stringify(S.plan || null), done:JSON.stringify(S.done || {}), log:JSON.stringify(S.log || []), rz:JSON.stringify(S.rz === undefined ? null : S.rz), wk:S.wk};
   const prev = bkUndo; let k = ''; try { bkPre(why); k = bkUndo && bkUndo !== prev ? bkUndo.k : ''; } catch (e) { elog(e); } bkUndo = prev; evUndo = {at:Date.now(), why, o, pid:S.pid, ...(k ? {k} : {}), ...(evCoTag ? {tag:iso(0)} : {})};
 }
-function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid) { evUndo = null; return render(); }
+/* Rückgängig gültig? Coach (tag): bis Tagesende, solange die Prüfsumme danach stimmt (h, wie coPuOk); sonst wie immer 10 Minuten */
+function evUndoOk(){
+  const u = evUndo; if (!u) return false; const kurz = Date.now() - u.at <= 10 * 60e3;
+  if (!u.tag) return kurz;
+  let h = true; try { h = u.h == null || typeof coPuHash !== 'function' || coPuHash() === u.h; } catch (e) { elog(e); }
+  return u.tag === iso(0) && h ? true : kurz && h;
+}
+function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid || !evUndoOk()) { evUndo = null; return render(); }
   S.p = JSON.parse(u.o.p); S.d = JSON.parse(u.o.d); S.plan = JSON.parse(u.o.plan); S.done = JSON.parse(u.o.done); S.log = JSON.parse(u.o.log); const rz = JSON.parse(u.o.rz); if (rz === null) delete S.rz; else S.rz = rz; S.wk = u.o.wk;
   evUndo = null; save(); render(); }
-function evUndoBar(){ if (!evUndo || (evUndo.tag ? evUndo.tag !== iso(0) || evUndoKarte : Date.now() - evUndo.at > 10 * 60e3)) return ''; /* tag: Coach (bis Tagesende); karte: die Coach-Karte zeigt „Rückgängig“ schon */
+function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return ''; /* tag: Coach (bis Tagesende, Prüfsumme); karte: die Coach-Karte zeigt „Rückgängig“ schon */
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
 /* Kommende Tage der laufenden Woche neu, heute, Vergangenes und Erledigtes bleiben */
 function evReplan(){

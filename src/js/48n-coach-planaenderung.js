@@ -17,7 +17,11 @@
    ältere Stände ohne pu laden wie bisher. */
 const CO_PU_AKT = ['woche_umbau', 'termin_verschieben', 'ziel_aendern', 'erholung_schieben'];
 const CO_PU_SCHRITT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'check_verschieben'], CO_PU_N = 4;
-const CO_PU_WOCHE = 1.1; /* PU2: Minuten je Woche höchstens ±10 % gegen Plan (App-Konvention V4) */
+/* PU2 (Korrektur F3): je Woche höchstens +20 % gegen Plan (Masters +10 %), nach unten keine Grenze, beide Wochen zusammen höchstens
+   die geplante Summe, in Erholungs- und Taperwochen gar kein Plus */
+const CO_PU_PLUS = 1.2, CO_PU_PLUS_M = 1.1;
+/* Masters (Korrektur F6): eigener Erholungsabstand oder Alter ab AGE_M */
+function coPuMasters(){ try { const p = S.p; return !!gapOf(p) || ageRef(p) >= AGE_M; } catch (e) { elog(e); return false; } }
 let coPuSim = null, coPuConf = false;
 /* simulierte Woche (nur während einer Prüfung von „Woche umbauen“ bzw. des Tauschs über die Wochengrenze) */
 const coPuWk = w => coPuSim && coPuSim[w] ? coPuSim[w] : null;
@@ -31,19 +35,22 @@ const CO_PU_TXT = {
   check:'Den Fitness-Check streicht der Coach nicht. Verschieben geht.',
   zone:'Damit würde eine Einheit härter als geplant. Der Coach plant nie höhere Zonen.',
   checkWeg:'Damit fiele der Fitness-Check weg. Der Coach streicht ihn nicht.',
-  jung:'Unter 18 schlägt der Coach nur Entlastungen vor: kürzer, locker, leichter oder frei.',
+  jung:'Unter 18 verlängert der Coach keine Einheit und plant keine zusätzliche Fahrt. Kürzer, lockerer, frei oder anders verteilt geht.',
   ruhe:'Gerade steht Erholung im Vordergrund. Der Coach schlägt deshalb nur Entlastungen vor: kürzer, locker, leichter oder frei.',
   evJung:'Termine von Events änderst du selbst in der Event-Liste.',
   ziel:'Ein anderes Ziel baut den ganzen Plan neu auf. Das passt nicht in einen Vorschlag hier, du änderst es selbst.'};
 const CO_PU_FIX = {woche_umbau:'Die Woche wird umgebaut, mehr Training kommt nicht dazu.', xw:'Die Einheiten wechseln die Woche, harte Einheiten und Umfang bleiben im Rahmen.',
   termin_verschieben:'Die App passt den Aufbau an das neue Datum an.', erholung_schieben:'Die Erholungswoche wandert, sie fällt nicht weg.'};
 
-/* Nur Entlastung (LF3, PU6): unter 18, im Krankheitsfenster (krank oder erkältet in den letzten 14 Tagen, Schmerzen gemeldet), ruhiger Modus */
+/* PU6: im Krankheitsfenster (krank oder erkältet in den letzten 14 Tagen, Schmerzen gemeldet) und im ruhigen Modus nur Entlastung ('ruhe').
+   LF3 (Korrektur F1): unter 18 ('jung') kein Verlängern, keine Zusatzfahrt, kein Tausch über die Wochengrenze, Erholungswoche nicht nach
+   hinten, kein Event verschieben; Umordnen innerhalb der Woche, Rücknahmen und Reise gehen. 'ruhe' geht vor 'jung'. */
 function coPuEntl(){
-  try { if (coTpJung()) return 'jung'; } catch (e) { elog(e); }
   try { if (coWuCalm() || coWuKrank()) return 'ruhe'; const I = coIll() || {}; if (I.inj && !I.injOk) return 'ruhe'; } catch (e) { elog(e); }
+  try { if (coTpJung()) return 'jung'; } catch (e) { elog(e); }
   return '';
 }
+const coPuJung = () => { try { return coTpJung(); } catch (e) { elog(e); return false; } };
 /* Kommende Events (ohne Namen ins Paket): Saisonhöhepunkt haupt, weitere z1 … z6 in zeitlicher Reihenfolge */
 function coPuEvs(){
   const p = S.p; if (!p || p.goal !== 'event') return [];
@@ -52,6 +59,12 @@ function coPuEvs(){
   (p.subs || []).filter(s => s && s.id && s.date && s.date >= t && !(s.pend && s.pend.del)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6)
     .forEach((s, k) => out.push({id:'z' + (k + 1), ev:s.id, prio:['A', 'B', 'C'].includes(s.prio) ? s.prio : 'C', date:s.date}));
   return out;
+}
+/* Datensparsam (Korrektur C2): events nur, wenn die Frage lokal als Termin- oder Event-Frage erkannt wird (auch im Gespräch) */
+const CO_PU_EVW = ['event', 'rennen', 'termin', 'wettkampf', 'marathon', 'zeitfahren', 'rtf', 'jedermann', 'datum', 'saisonhoehepunkt', 'race', 'reschedule', 'sportive', 'gran fondo', 'time trial', '=date'];
+function coPuEvFrage(txt, faden){
+  const t = n => coW5Has(coWuNorm(coWuOhneNamen(String(n || ''), 'de')), CO_PU_EVW);
+  return t(txt) || (Array.isArray(faden) && faden.some(r => r && (t(r.f) || (r.res && r.res.aktion === 'termin_verschieben'))));
 }
 /* Wochensumme für die Anzeige (PU0) */
 const coPuSum = (lbl, B, P) => ({lbl, min:[coWuMin(B), coWuMin(P)], hart:[B.filter(coWuH2).length, P.filter(coWuH2).length]});
@@ -74,7 +87,8 @@ const coPuNo = (a, grund, x) => ({ok:false, typ:'keine', aktion:a ? a.aktion : '
 function coPuZiel(a){
   let fn = ['evedit', 'plans'].includes(a.funktion) ? a.funktion : S.p && S.p.goal === 'event' ? 'evedit' : 'plans';
   try { if (!coFnZiel(fn)) fn = coFnZiel('plans') ? 'plans' : null; } catch (e) { elog(e); fn = null; }
-  return coPuNo(a, CO_PU_TXT.ziel, {fn, fnFest:1, ki:true});
+  /* D4: Satz passend zum Ziel statt des allgemeinen Katalogsatzes */
+  return coPuNo(a, CO_PU_TXT.ziel, {fn, fnFest:1, ki:true, fnZ:fn === 'evedit' ? 'Ziel, Strecke oder Priorität deines Events änderst du in der Event-Liste.' : fn === 'plans' ? 'Ein ganz anderes Ziel legst du unter „Meine Pläne“ als neuen Plan an.' : null});
 }
 
 /* ---------- PU1: Woche umbauen ---------- */
@@ -87,7 +101,7 @@ function coPuWoche(a, o){
   L0.forEach(s => [s.tag, s.nach].forEach(t => { if (CO_WU_TAGE.includes(t) && t !== 'keiner') wo.add(t.split(':')[0]); }));
   if (wo.size !== 1) return no(wo.size ? CO_PU_TXT.eine : CO_PU_TXT.tage);
   const W = WS.find(x => x.woche === [...wo][0]); if (!W) return no('Nach dieser Woche endet dein Plan.');
-  const e = coPuEntl(); if (e && L0.some(s => !CO_WU_ENTL.includes(s.aktion))) return no(CO_PU_TXT[e]);
+  const e = coPuEntl(); if (e === 'ruhe' && L0.some(s => !CO_WU_ENTL.includes(s.aktion))) return no(CO_PU_TXT.ruhe); /* unter 18: alle Schritte bleiben in der Woche */
   /* R1: ein Umbau je Tag (enthält der Umbau nur Entlastungen, ist er frei) */
   const umb = L0.some(s => coWuUmbau(s.aktion)), zd = [];
   L0.forEach(s => [s.tag, s.nach].forEach(t => { const d = coWuDay(t, WS); if (d) zd.push(coWuDs(d.W, d.i)); }));
@@ -121,7 +135,7 @@ function coPuWocheEx(r){
   try {
     r.ex.s.forEach((ant, k) => { const q = coWuPruef(ant, {pu:1, ohneGegen:true}); if (!q.ok || q.sig !== r.ex.sg[k]) throw new Error('coPu'); coWuEx(q.ex); });
     return true;
-  } catch (e) { if (!e || e.message !== 'coPu') elog(e); const o = JSON.parse(S0); Object.keys(S).forEach(k => { delete S[k]; }); Object.assign(S, o); return false; }
+  } catch (e) { if (!e || e.message !== 'coPu') elog(e); const o = JSON.parse(S0), rev = S.rev; Object.keys(S).forEach(k => { delete S[k]; }); Object.assign(S, o); if (rev != null) S.rev = rev; /* Zähler behalten, sonst hält save() den Zwischenstand für einen anderen Tab */ save(); return false; }
 }
 /* nächste Woche im Umbau: „Tag frei“ heißt, die Einheit entfällt (verlegt wird nur ausdrücklich über einen eigenen Schritt) */
 function coPuFreiNw(W, B, i, x, ds, res, no){
@@ -148,16 +162,20 @@ function coPuX(a, o, d, z, okTag, no){
   const mode = A === 'tauschen' || paRide(y) ? 'swap' : 'move', Pc = coPuCl(Bc), Pn = coPuCl(Bn), clean = u => { const q = {...unsplit(u), moved:true}; delete q.from; delete q.wpRep; return q; };
   const ziel = (Q, i, u) => { Q[i] = u; }, src = d.W.cur ? Pc : Pn, dst = d.W.cur ? Pn : Pc;
   ziel(dst, z.i, clean(x)); ziel(src, d.i, mode === 'swap' ? clean(y) : {...REST});
-  /* keine harte Einheit in eine Erholungs- oder Taperwoche (PU2) */
-  const hartIn = (Wx, P0, P1) => P1.some((q, k) => coWuHart(q) && !coWuHart(P0[k])) && (coWuPh(Wx.w).key === 'taper' || coPuRec(Wx.w));
+  /* keine harte Einheit in eine Erholungs- oder Taperwoche (PU2); Long Ride und Fitness-Check zählen dort als hart (F3) */
+  const ruhig = Wx => coWuPh(Wx.w).key === 'taper' || coPuRec(Wx.w), hart = q => coWuHart(q) || coWuH2(q);
+  const hartIn = (Wx, P0, P1) => P1.some((q, k) => hart(q) && !hart(P0[k])) && ruhig(Wx);
   if (hartIn(C.W, Bc, Pc) || hartIn(N.W, Bn, Pn)) return no('In eine Erholungs- oder Taperwoche legt der Coach keine harte Einheit.');
-  const plan0 = S.plan; let g = '';
+  /* kein zweiter Long Ride in einer Woche */
+  const lr = P => P.filter(q => q && q.m > 0 && q.t === 'long').length;
+  if (lr(Pc) > Math.max(1, lr(Bc)) || lr(Pn) > Math.max(1, lr(Bn))) return no('Damit hätte eine Woche zwei Long Rides. Der Coach legt nur einen Long Ride in eine Woche.');
+  if (coWuMin(Pc) + coWuMin(Pn) > coWuMin(Bc) + coWuMin(Bn)) return no('Damit hätten beide Wochen zusammen mehr Trainingszeit als geplant.');
+  const plus = coPuMasters() ? CO_PU_PLUS_M : CO_PU_PLUS, plan0 = S.plan; let g = '';
   try {
     coPuSim = {[N.W.w]:Pn}; S.plan = Pc;
     const lbl = Wx => Wx.cur ? 'Für diese Woche geht das nicht. ' : 'Für die nächste Woche geht das nicht. ';
     for (const [Wx, P, B] of [[C.W, Pc, Bc], [N.W, Pn, Bn]]) {
-      const g1 = coWuGrenz(Wx, P, B, {plus:CO_PU_WOCHE, basis:coWuMin(B)}); if (g1) { g = lbl(Wx) + g1; break; }
-      if (coWuMin(P) < Math.ceil(coWuMin(B) / CO_PU_WOCHE)) { g = lbl(Wx) + `Damit hätte die Woche mehr als ${Math.round((CO_PU_WOCHE - 1) * 100)} % weniger Trainingszeit als geplant.`; break; }
+      const g1 = coWuGrenz(Wx, P, B, ruhig(Wx) ? undefined : {plus, basis:coWuMin(B)}); if (g1) { g = lbl(Wx) + g1; break; }
     }
   } finally { coPuSim = null; S.plan = plan0; }
   if (g) return no(g);
@@ -196,8 +214,11 @@ function coPuErh(a){
   if (r === 'zurueck' && T - von > 1) return no('Die Erholungswoche liegt schon eine Woche später. Weiter nach hinten schiebt der Coach sie nicht.');
   if ((p.recW || []).includes(T) || recWk(p, T) || ph.rec) return no('In dieser Woche ist schon Erholung geplant.');
   const L2 = [...L.filter(m => m !== alt), ...(T === von ? [] : [{von, nach:T}])], p2 = {...p, recMv:L2};
-  const lim = gapOf(p) ? 3 : 4, n = coPuLauf(p2);
+  const lim = coPuMasters() ? 3 : 4, n = coPuLauf(p2);
   if (r === 'zurueck' && n > lim) return no(`Dann stünden ${n} Belastungswochen am Stück. Mehr als ${lim} plant der Coach nicht ohne Erholung.`);
+  /* Korrektur F2: auch beim Vorziehen höchstens lim Belastungswochen am Stück; sonst eine zusätzliche Erholungswoche (die geplante bleibt) */
+  if (n > lim) { let gegen = null; try { const q = coWuPruef({aktion:'erholungswoche', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:''}, {ohneGegen:true}); gegen = q.ok ? q : null; } catch (er) { elog(er); }
+    return coPuNo(a, gegen ? `Wird die Erholungswoche vorgezogen, stünden danach ${n} Belastungswochen am Stück. Ich lege dir stattdessen eine zusätzliche Erholungswoche ein, die geplante bleibt.` : `Wird die Erholungswoche vorgezogen, stünden danach ${n} Belastungswochen am Stück. Mehr als ${lim} plant der Coach nicht ohne Erholung.`, {gegen}); }
   const wk = w => { try { return genWeek({...p}, w); } catch (er) { elog(er); return []; } }, wk2 = w => { try { return genWeek(p2, w); } catch (er) { elog(er); return []; } };
   const lbl = w => w === S.wk + 1 ? 'Nächste Woche' : `Woche ${w}`, [w1, w2] = [Math.min(R, T), Math.max(R, T)];
   return {ok:true, typ:'plan', aktion:'erholung_schieben', titel:r === 'vor' ? 'Erholungswoche vorziehen' : 'Erholungswoche eine Woche später', grund:coWuGrund(a.grund) || CO_PU_FIX.erholung_schieben,
@@ -224,29 +245,37 @@ function coPuDatum(d, cur){
 function coPuTermin(a){
   const no = (g, x) => coPuNo(a, g, x), p = S.p;
   if (!p || p.goal !== 'event') return no('In deinem Plan gibt es kein Event, das sich verschieben lässt.');
-  if (coPuEntl()) return no(CO_PU_TXT.evJung, {fn:'evedit', fnFest:1});
+  if (coPuEntl()) return no(CO_PU_TXT.evJung, {fn:'evedit', fnFest:1, fnZ:''}); /* D4: kein zweiter, fast gleicher Satz */
   const E = coPuEvs().find(e => e.id === a.event); if (!E) return no('Welches Event meinst du? Nenn es bitte genauer.', {fn:'evedit', fnFest:1});
   const nd = coPuDatum(a.datum, E.date); if (!nd) return no('Auf welchen Tag soll das Event? Nenn bitte das neue Datum.');
   if (nd === E.date) return no('Das Event liegt schon an diesem Tag.');
   const e0 = evGet(E.ev, true); if (!e0) return no('Welches Event meinst du? Nenn es bitte genauer.', {fn:'evedit', fnFest:1});
   const err = evCheckF({id:E.ev, main:E.ev === 'main', name:e0.name || 'Event', date:nd, dist:e0.dist || '', hm:e0.hm || '', prio:e0.prio, myT:'', lim:'', link:''}); if (err) return no(err);
   let P = null; try { P = evPropCalc(E.ev, {date:nd}); } catch (er) { elog(er); } if (!P || !P.p1) return no('Das kann ich gerade nicht berechnen. Ändere das Datum bitte in der Event-Liste.', {fn:'evedit', fnFest:1});
-  /* PU3: nach vorn in eine laufende Taperwoche oder unter 14 Tage nur mit ausdrücklicher Bestätigung */
-  let tp = false; try { const q = phases(P.p1).find(x => S.wk >= x.from && S.wk <= x.to); tp = !!q && q.key === 'taper'; } catch (er) { elog(er); }
-  const conf = nd < E.date && (ddiff(iso(0), nd) < 14 || tp);
-  const hin = P.warns.map(w => w.t); if (conf) hin.push(evL('Das Event rückt so nah, dass die Vorbereitung kürzer wird. Bitte bestätige, dass du das so willst.', 'The event moves so close that your preparation gets shorter. Please confirm that this is what you want.'));
-  /* Zeilen auf Deutsch (Übersetzung über en.json), Warnungen schon in der Sprache der App (hinL) */
-  const zl = [`Datum: ${fmt(E.date)} → ${fmt(nd)}`, ...P.weeks.slice(0, 3).map(w => w.ex.length === 1 ? `Woche ${w.w}: 1 Tag ändert sich` : `Woche ${w.w}: ${w.ex.length} Tage ändern sich`),
-    ...(P.weeks.length > 3 ? [`und ${P.weeks.length - 3} weitere Wochen`] : []), ...(P.weeks.length ? [] : ['An den kommenden Einheiten ändert sich nichts.'])];
-  return {ok:true, typ:'plan', aktion:'termin_verschieben', titel:'Event verschieben', evN:e0.name || 'Event', grund:coWuGrund(a.grund) || CO_PU_FIX.termin_verschieben, zeilen:zl, hin, hinL:1, conf,
-    ex:{k:'ev', id:E.ev, date:nd}, ant:a, hw:0, zt:[], sig:JSON.stringify(['termin_verschieben', E.ev, E.date, nd, p.eventDate, (p.subs || []).map(s => [s.id, s.date, s.prio])])};
+  /* PU3: nach vorn in eine laufende Taperwoche oder unter 14 Tage nur mit ausdrücklicher Bestätigung; Korrektur F5: nach hinten während
+     des Taperings ebenso (danach beginnt wieder Training vor dem Tapering) */
+  const tpIn = q0 => { try { const q = phases(q0).find(x => S.wk >= x.from && x.to >= S.wk); return !!q && q.key === 'taper'; } catch (er) { elog(er); return false; } };
+  const vor = nd < E.date && (ddiff(iso(0), nd) < 14 || tpIn(P.p1)), nach = nd > E.date && tpIn(p), conf = vor || nach;
+  /* Warnungen in der Sprache der App; Quellenangaben (etwa Bosquet et al.) unter „Mehr“ (D3) */
+  const hin = [], mehr = [];
+  P.warns.forEach(w => { const S1 = String(w.t).split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„“"])/); const q = S1.filter(x => /et al\.|Metaanaly|meta-analys/i.test(x)); hin.push(S1.filter(x => !q.includes(x)).join(' ')); mehr.push(...q); });
+  if (vor) hin.push(evL('Das Event rückt so nah, dass die Vorbereitung kürzer wird. Bitte bestätige, dass du das so willst.', 'The event moves so close that your preparation gets shorter. Please confirm that this is what you want.'));
+  if (nach) hin.push(evL('Du bist schon im Tapering. Rückt das Event nach hinten, kommt davor wieder normales Training und danach ein neues Tapering. Bitte bestätige, dass du das so willst.', 'You are already tapering. If the event moves later, normal training comes back first and then a new taper. Please confirm that this is what you want.'));
+  /* Korrektur F4: Wochenminuten und harte Einheiten vorher/nachher für diese und nächste Woche (aus dem neuen Plan) */
+  const t = todayIdx(), sum = [];
+  try { const nw = genWeek(P.p1, S.wk), Pc = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] ? nw[i] : x); sum.push(coPuSum('Diese Woche', S.plan, Pc));
+    if (S.wk + 1 <= coWuTot()) sum.push(coPuSum('Nächste Woche', genWeek(p, S.wk + 1), genWeek(P.p1, S.wk + 1))); } catch (er) { elog(er); }
+  /* D3: Wochen nur zusammengefasst */
+  const n = P.weeks.length, zl = [`Datum: ${fmt(E.date)} → ${fmt(nd)}`, n === 1 ? '1 Woche ändert sich' : n ? `${n} Wochen ändern sich` : 'An den kommenden Einheiten ändert sich nichts.'];
+  return {ok:true, typ:'plan', aktion:'termin_verschieben', titel:'Event verschieben', evN:e0.name || 'Event', grund:coWuGrund(a.grund) || CO_PU_FIX.termin_verschieben, zeilen:zl, sum, hin, hinL:1, mehrL:mehr, conf,
+    ex:{k:'ev', id:E.ev, date:nd}, ant:a, hw:0, zt:[], sig:JSON.stringify(['termin_verschieben', E.ev, E.date, nd, p.eventDate, (p.subs || []).map(s => [s.id, s.date, s.prio]), conf])};
 }
 const coPuTitel = r => evL(`„${r.evN}“ verschieben`, `Move “${r.evN}”`);
 function coPuTerminEx(r){
   const P = (() => { try { return evPropCalc(r.ex.id, {date:r.ex.date}); } catch (e) { elog(e); return null; } })(); if (!P) return render();
   delete P.p1; evProp = P; evCoTag = 1;
   try { evAccept(); } catch (e) { elog(e); } finally { evCoTag = 0; }
-  if (evUndo && evUndo.tag) { const T = coWuTag(); T.acc = [...T.acc, {d:iso(0), z:[], e:0, h:0, a:r.aktion}].slice(-20); coPuMerk(r, evUndo.k); }
+  if (evUndo && evUndo.tag) { evUndo.h = coPuHash(); const T = coWuTag(); T.acc = [...T.acc, {d:iso(0), z:[], e:0, h:0, a:r.aktion}].slice(-20); coPuMerk(r, evUndo.k); }
   try { save(); } catch (e) { elog(e); }
   render();
 }
@@ -284,11 +313,23 @@ function coPuUndo(){
 /* ---------- Anzeige ---------- */
 function coPuSumUi(r){
   if (!Array.isArray(r.sum) || !r.sum.length) return '';
-  const en = lang() === 'en', d = m => { const t = mm(m); return en ? t.replace(/ Std\.$/, ' h').replace(/ Min\.$/, ' min') : t; };
+  const en = lang() === 'en', d = m => { const t = mm(m); return en ? t.replace(/ Std\.$/, '\u00a0h').replace(/ Min\.$/, '\u00a0min') : t; }, nb = en ? '\u00a0' : ' '; /* D5 */
   const lb = l => en ? ({'Diese Woche':'This week', 'Nächste Woche':'Next week'}[l] || String(l).replace(/^Woche /, 'Week ')) : l;
-  return `<ul class="mt-2 space-y-0.5 text-sm" id="fx-copusum" data-noi18n>${r.sum.map(q => `<li>${esc(`${lb(q.lbl)}: ${d(q.min[0])} → ${d(q.min[1])} · ${en ? 'hard sessions' : 'harte Einheiten'} ${q.hart[0]} → ${q.hart[1]}`)}</li>`).join('')}</ul>`;
+  return `<ul class="mt-2 space-y-0.5 text-sm" id="fx-copusum" data-noi18n>${r.sum.map(q => `<li>${esc(`${lb(q.lbl)}: ${d(q.min[0])} →${nb}${d(q.min[1])} · ${en ? 'hard sessions' : 'harte Einheiten'} ${q.hart[0]} →${nb}${q.hart[1]}`)}</li>`).join('')}</ul>`;
 }
 function coPuConfUi(r){
   if (!r.conf) return '';
   return `<label class="mt-2 flex items-center gap-2 text-sm" style="min-height:44px"><input type="checkbox" id="coPuConf" style="width:22px;height:22px;flex:none" ${coPuConf ? 'checked' : ''} onchange="coPuConf=this.checked;render()"><span>Ich habe die Warnung gelesen und will trotzdem verschieben.</span></label>`;
+}
+
+/* D1: Vorschlag mit zwei gleich großen Kacheln (wie 48k): „Übernehmen“ (Hauptknopf, bei offener Bestätigung gesperrt) und „Plan so lassen“ */
+function coPuKa(r, g){
+  const zu = r.conf && !coPuConf, l = r.typ === 'reise' ? 'Reise eintragen' : 'Übernehmen';
+  const take = zu ? {l, h:`<button class="btn coaw" aria-disabled="true" style="opacity:.55">${esc(l)}</button>`} : coKaBtn(`coWuTake(${g ? 1 : 0})`, l, true);
+  return coKa([take, coKaBtn('coWuDrop()', 'Plan so lassen', false)], {id:g ? 'fx-cowuka-g' : 'fx-cowuka'}).replace('class="cokach', 'style="--cokn:2" class="cokach');
+}
+/* D3: Quellen der Event-Warnungen aufklappbar */
+function coPuMehrUi(r){
+  if (!Array.isArray(r.mehrL) || !r.mehrL.length) return '';
+  return `<details class="wsec mt-2 text-sm" id="fx-copumehr"><summary style="min-height:44px;padding:0;gap:6px;color:var(--mute)"><span>Mehr</span><span class="wchev" aria-hidden="true" style="display:flex">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary><p class="mt-1" data-noi18n>${esc(r.mehrL.join(' '))}</p></details>`;
 }

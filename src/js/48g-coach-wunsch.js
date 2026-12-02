@@ -156,7 +156,7 @@ function coWuPaket(txt, faden){
   const fit = coFsPaket(); if (fit && coFsBytes(fit) <= 1024) out.fit = fit; /* zu groß: ohne Steckbrief senden statt Ablehnung */
   const vl = coWuVerlauf(faden, !!out.fit, L); if (vl.length) out.verlauf = vl;
   /* F54 Teil 2: Planänderungen angekündigt (akt2), kommende Events ohne Namen und Datum */
-  out.akt2 = true; { let ev = []; try { ev = coPuEvs(); } catch (e) { elog(e); } if (ev.length) out.events = ev.map(e => ({id:e.id, prio:e.prio, inTagen:Math.max(0, Math.min(730, ddiff(iso(0), e.date)))})); }
+  out.akt2 = true; { let ev = []; try { ev = coPuEvFrage(txt, faden) ? coPuEvs() : []; } catch (e) { elog(e); } if (ev.length) out.events = ev.map(e => ({id:e.id, prio:e.prio, inTagen:Math.max(0, Math.min(730, ddiff(iso(0), e.date)))})); }
   if (coVlOk()) { try { return coW5Paket(out, txt, faden); } catch (e) { elog(e); } } /* F54: w5 nur mit der erweiterten Zustimmung */
   return out;
 }
@@ -556,8 +556,9 @@ const coWuKurz = x => x && x.m > 0 ? {n:x.n, m:x.m} : {n:'', blocked:!!(x && x.b
 function coWuZl(z){
   if (typeof z === 'string') return `<li>${esc(z)}</li>`;
   const en = lang() === 'en', tag = en ? I_WD[DAYS[z.i]] + (z.cur ? '' : ' next week') : DAYS[z.i] + (z.cur ? '' : ' nächste Woche');
-  const ein = x => x.n ? `${en ? trTxt(x.n) : x.n} (${en ? mm(x.m).replace(/ Std\.$/, ' h').replace(/ Min\.$/, ' min') : mm(x.m)})` : x.blocked ? (en ? 'Day off' : 'Tag frei') : (en ? 'Rest day' : 'Ruhetag');
-  return `<li data-noi18n>${esc(`${tag}: ${ein(z.b)} → ${ein(z.p)}`)}</li>`;
+  /* F54 Teil 2, D5: im Englischen geschützte Leerzeichen, damit „(1:15 h)“ und das Ziel des Pfeils nicht allein umbrechen */
+  const nb = en ? '\u00a0' : ' ', ein = x => x.n ? `${en ? trTxt(x.n) : x.n}${nb}(${en ? mm(x.m).replace(/ Std\.$/, '\u00a0h').replace(/ Min\.$/, '\u00a0min') : mm(x.m)})` : x.blocked ? (en ? 'Day off' : 'Tag frei') : (en ? 'Rest day' : 'Ruhetag');
+  return `<li data-noi18n>${esc(`${tag}: ${ein(z.b)} →${nb}${ein(z.p)}`)}</li>`;
 }
 function coWuZeilen(W, P, B){ const out = []; for (let i = 0; i < 7; i++) if (paSig(P[i]) !== paSig(B[i]) || !!P[i].blocked !== !!B[i].blocked) out.push({i, cur:!!W.cur, b:coWuKurz(B[i]), p:coWuKurz(P[i])}); return out; }
 /* Lokale Umdeutung: Die KI wählt tag_frei, der Satz spricht aber vom Pendeln und der Tag ist ein Pendeltag → nicht_pendeln
@@ -592,7 +593,7 @@ function coWuPruefK(ant0, o){
   if (A === 'rueckfrage') return coWuRf(a, o); /* F44 */
   if (CO_PU_AKT.includes(A)) return coPuPruef(a, o); /* F54 Teil 2: Woche umbauen, Termin, Ziel, Erholungswoche (48n) */
   /* V1–V9: Wunsch nach mehr Zeit in Zone 2 hat eigene Regeln (auch im ruhigen Modus, V7 und V8) */
-  if (A === 'verlaengern' || A === 'zusatz') return coWuMehr(a, o);
+  if (A === 'verlaengern' || A === 'zusatz') return coPuJung() ? no(CO_PU_TXT.jung) : coWuMehr(a, o); /* F54 Teil 2, LF3: unter 18 nie länger oder zusätzlich */
   if (coWuCalm() && !CO_WU_RUHIG.includes(A)) return no('Gerade steht Erholung im Vordergrund. Ich kann eine Einheit nur kürzen, locker oder leichter machen oder den Tag freigeben.');
   const d = coWuDay(a.tag, WS), z = coWuDay(a.nach, WS);
   const okTag = (q, ziel) => { if (!q) return 'Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.'; if (q.W.cur && q.i < t) return 'Vergangene Tage ändere ich nicht.'; if (coWuDone(q.W, q.i)) return `Den ${DAYS[q.i]} hast du schon erledigt.`;
@@ -1028,7 +1029,7 @@ function coWuTake(g){
   const old = coWuSt.res && (g ? coWuSt.res.gegen : coWuSt.res); if (!old || !old.ok) return;
   if (old.conf && !coPuConf) return; /* F54 Teil 2, PU3: Warnung erst ausdrücklich bestätigen */
   const now = coWuPruef(old.ant);
-  if (!now.ok || now.sig !== old.sig) { coWuSt = {st:'alt', txt:'', open:true}; return render(); }
+  if (!now.ok || now.sig !== old.sig) { coWuSt = {st:'alt', txt:'', open:true, pu:coPuNeu(old) ? 1 : 0}; return render(); }
   coWuSt = {st:now.typ === 'plan' ? 'done' : 'leer', txt:'', open:now.typ === 'plan', pu:coPuNeu(now) ? 1 : 0}; coPuConf = false;
   try { coGdTake(); } catch (e) { elog(e); } /* F54: im Gedächtnis „übernommen“ */
   coWuDo(now);
@@ -1072,6 +1073,7 @@ function coWuDo(r){
     if (r.r6) { const T = coWuTag(); if (r.r6.a) T.hw.a = r.r6.a; if (r.r6.b) T.hw.b = r.r6.b; } /* R6: je Hinweis höchstens einmal je Woche */
     if (coPuNeu(r)) coPuMerk(r); /* F54 Teil 2: „Rückgängig“ auf der Karte bis Tagesende */
   }
+  else if (ex.k === 'pu') coWuSt = {st:'alt', txt:'', open:true, pu:1}; /* F7: Umbau beim Übernehmen gescheitert, nichts übernommen */
   else coWuSt = {st:'keine', res:{ok:false, grund:'Damit ändert sich am Plan nichts.'}, txt:'', open:true};
   try { save(); } catch (e) { elog(e); }
   render();
@@ -1117,9 +1119,7 @@ const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>$
 function coWuVor(r, g){
   const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span${r.hinL ? ' data-noi18n' : ''}>${esc(h)}</span></p>`).join(''); /* hinL: Warnungen schon in der Sprache der App (Event-Prüfstrecke) */
   /* F54 Teil 2: Wochenminuten und harte Einheiten vorher/nachher (PU0), bei Warnungen eines Termins erst bestätigen (PU3) */
-  const take = r.conf && !coPuConf ? coWuB(`coWuTake(${g ? 1 : 0})`, 'Übernehmen', true).replace('<button ', '<button aria-disabled="true" ').replace('min-height:44px"', 'min-height:44px;opacity:.55"').replace(' onclick="', ' data-x="') : coWuB(`coWuTake(${g ? 1 : 0})`, r.typ === 'reise' ? 'Reise eintragen' : 'Übernehmen', true);
-  return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span${r.evN ? ' data-noi18n' : ''}>${esc(r.evN ? coPuTitel(r) : r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${Array.isArray(r.gs) ? `<p class="mt-1 text-sm" style="color:var(--mute)">${r.gs.map(x => `<span>${esc(x)}</span>`).join(' ')}</p>` : coWuP(r.grund, 'color:var(--mute)')}${hin}${coPuConfUi(r)}
-    <div class="mt-3 flex flex-wrap gap-2">${take}${coWuB('coWuDrop()', 'Verwerfen', false)}</div>`;
+  return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span${r.evN ? ' data-noi18n' : ''}>${esc(r.evN ? coPuTitel(r) : r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${Array.isArray(r.gs) ? `<p class="mt-1 text-sm" style="color:var(--mute)">${r.gs.map(x => `<span>${esc(x)}</span>`).join(' ')}</p>` : coWuP(r.grund, 'color:var(--mute)')}${hin}${coPuMehrUi(r)}${coPuConfUi(r)}${coWuSt.busy ? '' : coPuKa(r, g)}`; /* F54 Teil 2, D1: gleich große Kacheln wie die Coach-Antworten (48k) */
 }
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag. Frage und Antwort stehen schon in der Sprache der App.
    F43: „Neue Frage“ steht unter dem Feld „Nachfragen“ (coWuNfUi), hier nur noch „Einschalten“. */
@@ -1165,14 +1165,15 @@ function coWuUi(){
   let body = '';
   if (st.st === 'sendet') body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(q0 + coWuVor(st.res));
-  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${coFnUi(st.res.fn)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
+  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${coFnUi(st.res.fn, st.res.fnZ)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
   else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
   else if (st.st === 'funktion') { const q = String(st.frage || '').trim(); body = coWuBox(`${q ? coWuQ(q) : ''}${coFnUi(st.fn).replace('class="mt-3" id="fx-cofn"', `class="${q ? 'mt-1' : ''}" id="fx-cofn"`)}`); } /* F53: lokal erkannt */
   else if (st.st === 'rueckfrage' && st.res) body = coWuRfBox(st);
   else if (st.st === 'vlFrage') body = coVlFrageUi(); /* F54: einmal nach der erweiterten Zustimmung fragen */
   else if (st.st === 'folge' || st.st === 'foSperre' || st.st === 'foBereich') body = coFoUi(st);
+  else if (st.st === 'alt' && st.pu) body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Plan hat sich inzwischen geändert, ich habe nichts übernommen.</p>`;
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
-  else if (st.st === 'done') body = st.pu ? `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Rückgängig geht bis heute Abend.</p>` : `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
+  else if (st.st === 'done') body = st.pu ? `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen.</p>` : `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
   else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">Fragen zum Plan beantwortet die KI. Dafür trag in den Einstellungen unter „Persönlicher Coach“ den Pro-Code ein. Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Pro-Code', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;

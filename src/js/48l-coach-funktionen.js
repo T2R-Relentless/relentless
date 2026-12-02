@@ -122,9 +122,10 @@ function coFnLokal(frage, ohneEssen){
   } catch (e) { elog(e); return null; }
 }
 /* Satz und Knopf unter Antwort bzw. Absage (Nebenknopf in Coach-Lila, höchstens einer) */
-function coFnUi(id){
-  const z = id ? coFnZiel(id) : null; if (!z) return '';
-  return `<div class="mt-3" id="fx-cofn"><p class="text-sm">${esc(z.z)}</p><div class="mt-2"><button class="ghost cofn text-sm" onclick="coWuFn('${ja(id)}')"><span>${esc(z.k)}</span><span aria-hidden="true" style="display:flex">${svgI('<path d="M9 6l6 6-6 6"/>', 16)}</span></button></div></div>`;
+/* satz (F54 Teil 2, D4): eigener Satz statt des Katalogsatzes, '' = nur der Knopf */
+function coFnUi(id, satz){
+  const z = id ? coFnZiel(id) : null; if (!z) return ''; const t = satz == null ? z.z : satz;
+  return `<div class="mt-3" id="fx-cofn">${t ? `<p class="text-sm">${esc(t)}</p>` : ''}<div class="${t ? 'mt-2' : ''}"><button class="ghost cofn text-sm" onclick="coWuFn('${ja(id)}')"><span>${esc(z.k)}</span><span aria-hidden="true" style="display:flex">${svgI('<path d="M9 6l6 6-6 6"/>', 16)}</span></button></div></div>`;
 }
 /* Sprung in „Wissen“: Gruppe wählen, Abschnitt aufklappen, hinscrollen und hervorheben */
 function coFnWissen(id){ if (!/^w-[a-z]+$/.test(String(id || ''))) return; wOpen(id); dykFocus(id); }
