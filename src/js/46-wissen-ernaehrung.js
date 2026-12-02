@@ -261,7 +261,7 @@ function wkSumMore(p, w, plan, tm, cur){
 let wkSumOpen = false;
 function dashboard(){
   const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, cw = S.wk, page = pg || 'home', w = page === 'home' ? cw : (vw ?? cw), cur = w === cw && hasStarted(p);
-  const plan = cur ? S.plan : genWeek(p, w), P = ph.find(x => w >= x.from && w <= x.to), rec = (w % 4 === 0 || (p.recW || []).includes(w)) && P.key !== 'taper';
+  const plan = cur ? S.plan : genWeek(p, w), P = ph.find(x => w >= x.from && w <= x.to), rec = (recWk(p, w) || (p.recW || []).includes(w)) && P.key !== 'taper'; /* F54 Teil 2 */
   viewPlan = plan; strWeek = w; ({sm:strMap, mb:mobMap} = sickMaps(p, w, plan)); /* F48: Krankheit, Erkältung, Schmerzen nach Datum, auch über die Wochengrenze (06-krank-kraft.js) */
   const tm = plan.reduce((a, x) => a + x.m, 0), tt = plan.reduce((a, x) => a + tss(x), 0);
   const col = n => ph.find(x => n >= x.from && n <= x.to).color;

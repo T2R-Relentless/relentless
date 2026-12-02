@@ -115,22 +115,33 @@ function evWarns(p0, p1, id, f, nid){
   if (id === 'main' && f.prio && f.prio !== 'A' && f.newMain) { const s = (p0.subs || []).find(x => x.id === f.newMain); if (s) W.push({k:'lost', t:evL(`„${s.name}“ wird dein neuer Saisonhöhepunkt. Der Plan baut auf den Höhepunkt hin und endet dort, am ${fmt(s.date)}. „${p0.eventName}“ liegt danach und fällt aus dem Plan. Willst du es trotzdem fahren, leg danach einen neuen Plan dafür an.`, `“${s.name}” becomes your new season goal. The plan builds towards the peak and ends there, on ${fmt(s.date)}. “${p0.eventName}” is after that and drops out of the plan. If you still want to ride it, create a new plan for it afterwards.`)}); }
   return W;
 }
-function evPropose(id, f, o){
+/* F54 Teil 2: Rechenteil ohne Anzeige (auch für „Frag den Coach“, termin_verschieben) */
+function evPropCalc(id, f, o){
   o = o || {}; const p0 = S.p, R = evNewP(p0, id, f, o), p1 = R.p;
   const before = o.add ? null : evSum(p0, id), after = o.del ? null : evSum(p1, R.id);
-  evProp = {id, f, o, nid:R.id, before, after, weeks:evWeekDiff(p0, p1), warns:o.del ? [] : evWarns(p0, p1, id, f, R.id)};
-  render();
+  return {id, f, o, nid:R.id, before, after, weeks:evWeekDiff(p0, p1), warns:o.del ? [] : evWarns(p0, p1, id, f, R.id), p1};
 }
+function evPropose(id, f, o){ const P = evPropCalc(id, f, o); delete P.p1; evProp = P; render(); }
 function evPropFix(oid){ if (!evProp) return; const o = {...evProp.o, extra:[...(evProp.o.extra || []), {id:oid, prio:'B'}]}; evPropose(evProp.id, evProp.f, o); }
 /* ---- Umsetzen mit Schnappschuss und Rückgängig ---- */
+/* F54 Teil 2 (PU3): Verschiebt der Coach ein Event (evCoTag gesetzt), gilt „Rückgängig“ bis Tagesende statt 10 Minuten (tag); k ist der
+   Schnappschuss im Gerät, über den die Coach-Karte auch nach einem Neustart zurückholt. Andere Event-Wege bleiben bei 10 Minuten. */
+let evCoTag = 0, evUndoKarte = 0; /* evUndoKarte: die Coach-Karte zeigt „Rückgängig“ für diesen Schnappschuss (wie bkUndoKarte, je render neu) */
 function evSnap(why){
   const o = {p:JSON.stringify(S.p), d:JSON.stringify(S.d || null), plan:JSON.stringify(S.plan || null), done:JSON.stringify(S.done || {}), log:JSON.stringify(S.log || []), rz:JSON.stringify(S.rz === undefined ? null : S.rz), wk:S.wk};
-  const prev = bkUndo; try { bkPre(why); } catch (e) { elog(e); } bkUndo = prev; evUndo = {at:Date.now(), why, o, pid:S.pid};
+  const prev = bkUndo; let k = ''; try { bkPre(why); k = bkUndo && bkUndo !== prev ? bkUndo.k : ''; } catch (e) { elog(e); } bkUndo = prev; evUndo = {at:Date.now(), why, o, pid:S.pid, ...(k ? {k} : {}), ...(evCoTag ? {tag:iso(0)} : {})};
 }
-function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid) { evUndo = null; return render(); }
+/* Rückgängig gültig? Coach (tag): bis Tagesende, solange die Prüfsumme danach stimmt (h, wie coPuOk); sonst wie immer 10 Minuten */
+function evUndoOk(){
+  const u = evUndo; if (!u) return false; const kurz = Date.now() - u.at <= 10 * 60e3;
+  if (!u.tag) return kurz;
+  let h = true; try { h = u.h == null || typeof coPuHash !== 'function' || coPuHash() === u.h; } catch (e) { elog(e); }
+  return u.tag === iso(0) && h ? true : kurz && h;
+}
+function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid || !evUndoOk()) { evUndo = null; return render(); }
   S.p = JSON.parse(u.o.p); S.d = JSON.parse(u.o.d); S.plan = JSON.parse(u.o.plan); S.done = JSON.parse(u.o.done); S.log = JSON.parse(u.o.log); const rz = JSON.parse(u.o.rz); if (rz === null) delete S.rz; else S.rz = rz; S.wk = u.o.wk;
   evUndo = null; save(); render(); }
-function evUndoBar(){ if (!evUndo || Date.now() - evUndo.at > 10 * 60e3) return '';
+function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return ''; /* tag: Coach (bis Tagesende, Prüfsumme); karte: die Coach-Karte zeigt „Rückgängig“ schon */
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
 /* Kommende Tage der laufenden Woche neu, heute, Vergangenes und Erledigtes bleiben */
 function evReplan(){

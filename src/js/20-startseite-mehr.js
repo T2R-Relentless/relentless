@@ -66,7 +66,7 @@ function whSum(p, w, plan, done, actual){
   const ex = Object.entries(p.exe || {}).filter(([k]) => k.split('-')[0] === String(w)).map(([, v]) => v);
   const exS = ex.filter(v => v.score != null), sc = exS.length ? Math.round(exS.reduce((a, v) => a + v.score, 0) / exS.length) : null;
   const hard = ex.filter(v => v.rpe && v.x && RPEX[v.x.t] && v.rpe > RPEX[v.x.t][1] + 1).length + ex.filter(v => v.feel === 'low').length;
-  const rec = (w % 4 === 0 || (p.recW || []).includes(w));
+  const rec = (recWk(p, w) || (p.recW || []).includes(w)); /* F54 Teil 2: Rhythmus und verschobene Erholungswoche */
   return {w, n, nd, pm, dm, pt, dt, s:kS.length, sd, mo:kM.length, md, sc, ne:ex.length, hard, rec, sick:plan.filter(x => x && x.feel === 'sick').length};
 }
 function whSnap(w){

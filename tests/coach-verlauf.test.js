@@ -36,7 +36,7 @@ const CV_NIE = /ruhepuls|resting|hrv|schlaf|sleep|befinden|krank|sick|gewicht|we
 
 test('Zustimmung: ohne v2 bleibt w4 exakt; Verlaufsfrage fragt einmal; Zustimmen und fragen → w5, Ohne Verlauf fragen → w4 und nicht wieder', async () => {
   const a = await cvApp({fitOk:{at:1, v:1}}), p4 = cvPk(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?');
-  eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['fit', 'heute', 'sprache', 'tage', 'v', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief)');
+  eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['akt2', 'fit', 'heute', 'sprache', 'tage', 'v', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief; F54 Teil 2: akt2, events nur bei Termin-Fragen)');
   const f = cvFake(a, () => ({status:200, body:cvAnt('verlauf', 'Du trainierst gerade mehr als vor einem Jahr.')})); a.page(null);
   await cvSend(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); eq(f.n(), 0, 'erst fragen, nichts gesendet'); eq(a.$('coWuSt.st'), 'vlFrage');
   ok(/Neu: Dein Coach vergleicht mit früher/.test(a.text()) && /Nicht dabei:/.test(a.text()) && /Zustimmen und fragen/.test(a.text()) && /Ohne Verlauf fragen/.test(a.text()), 'Frage im Feld mit dem vollständigen Text (D1)');
@@ -188,7 +188,7 @@ test('Server: w5 gültig, unbekannte Felder (Datum, GPS, Ruhepuls) abgewiesen, G
   eq(K.kiWuAntwort({...ant, aktion:'kuerzen', tag:'diese:Di', minuten:45, thema:'plan'}, {v:'w5'}).mehr, '', 'mehr nur bei Antworten');
   eq(K.kiWuSchema({v:'w5'}).required.includes('mehr'), true); eq(K.kiWuSchema({v:'w4'}), K.KI_WU_SCHEMA, 'w4: bisheriges Schema'); eq(K.kiWuPrompt({v:'w4'}), P.KI_WU_PROMPT, 'w4: bisheriger Prompt'); eq(K.kiWuPrompt({v:'w5'}), [P.KI_WU_PROMPT, P.KI_WU_PROMPT_W5]);
   /* Prompt-Caching im Körper der Anfrage */
-  const b5 = C.kiBody(pv, K.kiWuPrompt(pv), K.kiWuSchema(pv)); eq(b5.system.length, 2); ok(b5.system.every(s => s.type === 'text' && s.cache_control && s.cache_control.type === 'ephemeral'), 'cache_control an beiden Blöcken');
+  const b5 = C.kiBody(pv, K.kiWuPrompt(pv), K.kiWuSchema(pv)); eq(b5.system.length, 3, 'F54 Teil 2: mit akt2 drei Blöcke'); ok(b5.system.every(s => s.type === 'text' && s.cache_control && s.cache_control.type === 'ephemeral'), 'cache_control an allen Blöcken');
   ok(!/cache_control/.test(JSON.stringify(b5.messages)), 'Paket nicht im Zwischenspeicher');
   ok(!/[`\\]|\$\{/.test(P.KI_WU_PROMPT_W5), 'Ergänzung lesbar für das Probeskript'); ok(['hist', 'vergleich', 'fahrt', 'frueher', 'mehr', 'ernaehrung', 'material', 'technik', 'gruende'].every(w => P.KI_WU_PROMPT_W5.includes(w)), 'Ergänzung nennt die neuen Teile');
   [...P.KI_WU_PROMPT_W5.matchAll(/(\{"aktion".*\})/g)].forEach(m => ok(K.kiWuAntwort(JSON.parse(m[1]), {v:'w5'}), 'Beispiel in Antwortform: ' + m[1].slice(0, 50)));
@@ -197,7 +197,7 @@ test('Server: w5 gültig, unbekannte Felder (Datum, GPS, Ruhepuls) abgewiesen, G
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk', budget:''}, now:Date.parse('2026-11-12T06:00:00Z'), fetch:async (u, o) => { sent = JSON.parse(o.body); return new Response(JSON.stringify({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(ant)}], usage:{input_tokens:10, output_tokens:5}}), {status:200}); }};
   const h = new Headers({origin:'https://app.example', 'content-type':'application/json', 'x-coach-team':'Rot-Weiss-2027', 'x-coach-geraet':'verlauf-0000000000000001'}), body = JSON.stringify(pv);
   const r = await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h, text:async () => body}, {ip:'10.9.9.9'}, deps); eq(r.status, 200, 'w5 über den Server'); eq((await r.json()).mehr, 'Mehr.');
-  eq(sent.system.length, 2, 'w5: Grundprompt und Ergänzung'); eq(sent.output_config.format.schema, K.KI_WU_SCHEMA5);
+  eq(sent.system.length, 3, 'w5 mit akt2: Grundprompt, Ergänzung w5 und Planänderungen'); eq(sent.output_config.format.schema, K.KI_WU_SCHEMA5_A2);
   /* Budget: Lesen aus dem Zwischenspeicher zählt mit 0,1, Schreiben mit 1,25 */
   const st2 = {m:new Map(), get:async k => st2.m.has(k) ? JSON.parse(st2.m.get(k)) : null, set:async (k, v) => { st2.m.set(k, JSON.stringify(v)); }};
   const d2 = {...deps, store:st2, fetch:async () => new Response(JSON.stringify({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(ant)}], usage:{input_tokens:3000, output_tokens:200, cache_creation_input_tokens:0, cache_read_input_tokens:10000}}), {status:200})};
@@ -211,7 +211,7 @@ test('Hinweis mit Anker, Neuigkeiten 241, Datenschutz, Englisch ohne deutsche Re
   a.page('settings'); a.w.dykCoVl(); await a.tick(150); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'mit Zustimmung: ins Feld');
   const b = await cvApp({fitOk:undefined}); b.page('settings'); b.w.dykCoVl(); await b.tick(150); eq(b.$('pg'), 'set-coach'); eq(b.$('document.activeElement && document.activeElement.id'), 'coFitOk', 'ohne Zustimmung: zum Schalter');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['241'])")); ok(W.length >= 1 && W.every(x => x.en && x.de) && W.some(x => x.go === 'fn:dykCoVl'), 'Neuigkeiten 241');
-  eq(a.$('APP_VERSION'), 241);
+  ok(a.$('APP_VERSION') >= 241);
   const ds = a.w.lglDs(); ['8a. Fitness und Verlauf (nur mit Zustimmung)', 'Coach-Gedächtnis im Gerät', 'höchstens 10 Einträge und höchstens 90 Tage', 'höchstens sechs Runden', 'Art. 9 Abs. 2 lit. a DSGVO', 'keine GPS-Daten', 'spätestens 30 Tagen', 'bis zu 2 Jahre', 'privacy.claude.com/en/articles/7996866'].forEach(w => ok(ds.includes(w), 'Datenschutz: ' + w));
   /* Englisch: Karte, Frage im Feld, Einstellungen mit Gedächtnis, Antwort mit Mehr */
   const c = await cvApp({fitOk:{at:1, v:1}, gd:[{id:1, d:'2026-11-09', th:'plan', f:'Wo stehe ich?', a:null, u:0}]}); c.w.__iMiss = new Map(); await c.en(); c.page(null);

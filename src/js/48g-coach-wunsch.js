@@ -26,17 +26,20 @@
    Check vor Kranktag + 7 (R8), Rücknahme eines Umbaus frei (R12), kein Rückgängig über die Leiste nach Befinden (R13).
    F53: Paket w4 (wie w3, die Antwort darf funktion enthalten); Verweis auf eine App-Funktion und lokale Themen in 48l.
    F54: Mit der erweiterten Zustimmung (S.coach.fitOk.v 2) Paket w5 (coW5Paket in 48m): Verlauf, Vorjahresvergleich, Fahrt, Gedächtnis,
-   neue Themen, Antwort aus Kern und „Mehr“, bis zu 6 Nachfragen je Faden. Ohne diese Zustimmung bleibt alles wie mit w4. */
+   neue Themen, Antwort aus Kern und „Mehr“, bis zu 6 Nachfragen je Faden. Ohne diese Zustimmung bleibt alles wie mit w4.
+   F54 Teil 2 (Version 242): Das Paket kündigt mit akt2:true die Planänderungen an (woche_umbau, termin_verschieben, ziel_aendern,
+   erholung_schieben, Tausch über die Wochengrenze; dazu events ohne Namen und Datum). Prüfen, Rechnen und Ausführen in 48n. */
 const CO_WU_IC = '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>';
 const CO_WU_IC_ANT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'; /* Sprechblase für Antworten */
 const CO_WU_N = 8; /* zu Beginn 8 Fragen je Tag (Entscheidung des Nutzers, 29.11.2026), gleich KI_WU_N auf dem Server */
 /* F44: CO_WU_N zählt nur verwertbare Antworten (nicht: nicht verstanden, Ersatztext, Fehler, Netz, verworfene Rückfrage);
    CO_WU_R zählt alle Anfragen des Tages (S.coach.wu.r), gleich der harten Grenze KI_WU_MAXN am Server; 429 setzt r auf CO_WU_R. */
 const CO_WU_R = 16;
-const CO_WU_AKT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'rueckfrage', 'antwort', 'keine'];
+const CO_WU_AKT = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'rueckfrage', 'antwort', 'keine',
+  'woche_umbau', 'termin_verschieben', 'ziel_aendern', 'erholung_schieben']; /* F54 Teil 2: nur mit akt2 im Paket */
 /* F44, Fachregel R1: Umbauten teilen sich ein Kontingent von 1 je Tag (alte acc-Einträge ohne Aktion zählen als Umbau);
    Entlastungen und Rücknahmen sind frei, die Reise zählt nicht. */
-const CO_WU_UMBAU = ['tauschen', 'verschieben', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz'];
+const CO_WU_UMBAU = ['tauschen', 'verschieben', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'woche_umbau', 'termin_verschieben', 'erholung_schieben'];
 /* Kandidaten einer Rückfrage (R14): nur Plan-Aktionen; Reihenfolge = kleinste Änderung zuerst (bei gleicher Zahl geänderter Tage) */
 const CO_WU_RF_RANG = ['leichter', 'locker', 'kuerzen', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'tag_frei', 'tauschen', 'verschieben', 'check_verschieben', 'verlaengern', 'zusatz', 'reise', 'erholungswoche'];
 /* Wunsch nach mehr (V1–V12, Trainingswissenschaftler 29.11.2026): Zahlen an einer Stelle */
@@ -122,13 +125,13 @@ const coWuTot = () => { try { return phases(S.p).slice(-1)[0].to; } catch (e) { 
 /* Laufende und (falls im Plan) nächste Woche: {w, woche, cur, P, off} */
 function coWuWochen(){
   const out = [{w:S.wk, woche:'diese', cur:true, P:S.plan, off:{}}];
-  if (S.wk + 1 <= coWuTot()) { try { out.push({w:S.wk + 1, woche:'naechste', cur:false, P:genWeek(S.p, S.wk + 1), off:(S.ov && S.ov[S.wk + 1] && S.ov[S.wk + 1].off) || {}}); } catch (e) { elog(e); } }
+  if (S.wk + 1 <= coWuTot()) { try { out.push({w:S.wk + 1, woche:'naechste', cur:false, P:coPuWk(S.wk + 1) || genWeek(S.p, S.wk + 1), off:(S.ov && S.ov[S.wk + 1] && S.ov[S.wk + 1].off) || {}}); } catch (e) { elog(e); } }
   return out;
 }
 const coWuDone = (W, i) => !!W.cur && !!((S.done && S.done[i]) || (S.actual && S.actual[i]));
 /* gesperrt: vorbei, gesperrter oder freigenommener Tag, Eventtag, Aktivierung, Rennen, Erholung nach dem Event, Urlaub */
 const coWuFix0 = (W, i) => { const x = W.P[i]; return (W.cur && i < todayIdx()) || !!W.off[i] || mvLocked(x) || rzFix(x) || (!!x && !!x.held && (mvLocked(x.held) || rzFix(x.held))); };
-const coWuFrei = (W, i) => !!W.cur && !!(S.blocked && S.blocked[i]); /* selbst gesperrt (Wochenansicht oder tag_frei) */
+const coWuFrei = (W, i) => !!W.cur && (!!(S.blocked && S.blocked[i]) || (!!coPuSim && !!(W.P[i] || {}).blocked)); /* selbst gesperrt (Wochenansicht oder tag_frei; F54 Teil 2: auch im simulierten Umbau) */
 const coWuFix = (W, i) => coWuFix0(W, i) || coWuFrei(W, i);
 /* Eventnamen und Vorname verlassen das Gerät nie (auch nicht im Wunsch selbst) */
 function coWuOhneNamen(t, L){
@@ -152,6 +155,8 @@ function coWuPaket(txt, faden){
   const out = {v:'w4', sprache:L, heute:CO_WD[todayIdx()], wunsch:coWuOhneNamen(String(txt || '').trim(), L).slice(0, 140), tage};
   const fit = coFsPaket(); if (fit && coFsBytes(fit) <= 1024) out.fit = fit; /* zu groß: ohne Steckbrief senden statt Ablehnung */
   const vl = coWuVerlauf(faden, !!out.fit, L); if (vl.length) out.verlauf = vl;
+  /* F54 Teil 2: Planänderungen angekündigt (akt2), kommende Events ohne Namen und Datum */
+  out.akt2 = true; { let ev = []; try { ev = coPuEvFrage(txt, faden) ? coPuEvs() : []; } catch (e) { elog(e); } if (ev.length) out.events = ev.map(e => ({id:e.id, prio:e.prio, inTagen:Math.max(0, Math.min(730, ddiff(iso(0), e.date)))})); }
   if (coVlOk()) { try { return coW5Paket(out, txt, faden); } catch (e) { elog(e); } } /* F54: w5 nur mit der erweiterten Zustimmung */
   return out;
 }
@@ -196,7 +201,9 @@ function coWuForm(a){
   /* F44: optionen (Kandidaten der Rückfrage) ist ein siebtes Feld, eine Liste; ihre Einträge prüft coWuRf.
      F53: funktion (Verweis auf eine App-Funktion, nur Paket w4) ist optional; Kennung und Verfügbarkeit prüft coFnWahl */
   /* F54: mehr (Paket w5) ist optional, die neuen Themen gehören dazu */
-  const k = Object.keys(a).filter(x => x[0] !== '_' && x !== 'optionen' && x !== 'funktion' && x !== 'mehr'), th = 'thema' in a;
+  /* F54 Teil 2: schritte, event, datum, richtung (akt2) sind optional; Inhalt prüft 48n */
+  const k = Object.keys(a).filter(x => x[0] !== '_' && !['optionen', 'funktion', 'mehr', 'schritte', 'event', 'datum', 'richtung'].includes(x)), th = 'thema' in a;
+  if (('schritte' in a && !Array.isArray(a.schritte)) || ['event', 'datum', 'richtung'].some(f => f in a && typeof a[f] !== 'string')) return null;
   if (('optionen' in a && !Array.isArray(a.optionen)) || ('mehr' in a && typeof a.mehr !== 'string') || k.length !== (th ? 6 : 5) || (th && !CO_WU_THEMEN.includes(a.thema) && !CO_W5_THEMEN.includes(a.thema)) || !CO_WU_AKT.includes(a.aktion) || !CO_WU_TAGE.includes(a.tag) || !CO_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || typeof a.grund !== 'string') return null;
   return a;
 }
@@ -226,7 +233,7 @@ function coWuGrenz(W, P, B, o){
   try {
     const p = S.p, tot = coWuTot();
     PW = (W.cur ? (S.prevPlan && S.prevPlan.w === S.wk - 1 ? S.prevPlan.plan : S.wk > 1 ? genWeek(p, S.wk - 1) : null) : S.plan) || [];
-    NW = (W.w < tot ? genWeek(p, W.w + 1) : null) || [];
+    NW = (W.w < tot ? coPuWk(W.w + 1) || genWeek(p, W.w + 1) : null) || [];
     if (coWuHart(P[0]) && !coWuHart(B[0]) && coWuHart(PW[6])) return `Sonntag der Vorwoche und ${DAYS[0]} wären dann zwei harte Tage hintereinander.`;
     if (coWuHart(P[6]) && !coWuHart(B[6]) && coWuHart(NW[0])) return `${DAYS[6]} und ${DAYS[0]} der nächsten Woche wären dann zwei harte Tage hintereinander.`;
   } catch (e) { elog(e); }
@@ -549,8 +556,9 @@ const coWuKurz = x => x && x.m > 0 ? {n:x.n, m:x.m} : {n:'', blocked:!!(x && x.b
 function coWuZl(z){
   if (typeof z === 'string') return `<li>${esc(z)}</li>`;
   const en = lang() === 'en', tag = en ? I_WD[DAYS[z.i]] + (z.cur ? '' : ' next week') : DAYS[z.i] + (z.cur ? '' : ' nächste Woche');
-  const ein = x => x.n ? `${en ? trTxt(x.n) : x.n} (${en ? mm(x.m).replace(/ Std\.$/, ' h').replace(/ Min\.$/, ' min') : mm(x.m)})` : x.blocked ? (en ? 'Day off' : 'Tag frei') : (en ? 'Rest day' : 'Ruhetag');
-  return `<li data-noi18n>${esc(`${tag}: ${ein(z.b)} → ${ein(z.p)}`)}</li>`;
+  /* F54 Teil 2, D5: im Englischen geschützte Leerzeichen, damit „(1:15 h)“ und das Ziel des Pfeils nicht allein umbrechen */
+  const nb = en ? '\u00a0' : ' ', ein = x => x.n ? `${en ? trTxt(x.n) : x.n}${nb}(${en ? mm(x.m).replace(/ Std\.$/, '\u00a0h').replace(/ Min\.$/, '\u00a0min') : mm(x.m)})` : x.blocked ? (en ? 'Day off' : 'Tag frei') : (en ? 'Rest day' : 'Ruhetag');
+  return `<li data-noi18n>${esc(`${tag}: ${ein(z.b)} →${nb}${ein(z.p)}`)}</li>`;
 }
 function coWuZeilen(W, P, B){ const out = []; for (let i = 0; i < 7; i++) if (paSig(P[i]) !== paSig(B[i]) || !!P[i].blocked !== !!B[i].blocked) out.push({i, cur:!!W.cur, b:coWuKurz(B[i]), p:coWuKurz(P[i])}); return out; }
 /* Lokale Umdeutung: Die KI wählt tag_frei, der Satz spricht aber vom Pendeln und der Tag ist ein Pendeltag → nicht_pendeln
@@ -583,8 +591,9 @@ function coWuPruefK(ant0, o){
   if (A === 'keine') { const mw = coWuMehrFrage(o.frage); if (mw) return coWuMehrKeine(a, o, mw); return no(coWuGrund(a.grund) || CO_WU_FIX.keine, {ki:true}); }
   if (A === 'antwort') return coWuAntRes(a, o.frage, o.fit, o);
   if (A === 'rueckfrage') return coWuRf(a, o); /* F44 */
+  if (CO_PU_AKT.includes(A)) return coPuPruef(a, o); /* F54 Teil 2: Woche umbauen, Termin, Ziel, Erholungswoche (48n) */
   /* V1–V9: Wunsch nach mehr Zeit in Zone 2 hat eigene Regeln (auch im ruhigen Modus, V7 und V8) */
-  if (A === 'verlaengern' || A === 'zusatz') return coWuMehr(a, o);
+  if (A === 'verlaengern' || A === 'zusatz') return coPuJung() ? no(CO_PU_TXT.jung) : coWuMehr(a, o); /* F54 Teil 2, LF3: unter 18 nie länger oder zusätzlich */
   if (coWuCalm() && !CO_WU_RUHIG.includes(A)) return no('Gerade steht Erholung im Vordergrund. Ich kann eine Einheit nur kürzen, locker oder leichter machen oder den Tag freigeben.');
   const d = coWuDay(a.tag, WS), z = coWuDay(a.nach, WS);
   const okTag = (q, ziel) => { if (!q) return 'Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.'; if (q.W.cur && q.i < t) return 'Vergangene Tage ändere ich nicht.'; if (coWuDone(q.W, q.i)) return `Den ${DAYS[q.i]} hast du schon erledigt.`;
@@ -593,8 +602,10 @@ function coWuPruefK(ant0, o){
   /* F44: rueck (Rücknahme, R12) ist frei; rs merkt den Stand vor und nach einem Umbau für R12 */
   const res = (W, P, B, ex, x) => { const w11 = x.rueck ? {block:'', hin:[], r6:{}} : coWuW11(x.ziel, A, {W, P}); if (w11.block) return no(w11.block);
     const zl = coWuZeilen(W, P, B); if (!zl.length && ex.k !== 'recw' && !x.chg) return no('Damit ändert sich am Plan nichts.');
-    return {ok:true, typ:'plan', aktion:A, titel:x.titel, grund:x.grund || kiG(x.erl), zeilen:x.zeilen || zl, hin:[...coWuHin(W, P, B, x.j), ...(x.hin || []), ...w11.hin], ex, ant:a, hw:x.hw || 0,
-      r6:w11.r6, rs:{w:W.w, v:coWuHs(B), n:coWuHs(P)}, mh:[coWuMin(B), B.filter(coWuH2).length, coWuMin(P), P.filter(coWuH2).length], ...(x.r12 ? {r12:x.r12} : {}), sig:JSON.stringify([A, ex, S.wk, B.map(paSig), P.map(paSig)])}; };
+    const out = {ok:true, typ:'plan', aktion:A, titel:x.titel, grund:x.grund || kiG(x.erl), zeilen:x.zeilen || zl, hin:[...coWuHin(W, P, B, x.j), ...(x.hin || []), ...w11.hin], ex, ant:a, hw:x.hw || 0,
+      r6:w11.r6, rs:{w:W.w, v:coWuHs(B), n:coWuHs(P)}, mh:[coWuMin(B), B.filter(coWuH2).length, coWuMin(P), P.filter(coWuH2).length], ...(x.r12 ? {r12:x.r12} : {}), sig:JSON.stringify([A, ex, S.wk, B.map(paSig), P.map(paSig)])};
+    Object.defineProperty(out, 'sim', {value:{w:W.w, P}, enumerable:false}); /* F54 Teil 2: simulierter Wochenstand für „Woche umbauen“ (nicht im JSON) */
+    return out; };
   const chkGegen = alt => { if (o.ohneGegen) return null; const g = coWuPruef(alt, {ohneGegen:true}); return g.ok ? g : null; };
 
   /* Pendeln aus und an, gesperrten Tag wieder freigeben (Fachregeln P1–P9, 30.11.2026); nur in der laufenden Woche (P8) */
@@ -662,8 +673,10 @@ function coWuPruefK(ant0, o){
   const nurDiese = 'Das passe ich nur in der laufenden Woche an. Frag in der Woche selbst noch einmal.';
   const ds = coWuDs(W, i);
 
+  /* F54 Teil 2: o.pu (Schritt von „Woche umbauen“): kürzen, locker, leichter und frei auch in der nächsten Woche (als Änderung der Woche) */
+  const fw = W.cur ? {} : {w:W.w};
   if (A === 'kuerzen') {
-    if (!W.cur) return no(nurDiese);
+    if (!W.cur && !o.pu) return no(nurDiese);
     if (!paRide(x)) return no(`Am ${DAYS[i]} ist keine Einheit geplant.`);
     if (x.t === 'test') return no('Den Fitness-Check kürze ich nicht, sonst stimmen deine Trainingsbereiche nicht mehr. Verschieben geht.', {gegen:chkGegen({aktion:'check_verschieben', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
     const X = coWuR5(a.minuten);
@@ -675,10 +688,10 @@ function coWuPruefK(ant0, o){
     const y = x.t === 'long' && !x.iv && X < 90 ? coWuLangKurz(x, X)
       : x.iv || (HARD.includes(x.t) && X < 25) ? fitIv({...x, iv:x.iv || {wu:0, reps:1, work:x.m, rest:0, cd:0}}, X) : {...x, m:X, cut:1, st:(x.st || '') + ' Auf die gekürzte Dauer angepasst.'};
     const P = B.map(q => ({...q})); P[i] = {...y, wu:1};
-    return res(W, P, B, {k:'cut', i, y:P[i]}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} kürzen`, erl:[x.m, X, P[i].m]});
+    return res(W, P, B, {k:'cut', i, y:P[i], ...fw}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} kürzen`, erl:[x.m, X, P[i].m]});
   }
   if (A === 'locker' || A === 'leichter') {
-    if (!W.cur) return no(nurDiese);
+    if (!W.cur && !o.pu) return no(nurDiese);
     if (!paRide(x)) return no(`Am ${DAYS[i]} ist keine Einheit geplant.`);
     if (x.t === 'test') return no('Den Fitness-Check mache ich nicht leichter, sonst stimmen deine Trainingsbereiche nicht mehr. Verschieben geht.', {gegen:chkGegen({aktion:'check_verschieben', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
     /* F44, R3: eine weitere Entlastung rechnet von der aktuellen Einheit aus (nicht von orig) und macht nur leichter:
@@ -690,15 +703,16 @@ function coWuPruefK(ant0, o){
       if (vorher) { P[i] = {...aeEasyOf(x), m:Math.min(x.m, m0), adapted:true, orig:x.orig || x}; if (!coWuLeichter(x, P[i])) return no(schon); }
       else P[i] = {...D('base', 'Locker statt hart', m0, 56, 70, '', '', ''), adapted:true}; /* Dauer wie easyDay */
       const g = coWuGrenz(W, P, B); if (g) return no(g);
-      return res(W, P, B, {k:'easy', i, ...(vorher ? {y:P[i]} : {})}, {ziel:[ds], hw:coWuH2(x) ? 1 : 0, titel:`${DAYS[i]} locker statt hart`, j:i});
+      return res(W, P, B, {k:'easy', i, ...(vorher || o.pu ? {y:P[i]} : {}), ...fw}, {ziel:[ds], hw:coWuH2(x) ? 1 : 0, titel:`${DAYS[i]} locker statt hart`, j:i});
     }
     if (x.feel === 'tired') return no(schon);
     const y = feelPlan(x, 'tired'), P = B.map(q => ({...q})); P[i] = {...y, adapted:true, orig:x.orig || x, feel:'tired'};
     if (!coWuLeichter(x, P[i]) || paSig(P[i]) === paSig(x)) return no(schon);
     const g = coWuGrenz(W, P, B); if (g) return no(g);
-    return res(W, P, B, {k:'feel', i, ...(x.adapted ? {y:P[i]} : {})}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} etwas leichter`, j:i});
+    return res(W, P, B, {k:'feel', i, ...(x.adapted || o.pu ? {y:P[i]} : {}), ...fw}, {ziel:[ds], hw:coWuH2(x) && !coWuH2(y) ? 1 : 0, titel:`${DAYS[i]} etwas leichter`, j:i});
   }
   if (A === 'tag_frei') {
+    if (!W.cur && o.pu) return coPuFreiNw(W, B, i, x, ds, res, no); /* F54 Teil 2: nächste Woche im Umbau: die Einheit entfällt */
     if (!W.cur) return no(nurDiese);
     if (!paRide(x)) return no(`Am ${DAYS[i]} ist schon frei.`);
     /* wie blockDay: verlegen auf den nächsten freien Tag (target), sonst entfällt; verletzt das Verlegen eine Grenze (oder im
@@ -723,7 +737,7 @@ function coWuPruefK(ant0, o){
     return no('Für den Fitness-Check finde ich in dieser Woche keinen Tag, der passt. Er bleibt, wo er ist.');
   }
   if (!z) return no('Auf welchen Tag soll die Einheit? Nenn ihn bitte in deiner Frage.');
-  if (z.W !== W) return no('Über die Wochengrenze verschiebe ich nichts. Beide Tage müssen in derselben Woche liegen.');
+  if (z.W !== W) return o.pu ? no('Ein Umbau gilt für eine Woche. Beide Tage müssen in derselben Woche liegen.') : coPuX(a, o, d, z, okTag, no); /* F54 Teil 2, PU2: Tausch über die Wochengrenze */
   const e2 = okTag(z, true); if (e2) return no(e2);
   const j = z.i; if (j === i) return no('Das ist derselbe Tag.');
   if (!paRide(x) && !(A === 'tauschen' && paRide(B[j]))) return no(`Am ${DAYS[i]} ist keine Einheit geplant.`);
@@ -970,7 +984,7 @@ async function coWuSend(nf){
     try { const es0 = res.quelle === 'verpflegung' ? coFnEssen(txt) : null; /* Essen vor bzw. nach dem Training: nicht der Text für unterwegs */
       const esW = !!es0 && faden.some(r => r && r.res && r.res.fn === es0), es = esW ? null : es0; /* V1: im Gespräch schon verwiesen */
       if (esW) { const z = coFnZiel(es0); if (z) { res.grund = trTxt(z.z); res.quelle = 'fnSatz'; } } /* kurzer Satz ohne zweiten Knopf */
-      const fn = es || coFnWahl(j, res, txt, faden) || (res.quelle === 'ersatz' && res.typ === 'antwort' ? coFnErsatz(txt, faden) : null); if (fn) { res.fn = fn; if (res.quelle === 'ersatz' || es) { res.grund = ''; res.nurFn = 1; } } } catch (e) { elog(e); } /* F53: Verweis statt Ersatzsatz */
+      const fn = res.fnFest ? null : es || coFnWahl(j, res, txt, faden) || (res.quelle === 'ersatz' && res.typ === 'antwort' ? coFnErsatz(txt, faden) : null); if (fn) { res.fn = fn; if (res.quelle === 'ersatz' || es) { res.grund = ''; res.nurFn = 1; } } } catch (e) { elog(e); } /* F53: Verweis statt Ersatzsatz */
     zeig({st:res.typ === 'antwort' ? 'antwort' : res.typ === 'rueckfrage' ? 'rueckfrage' : res.ok ? 'vorschlag' : 'keine', res, frage:txt, txt:'', open:true, fd:iso(0), faden, rf:(!!nf && !!st.rf) || res.typ === 'rueckfrage' ? 1 : 0});
   }
   else { const e = j && typeof j.error === 'string' ? j.error : '', code = ['team', 'config', 'budget', 'rate', 'rate-ip'].includes(e) ? e : 'fehler'; coKiErr(e ? 'wu-srv-' + e : 'wu-http-' + s);
@@ -1013,16 +1027,17 @@ function coWuFdTag(){ if (coWuSt.fd && coWuSt.fd !== iso(0) && !coWuSt.busy) coW
 /* g: Gegenvorschlag übernehmen. W12: alles neu prüfen; hat sich etwas geändert, ist der Vorschlag nicht mehr aktuell */
 function coWuTake(g){
   const old = coWuSt.res && (g ? coWuSt.res.gegen : coWuSt.res); if (!old || !old.ok) return;
+  if (old.conf && !coPuConf) return; /* F54 Teil 2, PU3: Warnung erst ausdrücklich bestätigen */
   const now = coWuPruef(old.ant);
-  if (!now.ok || now.sig !== old.sig) { coWuSt = {st:'alt', txt:'', open:true}; return render(); }
-  coWuSt = {st:now.typ === 'plan' ? 'done' : 'leer', txt:'', open:now.typ === 'plan'};
+  if (!now.ok || now.sig !== old.sig) { coWuSt = {st:'alt', txt:'', open:true, pu:coPuNeu(old) ? 1 : 0}; return render(); }
+  coWuSt = {st:now.typ === 'plan' ? 'done' : 'leer', txt:'', open:now.typ === 'plan', pu:coPuNeu(now) ? 1 : 0}; coPuConf = false;
   try { coGdTake(); } catch (e) { elog(e); } /* F54: im Gedächtnis „übernommen“ */
   coWuDo(now);
 }
-function coWuDo(r){
-  const ex = r.ex, why = 'Frage an den Coach: ' + r.titel;
-  if (ex.k === 'reise') { try { rzGo(); if (rzOn()) rzNew(ex.from); } catch (e) { elog(e); } return; }
-  const ch = coRun(why, () => {
+/* Ausführung einer geprüften Änderung (ohne Schnappschuss; coWuDo ruft sie in coRun auf, „Woche umbauen“ je Schritt).
+   F54 Teil 2: Änderungen an der nächsten Woche (Schritt von „Woche umbauen“) als Änderung der Woche (woApply, op set). */
+function coWuEx(ex){
+    if (ex.w != null && ex.w !== S.wk && ex.y && ['cut', 'easy', 'feel', 'set'].includes(ex.k)) { coPuSetNw(ex.w, ex.i, ex.y); return; }
     if (ex.k === 'cut') { S.plan[ex.i] = ex.y; note(`${DAYS[ex.i]} gekürzt`, `Auf deine Frage hin dauert die Einheit jetzt ${mm(ex.y.m)} Nachholen ist nicht nötig, lieber frisch weitertrainieren als Umfang stapeln.`, -1); save(); }
     else if (ex.k === 'mv') { mvAsk = {i:ex.i, j:ex.j, w:ex.w, mode:ex.mode, easy:ex.easy}; mvDo(ex.easy != null); }
     /* F44, R3: schon angepasste Einheit (easyDay bricht dort ab, feelDay rechnet von orig): gerechneter Stand aus der Prüfung */
@@ -1041,15 +1056,24 @@ function coWuDo(r){
       if (ex.k === 'len') note(`${wo}${DAYS[ex.i]} verlängert`, `Auf deine Frage hin dauert „${y.n}“ jetzt ${mm(y.m)}, locker in Zone 2, Gespräch möglich.`, -1);
       else note(`${wo}${DAYS[ex.i]}: lockere Zusatzfahrt`, `Auf deine Frage hin steht am ${DAYS[ex.i]} eine lockere Fahrt mit ${mm(y.m)} im Plan, Zone 2, Gespräch möglich.`, -1);
       save(); }
-  });
+    else if (ex.k === 'xw') coPuXEx(ex); /* F54 Teil 2 */
+    else if (ex.k === 'recmv') coPuErhEx(ex);
+}
+function coWuDo(r){
+  const ex = r.ex, why = 'Frage an den Coach: ' + r.titel;
+  if (ex.k === 'reise') { try { rzGo(); if (rzOn()) rzNew(ex.from); } catch (e) { elog(e); } return; }
+  if (ex.k === 'ev') return coPuTerminEx(r); /* F54 Teil 2: über die Event-Prüfstrecke (eigener Schnappschuss) */
+  const ch = coRun(why, () => { if (ex.k === 'pu') coPuWocheEx(r); else coWuEx(ex); });
   if (ch) {
     if (CO_WU_RUECK.includes(r.aktion)) coWuRueck(r);
     /* F44, R12: Rücknahme eines Umbaus: der Eintrag des Umbaus fällt weg, der Tageszähler ist wieder frei */
     else if (r.r12) { const T = coWuTag(); T.acc = T.acc.filter(q => !(coWuAccUmbau(q) && q.v === r.r12.v && q.n === r.r12.n)); }
-    else { const T = coWuTag(), zl = r.ex.k === 'mv' ? [coWuDs({cur:r.ex.w === S.wk}, r.ex.i), coWuDs({cur:r.ex.w === S.wk}, r.ex.j)] : r.ex.k === 'len' || r.ex.k === 'add' ? [coWuDs({cur:r.ex.w === S.wk}, r.ex.i)] : r.ex.i != null ? [dstr(r.ex.i)] : [];
-      T.acc = [...T.acc, {d:iso(0), z:zl, e:CO_WU_ENTL.includes(r.aktion) ? 1 : 0, h:r.hw || 0, a:r.aktion, ...(r.ex.k === 'mv' && r.rs ? {w:r.rs.w, v:r.rs.v, n:r.rs.n} : {})}].slice(-20); }
+    else { const T = coWuTag(), zl = r.zt ? r.zt : r.ex.k === 'mv' ? [coWuDs({cur:r.ex.w === S.wk}, r.ex.i), coWuDs({cur:r.ex.w === S.wk}, r.ex.j)] : r.ex.k === 'len' || r.ex.k === 'add' ? [coWuDs({cur:r.ex.w === S.wk}, r.ex.i)] : r.ex.i != null ? [dstr(r.ex.i)] : [];
+      T.acc = [...T.acc, {d:iso(0), z:zl, e:CO_WU_ENTL.includes(r.aktion) ? 1 : 0, h:r.hw || 0, a:r.aktion === 'woche_umbau' && !r.umb ? 'woche_entl' : r.aktion, /* F54 Teil 2: Umbau nur aus Entlastungen zählt nicht als Umbau (R1) */ ...(r.ex.k === 'mv' && r.rs ? {w:r.rs.w, v:r.rs.v, n:r.rs.n} : {})}].slice(-20); }
     if (r.r6) { const T = coWuTag(); if (r.r6.a) T.hw.a = r.r6.a; if (r.r6.b) T.hw.b = r.r6.b; } /* R6: je Hinweis höchstens einmal je Woche */
+    if (coPuNeu(r)) coPuMerk(r); /* F54 Teil 2: „Rückgängig“ auf der Karte bis Tagesende */
   }
+  else if (ex.k === 'pu') coWuSt = {st:'alt', txt:'', open:true, pu:1}; /* F7: Umbau beim Übernehmen gescheitert, nichts übernommen */
   else coWuSt = {st:'keine', res:{ok:false, grund:'Damit ändert sich am Plan nichts.'}, txt:'', open:true};
   try { save(); } catch (e) { elog(e); }
   render();
@@ -1093,9 +1117,9 @@ function coWuBox(inner, warn){ return `<div class="mt-3 p-3" style="background:v
 const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px"${coWuSt.busy ? ' disabled' : ''} onclick="${fn}">${l}</button>`; /* während einer Nachfrage gesperrt */
 const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
 function coWuVor(r, g){
-  const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span>${esc(h)}</span></p>`).join('');
-  return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span>${esc(r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${Array.isArray(r.gs) ? `<p class="mt-1 text-sm" style="color:var(--mute)">${r.gs.map(x => `<span>${esc(x)}</span>`).join(' ')}</p>` : coWuP(r.grund, 'color:var(--mute)')}${hin}
-    <div class="mt-3 flex flex-wrap gap-2">${coWuB(`coWuTake(${g ? 1 : 0})`, r.typ === 'reise' ? 'Reise eintragen' : 'Übernehmen', true)}${coWuB('coWuDrop()', 'Verwerfen', false)}</div>`;
+  const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span${r.hinL ? ' data-noi18n' : ''}>${esc(h)}</span></p>`).join(''); /* hinL: Warnungen schon in der Sprache der App (Event-Prüfstrecke) */
+  /* F54 Teil 2: Wochenminuten und harte Einheiten vorher/nachher (PU0), bei Warnungen eines Termins erst bestätigen (PU3) */
+  return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span${r.evN ? ' data-noi18n' : ''}>${esc(r.evN ? coPuTitel(r) : r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${Array.isArray(r.gs) ? `<p class="mt-1 text-sm" style="color:var(--mute)">${r.gs.map(x => `<span>${esc(x)}</span>`).join(' ')}</p>` : coWuP(r.grund, 'color:var(--mute)')}${hin}${coPuMehrUi(r)}${coPuConfUi(r)}${coWuSt.busy ? '' : coPuKa(r, g)}`; /* F54 Teil 2, D1: gleich große Kacheln wie die Coach-Antworten (48k) */
 }
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag. Frage und Antwort stehen schon in der Sprache der App.
    F43: „Neue Frage“ steht unter dem Feld „Nachfragen“ (coWuNfUi), hier nur noch „Einschalten“. */
@@ -1129,25 +1153,27 @@ function coWuNfUi(st, rest){
 function coWuUi(){
   if (!coWuOn()) return '';
   coWuFdTag();
+  const puU = coPuUndoUi(); /* F54 Teil 2: „Rückgängig“ einer Coach-Planänderung bis Tagesende */
   const st = coWuSt, T = coWuTag(), ki = coWuKi(), voll = T.r >= CO_WU_R /* bei 16 bleiben Feld und Knopf frei (lokale Übungsfolgen); coWuSend sendet nicht mehr an die KI */, rest = voll ? 0 : Math.max(0, Math.min(CO_WU_N - T.n, CO_WU_R - T.r)), busy = st.st === 'sendet' || !!st.busy;
   /* F43: mit Antwort bzw. Vorschlag steht statt des Felds oben das Feld „Nachfragen“ darunter */
   const nfa = ['antwort', 'vorschlag', 'keine', 'rueckfrage'].includes(st.st) && !!st.res && st.fd === iso(0) && ki, faden = nfa ? (st.faden || []) : [], q0 = faden.length && st.st !== 'antwort' && st.st !== 'rueckfrage' ? coWuQ(String(st.frage || '').trim()) : '';
   const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_FRAGE_IC, 18)}</span>${nfa ? '<span class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</span>' : '<label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>'}${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
   /* Variante b (Entscheidung des Nutzers): zu ist nur der Knopf sichtbar */
-  if (!st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px"><button id="coWuBtn" class="ghost cofrag text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button></div>`;
+  if (!st.open) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<button id="coWuBtn" class="ghost cofrag text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button></div>`;
   const feld = `<div class="mt-2 flex gap-2"><input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="140" autocomplete="off" placeholder="${ki ? 'z. B. Morgen nur 45 Minuten?' : 'z. B. Nacken verspannt'}" value="${esc(st.txt || '')}" ${busy ? 'disabled' : ''} oninput="coWuSt.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">
     <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An den Coach senden" ${busy ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
   let body = '';
   if (st.st === 'sendet') body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(q0 + coWuVor(st.res));
-  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${coFnUi(st.res.fn)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
+  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${coFnUi(st.res.fn, st.res.fnZ)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
   else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
   else if (st.st === 'funktion') { const q = String(st.frage || '').trim(); body = coWuBox(`${q ? coWuQ(q) : ''}${coFnUi(st.fn).replace('class="mt-3" id="fx-cofn"', `class="${q ? 'mt-1' : ''}" id="fx-cofn"`)}`); } /* F53: lokal erkannt */
   else if (st.st === 'rueckfrage' && st.res) body = coWuRfBox(st);
   else if (st.st === 'vlFrage') body = coVlFrageUi(); /* F54: einmal nach der erweiterten Zustimmung fragen */
   else if (st.st === 'folge' || st.st === 'foSperre' || st.st === 'foBereich') body = coFoUi(st);
+  else if (st.st === 'alt' && st.pu) body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Plan hat sich inzwischen geändert, ich habe nichts übernommen.</p>`;
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
-  else if (st.st === 'done') body = `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
+  else if (st.st === 'done') body = st.pu ? `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen.</p>` : `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
   else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">Fragen zum Plan beantwortet die KI. Dafür trag in den Einstellungen unter „Persönlicher Coach“ den Pro-Code ein. Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Pro-Code', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;
@@ -1163,8 +1189,8 @@ function coWuUi(){
     : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Pro-Code.</p>`;
   /* F54 C6: ab 4 Runden stehen die älteren Fragen eingeklappt unter „Frühere Fragen (n)“, sichtbar bleibt die vorige */
   const fd = faden.length >= 3 ? `<details class="wsec mt-3 text-sm" id="fx-cowufrueher"><summary style="min-height:44px;padding:0;gap:6px;color:var(--mute)"><span>Frühere Fragen (${faden.length - 1})</span><span class="wchev" aria-hidden="true" style="display:flex">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>${faden.slice(0, -1).map(coWuNfAlt).join('')}</details>${coWuNfAlt(faden[faden.length - 1])}` : faden.map(coWuNfAlt).join('');
-  if (nfa) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${fd}${body}${coWuNfUi(st, rest)}</div>`;
-  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
+  if (nfa) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${fd}${body}${coWuNfUi(st, rest)}${puU}</div>`;
+  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}${puU}</div>`;
 }
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
 function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Pro-Code kein Knopf: zum Pro-Code-Feld */

@@ -170,7 +170,7 @@ const zxMap = items => Object.fromEntries(items.map(q => [q.day, [asc(q.x.n).tri
 let zxMemo = {k:null, v:null};
 function zxDiff(){
   const ex = S.zxExp; if (!ex || !S.p || !S.plan) return null;
-  const k = JSON.stringify([ex.at, S.wk, S.plan, S.done, S.p.ftp, S.p.recW, S.p.subs, S.p.hours, S.p.tb && S.p.tb.on ? S.p.tb : 0, S.p.avail, S.p.start, S.p.lev, S.p.res, iso(0)]);
+  const k = JSON.stringify([ex.at, S.wk, S.plan, S.done, S.p.ftp, S.p.recW, S.p.recMv, S.p.subs, S.p.hours, S.p.tb && S.p.tb.on ? S.p.tb : 0, S.p.avail, S.p.start, S.p.lev, S.p.res, iso(0)]);
   if (zxMemo.k === k) return zxMemo.v;
   const today = iso(0), now = zxMap(zxItems(ex.kind, 'all').filter(q => q.day <= ex.last)), ch = [];
   /* Erledigte Einheiten der laufenden Woche fehlen in zxItems absichtlich; sie gelten nicht als „entfallen“ */
@@ -426,7 +426,7 @@ function exeExtra(a, st, hr){
         e.prop = paProp(A, a.id); adj = e.prop.text; aj = j; }
       else if (j === i + 2) msgs.push(`Übermorgen steht „${plan[j].n}“ an. Ein lockerer Tag dazwischen reicht meist, achte auf Schlaf und Kohlenhydrate.`);
       if (P.key === 'taper') msgs.push('Du bist im Tapering. Jetzt zählt Frische mehr als zusätzliche Reize: die übrigen Tage bitte so fahren, wie sie geplant sind.');
-      else if (P.rec || (S.wk % 4 === 0)) msgs.push('Diese Woche ist eine Erholungswoche. Harte Zusatzfahrten bremsen die Erholung, die dich in den nächsten Wochen schneller macht.');
+      else if (P.rec || recWk(S.p, S.wk)) msgs.push('Diese Woche ist eine Erholungswoche. Harte Zusatzfahrten bremsen die Erholung, die dich in den nächsten Wochen schneller macht.');
       else if (!adj && j == null) msgs.push('Ein zusätzlicher harter Reiz passt, solange danach ein lockerer Tag folgt. Das ist hier der Fall.');
     }
     if (!sick && !adj && wt.planned && wt.act > wt.planned * 1.25 && a.tss >= 40 && P.key !== 'taper') {

@@ -36,7 +36,7 @@ test('Steckbrief nur mit Pro-Code und Zustimmung; Paket w2 ohne fit ohne Zustimm
   const a = await fsApp();
   ok(a.$('coFsPaket()'), 'mit Pro-Code und Zustimmung'); ok(a.$("'fit' in coWuPaket('Bin ich fit?')"), 'w2 mit fit');
   eq(a.$("coWuPaket('x').v"), 'w4'); /* F53: w4 */
-  a.$('delete S.coach.fitOk'); eq(a.$('coFsPaket()'), null, 'ohne Zustimmung nichts'); eq(a.$("Object.keys(coWuPaket('x'))"), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'ohne Zustimmung kein Feld fit');
+  a.$('delete S.coach.fitOk'); eq(a.$('coFsPaket()'), null, 'ohne Zustimmung nichts'); eq(a.$("Object.keys(coWuPaket('x')).filter(k => k !== 'akt2' && k !== 'events')"), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'ohne Zustimmung kein Feld fit');
   a.$('S.coach.fitOk = {at:1, v:3}'); eq(a.$('coFsPaket()'), null, 'andere Version zählt nicht'); a.$('S.coach.fitOk = {at:1, v:2}'); ok(a.$('coFsPaket()'), 'F54: erweiterte Zustimmung (v 2) schließt den Steckbrief ein');
   a.$("S.coach.fitOk = {at:1, v:1}; S.coach.team = ''"); eq(a.$('coFsPaket()'), null, 'ohne Pro-Code nichts');
   a.$("S.coach.team = 'x'; S.coach.on = false"); eq(a.$('coFsPaket()'), null, 'Coach aus: nichts');
