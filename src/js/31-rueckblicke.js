@@ -61,8 +61,18 @@ function rcEvGefahren(e){
 }
 /* F52: „Ø Bewertung“ einer Woche nur aus tatsächlich gefahrenen Einheiten (rcEvGefahren). n: Bewertungen der Woche überhaupt;
    gibt es welche, aber keine zählt, zeigt die Kachel „–“ (sc null). Ohne Bewertungen bleibt wie bisher die TSS-Kachel. */
+/* F52 (Korrektur): Fahrt an einem krank oder verletzt gemeldeten Tag zählt in den Kacheln des Rückblicks nicht als erledigte
+   Plan-Einheit; die gefahrene Zeit bleibt stehen. Nur wo es Angaben pro Tag gibt (laufende Woche, Vorwoche). Die Wochenbilanz
+   (whSum, p.wh, Coach) bleibt unverändert, angepasst wird nur die Anzeige im Rückblick. */
+function rcNdKrank(w){
+  try { const P = w === S.wk && S.plan ? {plan:S.plan, done:S.done || {}, act:S.actual || {}} : S.prevPlan && S.prevPlan.w === w ? {plan:S.prevPlan.plan || [], done:S.prevPlan.done || {}, act:{}} : null;
+    if (!P || !S.p || !S.p.start) return 0; const R = sickReps(); let n = 0;
+    P.plan.forEach((x, i) => { const o = pOrig(P.plan, i); if (!o || !o.m || !(P.done[i] || P.act[i])) return; const ds = addD(wkStart(S.p, w), i);
+      if ((x && (x.feel === 'sick' || x.feel === 'inj')) || R.some(q => q.d === ds && (q.lv === 'sick' || q.lv === 'inj'))) n++; });
+    return n; } catch (e) { elog(e); return 0; }
+}
 function rcWeekSc(w){
-  try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null);
+  try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null && (e.a || e.rid)); /* zusammengefasste Pendeltage allein: TSS-Kachel wie bisher */
     const ok = rcEvals().filter(e => e.k && e.k.split('-')[0] === String(w) && rcEvGefahren(e));
     return {n:all.length, sc:ok.length ? Math.round(ok.reduce((a, e) => a + e.score, 0) / ok.length) : null}; }
   catch (e) { elog(e); return {n:0, sc:null}; }

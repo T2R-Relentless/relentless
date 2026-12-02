@@ -67,7 +67,8 @@ test('F52: Zonen und Bestwerte zählen weiter jede echte Fahrt, alte Bewertungen
   eq(a.$("S.p.exe[S.wk + '-1'].score"), 100, 'Bewertung bleibt gespeichert'); a.noErrors();
 });
 
-const rbSchnitt = a => { const m = a.$('whBody(rcWeeks().find(r => r.w === S.wk))').match(/<b>([^<]*)<\/b><span>Ø Bewertung<\/span>/); return m ? m[1] : null; };
+const rbKachel = (a, l) => { const m = a.$('whBody(rcWeeks().find(r => r.w === S.wk))').match(new RegExp('<b>((?:(?!</b>).)*)</b><span>' + l + '</span>')); return m ? m[1] : null; };
+const rbSchnitt = a => { const v = rbKachel(a, 'Ø Bewertung'); return v == null ? null : /keine Bewertung/.test(v) ? '–' : v; };
 test('F52: „Ø Bewertung“ nur aus gefahrenen Einheiten, sonst „–“; ohne Bewertungen wie bisher TSS', async () => {
   const a = await rbApp(); eq(rbSchnitt(a), null, 'ohne Bewertungen keine Kachel Ø Bewertung'); ok(/<span>TSS<\/span>/.test(a.$('whBody(rcWeeks().find(r => r.w === S.wk))')), 'TSS-Kachel');
   rbExe(a, 1); rbExe(a, 3, {score:80, x:RB_BASE}); eq(rbSchnitt(a), '90', 'Gegenprobe: Schnitt aus beiden');
@@ -84,4 +85,17 @@ test('F52: Seitentitel der Rückblicke trennen an der Wortfuge statt mitten im W
   for (const [k, t] of [['rc-w', 'Wochen­rückblick'], ['rc-m', 'Monats­rückblick'], ['rc-y', 'Jahres­rückblick']]) { a.$(`goPg('${k}')`); ok(h().includes(t), k + ': ' + h()); }
   a.$("goPg('rc')"); ok(/Rückblicke/.test(h()) && !h().includes('­'), 'Übersicht unverändert');
   await a.en(); a.$("goPg('rc-w')"); ok(/Weekly review/.test(h()) && !h().includes('­'), 'EN: ' + h()); a.noErrors();
+});
+
+test('F52 (Korrektur): Fahrt am Kranktag zählt in den Kacheln nicht als erledigte Einheit, die Zeit bleibt; „–“ mit Text für Screenreader', async () => {
+  const a = await rbApp(); rbExe(a, 1); const n0 = rbKachel(a, 'Einheiten'); ok(/^1\//.test(n0), 'vorher erledigt: ' + n0);
+  a.$("feelDay(1, 'sick')"); ok(/^0\//.test(rbKachel(a, 'Einheiten')), 'Kranktag: ' + rbKachel(a, 'Einheiten')); eq(rbSchnitt(a), '–');
+  ok(/<span class="sr-only">keine Bewertung<\/span>/.test(rbKachel(a, 'Ø Bewertung')) && /aria-hidden="true">–/.test(rbKachel(a, 'Ø Bewertung')), 'Screenreader-Text');
+  eq(a.$('rcWeeks().find(r => r.w === S.wk).nd'), 1, 'Wochenbilanz selbst unverändert');
+  ok(/Std\. von/.test(a.$('whBody(rcWeeks().find(r => r.w === S.wk))')) && rbKachel(a, 'Std\\. von \\d+') !== '0', 'Stunden bleiben');
+  await a.en(); a.page(null); a.$("rcSel.w = S.wk; goPg('rc-w')"); ok(/no rating/.test(a.$("document.querySelector('.sr-only') ? [...document.querySelectorAll('.rvt .sr-only')].map(e => e.textContent).join() : ''")), 'EN: no rating');
+  a.noErrors();
+  /* nur zusammengefasster Pendeltag ohne Fahrtdaten: wie bisher TSS statt „–“ */
+  const b = await rbApp(); b.$("S.p.exe = {[S.wk + '-2']:{score:80, verdict:'ok', parts:[{score:80}], partial:false, sec:3600, dr:1}}; save()"); eq(rbSchnitt(b), null); ok(/<span>TSS<\/span>/.test(b.$('whBody(rcWeeks().find(r => r.w === S.wk))')));
+  b.noErrors();
 });
