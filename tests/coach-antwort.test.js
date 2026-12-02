@@ -185,7 +185,7 @@ test('5.8: Antwort auf „Bin bereit“ nach Einheit: Tapering und Erholungswoch
 test('E4 und Tag frei: Kachel „Heute anpassen“ (EN „Adjust today“); nach übernommenem freien Tag keine Ruhetag-Kacheln, nur „Rückgängig“', async () => {
   const a = await caApp(); const p0 = a.$('JSON.stringify(S.plan)');
   ok(/Bin bereit\s+Richtig Bock\s+Heute anpassen/.test(caCard(a)) && !/Plan anpassen/.test(caCard(a)), caCard(a));
-  ok(/„Heute anpassen“/.test(a.$("JSON.stringify(DYK.find(q => q[0] === 'coantw'))")) && /„Heute anpassen“/.test(a.$('WN_DATA[APP_VERSION][0].de')) && /“Adjust today”/.test(a.$('WN_DATA[APP_VERSION][0].en')), 'Hinweis und Neuigkeiten');
+  ok(/„Heute anpassen“/.test(a.$("JSON.stringify(DYK.find(q => q[0] === 'coantw'))")) && /„Heute anpassen“/.test(a.$("WN_DATA['239'][0].de")) && /“Adjust today”/.test(a.$("WN_DATA['239'][0].en")), 'Hinweis und Neuigkeiten');
   a.w.coAwTip('anders'); await a.tick(30); ok(/Was passt heute nicht\?\s+Bin müde\s+Bin krank/.test(caCard(a)), 'müde und krank zuerst: ' + caCard(a));
   a.w.coAwTip('geht'); await a.tick(30); a.w.coAwGehtFrei(); await a.tick(30); a.w.coAwGehtJa(); await a.tick(60);
   ok(a.$('JSON.stringify(S.plan)') !== p0 && !(a.$('S.plan[3].m') > 0), 'heute frei');

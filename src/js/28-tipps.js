@@ -101,6 +101,8 @@ const DYK = [
   /* F43: Nachfragen in „Frag den Coach“ (Feld unter der Antwort); der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   ['cowunach', 'Reicht dir die erste Antwort nicht? Frag unter der Antwort einfach nach, etwa „Und warum?“. Bis zu zwei Nachfragen, der Coach kennt dabei deine vorigen Fragen.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F44: Rückfrage statt Raten; der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
+  /* F53: Coach verweist auf Funktionen der App (Anker: Feld „Frag den Coach“ mit dem Cursor im Feld) */
+  ['cofn', '„Frag den Coach“ kennt die Funktionen der App: Unter der Antwort steht, wo du mehr findest, etwa der Reifendruckrechner oder die Kleidung für heute. Ein Tipp auf den Knopf führt direkt hin.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['cowurf', 'Ist dein Satz nicht eindeutig, fragt der Coach kurz nach und bietet dir passende Knöpfe an. Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit „Übernehmen“.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
 ];

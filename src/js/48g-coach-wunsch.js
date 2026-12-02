@@ -23,7 +23,8 @@
    F44 (Fachregeln R1–R16, 30.11.2026): Paket w3; Rückfrage statt Raten (coWuRf, coWuWahl); zwei Zähler (n verwertbare
    Antworten, r alle Anfragen); W11 nur noch für Umbauten (R1, R2), Entlastungen frei und nur leichter vom aktuellen Stand (R3),
    verlegte Einheit wandert nicht noch einmal (R4), Hinweise R6, nach Krankmeldung nichts Hartes bis Kranktag + 2 und kein
-   Check vor Kranktag + 7 (R8), Rücknahme eines Umbaus frei (R12), kein Rückgängig über die Leiste nach Befinden (R13). */
+   Check vor Kranktag + 7 (R8), Rücknahme eines Umbaus frei (R12), kein Rückgängig über die Leiste nach Befinden (R13).
+   F53: Paket w4 (wie w3, die Antwort darf funktion enthalten); Verweis auf eine App-Funktion und lokale Themen in 48l. */
 const CO_WU_IC = '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>';
 const CO_WU_IC_ANT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'; /* Sprechblase für Antworten */
 const CO_WU_N = 8; /* zu Beginn 8 Fragen je Tag (Entscheidung des Nutzers, 29.11.2026), gleich KI_WU_N auf dem Server */
@@ -145,7 +146,7 @@ const coFsBytes = o => { try { return new TextEncoder().encode(JSON.stringify(o)
 function coWuPaket(txt, faden){
   const L = lang() === 'en' ? 'en' : 'de', tage = [];
   coWuWochen().forEach(W => W.P.forEach((x, i) => { tage.push({wd:CO_WD[i], woche:W.woche, art:coWuFrei(W, i) ? 'frei' : coWuArt(x), min:Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0))), titel:coWuTitel(x, L), erledigt:coWuDone(W, i), gesperrt:coWuFix0(W, i)}); }));
-  const out = {v:'w3', sprache:L, heute:CO_WD[todayIdx()], wunsch:coWuOhneNamen(String(txt || '').trim(), L).slice(0, 140), tage};
+  const out = {v:'w4', sprache:L, heute:CO_WD[todayIdx()], wunsch:coWuOhneNamen(String(txt || '').trim(), L).slice(0, 140), tage};
   const fit = coFsPaket(); if (fit && coFsBytes(fit) <= 1024) out.fit = fit; /* zu groß: ohne Steckbrief senden statt Ablehnung */
   const vl = coWuVerlauf(faden, !!out.fit, L); if (vl.length) out.verlauf = vl;
   return out;
@@ -186,8 +187,9 @@ const coWuVorig = () => coWuNach && coWuNach.vor.length ? coWuNach.vor[coWuNach.
 /* Form wie kiWuAntwort auf dem Server (sechs Felder; ohne thema, wie vor den Fragen, zählt es als 'plan') */
 function coWuForm(a){
   if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
-  /* F44: optionen (Kandidaten der Rückfrage) ist ein siebtes Feld, eine Liste; ihre Einträge prüft coWuRf */
-  const k = Object.keys(a).filter(x => x[0] !== '_' && x !== 'optionen'), th = 'thema' in a;
+  /* F44: optionen (Kandidaten der Rückfrage) ist ein siebtes Feld, eine Liste; ihre Einträge prüft coWuRf.
+     F53: funktion (Verweis auf eine App-Funktion, nur Paket w4) ist optional; Kennung und Verfügbarkeit prüft coFnWahl */
+  const k = Object.keys(a).filter(x => x[0] !== '_' && x !== 'optionen' && x !== 'funktion'), th = 'thema' in a;
   if (('optionen' in a && !Array.isArray(a.optionen)) || k.length !== (th ? 6 : 5) || (th && !CO_WU_THEMEN.includes(a.thema)) || !CO_WU_AKT.includes(a.aktion) || !CO_WU_TAGE.includes(a.tag) || !CO_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || typeof a.grund !== 'string') return null;
   return a;
 }
@@ -327,8 +329,8 @@ const CO_WU_URL = /\w\.(?:de|com|org|net|io)\b|https?:|www\./i;
 const CO_WU_BEGR = ['VO2max', 'VO2-max', 'VO2 max', 'VO2'];
 /* F6 Ersatztext, F3 fester Verpflegungstext (Regel aus 05-plan-generator.js, deckungsgleich mit 46-wissen-ernaehrung.js: über 90 Min. ab der
    ersten Stunde 30–60 g pro Std., über 2,5 Std. bis 90 g pro Std. als Glukose-Fruktose-Mix) */
-const CO_WU_ERSATZ = {de:'Darauf kann ich hier keine sichere Antwort geben. Tipp auf eine Einheit im Plan, dort stehen Ziel und Ablauf.',
-  en:"I can't give a reliable answer to that here. Tap a session in your plan to see its goal and structure."};
+const CO_WU_ERSATZ = {de:'Dazu kann ich hier nichts Verlässliches sagen. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness.',
+  en:"I can't say anything reliable about that here. Feel free to ask me about your plan, your sessions or your fitness."}; /* F53: ohne den irreführenden Hinweis auf eine Einheit */
 const CO_WU_VERPF = {de:'Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g als Glukose-Fruktose-Mix, regelmäßig trinken. Neues nur im Training testen. Für mehr frag eine Ernährungsfachkraft.',
   en:'On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour from the first hour, up to 90 g as a glucose–fructose mix on rides over 2.5 hours, and drink regularly. Only try new things in training. For more, ask a nutrition professional.'};
 /* Betrifft die Frage einen Ruhetag? (Wort in der Frage oder heute bzw. morgen ist Ruhetag und die Frage nennt den Tag) */
@@ -923,6 +925,8 @@ async function coWuSend(nf){
     if (g.g === 'schmerz' || g.g === 'infekt') { try { heroTab = 'feel'; } catch (e) { elog(e); } }
     render(); if (g.g === 'schmerz' || g.g === 'infekt') { try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } } return; }
   try { if (coFoSend(txt, fo)) return; } catch (e) { elog(e); }
+  /* F53 (V7): Reifendruck, Kleidung, Sicherung, Export erkennt die App selbst: nichts gesendet, zählt nicht, auch offline */
+  if (!nf) { let fl = null; try { fl = coFnLokal(txt); } catch (e) { elog(e); } if (fl) { coWuSt = {st:'funktion', fn:fl, frage:txt, txt:'', open:true}; render(); return coWuNachSend(); } }
   /* Absicherung: ohne Pro-Code gibt es den Knopf nicht; fehlt er trotzdem (z. B. im selben Moment gelöscht), nichts senden, kurz erklären */
   if (!coWuKi()) { coWuSt = {st:'ohneKi', frage:txt, txt, open:true}; return render(); }
   /* Fehler bei einer Nachfrage: der Faden bleibt stehen, der Hinweis steht unter dem Feld */
@@ -947,6 +951,10 @@ async function coWuSend(nf){
   else if (s === 200) {
     const res = coWuPruef(j, {frage:txt, fit:paket.fit || null, verlauf:paket.verlauf || [], rf:!!nf && !!st.rf}); if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.aktion === j.aktion && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
     if (coWuForm(j) && res.quelle !== 'ersatz' && !res.nz) T2.n++; /* nicht verstanden, Ersatztext und verworfene Rückfrage zählen nicht */
+    try { const es0 = res.quelle === 'verpflegung' ? coFnEssen(txt) : null; /* Essen vor bzw. nach dem Training: nicht der Text für unterwegs */
+      const esW = !!es0 && faden.some(r => r && r.res && r.res.fn === es0), es = esW ? null : es0; /* V1: im Gespräch schon verwiesen */
+      if (esW) { const z = coFnZiel(es0); if (z) { res.grund = trTxt(z.z); res.quelle = 'fnSatz'; } } /* kurzer Satz ohne zweiten Knopf */
+      const fn = es || coFnWahl(j, res, txt, faden) || (res.quelle === 'ersatz' && res.typ === 'antwort' ? coFnErsatz(txt, faden) : null); if (fn) { res.fn = fn; if (res.quelle === 'ersatz' || es) { res.grund = ''; res.nurFn = 1; } } } catch (e) { elog(e); } /* F53: Verweis statt Ersatzsatz */
     zeig({st:res.typ === 'antwort' ? 'antwort' : res.typ === 'rueckfrage' ? 'rueckfrage' : res.ok ? 'vorschlag' : 'keine', res, frage:txt, txt:'', open:true, fd:iso(0), faden, rf:(!!nf && !!st.rf) || res.typ === 'rueckfrage' ? 1 : 0});
   }
   else { const e = j && typeof j.error === 'string' ? j.error : '', code = ['team', 'config', 'budget', 'rate', 'rate-ip'].includes(e) ? e : 'fehler'; coKiErr(e ? 'wu-srv-' + e : 'wu-http-' + s);
@@ -970,9 +978,11 @@ function coWuLiveTxt(st){
   if (st.nfErr) return tr(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler);
   if (st.st === 'offline') return tr(CO_WU_OFF);
   if (st.st === 'fehler') return tr(CO_WU_ERR[st.code] || CO_WU_ERR.fehler);
-  if (st.st === 'keine' && st.res) return `${tr('Das ändere ich so nicht')}. ${coWuNfG(st.res)}`;
+  const fz = x => { const z = x && x.fn ? coFnZiel(x.fn) : null; return z ? ' ' + tr(z.z) : ''; }; /* F53: Satz des Verweises */
+  if (st.st === 'funktion') return fz(st).trim();
+  if (st.st === 'keine' && st.res) return `${tr('Das ändere ich so nicht')}. ${coWuNfG(st.res)}${fz(st.res)}`;
   if (st.st === 'rueckfrage' && st.res) return `${coWuNfG(st.res)} / ${tr('Nichts ändern')}`; /* F44: alle Knöpfe, auch „Nichts ändern“ */
-  if ((st.st === 'antwort' || st.st === 'vorschlag') && st.res) return coWuNfG(st.res);
+  if ((st.st === 'antwort' || st.st === 'vorschlag') && st.res) return coWuNfG(st.res) + fz(st.res);
   return '';
 }
 /* erst leeren, dann setzen: so liest der Screenreader auch denselben Text ein zweites Mal vor */
@@ -1075,7 +1085,8 @@ function coWuVor(r, g){
 const coWuQ = q => `<p class="text-xs" style="color:var(--mute)" data-noi18n>${lang() === 'en' ? `“${esc(q)}”` : `„${esc(q)}“`}</p>`;
 function coWuAntBox(st){
   const r = st.res, q = String(st.frage || '').trim();
-  return coWuBox(`${q ? coWuQ(q) : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p>${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}`);
+  if (r.nurFn && r.fn) return coWuBox(`${q ? coWuQ(q) : ''}${coFnUi(r.fn).replace('class="mt-3" id="fx-cofn"', `class="${q ? 'mt-1' : ''}" id="fx-cofn"`)}`); /* F53: statt Ersatzsatz nur der Verweis */
+  return coWuBox(`${q ? coWuQ(q) : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p>${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}${coFnUi(r.fn)}`);
 }
 /* F44: Rückfrage mit Knöpfen aus geprüften Kandidaten und „Nichts ändern“; die Frage der KI steht in der Sprache der App */
 function coWuRfBox(st){
@@ -1112,8 +1123,9 @@ function coWuUi(){
   let body = '';
   if (st.st === 'sendet') body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
   else if (st.st === 'vorschlag' && st.res) body = coWuBox(q0 + coWuVor(st.res));
-  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
+  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${coFnUi(st.res.fn)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
   else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
+  else if (st.st === 'funktion') { const q = String(st.frage || '').trim(); body = coWuBox(`${q ? coWuQ(q) : ''}${coFnUi(st.fn).replace('class="mt-3" id="fx-cofn"', `class="${q ? 'mt-1' : ''}" id="fx-cofn"`)}`); } /* F53: lokal erkannt */
   else if (st.st === 'rueckfrage' && st.res) body = coWuRfBox(st);
   else if (st.st === 'folge' || st.st === 'foSperre' || st.st === 'foBereich') body = coFoUi(st);
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;

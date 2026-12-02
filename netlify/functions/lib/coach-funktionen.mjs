@@ -1,0 +1,66 @@
+/* F53: Funktionskatalog für „Frag den Coach“ (Fachregeln claude/f53-fachregeln.md, K0–K3). Feste Liste freigegebener
+   Kennungen aus „Wusstest du schon?“ (DYK in src/js/28-tipps.js). Die KI wählt höchstens eine Kennung (Feld funktion im
+   Antwortschema) und formuliert nichts um; Zwecksatz, Knopf und Sprungziel nimmt die App aus ihrer eigenen Liste (CO_FN in
+   src/js/48l-coach-funktionen.js) und prüft dort auch, ob die Funktion beim Nutzer verfügbar ist. z ist der Zweck ohne Zahlen,
+   so wie er im Prompt steht (Abschnitt FUNKTIONEN). Neue DYK-Kennungen kommen nicht automatisch hinein (K3): Ein Test meldet
+   jede Kennung mit Sprungziel, die weder hier noch in KI_WU_FN_AUS steht. wvor und wnach (Abschnitte in „Wissen“) haben kein
+   DYK-Gegenstück, ihr Ziel steht direkt in CO_FN. */
+export const KI_WU_FN = [
+  {id:'tire', z:'Reifendruckrechner: Startwert für vorn und hinten (Reifendruck, tubeless, breitere Reifen)'},
+  {id:'wvor', z:'Wissen: Essen vor dem Training und am Renntag (Frühstück, Timing)'},
+  {id:'wnach', z:'Wissen: Essen nach dem Training mit Mengen je kg Körpergewicht (Regeneration, Eiweiß, Auffüllen)'},
+  {id:'clo', z:'Kleidung: was heute bei diesem Wetter passt (was anziehen, kurz oder lang, Regen, Kälte)'},
+  {id:'wx', z:'Wetter einschalten: Kleidungstipp nach der Vorhersage (wie wird das Wetter)'},
+  {id:'fuel', z:'Essen: was vor, während und nach der Einheit passt (Verpflegung, Long Ride)'},
+  {id:'feel', z:'Befinden: Plan an den Zustand anpassen (nur bei müde, schlecht geschlafen, schwere Beine)'},
+  {id:'hr', z:'Puls eintragen: prüft, ob lockere Fahrten locker waren (Pulszonen, Maximalpuls)'},
+  {id:'age', z:'Geburtsdatum: Erholung passend zum Alter (Masters, mehr Ruhetage)'},
+  {id:'hk', z:'FTP und Gewicht selbst eintragen statt schätzen (wo FTP ändern)'},
+  {id:'tb', z:'Zeitbudget: je Jahreszeit unterschiedlich viel Training (im Winter weniger Zeit)'},
+  {id:'vac', z:'Urlaub ohne Rad eintragen, die App plant die Pause ein (zwei Wochen weg)'},
+  {id:'rz', z:'Reisemodus: Plan für Reisen mit oder ohne Rad (Dienstreise, Hotel)'},
+  {id:'shift', z:'Planstart verschieben nach Pause oder Krankheit (Plan später beginnen, neu starten)'},
+  {id:'day', z:'Tag in der Woche als nicht möglich markieren (Tag fällt aus)'},
+  {id:'move', z:'Einheit in der Woche auf einen anderen Tag legen'},
+  {id:'variant', z:'Andere Variante: Einheit gegen eine gleichwertige tauschen (Abwechslung)'},
+  {id:'woplan', z:'Woche planen: tauschen, sperren und verteilen (mehrere Tage ändern)'},
+  {id:'rd', z:'Freiwillige lockere Zusatzfahrt an freien Tagen (am Ruhetag fahren)'},
+  {id:'commute', z:'Pendelfahrten zur Arbeit in der Woche eintragen (zählt das Pendeln)'},
+  {id:'impcmp', z:'Wochenbilanz: wie verpasste Einheiten ausgeglichen werden (nachholen)'},
+  {id:'ms', z:'Fitness-Checks: Stand messen, danach passt die App die Werte an (wann FTP testen)'},
+  {id:'check', z:'Plan-Check: passt der Plan zum Ziel (schaffe ich mein Ziel)'},
+  {id:'subs', z:'Alle Rennen der Saison mit Priorität eintragen (zweites Rennen)'},
+  {id:'evedit', z:'Datum oder Strecke eines Rennens ändern (Rennen verschoben)'},
+  {id:'lim', z:'Zeitlimit des Events eintragen, der Plan-Check prüft es (Kontrollschluss)'},
+  {id:'evall', z:'Eigene Einschätzung für jedes Rennen (Zielzeit Rennen)'},
+  {id:'tpshort', z:'Formkurve: Vorschlag bei zwei wichtigen Rennen kurz nacheinander'},
+  {id:'form', z:'Formkurve: Fitness, Ermüdung und Form im Verlauf (bin ich in Form)'},
+  {id:'pb', z:'Bestwerte über kurze und lange Zeiten (Bestleistung, Rekord)'},
+  {id:'mmprof', z:'Leistungsprofil: Stärken und Schwächen über alle Dauern (Sprinter oder Kletterer)'},
+  {id:'vo2', z:'VO2max: Ausdauerobergrenze mit Spanne und Verlauf'},
+  {id:'tsslb', z:'Logbuch: Trainingsbelastung je Woche im Vergleich zum Plan (war die Woche zu viel)'},
+  {id:'logbook', z:'Logbuch: alle Fahrten und Übungen mit Bewertung (wo sehe ich meine Fahrten)'},
+  {id:'up', z:'Fahrt hochladen, die App bewertet die Umsetzung'},
+  {id:'trace', z:'Fahrtbewertung: Verlauf mit dem Zielbereich der Einheit (Intervalle getroffen)'},
+  {id:'route', z:'Höhenprofil mit Anstiegen jeder GPS-Fahrt (wie steil war der Anstieg)'},
+  {id:'mfday', z:'Bei zwei Fahrten an einem Tag wählen, welche gewertet wird'},
+  {id:'ex', z:'Kraftübungen mit Grafik und Ablauf (wie geht die Kniebeuge)'},
+  {id:'mob', z:'Mobilitätsroutinen vor und nach der Fahrt und fürs Büro (Dehnen ohne Schmerz)'},
+  {id:'seq', z:'Übungen als Ablauf mit Tönen und Ansagen (Timer)'},
+  {id:'sci', z:'Wissen: kurze Erklärungen zu Training, Ernährung und Erholung (warum Grundlage, was ist FTP)'},
+  {id:'exp', z:'Export in den Kalender oder zu Garmin und Zwift'},
+  {id:'fw', z:'Wochenpaket: alle Einheiten der Woche aufs Garmin-Gerät'},
+  {id:'garmin', z:'Garmin Connect verbinden, die App holt die Fahrten selbst'},
+  {id:'imp', z:'Ältere Garmin-Fahrten nachholen für Formkurve und Bestwerte'},
+  {id:'backup', z:'Sicherung speichern, die Daten liegen nur auf diesem Gerät (Daten sichern)'},
+  {id:'bkcloud', z:'Sicherung in der eigenen Cloud, Pläne auf ein anderes Gerät bringen (neues Handy)'},
+  {id:'plans', z:'Meine Pläne: mehrere Pläne anlegen und wechseln (anderes Ziel)'},
+  {id:'coauto', z:'Einstellen, ob der Coach kleine Entlastungen selbst übernimmt'},
+  {id:'copu', z:'Morgendliche Nachricht des Coachs einrichten (Erinnerung, Benachrichtigung)'}
+];
+export const KI_WU_FN_IDS = KI_WU_FN.map(f => f.id);
+/* K2: bewusst nicht im Katalog (Begründung in einem Wort); rzwp ist das Ersatzziel von rz bei eingeschaltetem Reisemodus */
+export const KI_WU_FN_AUS = {dark:'Darstellung', en:'Sprache', gloss:'Bedienung', inst:'Installation', team:'extern', priv:'Datenschutz', gmdel:'destruktiv', f37:'Umzugshinweis',
+  coki:'Verkauf', coach:'selbstverständlich', cowu:'selbstbezüglich', cowumehr:'selbstbezüglich', cowunach:'selbstbezüglich', cowurf:'selbstbezüglich', coantw:'selbstbezüglich', cofn:'selbstbezüglich',
+  cofahrt:'Dublette', v2r:'Dublette', vo2h:'Spezialfall', pcp:'Dublette', seasonchk:'Dublette', rzday:'kontextabhängig', sqk:'Feinheit', sqt:'Feinheit', wkprof:'Einheitenansicht',
+  rpe:'ohne Sprungziel', fitmeld:'Gesundheit', pulshin:'Gesundheit', cofit:'Pro-Einstellung', rzwp:'Ersatzziel'};

@@ -10,6 +10,7 @@
 import {gmText, gmRate} from './gemeinsam.mjs';
 import {kiAnfrageMit, KI_FS_TREND, KI_FS_FORM, KI_FS_PHASE} from './coach.mjs';
 import {KI_WU_PROMPT} from './coach-wunsch-prompt.mjs';
+import {KI_WU_FN_IDS} from './coach-funktionen.mjs';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'rueckfrage', 'antwort', 'keine'];
@@ -18,11 +19,13 @@ export const KI_WU_OPT_AKT = KI_WU_AKTIONEN.filter(a => !['rueckfrage', 'antwort
 export const KI_WU_OPT_N = 3;
 export const KI_WU_THEMEN = ['plan', 'wissen', 'verpflegung', 'ablehnen', 'fitness'];
 export const KI_WU_TAGE = ['keiner', ...WD.map(d => 'diese:' + d), ...WD.map(d => 'naechste:' + d)];
+/* F53: höchstens ein Verweis auf eine App-Funktion (Katalog lib/coach-funktionen.mjs), sonst 'keine' */
+export const KI_WU_FN_ENUM = ['keine', ...KI_WU_FN_IDS];
 /* F44: optionen ist immer Pflicht (sonst leeres Array); 2 bis 3 Kandidaten nur bei aktion rueckfrage */
 export const KI_WU_SCHEMA = {type:'object', properties:{aktion:{type:'string', enum:KI_WU_AKTIONEN}, tag:{type:'string', enum:KI_WU_TAGE}, nach:{type:'string', enum:KI_WU_TAGE},
-  minuten:{type:'integer'}, thema:{type:'string', enum:KI_WU_THEMEN}, grund:{type:'string'},
+  minuten:{type:'integer'}, thema:{type:'string', enum:KI_WU_THEMEN}, grund:{type:'string'}, funktion:{type:'string', enum:KI_WU_FN_ENUM},
   optionen:{type:'array', items:{type:'object', properties:{aktion:{type:'string', enum:KI_WU_OPT_AKT}, tag:{type:'string', enum:KI_WU_TAGE}, nach:{type:'string', enum:KI_WU_TAGE}, minuten:{type:'integer'}},
-    required:['aktion', 'tag', 'nach', 'minuten'], additionalProperties:false}}}, required:['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund', 'optionen'], additionalProperties:false};
+    required:['aktion', 'tag', 'nach', 'minuten'], additionalProperties:false}}}, required:['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund', 'funktion', 'optionen'], additionalProperties:false};
 export const KI_WU_FELDER = ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund'];
 export const KI_WU_ART = ['ruhetag', 'locker', 'hart', 'lang', 'check', 'event', 'pendeln', 'frei']; /* pendeln: Pendeltag; frei: selbst gesperrter Tag (Korrektur 30.11.2026) */
 export const KI_WU_MAX = 140;
@@ -81,10 +84,11 @@ export function kiWuVerlauf(vl, fit){
   }
   return out;
 }
-/* Paket w1 (ältere App), w2 (F43) und w3 (F44, gleiche Felder wie w2, versteht die Rückfrage): nur feste Felder. Kein Datum, kein Name, kein Befinden (die App schickt keine). w1 enthält
+/* Paket w1 (ältere App), w2 (F43), w3 (F44, gleiche Felder wie w2, versteht die Rückfrage) und w4 (F53, gleiche Felder wie w3,
+   versteht den Verweis funktion): nur feste Felder. Kein Datum, kein Name, kein Befinden (die App schickt keine). w1 enthält
    keine Form- oder FTP-Werte; w2 hat dieselben Felder und höchstens den Steckbrief fit, sonst nichts (unbekannte Felder: abgewiesen). */
 export function kiWuPaket(o){
-  o = obj(o); if (!o || !['w1', 'w2', 'w3'].includes(o.v)) return undefined;
+  o = obj(o); if (!o || !['w1', 'w2', 'w3', 'w4'].includes(o.v)) return undefined;
   let fit, verlauf; if (o.v !== 'w1') { if (Object.keys(o).some(k => !['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'].includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
     if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit); if (!verlauf) return undefined; } }
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, heute = WD.includes(o.heute) ? o.heute : null, wunsch = gmText(o.wunsch, KI_WU_MAX);
@@ -100,20 +104,23 @@ export function kiWuPaket(o){
 /* Form der Antwort: genau die sechs Felder, Aufzählungen, ganze Minuten 0 bis 600, Grund gekürzt. Inhalt prüft die App. */
 /* F43: Eine ältere App (Paket w1) kennt das Thema fitness nicht; dort wird es zu ablehnen.
    F44: optionen (Kandidaten der Rückfrage) gehen nur an eine App mit Paket w3, und nur bei aktion rueckfrage (höchstens 3,
-   ungültige Einträge fallen weg). Für w1 und w2 wird aus rueckfrage ein keine, optionen entfällt (alte Apps kennen beides nicht). */
+   ungültige Einträge fallen weg). Für w1 und w2 wird aus rueckfrage ein keine, optionen entfällt (alte Apps kennen beides nicht).
+   F53: funktion geht nur an eine App mit Paket w4 (Kennung aus dem Katalog, sonst 'keine'; bei Rückfrage und bei abgelehntem
+   Gewicht nie hk, Fachregeln V4, Z4). Ältere Apps zählen die Felder genau und bekommen die Antwort unverändert ohne funktion. */
 const kiWuOpt = o => { o = obj(o); return o && genau(o, ['aktion', 'tag', 'nach', 'minuten']) && KI_WU_OPT_AKT.includes(o.aktion) && KI_WU_TAGE.includes(o.tag) && KI_WU_TAGE.includes(o.nach) && ganz(o.minuten, 0, 600)
   ? {aktion:o.aktion, tag:o.tag, nach:o.nach, minuten:o.minuten} : null; };
 /* F44: fester Satz für ältere Apps, wenn aus der Rückfrage ein keine wird (die Frage der KI passt dann nicht mehr) */
 export const KI_WU_RF_ALT = {de:'Das habe ich nicht eindeutig verstanden. Sag bitte genauer, welcher Tag und was.', en:"I didn't understand that clearly. Please say more precisely which day and what."};
 export function kiWuAntwort(a, paket){
   if (!obj(a)) return undefined;
-  const k = Object.keys(a).filter(f => f !== 'optionen'); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
+  const k = Object.keys(a).filter(f => f !== 'optionen' && f !== 'funktion'); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
   if (!KI_WU_AKTIONEN.includes(a.aktion) || !KI_WU_TAGE.includes(a.tag) || !KI_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || !KI_WU_THEMEN.includes(a.thema) || typeof a.grund !== 'string') return undefined;
   if ('optionen' in a && !Array.isArray(a.optionen)) return undefined;
-  const v = paket && paket.v, thema = a.thema === 'fitness' && !(v === 'w2' || v === 'w3') ? 'ablehnen' : a.thema;
+  const v = paket && paket.v, thema = a.thema === 'fitness' && !(v === 'w2' || v === 'w3' || v === 'w4') ? 'ablehnen' : a.thema;
   const out = {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema, grund:a.grund.slice(0, 300)};
-  if (v !== 'w3') { if (out.aktion === 'rueckfrage') { out.aktion = 'keine'; out.thema = 'plan'; out.grund = KI_WU_RF_ALT[paket && paket.sprache === 'en' ? 'en' : 'de']; } return out; }
+  if (v !== 'w3' && v !== 'w4') { if (out.aktion === 'rueckfrage') { out.aktion = 'keine'; out.thema = 'plan'; out.grund = KI_WU_RF_ALT[paket && paket.sprache === 'en' ? 'en' : 'de']; } return out; }
   out.optionen = out.aktion === 'rueckfrage' ? (a.optionen || []).map(kiWuOpt).filter(Boolean).slice(0, KI_WU_OPT_N) : [];
+  if (v === 'w4') { const f = KI_WU_FN_IDS.includes(a.funktion) ? a.funktion : 'keine'; out.funktion = out.aktion === 'rueckfrage' || (f === 'hk' && thema === 'ablehnen') ? 'keine' : f; }
   return out;
 }
 /* Fragen je Gerät und Tag: zu Beginn 8 (Entscheidung des Nutzers, 29.11.2026), gleich CO_WU_N in der App. Die App zählt

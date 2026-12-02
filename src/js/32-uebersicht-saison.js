@@ -2,7 +2,7 @@
 function rcPage(){
   rcArchSync(); const W = rcWeeks().filter(r => !r.live).reverse().slice(0, 8), M = [...new Set((S.arch || []).map(a => rcMonKey(a.d)))].sort().reverse().slice(0, 12), Y = [...new Set((S.arch || []).map(a => a.d.slice(0, 4)))].sort().reverse();
   const row = (on, t, sub) => `<button class="mrow" onclick="${on}"><span class="min-w-0 flex-1"><span class="block font-semibold">${t}</span><span class="block text-xs" style="color:var(--mute)">${sub}</span></span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`;
-  const ws = W.map(r => row(`rcSel.w=${ja(r.w)};goPg('rc-w')`, `Woche ${r.w}${r.rec ? ', Erholungswoche' : ''}`, `${fmt(r.from)} · ${r.nd}/${r.n} Einheiten · ${rcH(r.dm * 60)} Std.`)).join('');
+  const ws = W.map(r => row(`rcSel.w=${ja(r.w)};goPg('rc-w')`, `Woche ${r.w}${r.rec ? ', Erholungswoche' : ''}`, `${fmt(r.from)} · ${rcNdAnz(r)}/${r.n} Einheiten · ${rcH(r.dm * 60)} Std.`)).join('');
   const ms = M.map(k => { const q = rcSum(rcRides(rcMonFrom(k), rcMonTo(k))); return row(`rcSel.m='${ja(k)}';goPg('rc-m')`, rcMonName(k), `${q.n} ${q.n === 1 ? 'Fahrt' : 'Fahrten'} · ${rcKm(q.km)} km · ${rcH(q.sec)} Std.`); }).join('');
   const ys = Y.map(y => { const q = rcSum(rcRides(y + '-01-01', y + '-12-31')); return row(`rcSel.y=${ja(y)};goPg('rc-y')`, 'Jahresrückblick ' + y, `${q.n} Fahrten · ${rcKm(q.km)} km · ${rcKm(q.hm)} hm`); }).join('');
   if (!ws && !ms) return stEmpty('Sobald die erste Woche abgeschlossen ist oder Fahrten da sind, findest du hier deine Wochen-, Monats- und Jahresrückblicke.');
@@ -24,9 +24,12 @@ function rcHome(){
 function rcDone(k, keep){ S.rcSeen = {...(S.rcSeen || {}), [k]:1}; save(); if (!keep) render(); }
 const RC_PAGES = {rc:() => rcPage(), 'rc-w':() => rcWeekPage(), 'rc-m':() => { rcArchSync(); return rcMonth(rcSel.m || rcPrevMon(iso(0).slice(0, 7))); }, 'rc-y':() => { rcArchSync(); return rcYear(rcSel.y || Number(iso(0).slice(0, 4))); }};
 const RC_T = {rc:'Rückblicke', 'rc-w':'Wochenrückblick', 'rc-m':'Monatsrückblick', 'rc-y':'Jahresrückblick'};
+/* F52: Seitentitel der Rückblicke in Großbuchstaben passen bei 375 pt nicht in eine Zeile; statt mitten im Wort trennt ein
+   weiches Trennzeichen an der Wortfuge („WOCHEN-RÜCKBLICK“). Schon übersetzt (Englisch hat ein Leerzeichen), darum data-noi18n. */
+const rcTitelHy = t => `<span data-noi18n>${esc(trTxt(t)).replace(/^(Wochen|Monats|Jahres)(rückblick)$/, '$1&shy;$2')}</span>`;
 Object.assign(IA_PAR, {rc:'state', 'rc-w':'rc', 'rc-m':'rc', 'rc-y':'rc'});
 ST_ICO.rc = '<path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 13h3M8 16h6"/>';
-function rcSub(){ try { const W = rcWeeks().filter(r => !r.live), last = W[W.length - 1], m = rcPrevMon(iso(0).slice(0, 7)); return [last ? `Woche ${last.w}: ${last.nd}/${last.n}` : '', (S.arch || []).some(a => rcMonKey(a.d) === m) ? RC_MON[Number(m.slice(5)) - 1] : '', 'Jahr'].filter(Boolean).join(' · '); } catch (e) { elog(e); return 'Woche, Monat, Jahr'; } }
+function rcSub(){ try { const W = rcWeeks().filter(r => !r.live), last = W[W.length - 1], m = rcPrevMon(iso(0).slice(0, 7)); return [last ? `Woche ${last.w}: ${rcNdAnz(last)}/${last.n}` : '', (S.arch || []).some(a => rcMonKey(a.d) === m) ? RC_MON[Number(m.slice(5)) - 1] : '', 'Jahr'].filter(Boolean).join(' · '); } catch (e) { elog(e); return 'Woche, Monat, Jahr'; } }
 /* Kurzer Ausblick für den Wochenrückblick auf der Startseite */
 function rcNext(){ try { if (!S.plan) return ''; const L = S.plan.map((x, i) => [x, i]).filter(([x]) => x && x.m && (HARD.includes(x.t) || x.t === 'long' || x.t === 'race' || x.t === 'test')).slice(0, 2); return L.length ? `Diese Woche wichtig: ${L.map(([x, i]) => `„${rcN(x.n)}“ am ${DAYS[i]}`).join(', ')}.` : ''; } catch (e) { elog(e); return ''; } }
 /* Bestehende Pläne: fehlender Start-Fitnesstest in der laufenden Woche nachtragen (einmalig) */

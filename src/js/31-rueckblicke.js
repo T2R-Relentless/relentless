@@ -38,6 +38,47 @@ function rcWeeks(){
   return Object.keys(wh).map(Number).sort((a, b) => a - b).map(w => ({...wh[w], w, from:addD(p.start, (w - 1) * 7), to:addD(p.start, (w - 1) * 7 + 6)}));
 }
 const rcEvals = () => { const p = S.p || {}; return [...Object.entries(p.exe || {}).map(([k, e]) => ({...e, k, day:(e.a && e.a.day) || null})), ...Object.values(p.exeP || {}).flat().filter(Boolean).map(e => ({...e, day:(e.a && e.a.day) || null}))].filter(e => e.day); };
+/* F52 (Fachregeln claude/f53-fachregeln.md, R1–R6): Nur eine tatsächlich gefahrene Einheit darf „Stärkste Einheit“ bzw. „Beste
+   Umsetzung“ werden. Bewertung gültig (nicht wrong/nodata), echte Fahrt mit Dauer, mindestens 60 % der geplanten Dauer (wie das
+   automatische Abhaken), keine Teilfahrt und kein einzelner Teil eines Pendeltags, Fahrt noch dieser Einheit zugeordnet (nicht
+   Zusatzfahrt, Pendeln oder andere Einheit), Tag nicht krank oder verletzt gemeldet (nur wo es Angaben pro Tag gibt) und bei
+   „Leicht erkältet“ keine harte Einheit (Intervalle oder Fitness-Check). Zonen und Bestwerte zählen weiter jede echte Fahrt. */
+function rcEvGefahren(e){
+  try {
+    const p = S.p || {}; if (!e || !e.k || e.score == null || e.verdict === 'wrong' || e.verdict === 'nodata' || e.partial || e.part != null) return false;
+    const sec = e.a && e.a.sec > 0 ? e.a.sec : e.sec > 0 ? e.sec : 0; if (!sec || !(e.rid || e.a) || !(e.dr >= .6)) return false;
+    const m = p.mf || {}, rid = e.rid;
+    if (rid) { if ((p.extra || {})[rid]) return false; const g = (m.g || {})[rid], r = g || (m.r || {})[rid];
+      if (r && (r.role === 'commute' || (r.sid && String(r.sid).split('-').slice(0, 2).join('-') !== e.k))) return false;
+      if (!g && typeof mfRole === 'function' && mfRole(rid) === 'commute') return false; }
+    const [w, i] = e.k.split('-').map(Number), pp = S.prevPlan, x = w === S.wk && S.plan ? S.plan[i] : pp && pp.w === w ? (pp.plan || [])[i] : null;
+    const lv = new Set(x && x.feel ? [x.feel] : []);
+    try { const ds = p.start ? addD(wkStart(p, w), i) : null; sickReps().forEach(q => { if (q.d === e.day || q.d === ds) lv.add(q.lv); }); } catch (er) { elog(er); }
+    if (lv.has('sick') || lv.has('inj')) return false;
+    if (lv.has('neck')) { const u = e.x || x || {}; if (u.iv || u.t === 'test') return false; }
+    return true;
+  } catch (er) { elog(er); return false; }
+}
+/* F52: „Ø Bewertung“ einer Woche nur aus tatsächlich gefahrenen Einheiten (rcEvGefahren). n: Bewertungen der Woche überhaupt;
+   gibt es welche, aber keine zählt, zeigt die Kachel „–“ (sc null). Ohne Bewertungen bleibt wie bisher die TSS-Kachel. */
+/* F52 (Korrektur): Fahrt an einem krank oder verletzt gemeldeten Tag zählt in den Kacheln des Rückblicks nicht als erledigte
+   Plan-Einheit; die gefahrene Zeit bleibt stehen. Nur wo es Angaben pro Tag gibt (laufende Woche, Vorwoche). Die Wochenbilanz
+   (whSum, p.wh, Coach) bleibt unverändert, angepasst wird nur die Anzeige im Rückblick. */
+function rcNdKrank(w){
+  try { const P = w === S.wk && S.plan ? {plan:S.plan, done:S.done || {}, act:S.actual || {}} : S.prevPlan && S.prevPlan.w === w ? {plan:S.prevPlan.plan || [], done:S.prevPlan.done || {}, act:{}} : null;
+    if (!P || !S.p || !S.p.start) return 0; const R = sickReps(); let n = 0;
+    P.plan.forEach((x, i) => { const o = pOrig(P.plan, i); if (!o || !o.m || !(P.done[i] || P.act[i])) return; const ds = addD(wkStart(S.p, w), i);
+      if ((x && (x.feel === 'sick' || x.feel === 'inj')) || R.some(q => q.d === ds && (q.lv === 'sick' || q.lv === 'inj'))) n++; });
+    return n; } catch (e) { elog(e); return 0; }
+}
+/* Angezeigte erledigte Einheiten einer Woche (alle Anzeige-Stellen des Rückblicks); r.nd selbst bleibt unverändert */
+const rcNdAnz = r => Math.max(0, ((r && r.nd) || 0) - rcNdKrank(r && r.w));
+function rcWeekSc(w){
+  try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null && (e.a || e.rid)); /* zusammengefasste Pendeltage allein: TSS-Kachel wie bisher */
+    const ok = rcEvals().filter(e => e.k && e.k.split('-')[0] === String(w) && rcEvGefahren(e));
+    return {n:all.length, sc:ok.length ? Math.round(ok.reduce((a, e) => a + e.score, 0) / ok.length) : null}; }
+  catch (e) { elog(e); return {n:0, sc:null}; }
+}
 const rcExtras = () => Object.values((S.p && S.p.extra) || {});
 function rcZones(from, to){
   const z = [0, 0, 0, 0, 0, 0, 0]; let any = false;
@@ -78,7 +119,7 @@ function rcGoalLine(ds){
 /* ---------- Woche ---------- */
 function rcWeekLines(r){
   const p = S.p, k = 'w' + r.w + p.start, pc = r.n ? r.nd / r.n : 1, L = [], rides = rcRides(r.from, r.to), s = rcSum(rides);
-  const ev = rcEvals().filter(e => e.day >= r.from && e.day <= r.to && e.score != null).sort((a, b) => b.score - a.score)[0];
+  const ev = rcEvals().filter(e => e.day >= r.from && e.day <= r.to && rcEvGefahren(e)).sort((a, b) => b.score - a.score)[0];
   const xr = rcExtras().filter(e => e.day >= r.from && e.day <= r.to), prs = rcPrs(r.from, r.to), st = rcStreak(), prev = rcWeeks().find(q => q.w === r.w - 1);
   if (r.sick) L.push(pickV([`Du warst diese Woche ${r.sick === 1 ? 'einen Tag' : r.sick + ' Tage'} krank. Gut, dass du pausiert hast.`, `${r.sick === 1 ? 'Ein Krankheitstag hat' : r.sick + ' Krankheitstage haben'} die Woche gebremst. Pause war die richtige Entscheidung.`], k));
   else if (pc >= .95) L.push(pickV([`Alle ${r.n} Einheiten erledigt, ${rcH(r.dm * 60)} Std. im Sattel. Genau so entsteht Form.`, `${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Eine Woche wie aus dem Lehrbuch.`], k));
@@ -86,7 +127,7 @@ function rcWeekLines(r){
   else if (r.nd) L.push(`${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Weniger als geplant, aber jede Einheit zählt für deine Form.`);
   else L.push('Diese Woche kam kein geplantes Training zusammen. Das passiert, wichtig ist der nächste Schritt.');
   if (prs.length) L.push(`Neue Bestleistung: ${prs.map(q => `${q.l} ${q.w} W`).join(', ')}.`);
-  else if (ev && ev.score >= 80) L.push(`Stärkste Einheit: „${rcN(ev.plan || 'Einheit')}“ mit ${ev.score}/100.`);
+  else if (ev && ev.score >= 80) L.push(`<span data-noi18n>${wkL(`Stärkste Einheit: „${esc(ev.plan || 'Einheit')}“ mit ${ev.score}/100.`, `Strongest session: “${esc(trTxt(ev.plan || 'Einheit'))}” with ${ev.score}/100.`)}</span>`); /* F52: Text in der Sprache der App (vorher blieb im Englischen ein Teil deutsch) */
   else if (s.n && rides.length) { const lg = [...rides].sort((a, b) => b.sec - a.sec)[0]; if (lg.sec >= 5400) L.push(`Längste Fahrt: ${rcN(lg.n)}, ${rcKm(lg.km)} km in ${rcH(lg.sec)} Std.`); }
   if (xr.length) L.push(`Dazu ${xr.length === 1 ? 'eine Zusatzfahrt' : xr.length + ' Zusatzfahrten'} mit ${rcH(xr.reduce((q, e) => q + e.sec, 0))} Std.`);
   if (!r.sick && st.cur >= 3 && pc >= .8) L.push(`Das ist deine ${st.cur}. Woche in Folge mit mindestens 80 %.`);
@@ -101,7 +142,7 @@ function rcMonth(mk){
   const allM = [...new Set((S.arch || []).map(a => rcMonKey(a.d)))].filter(k => k < mk), best = allM.every(k => rcSum(rcRides(rcMonFrom(k), rcMonTo(k))).sec < s.sec);
   const sick = rcSick(from, to), lg = rcLogs(from, to), prs = rcPrs(from, to), z = rcZones(from, to), evs = rcEvents(from, to), xr = rcExtras().filter(e => e.day >= from && e.day <= to);
   const longest = [...rides].sort((a, b) => b.km - a.km)[0], climb = [...rides].sort((a, b) => b.hm - a.hm)[0], hardest = [...rides].sort((a, b) => b.tss - a.tss)[0];
-  const bestEv = rcEvals().filter(e => e.day >= from && e.day <= to && e.score != null).sort((a, b) => b.score - a.score)[0];
+  const bestEv = rcEvals().filter(e => e.day >= from && e.day <= to && rcEvGefahren(e)).sort((a, b) => b.score - a.score)[0];
   const f0 = rcFtpAt(addD(from, -1)), f1v = rcFtpAt(to), c0 = rcCtl(addD(from, -1)), c1 = rcCtl(to), kg = S.p ? kgOf(S.p) : 75;
   const days = new Set(rides.map(a => a.d)).size, wd = [0, 0, 0, 0, 0, 0, 0]; rides.forEach(a => { wd[(new Date(a.d + 'T12:00:00').getDay() + 6) % 7]++; }); const fav = wd.indexOf(Math.max(...wd));
   const pc = n ? nd / n : null, low = (pc != null && pc < .6) || sick >= 3, k = 'm' + mk;
@@ -114,7 +155,7 @@ function rcMonth(mk){
     longest && longest.km >= 30 ? `<b>Längste Fahrt:</b> ${rcN(longest.n)} am ${fmt(longest.d)}, ${rcKm(longest.km)} km in ${rcH(longest.sec)} Std.` : '',
     climb && climb.hm >= 500 && climb !== longest ? `<b>Meiste Höhenmeter:</b> ${rcN(climb.n)}, ${rcKm(climb.hm)} hm.` : climb && climb.hm >= 500 ? `<b>Dabei auch die meisten Höhenmeter:</b> ${rcKm(climb.hm)} hm.` : '',
     hardest && hardest.tss >= 120 && hardest !== longest ? `<b>Härteste Fahrt:</b> ${rcN(hardest.n)} mit TSS ${hardest.tss}.` : '',
-    bestEv && bestEv.score >= 75 ? `<b>Beste Umsetzung:</b> „${rcN(bestEv.plan || 'Einheit')}“ mit ${bestEv.score}/100.` : '',
+    bestEv && bestEv.score >= 75 ? `<span data-noi18n>${wkL(`<b>Beste Umsetzung:</b> „${esc(bestEv.plan || 'Einheit')}“ mit ${bestEv.score}/100.`, `<b>Best execution:</b> “${esc(trTxt(bestEv.plan || 'Einheit'))}” with ${bestEv.score}/100.`)}</span>` : '',
     ...prs.map(q => `<b>Bestleistung ${q.l}:</b> ${q.w} W (${f1(q.w / kg)} W/kg) am ${fmt(q.day)}, vorher ${q.was} W.`),
     f1v && f0 && f1v !== f0 ? `<b>FTP:</b> von ${f0} auf ${f1v} W (${f1v > f0 ? '+' : '−'}${Math.abs(f1v - f0)} W).` : '',
     ...evs.filter(e => e.date <= iso(0)).map(e => `<b>${e.prio === 'A' ? 'Formhöhepunkt' : e.prio + '-Rennen'}:</b> ${rcN(e.name)} am ${fmt(e.date)}.`),

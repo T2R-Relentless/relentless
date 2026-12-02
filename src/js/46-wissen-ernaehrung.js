@@ -308,7 +308,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2"><button class="ghost shrink-0 whitespace-nowrap !px-3 !py-1.5 text-sm" onclick="goBack()"><span aria-hidden="true">‹</span> <span>${(() => { const par = PGP[page] || PG_PAR[page] || IA_PAR[page]; return par ? T[par] : (TABL[pgFrom] || 'Heute'); })()}</span></button><h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
+    body = `${isTab ? (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2"><button class="ghost shrink-0 whitespace-nowrap !px-3 !py-1.5 text-sm" onclick="goBack()"><span aria-hidden="true">‹</span> <span>${(() => { const par = PGP[page] || PG_PAR[page] || IA_PAR[page]; return par ? T[par] : (TABL[pgFrom] || 'Heute'); })()}</span></button><h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">
