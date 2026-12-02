@@ -130,7 +130,7 @@ let coMsg = '';
    aufgerufenen Funktion entfällt (bkMute). Schnappschuss nur bei echter Änderung: ändert die Funktion nichts, wird er
    verworfen und die vorige Leiste bleibt. Ergebnis: true, wenn sich etwas geändert hat. */
 function coRun(why, f){
-  const sig = () => JSON.stringify([S.plan, S.p && S.p.recW, S.p && S.p.reent, S.ov, S.blocked]);
+  const sig = () => JSON.stringify([S.plan, S.p && S.p.recW, S.p && S.p.reent, S.ov, S.blocked, S.p && S.p.recMv]); /* F54 Teil 2: auch die verschobene Erholungswoche */
   const u0 = bkUndo, s0 = sig(); let pr = null; try { pr = bkPre(why); } catch (e) { elog(e); } const mine = bkUndo; bkMute = true; try { f(); } finally { bkMute = false; }
   const ch = sig() !== s0;
   if (!ch && mine && mine !== u0) { bkUndo = u0; try { Promise.resolve(pr).then(() => bkDel(mine.k)).catch(e => elog(e)); } catch (e) { elog(e); } }

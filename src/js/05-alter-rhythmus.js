@@ -43,8 +43,11 @@ function tpSwap(p){
   try { const A = seasonA(p); for (let k = 1; k < A.length - 1; k++) if (A[k + 1].w - A[k].w <= 3) { const L = A[k].w - 1; if (L % rhyN(p) === 0 && L - 1 > A[k - 1].w + 1) return {load:L, rec:L - 1}; } } catch (e) { elog(e); }
   return null;
 }
-const recWk = (p, w) => { const s = tpSwap(p); return s && w === s.load ? false : s && w === s.rec ? true : w % rhyN(p) === 0; };
-const rampOf = (p, w) => { const s = tpSwap(p); return s && w === s.load ? 1 : s && w === s.rec ? .65 : (rhyN(p) === 3 ? [.94, 1, .65] : [.88, .94, 1, .65])[(w - 1) % rhyN(p)]; };
+/* F54 Teil 2 (PU5): Erholungswoche verschoben (Coach, nach Zustimmung): p.recMv = [{von, nach}] – die Woche von wird eine volle
+   Belastungswoche, die Woche nach die Erholungswoche (wie bei tpSwap). Ältere Pläne ohne recMv rechnen unverändert. */
+const recMvOf = (p, w) => { const L = p && Array.isArray(p.recMv) ? p.recMv : null; if (!L) return 0; for (const m of L) { if (m && m.nach === w) return 2; if (m && m.von === w) return 1; } return 0; };
+const recWk = (p, w) => { const mv = recMvOf(p, w); if (mv) return mv === 2; const s = tpSwap(p); return s && w === s.load ? false : s && w === s.rec ? true : w % rhyN(p) === 0; };
+const rampOf = (p, w) => { const mv = recMvOf(p, w); if (mv) return mv === 2 ? .65 : 1; const s = tpSwap(p); return s && w === s.load ? 1 : s && w === s.rec ? .65 : (rhyN(p) === 3 ? [.94, 1, .65] : [.88, .94, 1, .65])[(w - 1) % rhyN(p)]; };
 /* laufende Nummer der Belastungswoche (Entlastungswochen nicht mitgezählt) */
 const loadWk = (p, w) => w - Math.floor(w / rhyN(p));
 
