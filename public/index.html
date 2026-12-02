@@ -20518,8 +20518,6 @@ function coGdFrueher(txt){
     .sort((p, q) => q.s - p.s || q.e.d.localeCompare(p.e.d)).slice(0, CO_GD_FR)
     .map(({e}) => ({vorTagen:Math.max(0, Math.min(90, ddiff(e.d, iso(0)))), thema:e.th, frage:e.f.replace(/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)|\d{1,2}\/\d{1,2}\/\d{2,4}/g, ' ').replace(/\s+/g, ' ').trim() || '…', ergebnis:{aktion:e.a, uebernommen:!!e.u}}));
 }
-function coGdDel(id){ coGdSet(coGd().filter(e => e.id !== +id)); if (coGdCur === +id) coGdCur = 0; save(); render(); }
-function coGdAll(){ coGdSet([]); coGdCur = 0; save(); render(); }
 
 /* ---------- Paket w5 ---------- */
 /* frühere Runde mit Verlaufs- bzw. Fahrtbezug im Faden */
