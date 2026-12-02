@@ -68,7 +68,7 @@ function coFnZiel(id, tief){
   const t = dyk(id); return t ? {id, z:f.z, k:t[2], a:t[3], tab:f.tab || null} : null;
 }
 /* Z3, Z4: bei Abnehmen, Diät, Kalorien und Nahrungsergänzung nie ein Verweis (auch nicht auf FTP und Gewicht) */
-const CO_FN_NIE = ['abnehm', 'diät', 'kalorie', 'gewicht verlier', 'gewicht reduzier', 'abspeck', 'fasten', 'körperfett', 'lose weight', 'losing weight', 'weight loss', '=diet', '=dieting', 'calorie', 'fasting', 'body fat'];
+const CO_FN_NIE = ['abnehm', 'abnahme', 'diät', 'kalorie', 'gewicht verlier', 'gewicht reduzier', 'abspeck', 'fasten', 'körperfett', '=wiegen', 'idealgewicht', 'wettkampfgewicht', 'lose weight', 'losing weight', 'weight loss', '=diet', '=dieting', 'calorie', 'fasting', 'body fat', '=weigh', 'race weight'];
 const coFnNie = frage => { try { const n = coKiN(frage); return !!(coKiAny(n, CO_FN_NIE).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length || coWuGesund(frage)); } catch (e) { elog(e); return true; } };
 /* Wahl der App aus der Antwort der KI: Kennung aus dem Katalog und verfügbar; nie bei Vorschlag zum Übernehmen (V3), Rückfrage (V4),
    Absage aus Gesundheit oder Gewicht (Z3, Z4), Fitness ohne Zustimmung (dort steht schon „Einschalten“), schon im Gespräch (V1) und
@@ -87,9 +87,9 @@ function coFnWahl(j, res, frage, faden){
    Absage-Thema (Z4) oder einem Gesundheitswort geht den normalen Weg. */
 const CO_FN_LOKAL = [
   ['tire', ['reifendruck', 'luftdruck', 'reifen druck', 'tyre pressure', 'tire pressure', 'tyre pressures', '=psi']],
-  ['clo', ['kleidung', 'was ziehe', 'was zieh ich', 'was soll ich anziehen', 'was anziehen', 'ziehe ich an', 'zieh ich an', 'what to wear', 'what should i wear', 'what do i wear', 'clothing', '=clothes']],
+  ['clo', ['kleidung', 'was ziehe', 'was zieh ich', 'was soll ich anziehen', 'was anziehen', 'ziehe ich an', 'zieh ich an', '=anziehen', 'what to wear', 'what should i wear', 'what do i wear', 'clothing', '=clothes']],
   ['backup', ['datensicherung', '=sicherung', '=sicherungen', 'daten sichern', 'backup', '=back up']],
-  ['exp', ['export', 'zwift', '=kalender', '=calendar']]];
+  ['exp', ['export', 'exportieren', '=exportiere']]]; /* Zwift und Kalender wählt die KI selbst (exp), lokal nur das eindeutige Wort */
 const CO_FN_PLAN = ['kürz', 'verschieb', 'verleg', 'tausch', 'absag', 'ausfall', 'fällt aus', '=länger', '=leichter', '=frei', '=nicht', 'shorter', 'move', 'swap', '=skip', 'longer', 'easier', 'cancel', '=instead', 'statt'];
 function coFnLokal(frage){
   try {
@@ -108,5 +108,5 @@ function coWuFn(id){
   const z = coFnZiel(String(id || '')); if (!z) return;
   coWuSt = {st:'leer', txt:'', open:false};
   try { String(z.a).split(';').map(x => x.trim()).filter(Boolean).forEach(dykRun); } catch (e) { elog(e); }
-  if (z.tab) { vw = null; render(); dykFocus(null, ['section.hero .hpane']); } /* Kleidung, Essen, Befinden: Ansicht in der Heute-Karte */
+  if (z.tab) { vw = null; render(); dykFocus('fx-hp-' + z.tab); } /* Kleidung, Essen, Befinden: genau dieser Abschnitt der Heute-Karte (eigene ID) */
 }

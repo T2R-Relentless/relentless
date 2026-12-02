@@ -151,8 +151,8 @@ Pflicht: Lehnst du eine Frage zu Reifen, Kleidung oder Essen ab, wähl tire, clo
 Immer "keine": bei Plan-Aktionen mit Vorschlag (kuerzen bis zusatz); bei keine nur, wenn die Aktion nicht geht und die
 Funktion der richtige Weg ist (etwa mehrere Wochen Urlaub ohne Rad: vac); bei rueckfrage; bei Gesundheit, Beschwerden,
 Krankheit, Medikamenten oder Zyklus; bei Gewicht, Abnehmen, Diät, Kalorien oder Nahrungsergänzung (auch nicht hk); bei
-Fragen ohne Bezug zum Radtraining; wenn der verlauf denselben Verweis schon nahelegt. feel nur bei Müdigkeit oder
-schlechtem Schlaf, nie bei Beschwerden.
+Fragen ohne Bezug zum Radtraining; wenn der verlauf denselben Verweis schon nahelegt. Diese Fälle gehen der Pflicht vor.
+feel nur bei Müdigkeit oder schlechtem Schlaf, nie bei Beschwerden.
 tire: Reifendruckrechner: Startwert für vorn und hinten (Reifendruck, tubeless, breitere Reifen)
 clo: Kleidung: was heute bei diesem Wetter passt (was anziehen, kurz oder lang, Regen, Kälte)
 wx: Wetter einschalten: Kleidungstipp nach der Vorhersage (wie wird das Wetter)
