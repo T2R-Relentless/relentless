@@ -71,18 +71,20 @@ const txt1 = (el, tag) => { const x = el.getElementsByTagName(tag)[0]; return x 
 const lname = e => e.localName || e.nodeName.replace(/^.*:/, '');
 function pwr(el){ for (const c of el.getElementsByTagName('*')) { const n = lname(c).toLowerCase(); if (n === 'power' || n === 'powerinwatts' || n === 'watts') { const v = parseFloat(c.textContent); if (isFinite(v)) return v; } } return null; }
 function tmpv(el){ for (const c of el.getElementsByTagName('*')) { const n = lname(c).toLowerCase(); if (n === 'atemp' || n === 'temp' || n === 'temperature') { const v = parseFloat(c.textContent); if (isFinite(v)) return v; } } return null; }
+/* F54 K1: Trittfrequenz (TCX <Cadence>, Garmin-Erweiterung <ns3:Cadence>/<cad>, GPX <gpxtpx:cad>) */
+function cadv(el){ for (const c of el.getElementsByTagName('*')) { const n = lname(c).toLowerCase(); if (n === 'cadence' || n === 'cad') { const v = parseFloat(c.textContent); if (isFinite(v) && v >= 0 && v < 255) return v; } } return null; }
 function hrv(el){ for (const c of el.getElementsByTagName('*')) { const n = lname(c).toLowerCase(); if (n === 'hr' || n === 'heartrate' || n === 'heartratebpm') { const v = parseFloat(c.textContent); if (isFinite(v) && v > 30) return v; } } return null; }
 function parseGPX(x){
   const pts = [], trk = x.getElementsByTagName('trk')[0], ty = trk ? txt1(trk, 'type') : null;
   if (ty && !/bik|cycl|ride|rad|road|gravel|mtb|mountain/i.test(ty)) throw new Error('Das ist keine Radfahrt (' + ty + ').');
-  for (const e of x.getElementsByTagName('trkpt')) { const tm = txt1(e, 'time'), el = txt1(e, 'ele'); pts.push({t:tm ? Date.parse(tm) / 1000 : null, a:el != null ? parseFloat(el) : null, p:pwr(e), h:hrv(e), tc:tmpv(e), lat:parseFloat(e.getAttribute('lat')), lon:parseFloat(e.getAttribute('lon')), d:null}); }
+  for (const e of x.getElementsByTagName('trkpt')) { const tm = txt1(e, 'time'), el = txt1(e, 'ele'); pts.push({t:tm ? Date.parse(tm) / 1000 : null, a:el != null ? parseFloat(el) : null, p:pwr(e), h:hrv(e), tc:tmpv(e), c:cadv(e), lat:parseFloat(e.getAttribute('lat')), lon:parseFloat(e.getAttribute('lon')), d:null}); }
   if (!pts.length) throw new Error('Die GPX-Datei enthält keine Trackpunkte (nur Routen oder Wegpunkte).');
   if (!pts.some(q => q.t)) throw new Error('Die GPX-Datei enthält keine Zeitstempel. Geplante Touren lassen sich nicht auswerten, nur aufgezeichnete Fahrten.');
   const nm = x.getElementsByTagName('name')[0]; return {pts, ses:[], name:nm ? nm.textContent.trim() : ''};
 }
 function parseTCX(x){
   const act = x.getElementsByTagName('Activity')[0], sp = act && act.getAttribute('Sport'); if (sp && !/bik|cycl/i.test(sp)) throw new Error('Das ist keine Radfahrt (' + sp + ').');
-  const pts = []; for (const e of x.getElementsByTagName('Trackpoint')) { const tm = txt1(e, 'Time'), d = txt1(e, 'DistanceMeters'), a = txt1(e, 'AltitudeMeters'); pts.push({t:tm ? Date.parse(tm) / 1000 : null, d:d != null ? parseFloat(d) : null, a:a != null ? parseFloat(a) : null, p:pwr(e), h:hrv(e), lat:txt1(e, 'LatitudeDegrees') != null ? parseFloat(txt1(e, 'LatitudeDegrees')) : null, lon:txt1(e, 'LongitudeDegrees') != null ? parseFloat(txt1(e, 'LongitudeDegrees')) : null}); }
+  const pts = []; for (const e of x.getElementsByTagName('Trackpoint')) { const tm = txt1(e, 'Time'), d = txt1(e, 'DistanceMeters'), a = txt1(e, 'AltitudeMeters'); pts.push({t:tm ? Date.parse(tm) / 1000 : null, d:d != null ? parseFloat(d) : null, a:a != null ? parseFloat(a) : null, p:pwr(e), h:hrv(e), c:cadv(e), lat:txt1(e, 'LatitudeDegrees') != null ? parseFloat(txt1(e, 'LatitudeDegrees')) : null, lon:txt1(e, 'LongitudeDegrees') != null ? parseFloat(txt1(e, 'LongitudeDegrees')) : null}); }
   if (!pts.length) throw new Error('Die TCX-Datei enthält keine Trackpunkte.'); const nm = act && txt1(act, 'Notes'); return {pts, ses:[], name:nm || ''};
 }
 function hav(a, b){ const R = 6371000, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r, q = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); }
@@ -115,6 +117,8 @@ function summarize(r, fname){
   if (pts.length >= 10 && !pts.some(q => q.lat != null && isFinite(q.lat) && Math.abs(q.lat) <= 90 && !(q.lat === 0 && q.lon === 0))) out.in = 1;
   if (ses.some(s => s && [5, 6, 58].includes(s.sub)) || rideIndoorTy(r.ty)) out.in = 1;
   if (sHm > 0) out.hmDev = 1;
+  /* F54 K1: mittlere Trittfrequenz ohne Rollphasen (Werte über 0) und ohne Ausreißer; nur mit genug Werten (mindestens 5 Minuten) */
+  { const C = pts.map(q => q.c).filter(c => c != null && c > 0 && c < 200); if (C.length >= 300 || (C.length >= 20 && C.length >= .3 * pts.length && sec >= 300)) out.cad = Math.round(C.reduce((q, c) => q + c, 0) / C.length); }
   /* F32: eine TSS-Rechnung für alle Stellen (FTP am Fahrtdatum, sonst Puls, sonst keine TSS) */
   try { const t = rideTss(out); out.tss = t.tss; out.tssS = t.src; } catch (e) { elog(e); }
   /* F25: Höhenprofil, Streckenlinie und Leistungsreihe im Hintergrund ablegen */

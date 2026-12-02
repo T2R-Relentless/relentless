@@ -82,6 +82,7 @@ function coFnWahl(j, res, frage, faden){
   try {
     const id = j && typeof j.funktion === 'string' ? j.funktion : ''; if (!id || id === 'keine' || !res) return null;
     if (res.ok || res.gegen || res.typ === 'rueckfrage' || res.quelle === 'fitOhne' || coFnNie(frage, id === 'wnach' || id === 'wvor' ? ['protein', 'eiweiß'] : null)) return null; /* Gegenvorschlag hat schon „Übernehmen“ */
+    if (['hk', 'wnach', 'mmprof'].includes(id) && coTpJung()) return null; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen (auch Watt pro Kilo im Leistungsprofil), auch nicht als Verweis */
     const z = coFnZiel(id); if (!z) return null;
     if ((faden || []).some(r => r && r.res && r.res.fn && (r.res.fn === id || r.res.fn === z.id))) return null;
     if (z.tab && heroTab === z.tab && !vw) return null;
@@ -111,9 +112,10 @@ function coFnEssen(frage){
 function coFnErsatz(frage, faden){
   try { const id = coFnLokal(frage); return id && !(faden || []).some(r => r && r.res && r.res.fn === id) ? id : null; } catch (e) { elog(e); return null; }
 }
-function coFnLokal(frage){
+/* F54: ohneEssen (Paket w5): Essen vor und nach dem Training beantwortet die KI selbst (Thema ernaehrung) */
+function coFnLokal(frage, ohneEssen){
   try {
-    const es = coFnEssen(frage); if (es) return coFnZiel(es) ? es : null;
+    const es = ohneEssen ? null : coFnEssen(frage); if (es) return coFnZiel(es) && !(es === 'wnach' && coTpJung()) ? es : null; if (ohneEssen && coFnEssen(frage)) return null;
     const n = coKiN(frage); if (coFnNie(frage) || coKiAny(n, CO_FN_PLAN).length) return null;
     const hit = CO_FN_LOKAL.find(([, W]) => coKiAny(n, W).length); if (!hit) return null;
     return coFnZiel(hit[0]) ? hit[0] : null;

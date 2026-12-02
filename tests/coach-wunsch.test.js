@@ -311,7 +311,7 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async (u, o) => { sent.push({u, o, b:JSON.parse(o.body)}); return cwResp(ok200); }};
   let r = await cwCall(K, deps, {body:cwPk({name:'Alex', datum:'2026-11-09'})}); eq(r, {s:200, j:CW_OK}, 'Antwort nur mit den sechs Feldern');
   const b = sent[0].b; eq(sent[0].u, 'https://api.anthropic.com/v1/messages'); eq([b.model, b.max_tokens, b.output_config.effort], ['claude-opus-5-5', 4000, 'medium'], 'Modell wie F40');
-  eq(b.system, KI_WU_PROMPT, 'eigener Prompt'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
+  eq(b.system, [{type:'text', text:KI_WU_PROMPT, cache_control:{type:'ephemeral'}}], 'eigener Prompt (F54: als Block mit Cache-Haltepunkt)'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
   ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Pro-Code, keine Kennung an die KI');
   eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2650, 'gemeinsamer Monatszähler');
   eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1 und w2');
@@ -324,7 +324,7 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   const st2 = cwStore(); st2.m.set('tokens-2026-11', JSON.stringify({tokens:5000})); const d2 = {...deps, store:st2, env:{...deps.env, budget:'5000'}}; const n1 = sent.length;
   eq((await cwCall(K, d2)).s, 503); eq(sent.length, n1, 'Budget erreicht: kein KI-Aufruf');
   /* F40: Spruch-Weg unverändert (Standard-Schema und -Prompt) */
-  eq(C.kiBody({v:3}).output_config.format.schema, C.KI_ANTWORT_SCHEMA); eq(C.kiBody({v:3}).system, KI_PROMPT);
+  eq(C.kiBody({v:3}).output_config.format.schema, C.KI_ANTWORT_SCHEMA); eq(C.kiBody({v:3}).system, [{type:'text', text:KI_PROMPT, cache_control:{type:'ephemeral'}}]);
   eq(C.kiBody({v:3}, null, K.KI_WU_SCHEMA).output_config.format.schema, K.KI_WU_SCHEMA, 'Schema als Parameter');
   const fn = await (await fetch('../netlify/functions/coach-wunsch.mjs', {cache:'no-store'})).text(); ok(/path:'\/api\/coach-wunsch'/.test(fn) && /kiSpeicher\(\)/.test(fn), 'Funktion /api/coach-wunsch mit gemeinsamem Budget-Speicher');
 });
@@ -1137,9 +1137,9 @@ test('F43 Nachfragen: Hinweis „Wusstest du schon?“ mit Anker, Neuigkeiten 23
   const a = await cwApp(); eq(a.$("DYK.find(t => t[0] === 'cowunach')[3]"), 'dykCoWu()'); ok(a.$("dykList().some(t => t[0] === 'cowunach')"), 'Hinweis mit Pro-Code sichtbar');
   a.page('settings'); a.w.dykCoWu(); await a.tick(150); eq(a.$('document.activeElement && document.activeElement.id'), 'coWuIn', 'Knopf führt ins Feld');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['232'])")), x = W.find(y => /Nachfragen/.test(y.de)); ok(x && x.en && x.ic === 'cowu' && x.go === 'fn:dykCoWu', 'Neuigkeit 232: ' + JSON.stringify(W));
-  const ds = a.w.lglDs(); ok(/Bei Nachfragen gehen die vorigen Sätze und Antworten dieses Fadens mit\./.test(ds), 'Datenschutz nennt den Verlauf');
+  const ds = a.w.lglDs(); ok(/Bei Nachfragen gehen die vorigen Sätze und Antworten dieses Gesprächs mit, höchstens sechs Runden\./.test(ds), 'Datenschutz nennt den Verlauf (F54: höchstens sechs Runden)');
   a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))'); eq([...a.w.__iMiss.keys()], [], 'Datenschutz englisch');
-  ok(/earlier sentences and answers of this thread/.test(a.$('document.getElementById("dsx").textContent')));
+  ok(/previous sentences and answers of this conversation are included, at most six rounds/.test(a.$('document.getElementById("dsx").textContent')));
   a.$("document.body.insertAdjacentHTML('beforeend', `<div id='dykx'>${esc(DYK.find(t => t[0] === 'cowunach')[1])}</div>`); i18nDom(document.getElementById('dykx'))"); eq([...a.w.__iMiss.keys()], [], 'Hinweis englisch'); ok(/Just ask a follow-up/.test(a.$("document.getElementById('dykx').textContent")));
   const {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'); ok(/VERLAUF \(nur bei Nachfragen\)/.test(KI_WU_PROMPT) && /Es zählt nur\s+der neueste Satz/.test(KI_WU_PROMPT) && /Gültig ist allein tage/.test(KI_WU_PROMPT) && /genau einer Aktion, nie mit zwei/.test(KI_WU_PROMPT) && /nie aus dem Verlauf/.test(KI_WU_PROMPT), 'Prompt-Abschnitt VERLAUF');
   const bsp = KI_WU_PROMPT.match(/Nachfrage "Und warum nicht hart\?".*?(\{"aktion".*\})/)[1]; ok(a.$(`coWuText(${JSON.stringify(JSON.parse(bsp).grund)}, {frage:'Und warum nicht hart?'})`), 'Beispiel besteht die Prüfung der App');
@@ -1522,7 +1522,7 @@ test('F53 Server: funktion nur für Paket w4 (aus dem Katalog, sonst keine), w3 
   eq(K.kiWuAntwort(q, {v:'w3'}), {aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'ablehnen', grund:'Einen Wert nenne ich hier nicht.', optionen:[]}, 'w3 ohne funktion');
   eq(K.kiWuAntwort(cwFnAnt(CW_OK, 'tire'), {v:'w2'}), CW_OK, 'w2: sechs Felder'); eq(K.kiWuAntwort(cwFnAnt(CW_OK, 'tire'), {v:'w1'}), CW_OK, 'w1: sechs Felder');
   eq(K.kiWuAntwort({...CW_OK, funktion:'tire', x:1}, {v:'w4'}), undefined, 'fremdes Feld: Form falsch');
-  eq(K.kiWuPaket({...cwPk(), v:'w4'}).v, 'w4', 'Paket w4 angenommen'); eq(K.kiWuPaket({...cwPk(), v:'w4', funktion:'tire'}), undefined, 'Paket ohne fremde Felder'); eq(K.kiWuPaket({...cwPk(), v:'w5'}), undefined);
+  eq(K.kiWuPaket({...cwPk(), v:'w4'}).v, 'w4', 'Paket w4 angenommen'); eq(K.kiWuPaket({...cwPk(), v:'w4', funktion:'tire'}), undefined, 'Paket ohne fremde Felder'); eq(K.kiWuPaket({...cwPk(), v:'w6'}), undefined, 'unbekannte Version'); eq(K.kiWuPaket({...cwPk(), v:'w5'}).v, 'w5', 'F54: w5 angenommen');
   /* ganzer Weg mit nachgebauter KI */
   for (const [v, fn, soll] of [['w4', 'tire', 'tire'], ['w4', 'gibtsnicht', 'keine'], ['w3', 'tire', undefined]]) {
     const ok200 = {stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(cwFnAnt({...cwQ('ablehnen', 'Dazu nenne ich keinen Wert.'), optionen:[]}, fn))}], usage:{input_tokens:10, output_tokens:10}};

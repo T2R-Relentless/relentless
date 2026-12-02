@@ -60,6 +60,7 @@ function impRow(a, known){
   const o = {id:'i' + gid, d:day, h:+(loc.slice(11, 13)) || null, n:String(a.activityName || 'Radfahrt').slice(0, 50), km:Math.round(km * 10) / 10, hm:Math.round(+a.elevationGain || 0), sec,
     np:Math.round(+a.normPower || 0), hr:Math.round(+a.averageHR || 0) || undefined, gt:+a.trainingStressScore > 0 ? Math.round(+a.trainingStressScore * 10) / 10 : undefined, gid, imp:1, ts, ...(indoor ? {in:1} : {})};
   if (+a.avgPower > 0) o.ap = Math.round(+a.avgPower);
+  if (+a.averageBikingCadenceInRevPerMinute > 0) o.cad = Math.round(+a.averageBikingCadenceInRevPerMinute); /* F54 K1: Trittfrequenz aus der Garmin-Liste */
   const t = rideTss({...o, day}); o.tss = t.tss; o.tssS = t.src;
   Object.keys(o).forEach(k => { if (o[k] === undefined) delete o[k]; });
   S.arch = S.arch || []; S.arch.push(o); known.add(gid); return 'add';

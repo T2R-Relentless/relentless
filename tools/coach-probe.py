@@ -95,7 +95,7 @@ def konstanten():
 
 
 def body(paket, system, k, effort, schema=None):
-    """Gleicher Aufbau wie kiBody() in lib/coach.mjs: kein thinking, keine temperature/top_p, kein Prompt-Caching."""
+    """Gleicher Aufbau wie kiBody() in lib/coach.mjs: kein thinking, keine temperature/top_p. Das Prompt-Caching (cache_control am Systemprompt, F54) lässt die Probe weg: Sie misst die Tokens ohne Zwischenspeicher."""
     v = VARIANTEN.get(effort)
     return {'model': v[0] if v else k['KI_MODELL'], 'max_tokens': v[4] if v else k['KI_MAX_TOKENS'], 'system': system,
             'messages': [{'role': 'user', 'content': json.dumps(paket, ensure_ascii=False, separators=(',', ':'))}],
