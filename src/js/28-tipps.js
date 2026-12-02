@@ -102,6 +102,8 @@ const DYK = [
   ['cowunach', 'Reicht dir die erste Antwort nicht? Frag unter der Antwort einfach nach, etwa „Und warum?“. Bis zu zwei Nachfragen, der Coach kennt dabei deine vorigen Fragen.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F54: Verlauf, Fahrt und Gedächtnis; der Knopf führt mit Zustimmung ins Feld „Frag den Coach“, sonst zum Schalter */
   ['covl', 'Dein Coach vergleicht mit früher: Frag etwa „Wo stehe ich im Vergleich zu vor einem Jahr?“ oder „Warum war mein Puls gestern so hoch?“. Dafür gehen Monatswerte und bei Fahrtfragen auch Pulswerte mit, nur wenn du zustimmst.', 'Ausprobieren', "dykCoVl()", () => !!S.p && coKiOn()],
+  /* F54 Teil 2: Planänderungen (Woche umbauen, Tausch über die Wochengrenze, Event und Erholungswoche verschieben); Anker: Feld „Frag den Coach“ */
+  ['copla', 'Der Coach baut auf Wunsch deine Woche um: Sag etwa „Mittwoch habe ich nur eine Stunde, Freitag gar keine Zeit“. Er zeigt Vorher und Nachher, du entscheidest, und bis zum Abend kannst du alles rückgängig machen.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F44: Rückfrage statt Raten; der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   /* F53: Coach verweist auf Funktionen der App (Anker: Feld „Frag den Coach“ mit dem Cursor im Feld) */
   ['cofn', '„Frag den Coach“ kennt die Funktionen der App: Unter der Antwort steht, wo du mehr findest, etwa der Reifendruckrechner oder die Kleidung für heute. Ein Tipp auf den Knopf führt direkt hin.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
