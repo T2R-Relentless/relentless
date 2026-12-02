@@ -3,9 +3,12 @@
    Antwortschema) und formuliert nichts um; Zwecksatz, Knopf und Sprungziel nimmt die App aus ihrer eigenen Liste (CO_FN in
    src/js/48l-coach-funktionen.js) und prüft dort auch, ob die Funktion beim Nutzer verfügbar ist. z ist der Zweck ohne Zahlen,
    so wie er im Prompt steht (Abschnitt FUNKTIONEN). Neue DYK-Kennungen kommen nicht automatisch hinein (K3): Ein Test meldet
-   jede Kennung mit Sprungziel, die weder hier noch in KI_WU_FN_AUS steht. */
+   jede Kennung mit Sprungziel, die weder hier noch in KI_WU_FN_AUS steht. wvor und wnach (Abschnitte in „Wissen“) haben kein
+   DYK-Gegenstück, ihr Ziel steht direkt in CO_FN. */
 export const KI_WU_FN = [
   {id:'tire', z:'Reifendruckrechner: Startwert für vorn und hinten (Reifendruck, tubeless, breitere Reifen)'},
+  {id:'wvor', z:'Wissen: Essen vor dem Training und am Renntag (Frühstück, Timing)'},
+  {id:'wnach', z:'Wissen: Essen nach dem Training mit Mengen je Gewicht (Regeneration, Eiweiß, Auffüllen)'},
   {id:'clo', z:'Kleidung: was heute bei diesem Wetter passt (was anziehen, kurz oder lang, Regen, Kälte)'},
   {id:'wx', z:'Wetter einschalten: Kleidungstipp nach der Vorhersage (wie wird das Wetter)'},
   {id:'fuel', z:'Essen: was vor, während und nach der Einheit passt (Verpflegung, Long Ride)'},
