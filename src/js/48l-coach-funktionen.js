@@ -89,7 +89,7 @@ const CO_FN_LOKAL = [
   ['tire', ['reifendruck', 'luftdruck', 'reifen druck', 'tyre pressure', 'tire pressure', 'tyre pressures', '=psi']],
   ['clo', ['kleidung', 'was ziehe', 'was zieh ich', 'was soll ich anziehen', 'was anziehen', 'ziehe ich an', 'zieh ich an', '=anziehen', 'what to wear', 'what should i wear', 'what do i wear', 'clothing', '=clothes']],
   ['backup', ['datensicherung', '=sicherung', '=sicherungen', 'daten sichern', 'backup', '=back up']],
-  ['exp', ['export', 'exportieren', '=exportiere']]]; /* Zwift und Kalender wählt die KI selbst (exp), lokal nur das eindeutige Wort */
+  ['exp', ['export']]]; /* Zwift und Kalender wählt die KI selbst (exp), lokal nur das eindeutige Wort */
 const CO_FN_PLAN = ['kürz', 'verschieb', 'verleg', 'tausch', 'absag', 'ausfall', 'fällt aus', '=länger', '=leichter', '=frei', '=nicht', 'shorter', 'move', 'swap', '=skip', 'longer', 'easier', 'cancel', '=instead', 'statt'];
 function coFnLokal(frage){
   try {
