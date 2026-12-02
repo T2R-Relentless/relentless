@@ -112,7 +112,7 @@ const W5_FORM = ['sehr frisch', 'frisch', 'ausgewogen', 'müde', 'sehr müde', '
 const zahlIn = (v, lo, hi, step, nl) => (nl && v === null) || (typeof v === 'number' && isFinite(v) && v >= lo && v <= hi && (!step || Math.abs(v / step - Math.round(v / step)) < 1e-6));
 const istBool = v => typeof v === 'boolean';
 const w5Kz = (k, x) => { x = obj(x); if (!x || !genau(x, k)) return false;
-  return zahlIn(x.jetzt, 0, 5000, 0, 1) && zahlIn(x.damals, 0, 5000, 0, 1) && zahlIn(x.diff, -5000, 5000, 0, 1) && (x.wort === null || W5_WORT.includes(x.wort)); };
+  return zahlIn(x.jetzt, 0, 20000, 0, 1) && zahlIn(x.damals, 0, 20000, 0, 1) && zahlIn(x.diff, -20000, 20000, 0, 1) && (x.wort === null || W5_WORT.includes(x.wort)); };
 const w5Best = (b, maxAnstr) => { if (b === null) return true; b = obj(b); if (!b || !genau(b, W5_BEST)) return false;
   return W5_BEST.every(k => maxAnstr ? (b[k] === null || (w5Kz(['jetzt', 'damals', 'diff', 'wort', 'maxAnstr'], b[k]) && istBool(b[k].maxAnstr))) : zahlIn(b[k], 50, 2500, 5, 1)); };
 function w5Monat(m){
@@ -155,7 +155,8 @@ function w5Frueher(a){
     return ganz(e.vorTagen, 0, 90) && KI_WU_THEMEN5.includes(e.thema) && vlTxt(e.frage, 1, KI_WU_MAX) && !W5_DATUM.test(e.frage) && !!r && genau(r, ['aktion', 'uebernommen'])
       && (r.aktion === null || KI_WU_AKTIONEN.includes(r.aktion)) && istBool(r.uebernommen); });
 }
-const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher'];
+/* u18: nur true (Fachregel LF3, Person unter 18: keine Mengen, keine Gewichtsthemen); fehlt sonst */
+const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher', 'u18'];
 /* Paket w1 (ältere App), w2 (F43), w3 (F44, gleiche Felder wie w2, versteht die Rückfrage) und w4 (F53, gleiche Felder wie w3,
    versteht den Verweis funktion): nur feste Felder. Kein Datum, kein Name, kein Befinden (die App schickt keine). w1 enthält
    keine Form- oder FTP-Werte; w2 hat dieselben Felder und höchstens den Steckbrief fit, sonst nichts (unbekannte Felder: abgewiesen). */
@@ -168,7 +169,7 @@ export function kiWuPaket(o){
   const w5 = o.v === 'w5', K = w5 ? W5_KEYS : ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'];
   let fit, verlauf; if (o.v !== 'w1') { if (Object.keys(o).some(k => !K.includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
     if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit, w5); if (!verlauf) return undefined; } }
-  if (w5 && (('hist' in o && !w5Hist(o.hist)) || ('vergleich' in o && !w5Vj(o.vergleich)) || ('fahrt' in o && !w5Fahrt(o.fahrt)) || ('frueher' in o && !w5Frueher(o.frueher)))) return undefined;
+  if (w5 && (('hist' in o && !w5Hist(o.hist)) || ('vergleich' in o && !w5Vj(o.vergleich)) || ('fahrt' in o && !w5Fahrt(o.fahrt)) || ('frueher' in o && !w5Frueher(o.frueher)) || ('u18' in o && o.u18 !== true))) return undefined;
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, heute = WD.includes(o.heute) ? o.heute : null, wunsch = gmText(o.wunsch, KI_WU_MAX);
   if (!sprache || !heute || !wunsch || !Array.isArray(o.tage) || !o.tage.length || o.tage.length > 14) return undefined;
   const tage = [];
@@ -180,6 +181,7 @@ export function kiWuPaket(o){
   if (w5) { const out = {v:'w5', sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {})};
     /* geprüfte Blöcke unverändert (tiefe Kopie über JSON: nur Zahlen, Wahrheitswerte, Aufzählungen und der geprüfte Fragetext) */
     ['hist', 'vergleich', 'fahrt'].forEach(k => { if (k in o) out[k] = JSON.parse(JSON.stringify(o[k])); });
+    if (o.u18 === true) out.u18 = true;
     if ('frueher' in o) out.frueher = o.frueher.map(e => ({vorTagen:e.vorTagen, thema:e.thema, frage:gmText(e.frage, KI_WU_MAX), ergebnis:{aktion:e.ergebnis.aktion, uebernommen:e.ergebnis.uebernommen}}));
     return out; }
   return o.v !== 'w1' ? {v:o.v, sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {})} : {v:'w1', sprache, heute, wunsch, tage};

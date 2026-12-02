@@ -74,8 +74,8 @@ export function kiPaket(o){
    F54 (Prompt-Caching, Anthropic Messages API): Der feste Systemprompt steht als Liste von Text-Blöcken, jeder mit
    cache_control {type:'ephemeral'} (höchstens 4 Haltepunkte; hier 1 bzw. 2). Folgeanfragen mit demselben Prompt lesen den
    Teil aus dem Zwischenspeicher (günstigere Eingabe-Tokens); das Paket (messages) bleibt außerhalb des Zwischenspeichers.
-   prompt: Text oder Liste von Texten (Wunsch-Weg w5: Grundprompt + Ergänzung, der Grundprompt bleibt als eigener Haltepunkt
-   gemeinsam mit w1–w4 im Zwischenspeicher). */
+   prompt: Text oder Liste von Texten (Wunsch-Weg w5: Grundprompt + Ergänzung). Der Zwischenspeicher gilt je Schema getrennt
+   (das Antwortschema in output_config gehört zum festen Teil): w1–w4 und w5 haben je einen eigenen Eintrag, ebenso der Spruch. */
 export const KI_CACHE = {type:'ephemeral'};
 export function kiSystem(prompt){
   return (Array.isArray(prompt) ? prompt : [prompt || KI_PROMPT]).filter(t => typeof t === 'string' && t).map(t => ({type:'text', text:t, cache_control:KI_CACHE}));
