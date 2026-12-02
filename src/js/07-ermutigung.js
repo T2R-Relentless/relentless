@@ -11,7 +11,7 @@ function cheerScan(miss){
     if (HARD.includes(x.t) || x.t === 'race') queueCheer({key:`h|${p.start}|${w}|${i}`, kind:'hard', x});
     else if (x.t === 'long' && x.m >= 150) queueCheer({key:`l|${p.start}|${w}|${i}`, kind:'long', x}); });
   const ks = pl.map((x, i) => (pOrig(pl, i) || x).m ? i : -1).filter(i => i >= 0);
-  if (ks.length && ks.every(dn)) { const P = phases(p).find(x => w >= x.from && w <= x.to) || {}, rec = w % 4 === 0 || (p.recW || []).includes(w);
+  if (ks.length && ks.every(dn)) { const P = phases(p).find(x => w >= x.from && w <= x.to) || {}, rec = recWk(p, w) || (p.recW || []).includes(w); /* F54 Teil 2: Rhythmus und verschobene Erholungswoche */
     queueCheer({key:`w|${p.start}|${w}`, kind:rec ? 'recweek' : (P.key === 'build' || P.key === 'peak') ? 'hardweek' : 'week', w, n:ks.length, min:ks.reduce((q, i) => q + pl[i].m, 0)}); }
   const acts = allActs(), recent = acts.filter(a => a.day >= iso(-3));
   recent.forEach(a => {

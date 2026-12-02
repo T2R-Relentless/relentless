@@ -49,7 +49,8 @@ const recMvOf = (p, w) => { const L = p && Array.isArray(p.recMv) ? p.recMv : nu
 const recWk = (p, w) => { const mv = recMvOf(p, w); if (mv) return mv === 2; const s = tpSwap(p); return s && w === s.load ? false : s && w === s.rec ? true : w % rhyN(p) === 0; };
 const rampOf = (p, w) => { const mv = recMvOf(p, w); if (mv) return mv === 2 ? .65 : 1; const s = tpSwap(p); return s && w === s.load ? 1 : s && w === s.rec ? .65 : (rhyN(p) === 3 ? [.94, 1, .65] : [.88, .94, 1, .65])[(w - 1) % rhyN(p)]; };
 /* laufende Nummer der Belastungswoche (Entlastungswochen nicht mitgezählt) */
-const loadWk = (p, w) => w - Math.floor(w / rhyN(p));
+/* F54 Teil 2: verschobene Erholungswoche (recMv) zählt an ihrer neuen Stelle */
+const loadWk = (p, w) => w - Math.floor(w / rhyN(p)) - (p && Array.isArray(p.recMv) ? p.recMv.reduce((n, m) => n + (m && m.nach <= w && m.von > w ? 1 : 0) - (m && m.von <= w && m.nach > w ? 1 : 0), 0) : 0);
 
 /* ---- Bearbeiten: in der Planung direkt im Entwurf S.d, im laufenden Plan in einem Entwurf agD ---- */
 let agD = null, agMsg = '', agProp = null;
