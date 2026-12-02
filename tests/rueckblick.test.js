@@ -99,3 +99,13 @@ test('F52 (Korrektur): Fahrt am Kranktag zählt in den Kacheln nicht als erledig
   const b = await rbApp(); b.$("S.p.exe = {[S.wk + '-2']:{score:80, verdict:'ok', parts:[{score:80}], partial:false, sec:3600, dr:1}}; save()"); eq(rbSchnitt(b), null); ok(/<span>TSS<\/span>/.test(b.$('whBody(rcWeeks().find(r => r.w === S.wk))')));
   b.noErrors();
 });
+
+test('F52 (Korrektur 2): abgeschlossene Woche – Kachel, Liste der Rückblicke, Kurzzeile und aufgeklappter Eintrag zeigen dieselbe Zahl', async () => {
+  const a = await rbApp(); rbExe(a, 1); a.$("feelDay(1, 'sick')");
+  a.setNow(at(2026, 11, 23)); a.page(null); eq(a.$('S.wk'), 3, 'neue Woche'); eq(a.$('(S.prevPlan || {}).w'), 2); const n = a.$('S.p.wh[2].n');
+  eq(a.$('S.p.wh[2].nd'), 1, 'Wochenbilanz unverändert');
+  const soll = '0/' + n, txt = h => String(h).replace(/<[^>]+>/g, ' ');
+  ok(txt(a.$('whBody(S.p.wh[2])')).includes(soll), 'Kachel'); ok(txt(a.$('rcPage()')).includes(soll + ' Einheiten'), 'Liste der Rückblicke: ' + txt(a.$('rcPage()')).slice(0, 300));
+  ok(a.$('rcSub()').includes('Woche 2: ' + soll), 'Kurzzeile: ' + a.$('rcSub()')); ok(txt(a.$('progCard()')).includes(soll + ' Einheiten'), 'aufgeklappter Eintrag');
+  a.noErrors();
+});

@@ -83,7 +83,7 @@ function whMsg(r){
   return 'In dieser Woche wurde keine Einheit erledigt. Warst du krank oder unterwegs? Unter Einstellungen kannst du den Planstart verschieben.';
 }
 function whBody(r0, full){
-  const r = {...r0, nd:Math.max(0, (r0.nd || 0) - rcNdKrank(r0.w))}; /* F52: Fahrt am Kranktag ist keine erledigte Plan-Einheit */
+  const r = {...r0, nd:rcNdAnz(r0)}; /* F52: Fahrt am Kranktag ist keine erledigte Plan-Einheit */
   const tile = (v, l) => `<div class="rvt"><b>${v}</b><span>${l}</span></div>`;
   const hh = m => m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(m / 60);
   return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '<span aria-hidden="true">–</span><span class="sr-only">keine Bewertung</span>', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
@@ -175,7 +175,7 @@ function progCard(){
       <div class="plg"><span><i class="lg-bp"></i>geplant</span><span><i class="lg-bd"></i>erledigt</span>${cl.length > 1 ? '<span><i class="lg-ctl"></i>Fitness (CTL, geschätzt)</span>' : ''}</div>`;
   }
   const revs = Object.keys(p.wh || {}).map(Number).sort((a, b) => b - a);
-  const list = revs.length ? `<p class="mt-5 font-semibold">Wochenrückblicke</p><div class="mt-2 space-y-2">${revs.slice(0, 8).map(w => { const r = p.wh[w]; return `<details class="rvd"${w === revs[0] ? ' open' : ''}><summary><b>Woche ${w}</b><span>${r.nd}/${r.n} Einheiten · ${mm(r.dm)}${r.sc != null ? ' · Ø ' + r.sc + '/100' : ''}</span></summary>${whBody(r)}</details>`; }).join('')}</div>` : '<p class="mt-4 text-xs" style="color:var(--mute)">Ab jetzt speichert die App zum Ende jeder Woche einen Rückblick. Er erscheint dann hier und zu Wochenbeginn auf der Startseite.</p>';
+  const list = revs.length ? `<p class="mt-5 font-semibold">Wochenrückblicke</p><div class="mt-2 space-y-2">${revs.slice(0, 8).map(w => { const r = p.wh[w]; return `<details class="rvd"${w === revs[0] ? ' open' : ''}><summary><b>Woche ${w}</b><span>${rcNdAnz({...r, w})}/${r.n} Einheiten · ${mm(r.dm)}${r.sc != null ? ' · Ø ' + r.sc + '/100' : ''}</span></summary>${whBody(r)}</details>`; }).join('')}</div>` : '<p class="mt-4 text-xs" style="color:var(--mute)">Ab jetzt speichert die App zum Ende jeder Woche einen Rückblick. Er erscheint dann hier und zu Wochenbeginn auf der Startseite.</p>';
   return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Verlauf</h2><p class="mt-0.5 text-sm" style="color:var(--mute)">FTP über den ganzen Plan, Woche ${cw} von ${tot}</p>${svg}
     <div class="plg"><span><i class="lg-ftp"></i>dein FTP</span><span><i class="lg-band"></i>erwarteter Korridor</span>${tests.length ? '<span><i class="lg-t"></i>Fitness-Check</span>' : ''}${goal ? '<span><i class="lg-goal"></i>' + (p.goal === 'event' ? 'nötig für Zielzeit' : 'Ziel-FTP') + '</span>' : ''}</div>
     <p class="mt-2 text-xs" style="color:var(--mute)">Der Korridor zeigt, wo dein FTP bei normalem Trainingsverlauf liegen sollte. Er rechnet ab dem letzten übernommenen Fitness-Check neu.</p>${vol}${list}</section>`;

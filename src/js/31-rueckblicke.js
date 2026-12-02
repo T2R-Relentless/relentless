@@ -71,6 +71,8 @@ function rcNdKrank(w){
       if ((x && (x.feel === 'sick' || x.feel === 'inj')) || R.some(q => q.d === ds && (q.lv === 'sick' || q.lv === 'inj'))) n++; });
     return n; } catch (e) { elog(e); return 0; }
 }
+/* Angezeigte erledigte Einheiten einer Woche (alle Anzeige-Stellen des Rückblicks); r.nd selbst bleibt unverändert */
+const rcNdAnz = r => Math.max(0, ((r && r.nd) || 0) - rcNdKrank(r && r.w));
 function rcWeekSc(w){
   try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null && (e.a || e.rid)); /* zusammengefasste Pendeltage allein: TSS-Kachel wie bisher */
     const ok = rcEvals().filter(e => e.k && e.k.split('-')[0] === String(w) && rcEvGefahren(e));
