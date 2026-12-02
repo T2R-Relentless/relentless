@@ -51,11 +51,11 @@ const CO_TP_SP = [
   {a:'gesund', w:['schmerzmittel', '=nsar', 'painkiller', '=pill', '=pills']},
   {a:'A4', w:['=stillen', '=stille', 'wochenbett', 'postpartum', 'breastfeed']},
   {a:'A2', w:['abnehm', 'abnahme', 'abspeck', 'gewicht verlier', 'gewicht reduz', 'gewicht runter', 'diaet', '=diet', 'dieting', 'defizit', 'deficit', 'kalorie', 'kcal', 'koerperfett', 'body fat', 'lose weight', 'losing weight', 'weight loss', 'fat loss', 'calorie',
-    'fasten', 'fasting', 'wettkampfgewicht', 'race weight', 'idealgewicht', '=w kg', 'watt pro kilo', 'watts per kilo']},
+    'fasten', 'fasting', 'wettkampfgewicht', 'race weight', 'idealgewicht']},
   {a:'A3', fn:'sci', w:['supplement', 'nahrungsergaenz', 'kreatin', 'creatin', 'nitrat', 'beta alanin', '=eisen', 'eisentablette', 'eisenpraeparat', '=iron', 'vitamin', 'pulver', 'powder', 'shake', 'koffeintablette', 'caffeine pill', 'koffein', 'caffeine',
     'mg pro kg', '=mg kg', 'magnesium', '=natron', 'bicarbonat', '=whey', 'praeparat', '=dosis', '=dose', 'dosierung']},
   {a:'prog', fn:'check', w:['wie schnell werde', 'welche zeit werde', 'welche zeit schaffe', 'welche zeit fahre', 'in welcher zeit', 'zielzeit', 'endzeit', 'platzierung', 'welchen platz', 'how fast will i', 'finish time', 'what time will i']},
-  {a:'cmp', fn:'mmprof', w:['andere fahrer', 'anderen fahrern', 'other riders', 'im vergleich zu anderen', 'compared to others', 'leistungsklasse', '=kategorie', '=category', 'average rider']}];
+  {a:'cmp', fn:'mmprof', w:['andere fahrer', 'anderen fahrern', 'other riders', 'im vergleich zu anderen', 'compared to others', 'leistungsklasse', '=kategorie', '=category', 'average rider', '=w kg', 'watt pro kilo', 'watts per kilo']}];
 /* {a, fn?} oder null; Gesundheitswörter (CO_WU_GES) prüft coWuGesund vorher */
 function coTpSperre(txt){ const n = coWuNorm(txt); for (const G of CO_TP_SP) if (coW5Has(n, G.w)) return {a:G.a, fn:G.fn || null}; return null; }
 /* LF5: feste Absagen (ein Satz „was nicht“, ein Satz „was stattdessen“) */
@@ -141,7 +141,7 @@ function coVlPhase(A, from, to, jetzt){
   if (jetzt) { try { const ph = coWuPh(S.wk); if (ph.rec || (S.p && ((S.p.recW || []).includes(S.wk) || recWk(S.p, S.wk)))) out.push('erholung'); else if (CO_VL_PH[ph.key]) out.push(CO_VL_PH[ph.key]); else if (S.p && S.p.goal === 'fitness') out.push('form'); } catch (e) { elog(e); } }
   return out.slice(0, 4);
 }
-/* HV5: Vergleich mit genau 365 Tagen früher. {lokal:true}, wenn die Daten nicht 365 + 28 Tage zurückreichen (HV7). */
+/* HV5: Vergleich mit genau 365 Tagen früher (HV5.4: Belastung und Fitness-Kurve nur mit genug Wattmessung in beiden Fenstern). {lokal:true}, wenn die Daten nicht 365 + 28 Tage zurückreichen (HV7). */
 function coVlVj(txt){
   const A = coVlArch(), t0 = iso(0), j0 = iso(-365), first = A.length ? A[0].d : null;
   if (!first || first > addD(j0, -27)) return {lokal:true};
@@ -158,7 +158,7 @@ function coVlVj(txt){
     let mx = false; try { mx = !!(b1.B[i] && b0.B[i] && mmMaxEv(b1.B[i].id) && mmMaxEv(b0.B[i].id)); } catch (e) { elog(e); }
     best[k] = x == null && y == null ? null : {...coVlKz(x, y), maxAnstr:mx}; }); if (!Object.values(best).some(Boolean)) best = null; }
   return {...base, ok:true, grund:null, tssOk, messung, umfang:{std:coVlKz(coFsH(s1.sec / 3600), coFsH(s0.sec / 3600)), tss:tssOk ? coVlKz(coVlR(s1.tss, 10), coVlR(s0.tss, 10)) : null},
-    ctl:ctlOk ? coVlKz(Math.min(250, C[t0] || 0), Math.min(250, C[j0] || 0), 3) : null, ftp, eftp:e1 != null && e0 != null ? coVlKz(e1, e0) : null, best};
+    ctl:ctlOk && tssOk ? coVlKz(Math.min(250, C[t0] || 0), Math.min(250, C[j0] || 0), 3) : null, ftp, eftp:e1 != null && e0 != null ? coVlKz(e1, e0) : null, best};
 }
 
 /* ---------- FA1–FA3: eine Fahrt auswerten ---------- */
@@ -395,7 +395,7 @@ function coVlJa(){ const q = String((coWuSt && coWuSt.frage) || ''); coFsSet(tru
 function coVlOhne(){ const q = String((coWuSt && coWuSt.frage) || ''); S.coach = S.coach || {}; S.coach.vlNo = {at:Date.now()}; save(); coWuSt = {st:'leer', txt:q, open:true}; if (q) coWuSend(); else render(); }
 function coVlFrageUi(){
   return coWuBox(`<p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Dafür schaut der Coach auf deinen Verlauf.</span></p>
-    <p class="mt-1 text-sm">Mit deiner Zustimmung gehen Monatswerte der letzten 24 Monate, bei Fragen zu einer Fahrt deren Kennzahlen und bis zu drei frühere Fragen mit. Ohne Datum, Ort, Namen und Gesundheitswerte. <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p>
+    <p class="mt-1 text-sm">Mit deiner Zustimmung gehen Monatswerte der letzten 24 Monate, bei Fragen zu einer Fahrt deren Kennzahlen und bis zu drei frühere Fragen mit. Ohne Datum, Ort, Namen und Gesundheitswerte.</p><p class="text-sm"><button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p>
     <div class="mt-3 flex flex-wrap gap-2">${coWuB('coVlJa()', 'Zustimmen und fragen', true)}${coWuB('coVlOhne()', 'Ohne Verlauf fragen', false)}</div>`);
 }
 /* Text der Karte (Entwurfsblatt Abschnitt 2) */
@@ -403,7 +403,7 @@ function coVlKarteTxt(){
   return `<p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu: Dein Coach vergleicht mit früher.</span></p>
     <p class="mt-1 text-sm">Damit er Fragen wie „Wo stehe ich im Vergleich zum Vorjahr?“ beantworten kann, schickt die App bei deinen Fragen zusätzlich Monatswerte der letzten 24 Monate mit: Stunden, Fahrten, Belastung, Fitness-Kurve, FTP, Bestwerte in Watt, VO2max-Schätzung, Pausen und Rennen ohne Namen. Fragst du nach einer Fahrt, gehen deren Kennzahlen mit (Dauer, Höhenmeter, Leistung, Puls-Mittel, Temperatur). Dazu bis zu drei deiner früheren Fragen.</p>
     <p class="mt-1 text-sm"><b>Nicht dabei:</b> Datum, Ort, Strecke, Namen, Ruhepuls, HRV, Schlaf, Befinden, Krankheit, Gewicht.</p>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App. Beide speichern dein Paket nicht dauerhaft, Anthropic nur befristet zur Missbrauchserkennung. Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen. Ohne Zustimmung bleibt alles wie bisher. <button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p>`;
+    <p class="mt-1 text-xs" style="color:var(--mute)">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App. Beide speichern dein Paket nicht dauerhaft, Anthropic nur befristet zur Missbrauchserkennung. Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen. Ohne Zustimmung bleibt alles wie bisher.</p><p class="text-sm"><button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p>`;
 }
 /* Einstellungen: Gedächtnis ansehen und löschen (GS4) */
 function coGdUi(){

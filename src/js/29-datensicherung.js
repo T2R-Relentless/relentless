@@ -17,7 +17,10 @@
    ohne w) laden wie bisher (keine Antwort, noch nichts gezeigt).
    F51: Das Gedächtnis des Coachs (S.coach.ged = [{d, r, k, a}], höchstens 14 Tage: Regel, Kennung des Kernsatzes, Antworten) und der
    Tag des letzten Hinweises bei gehäuftem „Keine Lust“ (S.coach.lustH = {a, b}) stehen ebenfalls in S.coach. Beim Lesen wird ged
-   geprüft und gekürzt (coGed, 48k); ältere Sicherungen ohne diese Felder laden wie bisher (kein Bezug auf gestern, keine Zähler). */
+   geprüft und gekürzt (coGed, 48k); ältere Sicherungen ohne diese Felder laden wie bisher (kein Bezug auf gestern, keine Zähler).
+   F54: Erweiterte Zustimmung (S.coach.fitOk = {at, v:2}), Ablehnung der Verlaufsfrage (S.coach.vlNo = {at}) und das Coach-Gedächtnis
+   (S.coach.gd = [{id, d, th, f, a, u}], höchstens 10 Einträge und 90 Tage) stehen ebenfalls in S.coach. Beim Lesen wird gd geprüft und
+   gekürzt (coGd, 48m); ältere Sicherungen ohne diese Felder laden wie bisher (v:1 behält den Steckbrief, kein Gedächtnis). */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */

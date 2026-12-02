@@ -90,7 +90,10 @@ export function kiAntwort(a){
   const k = Object.keys(a); if (k.length !== 1 || !KI_FELDER.every(f => typeof a[f] === 'string')) return undefined;
   return {spruch:a.spruch.slice(0, 200)};
 }
-const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = (+u.input_tokens || 0) + (+u.output_tokens || 0); return isFinite(n) && n > 0 ? n : 0; };
+/* F54: Mit Prompt-Caching zählt Anthropic den zwischengespeicherten Teil getrennt (input_tokens enthält ihn dann nicht). Damit das
+   Monatsbudget nicht unbemerkt überzogen wird, zählen Schreiben in den Zwischenspeicher mit 1,25 und Lesen mit 0,1 (Preisfaktoren
+   gegenüber normaler Eingabe), gerundet. */
+const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = Math.round((+u.input_tokens || 0) + (+u.output_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + .1 * (+u.cache_read_input_tokens || 0)); return isFinite(n) && n > 0 ? n : 0; };
 /* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz.
    Bei zeit und netz ist tokens die Pauschale KI_PAUSCHAL. F41: o.schema und o.antwort (Formprüfung) als Parameter,
    ohne Angabe Spruch-Schema und kiAntwort. */

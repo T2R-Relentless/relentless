@@ -196,6 +196,11 @@ test('Server: w5 gültig, unbekannte Felder (Datum, GPS, Ruhepuls) abgewiesen, G
   const h = new Headers({origin:'https://app.example', 'content-type':'application/json', 'x-coach-team':'Rot-Weiss-2027', 'x-coach-geraet':'verlauf-0000000000000001'}), body = JSON.stringify(pv);
   const r = await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h, text:async () => body}, {ip:'10.9.9.9'}, deps); eq(r.status, 200, 'w5 über den Server'); eq((await r.json()).mehr, 'Mehr.');
   eq(sent.system.length, 2, 'w5: Grundprompt und Ergänzung'); eq(sent.output_config.format.schema, K.KI_WU_SCHEMA5);
+  /* Budget: Lesen aus dem Zwischenspeicher zählt mit 0,1, Schreiben mit 1,25 */
+  const st2 = {m:new Map(), get:async k => st2.m.has(k) ? JSON.parse(st2.m.get(k)) : null, set:async (k, v) => { st2.m.set(k, JSON.stringify(v)); }};
+  const d2 = {...deps, store:st2, fetch:async () => new Response(JSON.stringify({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(ant)}], usage:{input_tokens:3000, output_tokens:200, cache_creation_input_tokens:0, cache_read_input_tokens:10000}}), {status:200})};
+  const h2 = new Headers({origin:'https://app.example', 'content-type':'application/json', 'x-coach-team':'Rot-Weiss-2027', 'x-coach-geraet':'verlauf-0000000000000002'});
+  eq((await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h2, text:async () => body}, {ip:'10.9.9.8'}, d2)).status, 200); eq(JSON.parse(st2.m.get('tokens-2026-11')).tokens, 4200, '3000 + 200 + 0,1 × 10000');
   a.noErrors();
 });
 
