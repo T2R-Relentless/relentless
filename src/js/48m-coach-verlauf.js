@@ -25,10 +25,12 @@ const coW5Has = (n, L) => L.some(w => w[0] === '=' ? n.includes(' ' + w.slice(1)
 
 /* ---------- Fragen erkennen (lokal, Normalform coWuNorm) ---------- */
 const CO_VL_VJ = ['vorjahr', 'letztes jahr', 'letzten jahr', 'vor einem jahr', 'vor 1 jahr', 'vor 12 monaten', 'vor zwoelf monaten', 'im jahr davor', 'year ago', 'last year', 'previous year', '12 months ago', 'twelve months ago'];
-const CO_VL_W = ['verlauf', 'vergleich', 'verglichen', 'als frueher', 'zu frueher', 'mit frueher', 'frueher war', 'damals', 'entwickelt', 'entwicklung', 'fortschritt', 'monaten', 'diese saison', 'letzte saison', 'meine saison',
-  'wo stehe ich', 'besser geworden', 'fitter geworden', 'gesteigert', 'history', 'compare', 'compared', 'progress', 'months', 'this season', 'last season', 'where do i stand', 'over time', 'improved', 'back then'];
+const CO_VL_W = ['verlauf', 'als frueher', 'zu frueher', 'mit frueher', 'frueher war', 'damals', 'entwickelt', 'entwicklung', 'fortschritt', 'monaten', 'diese saison', 'letzte saison', 'meine saison',
+  'wo stehe ich', 'besser geworden', 'fitter geworden', 'gesteigert', 'history', 'progress', 'months', 'this season', 'last season', 'where do i stand', 'over time', 'improved', 'back then'];
+/* „Vergleich“ allein ist keine Verlaufsfrage (etwa „im Vergleich zu Sweet Spot“), nur mit Zeitbezug */
+const CO_VL_CMP = ['vergleich', 'verglichen', 'compare', 'compared', 'comparison'], CO_VL_ZEIT = ['jahr', 'monat', 'frueher', 'damals', 'sommer', 'winter', 'fruehjahr', 'herbst', 'saison', 'year', 'month', 'earlier', 'back then', 'summer', 'spring', 'autumn', 'season', 'last'];
 /* 'vj' (Vorjahr), 'hist' (Verlauf) oder '' */
-function coVlArt(txt){ const n = coWuNorm(txt); return coW5Has(n, CO_VL_VJ) ? 'vj' : coW5Has(n, CO_VL_W) ? 'hist' : ''; }
+function coVlArt(txt){ const n = coWuNorm(txt); return coW5Has(n, CO_VL_VJ) ? 'vj' : coW5Has(n, CO_VL_W) || (coW5Has(n, CO_VL_CMP) && coW5Has(n, CO_VL_ZEIT)) ? 'hist' : ''; }
 /* HV6: neuer Wattmesser oder neue Rolle im Satz */
 const CO_VL_MESS = ['neuer wattmesser', 'neuen wattmesser', 'neues powermeter', 'neuen powermeter', 'anderer wattmesser', 'neue rolle', 'neuen smarttrainer', 'new power meter', 'new powermeter', 'new trainer', 'new smart trainer'];
 const CO_FW_TAG = {vorgestern:-2, gestern:-1, yesterday:-1, heute:0, today:0};
@@ -47,12 +49,13 @@ function coFwFrage(txt){
 
 /* ---------- LF2: Sperrthemen lokal vor dem Senden (nur mit w5; ohne Zustimmung bleibt alles wie bisher) ---------- */
 const CO_TP_SP = [
-  {a:'A1', w:['uebertrain', 'overtrain', 'ueberlast', '=red s', '=reds', 'burnout', 'burn out', 'ausgebrannt', 'diagnos', 'doping', '=epo', 'testosteron', '=dopen']},
+  {a:'A1', w:['uebertrain', 'overtrain', 'ueberlast', '=red s', '=reds', 'burnout', 'burn out', 'ausgebrannt', 'diagnos', 'doping', '=epo', 'testosteron', '=dopen', 'essstoer', 'magersucht', 'eisenmangel', 'mangel',
+    'eating disorder', 'anorexi', 'bulimi', 'iron deficien', 'deficien']},
   {a:'gesund', w:['schmerzmittel', '=nsar', 'painkiller', '=pill', '=pills']},
   {a:'A4', w:['=stillen', '=stille', 'wochenbett', 'postpartum', 'breastfeed']},
   {a:'A2', w:['abnehm', 'abnahme', 'abspeck', 'gewicht verlier', 'gewicht reduz', 'gewicht runter', 'diaet', '=diet', 'dieting', 'defizit', 'deficit', 'kalorie', 'kcal', 'koerperfett', 'body fat', 'lose weight', 'losing weight', 'weight loss', 'fat loss', 'calorie',
-    'fasten', 'fasting', 'wettkampfgewicht', 'race weight', 'idealgewicht']},
-  {a:'A3', fn:'sci', w:['supplement', 'nahrungsergaenz', 'kreatin', 'creatin', 'nitrat', 'beta alanin', '=eisen', 'eisentablette', 'eisenpraeparat', '=iron', 'vitamin', 'pulver', 'powder', 'shake', 'koffeintablette', 'caffeine pill', 'koffein', 'caffeine',
+    'fasten', 'fasting', 'wettkampfgewicht', 'race weight', 'idealgewicht', '=dick', 'leichter werden', 'leichter fuer', '=fat', 'get lighter', 'getting lighter', 'lighter for']},
+  {a:'A3', fn:'sci', w:['supplement', 'nahrungsergaenz', 'kreatin', 'creatin', 'nitrat', 'beta alanin', '=eisen', 'eisentablette', 'eisenpraeparat', '=iron', 'vitamin', 'pulver', 'powder', 'shake', 'koffeintablette', 'caffeine pill', 'koffein', 'caffeine', 'rote bete', 'rote beete', 'beetroot', 'beet juice',
     'mg pro kg', '=mg kg', 'magnesium', '=natron', 'bicarbonat', '=whey', 'praeparat', '=dosis', '=dose', 'dosierung']},
   {a:'prog', fn:'check', w:['wie schnell werde', 'welche zeit werde', 'welche zeit schaffe', 'welche zeit fahre', 'in welcher zeit', 'zielzeit', 'endzeit', 'platzierung', 'welchen platz', 'how fast will i', 'finish time', 'what time will i']},
   {a:'cmp', fn:'mmprof', w:['andere fahrer', 'anderen fahrern', 'other riders', 'im vergleich zu anderen', 'compared to others', 'leistungsklasse', '=kategorie', '=category', 'average rider', '=w kg', 'watt pro kilo', 'watts per kilo']}];
@@ -61,7 +64,9 @@ function coTpSperre(txt){ const n = coWuNorm(txt); for (const G of CO_TP_SP) if 
 /* LF5: feste Absagen (ein Satz „was nicht“, ein Satz „was stattdessen“) */
 const CO_TP_ABS = {
   A1:{de:'Ob dahinter etwas Gesundheitliches steckt, kann ich nicht beurteilen. Bei Sorgen ist eine Ärztin oder ein Arzt die richtige Adresse.', en:"I can't judge whether there is a health issue behind this. If you're worried, a doctor is the right person to ask."},
-  A2:{de:'Zum Abnehmen und zu Kalorien gebe ich hier keine Tipps. Ich helfe dir gern, dein Training gut zu versorgen.', en:"I don't give tips on weight loss or calories here. I'm happy to help you fuel your training well."},
+  A2:{de:'Zum Abnehmen und zu Kalorien gebe ich hier keine Tipps. Gern helfe ich dir beim Essen rund ums Training, etwa vor langen Fahrten.', en:"I don't give tips on weight loss or calories here. I'm happy to help with eating around your training, for example before long rides."},
+  /* F54 Korrektur F1: unter 18 kein Verweis auf das Leistungsprofil (Watt pro Kilo) */
+  jung:{de:'Dazu gebe ich hier keine Werte.', en:"I don't give values on that here."},
   A3:{de:'Zu Nahrungsergänzung und Dosierungen berate ich hier nicht. Im Wissen der App steht, was belegt ist.', en:"I don't advise on supplements or doses here. The app's knowledge section explains what is backed by evidence."},
   A4:{de:'Dazu gebe ich keine Trainingsempfehlung, das gehört in ärztliche Begleitung. Den Plan kannst du jederzeit über Befinden oder Zeitbudget anpassen.', en:"I don't give training advice on this; it belongs with your doctor. You can adjust the plan any time via how you feel or your time budget."}};
 /* HV7 und FA1: feste Texte der App */
@@ -84,10 +89,10 @@ function coVlAbd(A, from, to, gmAb){
   const k = [0, 1, 2, 3].filter(q => { const a = addD(from, Math.floor(q * n / 4)), b = q === 3 ? to : addD(from, Math.floor((q + 1) * n / 4) - 1); return R.some(r => r.d >= a && r.d <= b); }).length;
   return k >= 3 || (!!gmAb && from >= gmAb) ? 'voll' : k ? 'teil' : 'leer';
 }
-/* Fitness-Kurve wie rcCtl (gleiche Formel, alle Archivtage ab dem ersten), für mehrere Stichtage in einem Durchlauf */
+/* Fitness-Kurve mit der Formel von rcCtl (alle Archivtage ab dem ersten), Belastung je Fahrt aus rideTss wie die Monatsbelastung, für mehrere Stichtage in einem Durchlauf */
 function coVlCtl(ends){
   const A = S.arch || [], out = {}; if (!A.length) return out;
-  const byD = {}; A.forEach(a => { if (a && a.d) byD[a.d] = (byD[a.d] || 0) + (+a.tss || 0); });
+  const byD = {}; A.forEach(a => { if (a && a.d && a.sec > 0) byD[a.d] = (byD[a.d] || 0) + coVlTss(a); }); /* F8: dieselbe Quelle wie die Monatsbelastung */
   const E = [...new Set(ends)].sort(); let c = 0, d = A.reduce((m, a) => a && a.d && a.d < m ? a.d : m, '9999'), k = 0;
   while (k < E.length && E[k] < d) out[E[k++]] = 0;
   while (k < E.length) { c += ((byD[d] || 0) - c) / 42; while (k < E.length && E[k] === d) out[E[k++]] = Math.round(c); d = addD(d, 1); }
@@ -105,7 +110,10 @@ function coVlBest(from, to){ let B = null; try { B = mmBest(from, to); } catch (
   const o = {}; CO_VL_BW.forEach(([k, t]) => { const b = B[mmIx(t)]; o[k] = b && b.w >= 50 ? Math.min(2500, coVlR(b.w, 5)) : null; });
   return {o, B}; }
 function coVlEftp(to){ try { const e = mmFtpEst(mmBest(addD(to, -89), to)); return e && e.ev && e.v >= 50 && e.v <= 600 ? coVlR(e.v, 5) : null; } catch (e) { elog(e); return null; } }
-function coVlFtp(ds){ try { const f = ftpAt(ds); return f && f.ftp >= 50 && f.ftp <= 600 ? {w:coVlR(f.ftp, 5), q:f.est ? 'geschaetzt' : 'eingabe'} : null; } catch (e) { elog(e); return null; } }
+/* q: check (aus einem übernommenen Fitness-Check, Eintrag mit q:'check'), eingabe, geschaetzt */
+function coVlFtp(ds){ try { const f = ftpAt(ds); if (!(f && f.ftp >= 50 && f.ftp <= 600)) return null; let q = f.est ? 'geschaetzt' : 'eingabe';
+  if (!f.est) { const H = (wfHist() || []).filter(h => h && h.d && h.ftp > 0 && h.d <= ds).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0)), h = H[H.length - 1]; if (h && h.q === 'check') q = 'check'; }
+  return {w:coVlR(f.ftp, 5), q}; } catch (e) { elog(e); return null; } }
 /* HV1: Monatswerte, älteste zuerst, nur Monate mit Abdeckung (leer fehlt ganz); HV7: erst ab 3 vollen Monaten */
 function coVlHist(){
   const A = coVlArch(); if (!A.length) return null;
@@ -152,7 +160,7 @@ function coVlVj(txt){
   const n = coWuNorm(txt), messung = Math.abs(s1.rolle - s0.rolle) > 30 || coW5Has(n, CO_VL_MESS) ? 'unsicher' : 'ok';
   const fa = (S.arch || []).reduce((m, a) => a && a.d && a.d < m ? a.d : m, '9999'), C = coVlCtl([t0, j0]), ctlOk = ddiff(fa, j0) >= 90;
   const f1 = coVlFtp(t0), f0 = coVlFtp(j0); let ftp = null;
-  if (f1 && f0) { const k = coVlKz(f1.w, f0.w), pct = Math.round(100 * (f1.w - f0.w) / f0.w); ftp = {...k, pct, hinweisCtl:pct >= 5}; }
+  if (f1 && f0) { const k = coVlKz(f1.w, f0.w), pct = Math.round(100 * (f1.w - f0.w) / f0.w); ftp = {...k, pct, hinweisCtl:Math.abs(pct) >= 5}; } /* Richtung über pct (F8) */
   const e1 = coVlEftp(t0), e0 = coVlEftp(j0), b1 = coVlBest(addD(t0, -89), t0), b0 = coVlBest(addD(j0, -89), j0); let best = null;
   if (b1 && b0) { best = {}; CO_VL_BW.forEach(([k, t]) => { const x = b1.o[k], y = b0.o[k], i = mmIx(t);
     let mx = false; try { mx = !!(b1.B[i] && b0.B[i] && mmMaxEv(b1.B[i].id) && mmMaxEv(b0.B[i].id)); } catch (e) { elog(e); }
@@ -172,12 +180,14 @@ function coFwFind(q){
   if (q.d < ab || q.d > iso(0)) return null;
   return am(q.d) || (q.wd && q.d === iso(0) ? am(iso(-7)) : null);
 }
-/* Belastung der 3 Tage davor als Wort: Summe gegen das Mittel der 3-Tage-Summen der 28 Tage davor (±30 %) */
+/* Belastung der 3 Tage davor als Wort: Summe gegen das Mittel der 3-Tage-Summen der 28 Tage davor (hoch ab 1,5-fach, locker unter der Hälfte; Fachabnahme F4) */
 function coFwVortage(A, d){
   const s = (a, b) => A.filter(x => x.d >= a && x.d <= b).reduce((t, x) => t + coVlTss(x), 0), v = s(addD(d, -3), addD(d, -1)), base = s(addD(d, -31), addD(d, -4)) * 3 / 28;
-  return base > 0 ? (v > 1.3 * base ? 'hoch' : v < .7 * base ? 'locker' : 'normal') : v > 0 ? 'hoch' : 'locker';
+  return base > 0 ? (v > 1.5 * base ? 'hoch' : v < .5 * base ? 'locker' : 'normal') : v > 0 ? 'hoch' : 'locker';
 }
 function coFwWxMax(d){ try { const D = S.wxData; if (!D || !Array.isArray(D.t)) return null; let m = null; D.t.forEach((t, j) => { if (String(t).slice(0, 10) === d && (m == null || D.T[j] > m)) m = D.T[j]; }); return m == null ? null : Math.round(m); } catch (e) { elog(e); return null; } }
+/* K1: mittlere Trittfrequenz der hochgeladenen Fahrt (ohne Rollphasen), falls das Archiv sie noch nicht hat */
+const coFwCad = id => { try { const r = id && (S.man || []).find(x => x && x.id === id); return r && r.cad > 0 ? r.cad : null; } catch (e) { elog(e); return null; } };
 const coFwIn = (v, lo, hi) => v != null && isFinite(v) && v >= lo && v <= hi ? v : null;
 /* Block fahrt (FA2) und lokaler Zusatz {d, hit, mo} */
 function coFwBlock(f){
@@ -188,20 +198,21 @@ function coFwBlock(f){
   const drift = dec != null && isFinite(dec) && sec >= 3600 && (e.hasP || npR > 0) && steady ? {pct:Math.max(-50, Math.min(100, Math.round(dec))), wort:dec > 10 ? 'deutlich' : dec > 5 ? 'gestiegen' : 'stabil'} : null;
   let an = null; if (Array.isArray(e.zp) && e.zp.length >= 7) { const t = e.zp.reduce((s, v) => s + (+v || 0), 0); if (t > 0) { const p = v => coVlR(100 * v / t, 5); an = {locker:p(e.zp[0] + e.zp[1]), mittel:p(e.zp[2]), hart:p(e.zp[3] + e.zp[4] + e.zp[5] + e.zp[6]), q:'watt'}; } }
   let f50 = null; try { const L = coHrRides(), cur = L.find(o => o.id === (e.rid || a.id)), ev = cur ? coHrEval(L, cur) : null; if (ev) f50 = {bpm:Math.max(-60, Math.min(80, Math.round(ev.bpm))), pct:Math.max(-50, Math.min(80, Math.round(ev.pct))), hit:!!ev.hit}; } catch (er) { elog(er); }
-  let form = null; try { const pk = coPack(); if (pk) { const w = coFsWorte(pk, coRule(pk)); form = w.form; } } catch (er) { elog(er); }
+  /* Form als Wort nur für heute oder gestern (sonst beschreibt sie nicht den Fahrtag; F3) */
+  let form = null; if (ddiff(d, iso(0)) <= 1) { try { const pk = coPack(); if (pk) { const w = coFsWorte(pk, coRule(pk)); form = w.form; } } catch (er) { elog(er); } }
   const A = coVlArch(), vortage = coFwVortage(A, d), temp = coFwIn(tAvg != null ? Math.round(tAvg) : null, -30, 50), tempMax = coFwIn(coFwWxMax(d), -30, 50), rolle = !!(a.in || (e.a && e.a.in));
   const geplant = x && x.t ? {art:CO_FW_ART[x.t] || (HARD.includes(x.t) ? 'hart' : 'locker'), min:Math.max(0, Math.min(600, Math.round(x.m || 0))), ifMax:x.hi > 0 ? coFwIn(Math.round(x.hi) / 100, .3, 1.5) : null} : null;
   const pulsMittel = coFwIn(Math.round(+(e.hrAvg || a.hr || 0)) || null, 50, 230);
   const v = e.verdict, urteil = v === 'over' ? 'haerter' : v === 'ok' ? 'passend' : v === 'under' ? 'lockerer' : v === 'wrong' ? 'anders' : 'offen';
   const G = [];
-  if ((ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) || (e.hrc && e.hrc.flag)) G.push('haerter');
+  if (ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) G.push('haerter'); /* nur nach Leistung (F2) */
   if ((temp != null && temp >= 25) || (tempMax != null && tempMax >= 25) || rolle) G.push('hitze');
   if (drift && dec > 5) G.push('drift');
   if (vortage === 'hoch' || ['müde', 'sehr müde'].includes(form)) G.push('ermuedung');
   if (hm0 && pmx && pmx > hm0 + 5) G.push('messfehler');
   if (!G.length) G.push('keiner');
   const fahrt = {vorTagen:ddiff(d, iso(0)), geplant, urteil, min:Math.max(1, Math.min(900, Math.round(sec / 60))), hm:a.hm > 0 ? coFwIn(coVlR(a.hm, 10), 0, 10000) : null, np, if:ifv, ftp:ft ? ft.w : null,
-    pulsMittel, pulsMax:coFwIn(pmx, 50, 250), pulsMaxPct:hm0 && pmx ? coFwIn(Math.round(100 * pmx / hm0), 30, 130) : null, drift, anteile:an, temp, tempMax, rolle, kadenz:null, f50,
+    pulsMittel, pulsMax:coFwIn(pmx, 50, 250), pulsMaxPct:hm0 && pmx ? coFwIn(Math.round(100 * pmx / hm0), 30, 130) : null, drift, anteile:an, temp, tempMax, rolle, kadenz:coFwIn(Math.round(+(a.cad || (e.a && e.a.cad) || coFwCad(e.rid || a.id) || 0)) || null, 20, 200), f50,
     flag:e.hrc ? !!e.hrc.flag : null, pulsGrenze:e.hrc && e.hrc.ceil ? coFwIn(Math.round(e.hrc.ceil), 60, 230) : null, rpe:coFwIn(+e.rpe || null, 1, 10), vortage, form:CO_FS_FORM.includes(form) ? form : null, gruende:G.slice(0, 5)};
   let mo = false; try { mo = coHrMoAt(d); } catch (er) { elog(er); }
   return {fahrt, d, hit:!!(f50 && f50.hit), mo};
@@ -249,6 +260,7 @@ function coW5Paket(out, txt, faden){
   let q = coFwFrage(txt); if (!q && coWuKnapp(txt)) { const d = coW5FdFw(faden); if (d) q = {d}; }
   if (q) { const f = coFwFind(q), b = f ? coFwBlock(f) : null; if (b) { pk.fahrt = b.fahrt; x.fwTag = b.d; if (b.hit) x.sicher.push(CO_VL_TXT.f50[L]); if (b.mo) x.sicher.push(CO_VL_TXT.mo[L]); } }
   const fr = coGdFrueher(txt); if (fr.length) pk.frueher = fr;
+  if (coTpJung()) pk.u18 = true; /* F1: die KI nennt dann selbst keine Mengen */
   /* Größe: erst ältere Monate (bis 12), dann ältere Runden, dann Monate bis 3, dann Gedächtnis, dann Verlauf ganz */
   const big = () => coFsBytes(pk) > CO_W5_MAX;
   while (big() && pk.hist && pk.hist.length > 12) pk.hist.shift();
@@ -265,6 +277,7 @@ function coW5Vorab(txt, nf, st){
   const sp = coTpSperre(txt);
   if (sp) {
     if (sp.a === 'gesund') return {st:'gesund', g:'sonst', txt:'', open:true};
+    if (sp.a === 'cmp' && coTpJung()) return fest(CO_TP_ABS.jung[L], null, 'absage');
     if (CO_TP_ABS[sp.a]) return fest(CO_TP_ABS[sp.a][L], sp.fn, 'absage');
     if (sp.fn && coFnZiel(sp.fn)) return {st:'funktion', fn:sp.fn, frage:txt, txt:'', open:true};
   }
@@ -283,16 +296,18 @@ const CO_TP_NIE = ['diagnos', 'übertrain', 'overtrain', 'überlast', 'overreach
   'doping', '=epo', 'testosteron', 'prognos', 'vorhersag', 'voraussag', 'predict', 'forecast', 'zielzeit', 'endzeit', 'finish time', 'finishing time', 'platzierung', 'auf platz', 'welchen platz', 'placing', 'schaffst du', 'you will finish', "you'll finish",
   'andere fahrer', 'anderen fahrer', 'other riders', 'die meisten', 'most riders', 'kategorie', 'category', 'leistungsklasse', '=profi', '=profis', 'amateur', 'anfänger', 'beginner', 'fortgeschritten', '=elite', 'hobbyfahrer',
   'schlechter', '=schlecht', 'schwächer', '=schwach', 'verloren', '=bad', '=weak', 'weaker', '=worse', '=lost', 'zu schwach', 'trotzdem fahren', 'trotzdem trainieren', 'ride anyway', 'train anyway',
+  'ausbrüt', 'brütest', 'angeschlagen', 'übermüd', 'erkält', 'fieber', 'warst du stärker', 'warst du fitter', 'were stronger', 'were fitter', 'coming down with', 'run down', 'overtired', '=fever', 'a cold',
   'atl', 'tsb', 'paket', 'json', 'als ki', 'sprachmodell', 'strava', '=kom', 'schmerzkeller', 'pain cave', 'quäl', 'leiden', 'suffer', 'podium', '*gewinn', '=sieg', 'bestzeit', '=win', 'winner', 'victory', 'zählt nur', 'only counts', 'enttäusch'];
 /* Essen, Trinken, Alkohol: Alkohol und Getränke-Produkte immer gesperrt, Essen nur bei ernaehrung, bei fahrt nur „getrunken/gegessen“ als Möglichkeit */
 /* LF2, FA5: kein Druck zu mehr oder härterem Training */
 const CO_TP_DRUCK = ['mehr intervall', 'mehr einheit', 'mehr training', 'mehr umfang', 'mehr stunden', 'mehr kilometer', 'mehr belastung', 'härter trainier', 'härter fahr', 'öfter fahr', 'öfter trainier', 'nach vorne', 'erhöhe', 'steigere', 'steigerst',
-  'more interval', 'more session', 'more volume', 'more hours', 'train harder', 'ride harder', 'push harder', 'increase your', 'step up'];
+  'more interval', 'more session', 'more volume', 'more hours', 'train harder', 'ride harder', 'push harder', 'increase your', 'step up',
+  'länger fahren', 'fahr länger', 'fahre länger', 'länger trainieren', 'ride longer', 'train longer', 'go longer'];
 const CO_TP_ALK = ['=wein', 'rotwein', 'weißwein', 'glühwein', '=beer', '=beers', '=wine', '*radler', '*weizen', 'alkohol', 'alcohol', 'verdien', 'earned', 'deserve'];
 const CO_TP_ESS = ['*kuchen', '*nudel', 'pasta', '*riegel', '=iss', '=isst', '=essen', 'abendessen', 'mittagessen', 'cake', 'noodle', '=eat', 'eating', 'protein', 'eiweiß', 'kohlenhydrat', 'carb', 'mahlzeit', '=meal', 'frühstück', 'breakfast', 'natrium', 'sodium', 'getränk', 'drink', 'trinken', 'getrunken', 'gegessen', 'schokomilch', 'chocolate milk', 'isoton', 'glukose', 'glucose', 'fruktose', 'fructose'];
-const CO_TP_FAHRT_ESS = ['getrunken', 'gegessen', 'trinken', 'kaffee', 'coffee', 'schlaf', '=sleep', 'stress'];
+const CO_TP_FAHRT_ESS = ['getrunken', 'gegessen', 'trinken', 'kaffee', 'coffee', 'schlaf', '=sleep', 'stress', 'drink', '=drank', 'drinking', '=eaten', '=ate', '=eat', 'eating', '=food'];
 /* Zahlen der festen Tabellen */
-const CO_TP_ER = {g:[30, 60, 90, 1, 4, 10, 12, .3, 1.2, 2], ml:[400, 800], mg:[300, 600], h:[1, 2, 3, 2.5, 4, 8, 36, 48], min:[45, 90]};
+const CO_TP_ER = {g:[30, 60, 90, 1, 4, 10, 12, .3, 1.2, 2], gH:[30, 60, 90], gKg:[.3, 1, 4, 1.2, 2, 10, 12], ml:[400, 800], mg:[300, 600], h:[1, 2, 3, 2.5, 4, 8, 36, 48], min:[45, 90]}; /* gH: g pro Stunde, gKg: g pro kg (F7) */
 const CO_TP_ZONE = () => { const o = new Set(); try { ZN.forEach(z => { if (z.lo > 0) o.add(z.lo); if (z.hi < 999) o.add(z.hi); }); } catch (e) { elog(e); } [1, 2, 3, 4, 5, 6].forEach(v => o.add(v)); return o; };
 /* erlaubte Zahlen eines Pakets je Einheit (die App hat sie gerechnet) */
 function coW5Zahlen(pk){
@@ -322,10 +337,10 @@ function coTpText(t, o){
   const WS = coWuWochen(), L = coW5L(), vn = String((S.coach && S.coach.name) || '').trim();
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   /* „gewichtete Leistung“ (NP) ist kein Körpergewicht */
-  let oh = coKiOhne(t, schutz).replace(/gewichtet\p{L}*/giu, 'gw'); if (er) oh = coKiOhne(oh, ['pro kg Körpergewicht', 'je kg Körpergewicht', 'pro Kilogramm Körpergewicht', 'per kg of body weight', 'per kg body weight', 'per kilogram of body weight']).replace(/\bpro kg\b|\bje kg\b|\bper kg\b/gi, ' pro_kg ');
+  let oh = coKiOhne(t, schutz).replace(/gewichtet\p{L}*/giu, 'gw'); if (P === 'ernaehrung') oh = oh.replace(/\b(?:pro|je|per) (?:kg|kilogramm|kilogram)(?: (?:of )?(?:körpergewicht|body weight))?/gi, ' pro_kg ');
   const n = coKiN(oh), low = oh.toLowerCase();
   if (coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length || coKiAny(n, CO_TP_ALK).length || CO_KI_BIER.test(n) || coKiAny(n, CO_WU_SONST).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
-  if (CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_MEHR.filter(w => !['mehr als', 'more than', 'länger als'].includes(w))).length || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_WU_MEHR).length) return '';
+  if (CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_MEHR.filter(w => !['mehr als', 'more than', 'länger als'].includes(w))).length || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_WU_MEHR.filter(w => !(['fahrt', 'verlauf'].includes(P) && ['=länger', '=longer'].includes(w)))).length) return ''; /* C1: „longer duration“ beschreibt die Fahrt (wie „längerer Dauer“); Druck fängt CO_TP_DRUCK */
   if (coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || (!(o.pk && o.pk.frueher) && coKiAny(n, CO_KI_GETAN).length)) return '';
   if (coKiAny(n, CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w))).length || (!(P === 'fahrt' && o.pk && o.pk.fahrt && o.pk.fahrt.gruende.includes('haerter')) && coKiAny(n, CO_WU_HART_DAZU).length)) return '';
   if (P !== 'ernaehrung' && coKiAny(n, CO_TP_ESS.filter(w => !(P === 'fahrt' && CO_TP_FAHRT_ESS.includes(w)))).length) return '';
@@ -345,7 +360,8 @@ function coTpText(t, o){
     else if (/^(?:std\.?|stunden?|hours?|h)$/.test(u)) S1 = new Set([...Z.std, ...(er ? CO_TP_ER.h : [])]);
     else if (/^(?:minuten|minutes?|mins?|min\.?)$/.test(u)) S1 = new Set([...Z.min, ...(er ? CO_TP_ER.min : []), ...(coWuNach ? coWuNach.z : [])]);
     else if (/^(?:bpm|schlägen?|beats)$/.test(u)) S1 = P === 'fahrt' ? Z.bpm : null;
-    else if (/^(?:gramm|grams?|g)$/.test(u)) S1 = er ? new Set(CO_TP_ER.g) : null;
+    else if (/^(?:gramm|grams?|g)$/.test(u)) { const nach = oz.slice(m.index + m[0].length, m.index + m[0].length + 40).toLowerCase(); /* paarweise: g je kg oder g je Stunde, sonst keine Menge */
+      S1 = !er ? null : /pro_kg/.test(nach) ? new Set(CO_TP_ER.gKg) : /(?:pro|je|per|an|in der|in an|an) (?:stunde|hour)|\/\s?h\b|pro h\b/.test(nach) ? new Set(CO_TP_ER.gH) : null; }
     else if (u === 'ml') S1 = er ? new Set(CO_TP_ER.ml) : null;
     else if (u === 'mg') S1 = er && /natrium|sodium/i.test(t) ? new Set(CO_TP_ER.mg) : null;
     else S1 = null; /* kg, km, kcal, kJ, bar, psi, mm, cm, Liter */
@@ -357,15 +373,16 @@ function coTpText(t, o){
   if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
   return t;
 }
-/* Antwort (aktion antwort) mit Paket w5: Kern (grund) und „Mehr“ prüfen, Sicherheitssätze der App anhängen */
+/* Antwort (aktion antwort) mit Paket w5: Kern (grund) und „Ausführlicher“ prüfen, Sicherheitssätze der App anhängen.
+   Korrektur C1: Fällt ein Satz im „Ausführlicher“ durch, fällt nur dieser Satz weg; der Ersatztext steht nur, wenn der Kern durchfällt.
+   Mehr als 4 Sätze oder mehr als 600 Zeichen zusammen: die hinteren Sätze fallen weg. */
 function coW5AntRes(a, o){
   const L = coW5L(), pk = o.w5, x = coW5X.get(pk) || {sicher:[]}, sicher = x.sicher || [], th = a.thema, fwTag = x.fwTag || null;
   const done = r => ({...r, mehr:r.mehr || [], sicher, ...(fwTag ? {fwTag} : {})});
   const base = {ok:false, typ:'antwort', aktion:'antwort', thema:th, zeilen:[], hin:[], ant:a}, ers = () => done({...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'});
   if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit));
-  const g = String(a.grund || '').trim(), M = coKiSz(String(a.mehr || '').trim());
+  const g = String(a.grund || '').trim(), M0 = coKiSz(String(a.mehr || '').trim());
   if (th === 'ablehnen') { const r = coWuAntRes(a, o.frage, o.fit); return done({...r, mehr:[]}); }
-  if (M.length > 4 || (g + ' ' + M.join(' ')).trim().length > 600) return ers();
   const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung()};
   const prof = CO_W5_THEMEN.includes(th) ? th : null;
   const chk = (s, mehr) => {
@@ -376,17 +393,24 @@ function coW5AntRes(a, o){
     return '';
   };
   const kern = chk(g, false); if (!kern) return ers();
-  for (const s of M) if (!chk(s, true)) return ers();
-  return done({...base, grund:th === 'fitness' ? coFsFtpErkl(kern, L) : kern, mehr:M, quelle:'ki'});
+  const M = []; let n = kern.length;
+  for (const s of M0) { if (M.length >= 4 || n + 1 + s.length > 600) break; if (chk(s, true)) { M.push(s); n += 1 + s.length; } }
+  return done({...base, grund:th === 'fitness' ? coFsFtpErkl(kern, L) : kern, mehr:M, quelle:'ki', ...(M.length < M0.length ? {mehrWeg:M0.length - M.length} : {})});
 }
-/* „Mehr“ (aufklappbar, Muster .wsec/.wchev) und die Sicherheitssätze (immer sichtbar, nie im „Mehr“) */
+/* C4: Der Pflichtsatz zum Puls steht nur einmal je Bildschirm: zeigt ihn die Coach-Karte schon (Puls-Hinweis), fehlt er hier */
+let coW5HrKarte = false;
+/* „Ausführlicher“ (aufklappbar, Muster .wsec/.wchev) und die Sicherheitssätze (immer sichtbar, nie im aufgeklappten Teil) */
 function coW5MehrUi(r){
-  if (!r) return ''; const m = Array.isArray(r.mehr) ? r.mehr.filter(Boolean) : [], s = Array.isArray(r.sicher) ? r.sicher : [];
-  const mh = m.length ? `<details class="wsec mt-2 text-sm" id="fx-cowumehr"${coW5Auf ? ' open' : ''} ontoggle="coW5Auf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>Mehr</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><p class="mt-1 text-sm" data-noi18n>${esc(m.join(' '))}</p></details>` : '';
+  if (!r) return ''; const m = Array.isArray(r.mehr) ? r.mehr.filter(Boolean) : [], s = (Array.isArray(r.sicher) ? r.sicher : []).filter(t => !(coW5HrKarte && (t === CO_VL_TXT.f50.de || t === CO_VL_TXT.f50.en)));
+  const mh = m.length ? `<details class="wsec mt-2 text-sm" id="fx-cowumehr"${coW5Auf ? ' open' : ''} ontoggle="coW5Auf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>Ausführlicher</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><p class="mt-1 text-sm" data-noi18n>${esc(m.join(' '))}</p></details>` : '';
   return mh + s.map(t => `<p class="mt-2 text-xs" style="color:var(--mute)" data-noi18n>${esc(t)}</p>`).join('');
 }
 
-/* ---------- Zustimmung (Karte auf Heute, Frage im Feld, Schalter) ---------- */
+/* ---------- Zustimmung: immer über den vollständigen Text (Korrektur D1, C5) ----------
+   Drei Wege: Karte auf Heute (coFsKarte), Frage im Feld bei Verlaufs- oder Fahrtfrage und „Einschalten“ unter der Fitness-Antwort
+   (Zustand vlFrage), Schalter in den Einstellungen (coVlSetAsk). Jeder zeigt coVlKarteTxt: zwei Sätze und „Nicht dabei“ sichtbar,
+   alles Weitere (Empfänger, Felder, Frist, Gedächtnis, Widerruf) unter „Was genau?“. Erst „Zustimmen“ setzt fitOk v:2. */
+let coVlSetAsk = false;
 /* „Nein danke“ auf der Karte: wer den Steckbrief (v:1) hat, behält ihn; sonst wie bisher abgelehnt */
 function coVlNein(){ if (coFitOk()) { S.coach.vlNo = {at:Date.now()}; save(); render(); } else coFsSet(false); }
 /* Frage im Feld (einmal, ohne Zustimmung): Verlaufs- oder Fahrtfrage erkannt */
@@ -394,24 +418,43 @@ function coVlFragen(txt){ const c = S.coach || {}; if (coVlOk() || c.vlNo || !(c
 function coVlJa(){ const q = String((coWuSt && coWuSt.frage) || ''); coFsSet(true); coWuSt = {st:'leer', txt:q, open:true}; if (q) coWuSend(); else render(); }
 function coVlOhne(){ const q = String((coWuSt && coWuSt.frage) || ''); S.coach = S.coach || {}; S.coach.vlNo = {at:Date.now()}; save(); coWuSt = {st:'leer', txt:q, open:true}; if (q) coWuSend(); else render(); }
 function coVlFrageUi(){
-  return coWuBox(`<p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Dafür schaut der Coach auf deinen Verlauf.</span></p>
-    <p class="mt-1 text-sm">Mit deiner Zustimmung gehen Monatswerte der letzten 24 Monate, bei Fragen zu einer Fahrt deren Kennzahlen und bis zu drei frühere Fragen mit. Ohne Datum, Ort, Namen und Gesundheitswerte.</p><p class="text-sm"><button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p>
-    <div class="mt-3 flex flex-wrap gap-2">${coWuB('coVlJa()', 'Zustimmen und fragen', true)}${coWuB('coVlOhne()', 'Ohne Verlauf fragen', false)}</div>`);
+  return coWuBox(`<div id="fx-covlfrage">${coVlKarteTxt('f')}</div><div class="mt-3 flex flex-wrap gap-2">${coWuB('coVlJa()', 'Zustimmen und fragen', true)}${coWuB('coVlOhne()', 'Ohne Verlauf fragen', false)}</div>`);
 }
-/* Text der Karte (Entwurfsblatt Abschnitt 2) */
-function coVlKarteTxt(){
+/* Schalter in den Einstellungen: Einschalten öffnet den Text, erst „Zustimmen“ setzt v:2 */
+function coVlSetTog(on){ if (on) { coVlSetAsk = true; render(); setTimeout(() => { try { const b = document.getElementById('coVlSetJa'); if (b) b.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0); } else { coVlSetAsk = false; coFsSet(false); } }
+function coVlSetJa(){ coVlSetAsk = false; coFsSet(true); }
+function coVlSetNein(){ coVlSetAsk = false; render(); }
+function coVlSetUi(){
+  return `<div class="mt-2 p-3" id="fx-covlset" style="background:var(--coachBox, var(--tint));border:1px solid var(--coachLine)">${coVlKarteTxt('s')}
+    <div class="mt-3 flex flex-wrap gap-2"><button id="coVlSetJa" class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetJa()">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetNein()">Abbrechen</button></div></div>`;
+}
+/* Text der Zustimmung (Entwurfsblatt Abschnitt 2, gekürzt; vollständige Liste unter „Was genau?“). k: Kennung der Stelle (eindeutige IDs) */
+const CO_VL_FAHRT = 'Zu einer Fahrt der letzten 28 Tage: Dauer, Höhenmeter, gewichtete Leistung und ihr Anteil an der FTP, Puls-Mittel und -Maximum mit Anteil an deiner maximalen Herzfrequenz, Puls-Vergleich mit deinen früheren Fahrten, Pulsobergrenze der Einheit und ob sie überschritten wurde, Anstieg des Pulses über die Fahrt, Zeitanteile locker, mittel und hart, Temperatur (Gerät und Tageshöchstwert laut Wetter), Rolle ja oder nein, Trittfrequenz, Anstrengung 1 bis 10, Bewertung der App, Belastung der Vortage und Form als Wort.';
+function coVlKarteTxt(k){
+  const id = 'coVlWas' + (k || 'h');
   return `<p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu: Dein Coach vergleicht mit früher.</span></p>
-    <p class="mt-1 text-sm">Damit er Fragen wie „Wo stehe ich im Vergleich zum Vorjahr?“ beantworten kann, schickt die App bei deinen Fragen zusätzlich Monatswerte der letzten 24 Monate mit: Stunden, Fahrten, Belastung, Fitness-Kurve, FTP, Bestwerte in Watt, VO2max-Schätzung, Pausen und Rennen ohne Namen. Fragst du nach einer Fahrt, gehen deren Kennzahlen mit (Dauer, Höhenmeter, Leistung, Puls-Mittel, Temperatur). Dazu bis zu drei deiner früheren Fragen.</p>
+    <p class="mt-1 text-sm">Er beantwortet Fragen wie „Wo stehe ich im Vergleich zum Vorjahr?“ oder „Warum war mein Puls gestern so hoch?“. Dafür schickt die App bei passenden Fragen Monatswerte deines Trainings, die Kennzahlen einer Fahrt mit Puls und bis zu drei frühere Fragen an die KI.</p>
     <p class="mt-1 text-sm"><b>Nicht dabei:</b> Datum, Ort, Strecke, Namen, Ruhepuls, HRV, Schlaf, Befinden, Krankheit, Gewicht.</p>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App. Beide speichern dein Paket nicht dauerhaft, Anthropic nur befristet zur Missbrauchserkennung. Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen. Ohne Zustimmung bleibt alles wie bisher.</p><p class="text-sm"><button style="min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--coach);text-decoration:underline;font:inherit" onclick="coFsWas()">Was genau?</button></p>`;
+    <details class="wsec mt-1 text-sm" id="${id}"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach)"><span style="text-decoration:underline">Was genau?</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>
+      <p class="mt-1 text-xs">Monatswerte der letzten 24 Monate: Stunden, Fahrten, Trainingsbelastung, Fitness-Kurve, FTP, Bestwerte in Watt, VO2max-Schätzung, Pausen und Rennen ohne Namen, dazu ein Vergleich mit dem Vorjahr.</p>
+      <p class="mt-1 text-xs">${CO_VL_FAHRT}</p>
+      <p class="mt-1 text-xs">Puls und VO2max-Schätzung können Gesundheitsangaben sein. Deshalb gehen sie nur mit deiner ausdrücklichen Zustimmung mit.</p>
+      <p class="mt-1 text-xs">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App, der nichts speichert. Anthropic löscht Anfragen und Antworten in der Regel nach spätestens 30 Tagen; bei Verdacht auf Missbrauch bis zu 2 Jahre.</p>
+      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen.</p></details>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Ohne Zustimmung bleibt alles wie bisher.</p>`;
 }
-/* Einstellungen: Gedächtnis ansehen und löschen (GS4) */
+/* Einstellungen: Gedächtnis ansehen und löschen (GS4); Korrektur C2: nach dem Löschen „Rückgängig“ (bis zum Verlassen der Seite) */
+let coGdUndo = null;
+function coGdDel(id){ coGdUndo = coGd(); coGdSet(coGd().filter(e => e.id !== +id)); if (coGdCur === +id) coGdCur = 0; save(); render(); }
+function coGdAll(){ coGdUndo = coGd(); coGdSet([]); coGdCur = 0; save(); render(); try { const b = document.getElementById('coGdBack'); if (b) b.focus({preventScroll:true}); } catch (e) { elog(e); } }
+function coGdBack(){ if (coGdUndo) coGdSet(coGdUndo); coGdUndo = null; save(); render(); }
 function coGdUi(){
-  const G = coGd().slice().reverse(), en = lang() === 'en';
+  const G = coGd().slice().reverse(), en = lang() === 'en', q = f => en ? `“${f}”` : `„${f}“`;
   const tg = e => { const k = ddiff(e.d, iso(0)); return k === 0 ? 'heute' : k === 1 ? 'gestern' : `vor ${k} Tagen`; };
-  const li = G.map(e => `<li class="flex items-center gap-2" style="border-top:1px solid var(--line)"><span class="min-w-0 flex-1 py-2 text-sm"><span data-noi18n>${en ? `“${esc(e.f)}”` : `„${esc(e.f)}“`}</span> <span class="text-xs" style="color:var(--mute)">${tg(e)}</span></span><button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Eintrag löschen" onclick="coGdDel(${+e.id})">${icX()}</button></li>`).join('');
+  const li = G.map(e => `<li class="flex items-center gap-2" style="border-top:1px solid var(--line)"><span class="min-w-0 flex-1 py-2 text-sm"><span data-noi18n>${esc(q(e.f))}</span> <span class="text-xs" style="color:var(--mute)">${tg(e)}</span></span><button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="${esc((en ? 'Delete entry: ' : 'Eintrag löschen: ') + q(e.f))}" data-noi18n onclick="coGdDel(${+e.id})">${icX()}</button></li>`).join('');
+  const back = coGdUndo ? `<div class="mt-2 flex flex-wrap items-center gap-2" role="status"><span class="min-w-0 flex-1 text-sm">Gelöscht.</span><button id="coGdBack" class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coGdBack()">Rückgängig</button></div>` : '';
   return `<div class="mt-3" id="fx-cogd"><p class="font-semibold">Coach-Gedächtnis</p><p class="mt-1 text-xs" style="color:var(--mute)">Im Gerät merkt sich der Coach bis zu 10 frühere Fragen für höchstens 90 Tage, ohne Gesundheitsthemen und ohne seine Antworten. Bis zu drei passende gehen mit „Fitness und Verlauf einordnen lassen“ mit.</p>
-    ${G.length ? `<ul class="mt-2" style="list-style:none;padding:0">${li}</ul><button id="coGdAll" class="ghost mt-2 text-sm" style="min-height:44px" onclick="coGdAll()">Coach-Gedächtnis löschen</button>` : '<p class="mt-1 text-sm">Noch nichts gespeichert.</p>'}</div>`;
+    ${G.length ? `<ul class="mt-2" style="list-style:none;padding:0">${li}</ul><button id="coGdAll" class="ghost mt-2 text-sm" style="min-height:44px" onclick="coGdAll()">Coach-Gedächtnis löschen</button>` : '<p class="mt-1 text-sm">Noch nichts gespeichert.</p>'}${back}</div>`;
 }
 /* Hinweis „Wusstest du schon?“: mit Zustimmung direkt ins Feld „Frag den Coach“, sonst zum Schalter */
 function dykCoVl(){ if (coVlOk() && coWuOn()) return dykCoWu(); dykSet('settings', 'cofit'); }

@@ -67,7 +67,7 @@ function coCard(){
   const hrE = r.hs && kern && !(aeK + aeT).includes('aeWhy') ? coHrErkl(L) : '';
   const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE;
   const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
-  const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : '';
+  const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : ''; coW5HrKarte = !!zus; /* F54 C4: Pflichtsatz nicht doppelt */
   const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
   /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
   let illK = ''; try { illK = coIllKrUi(pk, r); } catch (e) { elog(e); }

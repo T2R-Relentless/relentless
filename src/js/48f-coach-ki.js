@@ -316,7 +316,7 @@ function coTeamSec(){
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
-      ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
+      ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen mit Puls (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
       ${x('Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf, Befinden, Gewicht, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }
@@ -338,23 +338,27 @@ function coFsSet(v){
 function coFsKarte(){
   /* F54: neuer Text (Entwurfsblatt Abschnitt 2), einmal auch für alle mit der bisherigen Zustimmung v:1 */
   try { const c = S.coach || {}; if (!coKiOn() || coVlOk() || c.fitNo || c.vlNo) return '';
-    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--coachBox, var(--tint));border:1px solid var(--coachLine)">${coVlKarteTxt()}
+    return `<div class="mt-3 p-3" id="fx-cofitask" style="background:var(--coachBox, var(--tint));border:1px solid var(--coachLine)">${coVlKarteTxt('h')}
       <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlNein()">Nein danke</button></div></div>`;
   } catch (e) { elog(e); return ''; }
 }
 /* F54: Schalter „Fitness und Verlauf einordnen lassen“; mit der bisherigen Zustimmung (v:1) bleibt er an, darunter die Frage nach dem Verlauf.
    Darunter das Coach-Gedächtnis (ansehen und löschen, 48m) */
 function coFsSchalter(){
+  /* Korrektur D1: angehakt nur mit der erweiterten Zustimmung (v:2); Einschalten zeigt erst den vollständigen Text (coVlSetUi).
+     Mit der bisherigen Zustimmung (v:1) steht darunter, dass nur der Fitness-Steckbrief geht, mit Widerruf. C7: Beschriftung text-sm. */
   const v1 = coFitOk() && !coVlOk();
-  return `<div class="mt-3" id="fx-cofit"><label class="flex items-center gap-3 font-semibold" style="min-height:44px"><input id="coFitOk" type="checkbox" style="width:22px;height:22px" ${coFitOk() ? 'checked' : ''} onchange="coFsSet(this.checked)"> Fitness und Verlauf einordnen lassen</label>
+  return `<div class="mt-3" id="fx-cofit"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="coFitOk" type="checkbox" style="width:22px;height:22px" ${coVlOk() ? 'checked' : ''} onchange="coVlSetTog(this.checked)"> Fitness und Verlauf einordnen lassen</label>
     <p class="mt-1 text-xs" style="color:var(--mute)">Der Coach erklärt dir Trend, Form, FTP und Bestwerte und vergleicht mit früher.</p>
-    ${v1 ? `<p class="mt-2 text-sm">Neu: Verlauf, Fahrten und frühere Fragen. Dafür brauchst du die erweiterte Zustimmung.</p><button class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(true)">Auch dem Verlauf zustimmen</button>` : ''}</div>${coGdUi()}`;
+    ${coVlSetAsk && !coVlOk() ? coVlSetUi() : ''}
+    ${v1 && !coVlSetAsk ? `<p class="mt-2 text-sm">Bisher hast du nur „Fitness einordnen lassen“ zugestimmt: Der Fitness-Steckbrief geht mit, Verlauf und Fahrten nicht.</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetTog(true)">Auch dem Verlauf zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Zustimmung widerrufen</button></div>` : ''}</div>${coGdUi()}`;
 }
 /* „Was genau?“: zum Aufklapper der Pro-Karte und aufklappen (dort steht die vollständige Liste) */
 function coFsWas(){ dykSet('settings', 'cokiwas'); try { const d = document.getElementById('coKiWas'); if (d) d.open = true; } catch (e) { elog(e); } }
 DYK_AT.cokiwas = ['set-coach', 'coKiWas', '#coKiWas summary'];
 /* „Einschalten“ unter der Antwort ohne Zustimmung: der Datenhinweis steht direkt darüber; danach dieselbe Frage noch einmal stellen */
-function coFsEin(){ const q = String((coWuSt && coWuSt.frage) || ''); coFsSet(true); coWuSt = {st:'leer', txt:q, open:true}; render(); }
+/* Korrektur D1: „Einschalten“ zeigt im Feld den vollständigen Text der Zustimmung; erst „Zustimmen und fragen“ setzt v:2 */
+function coFsEin(){ const q = String((coWuSt && coWuSt.frage) || ''); coWuSt = {st:'vlFrage', frage:q, txt:'', open:true}; render(); }
 function coFsZumSchalter(){ coWuSt = {st:'leer', txt:'', open:false}; dykSet('settings', 'cofit'); }
 DYK_AT.cofit = ['set-coach', 'fx-cofit', '#coFitOk']; /* zum Schalter „Fitness einordnen lassen“ */
 WN_IC.cofit = CO_FS_IC;

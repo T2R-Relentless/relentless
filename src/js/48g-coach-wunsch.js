@@ -447,7 +447,7 @@ const CO_FS_TXT = {
   neu:{de:'Für eine Einschätzung fehlen noch Fahrten, nach etwa vier Wochen kann ich mehr sagen.', en:"There aren't enough rides yet for an assessment. After about four weeks I can tell you more."},
   pause:{de:'Trainingspause, die Werte sind gerade wenig aussagekräftig.', en:"Training break: the numbers don't say much right now."},
   ruhe:{de:'Gerade geht Erholung vor. Zur Fitness sage ich wieder etwas, wenn du normal trainierst.', en:"Recovery comes first right now. I'll talk about your fitness again once you're training normally."},
-  ohne:{de:'Das sage ich dir gern. Schalte dafür „Fitness einordnen lassen“ ein, dabei gehen Trainingswerte ohne Gesundheitswerte mit.', en:'Happy to tell you. Turn on “Let the coach assess my fitness” for this; training values without health data are sent along.'}};
+  ohne:{de:'Das sage ich dir gern. Dafür brauche ich deine Zustimmung zu „Fitness und Verlauf einordnen lassen“.', en:'Happy to tell you. For this I need your consent to “Let the coach assess my fitness and history”.'}}; /* F54 D2: Text passt zum Gesendeten */
 /* FS14: FTP beim ersten Vorkommen erklären, falls die KI es nicht getan hat */
 function coFsFtpErkl(t, L){
   if (!/(?<![\p{L}])FTP(?![\p{L}])/iu.test(t) || /dauerleistung|schwelle|threshold|sustain/i.test(t)) return t;
@@ -1159,7 +1159,9 @@ function coWuUi(){
   const fuss = !(st.st === 'leer' || st.st === 'done' || st.st === 'fehler' || st.st === 'offline' || st.st === 'alt') ? ''
     : ki ? `<p class="mt-1 text-xs" style="color:var(--mute)">Gesundheitliches bitte über „Wie geht es dir heute?“. ${rest ? `Heute noch ${rest} ${rest === 1 ? 'Frage' : 'Fragen'}.` : voll ? CO_WU_ERR.grenze : 'Für heute sind keine Fragen mehr frei.'}</p>`
     : `<p class="mt-1 text-xs" style="color:var(--mute)">Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Pro-Code.</p>`;
-  if (nfa) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${faden.map(coWuNfAlt).join('')}${body}${coWuNfUi(st, rest)}</div>`;
+  /* F54 C6: ab 4 Runden stehen die älteren Fragen eingeklappt unter „Frühere Fragen (n)“, sichtbar bleibt die vorige */
+  const fd = faden.length >= 3 ? `<details class="wsec mt-3 text-sm" id="fx-cowufrueher"><summary style="min-height:44px;padding:0;gap:6px;color:var(--mute)"><span>Frühere Fragen (${faden.length - 1})</span><span class="wchev" aria-hidden="true" style="display:flex">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>${faden.slice(0, -1).map(coWuNfAlt).join('')}</details>${coWuNfAlt(faden[faden.length - 1])}` : faden.map(coWuNfAlt).join('');
+  if (nfa) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${fd}${body}${coWuNfUi(st, rest)}</div>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}</div>`;
 }
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */

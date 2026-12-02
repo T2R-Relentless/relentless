@@ -82,7 +82,7 @@ function coFnWahl(j, res, frage, faden){
   try {
     const id = j && typeof j.funktion === 'string' ? j.funktion : ''; if (!id || id === 'keine' || !res) return null;
     if (res.ok || res.gegen || res.typ === 'rueckfrage' || res.quelle === 'fitOhne' || coFnNie(frage, id === 'wnach' || id === 'wvor' ? ['protein', 'eiweiß'] : null)) return null; /* Gegenvorschlag hat schon „Übernehmen“ */
-    if (['hk', 'wnach'].includes(id) && coTpJung()) return null; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
+    if (['hk', 'wnach', 'mmprof'].includes(id) && coTpJung()) return null; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen (auch Watt pro Kilo im Leistungsprofil), auch nicht als Verweis */
     const z = coFnZiel(id); if (!z) return null;
     if ((faden || []).some(r => r && r.res && r.res.fn && (r.res.fn === id || r.res.fn === z.id))) return null;
     if (z.tab && heroTab === z.tab && !vw) return null;

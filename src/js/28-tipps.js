@@ -97,11 +97,11 @@ const DYK = [
   /* F41: Wunsch nach mehr Zeit (verlaengern, zusatz), Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   ['coauto', 'Kleine Entlastungen übernimmt die App jetzt selbst: Sind etwa Ruhepuls und Schlaf auffällig, fährst du heute locker statt hart. Du siehst einen Hinweis mit „Rückgängig“. Mehr oder härter bleibt immer ein Vorschlag. Abschalten unter Einstellungen → Persönlicher Coach.', 'Zur Einstellung', "dykSet('settings','coauto')", () => !!S.p && coOn()],
   ['cowumehr', 'Mehr Zeit an einem freien Tag? Sag es dem Coach, er verlängert deine lockere Einheit im sicheren Rahmen. Was übernommen wird, entscheidest du.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
-  ['cofit', 'Mit Pro kann der Coach deine Fitness einordnen: Trend, Form, FTP und Bestwerte, erklärt in Alltagssprache. Dafür gehen Trainingswerte ohne Gesundheitswerte mit, nur wenn du zustimmst.', 'Zur Einstellung', "dykSet('settings','cofit')", () => !!S.p && coKiOn()],
+  ['cofit', 'Mit Pro kann der Coach deine Fitness einordnen: Trend, Form, FTP und Bestwerte, erklärt in Alltagssprache. Dafür gehen Trainingswerte mit, nur wenn du zustimmst.', 'Zur Einstellung', "dykSet('settings','cofit')", () => !!S.p && coKiOn()],
   /* F43: Nachfragen in „Frag den Coach“ (Feld unter der Antwort); der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   ['cowunach', 'Reicht dir die erste Antwort nicht? Frag unter der Antwort einfach nach, etwa „Und warum?“. Bis zu zwei Nachfragen, der Coach kennt dabei deine vorigen Fragen.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F54: Verlauf, Fahrt und Gedächtnis; der Knopf führt mit Zustimmung ins Feld „Frag den Coach“, sonst zum Schalter */
-  ['covl', 'Dein Coach vergleicht mit früher: Frag etwa „Wo stehe ich im Vergleich zu vor einem Jahr?“ oder „Warum war mein Puls gestern so hoch?“. Dafür gehen Monatswerte ohne Gesundheitswerte mit, nur wenn du zustimmst.', 'Ausprobieren', "dykCoVl()", () => !!S.p && coKiOn()],
+  ['covl', 'Dein Coach vergleicht mit früher: Frag etwa „Wo stehe ich im Vergleich zu vor einem Jahr?“ oder „Warum war mein Puls gestern so hoch?“. Dafür gehen Monatswerte und bei Fahrtfragen auch Pulswerte mit, nur wenn du zustimmst.', 'Ausprobieren', "dykCoVl()", () => !!S.p && coKiOn()],
   /* F44: Rückfrage statt Raten; der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   /* F53: Coach verweist auf Funktionen der App (Anker: Feld „Frag den Coach“ mit dem Cursor im Feld) */
   ['cofn', '„Frag den Coach“ kennt die Funktionen der App: Unter der Antwort steht, wo du mehr findest, etwa der Reifendruckrechner oder die Kleidung für heute. Ein Tipp auf den Knopf führt direkt hin.', 'Frag den Coach', "dykCoWu()", () => !!S.p && coWuOn()],

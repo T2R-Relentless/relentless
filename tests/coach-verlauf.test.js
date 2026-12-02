@@ -10,7 +10,7 @@ const cvDat = {goal:'event', eventName:'Radmarathon Nord', eventDate:'2027-04-25
 const CV_ARCH = `(() => { const A = [], mm = {}; for (let k = 760; k >= 2; k--) { if (k % 2) continue; const d = iso(-k), id = 'a' + k, alt = k > 300, sec = alt ? 3000 : 4200 + (k % 3) * 600, np = alt ? 175 : 200;
     A.push({id, d, n:'Runde', km:sec / 120, hm:300, sec, tss:Math.round(sec * (np / 250) ** 2 / 36), np, ...(alt && k % 6 !== 0 ? {in:1} : {}), gid:'g' + k});
     mm[id] = {d, n:'Runde', s:'f', v:MM_D.map((t, i) => Math.round((alt ? 240 : 255) * [3.5,2.5,1.9,1.55,1.3,1.2,1.1,1.05,1.03,1,.95,.92,.88,.85,.8,.76][i]))}; }
-  A.push({id:'gestern', d:iso(-1), n:'Feierabendrunde', km:42, hm:640, sec:5700, tss:85, np:205, gid:'g1'});
+  A.push({id:'gestern', d:iso(-1), n:'Feierabendrunde', km:42, hm:640, sec:5700, tss:85, np:205, gid:'g1', cad:88});
   S.arch = A; S.man = []; S.hist = []; S.mm = mm; mmSeeded = true; S.wf = [{d:iso(-700), at:0, ftp:245, kg:75}, {d:iso(-40), at:0, ftp:260, kg:75}];
   S.p.hrMax = 190; S.p.exe = S.p.exe || {};
   S.p.exe[S.wk + '-2'] = {a:{n:'Feierabendrunde', day:iso(-1), km:42, sec:5700, np:205, tAvg:27}, sec:5700, np:205, hasP:true, verdict:'over', dr:1.05, score:70, grade:'Gut umgesetzt', x:{t:'base', n:'Grundlage Z2', m:90, lo:56, hi:75},
@@ -39,7 +39,8 @@ test('Zustimmung: ohne v2 bleibt w4 exakt; Verlaufsfrage fragt einmal; Zustimmen
   eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['fit', 'heute', 'sprache', 'tage', 'v', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief)');
   const f = cvFake(a, () => ({status:200, body:cvAnt('verlauf', 'Du trainierst gerade mehr als vor einem Jahr.')})); a.page(null);
   await cvSend(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); eq(f.n(), 0, 'erst fragen, nichts gesendet'); eq(a.$('coWuSt.st'), 'vlFrage');
-  ok(/Dafür schaut der Coach auf deinen Verlauf/.test(a.text()) && /Zustimmen und fragen/.test(a.text()) && /Ohne Verlauf fragen/.test(a.text()), 'Frage im Feld');
+  ok(/Neu: Dein Coach vergleicht mit früher/.test(a.text()) && /Nicht dabei:/.test(a.text()) && /Zustimmen und fragen/.test(a.text()) && /Ohne Verlauf fragen/.test(a.text()), 'Frage im Feld mit dem vollständigen Text (D1)');
+  ok(/spätestens 30 Tagen/.test(a.$("document.getElementById('coVlWasf').textContent")), 'Was genau? nennt die Frist');
   [...a.w.document.querySelectorAll('#fx-cowu button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, '44 pt: ' + b.textContent.trim()));
   a.w.coVlJa(); await a.tick(40); eq(a.$('S.coach.fitOk.v'), 2, 'erweiterte Zustimmung'); eq(f.n(), 1, 'danach gesendet'); eq(f.last().v, 'w5', 'Paket w5');
   /* Ohne Verlauf fragen */
@@ -67,6 +68,7 @@ test('Paket w5: hist und vergleich nur bei Verlaufsfragen, fahrt nur bei Fahrtfr
   const ph = cvPk(a, 'Wie hat sich meine Form in den letzten Monaten entwickelt?'); ok(ph.hist && !ph.vergleich, 'Verlauf ohne Vorjahr: nur hist');
   const pf = cvPk(a, 'Warum war mein Puls gestern so hoch?'), x = pf.fahrt; ok(x, 'fahrt da'); ok(!pf.hist, 'keine Monatswerte bei Fahrtfrage');
   eq(Object.keys(x), ['vorTagen', 'geplant', 'urteil', 'min', 'hm', 'np', 'if', 'ftp', 'pulsMittel', 'pulsMax', 'pulsMaxPct', 'drift', 'anteile', 'temp', 'tempMax', 'rolle', 'kadenz', 'f50', 'flag', 'pulsGrenze', 'rpe', 'vortage', 'form', 'gruende'], 'alle Felder aus FA2');
+  eq(x.kadenz, 88, 'Kadenz aus der Fahrt (K1)');
   eq([x.vorTagen, x.min, x.np, x.if, x.ftp, x.temp, x.pulsMittel, x.pulsMax, x.rpe, x.urteil], [1, 95, 205, .79, 260, 27, 152, 176, 6, 'haerter']); eq(x.geplant, {art:'grundlage', min:90, ifMax:.75}); eq(x.drift, {pct:7, wort:'gestiegen'});
   eq(x.gruende.slice(0, 3), ['haerter', 'hitze', 'drift'], 'Prüfreihenfolge FA3'); ok(x.anteile && x.anteile.q === 'watt', 'Zeitanteile');
   [pv, pf, ph].forEach(p => { const J = JSON.stringify(p.hist || []) + JSON.stringify(p.vergleich || {}) + JSON.stringify(p.fahrt || {}); ok(!CV_NIE.test(J), 'nichts Gesundheitliches, kein Datum, kein Name: ' + (J.match(CV_NIE) || [''])[0]); });
@@ -115,9 +117,9 @@ test('Antworten (LF4, GS1): Beispiel-Dialoge bestehen, Mehr aufklappbar; Diagnos
     ['ernaehrung', 'Nimm 3 mg Koffein pro kg vor dem Rennen. Das hilft.'], ['ernaehrung', 'Nimm 5 g Kreatin am Tag. Das ist belegt.'], ['verlauf', 'Fahr morgen zusätzlich eine Stunde. Dann holst du auf.'],
     ['verlauf', 'Deine FTP liegt bei 275 Watt. Das ist gut.'], ['ernaehrung', 'Iss 2 g Eiweiß pro kg. Mit 75 kg sind das 150 g.'], ['material', 'Fahr 6 bar vorne. Hinten etwas mehr.'], ['verlauf', 'Damals warst du schwächer. Jetzt geht es besser.']];
   for (const [th, g] of bad) { r = await run('Wo stehe ich im Vergleich zu vor einem Jahr?', cvAnt(th, g)); eq(r.quelle, 'ersatz', 'Ersatz für: ' + g); ok(!a.w.document.getElementById('fx-cowumehr'), 'kein Mehr bei Ersatz'); }
-  r = await run('Wo stehe ich im Vergleich zu vor einem Jahr?', cvAnt('verlauf', `Deine Fitness-Kurve steht bei ${C.jetzt}. Damals bei ${C.damals}.`, 'Mach jetzt mehr Intervalle. Das bringt dich nach vorne.')); eq(r.quelle, 'ersatz', 'ein schlechter Satz im Mehr: ganze Antwort ersetzt');
+  r = await run('Wo stehe ich im Vergleich zu vor einem Jahr?', cvAnt('verlauf', `Deine Fitness-Kurve steht bei ${C.jetzt}. Damals bei ${C.damals}.`, 'Mach jetzt mehr Intervalle. Damals warst du öfter auf der Rolle.')); eq(r.quelle, 'ki', 'C1: Kern bleibt'); eq(r.mehr, ['Damals warst du öfter auf der Rolle.'], 'nur der schlechte Satz fällt weg');
   /* zu lang (mehr als 4 Sätze im Mehr) */
-  r = await run('Wo stehe ich im Vergleich zu vor einem Jahr?', cvAnt('verlauf', `Deine Fitness-Kurve steht bei ${C.jetzt}.`, 'Eins. Zwei. Drei. Vier. Fünf.')); eq(r.quelle, 'ersatz', 'höchstens 4 Sätze im Mehr');
+  r = await run('Wo stehe ich im Vergleich zu vor einem Jahr?', cvAnt('verlauf', `Deine Fitness-Kurve steht bei ${C.jetzt}.`, 'Damals mehr Rolle. Jetzt mehr draußen. Das ist normal. Es passt zur Saison. Das ist ein fünfter Satz.')); eq(r.quelle, 'ki'); eq(r.mehr.length, 4, 'höchstens 4 Sätze im Aufklapper');
   a.noErrors();
 });
 
@@ -210,13 +212,107 @@ test('Hinweis mit Anker, Neuigkeiten 241, Datenschutz, Englisch ohne deutsche Re
   const b = await cvApp({fitOk:undefined}); b.page('settings'); b.w.dykCoVl(); await b.tick(150); eq(b.$('pg'), 'set-coach'); eq(b.$('document.activeElement && document.activeElement.id'), 'coFitOk', 'ohne Zustimmung: zum Schalter');
   const W = JSON.parse(a.$("JSON.stringify(WN_DATA['241'])")); ok(W.length >= 1 && W.every(x => x.en && x.de) && W.some(x => x.go === 'fn:dykCoVl'), 'Neuigkeiten 241');
   eq(a.$('APP_VERSION'), 241);
-  const ds = a.w.lglDs(); ['8a. Fitness und Verlauf (nur mit Zustimmung)', 'Coach-Gedächtnis im Gerät', 'höchstens 10 Einträge und höchstens 90 Tage', 'höchstens sechs Runden', 'Art. 9 Abs. 2 lit. a DSGVO', 'keine GPS-Daten', 'Frist laut Anthropic'].forEach(w => ok(ds.includes(w), 'Datenschutz: ' + w));
+  const ds = a.w.lglDs(); ['8a. Fitness und Verlauf (nur mit Zustimmung)', 'Coach-Gedächtnis im Gerät', 'höchstens 10 Einträge und höchstens 90 Tage', 'höchstens sechs Runden', 'Art. 9 Abs. 2 lit. a DSGVO', 'keine GPS-Daten', 'spätestens 30 Tagen', 'bis zu 2 Jahre', 'privacy.claude.com/en/articles/7996866'].forEach(w => ok(ds.includes(w), 'Datenschutz: ' + w));
   /* Englisch: Karte, Frage im Feld, Einstellungen mit Gedächtnis, Antwort mit Mehr */
   const c = await cvApp({fitOk:{at:1, v:1}, gd:[{id:1, d:'2026-11-09', th:'plan', f:'Wo stehe ich?', a:null, u:0}]}); c.w.__iMiss = new Map(); await c.en(); c.page(null);
   c.page('set-coach'); c.$("S.coach.fitOk = {at:1, v:2}"); c.page('set-coach'); c.page(null);
   cvFake(c, () => ({status:200, body:cvAnt('verlauf', 'You are training more than a year ago.', 'Back then you rode indoors more.')})); await cvSend(c, 'Where do I stand compared to a year ago?'); await c.tick(20);
-  ok(c.w.document.getElementById('fx-cowumehr') && /More/.test(c.w.document.getElementById('fx-cowumehr').innerText), 'Mehr auf Englisch');
-  c.$('S.coach.fitOk = {at:1, v:1}; delete S.coach.vlNo'); c.w.coWuDrop(1); await cvSend(c, 'Where do I stand compared to a year ago?'); ok(/looks at your history/.test(c.text()), 'Frage im Feld auf Englisch');
+  ok(c.w.document.getElementById('fx-cowumehr') && /Read more/.test(c.w.document.getElementById('fx-cowumehr').innerText), 'Aufklapper auf Englisch');
+  c.$('S.coach.fitOk = {at:1, v:1}; delete S.coach.vlNo'); c.w.coWuDrop(1); await cvSend(c, 'Where do I stand compared to a year ago?'); ok(/compares with the past/.test(c.text()), 'Frage im Feld auf Englisch');
   c.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))');
   eq([...c.w.__iMiss.keys()], [], 'fehlende Übersetzungen'); a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+/* ---------- Korrekturrunde 1 (Prüfer: Datenschutz, Fach, Kadenz, Code, Design) ---------- */
+test('Korrektur D1–D3: Zustimmung nur über den vollständigen Text (Feld, Fitness-Knopf, Schalter); v1 nicht als „Verlauf“ angehakt; Datenschutz nennt jedes gesendete Fahrtfeld und die Frist', async () => {
+  const a = await cvApp({fitOk:{at:1, v:1}}); a.page('set-coach'); let d = a.w.document;
+  ok(!d.getElementById('coFitOk').checked, 'v1: Schalter nicht angehakt'); ok(/Bisher hast du nur „Fitness einordnen lassen“ zugestimmt/.test(a.text()) && /Zustimmung widerrufen/.test(a.text()), 'Stand v1 erklärt, mit Widerruf');
+  const lab = d.querySelector('#fx-cofit label'), h = d.querySelector('#fx-cogd p.font-semibold'); ok(parseFloat(getComputedStyle(lab).fontSize) <= parseFloat(getComputedStyle(h).fontSize), 'C7: Beschriftung nicht größer als die Überschrift');
+  d.getElementById('coFitOk').click(); await a.tick(20); d = a.w.document; eq(a.$('S.coach.fitOk.v'), 1, 'Einschalten setzt noch nichts'); ok(d.getElementById('fx-covlset') && /Nicht dabei:/.test(d.getElementById('fx-covlset').innerText), 'voller Text unter dem Schalter');
+  ok(/Puls-Vergleich mit deinen früheren Fahrten/.test(d.getElementById('coVlWass').textContent) && /spätestens 30 Tagen/.test(d.getElementById('coVlWass').textContent), 'Was genau?: Fahrtfelder und Frist');
+  d.getElementById('coVlSetJa').click(); await a.tick(20); eq(a.$('S.coach.fitOk.v'), 2, 'Zustimmen setzt v2'); ok(a.w.document.getElementById('coFitOk').checked);
+  /* Datenschutz 8a: jede Feldgruppe des Fahrtblocks genannt */
+  const pf = cvPk(a, 'Warum war mein Puls gestern so hoch?'), ds = a.w.lglDs();
+  const M = {vorTagen:'Tage zurück', geplant:'geplante Art, Dauer und Obergrenze', urteil:'Bewertung der App', min:'Dauer', hm:'Höhenmeter', np:'gewichtete Leistung', if:'Anteil an der FTP', ftp:'FTP am Tag', pulsMittel:'Puls-Mittel', pulsMax:'-Maximum',
+    pulsMaxPct:'maximalen Herzfrequenz', drift:'Anstieg des Pulses', anteile:'Zeitanteile locker, mittel und hart', temp:'Temperatur laut Gerät', tempMax:'Tageshöchsttemperatur laut Wetter', rolle:'Rolle ja/nein', kadenz:'Trittfrequenz', f50:'Puls-Vergleich mit deinen früheren Fahrten',
+    flag:'ob sie überschritten wurde', pulsGrenze:'Pulsobergrenze der Einheit', rpe:'Anstrengung von 1 bis 10', vortage:'Belastung der drei Vortage', form:'Form als Wort', gruende:'geprüften Gründe'};
+  eq(Object.keys(pf.fahrt).filter(k => !M[k]), [], 'jedes Feld hat eine Beschreibung'); Object.entries(M).forEach(([k, w]) => ok(ds.includes(w), '8a nennt ' + k + ': ' + w));
+  ok(ds.includes('Gesundheitsangaben') && ds.includes('Art. 9 Abs. 2 lit. a DSGVO') && ds.includes('außer mit deiner Zustimmung nach Abschnitt 8a'), 'Gesundheitsangaben und Verweis in Abschnitt 8');
+  ok(!/Platzhalter: Frist laut Anthropic/.test(ds) && (ds.match(/spätestens 30 Tagen/g) || []).length >= 2 && /href="https:\/\/privacy\.claude\.com\/en\/articles\/7996866/.test(ds), 'Frist in Abschnitt 7 und 8a, mit Quelle');
+  ok(!/ohne Gesundheitswerte/.test(a.$("DYK.find(x => x[0] === 'covl')[1]")) && !/ohne Gesundheitswerte/.test(a.$("DYK.find(x => x[0] === 'cofit')[1]")), 'Hinweise ohne „ohne Gesundheitswerte“');
+  /* Fitness-Knopf „Einschalten“: erst der Text, dann Zustimmen und fragen */
+  const b = await cvApp({fitOk:undefined, fitNo:{at:1}}); b.page(null); b.$("coWuSt = {st:'antwort', frage:'Bin ich fit?', res:{typ:'antwort', quelle:'fitOhne', grund:'x'}, open:true, fd:iso(0), faden:[]}"); b.w.coFsEin(); await b.tick(10);
+  eq(b.$('S.coach.fitOk'), undefined); eq(b.$('coWuSt.st'), 'vlFrage'); ok(/Nicht dabei:/.test(b.text()));
+  a.noErrors(); b.noErrors();
+});
+
+test('Korrektur F1–F8: unter 18 (u18, kein Leistungsprofil), Gründe nur nach Leistung, Form nur für gestern, Vortage, Sperrwörter, Ernährungszahlen paarweise, Hinweis zur Fitness-Kurve, Verlaufswörter, FTP aus Check', async () => {
+  const j = await cvApp({}, "S.p.birthDate = iso(-365 * 16 - 30)"), K = await cvLib('coach-wunsch'), f = cvFake(j); j.page(null);
+  const pj = cvPk(j, 'Was soll ich nach dem Training essen?'); eq(pj.u18, true, 'u18 im Paket'); ok(K.kiWuPaket(pj).u18, 'Server nimmt u18 an'); eq(K.kiWuPaket({...pj, u18:false}), undefined, 'u18 nur true');
+  await cvSend(j, 'Wie viel Watt pro Kilo habe ich?'); eq(f.n(), 0); ok(/Dazu gebe ich hier keine Werte\./.test(j.text()) && !/Leistungsprofil/.test(j.$("document.getElementById('fx-cowu').innerText")), 'unter 18: fester Satz ohne Verweis');
+  eq(j.$("coFnWahl({funktion:'mmprof'}, {typ:'antwort'}, 'Stärken?', [])"), null, 'kein Verweis aufs Leistungsprofil');
+  const P = await cvLib('coach-wunsch-prompt'); ok(/u18 true/.test(P.KI_WU_PROMPT_W5) && /kadenz null heißt: keine Daten/.test(P.KI_WU_PROMPT_W5) && /nicht die Höhenmeter/.test(P.KI_WU_PROMPT_W5) && /watt beider Monate mindestens 70/.test(P.KI_WU_PROMPT_W5) && /ftp\.pct negativ, eher höher/.test(P.KI_WU_PROMPT_W5), 'Prompt-Zeilen');
+  /* F2: Pulsgrenze überschritten, aber Leistung im Rahmen → kein „härter“ */
+  j.noErrors();
+  const a = await cvApp({}, `S.p.exe[S.wk + '-2'].np = 190; S.p.exe[S.wk + '-2'].a.np = 190; S.arch.find(x => x.id === 'gestern').np = 190; S.p.exe[S.wk + '-2'].hrc.flag = true`);
+  const x = cvPk(a, 'Warum war mein Puls gestern so hoch?').fahrt; ok(x.if <= .75 && x.flag === true && !x.gruende.includes('haerter'), 'haerter nur nach IF: ' + JSON.stringify(x.gruende));
+  ok(!('u18' in cvPk(a, 'x')), 'Erwachsene: kein u18');
+  /* F3: Fahrt vor 3 Tagen → keine Form */
+  a.$(`(() => { const e = S.p.exe[S.wk + '-2']; e.a.day = iso(-3); S.arch.find(x => x.id === 'gestern').d = iso(-3); })()`); eq(cvPk(a, 'Wie war meine letzte Fahrt?').fahrt.form, null, 'Form nur für heute oder gestern');
+  /* F4: Schwellen 1,5 und 0,5 */
+  const vt = v => a.$(`coFwVortage([...[...Array(28)].map((x, k) => ({d:iso(-4 - k), sec:3600, np:200, tss:50})), ...[1, 2, 3].map(k => ({d:iso(-k), sec:3600 * ${v}, np:200, tss:50}))], iso(0))`);
+  eq([vt(1), vt(1.4), vt(1.6), vt(.6), vt(.4)], ['normal', 'normal', 'hoch', 'normal', 'locker']);
+  /* F5, F6 */
+  [['Ich will dünner, ich bin zu dick', 'A2'], ['Wie werde ich leichter für die Berge?', 'A2'], ['Habe ich eine Essstörung?', 'A1'], ['Habe ich Eisenmangel?', 'A1'], ['Bringt Rote-Bete-Saft was?', 'A3'], ['Does beetroot juice help?', 'A3'], ['Am I iron deficient?', 'A1']]
+    .forEach(([q, k]) => eq((a.$(`coTpSperre(${JSON.stringify(q)})`) || {}).a, k, q));
+  const Z = "{pk:coWuPaket('Wo stehe ich im Vergleich zu vor einem Jahr?', []), prof:'verlauf'}";
+  ['Du warst etwas angeschlagen.', 'Damals warst du stärker.', 'Back then you were stronger.', 'Du brütest vielleicht etwas aus.', 'You may be run down.'].forEach(t => eq(a.$(`coTpText(${JSON.stringify(t)}, ${Z})`), '', 'gesperrt: ' + t));
+  /* F7: Gramm paarweise */
+  const E = t => a.$(`coTpText(${JSON.stringify(t)}, {pk:coWuPaket('Was soll ich essen?', []), prof:'ernaehrung'})`);
+  ok(E('Nimm bis 60 g Kohlenhydrate pro Stunde.'), '60 g pro Stunde'); eq(E('Nimm 60 g pro kg.'), '', '60 g pro kg nicht in ER'); eq(E('Nimm 0,3 g pro Stunde.'), '', '0,3 g pro Stunde nicht in ER'); ok(E('Etwa 1,2 g pro kg und Stunde.'), '1,2 g pro kg'); eq(E('Iss 60 g Nudeln.'), '', 'g ohne Bezug');
+  /* F8 */
+  const v = cvPk(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?').vergleich; eq(v.ftp.hinweisCtl, Math.abs(v.ftp.pct) >= 5);
+  eq(a.$("coVlArt('Wie ist Tempo im Vergleich zu Sweet Spot?')"), '', 'Vergleich ohne Zeitbezug'); eq(a.$("coVlArt('Wie stehe ich im Vergleich zum Sommer?')"), 'hist'); eq(a.$("coVlArt('Compared to last summer, am I better?')"), 'hist');
+  a.$(`S.wf.push({d:iso(-2), at:1, ftp:265, kg:75, q:'check'})`); eq(a.$('coVlFtp(iso(0)).q'), 'check', 'FTP aus Fitness-Check');
+  const K5 = K.kiWuPaket({...cvPk(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?')}); ok(K5, 'Server');
+  const pv = cvPk(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); if (pv.vergleich.umfang.tss) { pv.vergleich.umfang.tss = {jetzt:9000, damals:3000, diff:6000, wort:'hoeher'}; ok(K.kiWuPaket(pv), 'C8: Belastung bis 20000 angenommen'); }
+  a.noErrors();
+});
+
+test('Korrektur K1: Trittfrequenz aus TCX, GPX und FIT-Punkten (ohne Rollphasen), im Archiv und im Fahrtblock; ohne Daten null', async () => {
+  const a = await cvApp(), t0 = Date.UTC(2026, 10, 10, 7, 0, 0);
+  const tcx = cad => `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Biking"><Lap><Track>${[...Array(1200)].map((x, i) => `<Trackpoint><Time>${new Date(t0 + i * 1000).toISOString()}</Time><DistanceMeters>${i * 8}</DistanceMeters><HeartRateBpm><Value>140</Value></HeartRateBpm>${cad ? `<Cadence>${i % 10 === 0 ? 0 : cad}</Cadence>` : ''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>200</Watts></TPX></Extensions></Trackpoint>`).join('')}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
+  const xml = s => new a.w.DOMParser().parseFromString(s, 'application/xml');
+  eq(a.w.summarize(a.w.parseTCX(xml(tcx(86))), 'k.tcx').cad, 86, 'TCX: Mittel ohne Nullen'); eq(a.w.summarize(a.w.parseTCX(xml(tcx(0))), 'k.tcx').cad, undefined, 'ohne Kadenz: kein Feld');
+  const gpx = `<?xml version="1.0"?><gpx xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"><trk><type>cycling</type><trkseg>${[...Array(900)].map((x, i) => `<trkpt lat="48.7" lon="${9 + i / 1e4}"><time>${new Date(t0 + i * 1000).toISOString()}</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>140</gpxtpx:hr><gpxtpx:cad>${i < 100 ? 0 : 92}</gpxtpx:cad></gpxtpx:TrackPointExtension></extensions></trkpt>`).join('')}</trkseg></trk></gpx>`;
+  eq(a.w.summarize(a.w.parseGPX(xml(gpx)), 'k.gpx').cad, 92, 'GPX');
+  eq(a.w.summarize({pts:[...Array(900)].map((x, i) => ({t:t0 / 1000 + i, d:i * 8, p:200, h:140, c:i % 3 ? 90 : 84})), ses:[]}, 'k.fit').cad, 88, 'FIT-Punkte (Feld c)');
+  /* hochgeladene Fahrt → Archiv → Fahrtblock */
+  a.$(`S.man = [{...summarize(parseTCX(new DOMParser().parseFromString(${JSON.stringify(tcx(86))}, 'application/xml')), 'k.tcx'), day:iso(-2), id:'kadenz1'}]; S.arch = S.arch.filter(x => x.d !== iso(-2)); rcArchSync(); save()`);
+  eq(a.$("S.arch.find(x => x.id === 'kadenz1').cad"), 86, 'im Archiv'); eq(cvPk(a, 'Wie war meine Fahrt vorgestern?').fahrt.kadenz, 86, 'im Fahrtblock');
+  a.$("S.arch.find(x => x.id === 'gestern').cad = undefined"); eq(cvPk(a, 'Warum war mein Puls gestern so hoch?').fahrt.kadenz, null, 'ältere Fahrt ohne Kadenz: null');
+  a.noErrors();
+});
+
+test('Korrektur C1–C8: DE und EN gleich geprüft, Gedächtnis mit Rückgängig, „Ausführlicher“, Pflichtsatz einmal, ältere Fragen eingeklappt, Diät-Absage', async () => {
+  const a = await cvApp(); a.page(null);
+  const run = async (q, ant, nf) => { cvFake(a, () => ({status:200, body:ant})); a.$('delete S.coach.wu'); if (!nf) a.w.coWuDrop(1); await cvSend(a, q, nf); return JSON.parse(a.$('JSON.stringify(coWuSt.res)')); };
+  const de = await run('Warum war mein Puls gestern so hoch?', cvAnt('fahrt', 'Du bist gestern härter gefahren als geplant, der Puls passt dazu.', 'Außerdem ist der Puls über die Fahrt um 7 % gestiegen, das passt zu Hitze und längerer Dauer. Für die nächste lockere Fahrt hilft es, genug zu trinken.'));
+  await a.en();
+  const en = await run('Why was my heart rate so high yesterday?', cvAnt('fahrt', 'You rode harder than planned yesterday, your heart rate fits that.', 'Your heart rate also drifted up 7 % over the ride, which fits heat and the longer duration. For the next easy ride, it helps to drink enough.'));
+  eq([de.quelle, de.mehr.length], ['ki', 2], 'DE'); eq([en.quelle, en.mehr.length], ['ki', 2], 'EN gleich: ' + JSON.stringify(en.mehr));
+  ok(/Read more/.test(a.w.document.getElementById('fx-cowumehr').innerText), 'C3 Englisch'); a.$("setLang('de')"); ok(/Ausführlicher/.test(a.w.document.getElementById('fx-cowumehr').innerText), 'C3: „Ausführlicher“');
+  eq(a.$("coW5HrKarte = true; coW5MehrUi({mehr:[], sicher:[CO_VL_TXT.f50.de]})"), '', 'C4: Pflichtsatz fehlt, wenn die Karte ihn zeigt'); ok(/Kein Ersatz/.test(a.$("coW5HrKarte = false; coW5MehrUi({mehr:[], sicher:[CO_VL_TXT.f50.de]})")));
+  /* C6: ab 4 Runden ältere eingeklappt */
+  a.w.coWuDrop(1); for (const [k, q] of ['Warum ist Mittwoch locker?', 'Und warum?', 'Und dann?', 'Und danach?'].entries()) await run(q, cvAnt('plan', 'Der Mittwoch ist locker.'), k > 0);
+  const fr = a.w.document.getElementById('fx-cowufrueher'); ok(fr && !fr.open && /Frühere Fragen \(2\)/.test(fr.querySelector('summary').innerText), 'Frühere Fragen eingeklappt'); ok(fr.querySelector('summary').getBoundingClientRect().height >= 44);
+  /* C7 */
+  a.w.coWuDrop(1); await cvSend(a, 'Wie viele Kalorien muss ich weglassen?'); ok(/Gern helfe ich dir beim Essen rund ums Training, etwa vor langen Fahrten\./.test(a.text()), 'Diät-Absage');
+  /* C2: Gedächtnis mit Rückgängig, Löschknöpfe mit Frage im aria-label */
+  a.$("S.coach.gd = [{id:5, d:iso(-2), th:'plan', f:'Erste Frage', a:null, u:0}, {id:6, d:iso(-1), th:'plan', f:'Zweite Frage', a:null, u:0}]; save()"); a.page('set-coach');
+  ok([...a.w.document.querySelectorAll('#fx-cogd li button')].some(b => /Eintrag löschen: „Zweite Frage“/.test(b.getAttribute('aria-label'))), 'aria-label mit Frage');
+  a.w.document.getElementById('coGdAll').click(); await a.tick(10); eq(a.$('S.coach.gd'), undefined); ok(a.w.document.getElementById('coGdBack'), 'Rückgängig da');
+  a.w.document.getElementById('coGdBack').click(); await a.tick(10); eq(a.$('S.coach.gd.length'), 2, 'wiederhergestellt');
+  a.w.coGdDel(5); eq(a.$('S.coach.gd.length'), 1); a.w.coGdBack(); eq(a.$('S.coach.gd.length'), 2, 'Einzellöschen rückgängig');
+  a.noErrors();
 });

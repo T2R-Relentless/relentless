@@ -161,9 +161,12 @@ test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste S
   await fsSend(c, 'Bin ich fit fürs Rennen?'); ok(!('fit' in lc.find(x => x.u === '/api/coach-wunsch').b), 'kein Steckbrief'); eq(c.$('coWuSt.res.quelle'), 'fitRuhe'); ok(/Gerade geht Erholung vor/.test(c.text()));
   /* ohne Zustimmung: Hinweis und Knopf zum Schalter */
   const d = await fsApp({fitOk:undefined, fitNo:{at:1}}); fsFake(d, fsQ('Egal.')); d.page(null); await fsSend(d, 'Bin ich fit fürs Rennen?');
-  eq(d.$('coWuSt.res.quelle'), 'fitOhne'); ok(/Das sage ich dir gern\. Schalte dafür „Fitness einordnen lassen“ ein, dabei gehen Trainingswerte ohne Gesundheitswerte mit\./.test(d.text()) && /Einschalten/.test(d.text()), 'Hinweis mit Datenhinweis und Knopf');
+  eq(d.$('coWuSt.res.quelle'), 'fitOhne'); ok(/Das sage ich dir gern\. Dafür brauche ich deine Zustimmung zu „Fitness und Verlauf einordnen lassen“\./.test(d.text()) && /Einschalten/.test(d.text()), 'Hinweis mit Datenhinweis und Knopf');
   [...d.w.document.querySelectorAll('#fx-cowu button')].find(b => /Einschalten/.test(b.textContent)).click(); await d.tick(10);
-  eq(d.$('S.coach.fitOk.v'), 2, 'Einschalten = Zustimmung (F54: erweiterte Fassung)'); eq(d.$('S.coach.fitNo'), undefined); eq(d.$('coWuSt.txt'), 'Bin ich fit fürs Rennen?', 'Frage bleibt im Feld');
+  /* F54 Korrektur D1: erst der vollständige Text, dann „Zustimmen und fragen“ */
+  eq(d.$('S.coach.fitOk'), undefined, 'Einschalten allein stimmt nicht zu'); eq(d.$('coWuSt.st'), 'vlFrage'); ok(/Neu: Dein Coach vergleicht mit früher/.test(d.text()) && /Was genau\?/.test(d.text()), 'voller Text im Feld');
+  [...d.w.document.querySelectorAll('#fx-cowu button')].find(b => /Zustimmen und fragen/.test(b.textContent)).click(); await d.tick(30);
+  eq(d.$('S.coach.fitOk.v'), 2, 'Zustimmung (erweiterte Fassung)'); eq(d.$('S.coach.fitNo'), undefined); eq(d.$('coWuSt.frage'), 'Bin ich fit fürs Rennen?', 'Frage gleich gestellt');
   d.w.coFsZumSchalter(); await d.tick(150); eq(d.$('pg'), 'set-coach'); ok(d.w.document.getElementById('coFitOk'), 'Schalter da');
   a.noErrors(); c.noErrors(); d.noErrors();
 });
@@ -171,7 +174,7 @@ test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste S
 test('Zustimmung: einmalige Karte auf Heute, Zustimmen und Nein danke, Schalter zum Widerruf, Sicherung, Hinweis mit Anker, Neuigkeiten, 44 pt', async () => {
   const a = await fsApp({fitOk:undefined}); let t = a.page(null), d = a.w.document;
   /* F54: Karte mit dem Text der erweiterten Zustimmung (Entwurfsblatt Abschnitt 2) */
-  ok(/Neu: Dein Coach vergleicht mit früher\./.test(t) && /Monatswerte der letzten 24 Monate/.test(t) && /Nicht dabei:/.test(t) && /Anthropic, USA/.test(t) && /Was genau\?/.test(t) && !/als Wort/.test(t), 'Karte mit Hinweis: ' + t.slice(0, 200));
+  ok(/Neu: Dein Coach vergleicht mit früher\./.test(t) && /Monatswerte deines Trainings/.test(t) && /Nicht dabei:/.test(t) && /Was genau\?/.test(t) && /Anthropic, USA/.test(a.$("document.getElementById('coVlWash').textContent")) && !/als Wort/.test(t), 'Karte mit Hinweis: ' + t.slice(0, 200));
   [...d.querySelectorAll('#fx-cofitask button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, '44 pt: ' + b.textContent));
   eq(a.$('coFsPaket()'), null, 'vor der Zustimmung kein Steckbrief');
   a.w.coFsSet(true); eq(a.$('S.coach.fitOk.v'), 2); ok(a.$('S.coach.fitOk.at') > 0); ok(!/Neu: Dein Coach vergleicht/.test(a.page(null)), 'Karte weg'); ok(a.$('coFsPaket()'), 'Steckbrief jetzt da');
