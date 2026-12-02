@@ -238,7 +238,7 @@ test('Antwortprüfung coWuAntwort (F4, F5): erlaubt ohne Zahlen außer min; Form
 test('Aktion antwort: Plan bleibt, Verpflegung fest (F3), ablehnen und Ersatztext (F6), Englisch', async () => {
   const a = await cwApp(), p0 = a.$('JSON.stringify(S.plan)');
   let r = cwP(a, cwQ('plan', 'Der Long Ride am Sonntag dauert 180 Minuten.')); eq([r.ok, r.typ, r.thema, r.quelle, r.grund], [false, 'antwort', 'plan', 'ki', 'Der Long Ride am Sonntag dauert 180 Minuten.']); ok(!r.ex && !r.gegen && !r.sig, 'nichts zum Übernehmen');
-  r = cwP(a, cwQ('wissen', 'Sweet Spot liegt bei 90 % FTP.')); eq([r.quelle, r.grund], ['ersatz', 'Darauf kann ich hier keine sichere Antwort geben. Tipp auf eine Einheit im Plan, dort stehen Ziel und Ablauf.']);
+  r = cwP(a, cwQ('wissen', 'Sweet Spot liegt bei 90 % FTP.')); eq([r.quelle, r.grund], ['ersatz', 'Dazu kann ich hier nichts Verlässliches sagen. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness.']);
   r = cwP(a, cwQ('verpflegung', 'Iss 120 g pro Stunde.')); eq(r.quelle, 'verpflegung'); ok(/^Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g/.test(r.grund) && !/120/.test(r.grund), 'fester Text statt KI: ' + r.grund);
   r = cwP(a, cwQ('verpflegung', 'Die App zeigt dir die Regel.')); eq(r.quelle, 'verpflegung', 'auch bei harmlosem KI-Satz fester Text');
   r = cwP(a, cwQ('ablehnen', 'Dafür fehlen mir hier die Werte, die Beschreibung der Einheit hilft dir weiter.')); eq([r.quelle, r.thema], ['ki', 'ablehnen']);
@@ -247,7 +247,7 @@ test('Aktion antwort: Plan bleibt, Verpflegung fest (F3), ablehnen und Ersatztex
   a.$("coRule = () => ({id:'R0v', kn:null, calm:true})"); r = cwP(a, cwQ('plan', 'Der Long Ride am Sonntag dauert 180 Minuten.')); eq([r.typ, r.quelle], ['antwort', 'ki']);
   eq(a.$('JSON.stringify(S.plan)'), p0, 'Plan unverändert');
   a.$("S.lang = 'en'"); r = cwP(a, cwQ('verpflegung', 'x')); ok(/^On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour/.test(r.grund), r.grund);
-  r = cwP(a, cwQ('plan', 'Take 200 watts.')); eq(r.grund, "I can't give a reliable answer to that here. Tap a session in your plan to see its goal and structure.");
+  r = cwP(a, cwQ('plan', 'Take 200 watts.')); eq(r.grund, "I can't say anything reliable about that here. Feel free to ask me about your plan, your sessions or your fitness.");
   /* ältere Antwortform ohne thema bleibt lesbar */
   a.$("S.lang = 'de'"); r = cwP(a, (({thema, ...x}) => x)(cwA('keine', '', '', 0, 'Dafür passt nichts.'))); eq([r.ok, r.grund], [false, 'Dafür passt nichts.']);
   a.noErrors();
@@ -266,11 +266,11 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   eq(Object.keys(f.log.filter(x => x.u === '/api/coach-wunsch').pop().b), ['v', 'sprache', 'heute', 'wunsch', 'tage'], 'Paket unverändert');
   a.w.coWuDrop(); eq(a.$('coWuSt.st'), 'leer');
   await cwSend(a, 'Was soll ich beim Long Ride essen?'); t = a.text(); ok(/30–60 g Kohlenhydrate pro Stunde/.test(t) && !/100 g/.test(t), 'Verpflegung: fester Text');
-  await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/keine sichere Antwort/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
+  await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/nichts Verlässliches sagen/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
   eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r')], [2, 3], 'F44: Ersatztext zählt nicht'); a.$('S.coach.wu.n = 8'); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'neunte Anfrage am Tag geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
   /* nach einer Antwort lässt sich am selben Tag ein Vorschlag übernehmen (W11 unberührt) */
   const b = await cwApp(); cwFake(b, (x, k) => ({status:200, body:k === 1 ? cwQ('wissen', 'Sweet Spot ist lang, gleichmäßig und knapp unter der Schwelle. Sweet Spot wird hier 90 % FTP.') : cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')})); b.page(null);
-  await cwSend(b, 'Was bringt Sweet Spot?'); ok(/keine sichere Antwort/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
+  await cwSend(b, 'Was bringt Sweet Spot?'); ok(/nichts Verlässliches sagen/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
   await cwSend(b, 'Dienstag und Donnerstag tauschen'); eq(b.$('coWuSt.st'), 'vorschlag'); b.w.coWuTake(0); eq(b.$('S.plan[1].n'), 'Sweet Spot 3×12', 'Vorschlag übernommen');
   a.noErrors(); b.noErrors();
 });
@@ -1496,7 +1496,8 @@ test('F53 Katalog: App und Server gleich, jede Kennung mit Sprungziel in DYK, ne
   const F = await cwLib('coach-funktionen'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), a = await cwApp();
   eq(JSON.parse(a.$('JSON.stringify(Object.keys(CO_FN))')), F.KI_WU_FN_IDS, 'App (CO_FN) und Server (KI_WU_FN): gleiche Kennungen, gleiche Reihenfolge');
   const D = JSON.parse(a.$('JSON.stringify(DYK.map(t => [t[0], !!t[3]]))')), mitZiel = D.filter(t => t[1]).map(t => t[0]);
-  F.KI_WU_FN_IDS.forEach(id => ok(mitZiel.includes(id), 'Katalog-Kennung mit Sprungziel in DYK: ' + id));
+  const eigen = JSON.parse(a.$('JSON.stringify(Object.keys(CO_FN).filter(k => CO_FN[k].a && CO_FN[k].k))')); eq(eigen, ['wvor', 'wnach'], 'eigene Ziele (Wissen)');
+  F.KI_WU_FN_IDS.forEach(id => ok(mitZiel.includes(id) || eigen.includes(id), 'Katalog-Kennung mit Sprungziel in DYK oder eigenem Ziel: ' + id));
   const offen = mitZiel.filter(id => !F.KI_WU_FN_IDS.includes(id) && !(id in F.KI_WU_FN_AUS));
   eq(offen, [], 'Neue Hinweise in „Wusstest du schon?“ bitte in lib/coach-funktionen.mjs einordnen (Katalog oder KI_WU_FN_AUS)');
   Object.keys(F.KI_WU_FN_AUS).forEach(id => ok(D.some(t => t[0] === id), 'Ausschluss ohne DYK-Eintrag: ' + id)); ok(!F.KI_WU_FN_IDS.some(id => id in F.KI_WU_FN_AUS), 'nichts doppelt');
@@ -1581,4 +1582,33 @@ test('F53 lokal: Reifendruck, Kleidung, Sicherung, Export ohne KI – kein fetch
   const d = await cwApp(), k = cwFake(d); d.page(null); d.$('coWuTag().r = CO_WU_R; save()'); await cwSend(d, 'Was ziehe ich an?'); eq([d.$('coWuSt.st'), k.n()], ['funktion', 0], 'auch nach der Tagesgrenze');
   const e = await cwApp(); cwFake(e); e.$('S.hlthOk = true; save()'); await e.en(); e.page(null); await cwSend(e, 'What should I wear?'); ok(/“Clothing” shows what to wear today for the weather\./.test(e.text()) && /View clothing/.test(e.text()), 'Englisch: ' + e.text().slice(0, 300));
   a.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
+
+/* ---------- F53, Nutzerbefund: Essen nach dem Training, Verweis statt Ersatzsatz ---------- */
+test('F53 Essen: Nutzerfrage nach dem Training (DE, EN) lokal mit Satz und Knopf, Sprung auf „Nach dem Training“; vorher → „Vor dem Training“; unterwegs nicht lokal', async () => {
+  const a = await cwApp(), f = cwFake(a); a.page(null);
+  await cwSend(a, 'Was sollte ich nach dem Training essen?'); eq([f.n(), a.$('coWuSt.st'), a.$('coWuSt.fn')], [0, 'funktion', 'wnach']); let t = a.text();
+  ok(/Was und wie viel du nach dem Training essen solltest, steht unter Wissen – mit Mengen für dein Gewicht\./.test(t) && !/nichts Verlässliches|keine sichere Antwort/.test(t), t.slice(0, 300));
+  eq(a.$("document.querySelector('#fx-cofn button').textContent.trim()"), 'Nach dem Training');
+  a.$("window.scrollTo(0, 0); document.querySelector('#fx-cofn button').click()"); await a.tick(250); eq(a.$('pg'), 'science');
+  eq(a.$("(() => { const e = document.getElementById('w-nach'); if (!e) return 'fehlt'; const q = e.getBoundingClientRect(); return [e.open, e.classList.contains('dyk-hit'), q.top >= 0 && q.top < innerHeight - 40].join(); })()"), 'true,true,true', 'aufgeklappt, hervorgehoben, sichtbar');
+  for (const [q, soll, en] of [['What should I eat after training?', 'wnach', 1], ['Wie viel Eiweiß nach der Fahrt?', 'wnach'], ['Was esse ich vor dem Training?', 'wvor'], ['What should I eat before the ride?', 'wvor', 1], ['Was esse ich unterwegs auf der Fahrt?', null], ['Nach dem Training Kreatin nehmen?', null]]) {
+    const b = await cwApp(), g = cwFake(b); if (en) { b.$('S.hlthOk = true; save()'); await b.en(); } b.page(null); await cwSend(b, q);
+    eq(b.$("coWuSt.st === 'funktion' ? coWuSt.fn : null"), soll, q); if (soll) eq(g.n(), 0, q + ': kein fetch');
+    if (en && soll === 'wnach') ok(/What and how much to eat after training is under Knowledge/.test(b.text()) && /After training/.test(b.text()), 'EN: ' + b.text().slice(0, 300));
+    b.noErrors();
+  }
+  a.noErrors();
+});
+
+test('F53 Essen: verworfene KI-Antwort mit gültiger funktion → Katalog-Satz statt Ersatz; nichts Passendes → neuer neutraler Ersatzsatz; Verpflegung nach dem Training nicht mit dem Text für unterwegs', async () => {
+  const fall = async (ant, frage) => { const b = await cwApp(); cwFake(b, () => ({status:200, body:ant})); b.page(null); await cwSend(b, frage); const r = {st:b.$('coWuSt.st'), fn:b.$('coWuSt.res && coWuSt.res.fn || null'), q:b.$('coWuSt.res && coWuSt.res.quelle'), t:b.$("(document.getElementById('fx-cowu') || {}).innerText || ''")}; b.noErrors(); return r; };
+  let r = await fall(cwFnAnt(cwQ('wissen', 'Danach 0,3 g Eiweiß pro kg essen.'), 'wnach'), 'Was bringt Eiweiß hinterher?');
+  eq([r.q, r.fn], ['ersatz', 'wnach']); ok(/steht unter Wissen – mit Mengen für dein Gewicht/.test(r.t) && !/nichts Verlässliches/.test(r.t) && !/0,3 g/.test(r.t), 'Katalog-Satz statt Ersatz: ' + r.t.slice(0, 200));
+  r = await fall(cwQ('wissen', 'Sweet Spot liegt bei 90 % FTP.'), 'Was bringt Sweet Spot?'); eq(r.fn, null);
+  ok(/Dazu kann ich hier nichts Verlässliches sagen\. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness\./.test(r.t) && !/Tipp auf eine Einheit/.test(r.t), r.t.slice(0, 200));
+  /* Nachfrage (geht nicht durch die lokale Erkennung): KI ordnet als verpflegung ein */
+  const c = await cwApp(); cwFake(c, (b, n) => ({status:200, body:n === 1 ? cwQ('wissen', 'Der Long Ride baut deine Ausdauer auf.') : cwQ('verpflegung', 'Dazu zeigt dir die App die Regel.')})); c.page(null);
+  await cwSend(c, 'Wozu ist der Long Ride da?'); c.$("coWuSt.txt = 'Und was esse ich danach?'"); await c.w.coWuSend(1); await c.tick(20);
+  const t = c.$("document.getElementById('fx-cowu').innerText"); eq(c.$('coWuSt.res.fn'), 'wnach'); ok(!/Kohlenhydrate pro Stunde/.test(t) && /mit Mengen für dein Gewicht/.test(t), 'nicht der Text für unterwegs: ' + t.slice(0, 300)); c.noErrors();
 });

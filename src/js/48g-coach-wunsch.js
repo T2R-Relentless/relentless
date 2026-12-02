@@ -329,8 +329,8 @@ const CO_WU_URL = /\w\.(?:de|com|org|net|io)\b|https?:|www\./i;
 const CO_WU_BEGR = ['VO2max', 'VO2-max', 'VO2 max', 'VO2'];
 /* F6 Ersatztext, F3 fester Verpflegungstext (Regel aus 05-plan-generator.js, deckungsgleich mit 46-wissen-ernaehrung.js: über 90 Min. ab der
    ersten Stunde 30–60 g pro Std., über 2,5 Std. bis 90 g pro Std. als Glukose-Fruktose-Mix) */
-const CO_WU_ERSATZ = {de:'Darauf kann ich hier keine sichere Antwort geben. Tipp auf eine Einheit im Plan, dort stehen Ziel und Ablauf.',
-  en:"I can't give a reliable answer to that here. Tap a session in your plan to see its goal and structure."};
+const CO_WU_ERSATZ = {de:'Dazu kann ich hier nichts Verlässliches sagen. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness.',
+  en:"I can't say anything reliable about that here. Feel free to ask me about your plan, your sessions or your fitness."}; /* F53: ohne den irreführenden Hinweis auf eine Einheit */
 const CO_WU_VERPF = {de:'Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g als Glukose-Fruktose-Mix, regelmäßig trinken. Neues nur im Training testen. Für mehr frag eine Ernährungsfachkraft.',
   en:'On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour from the first hour, up to 90 g as a glucose–fructose mix on rides over 2.5 hours, and drink regularly. Only try new things in training. For more, ask a nutrition professional.'};
 /* Betrifft die Frage einen Ruhetag? (Wort in der Frage oder heute bzw. morgen ist Ruhetag und die Frage nennt den Tag) */
@@ -951,7 +951,8 @@ async function coWuSend(nf){
   else if (s === 200) {
     const res = coWuPruef(j, {frage:txt, fit:paket.fit || null, verlauf:paket.verlauf || [], rf:!!nf && !!st.rf}); if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.aktion === j.aktion && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
     if (coWuForm(j) && res.quelle !== 'ersatz' && !res.nz) T2.n++; /* nicht verstanden, Ersatztext und verworfene Rückfrage zählen nicht */
-    try { const fn = coFnWahl(j, res, txt, faden); if (fn) res.fn = fn; } catch (e) { elog(e); } /* F53 */
+    try { const es = res.quelle === 'verpflegung' ? coFnEssen(txt) : null; /* Essen vor bzw. nach dem Training: nicht der Text für unterwegs */
+      const fn = es || coFnWahl(j, res, txt, faden) || (res.quelle === 'ersatz' && res.typ === 'antwort' ? coFnErsatz(txt, faden) : null); if (fn) { res.fn = fn; if (res.quelle === 'ersatz' || es) { res.grund = ''; res.nurFn = 1; } } } catch (e) { elog(e); } /* F53: Verweis statt Ersatzsatz */
     zeig({st:res.typ === 'antwort' ? 'antwort' : res.typ === 'rueckfrage' ? 'rueckfrage' : res.ok ? 'vorschlag' : 'keine', res, frage:txt, txt:'', open:true, fd:iso(0), faden, rf:(!!nf && !!st.rf) || res.typ === 'rueckfrage' ? 1 : 0});
   }
   else { const e = j && typeof j.error === 'string' ? j.error : '', code = ['team', 'config', 'budget', 'rate', 'rate-ip'].includes(e) ? e : 'fehler'; coKiErr(e ? 'wu-srv-' + e : 'wu-http-' + s);
@@ -1082,6 +1083,7 @@ function coWuVor(r, g){
 const coWuQ = q => `<p class="text-xs" style="color:var(--mute)" data-noi18n>${lang() === 'en' ? `“${esc(q)}”` : `„${esc(q)}“`}</p>`;
 function coWuAntBox(st){
   const r = st.res, q = String(st.frage || '').trim();
+  if (r.nurFn && r.fn) return coWuBox(`${q ? coWuQ(q) : ''}${coFnUi(r.fn).replace('class="mt-3" id="fx-cofn"', `class="${q ? 'mt-1' : ''}" id="fx-cofn"`)}`); /* F53: statt Ersatzsatz nur der Verweis */
   return coWuBox(`${q ? coWuQ(q) : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p>${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}${coFnUi(r.fn)}`);
 }
 /* F44: Rückfrage mit Knöpfen aus geprüften Kandidaten und „Nichts ändern“; die Frage der KI steht in der Sprache der App */

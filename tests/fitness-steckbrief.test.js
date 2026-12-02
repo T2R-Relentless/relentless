@@ -145,7 +145,7 @@ test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste S
   await fsSend(a, 'Bin ich fit fürs Rennen?'); const b = log.find(x => x.u === '/api/coach-wunsch').b;
   eq(b.v, 'w4'); ok(b.fit && b.fit.v === 1, 'Steckbrief gesendet'); eq(a.$('coWuSt.res.quelle'), 'ki'); ok(/guten Weg in deinem Plan/.test(a.text()), 'Antwort angezeigt');
   /* erfundene Zahl → Ersatztext */
-  fsFake(a, fsQ('Deine FTP liegt bei 999 W.')); await fsSend(a, 'Wie hoch ist meine FTP?'); eq(a.$('coWuSt.res.quelle'), 'ersatz'); ok(/keine sichere Antwort/.test(a.text()));
+  fsFake(a, fsQ('Deine FTP liegt bei 999 W.')); await fsSend(a, 'Wie hoch ist meine FTP?'); eq(a.$('coWuSt.res.quelle'), 'ersatz'); ok(/nichts Verlässliches sagen/.test(a.text()));
   /* FTP aus dem Steckbrief, ohne Erklärung der KI → App ergänzt sie */
   const w = a.$('coFsPaket().ftp.watt'); fsFake(a, fsQ(`Deine FTP liegt bei ${w} W.`)); await fsSend(a, 'Ist meine FTP gestiegen?');
   eq(a.$('coWuSt.res.grund'), `Deine FTP (Dauerleistung an der Schwelle) liegt bei ${w} W.`);

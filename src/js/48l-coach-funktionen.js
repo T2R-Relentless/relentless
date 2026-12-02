@@ -9,6 +9,9 @@
    Frage geht nicht an den Server und zählt nicht als Frage. Nichts davon wird gespeichert. */
 const CO_FN = {
   tire:{z:'Der Reifendruckrechner schlägt einen Startwert für vorn und hinten vor.'},
+  /* Wissen, Ernährung: eigenes Ziel (kein DYK-Hinweis), Abschnitt aufgeklappt und hervorgehoben */
+  wvor:{z:'Was und wann du vor dem Training essen solltest, steht unter Wissen, auch für den Renntag.', k:'Vor dem Training', a:"coFnWissen('w-vor')"},
+  wnach:{z:'Was und wie viel du nach dem Training essen solltest, steht unter Wissen – mit Mengen für dein Gewicht.', k:'Nach dem Training', a:"coFnWissen('w-nach')"},
   clo:{z:'Unter „Kleidung“ steht, was du heute bei diesem Wetter anziehst.', tab:'clo'},
   wx:{z:'Mit eingeschaltetem Wetter richtet sich der Kleidungstipp nach der Vorhersage.', ok:() => !S.wx, alt:'clo'},
   fuel:{z:'Unter „Essen“ steht, was vor, während und nach der Einheit passt.', tab:'fuel'},
@@ -65,18 +68,20 @@ function coFnZiel(id, tief){
   let da = false; try { da = !f.ok || !!f.ok(); } catch (e) { elog(e); da = false; }
   const dyk = k => (typeof DYK !== 'undefined' ? DYK : []).find(t => t && t[0] === k && t[2] && t[3]) || null;
   if (!da) { if (!f.alt || tief) return null; if (CO_FN[f.alt]) return coFnZiel(f.alt, 1); const t = dyk(f.alt); return t ? {id, z:f.z, k:t[2], a:t[3]} : null; }
+  if (f.a) return {id, z:f.z, k:f.k, a:f.a, tab:null};
   const t = dyk(id); return t ? {id, z:f.z, k:t[2], a:t[3], tab:f.tab || null} : null;
 }
 /* Z3, Z4: bei Abnehmen, Diät, Kalorien und Nahrungsergänzung nie ein Verweis (auch nicht auf FTP und Gewicht) */
 const CO_FN_NIE = ['abnehm', 'abnahme', 'diät', 'kalorie', 'gewicht verlier', 'gewicht reduzier', 'abspeck', 'fasten', 'körperfett', '=wiegen', 'idealgewicht', 'wettkampfgewicht', 'lose weight', 'losing weight', 'weight loss', '=diet', '=dieting', 'calorie', 'fasting', 'body fat', '=weigh', 'race weight'];
-const coFnNie = frage => { try { const n = coKiN(frage); return !!(coKiAny(n, CO_FN_NIE).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length || coWuGesund(frage)); } catch (e) { elog(e); return true; } };
+/* frei: Wörter, die hier nicht als Nahrungsergänzung zählen (Eiweiß aus Mahlzeiten nach dem Training) */
+const coFnNie = (frage, frei) => { try { const n = coKiN(frage), F = frei || []; return !!(coKiAny(n, CO_FN_NIE).length || coKiAny(n, CO_WU_SUPP.filter(w => !F.includes(w)).map(w => w.replace(/-/g, ' '))).length || coWuGesund(frage)); } catch (e) { elog(e); return true; } };
 /* Wahl der App aus der Antwort der KI: Kennung aus dem Katalog und verfügbar; nie bei Vorschlag zum Übernehmen (V3), Rückfrage (V4),
    Absage aus Gesundheit oder Gewicht (Z3, Z4), Fitness ohne Zustimmung (dort steht schon „Einschalten“), schon im Gespräch (V1) und
    nicht auf die gerade offene Ansicht (V5) */
 function coFnWahl(j, res, frage, faden){
   try {
     const id = j && typeof j.funktion === 'string' ? j.funktion : ''; if (!id || id === 'keine' || !res) return null;
-    if (res.ok || res.gegen || res.typ === 'rueckfrage' || res.quelle === 'fitOhne' || coFnNie(frage)) return null; /* Gegenvorschlag hat schon „Übernehmen“ */
+    if (res.ok || res.gegen || res.typ === 'rueckfrage' || res.quelle === 'fitOhne' || coFnNie(frage, id === 'wnach' || id === 'wvor' ? ['protein', 'eiweiß'] : null)) return null; /* Gegenvorschlag hat schon „Übernehmen“ */
     const z = coFnZiel(id); if (!z) return null;
     if ((faden || []).some(r => r && r.res && r.res.fn && (r.res.fn === id || r.res.fn === z.id))) return null;
     if (z.tab && heroTab === z.tab && !vw) return null;
@@ -91,8 +96,22 @@ const CO_FN_LOKAL = [
   ['backup', ['datensicherung', '=sicherung', '=sicherungen', 'daten sichern', 'backup', '=back up']],
   ['exp', ['export']]]; /* Zwift und Kalender wählt die KI selbst (exp), lokal nur das eindeutige Wort */
 const CO_FN_PLAN = ['kürz', 'verschieb', 'verleg', 'tausch', 'absag', 'ausfall', 'fällt aus', '=länger', '=leichter', '=frei', '=nicht', 'shorter', 'move', 'swap', '=skip', 'longer', 'easier', 'cancel', '=instead', 'statt'];
+/* Essen vor bzw. nach dem Training → Wissen (unterwegs bleibt beim Verpflegungstext bzw. fuel) */
+const CO_FN_ESS = ['essen', 'esse ', 'iss ', 'ernährung', 'eiweiß', 'protein', 'regeneration', 'kohlenhydrat', 'mahlzeit', 'frühstück', '=eat', 'eating', 'food', 'nutrition', 'recovery', 'refuel', '=meal', 'breakfast'];
+const CO_FN_NACH = ['nach dem training', 'nach der fahrt', 'nach der einheit', 'nach dem fahren', 'nach dem radfahren', '=danach', 'after the ride', 'after training', 'after a ride', 'after riding', 'after the session', 'after my ride', 'post ride'];
+const CO_FN_VOR = ['vor dem training', 'vor der fahrt', 'vor der einheit', 'vor dem rennen', 'before the ride', 'before training', 'before a ride', 'before riding', 'before the session', 'before my ride', 'before the race', 'pre ride'];
+const CO_FN_UNTERWEGS = ['unterwegs', 'während', 'auf der fahrt', 'during', 'on the bike', 'mid ride'];
+function coFnEssen(frage){
+  const n = coKiN(frage); if (!coKiAny(n, CO_FN_ESS).length || coKiAny(n, CO_FN_UNTERWEGS).length || coFnNie(frage, ['protein', 'eiweiß']) || coKiAny(n, CO_FN_PLAN).length) return null;
+  return coKiAny(n, CO_FN_NACH).length ? 'wnach' : coKiAny(n, CO_FN_VOR).length ? 'wvor' : null;
+}
+/* Ersatz statt verworfenem KI-Text: lokal erkennbares Thema, nicht schon im Gespräch verwiesen */
+function coFnErsatz(frage, faden){
+  try { const id = coFnLokal(frage); return id && !(faden || []).some(r => r && r.res && r.res.fn === id) ? id : null; } catch (e) { elog(e); return null; }
+}
 function coFnLokal(frage){
   try {
+    const es = coFnEssen(frage); if (es) return coFnZiel(es) ? es : null;
     const n = coKiN(frage); if (coFnNie(frage) || coKiAny(n, CO_FN_PLAN).length) return null;
     const hit = CO_FN_LOKAL.find(([, W]) => coKiAny(n, W).length); if (!hit) return null;
     return coFnZiel(hit[0]) ? hit[0] : null;
@@ -103,6 +122,9 @@ function coFnUi(id){
   const z = id ? coFnZiel(id) : null; if (!z) return '';
   return `<div class="mt-3" id="fx-cofn"><p class="text-sm">${esc(z.z)}</p><div class="mt-2"><button class="ghost cofn text-sm" onclick="coWuFn('${ja(id)}')"><span>${esc(z.k)}</span><span aria-hidden="true" style="display:flex">${svgI('<path d="M9 6l6 6-6 6"/>', 16)}</span></button></div></div>`;
 }
+/* Sprung in „Wissen“: Gruppe wählen, Abschnitt aufklappen, hinscrollen und hervorheben */
+function coFnWissen(id){ if (!/^w-[a-z]+$/.test(String(id || ''))) return; wOpen(id); dykFocus(id); }
+DYK_FN.coFnWissen = a => coFnWissen(a);
 /* Tipp auf den Knopf: Kennung erneut gegen Katalog und Verfügbarkeit prüfen, Feld schließen, zum Ziel springen (nur erlaubte Aufrufe) */
 function coWuFn(id){
   const z = coFnZiel(String(id || '')); if (!z) return;
