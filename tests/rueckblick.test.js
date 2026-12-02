@@ -107,5 +107,7 @@ test('F52 (Korrektur 2): abgeschlossene Woche – Kachel, Liste der Rückblicke,
   const soll = '0/' + n, txt = h => String(h).replace(/<[^>]+>/g, ' ');
   ok(txt(a.$('whBody(S.p.wh[2])')).includes(soll), 'Kachel'); ok(txt(a.$('rcPage()')).includes(soll + ' Einheiten'), 'Liste der Rückblicke: ' + txt(a.$('rcPage()')).slice(0, 300));
   ok(a.$('rcSub()').includes('Woche 2: ' + soll), 'Kurzzeile: ' + a.$('rcSub()')); ok(txt(a.$('progCard()')).includes(soll + ' Einheiten'), 'aufgeklappter Eintrag');
+  ok(!/Ø \d+\/100/.test(txt(a.$('progCard()'))), 'Zusammenfassung ohne Ø aus der Fahrt am Kranktag (wie Kachel „–“)'); eq(a.$('S.p.wh[2].sc'), 100, 'gespeicherter Schnitt unverändert');
+  a.$("S.p.exe['2-1'].score = 90; S.p.exe['2-3'] = {...S.p.exe['2-1'], rid:'rb3', score:80, a:{...S.p.exe['2-1'].a, day:addD(S.p.start, 7 + 3)}}; save()"); ok(/Ø 80\/100/.test(txt(a.$('progCard()'))), 'gültige Einheit: Ø wie Kachel ' + txt(a.$('whBody(S.p.wh[2])')).replace(/\s+/g, ' ').slice(0, 80));
   a.noErrors();
 });
