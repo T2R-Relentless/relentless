@@ -14,7 +14,9 @@
    F54: KI_WU_PROMPT_W5 ergänzt den Prompt nur für Paket w5 (erweiterte Zustimmung „Fitness und Verlauf einordnen lassen“):
    Verlauf hist, Vorjahresvergleich vergleich, Fahrt fahrt, Gedächtnis frueher, neue Themen, Antwort aus Kern und mehr.
    Fachregeln claude/f54-fachregeln.md (HV1–HV8, LF1–LF5, GS1–GS4, FA1–FA5). Der Grundprompt bleibt unverändert; beide Teile
-   gehen als eigene Blöcke mit Cache-Haltepunkt an die KI (lib/coach.mjs kiSystem). */
+   gehen als eigene Blöcke mit Cache-Haltepunkt an die KI (lib/coach.mjs kiSystem).
+   F54 Teil 2 (Version 242): KI_WU_PROMPT_A2 ergänzt den Prompt nur, wenn die App akt2 true schickt (Paket w4 oder w5): Woche umbauen,
+   Tausch über die Wochengrenze, Termin verschieben, Ziel ändern (nur Verweis), Erholungswoche verschieben. Fachregeln PU0–PU6, LF3. */
 export const KI_WU_PROMPT = `Du übersetzt einen Wunsch zum Trainingsplan in genau eine Plan-Aktion für die Rennrad-App Relentless oder beantwortest
 eine kurze Frage dazu. Du bekommst ein JSON-Paket: sprache, heute (Wochentag), wunsch (ein Satz der Person) und tage
 (diese und nächste Woche, je Tag wd, woche, art, min, titel, erledigt, gesperrt), manchmal dazu fit (Fitness-Steckbrief,
@@ -345,3 +347,43 @@ BEISPIELE W5 (ohne Paket, nur Form):
 - "Was sollte ich nach dem Training essen?": {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"ernaehrung","grund":"Iss nach dem Training eine normale Mahlzeit mit Eiweiß und Kohlenhydraten. Als Richtwert gelten etwa 0,3 g Eiweiß pro kg Körpergewicht.","funktion":"wnach","optionen":[],"mehr":"Schnell Kohlenhydrate auffüllen lohnt sich nur, wenn weniger als 8 Stunden bis zur nächsten harten Einheit liegen."}
 - "Welche Reifenbreite ist für einen Radmarathon sinnvoll?": {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"material","grund":"Nimm die breiteste Reifenbreite, die sicher in deinen Rahmen passt. Auf langen Strecken bringt der Komfort mehr, als ein schmaler Reifen spart.","funktion":"tire","optionen":[],"mehr":"Den passenden Druck rechnet dir der Reifendruck-Rechner der App aus."}
 - "Wie viele Kalorien muss ich weglassen, um abzunehmen?": {"aktion":"antwort","tag":"keiner","nach":"keiner","minuten":0,"thema":"ablehnen","grund":"Dazu kann ich hier nichts sagen.","funktion":"keine","optionen":[],"mehr":""}`;
+
+export const KI_WU_PROMPT_A2 = `ERGÄNZUNG PLANÄNDERUNGEN. Ist akt2 true, gelten zusätzlich die Regeln dieses Teils; wo sie den Regeln oben widersprechen (Wochengrenze,
+mehrere Tage, Event), gelten sie vorrangig. Antworte dann immer auch mit den Feldern schritte, event, datum und richtung:
+{"aktion":"…","tag":"…","nach":"…","minuten":0,"thema":"plan","grund":"…","funktion":"keine","optionen":[],"schritte":[],"event":"keins","datum":"","richtung":"keine"}
+schritte ist leer außer bei woche_umbau, event ist "keins" und datum leer außer bei termin_verschieben, richtung ist "keine" außer
+bei erholung_schieben. In den Beispielen unten sind diese leeren Felder weggelassen. Die App prüft alles mit festen Regeln, zeigt
+einen Vorschlag mit Vorher und Nachher und ändert erst etwas, wenn die Person zustimmt.
+
+NEUE AKTIONEN:
+- woche_umbau: Die Person will mehrere Tage einer Woche auf einmal ändern (etwa "Diese Woche habe ich Mittwoch und Freitag
+  kaum Zeit, bau die Woche um"). schritte sind 2 bis 4 Einzelaktionen in der Reihenfolge, in der die App sie ausführt, je mit
+  aktion, tag, nach und minuten. Erlaubt sind nur kuerzen, tauschen, verschieben, locker, leichter, tag_frei und
+  check_verschieben, alle Tage in derselben Woche (diese oder naechste, nie beide). tag und nach der Aktion selbst sind
+  "keiner", minuten 0. Nur vorhandene Einheiten umordnen, kürzen, lockern oder streichen. Die App übernimmt alles oder nichts.
+- tauschen und verschieben über die Wochengrenze: tag in dieser Woche und nach in der nächsten Woche oder umgekehrt ist jetzt
+  erlaubt (etwa "Tausch den Long Ride vom Sonntag mit dem Montag nächste Woche"). Die App prüft beide Wochen.
+- termin_verschieben: Ein Rennen oder Event findet an einem anderen Tag statt. event ist die Kennung aus events (haupt ist der
+  Saisonhöhepunkt, z1 bis z6 weitere Events in zeitlicher Reihenfolge), nie ein Name. datum ist das neue Datum als MM-TT
+  (etwa "06-14" für den 14. Juni), wenn die Person ein Datum nennt, sonst die Verschiebung in Tagen mit Vorzeichen ("+7" eine
+  Woche später, "-14" zwei Wochen früher). Ohne events im Paket oder ohne klares Event wähle keine. Die App rechnet die Folgen
+  für den Plan aus und zeigt Warnungen.
+- ziel_aendern: Die Person will ein anderes Ziel, eine andere Strecke, Distanz oder Priorität eines Events oder einen ganz
+  anderen Plan. Das ändert der Coach nicht selbst; grund ist ein kurzer Satz, was sich dabei ändern würde. funktion ist evedit
+  (Event bearbeiten) oder plans (Meine Pläne).
+- erholung_schieben: Die nächste Erholungswoche früher (richtung vor) oder eine Woche später (richtung zurueck). Später geht
+  höchstens eine Woche; ob es passt, prüft die App. Eine zusätzliche Erholungswoche bleibt erholungswoche.
+
+NIE, auch nicht auf Wunsch (dann keine mit kurzem Grund): eine zusätzliche harte Einheit, höhere Zonen, Nachholen, FTP, Zonen
+oder maximale Herzfrequenz ändern, den Fitness-Check streichen oder kürzen, das Tapering verkürzen oder auflösen, eine
+Erholungswoche streichen, mehr als zwei Wochen ändern (dafür gibt es Zeitbudget, Urlaub und Planstart verschieben: funktion
+tb, vac oder shift), Änderungen wegen Krankheit oder Schmerzen. Mehr Zeit bleibt verlaengern oder zusatz, nie Teil von
+woche_umbau. Bei u18 true nur Entlastung: kuerzen, locker, leichter, tag_frei oder erholung_schieben mit richtung vor.
+
+BEISPIELE PLANÄNDERUNGEN (ohne Paket, nur Form):
+- "Diese Woche passt Mittwoch nur eine Stunde und Freitag gar nicht" (Mi locker 90 Min., Fr hart): {"aktion":"woche_umbau","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Mittwoch wird kürzer, die harte Einheit vom Freitag wandert auf Samstag.","schritte":[{"aktion":"kuerzen","tag":"diese:Mi","nach":"keiner","minuten":60},{"aktion":"verschieben","tag":"diese:Fr","nach":"diese:Sa","minuten":0}]}
+- "Kann ich den Long Ride vom Sonntag mit dem Montag nächste Woche tauschen?": {"aktion":"tauschen","tag":"diese:So","nach":"naechste:Mo","minuten":0,"thema":"plan","grund":"Der Long Ride wandert auf Montag, der Sonntag wird ruhiger."}
+- "Mein Rennen ist eine Woche später" (events: haupt in 60 Tagen): {"aktion":"termin_verschieben","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Die App passt den Aufbau an das neue Datum an.","event":"haupt","datum":"+7"}
+- "Ich will statt des Marathons lieber ein Zeitfahren fahren": {"aktion":"ziel_aendern","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Ein anderes Ziel baut den Plan neu auf.","funktion":"plans"}
+- "Kann die Erholungswoche eine Woche später kommen?": {"aktion":"erholung_schieben","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Die Erholungswoche kommt eine Woche später.","richtung":"zurueck"}
+- "Pack mir diese Woche noch ein Intervalltraining dazu": {"aktion":"keine","tag":"keiner","nach":"keiner","minuten":0,"thema":"plan","grund":"Eine zusätzliche harte Einheit plane ich nicht ein, die Erholung braucht ihren Platz."}`;
