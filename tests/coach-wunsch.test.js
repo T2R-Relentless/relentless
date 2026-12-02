@@ -165,7 +165,7 @@ test('Übernehmen (W11, W12): neu prüfen, Schnappschuss mit Herkunft, Rückgän
   const a = await cwApp(), f = cwFake(a, () => ({status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Dienstag und Donnerstag tauschen die Tage.')}));
   a.page(null); a.$('bkUndo = null'); const before = a.$('JSON.stringify(S.plan)');
   await cwSend(a, 'Dienstag und Donnerstag tauschen'); eq(f.n(), 1); eq(a.$('coWuSt.st'), 'vorschlag');
-  let t = a.text(); ok(/Vorschlag: Dienstag und Donnerstag tauschen/.test(t) && /Übernehmen/.test(t) && /Verwerfen/.test(t), t.slice(0, 600)); eq(a.$('JSON.stringify(S.plan)'), before, 'Vorschlag ändert nichts');
+  let t = a.text(); ok(/Vorschlag: Dienstag und Donnerstag tauschen/.test(t) && /Übernehmen/.test(t) && /Plan so lassen/.test(t), t.slice(0, 600)); /* F54 Teil 2, D1: Kacheln */ eq(a.$('JSON.stringify(S.plan)'), before, 'Vorschlag ändert nichts');
   a.w.coWuTake(0); eq([a.$('S.plan[1].n'), a.$('S.plan[3].n')], ['Sweet Spot 3×12', 'VO2max 5×4']); ok(/^Frage an den Coach: /.test(a.$('bkUndo.why')), 'Schnappschuss mit Herkunft');
   eq(a.$('S.coach.wu.acc.length'), 1); ok(/Übernommen/.test(a.text()) && /Rückgängig/.test(a.$('bkUndoBar()')));
   ok(!a.$('S.coach.act'), 'Coach-Vorschlag des Tages bleibt frei (Zähler getrennt)');
@@ -263,7 +263,7 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   ok(/Am Dienstag steht VO2max an/.test(t) && /Warum ist morgen so hart\?/.test(t) && /Neue Frage/.test(t), t.slice(0, 500)); ok(!/Das ändere ich so nicht|Übernehmen|Verwerfen/.test(t), 'kein Vorschlag, keine Ablehnung');
   const h = a.w.document.getElementById('fx-cowu').innerHTML; ok(!/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt'); ok((h.match(/<svg/g) || []).length >= 2, 'Symbol als SVG');
   eq(a.$('JSON.stringify(S.plan)'), p0, 'Plan unverändert'); ok(!a.$('bkUndo'), 'kein Schnappschuss'); eq(a.$('S.coach.wu.acc.length'), 0, 'zählt nicht für W11'); eq(a.$('S.coach.wu.n'), 1, 'zählt zu den Anfragen');
-  eq(Object.keys(f.log.filter(x => x.u === '/api/coach-wunsch').pop().b), ['v', 'sprache', 'heute', 'wunsch', 'tage', 'akt2', 'events'], 'Paket unverändert (F54 Teil 2: akt2, events)');
+  eq(Object.keys(f.log.filter(x => x.u === '/api/coach-wunsch').pop().b), ['v', 'sprache', 'heute', 'wunsch', 'tage', 'akt2'], 'Paket unverändert (F54 Teil 2: akt2; events nur bei Termin-Fragen)');
   a.w.coWuDrop(); eq(a.$('coWuSt.st'), 'leer');
   await cwSend(a, 'Was soll ich beim Long Ride essen?'); t = a.text(); ok(/30–60 g Kohlenhydrate pro Stunde/.test(t) && !/100 g/.test(t), 'Verpflegung: fester Text');
   await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/nichts Verlässliches sagen/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
@@ -493,7 +493,7 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
   eq([...miss.keys()], [], 'fehlende Übersetzungen: ' + [...miss.values()].join(' | '));
   /* Änderungszeilen und Pflichtsatz auf Englisch */
   const b = await cwApp(); cwFake(b, () => ({status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, '')})); await b.en(); b.page(null); await cwSend(b, 'swap');
-  ok(/Tuesday: Sweet Spot 3×12 \(1:15 h\) → VO2max 5×4 \(1:10 h\)/.test(b.text()) || /Tuesday: .+ → .+/.test(b.text()), 'Zeile auf Englisch: ' + b.text().slice(0, 500));
+  ok(/Tuesday: Sweet Spot 3×12\s\(1:15\sh\)\s→\sVO2max 5×4\s\(1:10\sh\)/.test(b.text()) || /Tuesday: .+\s→\s.+/.test(b.text()), /* F54 Teil 2, D5: geschützte Leerzeichen */ 'Zeile auf Englisch: ' + b.text().slice(0, 500));
   ok(!/Dienstag|Donnerstag|Min\.|Std\./.test(b.w.document.getElementById('fx-cowu').textContent), 'keine deutschen Reste in der Box: ' + b.w.document.getElementById('fx-cowu').textContent);
   const c = await cwApp(); cwFake(c); await c.en(); c.page(null); await cwSend(c, 'My neck is stiff'); ok(c.text().includes('Move gently and only within a pain-free range – if you feel pain, numbness, tingling or dizziness, stop and get it checked by a doctor.'), 'U3 auf Englisch');
   ok(/Exercise sequence: Neck, about 5 minutes/.test(c.text()), 'Titel auf Englisch');

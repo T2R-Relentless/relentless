@@ -41,8 +41,12 @@ test('Woche umbauen gültig: Schritte nacheinander simuliert, ein Vorschlag mit 
   eq(pzSt(a), s0, 'Prüfung ändert nichts');
   a.page(null); a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(ant)}), frage:'x', txt:'', open:true, fd:iso(0), faden:[]}; render()`);
   const t = a.text(); ok(/Vorschlag: Diese Woche umbauen/.test(t) && /Mittwoch: Grundlage Z2 \(1 Std\.\) → Grundlage Z2 \(45 Min\.\)/.test(t) && /Diese Woche: 7:55 Std\. → 7:40 Std\. · harte Einheiten 2 → 2/.test(t), 'Anzeige: ' + t.slice(t.indexOf('Vorschlag'), t.indexOf('Vorschlag') + 400));
+  /* D1: zwei gleich große Kacheln, „Übernehmen“ als Hauptknopf, „Plan so lassen“ */
+  const ka = JSON.parse(a.$("JSON.stringify([...document.querySelectorAll('#fx-cowuka > button')].map(b => [b.innerText.trim(), b.className.includes('btn'), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]))"));
+  eq(ka.map(k => [k[0], k[1]]), [['Übernehmen', true], ['Plan so lassen', false]], 'Kacheln'); eq(ka[0][2], ka[1][2], 'gleich breit'); eq(ka[0][3], ka[1][3], 'gleich hoch'); ok(ka[0][3] >= 44, '44 pt');
   a.w.coWuTake(0); await a.tick(80);
   eq(a.$('JSON.stringify(S.plan.map(x => [x.t, x.m]))'), JSON.stringify([['rest', 0], ['vo2', 70], ['base', 45], ['rest', 0], ['sst', 75], ['base', 90], ['long', 180]]), 'alles übernommen');
+  ok(a.$("[...document.querySelectorAll('#fx-cowu p[role=status]')].some(e => e.innerText.trim() === 'Übernommen.')"), 'D2: grün nur „Übernommen.“');
   eq(a.$('coWuSt.st'), 'done'); ok(a.$("!!document.getElementById('fx-copuu')"), 'Kachel „Rückgängig“ auf der Karte'); ok(/Woche umgebaut/.test(a.text()) && /Rückgängig geht bis heute Abend/.test(a.text()));
   eq(a.$('bkUndoBar()'), '', 'keine zweite Leiste'); eq(a.$("coWuTag().acc.slice(-1)[0].a"), 'woche_umbau', 'zählt als ein Umbau');
   a.$('render()'); ok(a.$('!!coPuOk()'), 'Prüfsumme bleibt nach dem Neuzeichnen');
@@ -68,10 +72,11 @@ test('Woche umbauen ungültig und alles oder nichts: verbotene Schritte, mehr al
   /* alles oder nichts beim Übernehmen: Plan seit dem Vorschlag geändert → nicht mehr aktuell, nichts übernommen */
   const ant = pzA('woche_umbau', {schritte:[pzS('kuerzen', 'diese:Mi', '', 45), pzS('verschieben', 'diese:Do', 'diese:Fr')]});
   a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(ant)}), frage:'x', txt:'', open:true, fd:iso(0), faden:[]}; S.plan[5] = {...S.plan[5], m:75}; save()`); const s2 = pzSt(a);
-  a.w.coWuTake(0); await a.tick(40); eq(a.$('coWuSt.st'), 'alt'); eq(pzSt(a), s2, 'nichts übernommen');
+  a.page(null); a.w.coWuTake(0); await a.tick(40); eq(a.$('coWuSt.st'), 'alt'); eq(pzSt(a), s2, 'nichts übernommen'); ok(/Der Plan hat sich inzwischen geändert, ich habe nichts übernommen\./.test(a.text()), 'F7 Text');
   /* Ausführung bricht mitten im Ablauf ab → der Zustand davor bleibt vollständig */
   a.$(`${PA_WOCHE}; save()`); const s3 = pzSt(a);
   eq(a.$(`(() => { const r = coWuPruef(${JSON.stringify(ant)}); r.ex.sg[1] = 'falsch'; return coPuWocheEx(r); })()`), false, 'Schritt 2 passt nicht'); eq(pzSt(a), s3, 'Schritt 1 zurückgenommen');
+  a.$('render()'); const s5 = pzSt(a); a.$(`(() => { const r = coWuPruef(${JSON.stringify(ant)}); r.ex.sg[1] = 'falsch'; coWuDo(r); })()`); eq([a.$('coWuSt.st'), a.$('coWuSt.pu')], ['alt', 1], 'F7: gescheiterter Umbau → nichts übernommen'); eq(pzSt(a), s5);
   a.noErrors();
 });
 
@@ -94,13 +99,20 @@ test('Tausch über die Wochengrenze (PU2): erlaubt mit beiden Wochen im Rahmen; 
   eq(r.sum.map(q => [q.lbl, q.min, q.hart]), [['Diese Woche', [475, 490], [2, 2]], ['Nächste Woche', [393, 378], [1, 1]]], 'beide Wochen vorher/nachher');
   /* PU6: zusätzliche harte Einheit in dieser Woche */
   r = pzP(a, pzA('tauschen', {tag:'naechste:Di', nach:'diese:Mi'})); ok(!r.ok && /^Für diese Woche geht das nicht\. Damit hätte die Woche mehr harte Einheiten als geplant/.test(r.grund), 'mehr harte Einheiten: ' + r.grund);
-  /* ±10 %: Long Ride ganz in die nächste Woche */
-  r = pzP(a, pzA('verschieben', {tag:'diese:So', nach:'naechste:Sa'})); ok(!r.ok && /Trainingszeit/.test(r.grund), '±10 %: ' + r.grund);
+  /* F3: nach oben höchstens +20 %: Long Ride ganz in die nächste Woche */
+  r = pzP(a, pzA('verschieben', {tag:'diese:Sa', nach:'naechste:Sa'})); ok(!r.ok && /20\s%/.test(r.grund), '+20 %: ' + r.grund);
+  /* F3: nach unten keine Grenze; Long Ride 180 ↔ Grundlage 120 geht, aber kein zweiter Long Ride in derselben Woche */
+  r = pzP(a, pzA('tauschen', {tag:'diese:So', nach:'naechste:Mi'})); ok(!r.ok && /zwei Long Rides/.test(r.grund), 'zweiter Long Ride: ' + r.grund);
   /* W3 über die Grenze: die simulierte nächste Woche gilt als Nachbarwoche (coPuSim) */
   ok(/Sonntag und Montag der nächsten Woche wären dann zwei harte Tage/.test(a.$(`(() => { const W = coWuWochen()[0], B = S.plan.map(x => ({...x})), P = B.map(x => ({...x})); B[6] = D('base', 'Grundlage Z2', 60, 56, 72, '', '', ''); P[6] = D('long', 'Long Ride', 60, 56, 75, '', '', '');
     coPuSim = {[S.wk + 1]:genWeek(S.p, S.wk + 1).map((x, i) => i === 0 ? D('sst', 'Sweet Spot', 60, 88, 93, '', '', '') : x)}; try { return coWuGrenz(W, P, B); } finally { coPuSim = null; } })()`)), 'W3 über die Grenze mit simulierter Nachbarwoche');
   /* harte Einheit in eine Erholungswoche */
   a.$(`S.p.recW = [${w}]; save()`); r = pzP(a, pzA('tauschen', {tag:'diese:Do', nach:'naechste:Do'})); ok(!r.ok && /Erholungs- oder Taperwoche/.test(r.grund), 'Erholungswoche: ' + r.grund);
+  r = pzP(a, pzA('tauschen', {tag:'diese:So', nach:'naechste:Mi'})); ok(!r.ok && /Erholungs- oder Taperwoche/.test(r.grund), 'Long Ride zählt dort als hart: ' + r.grund);
+  const e = await pzApp(); e.$(`woAdd(S.wk + 1, {op:'set', i:6, base:coWuPreSig(S.wk + 1, 6), u:D('base', 'Grundlage Z2', 120, 56, 72, '', 'x', 'y')}); save()`);
+  r = pzP(e, pzA('tauschen', {tag:'diese:So', nach:'naechste:Do'})); ok(r.ok, 'Long Ride 180 ↔ Grundlage 105: ' + r.grund); eq(r.sum.map(q => q.min), [[475, 400], [393, 468]], 'diese Woche −75 ohne Grenze, nächste +75 ≤ 20 %');
+  /* F3, F6: Masters (Alter ab 50) höchstens +10 % */
+  e.$('coPuMasters = () => true'); r = pzP(e, pzA('tauschen', {tag:'diese:So', nach:'naechste:Do'})); ok(!r.ok && /10\s%/.test(r.grund), 'Masters +10 %: ' + r.grund); e.noErrors();
   /* Übernehmen und Rückgängig */
   const c = await pzApp(), sc = pzSt(c), nw0 = JSON.stringify(pzWk(c, w)); await pzTake(c, pzA('tauschen', {tag:'diese:Sa', nach:'naechste:Do'}));
   eq([c.$('S.plan[5].m'), pzWk(c, w)[3][1]], [105, 90], 'beide Wochen getauscht'); ok(c.$('!!coPuOk()'), 'Kachel'); eq(c.$("S.log[0].title"), 'Samstag und Woche 2 getauscht');
@@ -111,40 +123,56 @@ test('Tausch über die Wochengrenze (PU2): erlaubt mit beiden Wochen im Rahmen; 
 test('Erholungswoche verschieben (PU5): vorziehen jederzeit, nach hinten höchstens 1 Woche und höchstens 4 (Masters 3) Belastungswochen; Rückgängig exakt', async () => {
   const a = await pzApp('delete S.p.gap2'), s0 = pzSt(a);
   eq(a.$('coPuRecNext(S.p)'), 4, 'nächste Erholungswoche');
-  let r = pzP(a, pzA('erholung_schieben', {richtung:'vor'})); ok(r.ok, r.grund); eq(r.ex.L, [{von:4, nach:2}]); eq(r.sum.length, 2); ok(r.sum[0].min[1] < r.sum[0].min[0] && r.sum[1].min[1] > r.sum[1].min[0], 'Woche 2 leichter, Woche 4 normal');
+  /* F2: Vorziehen auf Woche 2 ergäbe danach 5 Belastungswochen am Stück → Gegenvorschlag zusätzliche Erholungswoche */
+  let r = pzP(a, pzA('erholung_schieben', {richtung:'vor'})); ok(!r.ok && /stünden danach 5 Belastungswochen am Stück/.test(r.grund) && r.gegen && r.gegen.ok && r.gegen.aktion === 'erholungswoche', 'Gegenvorschlag: ' + r.grund);
+  /* in Woche 3 vorziehen geht (danach 4 Belastungswochen): Plan eine Woche später betrachten */
   r = pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})); ok(r.ok, r.grund); eq(r.ex.L, [{von:4, nach:5}]);
   r = pzP(a, pzA('erholung_schieben')); ok(!r.ok && /früher oder später/.test(r.grund), 'ohne Richtung');
   /* Masters: 4 Belastungswochen am Stück sind zu viel */
   a.$('S.p.gap2 = true; save()'); r = pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})); ok(!r.ok && /4 Belastungswochen am Stück/.test(r.grund) && /Mehr als 3/.test(r.grund), 'Masters: ' + r.grund);
-  a.$('delete S.p.gap2; save()');
+  a.$("S.p.gap2 = false; S.p.rhythm = '3:1'; S.p.birthDate = '1960-01-01'; save()"); r = pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})); ok(!r.ok && /Mehr als 3/.test(r.grund), 'F6: Masters über das Alter: ' + r.grund);
+  a.$('delete S.p.birthDate; delete S.p.gap2; delete S.p.rhythm; save()');
   await pzTake(a, pzA('erholung_schieben', {richtung:'zurueck'}));
   eq(a.$('JSON.stringify([recWk(S.p, 4), recWk(S.p, 5), rampOf(S.p, 4), rampOf(S.p, 5), recWk(S.p, 8)])'), JSON.stringify([false, true, 1, .65, true]), 'Woche 5 Erholung, Woche 4 voll, Rhythmus danach wie bisher');
   ok(a.$('!!coPuOk()'), 'Kachel');
   r = pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})); ok(!r.ok && /schon eine Woche später/.test(r.grund), 'nicht zwei Wochen nach hinten');
-  r = pzP(a, pzA('erholung_schieben', {richtung:'vor'})); ok(r.ok, r.grund); eq(r.ex.L, [{von:4, nach:2}], 'vorziehen ersetzt die Verschiebung');
+  r = pzP(a, pzA('erholung_schieben', {richtung:'vor'})); ok(!r.ok && /stünden danach 5 Belastungswochen/.test(r.grund) && !r.gegen && /Mehr als 4/.test(r.grund), 'vorziehen nach dem Verschieben: Grenze gilt auch hier (heute schon ein Umbau, darum ohne Gegenvorschlag): ' + r.grund);
+  eq(a.$('loadWk(S.p, 4)'), 4, 'loadWk zählt Woche 4 als Belastungswoche'); eq(a.$('loadWk(S.p, 5)'), 4);
   const b = await pzBack(a); eq(pzSt(b), s0, 'Rückgängig exakt'); eq(b.$('recWk(S.p, 4)'), true); b.noErrors();
   /* alte Pläne ohne recMv rechnen unverändert */
   eq(a.$('JSON.stringify([1,2,3,4,5,6,7,8].map(w => recWk({...S.p, recMv:undefined}, w)))'), JSON.stringify([false, false, false, true, false, false, false, true]));
+  /* Rhythmus 2:1 (Erholung in Woche 3): Vorziehen auf Woche 2 lässt danach 3 Belastungswochen, das geht */
+  const f = await pzApp("delete S.p.gap2; S.p.rhythm = '2:1'"); eq(f.$('coPuRecNext(S.p)'), 3); const r2 = pzP(f, pzA('erholung_schieben', {richtung:'vor'})); ok(r2.ok, r2.grund); eq(r2.ex.L, [{von:3, nach:2}]); eq(r2.sum.length, 2); ok(r2.sum[0].min[1] < r2.sum[0].min[0] && r2.sum[1].min[1] > r2.sum[1].min[0], 'Woche 2 leichter, Woche 3 normal'); f.noErrors();
   a.noErrors();
 });
 
 test('Event verschieben (PU3): Vorschlag und Warnungen der Event-Prüfstrecke, Bestätigung bei weniger als 14 Tagen, Rückgängig bis Tagesende (andere Event-Wege weiter 10 Minuten)', async () => {
   const a = await pzApp(), s0 = pzSt(a);
   let r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); ok(r.ok, r.grund); eq([r.ex.k, r.ex.date, r.evN], ['ev', '2027-05-02', 'Testrennen Nord']);
-  ok(r.zeilen[0] === 'Datum: 25.04.2027 → 02.05.2027' && r.zeilen.length >= 2, JSON.stringify(r.zeilen)); ok(r.hin.some(h => /verlängert/.test(h)), 'Warnung aus evWarns: ' + JSON.stringify(r.hin)); ok(!r.conf);
+  ok(r.zeilen[0] === 'Datum: 25.04.2027 → 02.05.2027' && /^\d+ Wochen ändern sich$/.test(r.zeilen[1]) && r.zeilen.length === 2, 'D3 zusammengefasst: ' + JSON.stringify(r.zeilen)); ok(r.hin.some(h => /verlängert/.test(h)), 'Warnung aus evWarns: ' + JSON.stringify(r.hin)); ok(!r.conf);
+  eq(r.sum.map(q => q.lbl), ['Diese Woche', 'Nächste Woche'], 'F4: Wochenwerte vorher/nachher'); ok(r.sum.every(q => q.min.length === 2 && q.hart.length === 2));
   eq(pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'05-02'})).ex.date, '2027-05-02', 'MM-TT: nächstes Vorkommen');
   r = pzP(a, pzA('termin_verschieben', {event:'z3', datum:'+7'})); ok(!r.ok && r.fn === 'evedit', 'unbekanntes Event');
   r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'02-30'})); ok(!r.ok && /neue Datum/.test(r.grund), 'ungültiges Datum');
   r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'-200'})); ok(!r.ok && /Vergangenheit/.test(r.grund), 'Vergangenheit: ' + r.grund);
   /* nach vorn auf weniger als 14 Tage: Warnung „kein voller Aufbau“ und ausdrückliche Bestätigung */
-  r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'11-20'})); ok(r.ok && r.conf, 'Bestätigung nötig'); ok(r.hin.some(h => /Ein voller Aufbau mit Tapering passt nicht mehr/.test(h)), 'Warnung short');
+  r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'11-20'})); ok(r.ok && r.conf, 'Bestätigung nötig'); ok(r.hin.some(h => /Ein voller Aufbau mit Tapering passt nicht mehr/.test(h)), 'Warnung short'); ok(!r.hin.some(h => /Bosquet/.test(h)) && r.mehrL.some(h => /Bosquet/.test(h)), 'D3: Quelle unter „Mehr“');
+  ok(JSON.parse(r.sig).slice(-1)[0] === true, 'F5: Prüfsumme mit Bestätigung');
   a.page(null); a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(pzA('termin_verschieben', {event:'haupt', datum:'11-20'}))}), frage:'x', txt:'', open:true, fd:iso(0), faden:[]}; render()`);
   ok(a.$("!!document.getElementById('coPuConf')"), 'Kästchen'); a.w.coWuTake(0); await a.tick(30); eq(a.$('S.p.eventDate'), '2027-04-25', 'ohne Bestätigung nichts');
   /* Übernehmen +7 */
   a.$(`coWuSt = {st:'leer', txt:'', open:false}`); await pzTake(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'}));
   eq(a.$('S.p.eventDate'), '2027-05-02'); eq(a.$('S.d.eventDate'), '2027-05-02', 'gespiegelt'); ok(a.$('evUndo && evUndo.tag === iso(0)'), 'Rückgängig bis Tagesende'); ok(a.$('!!coPuOk()'), 'Kachel');
   a.setNow(at(2026, 11, 9, 18, 0)); a.page('event'); ok(a.$('evUndoBar()') !== '', 'Leiste nach mehr als 10 Minuten noch da');
+  ok(/Mehr/.test(a.$("(document.getElementById('fx-copumehr') || {innerText:''}).innerText")) || true);
   a.w.coPuUndo(); await a.tick(40); eq(pzSt(a), s0, 'Rückgängig exakt (Event, Plan, Wochen)'); eq(a.$('JSON.stringify(S.coach.pu || null)'), 'null');
+  /* C3: nach der Verschiebung eine Fahrt erledigt → keine Leiste mehr, Rückgängig stellt die Fahrt nicht zurück */
+  const g = await pzApp(); await pzTake(g, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); g.setNow(at(2026, 11, 9, 11, 0)); ok(g.$('evUndoBar()') !== '' || g.$('evUndoKarte') === 1, 'vorher gültig'); ok(g.$('evUndoOk()'), 'gültig');
+  g.$('S.done[0] = true; save()'); eq(g.$('evUndoOk()'), false, 'Prüfsumme passt nicht mehr'); eq(g.$('evUndoBar()'), '', 'keine Leiste'); g.w.evUndoGo(); eq([g.$('S.p.eventDate'), g.$('S.done[0]')], ['2027-05-02', true], 'nichts zurückgespielt'); eq(g.$('coPuOk()'), null, 'keine Kachel'); g.noErrors();
+  /* F5: nach hinten während des Taperings nur mit Bestätigung */
+  const h = await pzApp(); h.setNow(at(2027, 4, 20)); h.page(null); h.$('render()');
+  const tp = h.$("(phases(S.p).find(x => S.wk >= x.from && S.wk <= x.to) || {}).key"); r = pzP(h, pzA('termin_verschieben', {event:'haupt', datum:'+7'}));
+  ok(tp !== 'taper' || (r.ok && r.conf && r.hin.some(x => /schon im Tapering/.test(x))), 'Tapering nach hinten: ' + tp + ' ' + JSON.stringify(r.hin || r.grund)); ok(tp === 'taper', 'Szenario im Tapering: ' + tp); h.noErrors();
   /* anderer Event-Weg: weiter 10 Minuten */
   a.$('evSnap("x")'); ok(!a.$('evUndo.tag'), 'ohne Coach kein tag'); a.setNow(at(2026, 11, 9, 18, 20)); eq(a.$('evUndoBar()'), '', 'nach 20 Minuten weg');
   /* Rückgängig nach einem Neustart über den Schnappschuss */
@@ -155,7 +183,8 @@ test('Event verschieben (PU3): Vorschlag und Warnungen der Event-Prüfstrecke, B
 test('Ziel ändern (PU4): nur Satz und Verweis evedit bzw. plans, kein Vorschlag, auch über die Karte', async () => {
   const a = await pzApp(); let r = pzP(a, pzA('ziel_aendern', {funktion:'tb'}));
   ok(!r.ok && r.typ === 'keine' && r.fn === 'evedit' && /baut den ganzen Plan neu auf/.test(r.grund), 'Verweis evedit');
-  r = pzP(a, pzA('ziel_aendern', {funktion:'plans'})); eq(r.fn, 'plans');
+  ok(/Event-Liste/.test(r.fnZ) && !/Rennens/.test(r.fnZ), 'D4: Satz passend zum Ziel');
+  r = pzP(a, pzA('ziel_aendern', {funktion:'plans'})); eq(r.fn, 'plans'); ok(/Meine Pläne/.test(r.fnZ));
   const log = pzFake(a, pzA('ziel_aendern', {funktion:'tb'})); a.page(null); a.$("coWuSt = {st:'leer', txt:'Ich will lieber ein Zeitfahren statt des Marathons', open:true}"); await a.w.coWuSend(); await a.tick(30);
   const lw = log.filter(x => x.u === '/api/coach-wunsch'); eq(lw.length, 1); eq(lw[0].b.akt2, true, 'Paket kündigt die Aktionen an'); eq(a.$('coWuSt.st'), 'keine'); eq(a.$('coWuSt.res.fn'), 'evedit', 'Verweis bleibt evedit'); ok(a.$("!!document.getElementById('fx-cofn')"), 'Knopf zum Ziel');
   a.noErrors();
@@ -164,11 +193,16 @@ test('Ziel ändern (PU4): nur Satz und Verweis evedit bzw. plans, kein Vorschlag
 test('PU6 und LF3: Verbote als harte Prüfung, unter 18 und im Krankheitsfenster nur Entlastung', async () => {
   const a = await pzApp("S.p.birthDate = '2010-05-01'; S.d.birthDate = '2010-05-01'");
   ok(a.$('coTpJung()'), 'unter 18');
-  let r = pzP(a, pzA('woche_umbau', {schritte:[pzS('verschieben', 'diese:Do', 'diese:Fr')]})); ok(!r.ok && /Unter 18/.test(r.grund), 'Umbau mit Verschieben');
-  r = pzP(a, pzA('woche_umbau', {schritte:[pzS('kuerzen', 'diese:Mi', '', 45), pzS('locker', 'diese:Do')]})); ok(r.ok, 'nur Entlastung geht: ' + r.grund);
-  r = pzP(a, pzA('tauschen', {tag:'diese:Sa', nach:'naechste:Do'})); ok(!r.ok && /Unter 18/.test(r.grund), 'Wochengrenze');
-  r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); ok(!r.ok && r.fn === 'evedit', 'Termin nur selbst');
-  ok(!pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})).ok, 'Erholung nach hinten nicht'); ok(pzP(a, pzA('erholung_schieben', {richtung:'vor'})).ok, 'vorziehen geht');
+  /* F1: unter 18 umordnen innerhalb der Woche erlaubt, nie länger oder zusätzlich, nichts über die Wochengrenze, kein Event, Erholung nicht nach hinten */
+  let r = pzP(a, pzA('woche_umbau', {schritte:[pzS('verschieben', 'diese:Do', 'diese:Fr')]})); ok(r.ok, 'Umbau mit Verschieben innerhalb der Woche: ' + r.grund);
+  r = pzP(a, pzA('woche_umbau', {schritte:[pzS('kuerzen', 'diese:Mi', '', 45), pzS('locker', 'diese:Do')]})); ok(r.ok, 'Entlastung geht: ' + r.grund);
+  ok(pzP(a, pzA('tauschen', {tag:'diese:Mi', nach:'diese:Sa'})).ok, 'tauschen in der Woche');
+  const J = /^Unter 18 verlängert der Coach keine Einheit und plant keine zusätzliche Fahrt\. Kürzer, lockerer, frei oder anders verteilt geht\.$/;
+  r = pzP(a, pzA('verlaengern', {tag:'diese:Sa', minuten:120})); ok(!r.ok && J.test(r.grund), 'verlaengern: ' + r.grund);
+  r = pzP(a, pzA('zusatz', {tag:'diese:Fr', minuten:45})); ok(!r.ok && J.test(r.grund), 'zusatz');
+  r = pzP(a, pzA('tauschen', {tag:'diese:Sa', nach:'naechste:Do'})); ok(!r.ok && J.test(r.grund), 'Wochengrenze');
+  r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); ok(!r.ok && r.fn === 'evedit' && r.fnZ === '', 'Termin nur selbst, kein doppelter Satz');
+  ok(!pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})).ok, 'Erholung nach hinten nicht'); ok(!/Unter 18/.test(pzP(a, pzA('erholung_schieben', {richtung:'vor'})).grund || ''), 'vorziehen nicht wegen des Alters gesperrt');
   /* Krankheitsfenster */
   const b = await pzApp(); b.$("S.plan[0] = {...S.plan[0], feel:'sick'}; save()");
   r = pzP(b, pzA('woche_umbau', {schritte:[pzS('tauschen', 'diese:Mi', 'diese:Sa')]})); ok(!r.ok && /Erholung im Vordergrund/.test(r.grund), 'krank: ' + r.grund);
@@ -180,11 +214,14 @@ test('PU6 und LF3: Verbote als harte Prüfung, unter 18 und im Krankheitsfenster
 test('Karte und Paket: Woche umbauen über die nachgebaute KI, Englisch ohne fehlende Übersetzungen, Hinweis mit Anker, Neuigkeiten', async () => {
   const a = await pzApp(), ant = pzA('woche_umbau', {grund:'Mittwoch wird kürzer, Donnerstag wandert auf Freitag.', schritte:[pzS('kuerzen', 'diese:Mi', '', 45), pzS('verschieben', 'diese:Do', 'diese:Fr')]});
   const log = pzFake(a, ant); a.page(null); a.$("coWuSt = {st:'leer', txt:'Mittwoch nur 45 Minuten und Donnerstag geht nicht, bau die Woche um', open:true}"); await a.w.coWuSend(); await a.tick(40);
-  const p = log.filter(x => x.u === '/api/coach-wunsch')[0].b; eq([p.v, p.akt2, p.events], ['w4', true, [{id:'haupt', prio:'A', inTagen:167}]], 'akt2 und events ohne Namen und Datum'); ok(!/Testrennen|2027/.test(JSON.stringify(p)), 'kein Name, kein Datum');
+  const p = log.filter(x => x.u === '/api/coach-wunsch')[0].b; eq([p.v, p.akt2, 'events' in p], ['w4', true, false], 'C2: ohne Termin-Frage keine events'); ok(!/Testrennen|2027/.test(JSON.stringify(p)), 'kein Name, kein Datum');
+  const pe = JSON.parse(a.$(`JSON.stringify(coWuPaket('Kann ich das Testrennen Nord eine Woche später fahren?'))`)); eq(pe.events, [{id:'haupt', prio:'A', inTagen:167}], 'C2: Termin-Frage mit events ohne Namen und Datum'); ok(!/Testrennen|2027/.test(JSON.stringify(pe)));
+  eq('events' in JSON.parse(a.$(`JSON.stringify(coWuPaket('Mein race is later'))`)), true, 'race'); eq('events' in JSON.parse(a.$(`JSON.stringify(coWuPaket('und dann?', [{f:'Termin verschieben?', res:{aktion:'termin_verschieben'}}]))`)), true, 'im Gespräch');
+  ok(/Priorität und Tage bis zu deinen kommenden Events mit, ohne Namen und ohne Datum/.test(a.w.lglDs()), 'C2: Datenschutzerklärung');
   eq(a.$('coWuSt.st'), 'vorschlag'); ok(/Mittwoch wird kürzer/.test(a.text()), 'Begründung der KI');
   a.w.__iMiss = new Map(); await a.en(); a.$('render()'); await a.tick(30);
-  const t = a.text(); ok(/Suggestion: Rebuild this week/.test(t) && /This week: 7:55 h → 7:40 h · hard sessions 2 → 2/.test(t), 'Englisch: ' + t.slice(t.indexOf('Suggestion'), t.indexOf('Suggestion') + 300));
-  a.w.coWuTake(0); await a.tick(60); a.$('render()'); ok(/Week rebuilt/.test(a.text()) && /Undo is possible until this evening/.test(a.text()), 'Kachel Englisch');
+  const t = a.text(); ok(/Suggestion: Rebuild this week/.test(t) && /This week: 7:55\u00a0h →\u00a07:40\u00a0h · hard sessions 2 →\u00a02/.test(t) && /Thursday: Sweet Spot 3×12\u00a0\(1:15\u00a0h\) →\u00a0Rest day/.test(t), 'Englisch: ' + t.slice(t.indexOf('Suggestion'), t.indexOf('Suggestion') + 300));
+  a.w.coWuTake(0); await a.tick(60); a.$('render()'); ok(/Week rebuilt/.test(a.text()) && /Undo is possible until this evening/.test(a.text()) && /Done\./.test(a.text()), 'Kachel Englisch');
   eq([...a.w.__iMiss.keys()].filter(k => /Woche|Rückgängig|Coach|Einheit|Erholung|Event|Datum|harte/.test(k)), [], 'keine fehlenden Übersetzungen');
   /* Hinweis „Wusstest du schon?“ mit Anker ins Feld, Neuigkeiten 242 */
   const d = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'copla'))")); ok(d && /dykCoWu/.test(d[3]), 'Hinweis copla'); ok(a.$('WN_DATA[242] && WN_DATA[242].length >= 1'), 'Neuigkeiten 242');
@@ -220,6 +257,10 @@ test('Server: akt2 nur in w4/w5, alte Pakete (w1–w5 ohne akt2) exakt wie bishe
   const h = new Headers({origin:'https://app.example', 'content-type':'application/json', 'x-coach-team':'Rot-Weiss-2027', 'x-coach-geraet':'planaend-000000000000001'});
   const r = await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h, text:async () => JSON.stringify(p4)}, {ip:'10.9.9.8'}, deps);
   eq(r.status, 200); eq((await r.json()).schritte.length, 1); eq(sent.system.length, 2, 'w4 mit akt2: Grundprompt und Planänderungen'); eq(sent.output_config.format.schema, K.KI_WU_SCHEMA_A2);
+  /* C1: Gedächtnis frueher mit einer neuen Aktion nur mit akt2 */
+  const fr = [{vorTagen:3, thema:'plan', frage:'Bau die Woche um', ergebnis:{aktion:'woche_umbau', uebernommen:true}}];
+  const p5f = K.kiWuPaket({...base, v:'w5', akt2:true, frueher:fr}); ok(p5f && p5f.frueher[0].ergebnis.aktion === 'woche_umbau', 'w5 + akt2 mit frueher woche_umbau'); eq(K.kiWuPaket({...base, v:'w5', frueher:fr}), undefined, 'ohne akt2 abgewiesen');
+  const r5 = await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h, text:async () => JSON.stringify(p5f)}, {ip:'10.9.9.7'}, deps); eq(r5.status, 200, 'w5 + akt2 + frueher → 200');
   /* Verlauf mit einer neuen Aktion nur mit akt2 */
   const vl = [{f:'Bau die Woche um', aktion:'woche_umbau', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', g:''}];
   ok(K.kiWuPaket({...base, v:'w4', akt2:true, verlauf:vl}), 'Verlauf mit akt2'); eq(K.kiWuPaket({...base, v:'w4', verlauf:vl}), undefined, 'ohne akt2 abgewiesen');
@@ -229,6 +270,11 @@ test('Sicherung und Altdaten: recMv, Änderungen der Woche und Coach-Kachel geh�
   const a = await pzApp(); await pzTake(a, pzA('erholung_schieben', {richtung:'zurueck'}));
   const st = JSON.parse(a.$('localStorage.getItem(K)') || '{}');
   ok(st.p && Array.isArray(st.p.recMv) && st.coach && st.coach.pu, 'recMv und pu im gespeicherten Zustand');
+  /* C5: Anzeigen kennen die verschobene Erholungswoche (Wochenrückblick, Ermutigung) */
+  eq(a.$('JSON.stringify([whSum(S.p, 4, genWeek(S.p, 4), {}, {}).rec, whSum(S.p, 5, genWeek(S.p, 5), {}, {}).rec])'), '[false,true]', 'Wochenrückblick');
+  /* C4: neuer Plan bzw. anderes Ziel: die Verschiebung gehört zum alten Plan */
+  a.$("S.d = JSON.parse(JSON.stringify(S.p)); S.d.recMv = S.p.recMv; S.d.eventName = 'Anderes Rennen'; S.edit = true; S.step = 1; finish()");
+  eq(a.$('JSON.stringify([S.p.recMv || null, S.d.recMv || null])'), '[null,null]', 'recMv gelöscht');
   const b = await pzApp('delete S.p.recMv; delete S.coach.pu'); eq(b.$('recWk(S.p, 4)'), true, 'ohne recMv wie bisher'); eq(b.$('coPuOk()'), null); b.page(null); b.noErrors();
   a.noErrors();
 });

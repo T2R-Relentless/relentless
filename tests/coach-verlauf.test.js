@@ -36,7 +36,7 @@ const CV_NIE = /ruhepuls|resting|hrv|schlaf|sleep|befinden|krank|sick|gewicht|we
 
 test('Zustimmung: ohne v2 bleibt w4 exakt; Verlaufsfrage fragt einmal; Zustimmen und fragen → w5, Ohne Verlauf fragen → w4 und nicht wieder', async () => {
   const a = await cvApp({fitOk:{at:1, v:1}}), p4 = cvPk(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?');
-  eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['akt2', 'events', 'fit', 'heute', 'sprache', 'tage', 'v', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief; F54 Teil 2: akt2, events)');
+  eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['akt2', 'fit', 'heute', 'sprache', 'tage', 'v', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief; F54 Teil 2: akt2, events nur bei Termin-Fragen)');
   const f = cvFake(a, () => ({status:200, body:cvAnt('verlauf', 'Du trainierst gerade mehr als vor einem Jahr.')})); a.page(null);
   await cvSend(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); eq(f.n(), 0, 'erst fragen, nichts gesendet'); eq(a.$('coWuSt.st'), 'vlFrage');
   ok(/Neu: Dein Coach vergleicht mit früher/.test(a.text()) && /Nicht dabei:/.test(a.text()) && /Zustimmen und fragen/.test(a.text()) && /Ohne Verlauf fragen/.test(a.text()), 'Frage im Feld mit dem vollständigen Text (D1)');
