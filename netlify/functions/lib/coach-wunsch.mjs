@@ -164,11 +164,11 @@ function w5Fahrt(x){
 }
 /* frueher: höchstens 3 Einträge aus dem Coach-Gedächtnis, Frage ohne Datum (Ziffernfolgen wie 2026-11-09 oder 9.11. abgewiesen) */
 const W5_DATUM = /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)|\d{1,2}\/\d{1,2}\/\d{2,4}/;
-function w5Frueher(a){
+function w5Frueher(a, akt2){
   return Array.isArray(a) && a.length >= 1 && a.length <= 3 && a.every(e => { e = obj(e); if (!e || !genau(e, ['vorTagen', 'thema', 'frage', 'ergebnis'])) return false;
     const r = obj(e.ergebnis);
     return ganz(e.vorTagen, 0, 90) && KI_WU_THEMEN5.includes(e.thema) && vlTxt(e.frage, 1, KI_WU_MAX) && !W5_DATUM.test(e.frage) && !!r && genau(r, ['aktion', 'uebernommen'])
-      && (r.aktion === null || KI_WU_AKTIONEN.includes(r.aktion)) && istBool(r.uebernommen); });
+      && (r.aktion === null || (akt2 ? KI_WU_AKTIONEN2 : KI_WU_AKTIONEN).includes(r.aktion)) && istBool(r.uebernommen); });
 }
 /* u18: nur true (Fachregel LF3, Person unter 18: keine Mengen, keine Gewichtsthemen); fehlt sonst */
 const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher', 'u18', 'akt2', 'events'];
@@ -189,7 +189,7 @@ export function kiWuPaket(o){
   const akt2 = o.akt2 === true; if (('akt2' in o && !akt2) || ('events' in o && (!akt2 || !kiWuEvents(o.events)))) return undefined;
   let fit, verlauf; if (o.v !== 'w1') { if (Object.keys(o).some(k => !K.includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
     if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit, w5, akt2); if (!verlauf) return undefined; } }
-  if (w5 && (('hist' in o && !w5Hist(o.hist)) || ('vergleich' in o && !w5Vj(o.vergleich)) || ('fahrt' in o && !w5Fahrt(o.fahrt)) || ('frueher' in o && !w5Frueher(o.frueher)) || ('u18' in o && o.u18 !== true))) return undefined;
+  if (w5 && (('hist' in o && !w5Hist(o.hist)) || ('vergleich' in o && !w5Vj(o.vergleich)) || ('fahrt' in o && !w5Fahrt(o.fahrt)) || ('frueher' in o && !w5Frueher(o.frueher, akt2)) || ('u18' in o && o.u18 !== true))) return undefined;
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, heute = WD.includes(o.heute) ? o.heute : null, wunsch = gmText(o.wunsch, KI_WU_MAX);
   if (!sprache || !heute || !wunsch || !Array.isArray(o.tage) || !o.tage.length || o.tage.length > 14) return undefined;
   const tage = [];
