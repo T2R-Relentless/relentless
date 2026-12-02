@@ -222,7 +222,7 @@ test('Einstellungen: eine Karte „Pro-Version“ mit Pro-Code, Status und kurze
   ok(/Pro-Version/.test(T()) && /Schalte oben den Coach ein, um Pro zu nutzen/.test(T()) && !d.getElementById('coKiOn') && !d.getElementById('fx-coki') && !d.getElementById('fx-cowuki'), 'eine Karte, ohne Coach aus, keine Schalter');
   ok(!/Spruch von der KI/.test(t), 'alte Bezeichnung weg');
   a.w.coSet('on', true); a.page('set-coach'); d = a.w.document; ok(/Dein Coach, der zuhört/.test(T()) && /Plan per Satz ändern/.test(T()) && /Antworten auf deine Fragen/.test(T()) && /Übungen gegen Verspannung/.test(T()) && /Morgens eine Nachricht/.test(T()) && !a.$('coKiOn()'), 'ohne Pro-Code: Werbetext mit allen Vorteilen');
-  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf/.test(x) && /Nur mit „Fitness einordnen lassen“/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
+  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf/.test(x) && /Nur mit „Fitness und Verlauf einordnen lassen“/.test(x) && /Monatswerte der letzten 24 Monate/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
   ok(a.w.document.querySelectorAll('#fx-coteam li svg').length === 4, 'Vorteile mit SVG-Haken, kein Emoji');
   ok(d.getElementById('fx-copu') && d.getElementById('fx-coteam') !== d.getElementById('copuOn').closest('section'), 'getrennt von der Push-Zustimmung');
   eq(d.querySelectorAll('#copuTeam').length, 1);
@@ -266,10 +266,10 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort medium, 40
   let r = await K.kiAufruf(pk, {key:'sk-test', fetch:async (u, o) => { got = {u, o}; return ckResp(ok200); }});
   eq(got.u, 'https://api.anthropic.com/v1/messages'); eq(got.o.method, 'POST');
   eq(got.o.headers, {'content-type':'application/json', 'x-api-key':'sk-test', 'anthropic-version':'2026-10-21'}, 'Kopfzeilen');
-  eq(JSON.parse(got.o.body), {model:'claude-opus-5-5', max_tokens:4000, system:KI_PROMPT, messages:[{role:'user', content:JSON.stringify(pk)}],
-    output_config:{effort:'medium', format:{type:'json_schema', schema:{type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false}}}}, 'Body exakt');
+  eq(JSON.parse(got.o.body), {model:'claude-opus-5-5', max_tokens:4000, system:[{type:'text', text:KI_PROMPT, cache_control:{type:'ephemeral'}}], messages:[{role:'user', content:JSON.stringify(pk)}],
+    output_config:{effort:'medium', format:{type:'json_schema', schema:{type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false}}}}, 'Body exakt (F54: Systemprompt als Block mit Cache-Haltepunkt)');
   eq(K.KI_FELDER, ['spruch']); eq(K.KI_EFFORT, 'medium');
-  ok(!/thinking|temperature|top_p|cache_control/.test(got.o.body), 'kein thinking, keine temperature/top_p, kein Caching'); ok(got.o.signal, 'mit Zeitlimit (AbortSignal)');
+  ok(!/thinking|temperature|top_p/.test(got.o.body), 'kein thinking, keine temperature/top_p'); eq((got.o.body.match(/cache_control/g) || []).length, 1, 'F54 (Entscheidung Runde 2): Prompt-Caching, genau ein Haltepunkt am Systemprompt'); ok(got.o.signal, 'mit Zeitlimit (AbortSignal)');
   eq(r, {ok:true, antwort:CK_OK, tokens:1260}, 'Antwort und Tokens');
   r = await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CK_OK)}]})}); ok(r.ok && r.antwort.spruch === CK_OK.spruch, 'Denk-Block vor dem Text wird übersprungen');
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, stop_reason:'refusal'})})).code, 'refusal');

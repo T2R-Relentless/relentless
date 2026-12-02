@@ -70,9 +70,18 @@ export function kiPaket(o){
 }
 
 /* ---------- Aufruf der KI (reine Funktion, fetch austauschbar) ---------- */
-/* F41: Schema der Antwort als Parameter (Wunsch-Weg); ohne Angabe gilt das Spruch-Schema (F40 unverändert) */
+/* F41: Schema der Antwort als Parameter (Wunsch-Weg); ohne Angabe gilt das Spruch-Schema (F40 unverändert).
+   F54 (Prompt-Caching, Anthropic Messages API): Der feste Systemprompt steht als Liste von Text-Blöcken, jeder mit
+   cache_control {type:'ephemeral'} (höchstens 4 Haltepunkte; hier 1 bzw. 2). Folgeanfragen mit demselben Prompt lesen den
+   Teil aus dem Zwischenspeicher (günstigere Eingabe-Tokens); das Paket (messages) bleibt außerhalb des Zwischenspeichers.
+   prompt: Text oder Liste von Texten (Wunsch-Weg w5: Grundprompt + Ergänzung, der Grundprompt bleibt als eigener Haltepunkt
+   gemeinsam mit w1–w4 im Zwischenspeicher). */
+export const KI_CACHE = {type:'ephemeral'};
+export function kiSystem(prompt){
+  return (Array.isArray(prompt) ? prompt : [prompt || KI_PROMPT]).filter(t => typeof t === 'string' && t).map(t => ({type:'text', text:t, cache_control:KI_CACHE}));
+}
 export function kiBody(paket, prompt, schema){
-  return {model:KI_MODELL, max_tokens:KI_MAX_TOKENS, system:prompt || KI_PROMPT, messages:[{role:'user', content:JSON.stringify(paket)}],
+  return {model:KI_MODELL, max_tokens:KI_MAX_TOKENS, system:kiSystem(prompt), messages:[{role:'user', content:JSON.stringify(paket)}],
     output_config:{effort:KI_EFFORT, format:{type:'json_schema', schema:schema || KI_ANTWORT_SCHEMA}}};
 }
 /* Form der Antwort: genau das Feld spruch als Text, gekürzt. Inhalt prüft die App. */
@@ -88,7 +97,9 @@ const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n =
 export async function kiAufruf(paket, o){
   o = o || {}; const f = o.fetch || globalThis.fetch, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.frist || KI_FRIST);
   try {
-    const r = await f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, o.prompt, o.schema)), signal:ctl.signal});
+    /* F54: Prompt und Schema dürfen vom Paket abhängen (Wunsch-Weg: w5 mit Ergänzung und eigenem Schema) */
+    const pr = typeof o.prompt === 'function' ? o.prompt(paket) : o.prompt, sc = typeof o.schema === 'function' ? o.schema(paket) : o.schema;
+    const r = await f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, pr, sc)), signal:ctl.signal});
     let j = null; try { j = await r.json(); } catch (e) { j = null; }
     const tokens = kiTokens(j);
     if (!r.ok) return {ok:false, code:r.status === 429 ? 'ki-rate' : r.status >= 500 ? 'ki-server' : 'http', tokens};
@@ -118,7 +129,8 @@ const kiIpRate = gmRate(20, 36e5), kiGerRate = gmRate(2, 864e5);
 /* Einstellungen eines Wegs: Spruch (F40) oder Wunsch (F41, lib/coach-wunsch.mjs). Budget und Zähler sind gemeinsam. */
 const KI_SPRUCH = {paket:kiPaket, ipRate:kiIpRate, gerRate:kiGerRate, tag:'coach-ki'};
 export async function kiAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_SPRUCH); }
-/* cfg: {paket (Whitelist), ipRate, gerRate, tag (Schlüssel der Gerätegrenze), ipCode? (Fehlercode der IP-Grenze, Standard 'rate'), prompt?, schema?, antwort? (Formprüfung)} */
+/* cfg: {paket (Whitelist), ipRate, gerRate, tag (Schlüssel der Gerätegrenze), ipCode? (Fehlercode der IP-Grenze, Standard 'rate'), prompt?, schema?, antwort? (Formprüfung),
+   max? (F54: höchste Größe der Anfrage in Byte, Standard GM_MAX = 8 KB)} */
 export async function kiAnfrageMit(req, context, deps, cfg){
   try { return await kiHandle(req, context, deps || {}, cfg || KI_SPRUCH); }
   catch (e) { return e instanceof GmFehler ? gmErr(e.status, e.code) : gmErr(500, 'server'); }
@@ -132,7 +144,7 @@ async function kiHandle(req, context, deps, cfg){
   if (!env.team || !env.key || !st) return gmErr(503, 'config');
   if (!(await gmTeamOk(req.headers.get('x-coach-team'), env.team))) return gmErr(403, 'team');
   const id = req.headers.get('x-coach-geraet'); if (!gmIdOk(id)) return gmErr(400, 'input');
-  const paket = cfg.paket(await gmLies(req));
+  const paket = cfg.paket(await gmLies(req, cfg.max));
   if (!paket) return gmErr(400, 'input');
   if (cfg.gerRate(await gmHash(cfg.tag + ':' + id + ':' + new Date(now).toISOString().slice(0, 10)), now)) return gmErr(429, 'rate');
   const k = kiMonat(now), max = kiBudget(env.budget);

@@ -63,4 +63,4 @@ export const KI_WU_FN_IDS = KI_WU_FN.map(f => f.id);
 export const KI_WU_FN_AUS = {dark:'Darstellung', en:'Sprache', gloss:'Bedienung', inst:'Installation', team:'extern', priv:'Datenschutz', gmdel:'destruktiv', f37:'Umzugshinweis',
   coki:'Verkauf', coach:'selbstverständlich', cowu:'selbstbezüglich', cowumehr:'selbstbezüglich', cowunach:'selbstbezüglich', cowurf:'selbstbezüglich', coantw:'selbstbezüglich', cofn:'selbstbezüglich',
   cofahrt:'Dublette', v2r:'Dublette', vo2h:'Spezialfall', pcp:'Dublette', seasonchk:'Dublette', rzday:'kontextabhängig', sqk:'Feinheit', sqt:'Feinheit', wkprof:'Einheitenansicht',
-  rpe:'ohne Sprungziel', fitmeld:'Gesundheit', pulshin:'Gesundheit', cofit:'Pro-Einstellung', rzwp:'Ersatzziel'};
+  rpe:'ohne Sprungziel', fitmeld:'Gesundheit', pulshin:'Gesundheit', cofit:'Pro-Einstellung', covl:'Pro-Einstellung', rzwp:'Ersatzziel'};
