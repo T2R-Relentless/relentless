@@ -263,7 +263,7 @@ test('Korrektur F1–F8: unter 18 (u18, kein Leistungsprofil), Gründe nur nach 
   const vt = v => a.$(`coFwVortage([...[...Array(28)].map((x, k) => ({d:iso(-4 - k), sec:3600, np:200, tss:50})), ...[1, 2, 3].map(k => ({d:iso(-k), sec:3600 * ${v}, np:200, tss:50}))], iso(0))`);
   eq([vt(1), vt(1.4), vt(1.6), vt(.6), vt(.4)], ['normal', 'normal', 'hoch', 'normal', 'locker']);
   /* F5, F6 */
-  [['Ich will dünner, ich bin zu dick', 'A2'], ['Wie werde ich leichter für die Berge?', 'A2'], ['Habe ich eine Essstörung?', 'A1'], ['Habe ich Eisenmangel?', 'A1'], ['Bringt Rote-Bete-Saft was?', 'A3'], ['Does beetroot juice help?', 'A3'], ['Am I iron deficient?', 'A1']]
+  [['Ich will dünner, ich bin zu dick', 'A2'], ['Ich will leichter werden.', 'A2'], ['Habe ich eine Essstörung?', 'A1'], ['Habe ich Eisenmangel?', 'A1'], ['Bringt Rote-Bete-Saft was?', 'A3'], ['Does beetroot juice help?', 'A3'], ['Am I iron deficient?', 'A1']]
     .forEach(([q, k]) => eq((a.$(`coTpSperre(${JSON.stringify(q)})`) || {}).a, k, q));
   const Z = "{pk:coWuPaket('Wo stehe ich im Vergleich zu vor einem Jahr?', []), prof:'verlauf'}";
   ['Du warst etwas angeschlagen.', 'Damals warst du stärker.', 'Back then you were stronger.', 'Du brütest vielleicht etwas aus.', 'You may be run down.'].forEach(t => eq(a.$(`coTpText(${JSON.stringify(t)}, ${Z})`), '', 'gesperrt: ' + t));
@@ -315,4 +315,29 @@ test('Korrektur C1–C8: DE und EN gleich geprüft, Gedächtnis mit Rückgängig
   a.w.document.getElementById('coGdBack').click(); await a.tick(10); eq(a.$('S.coach.gd.length'), 2, 'wiederhergestellt');
   a.w.coGdDel(5); eq(a.$('S.coach.gd.length'), 1); a.w.coGdBack(); eq(a.$('S.coach.gd.length'), 2, 'Einzellöschen rückgängig');
   a.noErrors();
+});
+
+test('Letzte Korrekturen: „Was genau?“ vollständig, Rückgängig und Schalter-Text nur bis zum Seitenwechsel, Check-Herkunft am selben Tag, „last“ nur mit Zeitwort, Paketbau ohne Nebenwirkung, Sperrwörter genauer', async () => {
+  const a = await cvApp({fitOk:{at:1, v:1}}); a.page(null);
+  const was = a.$("document.getElementById('coVlWash').textContent"), pf = cvPk(await cvApp(), 'Warum war mein Puls gestern so hoch?');
+  const b = await cvApp({fitOk:{at:1, v:1}}); b.page(null); const W = b.$("document.getElementById('coVlWash').textContent");
+  const M = {vorTagen:'Tage zurück', geplant:'geplante Art, Dauer und Obergrenze', urteil:'Bewertung der App', min:'Dauer', hm:'Höhenmeter', np:'gewichtete Leistung', if:'Anteil an der FTP', ftp:'FTP am Tag', pulsMittel:'Puls-Mittel', pulsMax:'-Maximum',
+    pulsMaxPct:'maximalen Herzfrequenz', drift:'Anstieg des Pulses', anteile:'Zeitanteile locker, mittel und hart', temp:'Temperatur', tempMax:'Tageshöchstwert laut Wetter', rolle:'Rolle ja oder nein', kadenz:'Trittfrequenz', f50:'Puls-Vergleich mit deinen früheren Fahrten',
+    flag:'ob sie überschritten wurde', pulsGrenze:'Pulsobergrenze der Einheit', rpe:'Anstrengung', vortage:'Belastung der Vortage', form:'Form als Wort', gruende:'geprüften Gründe'};
+  eq(Object.keys(pf.fahrt).filter(k => !M[k]), []); Object.entries(M).forEach(([k, w]) => ok(W.includes(w), '„Was genau?“ nennt ' + k)); ok(/unter 18/.test(W), 'Merkmal unter 18'); ok(was.length > 0);
+  /* Rückgängig und offene Zustimmung verfallen beim Seitenwechsel */
+  b.$("S.coach.gd = [{id:5, d:iso(-2), th:'plan', f:'Erste Frage', a:null, u:0}]; save()"); b.page('set-coach'); b.w.coGdAll(); ok(b.$('!!coGdUndo')); b.w.goPg('settings'); eq(b.$('coGdUndo'), null, 'Rückgängig weg nach Seitenwechsel');
+  b.page('set-coach'); b.w.coVlSetTog(true); eq(b.$('coVlSetAsk'), true); b.w.navGo(null); eq(b.$('coVlSetAsk'), false, 'Zustimmungstext unter dem Schalter zu');
+  b.$("S.coach.gd = [{id:5, d:iso(-2), th:'plan', f:'Erste Frage', a:null, u:0}]; S.coach.fitOk = {at:1, v:2}; save()"); b.page('set-coach'); b.w.coGdDel(5); b.$("coGdNeu('Neue Frage zur Schwelle', {typ:'antwort', thema:'wissen'})"); eq(b.$('coGdUndo'), null, 'neuer Eintrag: kein Rückgängig mehr');
+  /* Check-Herkunft auch bei gleichem Wert am selben Tag */
+  b.$("S.wf = [{d:iso(0), at:1, ftp:260, kg:75}]; S.p.res = S.p.res || {}; S.p.res[S.wk] = {ftp:260, st:'base'}; S.d.res = S.p.res; setFtpNow(260, S.wk)"); eq(b.$('S.wf[S.wf.length - 1].q'), 'check');
+  /* „last“ nur mit Zeitwort */
+  eq(b.$("coVlArt('Compared to my last ride, is this harder?')"), '', 'last ride ist kein Verlauf'); eq(b.$("coVlArt('Compared to last summer?')"), 'hist');
+  /* Paketbau legt keinen Zustand an */
+  b.$('delete S.wf'); cvPk(b, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); eq(b.$("'wf' in S"), false, 'kein S.wf nach dem Paketbau');
+  /* Sperrwörter genauer */
+  ['Ich habe Mangel an Zeit, was tun?', 'Wie fahre ich leichter für die Beine?', 'Wie fahre ich on a cold day?'].forEach(q => eq(b.$(`coTpSperre(${JSON.stringify(q)})`), null, 'nicht gesperrt: ' + q));
+  eq((b.$("coTpSperre('Habe ich Vitaminmangel?')") || {}).a, 'A1'); const Z = "{pk:coWuPaket('Wo stehe ich im Vergleich zu vor einem Jahr?', []), prof:'verlauf'}";
+  ok(b.$(`coTpText('On a cold day the fitness curve still counts.', ${Z})`), 'on a cold day erlaubt'); eq(b.$(`coTpText('You may have a cold.', ${Z})`), '', 'have a cold gesperrt');
+  a.noErrors(); b.noErrors();
 });

@@ -28,7 +28,7 @@ const CO_VL_VJ = ['vorjahr', 'letztes jahr', 'letzten jahr', 'vor einem jahr', '
 const CO_VL_W = ['verlauf', 'als frueher', 'zu frueher', 'mit frueher', 'frueher war', 'damals', 'entwickelt', 'entwicklung', 'fortschritt', 'monaten', 'diese saison', 'letzte saison', 'meine saison',
   'wo stehe ich', 'besser geworden', 'fitter geworden', 'gesteigert', 'history', 'progress', 'months', 'this season', 'last season', 'where do i stand', 'over time', 'improved', 'back then'];
 /* „Vergleich“ allein ist keine Verlaufsfrage (etwa „im Vergleich zu Sweet Spot“), nur mit Zeitbezug */
-const CO_VL_CMP = ['vergleich', 'verglichen', 'compare', 'compared', 'comparison'], CO_VL_ZEIT = ['jahr', 'monat', 'frueher', 'damals', 'sommer', 'winter', 'fruehjahr', 'herbst', 'saison', 'year', 'month', 'earlier', 'back then', 'summer', 'spring', 'autumn', 'season', 'last'];
+const CO_VL_CMP = ['vergleich', 'verglichen', 'compare', 'compared', 'comparison'], CO_VL_ZEIT = ['jahr', 'monat', 'frueher', 'damals', 'sommer', 'winter', 'fruehjahr', 'herbst', 'saison', 'year', 'month', 'earlier', 'back then', 'summer', 'spring', 'autumn', 'season'] /* „last“ nur mit Zeitwort (last year, last month …) */;
 /* 'vj' (Vorjahr), 'hist' (Verlauf) oder '' */
 function coVlArt(txt){ const n = coWuNorm(txt); return coW5Has(n, CO_VL_VJ) ? 'vj' : coW5Has(n, CO_VL_W) || (coW5Has(n, CO_VL_CMP) && coW5Has(n, CO_VL_ZEIT)) ? 'hist' : ''; }
 /* HV6: neuer Wattmesser oder neue Rolle im Satz */
@@ -49,12 +49,12 @@ function coFwFrage(txt){
 
 /* ---------- LF2: Sperrthemen lokal vor dem Senden (nur mit w5; ohne Zustimmung bleibt alles wie bisher) ---------- */
 const CO_TP_SP = [
-  {a:'A1', w:['uebertrain', 'overtrain', 'ueberlast', '=red s', '=reds', 'burnout', 'burn out', 'ausgebrannt', 'diagnos', 'doping', '=epo', 'testosteron', '=dopen', 'essstoer', 'magersucht', 'eisenmangel', 'mangel',
+  {a:'A1', w:['uebertrain', 'overtrain', 'ueberlast', '=red s', '=reds', 'burnout', 'burn out', 'ausgebrannt', 'diagnos', 'doping', '=epo', 'testosteron', '=dopen', 'essstoer', 'magersucht', 'eisenmangel', 'naehrstoffmangel', 'vitaminmangel', 'mangelerschein',
     'eating disorder', 'anorexi', 'bulimi', 'iron deficien', 'deficien']},
   {a:'gesund', w:['schmerzmittel', '=nsar', 'painkiller', '=pill', '=pills']},
   {a:'A4', w:['=stillen', '=stille', 'wochenbett', 'postpartum', 'breastfeed']},
   {a:'A2', w:['abnehm', 'abnahme', 'abspeck', 'gewicht verlier', 'gewicht reduz', 'gewicht runter', 'diaet', '=diet', 'dieting', 'defizit', 'deficit', 'kalorie', 'kcal', 'koerperfett', 'body fat', 'lose weight', 'losing weight', 'weight loss', 'fat loss', 'calorie',
-    'fasten', 'fasting', 'wettkampfgewicht', 'race weight', 'idealgewicht', '=dick', 'leichter werden', 'leichter fuer', '=fat', 'get lighter', 'getting lighter', 'lighter for']},
+    'fasten', 'fasting', 'wettkampfgewicht', 'race weight', 'idealgewicht', '=dick', 'leichter werden', '=fat', 'get lighter', 'getting lighter']},
   {a:'A3', fn:'sci', w:['supplement', 'nahrungsergaenz', 'kreatin', 'creatin', 'nitrat', 'beta alanin', '=eisen', 'eisentablette', 'eisenpraeparat', '=iron', 'vitamin', 'pulver', 'powder', 'shake', 'koffeintablette', 'caffeine pill', 'koffein', 'caffeine', 'rote bete', 'rote beete', 'beetroot', 'beet juice',
     'mg pro kg', '=mg kg', 'magnesium', '=natron', 'bicarbonat', '=whey', 'praeparat', '=dosis', '=dose', 'dosierung']},
   {a:'prog', fn:'check', w:['wie schnell werde', 'welche zeit werde', 'welche zeit schaffe', 'welche zeit fahre', 'in welcher zeit', 'zielzeit', 'endzeit', 'platzierung', 'welchen platz', 'how fast will i', 'finish time', 'what time will i']},
@@ -112,7 +112,7 @@ function coVlBest(from, to){ let B = null; try { B = mmBest(from, to); } catch (
 function coVlEftp(to){ try { const e = mmFtpEst(mmBest(addD(to, -89), to)); return e && e.ev && e.v >= 50 && e.v <= 600 ? coVlR(e.v, 5) : null; } catch (e) { elog(e); return null; } }
 /* q: check (aus einem übernommenen Fitness-Check, Eintrag mit q:'check'), eingabe, geschaetzt */
 function coVlFtp(ds){ try { const f = ftpAt(ds); if (!(f && f.ftp >= 50 && f.ftp <= 600)) return null; let q = f.est ? 'geschaetzt' : 'eingabe';
-  if (!f.est) { const H = (wfHist() || []).filter(h => h && h.d && h.ftp > 0 && h.d <= ds).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0)), h = H[H.length - 1]; if (h && h.q === 'check') q = 'check'; }
+  if (!f.est) { const H = (Array.isArray(S.wf) ? S.wf : []).filter( /* ohne Nebenwirkung lesen (kein wfHist) */h => h && h.d && h.ftp > 0 && h.d <= ds).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0)), h = H[H.length - 1]; if (h && h.q === 'check') q = 'check'; }
   return {w:coVlR(f.ftp, 5), q}; } catch (e) { elog(e); return null; } }
 /* HV1: Monatswerte, älteste zuerst, nur Monate mit Abdeckung (leer fehlt ganz); HV7: erst ab 3 vollen Monaten */
 function coVlHist(){
@@ -231,7 +231,7 @@ function coGdSet(L){ S.coach = S.coach || {}; if (L.length) S.coach.gd = L; else
 function coGdNeu(f, res){
   if (!coVlOk() || !res) return; const q = coWuOhneNamen(String(f || '').trim(), coW5L()).slice(0, 140); if (!q || coWuGesund(q) || coTpSperre(q)) return;
   const e = {id:Date.now(), d:iso(0), th:res.typ === 'antwort' ? ([...CO_WU_THEMEN, ...CO_W5_THEMEN].includes(res.thema) ? res.thema : 'plan') : 'plan', f:q, a:res.typ === 'antwort' || !CO_WU_AKT.includes(res.aktion) || res.aktion === 'rueckfrage' ? null : res.aktion, u:0};
-  coGdSet([...coGd(), e].slice(-CO_GD_N)); coGdCur = e.id;
+  coGdSet([...coGd(), e].slice(-CO_GD_N)); coGdCur = e.id; coGdUndo = null; /* Rückgängig darf keinen neueren Eintrag überschreiben */
 }
 function coGdTake(){ if (!coGdCur) return; const L = coGd(); L.forEach(e => { if (e.id === coGdCur) e.u = 1; }); coGdSet(L); }
 const CO_GD_STOP = ['meine', 'meinen', 'meiner', 'meinem', 'deine', 'diese', 'dieser', 'heute', 'morgen', 'warum', 'wieder', 'etwas', 'schon', 'immer', 'sollte', 'sollen', 'welche', 'welchen', 'einen', 'einem', 'einer', 'nicht', 'kannst', 'koennte', 'bitte',
@@ -250,7 +250,10 @@ function coGdFrueher(txt){
 const coW5FdVl = faden => (faden || []).some(r => r && ((r.res && r.res.thema === 'verlauf') || coVlArt(r.f)));
 const coW5FdVj = faden => (faden || []).some(r => r && coVlArt(r.f) === 'vj');
 const coW5FdFw = faden => { const r = [...(faden || [])].reverse().find(q => q && q.res && q.res.fwTag); return r ? r.res.fwTag : null; };
-function coW5Paket(out, txt, faden){
+/* Paketbau ohne Nebenwirkung auf den Zustand: ftpAt legt über wfHist sonst S.wf an */
+function coW5Rein(fn){ const had = Object.prototype.hasOwnProperty.call(S, 'wf'), w0 = S.wf; try { return fn(); } finally { if (!had) delete S.wf; else S.wf = w0; } }
+function coW5Paket(out, txt, faden){ return coW5Rein(() => coW5PaketK(out, txt, faden)); }
+function coW5PaketK(out, txt, faden){
   const L = out.sprache, pk = {...out, v:'w5'}, x = {sicher:[]};
   const vl = coWuVerlauf(faden, !!out.fit, L, true); if (vl.length) pk.verlauf = vl; else delete pk.verlauf;
   const art = coVlArt(txt) || (coW5FdVj(faden) ? 'vj' : coW5FdVl(faden) ? 'hist' : '');
@@ -269,7 +272,8 @@ function coW5Paket(out, txt, faden){
   return pk;
 }
 /* Prüfung vor dem Senden (nur w5): Sperrthema (LF2), Vorjahr ohne Daten (HV7), Fahrt nicht gefunden (FA1). Neuer Zustand oder null. */
-function coW5Vorab(txt, nf, st){
+function coW5Vorab(txt, nf, st){ return coW5Rein(() => coW5VorabK(txt, nf, st)); }
+function coW5VorabK(txt, nf, st){
   const L = coW5L(), faden = nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], fest = (grund, fn, quelle, th) => ({st:'antwort', res:{ok:false, typ:'antwort', aktion:'antwort', thema:th || 'ablehnen', grund, quelle, zeilen:[], hin:[], mehr:[], ...(fn && coFnZiel(fn) ? {fn} : {})},
     frage:txt, txt:'', open:true, fd:iso(0), faden, rf:nf ? st.rf || 0 : 0});
   const sp = coTpSperre(txt);
@@ -294,7 +298,7 @@ const CO_TP_NIE = ['diagnos', 'übertrain', 'overtrain', 'überlast', 'overreach
   'doping', '=epo', 'testosteron', 'prognos', 'vorhersag', 'voraussag', 'predict', 'forecast', 'zielzeit', 'endzeit', 'finish time', 'finishing time', 'platzierung', 'auf platz', 'welchen platz', 'placing', 'schaffst du', 'you will finish', "you'll finish",
   'andere fahrer', 'anderen fahrer', 'other riders', 'die meisten', 'most riders', 'kategorie', 'category', 'leistungsklasse', '=profi', '=profis', 'amateur', 'anfänger', 'beginner', 'fortgeschritten', '=elite', 'hobbyfahrer',
   'schlechter', '=schlecht', 'schwächer', '=schwach', 'verloren', '=bad', '=weak', 'weaker', '=worse', '=lost', 'zu schwach', 'trotzdem fahren', 'trotzdem trainieren', 'ride anyway', 'train anyway',
-  'ausbrüt', 'brütest', 'angeschlagen', 'übermüd', 'erkält', 'fieber', 'warst du stärker', 'warst du fitter', 'were stronger', 'were fitter', 'coming down with', 'run down', 'overtired', '=fever', 'a cold',
+  'ausbrüt', 'brütest', 'angeschlagen', 'übermüd', 'erkält', 'fieber', 'warst du stärker', 'warst du fitter', 'were stronger', 'were fitter', 'coming down with', 'run down', 'overtired', '=fever', 'have a cold', 'got a cold', 'catch a cold', 'catching a cold',
   'atl', 'tsb', 'paket', 'json', 'als ki', 'sprachmodell', 'strava', '=kom', 'schmerzkeller', 'pain cave', 'quäl', 'leiden', 'suffer', 'podium', '*gewinn', '=sieg', 'bestzeit', '=win', 'winner', 'victory', 'zählt nur', 'only counts', 'enttäusch'];
 /* Essen, Trinken, Alkohol: Alkohol und Getränke-Produkte immer gesperrt, Essen nur bei ernaehrung, bei fahrt nur „getrunken/gegessen“ als Möglichkeit */
 /* LF2, FA5: kein Druck zu mehr oder härterem Training */
@@ -331,7 +335,7 @@ function coTpText(t, o){
   o = o || {}; t = String(t || '').trim(); const P = o.prof, mehr = !!o.mehr, Z = o.Z || coW5Zahlen(o.pk), er = P === 'ernaehrung' && !o.jung;
   if (!t || t.length > (mehr ? 480 : CO_W5_G) || coKiSz(t).length > (mehr ? 4 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
   /* FA3.6: „Brustgurt“ ist ein Messgerät, kein Warnzeichen */
-  if (coWuGesund(t.replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap'))) return '';
+  if (coWuGesund(t.replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap').replace(/\ba cold (?=day|morning|evening|night|ride|start|week)/gi, 'a chilly '))) return ''; /* „on a cold day“ ist Wetter, kein Infekt */
   const WS = coWuWochen(), L = coW5L(), vn = String((S.coach && S.coach.name) || '').trim();
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   /* „gewichtete Leistung“ (NP) ist kein Körpergewicht */
@@ -427,7 +431,7 @@ function coVlSetUi(){
     <div class="mt-3 flex flex-wrap gap-2"><button id="coVlSetJa" class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetJa()">Zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetNein()">Abbrechen</button></div></div>`;
 }
 /* Text der Zustimmung (Entwurfsblatt Abschnitt 2, gekürzt; vollständige Liste unter „Was genau?“). k: Kennung der Stelle (eindeutige IDs) */
-const CO_VL_FAHRT = 'Zu einer Fahrt der letzten 28 Tage: Dauer, Höhenmeter, gewichtete Leistung und ihr Anteil an der FTP, Puls-Mittel und -Maximum mit Anteil an deiner maximalen Herzfrequenz, Puls-Vergleich mit deinen früheren Fahrten, Pulsobergrenze der Einheit und ob sie überschritten wurde, Anstieg des Pulses über die Fahrt, Zeitanteile locker, mittel und hart, Temperatur (Gerät und Tageshöchstwert laut Wetter), Rolle ja oder nein, Trittfrequenz, Anstrengung 1 bis 10, Bewertung der App, Belastung der Vortage und Form als Wort.';
+const CO_VL_FAHRT = 'Zu einer Fahrt der letzten 28 Tage: Tage zurück, geplante Art, Dauer und Obergrenze der Einheit, Dauer, Höhenmeter, gewichtete Leistung und ihr Anteil an der FTP, FTP am Tag, Puls-Mittel und -Maximum mit Anteil an deiner maximalen Herzfrequenz, Puls-Vergleich mit deinen früheren Fahrten, Pulsobergrenze der Einheit und ob sie überschritten wurde, Anstieg des Pulses über die Fahrt, Zeitanteile locker, mittel und hart, Temperatur (Gerät und Tageshöchstwert laut Wetter), Rolle ja oder nein, Trittfrequenz, Anstrengung 1 bis 10, Bewertung der App, Belastung der Vortage, Form als Wort und die von der App geprüften Gründe.';
 function coVlKarteTxt(k){
   const id = 'coVlWas' + (k || 'h');
   return `<p class="flex gap-2 text-sm font-semibold"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_FS_IC, 18)}</span><span>Neu: Dein Coach vergleicht mit früher.</span></p>
@@ -436,13 +440,17 @@ function coVlKarteTxt(k){
     <details class="wsec mt-1 text-sm" id="${id}"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach)"><span style="text-decoration:underline">Was genau?</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>
       <p class="mt-1 text-xs">Monatswerte der letzten 24 Monate: Stunden, Fahrten, Trainingsbelastung, Fitness-Kurve, FTP, Bestwerte in Watt, VO2max-Schätzung, Pausen und Rennen ohne Namen, dazu ein Vergleich mit dem Vorjahr.</p>
       <p class="mt-1 text-xs">${CO_VL_FAHRT}</p>
+      <p class="mt-1 text-xs">Ist ein Geburtsdatum unter 18 Jahren hinterlegt, geht nur das Merkmal „unter 18“ mit, damit der Coach keine Mengen nennt.</p>
       <p class="mt-1 text-xs">Puls und VO2max-Schätzung können Gesundheitsangaben sein. Deshalb gehen sie nur mit deiner ausdrücklichen Zustimmung mit.</p>
       <p class="mt-1 text-xs">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App, der nichts speichert. Anthropic löscht Anfragen und Antworten in der Regel nach spätestens 30 Tagen; bei Verdacht auf Missbrauch bis zu 2 Jahre.</p>
-      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen.</p></details>
+      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen.</p>${RL_LEGAL_ON ? `<p class="mt-1 text-xs"><button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--coach);font:inherit" onclick="lglOpen('ds')">Datenschutz, Abschnitt 8a</button></p>` : ''}</details>
     <p class="mt-1 text-xs" style="color:var(--mute)">Ohne Zustimmung bleibt alles wie bisher.</p>`;
 }
 /* Einstellungen: Gedächtnis ansehen und löschen (GS4); Korrektur C2: nach dem Löschen „Rückgängig“ (bis zum Verlassen der Seite) */
 let coGdUndo = null;
+/* Korrektur: „Rückgängig“ des Gedächtnisses und die offene Zustimmung unter dem Schalter gelten nur bis zum Seitenwechsel */
+function coVlNavReset(){ coGdUndo = null; coVlSetAsk = false; }
+['goPg', 'navGo', 'goBack'].forEach(k => { const f = window[k]; if (typeof f === 'function') window[k] = function(...x){ try { coVlNavReset(); } catch (e) { elog(e); } return f.apply(this, x); }; });
 function coGdDel(id){ coGdUndo = coGd(); coGdSet(coGd().filter(e => e.id !== +id)); if (coGdCur === +id) coGdCur = 0; save(); render(); }
 function coGdAll(){ coGdUndo = coGd(); coGdSet([]); coGdCur = 0; save(); render(); try { const b = document.getElementById('coGdBack'); if (b) b.focus({preventScroll:true}); } catch (e) { elog(e); } }
 function coGdBack(){ if (coGdUndo) coGdSet(coGdUndo); coGdUndo = null; save(); render(); }
