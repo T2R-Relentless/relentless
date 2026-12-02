@@ -9038,5 +9038,7 @@
 "{0} Wochen ändern sich": "{0} weeks change",
 "Der Plan hat sich inzwischen geändert, ich habe nichts übernommen.": "Your plan has changed in the meantime, I haven't applied anything.",
 "Ziel, Strecke oder Priorität deines Events änderst du in der Event-Liste.": "You change the goal, route or priority of your event in the event list.",
-"Ein ganz anderes Ziel legst du unter {0} als neuen Plan an.": "You set up a completely different goal as a new plan under {0}."
+"Ein ganz anderes Ziel legst du unter {0} als neuen Plan an.": "You set up a completely different goal as a new plan under {0}.",
+"Unter {0} bleiben Einheiten in ihrer Woche. Innerhalb der Woche tauschen oder verschieben geht.": "Under {0} sessions stay in their week. Swapping or moving them within the week is possible.",
+"Unter {0} schiebt der Coach die Erholungswoche nicht nach hinten. Vorziehen geht.": "Under {0} the coach doesn't push the recovery week back. Bringing it forward is possible."
 }

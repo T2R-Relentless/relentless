@@ -139,6 +139,9 @@ test('Erholungswoche verschieben (PU5): vorziehen jederzeit, nach hinten höchst
   r = pzP(a, pzA('erholung_schieben', {richtung:'vor'})); ok(!r.ok && /stünden danach 5 Belastungswochen/.test(r.grund) && !r.gegen && /Mehr als 4/.test(r.grund), 'vorziehen nach dem Verschieben: Grenze gilt auch hier (heute schon ein Umbau, darum ohne Gegenvorschlag): ' + r.grund);
   eq(a.$('loadWk(S.p, 4)'), 4, 'loadWk zählt Woche 4 als Belastungswoche'); eq(a.$('loadWk(S.p, 5)'), 4);
   const b = await pzBack(a); eq(pzSt(b), s0, 'Rückgängig exakt'); eq(b.$('recWk(S.p, 4)'), true); b.noErrors();
+  /* Vorziehen nur ablehnen, wenn es die längste Folge verlängert: Grundplan hat schon 5 Belastungswochen am Stück (Wochen 9–13) */
+  const k = await pzApp('delete S.p.gap2; S.p.recMv = [{von:12, nach:14}]'); eq(k.$('coPuLauf(S.p)'), 5, 'Grundplan schon zu lang');
+  const r3 = pzP(k, pzA('erholung_schieben', {richtung:'vor'})); ok(r3.ok, 'nicht verlängert: ' + r3.grund); eq(r3.ex.L, [{von:12, nach:14}, {von:4, nach:2}]); k.noErrors();
   /* alte Pläne ohne recMv rechnen unverändert */
   eq(a.$('JSON.stringify([1,2,3,4,5,6,7,8].map(w => recWk({...S.p, recMv:undefined}, w)))'), JSON.stringify([false, false, false, true, false, false, false, true]));
   /* Rhythmus 2:1 (Erholung in Woche 3): Vorziehen auf Woche 2 lässt danach 3 Belastungswochen, das geht */
@@ -159,12 +162,13 @@ test('Event verschieben (PU3): Vorschlag und Warnungen der Event-Prüfstrecke, B
   r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'11-20'})); ok(r.ok && r.conf, 'Bestätigung nötig'); ok(r.hin.some(h => /Ein voller Aufbau mit Tapering passt nicht mehr/.test(h)), 'Warnung short'); ok(!r.hin.some(h => /Bosquet/.test(h)) && r.mehrL.some(h => /Bosquet/.test(h)), 'D3: Quelle unter „Mehr“');
   ok(JSON.parse(r.sig).slice(-1)[0] === true, 'F5: Prüfsumme mit Bestätigung');
   a.page(null); a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(pzA('termin_verschieben', {event:'haupt', datum:'11-20'}))}), frage:'x', txt:'', open:true, fd:iso(0), faden:[]}; render()`);
-  ok(a.$("!!document.getElementById('coPuConf')"), 'Kästchen'); a.w.coWuTake(0); await a.tick(30); eq(a.$('S.p.eventDate'), '2027-04-25', 'ohne Bestätigung nichts');
+  ok(a.$("!!document.getElementById('coPuConf')"), 'Kästchen');
+  eq(a.$("(() => { const d = document.getElementById('fx-copumehr'); return d ? [d.tagName, d.open, d.querySelector('summary').innerText.trim()].join('|') : ''; })()"), 'DETAILS|false|Mehr', 'D3: „Mehr“ zugeklappt');
+  ok(/Bosquet et al\. 2007/.test(a.$("document.querySelector('#fx-copumehr p').textContent")) && !/Bosquet/.test(a.$("document.getElementById('fx-cowu').innerText")), 'Quelle nur im aufgeklappten Teil'); a.w.coWuTake(0); await a.tick(30); eq(a.$('S.p.eventDate'), '2027-04-25', 'ohne Bestätigung nichts');
   /* Übernehmen +7 */
   a.$(`coWuSt = {st:'leer', txt:'', open:false}`); await pzTake(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'}));
   eq(a.$('S.p.eventDate'), '2027-05-02'); eq(a.$('S.d.eventDate'), '2027-05-02', 'gespiegelt'); ok(a.$('evUndo && evUndo.tag === iso(0)'), 'Rückgängig bis Tagesende'); ok(a.$('!!coPuOk()'), 'Kachel');
   a.setNow(at(2026, 11, 9, 18, 0)); a.page('event'); ok(a.$('evUndoBar()') !== '', 'Leiste nach mehr als 10 Minuten noch da');
-  ok(/Mehr/.test(a.$("(document.getElementById('fx-copumehr') || {innerText:''}).innerText")) || true);
   a.w.coPuUndo(); await a.tick(40); eq(pzSt(a), s0, 'Rückgängig exakt (Event, Plan, Wochen)'); eq(a.$('JSON.stringify(S.coach.pu || null)'), 'null');
   /* C3: nach der Verschiebung eine Fahrt erledigt → keine Leiste mehr, Rückgängig stellt die Fahrt nicht zurück */
   const g = await pzApp(); await pzTake(g, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); g.setNow(at(2026, 11, 9, 11, 0)); ok(g.$('evUndoBar()') !== '' || g.$('evUndoKarte') === 1, 'vorher gültig'); ok(g.$('evUndoOk()'), 'gültig');
@@ -200,9 +204,9 @@ test('PU6 und LF3: Verbote als harte Prüfung, unter 18 und im Krankheitsfenster
   const J = /^Unter 18 verlängert der Coach keine Einheit und plant keine zusätzliche Fahrt\. Kürzer, lockerer, frei oder anders verteilt geht\.$/;
   r = pzP(a, pzA('verlaengern', {tag:'diese:Sa', minuten:120})); ok(!r.ok && J.test(r.grund), 'verlaengern: ' + r.grund);
   r = pzP(a, pzA('zusatz', {tag:'diese:Fr', minuten:45})); ok(!r.ok && J.test(r.grund), 'zusatz');
-  r = pzP(a, pzA('tauschen', {tag:'diese:Sa', nach:'naechste:Do'})); ok(!r.ok && J.test(r.grund), 'Wochengrenze');
+  r = pzP(a, pzA('tauschen', {tag:'diese:Sa', nach:'naechste:Do'})); eq(r.grund, 'Unter 18 bleiben Einheiten in ihrer Woche. Innerhalb der Woche tauschen oder verschieben geht.', 'Wochengrenze');
   r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); ok(!r.ok && r.fn === 'evedit' && r.fnZ === '', 'Termin nur selbst, kein doppelter Satz');
-  ok(!pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})).ok, 'Erholung nach hinten nicht'); ok(!/Unter 18/.test(pzP(a, pzA('erholung_schieben', {richtung:'vor'})).grund || ''), 'vorziehen nicht wegen des Alters gesperrt');
+  eq(pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})).grund, 'Unter 18 schiebt der Coach die Erholungswoche nicht nach hinten. Vorziehen geht.', 'Erholung nach hinten nicht'); ok(!/Unter 18/.test(pzP(a, pzA('erholung_schieben', {richtung:'vor'})).grund || ''), 'vorziehen nicht wegen des Alters gesperrt');
   /* Krankheitsfenster */
   const b = await pzApp(); b.$("S.plan[0] = {...S.plan[0], feel:'sick'}; save()");
   r = pzP(b, pzA('woche_umbau', {schritte:[pzS('tauschen', 'diese:Mi', 'diese:Sa')]})); ok(!r.ok && /Erholung im Vordergrund/.test(r.grund), 'krank: ' + r.grund);
