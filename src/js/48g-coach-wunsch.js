@@ -951,7 +951,9 @@ async function coWuSend(nf){
   else if (s === 200) {
     const res = coWuPruef(j, {frage:txt, fit:paket.fit || null, verlauf:paket.verlauf || [], rf:!!nf && !!st.rf}); if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.aktion === j.aktion && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
     if (coWuForm(j) && res.quelle !== 'ersatz' && !res.nz) T2.n++; /* nicht verstanden, Ersatztext und verworfene Rückfrage zählen nicht */
-    try { const es = res.quelle === 'verpflegung' ? coFnEssen(txt) : null; /* Essen vor bzw. nach dem Training: nicht der Text für unterwegs */
+    try { const es0 = res.quelle === 'verpflegung' ? coFnEssen(txt) : null; /* Essen vor bzw. nach dem Training: nicht der Text für unterwegs */
+      const esW = !!es0 && faden.some(r => r && r.res && r.res.fn === es0), es = esW ? null : es0; /* V1: im Gespräch schon verwiesen */
+      if (esW) { const z = coFnZiel(es0); if (z) { res.grund = trTxt(z.z); res.quelle = 'fnSatz'; } } /* kurzer Satz ohne zweiten Knopf */
       const fn = es || coFnWahl(j, res, txt, faden) || (res.quelle === 'ersatz' && res.typ === 'antwort' ? coFnErsatz(txt, faden) : null); if (fn) { res.fn = fn; if (res.quelle === 'ersatz' || es) { res.grund = ''; res.nurFn = 1; } } } catch (e) { elog(e); } /* F53: Verweis statt Ersatzsatz */
     zeig({st:res.typ === 'antwort' ? 'antwort' : res.typ === 'rueckfrage' ? 'rueckfrage' : res.ok ? 'vorschlag' : 'keine', res, frage:txt, txt:'', open:true, fd:iso(0), faden, rf:(!!nf && !!st.rf) || res.typ === 'rueckfrage' ? 1 : 0});
   }

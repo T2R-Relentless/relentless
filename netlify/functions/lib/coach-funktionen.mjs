@@ -8,7 +8,7 @@
 export const KI_WU_FN = [
   {id:'tire', z:'Reifendruckrechner: Startwert für vorn und hinten (Reifendruck, tubeless, breitere Reifen)'},
   {id:'wvor', z:'Wissen: Essen vor dem Training und am Renntag (Frühstück, Timing)'},
-  {id:'wnach', z:'Wissen: Essen nach dem Training mit Mengen je Gewicht (Regeneration, Eiweiß, Auffüllen)'},
+  {id:'wnach', z:'Wissen: Essen nach dem Training mit Mengen je kg Körpergewicht (Regeneration, Eiweiß, Auffüllen)'},
   {id:'clo', z:'Kleidung: was heute bei diesem Wetter passt (was anziehen, kurz oder lang, Regen, Kälte)'},
   {id:'wx', z:'Wetter einschalten: Kleidungstipp nach der Vorhersage (wie wird das Wetter)'},
   {id:'fuel', z:'Essen: was vor, während und nach der Einheit passt (Verpflegung, Long Ride)'},

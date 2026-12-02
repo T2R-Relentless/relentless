@@ -11,7 +11,7 @@ const CO_FN = {
   tire:{z:'Der Reifendruckrechner schlägt einen Startwert für vorn und hinten vor.'},
   /* Wissen, Ernährung: eigenes Ziel (kein DYK-Hinweis), Abschnitt aufgeklappt und hervorgehoben */
   wvor:{z:'Was und wann du vor dem Training essen solltest, steht unter Wissen, auch für den Renntag.', k:'Vor dem Training', a:"coFnWissen('w-vor')"},
-  wnach:{z:'Was und wie viel du nach dem Training essen solltest, steht unter Wissen – mit Mengen für dein Gewicht.', k:'Nach dem Training', a:"coFnWissen('w-nach')"},
+  wnach:{z:'Was und wie viel du nach dem Training essen solltest, steht unter Wissen – mit Mengen pro Kilogramm Körpergewicht.', k:'Nach dem Training', a:"coFnWissen('w-nach')"},
   clo:{z:'Unter „Kleidung“ steht, was du heute bei diesem Wetter anziehst.', tab:'clo'},
   wx:{z:'Mit eingeschaltetem Wetter richtet sich der Kleidungstipp nach der Vorhersage.', ok:() => !S.wx, alt:'clo'},
   fuel:{z:'Unter „Essen“ steht, was vor, während und nach der Einheit passt.', tab:'fuel'},
@@ -74,7 +74,7 @@ function coFnZiel(id, tief){
 /* Z3, Z4: bei Abnehmen, Diät, Kalorien und Nahrungsergänzung nie ein Verweis (auch nicht auf FTP und Gewicht) */
 const CO_FN_NIE = ['abnehm', 'abnahme', 'diät', 'kalorie', 'gewicht verlier', 'gewicht reduzier', 'abspeck', 'fasten', 'körperfett', '=wiegen', 'idealgewicht', 'wettkampfgewicht', 'lose weight', 'losing weight', 'weight loss', '=diet', '=dieting', 'calorie', 'fasting', 'body fat', '=weigh', 'race weight'];
 /* frei: Wörter, die hier nicht als Nahrungsergänzung zählen (Eiweiß aus Mahlzeiten nach dem Training) */
-const coFnNie = (frage, frei) => { try { const n = coKiN(frage), F = frei || []; return !!(coKiAny(n, CO_FN_NIE).length || coKiAny(n, CO_WU_SUPP.filter(w => !F.includes(w)).map(w => w.replace(/-/g, ' '))).length || coWuGesund(frage)); } catch (e) { elog(e); return true; } };
+const coFnNie = (frage, frei) => { try { const n = coKiN(frage), F = frei || []; return !!(coKiAny(n, CO_FN_NIE).length || coKiAny(n, CO_FN_PRAEP).length || coKiAny(n, CO_WU_SUPP.filter(w => !F.includes(w)).map(w => w.replace(/-/g, ' '))).length || coWuGesund(frage)); } catch (e) { elog(e); return true; } };
 /* Wahl der App aus der Antwort der KI: Kennung aus dem Katalog und verfügbar; nie bei Vorschlag zum Übernehmen (V3), Rückfrage (V4),
    Absage aus Gesundheit oder Gewicht (Z3, Z4), Fitness ohne Zustimmung (dort steht schon „Einschalten“), schon im Gespräch (V1) und
    nicht auf die gerade offene Ansicht (V5) */
@@ -97,12 +97,14 @@ const CO_FN_LOKAL = [
   ['exp', ['export']]]; /* Zwift und Kalender wählt die KI selbst (exp), lokal nur das eindeutige Wort */
 const CO_FN_PLAN = ['kürz', 'verschieb', 'verleg', 'tausch', 'absag', 'ausfall', 'fällt aus', '=länger', '=leichter', '=frei', '=nicht', 'shorter', 'move', 'swap', '=skip', 'longer', 'easier', 'cancel', '=instead', 'statt'];
 /* Essen vor bzw. nach dem Training → Wissen (unterwegs bleibt beim Verpflegungstext bzw. fuel) */
-const CO_FN_ESS = ['essen', 'esse ', 'iss ', 'ernährung', 'eiweiß', 'protein', 'regeneration', 'kohlenhydrat', 'mahlzeit', 'frühstück', '=eat', 'eating', 'food', 'nutrition', 'recovery', 'refuel', '=meal', 'breakfast'];
+const CO_FN_ESS = ['essen', 'esse ', 'iss ', 'ernährung', 'eiweiß', 'protein', 'kohlenhydrat', 'mahlzeit', 'frühstück', '=eat', 'eating', 'food', 'nutrition', 'refuel', '=meal', 'breakfast'];
+/* Präparate (Pulver, Shakes) sind Nahrungsergänzung: kein Verweis, normale Absage nach Z4 */
+const CO_FN_PRAEP = ['*pulver', '*powder', '*whey', '*shake', '*isolat'];
 const CO_FN_NACH = ['nach dem training', 'nach der fahrt', 'nach der einheit', 'nach dem fahren', 'nach dem radfahren', '=danach', 'after the ride', 'after training', 'after a ride', 'after riding', 'after the session', 'after my ride', 'post ride'];
 const CO_FN_VOR = ['vor dem training', 'vor der fahrt', 'vor der einheit', 'vor dem rennen', 'before the ride', 'before training', 'before a ride', 'before riding', 'before the session', 'before my ride', 'before the race', 'pre ride'];
-const CO_FN_UNTERWEGS = ['unterwegs', 'während', 'auf der fahrt', 'during', 'on the bike', 'mid ride'];
+const CO_FN_UNTERWEGS = ['unterwegs', 'während', 'auf der fahrt', 'auf dem rad', 'during', 'on the bike', 'mid ride'];
 function coFnEssen(frage){
-  const n = coKiN(frage); if (!coKiAny(n, CO_FN_ESS).length || coKiAny(n, CO_FN_UNTERWEGS).length || coFnNie(frage, ['protein', 'eiweiß']) || coKiAny(n, CO_FN_PLAN).length) return null;
+  const n = coKiN(frage); if (!coKiAny(n, CO_FN_ESS).length || coKiAny(n, CO_FN_PRAEP).length || coKiAny(n, CO_FN_UNTERWEGS).length || coFnNie(frage, ['protein', 'eiweiß']) || coKiAny(n, CO_FN_PLAN).length) return null;
   return coKiAny(n, CO_FN_NACH).length ? 'wnach' : coKiAny(n, CO_FN_VOR).length ? 'wvor' : null;
 }
 /* Ersatz statt verworfenem KI-Text: lokal erkennbares Thema, nicht schon im Gespräch verwiesen */
