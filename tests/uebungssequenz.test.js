@@ -3,7 +3,7 @@
 R.file = 'uebungssequenz';
 const UQ_KINDS = ['tech', 'base', 'build', 'erh', 'leicht'];
 /* Übungen ohne Spiegelung auf Seite 2 (Schrift im Video bzw. beidbeiniges Video) und wechselseitige Übungen ohne Seitenwechsel */
-const UQ_NOMIR = ['openbook', 'pallof', 'calf'], UQ_ALT = ['deadbug', 'birddog', 'lungetw', 'wgs'];
+const UQ_NOMIR = ['openbook', 'pallof', 'calf', 'legswing', 'seatfig4'], UQ_ALT = ['deadbug', 'birddog', 'lungetw', 'wgs'];
 const uqStrSe = (a, kind, home) => a.$(`(() => { const T0 = strMap; try { strMap = {0:strSession({strPlace:'${home ? 'home' : 'gym'}'}, '${kind}')}; return sqSession('str', 0); } finally { strMap = T0; } })()`);
 /* Alle Einheiten, die als Sequenz laufen: Kraft (Studio, Zuhause), Mobilitätsroutinen, Reise-Routinen */
 function uqAll(a){

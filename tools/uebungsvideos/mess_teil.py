@@ -291,6 +291,33 @@ def rumpf_oberschenkel(side='Left'):
     (Achse Hüfte–Knie mit 7,5 cm Halbmesser); < 0: der Oberschenkel dringt in den Rumpf ein"""
     P_ = _kr_punkte(['Spine', 'Spine1'], .5); A = np.array(wpos(side + 'UpLeg')); B_ = np.array(wpos(side + 'Leg')); d = B_ - A
     u = np.clip(((P_ - A) @ d) / d.dot(d), 0, 1); return float((np.linalg.norm(P_ - (A + np.outer(u, d)), axis=1) - .075).min())
+# ---------------- Abstand zur senkrechten Fläche (Wand, Türrahmen, Stuhllehne) ----------------
+# cfg['flaechen'] = [(Bezeichnung, Knochengruppen, Gerät, soll[, wmin]), …], z. B. ('Hand links', HAND('Left'), 'wand', 'an').
+# soll: 'an' (liegt an: Lücke über 1 cm wird gemeldet) oder 'frei' (nur Eindringen wird gemeldet); auch eine Funktion des Bildes
+# (fr → 'an'/'frei'), z. B. Knie berührt die Wand nur in der Endstellung. wmin: kleinstes Knochengewicht der Punkte (Standard 0,1;
+# die Handfläche hat in dieser Figur nur Gewichte bis 0,2). Eindringen wird ab 0,5 cm gemeldet; die Werte stehen immer im Protokoll.
+KR_FL_LUECKE, KR_FL_TIEF = .01, -.005
+def kr_quader_abstand(P_, b):
+    """vorzeichenbehafteter Abstand (m) der Punkte P_ (n, 3) zum Quader b = (x0, x1, y0, y1, z0, z1); < 0: im Quader"""
+    lo = np.array(b[0::2]); hi = np.array(b[1::2]); c = (lo + hi) / 2; q = np.abs(P_ - c) - (hi - lo) / 2
+    return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(axis=1), 0)
+def kr_flaechen_abstand(groups, name, wmin=.1):
+    """kleinster Abstand (m) der Punkte in den Knochengruppen (alle Netze: Körper, Hose, Schuhe) zum Gerät name; 9: nichts gefunden"""
+    g = next((g for g in _kr_quader() if g['name'] == name), None); m = 9.0
+    if g is None: return m
+    for ob in MESHES:
+        mk = _kr_gruppe(ob, groups, wmin)
+        if mk is not None and mk.any(): m = min(m, float(kr_quader_abstand(_welt(ob)[mk], g['b']).min()))
+    return m
+def kr_flaechen_hinweise(fr):
+    z = []; w = []
+    for e in cfg['flaechen']:
+        nm, gr, ger, soll = e[:4]; wmin = e[4] if len(e) > 4 else .1; soll = soll(fr) if callable(soll) else soll
+        d = kr_flaechen_abstand(gr, ger, wmin); w.append(f'{nm} → {ger} {d * 100:+.1f} cm')
+        if d >= 9: z.append(f'Fläche – {nm}: Gerät {ger} nicht gefunden')
+        elif d < KR_FL_TIEF: z.append(f'Fläche – {nm} steckt {-d * 100:.1f} cm in {ger}')
+        elif soll == 'an' and d > KR_FL_LUECKE: z.append(f'Fläche – {nm}: {d * 100:.1f} cm Lücke zu {ger} (soll anliegen)')
+    return z + ['Messwert – Abstand zur Fläche (− = darin): ' + ', '.join(w)]
 def messen(fr, kamera=None):
     """alle Hinweise für das aktuelle Bild als Textzeilen"""
     if any(a_ == 'winkel=1' for a_ in args): print('WINKEL', fr, {k: round(v) for k, v in gelenke().items()})   # Prüfhilfe: alle Winkel
@@ -301,6 +328,7 @@ def messen(fr, kamera=None):
     if _kr_quader(): z += kr_hinweise()
     if _kr_hanteln(): z += hand_hinweise() + hantel_durchdringung()
     if globals().get('cfg', {}).get('kopf_linie'): z += kopf_hinweise()
+    if globals().get('cfg', {}).get('flaechen'): z += kr_flaechen_hinweise(fr)
     if globals().get('cfg', {}).get('messwerte'): z += [f'Messwert – {m}' for m in cfg['messwerte']()]
     if globals().get('cfg', {}).get('rumpf_bein'):
         g_ = rumpf_oberschenkel(); print('MESSWERT Bild', fr, 'Rumpf–Oberschenkel links', round(g_ * 100, 1), 'cm')

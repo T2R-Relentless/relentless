@@ -578,6 +578,7 @@ g = bmesh.new(); bmesh.ops.create_cube(g, size=1); g.to_mesh(floor.data); g.free
 floor.scale = (max(xs) - min(xs) + .24 + 2 * cfg.get('matte_rand', 0), max(ys) - min(ys) + .3 + 2 * cfg.get('matte_rand', 0), .035); floor.location = ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, -.0175)
 setmat(floor, toon('mat', srgb('#cfdde2'), srgb('#b9cbd1')))
 for _kr_g in KR_GERAET.get(EX, ()):
+    if _kr_g.get('ohne_matte'): continue     # Türrahmen: Matte läuft unter der Öffnung durch
     if _kr_g['art'] == 'wand' and _kr_g['b'][3] <= 0:   # Matte endet an der Wandfläche (Wand vor der Person, -Y)
         _kr_y0 = _kr_g['b'][3]; _kr_y1 = floor.location.y + floor.scale.y / 2
         if floor.location.y - floor.scale.y / 2 < _kr_y0: floor.scale.y = _kr_y1 - _kr_y0; floor.location.y = (_kr_y0 + _kr_y1) / 2
@@ -585,6 +586,11 @@ for _kr_g in KR_GERAET.get(EX, ()):
         _kr_y1 = _kr_g['b'][2]; _kr_y0 = floor.location.y - floor.scale.y / 2 - (3.0 if cfg.get('matte_wand') else 0)
         floor.scale.y = _kr_y1 - _kr_y0; floor.location.y = (_kr_y0 + _kr_y1) / 2
         if cfg.get('matte_wand'): floor.scale.z = 1.0; floor.location.z = -.5     # Boden als Fläche bis zum unteren Bildrand
+    elif _kr_g['art'] == 'wand_x':   # Seitenwand (kr_wand_seite): Matte endet an der Wandfläche
+        _kr_x0 = floor.location.x - floor.scale.x / 2; _kr_x1 = floor.location.x + floor.scale.x / 2
+        if _kr_g['b'][0] > 0: _kr_x1 = min(_kr_x1, _kr_g['b'][0])
+        else: _kr_x0 = max(_kr_x0, _kr_g['b'][1])
+        floor.scale.x = _kr_x1 - _kr_x0; floor.location.x = (_kr_x0 + _kr_x1) / 2
 # Kamera: orthografisch aus Richtung cfg['cam'], Ausschnitt eng um Figur und Matte
 d = cfg['cam']; cen = sum(pts, Vector()) / len(pts)
 cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); cam.location = cen + d * 8; bpy.context.view_layer.update()

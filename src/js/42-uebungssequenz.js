@@ -57,8 +57,8 @@ const SQ_EXR = {
   squat:{tp:4}, rdl:{tp:4}, thrust:{tp:4}, bss:{tp:4, sw:10}, stepup:{tp:4, sw:5}, bridge:{tp:4, sw:5}, slrdl:{tp:5, sw:5}, calf:{tp:4, sw:5, nm:1},
   deadbug:{tp:4, alt:1, nm:1}, birddog:{tp:6, alt:1, nm:1}, pallof:{tp:4, sw:5, nm:1, sd:'band'}, clam:{tp:3, sw:8}, sidep:{sw:8},
   catcow:{tp:6}, tspine:{tp:4, sw:8}, thread:{tp:5, sw:8}, openbook:{tp:6, sw:8, nm:1}, wgs:{tp:8, alt:1, nm:1}, lungetw:{tp:6, alt:1, nm:1},
-  hip9090:{tp:5}, hipcar:{tp:5, sw:5}, anklecar:{tp:3, sw:5}, legswing:{tp:2, sw:5}, hamfloss:{tp:3, sw:5}, calfwall:{tp:3, sw:5}, addrock:{tp:5, sw:5},
-  dislocate:{tp:4}, neck:{tp:6, alt:1}, chintuck:{tp:4}, revlunge:{tp:4, sw:5}, pushup:{tp:3}, gmorn:{tp:4}, doorpec:{sw:5}, seatfig4:{sw:5}, fig4:{sw:5}, hipflex:{sw:8}, ham:{sw:8}, couch:{sw:10}, pigeon:{sw:10}
+  hip9090:{tp:5}, hipcar:{tp:5, sw:5}, anklecar:{tp:3, sw:5}, legswing:{tp:2, sw:5, nm:1}, hamfloss:{tp:3, sw:5}, calfwall:{tp:3, sw:5}, addrock:{tp:5, sw:5},
+  dislocate:{tp:4}, neck:{tp:6, alt:1}, chintuck:{tp:4}, revlunge:{tp:4, sw:5}, pushup:{tp:3}, gmorn:{tp:4}, doorpec:{sw:5}, seatfig4:{sw:5, nm:1}, fig4:{sw:5}, hipflex:{sw:8}, ham:{sw:8}, couch:{sw:10}, pigeon:{sw:10}
 };
 /* Takt je Wiederholung (Fachregel Takt 1): p = Phase 1 / Pause / Phase 2 / Pause in Sekunden (Summe = tp), w = Wörter
    [Phase 1, Phase 2] DE und EN (fehlt: nur Ton), up = beginnt mit dem Heben (langsam ablassen: 1/1/3/0 statt 3/0,5/1/0,5),
