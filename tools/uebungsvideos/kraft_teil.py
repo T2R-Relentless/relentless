@@ -1705,3 +1705,5 @@ def kr_stand_grund(fx=.1, knie=3.0, y=0.0):
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle6a_teil.py')).read())   # Welle 6a: calfwall, legswing
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle6b_teil.py')).read())   # Welle 6b: doorpec, seatfig4
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle7a_teil.py')).read())   # Welle 7a: sphinx, pigeon
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle7b_teil.py')).read())   # Welle 7b: hipflex, lungetw, wgs
