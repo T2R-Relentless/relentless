@@ -22,7 +22,11 @@ async function gmProbe(){
   catch (e) { elog(e); gmWebOk = false; }
   try { render(); } catch (e) { elog(e); }
 }
+/* F55: Ohne bestätigten Hinweis zu Garmins Bedingungen (S.gmBed, 25c) geht kein Abruf an Garmin, auch nicht für den Import älterer
+   Fahrten, Strecken oder Kennzahlen: Die Sperre sitzt hier und in gmCall, also vor jedem Weg zu Garmin. */
+const gmBedMuss = () => { if (!gmBedOk()) throw new GmErr('bed', 'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'); };
 async function gmWeb(tool, input){
+  gmBedMuss();
   const key = gmKey(); if (!key) throw new GmErr('nokey', 'Es ist noch kein Garmin-API-Schlüssel eingetragen.');
   const act = {list_activities:'list', get_activity_recording:'file', check_connection:'check', health:'health'}[tool];
   const ac = typeof AbortController === 'function' ? new AbortController() : null, to = ac ? setTimeout(() => ac.abort(), act === 'file' ? 40000 : 25000) : null;
@@ -46,6 +50,7 @@ async function gmMcp(){ let m = null; try { m = window.claude && window.claude.u
 const gmPay = r => { let p = r && r.payload; if (p == null && r && r.content) { const b = r.content.find(c => c.type === 'text'); if (b) try { p = JSON.parse(b.text); } catch (e) { elog(e); p = b.text; } } return p; };
 /* Ruft ein Werkzeug der Erweiterung auf. Der Name, unter dem Claude die Erweiterung führt, wird einmal ermittelt und gemerkt. */
 async function gmCall(tool, input){
+  gmBedMuss();
   if (gmMode() === 'web' || (!gmInClaude() && gmWebOk)) return gmWeb(tool, input);
   const m = await gmMcp(), hosts = S.gm && S.gm.host ? [S.gm.host, ...GM_HOSTS.filter(h => h !== S.gm.host)] : GM_HOSTS; let last = null;
   for (const h of hosts) {
@@ -92,7 +97,9 @@ function gmInFix(list){
   if (n) save(); return n;
 }
 async function gmSync(target, quiet){
-  if (gmBusy || !gmMode()) return; gmBusy = true; gmMsg = null; gmProg = 'Verbinde mit Garmin …'; if (!quiet) render();
+  if (gmBusy || !gmMode()) return;
+  /* F55: ohne bestätigten Hinweis zu Garmins Bedingungen kein Abruf (25c) */
+  if (!gmBedOk()) { if (!quiet) { gmMsg = {ok:false, code:'bed', t:'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'}; render(); } return; } gmBusy = true; gmMsg = null; gmProg = 'Verbinde mit Garmin …'; if (!quiet) render();
   const days = target === 'hist' ? 90 : 42, to = iso(0), from = iso(-days), seen = new Set((S.gm.ids || []));
   let n = 0, skip = 0, fail = 0, nPl = 0, nX = 0; const mfD = [];
   try {
@@ -121,6 +128,7 @@ async function gmSync(target, quiet){
   gmBusy = false; gmProg = ''; save(); render(); aeAfter(); /* F42: nach dem Import prüfen */
 }
 async function gmConnect(target){
+  if (!gmBedOk()) { gmMsg = {ok:false, code:'bed', t:'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'}; return render(); }
   if (!gmInClaude()) {
     const k = String(gmKeyIn || '').replace(/\s+/g, ''); if (!k) { gmMsg = {ok:false, code:'nokey', t:'Bitte zuerst deinen Garmin-API-Schlüssel einfügen.'}; return render(); }
     gmKeySet(k); gmKeyIn = ''; S.gm = {...(S.gm || {}), mode:'web'}; save(); await gmSync(target);
@@ -132,20 +140,20 @@ async function gmConnect(target){
   S.gm = {...(S.gm || {}), mode:'mcp'}; save(); await gmSync(target);
   if (gmMsg && !gmMsg.ok) { S.gm = {...S.gm, mode:null}; save(); render(); }
 }
-function gmOff(){ gmKeySet(''); S.gm = {}; hgWeg(); gmMsg = null; save(); render(); }
+function gmOff(){ gmKeySet(''); S.gm = {}; delete S.gmBed; hgWeg(); gmMsg = null; save(); render(); }
 /* F36: Verbindung trennen und alles löschen, was die App für Garmin im Gerät speichert: Schlüssel, Eingabe, Verbindungsstand
    (S.gm mit Abgleichstand und bekannten Aktivitäten) und die Wahl „Schlüssel in die Sicherungsdatei“. Übernommene Fahrten
    bleiben (Trainingsdaten). F55: Die Gesundheitswerte (S.hg) und ihre Zustimmung gehen mit. Erst nach Rückfrage. */
 let gmWipeAsk = false;
 const gmHasData = () => !!(gmKey() || gmMode() || (S.gm && Object.keys(S.gm).length) || S.bkKey);
-function gmWipe(){ const md = gmMode(); gmKeySet(''); gmKeyIn = ''; S.gm = {}; S.bkKey = false; hgWeg(); gmWipeAsk = false; gmBusy = false; gmProg = '';
+function gmWipe(){ const md = gmMode(); gmKeySet(''); gmKeyIn = ''; S.gm = {}; S.bkKey = false; delete S.gmBed; hgWeg(); gmWipeAsk = false; gmBusy = false; gmProg = '';
   gmMsg = {ok:true, t:md === 'mcp' ? 'Verbindung getrennt. Den Schlüssel in der Claude-Erweiterung löschst du unter Claude → Einstellungen → Erweiterungen.' : 'Verbindung getrennt, Schlüssel auf diesem Gerät gelöscht. Widerrufe ihn zusätzlich bei Garmin.'};
   try { track('garmin-geloescht'); } catch (e) { elog(e); } save(); render(); }
 function gmWipeUi(){
   if (!gmHasData()) return '';
   if (!gmWipeAsk) return `<button id="gmWipeB" class="ghost mt-3 !w-auto text-sm" style="min-height:44px;border-color:#c0392b;color:#c0392b" onclick="gmWipeAsk=true;render()">Verbindung trennen und Schlüssel löschen</button>`;
   return `<div class="mt-3 p-3 text-sm" role="alertdialog" aria-label="Garmin-Daten löschen" style="border:1px solid #c0392b"><p class="font-semibold">Garmin-Verbindung trennen und Schlüssel löschen?</p>
-    <ul class="mt-1 space-y-1 text-sm" style="list-style:disc;padding-left:1.1rem;color:var(--mute)"><li>Gelöscht werden der Schlüssel, der Abgleichstand und die Wahl, den Schlüssel in Sicherungsdateien aufzunehmen.</li><li>Deine übernommenen Fahrten bleiben erhalten.</li><li>Sicher wertlos wird der Schlüssel erst, wenn du ihn bei Garmin widerrufst: <a class="underline" target="_blank" rel="noopener" href="https://connect.garmin.com/app/settings/personalApiToken">connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel</a>.</li><li>Früher gespeicherte Sicherungsdateien mit Schlüssel enthalten ihn weiter.</li>${gmInClaude() ? '<li>In der Claude-Desktop-App liegt der Schlüssel in der Erweiterung „Garmin für Relentless“. Lösche ihn dort.</li>' : ''}</ul>
+    <ul class="mt-1 space-y-1 text-sm" style="list-style:disc;padding-left:1.1rem;color:var(--mute)"><li>Gelöscht werden der Schlüssel, der Abgleichstand und die Wahl, den Schlüssel in Sicherungsdateien aufzunehmen.</li>${S.hg || S.hgOk ? '<li>Gelöscht werden auch deine Gesundheitswerte aus Garmin (Schlaf, HFV, Ruhepuls und die weiteren Werte) samt Zustimmung, auf diesem Gerät und in den automatischen Schnappschüssen im Gerät.</li>' : ''}<li>Deine übernommenen Fahrten bleiben erhalten.</li><li>Sicher wertlos wird der Schlüssel erst, wenn du ihn bei Garmin widerrufst: <a class="underline" target="_blank" rel="noopener" href="https://connect.garmin.com/app/settings/personalApiToken">connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel</a>.</li><li>Früher gespeicherte Sicherungsdateien mit Schlüssel enthalten ihn weiter.${S.hg || S.hgOk ? ' Sie enthalten auch die Gesundheitswerte weiter.' : ''}</li>${gmInClaude() ? '<li>In der Claude-Desktop-App liegt der Schlüssel in der Erweiterung „Garmin für Relentless“. Lösche ihn dort.</li>' : ''}</ul>
     <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto" style="min-height:44px;background:#c0392b;border-color:#c0392b;color:#fff!important" onclick="gmWipe()">Ja, löschen</button><button class="ghost" style="min-height:44px" onclick="gmWipeAsk=false;render()">Abbrechen</button></div></div>`;
 }
 function gmHelp(code){
@@ -174,29 +182,29 @@ function gmCard(target){
       <li>Bei Garmin einen persönlichen API-Schlüssel erstellen: <a class="underline" target="_blank" rel="noopener" href="https://connect.garmin.com/app/settings/personalApiToken">connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel</a>, Gültigkeit am besten 1 Jahr.</li>
       <li>Den Schlüssel kopieren, hier einfügen und auf „Verbinden“ tippen.</li></ol>
     <input type="password" autocomplete="off" spellcheck="false" class="inp mt-2" placeholder="Garmin-API-Schlüssel" aria-label="Garmin-API-Schlüssel" oninput="gmKeyIn=this.value">
-    <p class="mt-2 text-sm" style="color:var(--mute)">Der Schlüssel wird nur auf diesem Gerät gespeichert. Bei jedem Abruf schickt die App ihn verschlüsselt an den Vermittler dieser App bei Netlify (/api/garmin). Er liest damit deine Aktivitäten bei Garmin und gibt sie direkt an dich weiter. Der Vermittler speichert weder Schlüssel noch Fahrten. In eine Sicherungsdatei kommt der Schlüssel nur, wenn du das unter Sicherung ausdrücklich wählst. Die App liest nur deine Aktivitätsliste und die Originaldateien, sie schreibt nichts in dein Garmin-Konto.</p>
-    <button class="btn mt-2 !w-auto !py-2 text-sm" ${gmBusy ? 'disabled' : ''} onclick="gmConnect('${ja(target)}')">${gmBusy ? 'Verbinde …' : 'Verbinden'}</button>${busy}${msg}${gmWipeUi()}</div>`;
+    <p class="mt-2 text-sm" style="color:var(--mute)">Der Schlüssel wird nur auf diesem Gerät gespeichert. Bei jedem Abruf schickt die App ihn verschlüsselt an den Vermittler dieser App bei Netlify (/api/garmin). Er liest damit deine Aktivitäten bei Garmin und gibt sie direkt an dich weiter. Der Vermittler speichert weder Schlüssel noch Fahrten. In eine Sicherungsdatei kommt der Schlüssel nur, wenn du das unter Sicherung ausdrücklich wählst. Die App liest nur deine Aktivitätsliste und die Originaldateien, sie schreibt nichts in dein Garmin-Konto.</p>${gmBedBox()}
+    <button class="btn mt-2 !w-auto !py-2 text-sm" data-gmbed ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gmConnect('${ja(target)}')">${gmBusy ? 'Verbinde …' : 'Verbinden'}</button>${busy}${msg}${gmWipeUi()}</div>`;
   }
   const md = gmMode(), g = S.gm || {}, msg = gmMsg ? `<p class="mt-2 text-sm" style="color:${esc(gmMsg.ok ? 'var(--ok)' : '#c0392b')}">${gmMsg.ok ? '✓' : icWarn()} ${esc(gmMsg.t)}</p>${!gmMsg.ok && gmHelp(gmMsg.code) ? `<p class="mt-1 text-xs" style="color:var(--mute)">${gmHelp(gmMsg.code)}</p>` : ''}` : '';
   const busy = gmBusy ? `<p class="mt-2 text-sm" style="color:var(--mute)">${esc(gmProg)}</p>` : '';
   if (md) return `<div class="mt-3 p-3" style="border:1px solid var(--line);border-left:3px solid var(--teal)"><p class="text-sm font-semibold">Garmin Connect verbunden</p>
     <p class="mt-1 text-xs" style="color:var(--mute)">${g.last ? `Zuletzt abgeglichen: ${fmt(lstr(new Date(g.last)))}, ${new Date(g.last).toTimeString().slice(0, 5)} Uhr. ` : ''}Neue Radfahrten werden beim Öffnen der App${md === 'mcp' ? ' in der Claude-Desktop-App' : ''} automatisch übernommen und ${target === 'hist' ? 'für die Auswertung genutzt' : 'der Einheit am selben Tag zugeordnet und bewertet'}.</p>
-    <div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !py-2 text-sm" ${gmBusy ? 'disabled' : ''} onclick="gmSync('${ja(target)}')">${gmBusy ? 'Gleicht ab …' : 'Jetzt abgleichen'}</button></div>${busy}${msg}${md === 'web' ? '<p class="mt-2 text-sm" style="color:var(--mute)">Dein Schlüssel liegt nur auf diesem Gerät. Bei jedem Abruf geht er über den Vermittler dieser App (/api/garmin) an Garmin, gespeichert wird er dort nicht.</p>' : ''}${gmWipeUi()}</div>`;
+    ${gmBedKarte(true)}<div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !py-2 text-sm" ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gmSync('${ja(target)}')">${gmBusy ? 'Gleicht ab …' : 'Jetzt abgleichen'}</button></div>${busy}${msg}${md === 'web' ? '<p class="mt-2 text-sm" style="color:var(--mute)">Dein Schlüssel liegt nur auf diesem Gerät. Bei jedem Abruf geht er über den Vermittler dieser App (/api/garmin) an Garmin, gespeichert wird er dort nicht.</p>' : ''}${gmWipeUi()}</div>`;
   return `<div class="mt-3 p-3" style="border:1px solid var(--line)"><p class="text-sm font-semibold">Fahrten direkt aus Garmin Connect holen</p>
     <p class="mt-1 text-xs" style="color:var(--mute)">Die App holt deine Radfahrten mit Watt, Puls und Höhenprofil selbst aus Garmin Connect. Garmin sperrt Zugriffe aus Webseiten, deshalb läuft die Verbindung über eine kleine Erweiterung in der Claude-Desktop-App. Einmalig einrichten:</p>
     <ol class="mt-2 space-y-1 text-xs" style="list-style:decimal;padding-left:1.2rem;color:var(--mute)">
       <li>Bei Garmin einen persönlichen API-Schlüssel erstellen: <a class="underline" target="_blank" rel="noopener" href="https://connect.garmin.com/app/settings/personalApiToken">connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel</a>, Gültigkeit am besten 1 Jahr.</li>
       <li>Die Datei <b data-noi18n>garmin-relentless.mcpb</b> doppelklicken (du bekommst sie von Claude im Chat). Die Claude-Desktop-App installiert die Erweiterung „Garmin für Relentless“ und fragt <b>einmalig</b> nach dem Schlüssel. Er wird im Schlüsselbund deines Rechners gespeichert, die App sieht ihn nie.</li>
       <li>Diese App in der Claude-Desktop-App öffnen und auf „Verbinden“ tippen. Beim ersten Mal fragt Claude, ob die App die Erweiterung nutzen darf.</li></ol>
-    <p class="mt-2 text-xs" style="color:var(--mute)">Die Erweiterung liest nur: Aktivitätsliste und Original-FIT-Dateien. Sie schreibt nichts in dein Garmin-Konto und sendet die Daten nur an diese App.</p>
-    <button class="btn mt-2 !w-auto !py-2 text-sm" ${gmBusy ? 'disabled' : ''} onclick="gmConnect('${ja(target)}')">Verbinden</button>${busy}${msg}</div>`;
+    <p class="mt-2 text-xs" style="color:var(--mute)">Die Erweiterung liest nur: Aktivitätsliste und Original-FIT-Dateien. Sie schreibt nichts in dein Garmin-Konto und sendet die Daten nur an diese App.</p>${gmBedBox()}
+    <button class="btn mt-2 !w-auto !py-2 text-sm" data-gmbed ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gmConnect('${ja(target)}')">Verbinden</button>${busy}${msg}</div>`;
 }
 /* Beim Öffnen: neue Fahrten still nachholen (höchstens alle 3 Stunden) */
 /* F36: Nach dem Laden oder Wiederherstellen ohne Schlüssel im Gerät: getrennt anzeigen, Schlüssel nicht in Sicherungen vormerken */
 function gmNorm(){ try { if (gmInClaude() || gmKey()) return; let ch = false; if (S.gm && S.gm.mode === 'web') { S.gm = {}; ch = true; } if (S.bkKey) { S.bkKey = false; ch = true; } if (ch) save(); } catch (e) { elog(e); } }
 function gmAuto(force){
   gmNorm();
-  try { if (S.gm && S.gm.mode && !['mcp', 'web'].includes(S.gm.mode)) S.gm = {}; if (S.gm && S.gm.mode === 'web' && (gmInClaude() || !gmKey())) S.gm = {}; const g = S.gm || {}; if (!g.mode || !g.ok || gmBusy) return; if (g.last && Date.now() - new Date(g.last) < (force ? 10 : 20) * 60e3) return;
+  try { if (S.gm && S.gm.mode && !['mcp', 'web'].includes(S.gm.mode)) S.gm = {}; if (S.gm && S.gm.mode === 'web' && (gmInClaude() || !gmKey())) S.gm = {}; const g = S.gm || {}; if (!g.mode || !g.ok || gmBusy || !gmBedOk()) return; if (g.last && Date.now() - new Date(g.last) < (force ? 10 : 20) * 60e3) return;
     setTimeout(() => gmSync(S.p && S.step === 0 ? 'man' : 'hist', true), force ? 300 : 1500); } catch (e) { elog(e); }
 }
 /* Auch wenn die App aus dem Hintergrund zurückkommt (iPhone: Home-Bildschirm-Apps bleiben oft tagelang geöffnet) */
@@ -279,7 +287,7 @@ function gtModal(){
     <p class="eyebrow mb-2">In 4 Schritten</p><h3 class="hd text-2xl font-semibold">Garmin verbinden</h3>
     <ol class="mt-3 space-y-3" style="list-style:none;padding:0">${steps}</ol>${input}
     <p class="mt-3 text-xs" style="color:var(--mute)">Die App liest nur deine Aktivitätsliste und die Originaldateien. Sie schreibt nichts in dein Garmin-Konto. Du kannst die Verbindung jederzeit unter Einstellungen → Garmin Connect trennen, den Schlüssel dort löschen und ihn bei Garmin widerrufen.</p>
-    <div class="mt-4 flex flex-wrap gap-2"><button class="btn !w-auto" ${gmBusy ? 'disabled' : ''} onclick="gtConnect()">${gmBusy ? 'Verbinde …' : 'Verbinden'}</button><button class="ghost" onclick="gtClose()">Später</button></div>${busy}${msg}${never}</div></div>`;
+    ${gmBedBox()}<div class="mt-4 flex flex-wrap gap-2"><button class="btn !w-auto" data-gmbed ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gtConnect()">${gmBusy ? 'Verbinde …' : 'Verbinden'}</button><button class="ghost" onclick="gtClose()">Später</button></div>${busy}${msg}${never}</div></div>`;
 }
 
 /* Android/Chrome: Installieren als App anbieten (das Ereignis kommt nur, wenn der Browser die Seite für installierbar hält) */

@@ -94,11 +94,12 @@ async function hgSnapWeg(){
     for (const [k, v] of all) { if (!String(k).startsWith('snap:') || !v || typeof v.state !== 'string') continue; const st = hgSnapState(v.state); if (st !== v.state) { await bkPut(k, {...v, state:st}); n++; } }
     if (!hgOk()) await bkMirror(); return n; } catch (e) { elog(e); return 0; }
 }
-function hgZustimmen(){ S.hgOk = {at:Date.now(), v:1}; save(); return hgSync(); }
+/* Der Text vor der Zustimmung nennt Garmins Bedingungen, deshalb gilt der Hinweis damit als bestätigt (S.gmBed, 25c) */
+function hgZustimmen(){ S.hgOk = {at:Date.now(), v:1}; if (!gmBedOk()) S.gmBed = {at:Date.now(), v:1}; save(); return hgSync(); }
 function hgWiderruf(){ hgWeg(); save(); render(); }
 
 /* ---------- Abruf ---------- */
-const hgKann = () => hgOk() && gmMode() === 'web' && !gmInClaude() && !!gmKey();
+const hgKann = () => hgOk() && gmMode() === 'web' && !gmInClaude() && !!gmKey() && gmBedOk(); /* gmBedOk: Hinweis zu Garmins Bedingungen bestätigt (25c) */
 /* Erster Tag des nächsten Abrufs: beim ersten Mal 90 Tage, danach ab dem letzten Abruf, mindestens der Vortag (heutige Werte
    waren da noch unvollständig), dazu fehlende Nächte der letzten 7 Tage (Uhr später abgeglichen) und zuletzt gescheiterte Teile */
 function hgVon(){

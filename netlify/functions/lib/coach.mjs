@@ -40,6 +40,9 @@ export const KI_FS_TREND = ['steigt deutlich', 'steigt leicht', 'hält', 'sinkt'
 export const KI_FS_FORM = ['sehr frisch', 'frisch', 'ausgewogen', 'müde', 'sehr müde', 'fordernd, noch unsicher', 'noch offen'];
 export const KI_FS_PHASE = ['Allgemeine Vorbereitung', 'Basis', 'Aufbau', 'Spitze', 'Tapering', 'Test und Entlastung', 'Abschluss', 'Form halten', 'Regeneration', 'Wiederaufbau',
   'General preparation', 'Base', 'Build', 'Peak', 'Test and recovery', 'Finish', 'Maintain form', 'Rebuild'];
+/* F55: Einschätzung aus den Garmin-Nachtwerten (nur mit eigener Zustimmung in der App); gleich HG_KI_STUFE und HG_KI_WERT in 25c. Nie Zahlen. */
+export const KI_NACHT_STUFE = ['Bereit', 'Eher ruhig', 'Erholung zuerst'];
+export const KI_NACHT_WERT = ['Schlaf', 'HFV', 'Ruhepuls'];
 const en = (v, L) => L.includes(v) ? v : null;
 const zahl = (v, lo, hi, ganz) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi && (!ganz || Number.isInteger(v)) ? v : null;
 const txt = (v, n) => { const t = gmText(v, n); return t ? t : null; };
@@ -53,6 +56,15 @@ function kiFitSpruch(f){
   const o = {trend:nl(f.trend, v => en(v, KI_FS_TREND)), form:nl(f.form, v => en(v, KI_FS_FORM)), phase:nl(f.phase, v => en(v, KI_FS_PHASE)), eventInTagen:nl(f.eventInTagen, v => zahl(v, 0, 730, true))};
   return k.every(x => f[x] === null || o[x] !== null) ? o : false;
 }
+/* F55: genau die Felder stufe (festes Wort) und auffaellig (höchstens drei verschiedene feste Wörter, in fester Reihenfolge); sonst ungültig (false) */
+function kiNacht(n){
+  if (n === undefined) return null;
+  n = obj(n); if (!n) return false;
+  const k = Object.keys(n); if (k.length !== 2 || !k.includes('stufe') || !k.includes('auffaellig')) return false;
+  if (typeof n.stufe !== 'string' || !KI_NACHT_STUFE.includes(n.stufe) || !Array.isArray(n.auffaellig) || n.auffaellig.length > KI_NACHT_WERT.length) return false;
+  if (!n.auffaellig.every(w => typeof w === 'string' && KI_NACHT_WERT.includes(w)) || new Set(n.auffaellig).size !== n.auffaellig.length) return false;
+  return {stufe:n.stufe, auffaellig:KI_NACHT_WERT.filter(w => n.auffaellig.includes(w))};
+}
 /* Ohne Lage gibt es keinen Spruch, also keine Anfrage. Unbekannte Felder (Name, Form, Plan, Regel …) fallen weg; ein ungültiges Feld fit (F43) weist das Paket ab. */
 export function kiPaket(o){
   o = obj(o); if (!o || o.v !== 3) return undefined;
@@ -60,13 +72,14 @@ export function kiPaket(o){
   const sp = obj(o.spruch), lage = sp ? en(sp.lage, E.lage) : null;
   if (!sprache || !ton || !wt || !ta || !lage) return undefined;
   const ei = obj(o.einheit), st = obj(o.stil), fit = kiFitSpruch(o.fit); if (fit === false) return undefined;
+  const nacht = kiNacht(o.nacht); if (nacht === false) return undefined;
   return {v:3, sprache, ton, wochentag:wt, tagesart:ta,
     spruch:{lage, anrede:en(sp.anrede, E.anrede), erf7:typeof sp.erf7 === 'string' && /^\d{1,2} (von|of) \d{1,2}$/.test(sp.erf7) ? sp.erf7 : null, datentag:lage === 'NEU' ? zahl(sp.datentag, 0, 9999, true) : null},
     einheit:ei ? {titel:txt(ei.titel, 60), art:en(ei.art, E.art)} : null,
     wetter:lage === 'WETTER' ? en(o.wetter, E.wetter) : null,
     ruhig:o.ruhig === true,
     stil:st ? {spruch:txt(st.spruch, 160)} : null,
-    verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean), ...(fit ? {fit} : {})};
+    verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean), ...(fit ? {fit} : {}), ...(nacht ? {nacht} : {})};
 }
 
 /* ---------- Aufruf der KI (reine Funktion, fetch austauschbar) ---------- */

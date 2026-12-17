@@ -169,7 +169,7 @@ test('Heute: Krankheit, Befinden (ohne Coach-Änderung), Eventtag, Tapering und 
 
 /* ---------- Abruf ---------- */
 /* Verbunden, Vermittler nachgebaut: __ruf zählt, __antw liefert */
-const htNetz = async (o, now) => { const a = await aeApp(null, now); a.$(`localStorage.setItem('relentless.garmin.key', 'K1'); S.gm = {mode:'web', ok:true, last:new Date().toISOString()}; window.__ruf = []; window.__antw = () => ({});
+const htNetz = async (o, now) => { const a = await aeApp(null, now); a.$(`localStorage.setItem('relentless.garmin.key', 'K1'); S.gm = {mode:'web', ok:true, last:new Date().toISOString()}; S.gmBed = {at:1, v:1}; window.__ruf = []; window.__antw = () => ({});
   gmWeb = async (t, i) => { __ruf.push([t, i.von, i.bis]); return await __antw(i); }; ${o || ''}; save()`); return a; };
 const HT_OK = 'S.hgOk = {at:1, v:1}', htNacht = d => `({schlaf:[{d:'${d}', s:28800, e:'${d}T06:30:00.0'}], hfv:[{d:'${d}', v:60}], tage:[{d:'${d}', rh:50}], fehlt:[]})`;
 test('Abruf: nie ohne Zustimmung, erst 90 Tage, dann ab Vortag, höchstens stündlich und nur bis die Nacht da ist', async () => {
@@ -194,7 +194,7 @@ test('Abruf: Teilausfall und Fehler behalten alte Werte, Lücke wird nachgeholt,
 });
 
 test('Abruf über /api/garmin: Schlüssel nur in der Kopfzeile, Zeitraum im Körper, 401 wird Anmeldefehler', async () => {
-  const a = await aeApp(); a.$(`localStorage.setItem('relentless.garmin.key', 'K1'); S.gm = {mode:'web', ok:true}; ${HT_OK}; window.__f = []; window.__r = () => new Response(JSON.stringify(${htNacht(HT)})); window.fetch = async (u, o) => { if (u !== '/api/garmin') throw new Error('anders'); __f.push(o); return __r(); }`);
+  const a = await aeApp(); a.$(`localStorage.setItem('relentless.garmin.key', 'K1'); S.gm = {mode:'web', ok:true}; S.gmBed = {at:1, v:1}; ${HT_OK}; window.__f = []; window.__r = () => new Response(JSON.stringify(${htNacht(HT)})); window.fetch = async (u, o) => { if (u !== '/api/garmin') throw new Error('anders'); __f.push(o); return __r(); }`);
   eq((await a.w.hgSync()).ok, true); eq(a.$('JSON.parse(__f[0].body)'), {von:'2026-08-15', bis:HT, action:'health'}); eq(a.$("__f[0].headers['x-garmin-key']"), 'K1'); ok(!/K1/.test(a.$('__f[0].body'))); eq(a.$('S.hg.d[iso(0)].sl'), 480);
   a.$("__r = () => new Response('{\"error\":\"auth\"}', {status:401})"); eq(await a.w.hgSync(), {ok:false, code:'auth'}); a.noErrors();
 });
@@ -350,4 +350,72 @@ test('Abruf: unlesbare Antworten werfen nicht, der Versuch zählt; Abstand wäch
   for (let i = 1; i <= 3; i++) { await c.w.hgSync(); eq(c.$('[S.hg.ln, S.hg.lu]'), [i, '2026-08-15'], 'Versuch ' + i); eq(c.w.hgVon(), '2026-08-15', 'noch einmal die 90 Tage'); }
   await c.w.hgSync(); eq(von(), '2026-08-15'); eq(c.$('[S.hg.ln, S.hg.lu]'), [4, undefined], 'nach drei Versuchen nicht mehr nachfordern'); ok(c.w.hgVon() >= htPlus(HT, -7), 'nur noch die letzten Tage: ' + c.w.hgVon());
   c.$(`__antw = () => ${htNacht(HT)}`); await c.w.hgSync(); eq(c.$('S.hg.ln'), undefined, 'kommt der Teil wieder, beginnt die Zählung neu'); [a, b, c].forEach(q => q.noErrors());
+});
+
+/* ---------- P3: KI-Coach, Bedingungen, Trennen, Sicherung, Texte, Hinweis ---------- */
+const htKiApp = async (c, o) => { const a = await ckApp({kiOn:true, team:'x', ...(c || {})}); if (o !== null) htSetz(a, o); return a; };
+const htPk = a => { const s = a.$(`(() => { const pk = coPack(); (${CK_SC.normal})(pk); const r = coRule(pk), p = coKiPrep(pk, r); return JSON.stringify(p && {paket:p.paket, key:p.key, ruhig:p.pruef && p.pruef.ruhig}); })()`); return s == null ? null : JSON.parse(s); };
+test('KI-Coach: ohne eigene Zustimmung sind die Pakete mit und ohne Garmin-Werte gleich; mit Zustimmung nur feste Wörter, nie Zahlen', async () => {
+  const ohne = await htKiApp(null, null), P0 = htPk(ohne), W0 = ohne.$(`JSON.stringify(coWuPaket('Morgen lieber kürzer'))`); ok(P0 && P0.paket && P0.paket.v === 3, 'Paket da'); eq(P0.paket.nacht, undefined);
+  for (const w of [{}, {w:HT_HVD}, {w:{...HT_HVD, ...HT_RH}}, {w:{sl:130, hv:5, rh:119}}]) { const a = await htKiApp(null, w); eq(htPk(a), P0, 'ohne S.hgKi gleich: ' + JSON.stringify(w)); eq(a.$(`JSON.stringify(coWuPaket('Morgen lieber kürzer'))`), W0, 'Frag den Coach gleich'); a.noErrors(); }
+  const a = await htKiApp(null, {w:{...HT_HVD, ...HT_RH}}); eq(a.w.hgKiWort(), null, 'Standard: aus'); a.w.hgKiSet(true); eq(a.$('S.hgKi'), {at:ckThu, v:1});
+  let P = htPk(a); eq(P.paket.nacht, {stufe:'Erholung zuerst', auffaellig:['HFV', 'Ruhepuls']}); eq(P.ruhig, true, 'Prüfung wie an einem ruhigen Tag'); eq(P.key, P0.key + '|Erholung zuerst'); ok(!/\d/.test(JSON.stringify(P.paket.nacht)), 'keine Zahlen');
+  const oV = q => q && ({...q, paket:{...q.paket, verlauf:null}}); /* der Verlauf der Sprüche wächst mit jedem Aufbau */ const {nacht, ...rest} = P.paket; eq({...rest, verlauf:null}, oV(P0).paket, 'sonst ändert sich am Paket nichts'); eq(a.$(`JSON.stringify(coWuPaket('Morgen lieber kürzer'))`), W0, '„Frag den Coach“ bleibt ohne Gesundheitswerte');
+  htSetz(a); eq(htPk(a).paket.nacht, {stufe:'Bereit', auffaellig:[]}); eq(htPk(a).ruhig, P0.ruhig); htSetz(a, {heute:HT_SL}); eq(htPk(a).paket.nacht, {stufe:'Bereit', auffaellig:['Schlaf']}); htSetz(a, {w:HT_HVD}); eq(htPk(a).paket.nacht, {stufe:'Eher ruhig', auffaellig:['HFV']});
+  /* nichts, wenn die Stufe aus dem Befinden kommt, ohne Einschätzung, am Eventtag, bei Krankheit, ohne Pro-Code, Coach aus, nach Widerruf, in der Automatik */
+  a.$("S.plan[3].feel = 'tired'"); eq(a.w.hgKiWort(), null, 'müde: Befinden verlässt das Gerät nicht'); a.$("S.plan[3].feel = 'heavy'"); eq(a.w.hgKiWort(), null); a.$('delete S.plan[3].feel');
+  htSetz(a, {heute:{sl:null, hv:null, rh:null}}); eq(a.w.hgKiWort(), null, 'keine Einschätzung'); htSetz(a, {w:HT_HVD}); a.$("S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]"); eq(a.w.hgKiWort(), null, 'Eventtag'); a.$('S.p.subs = []');
+  a.$("S.plan[3].feel = 'sick'"); eq(a.w.hgKiWort(), null, 'krank'); eq(htPk(a), null, 'bei Krankheit gar kein Paket'); a.$('delete S.plan[3].feel'); ok(a.w.hgKiWort());
+  eq(a.w.hgOhne(() => a.w.hgKiWort()), null, 'Automatik'); a.$("S.coach.team = ''"); eq(a.w.hgKiWort(), null, 'ohne Pro-Code'); a.$("S.coach.team = 'x'; S.coach.on = false"); eq(a.w.hgKiWort(), null, 'Coach aus'); a.$('S.coach.on = true'); ok(a.w.hgKiWort());
+  a.$("S.hgKi = {at:1, v:2}"); eq(a.w.hgKiWort(), null, 'unbekannte Version'); a.$("S.hgKi = {at:1, v:1}"); a.w.hgKiSet(false); eq(a.$('S.hgKi'), undefined); eq(oV(htPk(a)), oV(P0), 'ausgeschaltet: wieder wie ohne');
+  a.w.hgKiSet(true); a.w.hgWiderruf(); eq(a.$('[S.hg, S.hgOk, S.hgKi]'), [undefined, undefined, undefined], 'Widerruf löscht auch die KI-Zustimmung'); a.w.hgKiSet(true); eq(a.$('S.hgKi'), undefined, 'ohne Nachtwerte-Zustimmung nicht einschaltbar'); eq(oV(htPk(a)), oV(P0)); a.noErrors(); ohne.noErrors();
+});
+test('KI-Coach, Server: das Feld nacht wird streng gegen die feste Wortliste geprüft, App und Server haben dieselben Wörter', async () => {
+  const K = await ckLib('coach'), {KI_PROMPT} = await ckLib('coach-prompt'), a = await htKiApp(), pk = n => K.kiPaket(ckPk(n === undefined ? {} : {nacht:n}));
+  eq(Object.values(a.$('HG_KI_STUFE')), K.KI_NACHT_STUFE); eq(Object.values(a.$('HG_KI_WERT')), K.KI_NACHT_WERT);
+  eq(pk().nacht, undefined, 'ohne Feld wie bisher'); eq(pk({stufe:'Eher ruhig', auffaellig:['Ruhepuls', 'Schlaf']}).nacht, {stufe:'Eher ruhig', auffaellig:['Schlaf', 'Ruhepuls']}, 'feste Reihenfolge'); eq(pk({stufe:'Bereit', auffaellig:[]}).nacht, {stufe:'Bereit', auffaellig:[]});
+  [null, 'Bereit', [], {}, {stufe:'Bereit'}, {stufe:'bereit', auffaellig:[]}, {stufe:'Super', auffaellig:[]}, {stufe:'Bereit', auffaellig:'Schlaf'}, {stufe:'Bereit', auffaellig:['Schlaf', 'Schlaf']}, {stufe:'Bereit', auffaellig:['Stress']}, {stufe:'Bereit', auffaellig:[48]}, {stufe:'Bereit', auffaellig:[{}]},
+    {stufe:'Bereit', auffaellig:[], hfv:48}, {stufe:'Bereit', auffaellig:['Schlaf', 'HFV', 'Ruhepuls', 'Schlaf']}, {stufe:'Eher ruhig, HFV 48 ms', auffaellig:[]}, {stufe:['Bereit'], auffaellig:[]}, {stufe:'Bereit', auffaellig:[], schlaf:'5:10'}].forEach(n => eq(pk(n), undefined, 'abgewiesen: ' + JSON.stringify(n)));
+  a.w.hgKiSet(true); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); const P = htPk(a).paket; eq(K.kiPaket(P).nacht, P.nacht, 'Paket der App besteht die Prüfung');
+  ok(/Ohne nacht im Paket kennst du sie nicht/.test(KI_PROMPT) && /Nenne nie\s+die Stufe/.test(KI_PROMPT) && !/[`\\]|\$\{/.test(KI_PROMPT), 'Prompt: nur Hintergrund, nie nennen'); a.noErrors();
+});
+test('KI-Coach: Schalter auf der Nachtwerte-Seite und in den Coach-Einstellungen, Zusage ehrlich, auf Englisch vollständig', async () => {
+  const a = await htKiApp(), sw = () => [...a.w.document.querySelectorAll('.hgKiOk')]; a.$("navGo('state')"); a.$("goPg('shg')"); eq(sw().length, 1, 'Schalter auf der Seite'); eq(sw()[0].checked, false, 'Standard aus');
+  sw()[0].click(); eq(a.$('!!S.hgKi'), true); eq(sw()[0].checked, true); ok(sw()[0].closest('label').getBoundingClientRect().height >= 44);
+  a.$("navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-coach')"); eq(sw().length, 1, 'Schalter in der Pro-Karte'); eq(sw()[0].checked, true); const t = a.w.document.getElementById('fx-coteam').textContent;
+  ok(/Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl/.test(t) && /Ohne die Zustimmung oben auch keine Einschätzung daraus/.test(t) && /„Frag den Coach“ bekommt davon nichts/.test(t), 'Zusage angepasst'); ok(!/Nie: Name, Gesundheitswerte wie/.test(t), 'alte Zusage weg');
+  sw()[0].click(); eq(a.$('S.hgKi'), undefined);
+  a.w.__iMiss = new Map(); await a.en(); a.$("goPg('set-coach')"); a.w.document.querySelectorAll('details').forEach(d => { d.open = true; }); eq([...a.w.__iMiss.keys()], [], 'Englisch vollständig'); a.w.setLang('de');
+  a.$("S.coach.team = ''; render()"); eq(sw().length, 0, 'ohne Pro-Code kein Schalter'); a.$("navGo('state')"); a.$("goPg('shg')"); eq(sw().length, 0); a.$("S.coach.team = 'x'; delete S.hgOk; render()"); eq(sw().length, 0, 'ohne Nachtwerte-Zustimmung kein Schalter'); a.noErrors();
+});
+test('Garmins Bedingungen: ohne Bestätigung kein Verbinden und kein Abruf, schon Verbundene sehen den Hinweis einmal, Trennen löscht die Bestätigung', async () => {
+  const a = await aeApp({on:false}); a.$("gmWebOk = true; window.__sync = 0; window.__gs = gmSync; gmSync = async (...x) => { window.__sync++; S.gm = {...S.gm, ok:true}; gmMsg = {ok:true, t:'ok'}; }"); a.$("navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')");
+  const D = a.w.document, kn = () => D.querySelector('[data-gmbed]'); ok(D.getElementById('fx-gmbed') && /Garmin kann den Schlüssel sperren/.test(D.getElementById('fx-gmbed').textContent), 'Hinweis vor dem Verbinden'); eq(kn().disabled, true, 'Knopf gesperrt');
+  a.$("gmKeyIn = 'K1'"); await a.w.gmConnect('man'); eq(a.$('[__sync, gmMode(), gmMsg.code]'), [0, null, 'bed'], 'ohne Bestätigung verbindet nichts'); ok(!a.$('gmKey()'), 'Schlüssel nicht gespeichert');
+  const inp = D.querySelector('#fx-gmbed').parentNode.querySelector('input[type=password]'); inp.value = 'K1'; D.querySelector('.gmBedC').click(); eq(a.$('S.gmBed.v'), 1); eq(kn().disabled, false); eq(inp.isConnected && inp.value, 'K1', 'Schlüsselfeld bleibt beim Bestätigen stehen');
+  a.$("gmKeyIn = 'K1'"); await a.w.gmConnect('man'); eq(a.$('[__sync, gmMode()]'), [1, 'web'], 'mit Bestätigung verbunden');
+  /* schon verbunden, Bestätigung fehlt (Stand vor dem Update) */
+  const b = await htNetz(HT_OK); b.$('delete S.gmBed; window.__sync = 0; window.__gs = gmSync; window.__t = setTimeout; S.gm.last = null'); eq(b.$('hgKann()'), false, 'keine Gesundheitswerte'); eq(await b.w.hgSync(), null); eq(b.$('__ruf'), []);
+  b.$('setTimeout = f => { window.__sync++; }; gmAuto(true); setTimeout = window.__t'); eq(b.$('__sync'), 0, 'kein automatischer Abgleich'); await b.w.gmSync('man'); eq(b.$('[__ruf.length, gmMsg.code]'), [0, 'bed'], 'auch nicht von Hand');
+  for (const f of ['gmCall', '__gw']) { b.$('window.__gw = window.__gw || (async (t, i) => { gmBedMuss(); })'); let c = null; try { await b.$(f)('list_activities', {}); } catch (e) { c = e.code; } eq(c, 'bed', f + ': jeder Weg zu Garmin ist gesperrt (auch der Import älterer Fahrten)'); }
+  b.$('navGo(null)'); const k = b.w.document.getElementById('fx-gmbedk'); ok(k && /Bis du das bestätigst, holt die App keine Fahrten und keine Werte aus Garmin/.test(k.textContent), 'Karte auf Heute'); [...k.querySelectorAll('button')].forEach(x => ok(x.getBoundingClientRect().height >= 44, 'Tippfläche'));
+  b.$('gmAuto = () => { window.__sync++; }'); k.querySelector('button').click(); eq(b.$('[S.gmBed.v, __sync]'), [1, 1], 'bestätigt: Abgleich läuft wieder'); eq(b.w.document.getElementById('fx-gmbedk'), null, 'Karte kommt nicht wieder'); eq(b.$('hgKann()'), true);
+  const sp = b.store(); b.w.gmWipe(); eq(b.$('S.gmBed'), undefined, 'Trennen löscht die Bestätigung'); b.noErrors(); eq((await boot({now:aeThu, store:sp})).$('S.gmBed.v'), 1, 'bleibt über den Neustart');
+  /* Zustimmung zu den Nachtwerten bestätigt den Hinweis mit (der Text davor nennt ihn) */
+  const c = await htNetz(); c.$('delete S.gmBed'); await c.w.hgZustimmen(); eq(c.$('[S.gmBed.v, __ruf.length]'), [1, 1]);
+  /* Tipp-Fenster */
+  const d = await aeApp({on:false}); d.$('gtOpen = true; gtStep = 1; render()'); ok(d.w.document.querySelector('.exbox #fx-gmbed') && d.w.document.querySelector('.exbox [data-gmbed]').disabled, 'auch im Tipp-Fenster'); [c, d].forEach(q => q.noErrors());
+});
+test('Trennen nennt die Gesundheitswerte, Sichern weist auf sie hin, Datenschutztext und Hinweis sind da; auf Englisch vollständig', async () => {
+  const a = await htNetz(HT_OK); htSetz(a); a.$("gmWipeAsk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); let t = a.w.document.querySelector('[role=alertdialog]').textContent;
+  ok(/Gelöscht werden auch deine Gesundheitswerte aus Garmin/.test(t) && /Sie enthalten auch die Gesundheitswerte weiter/.test(t), 'Rückfrage nennt die Werte'); a.$('delete S.hg; delete S.hgOk; render()'); ok(!/Gesundheitswerte/.test(a.w.document.querySelector('[role=alertdialog]').textContent), 'ohne Werte wie bisher');
+  htSetz(a); a.$("gmWipeAsk = false; S.fold = {...(S.fold || {}), plans:true}; goPg('plans')"); ok(a.w.document.getElementById('bkHgNote') && /enthält deine Gesundheitswerte aus Garmin/.test(a.w.document.getElementById('bkHgNote').textContent), 'Hinweis beim Sichern');
+  a.$('bkSave = async () => {}'); await a.w.exportPlans(); ok(/Die Datei enthält deine Gesundheitswerte aus Garmin\./.test(a.$('impMsg')), 'Meldung nach dem Sichern: ' + a.$('impMsg'));
+  a.$('S.hg.d = {}; render()'); eq(a.w.document.getElementById('bkHgNote'), null, 'ohne Werte kein Hinweis'); await a.w.exportPlans(); ok(!/Gesundheitswerte/.test(a.$('impMsg')));
+  const L = a.w.lglDs().replace(/<[^>]+>/g, ''); ok(/6a\. Gesundheitswerte aus Garmin/.test(L) && /Er speichert die Werte nicht/.test(L) && /stehen in jeder Sicherungsdatei/.test(L) && /Nachtwerte-Einschätzung an den KI-Coach geben/.test(L) && /Garmin sieht den persönlichen API-Schlüssel nur für eigene Anwendungen/.test(L), 'Datenschutztext');
+  eq((L.match(/\[Platzhalter: Garmin-Gesellschaft und Sitz\]/g) || []).length, 1, 'vorhandener Platzhalter unverändert');
+  const dk = a.$("DYK.find(x => x[0] === 'hg')"); ok(dk && dk[3] === 'dykHg()', 'Hinweis in „Wusstest du schon?“'); a.$('delete S.hgOk; delete S.hg'); a.w.dykHg(); await a.tick(120); eq(a.$('pg'), 'shg'); ok(a.w.document.getElementById('hgJaB'), 'führt direkt zur Zustimmung');
+  ok(a.$("Object.values(WN_DATA).some(L => L.some(x => x.go === 'fn:dykHg' && x.de && x.en))"), 'Eintrag in den Neuigkeiten'); ok(a.$('!!WN_IC.hg'));
+  a.w.__iMiss = new Map(); await a.en(); htSetz(a); a.$("gmWipeAsk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); a.$("gmWipeAsk = false; goPg('plans')"); a.$('delete S.gmBed; navGo(null)'); a.w.trText(dk[1]); a.w.trText(dk[2]);
+  a.$('S.gmBed = {at:1, v:1}; gmWipe()'); a.$("gmWebOk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); a.$("gmMsg = {ok:false, code:'bed', t:'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'}; render()"); a.$("(() => { const d = document.createElement('div'); d.innerHTML = lglDs(); document.body.appendChild(d); i18nDom(d); d.remove(); })()"); eq([...a.w.__iMiss.keys()], [], 'Englisch vollständig'); a.noErrors();
 });

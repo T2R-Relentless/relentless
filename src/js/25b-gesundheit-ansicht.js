@@ -157,7 +157,7 @@ function hgStand(){
   const T = {voll:'Der Speicher ist voll. Die neuen Werte wurden nicht gespeichert.', auth:'Garmin hat deinen API-Schlüssel abgelehnt. Erstelle unter Einstellungen → Garmin Connect einen neuen.', nokey:'Es ist kein Garmin-API-Schlüssel eingetragen.', rate:'Zu viele Abrufe in kurzer Zeit. Bitte in einer Minute noch einmal versuchen.', tool:'Der Vermittler dieser App kennt die Gesundheitswerte noch nicht. Versuch es nach dem nächsten Update noch einmal.'};
   const msg = !m ? '' : m.ok ? `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Werte geholt.${m.fehlt && m.fehlt.length ? ' Ein Teil fehlt noch, die App holt ihn beim nächsten Mal.' : ''}</p>` : `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${T[m.code] || 'Garmin ist gerade nicht erreichbar. Versuch es später noch einmal.'}</p>`;
   return `<div class="mt-3" id="fx-hgholen"><p class="text-xs" style="color:var(--mute)">${h.last ? `Zuletzt geholt: ${fmt(lstr(new Date(h.last)))}, ${new Date(h.last).toTimeString().slice(0, 5)} Uhr.` : 'Noch keine Werte geholt.'}</p>
-    ${kann ? `<button class="ghost mt-2 !w-auto !py-2 text-sm" style="min-height:44px" ${hgBusy ? 'disabled' : ''} onclick="hgHolen()">${hgBusy ? 'Holt Werte …' : 'Jetzt holen'}</button>` : `<p class="mt-2 text-sm">Garmin ist auf diesem Gerät nicht verbunden. Neue Werte kommen erst nach dem Verbinden.</p><button class="ghost mt-2 !w-auto !py-2 text-sm" style="min-height:44px" onclick="goPg('set-gm')">Garmin verbinden</button>`}${msg}</div>`;
+    ${kann ? `<button class="ghost mt-2 !w-auto !py-2 text-sm" style="min-height:44px" ${hgBusy ? 'disabled' : ''} onclick="hgHolen()">${hgBusy ? 'Holt Werte …' : 'Jetzt holen'}</button>` : gmBedOffen() ? gmBedKarte(true) : `<p class="mt-2 text-sm">Garmin ist auf diesem Gerät nicht verbunden. Neue Werte kommen erst nach dem Verbinden.</p><button class="ghost mt-2 !w-auto !py-2 text-sm" style="min-height:44px" onclick="goPg('set-gm')">Garmin verbinden</button>`}${msg}</div>`;
 }
 function hgHolen(){ const p = hgSync(); render(); Promise.resolve(p).then(() => render()).catch(e => { elog(e); render(); }); }
 function hgJa(){ const p = hgZustimmen(); render(); Promise.resolve(p).then(() => render()).catch(e => { elog(e); render(); }); }
@@ -175,7 +175,7 @@ function hgHinweisBox(){ return `<ul class="mt-2 list-disc space-y-1 pl-5 text-s
 function hgWeg2(){ hgWAsk = false; hgWiderruf(); }
 function hgWiderrufUi(){
   if (!hgWAsk) return `<button id="hgWB" class="ghost mt-3 !w-auto text-sm" style="min-height:44px" onclick="hgWAsk=true;render()">Zustimmung widerrufen und Werte löschen</button>`;
-  return `<div class="hg-kf mt-3 p-3" role="alertdialog" aria-label="Zustimmung widerrufen"><p class="text-sm font-semibold">Zustimmung widerrufen und Gesundheitswerte löschen?</p><p class="mt-1 text-sm">Die App löscht alle Gesundheitswerte aus Garmin auf diesem Gerät und holt keine neuen. Deine Fahrten und die Garmin-Verbindung bleiben. Früher gespeicherte Sicherungsdateien enthalten die Werte weiter.</p>
+  return `<div class="hg-kf mt-3 p-3" role="alertdialog" aria-label="Zustimmung widerrufen"><p class="text-sm font-semibold">Zustimmung widerrufen und Gesundheitswerte löschen?</p><p class="mt-1 text-sm">Die App löscht alle Gesundheitswerte aus Garmin auf diesem Gerät, auch in den automatischen Schnappschüssen, und holt keine neuen. An den KI-Coach geht dann nichts mehr dazu. Deine Fahrten und die Garmin-Verbindung bleiben. Früher gespeicherte Sicherungsdateien enthalten die Werte weiter.</p>
     <div class="mt-2 flex flex-wrap gap-2"><button class="btn lbl !w-auto !py-2" style="min-height:44px" onclick="hgWeg2()">Ja, löschen</button><button class="ghost lbl !py-2" style="min-height:44px" onclick="hgWAsk=false;render()">Abbrechen</button></div></div>`;
 }
 function hgSeite(){
@@ -196,9 +196,10 @@ function hgSeite(){
     <p class="mt-2 text-xs" style="color:var(--mute)">Nur zur Ansicht, ohne Wertung und ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm. Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${W.map(q => hgVerlauf(q.k)).join('')}</div></details>` : '';
   const hatW = Object.keys(h.d).length > 0;
   const verl = hatW ? `<section class="panel p-4 mt-4" id="fx-hgverl"><p class="eyebrow mb-2">Verlauf</p>${hgRngUi()}${HG_KERN.map(hgVerlauf).join('')}${st ? hgVerlauf('st') : ''}${bx ? hgVerlauf('bx') : ''}</section>` : '';
-  const ds = `<section class="panel p-4 mt-4" id="fx-hgds"><p class="font-semibold">Deine Daten</p>${hgHinweisBox()}${hgWiderrufUi()}</section>`;
+  const ds = `<section class="panel p-4 mt-4" id="fx-hgds"><p class="font-semibold">Deine Daten</p>${hgHinweisBox()}${hgKiSchalter('fx-hgki')}${hgWiderrufUi()}</section>`;
   return oben + kern + gs + verl + mehr + hgErkl() + ds;
 }
+function dykHg(){ navGo('state'); goPg('shg'); dykFocus('fx-hg', '#hgJaB'); }
 /* Zeile unter Fortschritt */
 function hgSub(){
   try { if (!hgOk()) return 'Schlaf, HFV und Ruhepuls aus Garmin'; const r = hgHeute(); if (!r || !hgHat2(hgSt().d, r.tag)) return 'Noch keine Nachtwerte'; return HG_NAME[r.st] || (r.g === 'event' ? 'Nur Werte am Eventtag' : 'Keine Einschätzung für heute'); } catch (e) { elog(e); return ''; }
