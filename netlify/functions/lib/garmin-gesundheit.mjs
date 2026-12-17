@@ -1,0 +1,77 @@
+/* F55: Gesundheitswerte für den Garmin-Vermittler (Aktion health in ../garmin.mjs). Reine Logik: Adressen, Prüfung des
+   Zeitraums, Stückelung, Verdichten. Kein Netz, kein Schlüssel, keine node:-Importe, deshalb im Browser testbar
+   (tests/garmin-gesundheit.test.js). Felder und Grenzen: claude/garmin-gesundheit-datenvertrag.md.
+   Zurück gehen nur Datum und Zahlen je Tag: keine IDs, Notizen, Einzelmesswerte oder Garmin-Bewertungen. */
+export const GG_MAX_TAGE = 92, GG_PARALLEL = 4;
+const TAG = 864e5;
+export const ggDatumOk = s => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const t = Date.parse(s + 'T12:00:00Z'); return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === s; };
+export const ggPlus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * TAG).toISOString().slice(0, 10);
+export const ggTage = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / TAG) + 1;
+/* Höchstens GG_MAX_TAGE, nicht rückwärts, nicht in der Zukunft (ein Tag Luft für Zeitzonen vor UTC), höchstens gut ein Jahr zurück */
+export function ggZeitraumOk(von, bis, jetzt){
+  if (!ggDatumOk(von) || !ggDatumOk(bis) || von > bis || ggTage(von, bis) > GG_MAX_TAGE) return false;
+  const heute = new Date(jetzt).toISOString().slice(0, 10);
+  return bis <= ggPlus(heute, 1) && von >= ggPlus(heute, -400);
+}
+/* Zeitraum lückenlos und ohne Überschneidung in Stücke zu höchstens n Tagen teilen */
+export function ggStuecke(von, bis, n){ const L = []; for (let a = von; a <= bis; a = ggPlus(a, n)) { const e = ggPlus(a, n - 1); L.push([a, e < bis ? e : bis]); } return L; }
+
+/* Adressen je Teil. ohneGrenze: Garmin nennt keine Grenze; lehnt es den Zeitraum mit 400 ab, geht es in Stücken zu 28 Tagen weiter. */
+const ADR = {
+  tage:(a, b) => `/usersummary-service/v2/dailysummaries?startDate=${a}&endDate=${b}`,
+  schlaf:(a, b) => `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${a}&endDate=${b}`,
+  hfv:(a, b) => `/hrv-service/hrv/daily/${a}/${b}`,
+  vo2:(a, b) => `/metrics-service/metrics/maxmet/daily/${a}/${b}`,
+  gewicht:(a, b) => `/weight-service/weight/range/${a}/${b}?includeAll=false`,
+  alter:(a, b) => `/fitnessage-service/fitnessage/v2/${b}`
+};
+export function ggPlan(von, bis){
+  const ein = (teil, a, b, ohneGrenze) => ({teil, a, b, weg:ADR[teil](a, b), ohneGrenze:!!ohneGrenze});
+  return [ein('tage', von, bis), ...ggStuecke(von, bis, 31).map(([a, b]) => ein('schlaf', a, b)), ein('hfv', von, bis, true),
+    ein('vo2', von, bis, true), ein('gewicht', von, bis, true), ein('alter', von, ggPlus(bis, -1))];
+}
+
+const zahl = v => { const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*-?\d{1,15}(\.\d+)?\s*$/.test(v) ? Number(v) : NaN; return isFinite(n) ? Math.round(n * 100) / 100 : null; };
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+/* Eintrag mit Datum und nur den gefüllten Zahlen; ohne gültiges Datum oder ohne Zahl: null */
+const satz = (d, w) => { if (typeof d === 'string') d = d.slice(0, 10); if (!ggDatumOk(d)) return null; const o = {d}; let n = 0; for (const k of Object.keys(w)) if (w[k] != null) { o[k] = w[k]; n++; } return n ? o : null; };
+/* Schlafende: Millisekunden (Zahl oder Text) oder ISO-Text, sonst nichts */
+const ende = v => { const t = typeof v === 'number' && isFinite(v) ? String(Math.round(v)) : typeof v === 'string' ? v.trim() : ''; return /^\d{13}$/.test(t) || /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?$/.test(t) ? t : null; };
+class GgForm extends Error {}
+const liste = v => { if (v == null) return []; if (!Array.isArray(v)) throw new GgForm('format'); return v.map(obj); };
+const rumpf = v => { if (v == null) return {}; if (typeof v !== 'object' || Array.isArray(v)) throw new GgForm('format'); return v; };
+/* Antworten von Garmin auf die nötigen Felder verdichten. Leere Antwort (204, null) ist kein Fehler, ein fremder Aufbau schon. */
+export const ggDicht = {
+  tage:v => liste(rumpf(v).data).map(t => { const h = obj(t.heartRate), b = obj(t.bodyBattery), rh = zahl(h.restingValue), mn = zahl(h.minValue);
+    /* rm: Ruhepuls gleich Tagesminimum, Herkunft unklar (Garmin setzt ohne echten Ruhepuls das Minimum ein) */
+    return satz(t.calendarDate, {rh, rm:rh != null && rh === mn ? 1 : null, st:zahl(obj(t.stress).avgLevel), bx:zahl(b.maxValue), bn:zahl(b.minValue), re:zahl(obj(t.respiration).avgValue), ox:zahl(obj(t.pulseOx).avgValue), sp:zahl(obj(obj(t.movement).steps).value)}); }).filter(Boolean),
+  schlaf:v => liste(v).map(t => { const o = satz(t.calendarDate, {s:zahl(t.sleepTimeSeconds)}), e = ende(t.sleepEndTimestampLocal); if (o && e) o.e = e; return o; }).filter(Boolean),
+  hfv:v => liste(rumpf(v).hrvSummaries).map(t => satz(t.calendarDate, {v:zahl(t.lastNightAvg)})).filter(Boolean),
+  vo2:v => liste(v).map(t => { const c = obj(t.cycling), g = zahl(c.vo2MaxPreciseValue); return satz(c.calendarDate, {v:g != null ? g : zahl(c.vo2MaxValue)}); }).filter(Boolean),
+  gewicht:v => liste(rumpf(v).dailyWeightSummaries).map(t => satz(t.summaryDate, {v:zahl(obj(t.latestWeight).weight)})).filter(Boolean),
+  alter:v => { const a = zahl(rumpf(v).fitnessAge); return a == null ? [] : [{v:a}]; }
+};
+
+/* Alle Teile abrufen, höchstens GG_PARALLEL gleichzeitig. hole(weg) → {status, body} (body: gelesenes JSON oder null) oder Fehler
+   mit code ('timeout', 'garmin', 'format'). Ergebnis {tage, schlaf, hfv, vo2, gewicht, alter, fehlt:[Teil], code}; code nur, wenn
+   nichts gelang: 'auth', 'rate', 'timeout' oder 'garmin'. Status 401 bricht sofort mit code 'auth' ab. */
+export async function ggAbruf(hole, von, bis, parallel){
+  const offen = ggPlan(von, bis), out = {tage:[], schlaf:[], hfv:[], vo2:[], gewicht:[], alter:[]}, fehlt = new Set(), codes = [];
+  let gut = 0, auth = false;
+  const eins = async q => {
+    try {
+      const r = await hole(q.weg);
+      if (r.status === 401) { auth = true; return; }
+      if (r.status === 400 && q.ohneGrenze && ggTage(q.a, q.b) > 28) { ggStuecke(q.a, q.b, 28).forEach(([a, b]) => offen.push({teil:q.teil, a, b, weg:ADR[q.teil](a, b)})); return; }
+      if (r.status < 200 || r.status > 299) { fehlt.add(q.teil); codes.push(r.status === 403 ? 'auth' : r.status === 429 ? 'rate' : 'garmin'); return; }
+      out[q.teil].push(...ggDicht[q.teil](r.status === 204 ? null : r.body)); gut++;
+    } catch (e) { fehlt.add(q.teil); codes.push(e && e.code === 'timeout' ? 'timeout' : 'garmin'); }
+  };
+  /* Wellen aus Läufern; nachgeschobene Stücke nimmt ein Läufer auf oder die nächste Welle */
+  const lauf = async () => { while (offen.length && !auth) await eins(offen.shift()); };
+  while (offen.length && !auth) await Promise.all(Array.from({length:parallel || GG_PARALLEL}, lauf));
+  if (auth) return {code:'auth'};
+  const res = {von, bis, ...out, fehlt:[...fehlt]};
+  if (!gut) res.code = ['rate', 'timeout', 'garmin'].find(c => codes.includes(c)) || 'auth';
+  return res;
+}
