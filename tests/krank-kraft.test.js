@@ -230,16 +230,16 @@ const KK_CON = `(() => { const rgb = s => { const m = s.match(/[\\d.]+/g).map(Nu
   const c = document.getElementById('fx-cocard'); if (!c) return null; const out = [];
   c.querySelectorAll('p, span, button, label, a, b, li').forEach(e => { if (!e.offsetWidth || ![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return; const f = lum(rgb(getComputedStyle(e).color)), g = lum(bg(e)), r = (Math.max(f, g) + .05) / (Math.min(f, g) + .05); out.push([r, e.textContent.trim().slice(0, 30)]); });
   return JSON.stringify({card:getComputedStyle(c).backgroundColor, line:getComputedStyle(c).borderTopColor, min:out.sort((x, y) => x[0] - y[0]).slice(0, 3), n:out.length}); })()`;
-test('Coach-Karte: dunkel-lila in hell und dunkel, alle Texte ≥ 4,5:1, Knopf „Frag den Coach“ volle Breite mit Fragezeichen-Symbol', async () => {
+test('Coach-Karte: weiß im hellen, dunkel-lila im dunklen Design, Rand in beiden lila, alle Texte ≥ 4,5:1, Knopf „Frag den Coach“ volle Breite mit Fragezeichen-Symbol', async () => {
   for (const th of ['light', 'dark']) for (const sz of ['normal', 'offen', 'krank']) {
     const a = await kkApp(20); a.$("S.coach.team = 'Rot-Weiss-2027'; coDataDays = () => 160; save()");
     if (sz === 'krank') a.$("feelDay(4, 'sick')"); a.$(`S.theme = '${th}'; save(); navGo(null)`); if (sz === 'offen') a.$('coWuAuf()'); if (sz === 'normal') a.$("coMsg = 'Testmeldung'; render()");
     const R0 = JSON.parse(a.$(KK_CON)); ok(R0, th + sz + ': Karte da');
-    eq(R0.card, 'rgb(31, 16, 54)', th + ': Fläche #1f1036'); eq(R0.line, 'rgb(147, 51, 234)', th + ': Rand #9333ea');
+    eq(R0.card, th === 'light' ? 'rgb(255, 255, 255)' : 'rgb(31, 16, 54)', th + ': Fläche'); eq(R0.line, 'rgb(147, 51, 234)', th + ': Rand #9333ea');
     ok(R0.n >= 3 && R0.min[0][0] >= 4.5, `${th} ${sz}: kleinster Kontrast ${JSON.stringify(R0.min)}`);
     eq(a.$("getComputedStyle(document.getElementById('fx-cocard')).borderLeftWidth"), '1px', 'kein Streifen links');
     if (sz === 'normal') { const b = a.w.document.getElementById('coWuBtn'), c = a.w.document.getElementById('fx-cocard'); ok(b && b.offsetHeight >= 44, '44 pt'); ok(b.offsetWidth >= c.clientWidth - 40, 'volle Breite');
-      eq(a.$("getComputedStyle(document.getElementById('coWuBtn')).color"), 'rgb(192, 132, 252)', 'Schrift #c084fc'); ok(b.innerHTML.includes('M9.8 8.9'), 'Sprechblase mit Fragezeichen');
+      eq(a.$("getComputedStyle(document.getElementById('coWuBtn')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Schrift in Coach-Lila'); ok(b.innerHTML.includes('M9.8 8.9'), 'Sprechblase mit Fragezeichen');
       const z = a.w.document.querySelector('#fx-cofitask .btn'); ok(z && z.textContent === 'Zustimmen', 'Pro-Kasten mit Zustimmen'); eq(a.$("getComputedStyle(document.getElementById('fx-cofitask')).borderTopColor"), 'rgb(147, 51, 234)', 'Pro-Kasten lila Rand'); }
     a.noErrors();
   }
@@ -251,6 +251,21 @@ test('Coach-Karte: dunkel-lila in hell und dunkel, alle Texte ≥ 4,5:1, Knopf �
   /* andere Coach-Stellen: Lila je Design lesbar */
   const a = await kkApp(20); a.$("S.theme = 'light'; save(); render()"); eq(a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()"), '#7e22ce');
   a.$("S.theme = 'dark'; save(); render()"); eq(a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()"), '#c084fc');
+  a.noErrors();
+});
+
+/* Helles Coach-Design: alle Zustände von „Frag den Coach“ lesbar (Text und Platzhalter ≥ 4,5:1), hell und dunkel; Umschalten wirkt sofort */
+test('Coach-Karte hell und dunkel: Antwort, Laden, Fehler, Gesundheitshinweis, Übernommen und Platzhalter ≥ 4,5:1; Umschalten ohne Neustart', async () => {
+  const PH = `(() => { const rgb = s => s.match(/[\\d.]+/g).slice(0, 3).map(Number), lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+    return Math.min(...[...document.querySelectorAll('#fx-cocard .inp')].map(e => { const f = lum(rgb(getComputedStyle(e, '::placeholder').color)), g = lum(rgb(getComputedStyle(e).backgroundColor)); return (Math.max(f, g) + .05) / (Math.min(f, g) + .05); })); })()`;
+  const ST = {antwort:"{st:'antwort', frage:'Warum?', res:{ok:false, typ:'antwort', aktion:'antwort', thema:'plan', grund:'Weil es passt.', mehr:['Mehr dazu.'], sicher:['Sicherheitssatz.']}, txt:'', open:true, fd:iso(0), faden:[]}",
+    laden:"{st:'sendet', txt:'x', open:true}", fehler:"{st:'fehler', code:'netz', txt:'', open:true}", gesund:"{st:'gesund', g:'warn', txt:'', open:true}", fertig:"{st:'done', pu:1, txt:'', open:true}"};
+  const a = await kkApp(20); a.$("S.coach.team = 'Rot-Weiss-2027'; S.coach.kiOn = true; S.coach.wuKi = true; coDataDays = () => 160; save()"); a.page(null);
+  for (const th of ['light', 'dark']) for (const k of Object.keys(ST)) {
+    a.$(`S.theme = '${th}'; coWuSt = ${ST[k]}; render()`); const R0 = JSON.parse(a.$(KK_CON));
+    eq(R0.card, th === 'light' ? 'rgb(255, 255, 255)' : 'rgb(31, 16, 54)', th + k + ': Fläche'); ok(R0.min[0][0] >= 4.5, `${th} ${k}: ${JSON.stringify(R0.min)}`);
+    const ph = a.$(PH); ok(ph >= 4.5, `${th} ${k}: Platzhalter ${ph}`);
+  }
   a.noErrors();
 });
 
