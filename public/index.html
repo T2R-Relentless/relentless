@@ -18,9 +18,12 @@
     --bg:#f5f9fa;--panel:#ffffff;--line:#d3e1e5;--ink:#0b1c49;--mute:#5b6f80;--ice:#00bcb3;--teal:#007a87;--navy:#071747;--tint:#eaf3f5;--ok:#0a8f6a;
     --coach:#7e22ce;--coachTint:#f7f0fd;--coachCard:#1f1036;--coachLine:#9333ea;--coachInk:#f3e8ff;--coachAcc:#c084fc;--coWarn:#9a6a00;--coWarnLine:#d9a400}
   /* F48: Coach-Farbe Elektro-Lila (gibt es sonst nicht in der App). --coach: Lila als Text und Symbol auf hellem bzw. dunklem Grund
-     (hell #7e22ce 6,6:1, dunkel #c084fc 6,4:1). Die Coach-Karte ist in beiden Designs dunkel-lila (--coachCard, Rand --coachLine) mit
-     hellem Text (--coachInk). Gemessen auf #1f1036: Text 15,0:1, gedämpft 9,5:1, Lila 6,7:1, Warntext 12,3:1, Grün 11,6:1,
-     „Zustimmen“ (#1f1036 auf #c084fc) 6,7:1, Rand 3,3:1. Auf den inneren Kästen (#2b1650 bzw. Pro-Kasten #160b28) jeweils ≥ 5,9:1. */
+     (hell #7e22ce 6,6:1, dunkel #c084fc 6,4:1). Die Coach-Karte folgt der Hell/Dunkel-Einstellung, der Rand ist in beiden --coachLine.
+     Hell: weiße Karte, innere Kästen --coachTint (#f7f0fd). Gemessen auf Weiß bzw. Kasten: Text 16,5 / 14,8:1, gedämpft 7,1 / 6,4:1,
+     Lila 7,0 / 6,3:1, Warntext 5,7 / 5,1:1, Grün 5,3 / 4,8:1, Rand 5,4:1, Weiß auf dem Hauptknopf 7,0:1.
+     Dunkel: dunkel-lila (--coachCard) mit hellem Text (--coachInk). Gemessen auf #1f1036: Text 15,0:1, gedämpft 9,5:1, Lila 6,7:1,
+     Warntext 12,3:1, Grün 11,6:1, „Zustimmen“ (#1f1036 auf #c084fc) 6,7:1, Rand 3,3:1. Auf den inneren Kästen (#2b1650 bzw.
+     Pro-Kasten #160b28) jeweils ≥ 5,9:1. */
   html{scroll-padding-top:env(safe-area-inset-top,0px)}
   body{background:var(--bg);color:var(--ink);font-family:'Geist',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;margin:0;-webkit-tap-highlight-color:transparent}
   .hd{font-family:'Arial Black',Impact,'Geist',sans-serif;font-weight:900!important;letter-spacing:-.02em;text-transform:uppercase}
@@ -28,11 +31,15 @@
   .rounded-xl,.rounded-2xl,.rounded-lg{border-radius:0!important}
   .inp{width:100%;background:#fff;border:1px solid var(--line);border-radius:0;padding:.8rem .9rem;color:var(--ink);font-size:1rem}
   .inp:focus,button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-  .panel.cocard{--panel:var(--coachCard);--bg:var(--coachCard);--ink:var(--coachInk);--mute:#c9b6e4;--line:#4b2a7a;--tint:#2b1650;--teal:var(--coachAcc);--ice:var(--coachAcc);
+  .panel.cocard{--mute:#5b5470;--line:#dcc8f2;--tint:var(--coachTint);--teal:var(--coach);--ice:var(--coach);--btnbg:var(--coach);--btnfg:#fff;--ok:#087a5a;--coWarn:#8a5f00;--coWarnLine:#b07c00;--coachBox:var(--coachTint);
+    background:var(--panel);border:1px solid var(--coachLine);color:var(--ink);box-shadow:none}
+  :root[data-theme=dark] .panel.cocard{--panel:var(--coachCard);--bg:var(--coachCard);--ink:var(--coachInk);--mute:#c9b6e4;--line:#4b2a7a;--tint:#2b1650;--teal:var(--coachAcc);--ice:var(--coachAcc);
     --coach:var(--coachAcc);--coachTint:#2b1650;--btnbg:var(--coachAcc);--btnfg:var(--coachCard);--ok:#6ee7b7;--coWarn:#fcd34d;--coWarnLine:#eab308;--coachBox:#160b28;
     background:var(--coachCard);border:1px solid var(--coachLine);color:var(--ink);box-shadow:none;color-scheme:dark}
   .cocard .inp{border-color:var(--coachLine)}
-  .cocard .btn:hover{background:#d8b4fe}
+  :root:not([data-theme=dark]) .cocard .inp::placeholder{color:var(--mute);opacity:1} /* „Nachfragen“ im hellen Design ab 4,5:1 */
+  .cocard .btn:hover{background:#6b21a8}
+  :root[data-theme=dark] .cocard .btn:hover{background:#d8b4fe}
   .ghost.cofrag{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--coach);color:var(--coach);background:transparent}
   .ghost.cofrag:hover{background:var(--coachTint);color:var(--coach)}
   /* F53: Verweis auf eine App-Funktion unter einer Coach-Antwort (Nebenknopf in Coach-Lila) */
@@ -50,6 +57,7 @@
   .cocard .cokach > .coaw > .cochk{position:absolute;top:2px;left:2px;display:flex;color:var(--coach)}
   .cocard .cokach > .coaw > .cochk svg{width:12px;height:12px}
   .cocard .cokach > .coaw[aria-pressed=true],.cocard .cokach > .coaw[aria-expanded=true]{border-color:var(--coach);box-shadow:inset 0 0 0 1px var(--coach);background:var(--tint);font-weight:700}
+  :root:not([data-theme=dark]) .cocard .cokach > .coaw[aria-pressed=true]:hover,:root:not([data-theme=dark]) .cocard .cokach > .coaw[aria-expanded=true]:hover{color:var(--ink)} /* gewählte Kachel bleibt beim Überfahren lesbar (.ghost:hover setzt die Schrift auf --bg) */
   .cocard .feelo{border-color:var(--coachLine)}
   .cocard .colinks{display:flex;flex-wrap:wrap;column-gap:20px}
   .cocard .colink{min-height:44px;min-width:44px;padding:0;background:none;border:0;color:var(--mute);font-size:.875rem;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
@@ -8030,7 +8038,7 @@ function privSettings(){
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
 const APP_BUILD = '20261213091800';
-const APP_BUILT = '20261206161010';
+const APP_BUILT = '20261217215842';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -15170,7 +15178,7 @@ function dykTss(){ lbCh.met = 'tss'; navGo('logbook'); setTimeout(() => { try { 
 /* ---------- F14: Versionsstand in der App ablesbar ----------
    Eine Quelle: APP_BUILD (aus build/BUILD_ID), APP_VERSION (aus build/APP_VERSION) und APP_SW (aus der Cache-Version
    in relentless/public/sw.js) setzt der Build ein; version.json enthält dieselben Werte, build.sh --check prüft das. */
-const APP_VERSION = 243, APP_SW = 'relentless-v80';
+const APP_VERSION = 244, APP_SW = 'relentless-v81';
 let viOpen = false, viMsg = '', updVer = 0;
 /* 20261107180000 → „07.11.2026, 18:00“ bzw. „07 Nov 2026, 18:00“ */
 function viDate(id){ const m = String(id || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/); if (!m) return String(id || '');

@@ -678,7 +678,7 @@ test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalte
   a.page(null); a.w.coWuAuf(); eq(a.$('document.getElementById("coWuIn").placeholder'), 'e.g. Only 45 min tomorrow?', 'D2');
   const b = await cwApp({}, "S.theme = 'light'"); b.page(null); b.w.coWuAuf();
   const col = b.$('getComputedStyle(document.getElementById("coWuIn"), "::placeholder").color'), rgb = col.match(/\d+/g).slice(0, 3).map(Number);
-  const bgc = b.$('getComputedStyle(document.getElementById("coWuIn")).backgroundColor'), bg = bgc.match(/\d+/g).slice(0, 3).map(Number); /* F48: Feld liegt in der dunkel-lila Coach-Karte */
+  const bgc = b.$('getComputedStyle(document.getElementById("coWuIn")).backgroundColor'), bg = bgc.match(/\d+/g).slice(0, 3).map(Number); /* Feld liegt in der Coach-Karte, im hellen Design weiß */
   const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   const L1 = lum(rgb), L2 = lum(bg); ok((Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05) >= 4.5, 'D3 Kontrast hell ' + col + ' auf ' + bgc);
   const c = await cwApp(); cwFake(c); c.page(null); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/unter „Persönlicher Coach“ den Pro-Code ein/.test(c.text()), 'D5');
