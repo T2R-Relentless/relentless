@@ -7804,7 +7804,12 @@ const instBannerOld = () => instEvt && !instHide ? `<div class="flex items-cente
      bx/bn Body Battery höchster/niedrigster Wert, re Atemzüge, ox SpO2 (beide Tagesmittel), sp Schritte, kg Gewicht, vo VO2max Rad,
      fa Fitnessalter. Nachtwerte stehen am Tag des Aufwachens. Fehlendes fehlt, es steht nie 0 da.
      last letzter gelungener Abruf, tryAt letzter Versuch (ms), lu: ab diesem Tag fehlte zuletzt ein Teil der Nachtwerte,
-     fz Einschätzung von heute, bevor die Einheit erledigt war (danach eingefroren), act und kq siehe 25b.
+     fz Einschätzung von heute, bevor die Einheit erledigt war (danach eingefroren), act und kq siehe 25b,
+     lz {d, n}: Abrufe von heute, nach denen noch Nachtwerte fehlten (Abstand 1, 2, 4 Std.), ln: Abrufe in Folge mit fehlendem Teil
+     (nach 3 wird der Zeitraum nicht mehr nachgefordert).
+   S.hgKi = {at, v:1}  eigene Zustimmung: Wörter zur Einschätzung an den KI-Coach (25c). Standard: keine.
+   Schnappschüsse im Gerät (29) bringen diese drei Felder nie zurück: hgWeg löscht sie dort (hgSnapWeg), und beim Wiederherstellen
+   eines Schnappschusses gilt immer der Stand von jetzt (hgSnapState). Eine selbst geladene Sicherungsdatei bringt sie mit.
    Garmin-Werte stehen nie in S.mo. Die Automatik (aeRun) rechnet in hgOhne() und sieht sie nicht. */
 const HG_TAGE = 365, HG_ERST = 90, HG_MINN = 14, HG_STD = 36e5;
 const HG_GR = {sl:[120, 840], hv:[5, 250], rh:[30, 120], st:[1, 100], bx:[1, 100], bn:[1, 100], re:[4, 40], ox:[50, 100], sp:[1, 200000], kg:[30, 250], vo:[10, 100], fa:[5, 120]};
@@ -7823,7 +7828,7 @@ function hgEndeTag(e){
 }
 /* Antwort des Vermittlers → {d:{Tag:{…}}, fa, ohne}. ohne: Nächte ohne lesbares Schlafende; sie zählen nicht, weil der Tag unsicher ist */
 function hgLies(j, von, bis){
-  const out = {d:{}, fa:null, ohne:0}, L = k => (j && Array.isArray(j[k]) ? j[k] : []).filter(x => x && typeof x === 'object');
+  const out = {d:{}, fa:null, ohne:0}, L = k => (j && typeof j === 'object' && Array.isArray(j[k]) ? j[k] : []).filter(x => x && typeof x === 'object' && !Array.isArray(x) && (k === 'alter' || typeof x.d === 'string'));
   const setz = (d, k, v) => { if (v == null || !hgTagOk(d) || d < von || d > bis) return false; (out.d[d] = out.d[d] || {})[k] = v; return true; };
   const nacht = {};
   L('schlaf').forEach(x => {
@@ -7850,6 +7855,8 @@ function hgNorm(o){
   const r = {v:1, d:{}}; if (!o || typeof o !== 'object' || Array.isArray(o)) return r;
   ['last', 'tryAt'].forEach(k => { const n = secNum(o[k]); if (typeof n === 'number' && n > 0 && n < 8e15) r[k] = n; });
   if (hgTagOk(o.lu)) r.lu = o.lu;
+  if (o.lz && typeof o.lz === 'object' && hgTagOk(o.lz.d) && o.lz.n >= 1 && o.lz.n <= 99) r.lz = {d:o.lz.d, n:Math.round(o.lz.n)};
+  if (o.ln >= 1 && o.ln <= 99) r.ln = Math.round(o.ln);
   const fa = hgV('fa', o.fa); if (fa != null) r.fa = fa;
   const f = o.fz; if (f && typeof f === 'object' && hgTagOk(f.d) && HG_ST.includes(f.st) && typeof f.g === 'string' && /^[a-zA-Z]{1,20}$/.test(f.g) && f.z >= 4 && f.z <= 8) {
     const auf = (Array.isArray(f.auf) ? f.auf : []).filter(k => HG_KERN.includes(k)); r.fz = {d:f.d, st:f.st, g:f.g, z:Math.round(f.z), wert:HG_KERN.includes(f.wert) ? f.wert : null, n:auf.length, auf, kf:!!f.kf, hoch:!!f.hoch}; }
@@ -7869,7 +7876,20 @@ function hgSt(){ if (!S.hg) return {v:1, d:{}}; if (S.hg !== hgRein) { S.hg = hg
 /* Während fn gibt es keine Garmin-Gesundheitswerte (hgHeute liefert null). Schirmt die Automatik ab (48i, aeRun). */
 function hgOhne(fn){ hgAus++; try { return fn(); } finally { hgAus--; } }
 /* Nur Werte und Zustimmung löschen, gespeichert wird beim Aufrufer. Ein laufender Abruf schreibt danach nichts mehr. */
-function hgWeg(){ delete S.hg; delete S.hgOk; hgRein = null; hgMsg = null; hgBusy = false; hgGen++; }
+function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; hgRein = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
+/* ---------- Schnappschüsse im Gerät ---------- */
+const HG_SNAP = ['hg', 'hgOk', 'hgKi'];
+/* Zustand eines Schnappschusses (Text) ohne Gesundheitswerte und Zustimmungen; mit: stattdessen diese Felder aus diesem Zustand */
+function hgSnapState(txt, mit){
+  try { const o = JSON.parse(txt); if (!o || typeof o !== 'object' || Array.isArray(o)) return txt; let ch = false;
+    HG_SNAP.forEach(k => { if (k in o) { delete o[k]; ch = true; } if (mit && mit[k] != null) { o[k] = mit[k]; ch = true; } }); return ch ? JSON.stringify(o) : txt; } catch (e) { elog(e); return txt; }
+}
+/* Nach Widerruf oder Trennen: Werte und Zustimmungen aus allen Schnappschüssen im Gerät entfernen, den Spiegel sofort erneuern */
+async function hgSnapWeg(){
+  try { if (typeof indexedDB === 'undefined') return 0; let n = 0; const all = await bkAll();
+    for (const [k, v] of all) { if (!String(k).startsWith('snap:') || !v || typeof v.state !== 'string') continue; const st = hgSnapState(v.state); if (st !== v.state) { await bkPut(k, {...v, state:st}); n++; } }
+    if (!hgOk()) await bkMirror(); return n; } catch (e) { elog(e); return 0; }
+}
 function hgZustimmen(){ S.hgOk = {at:Date.now(), v:1}; save(); return hgSync(); }
 function hgWiderruf(){ hgWeg(); save(); render(); }
 
@@ -7885,8 +7905,14 @@ function hgVon(){
 }
 /* Beim Öffnen neu holen? Höchstens stündlich, und nur bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist */
 function hgFaellig(){
-  const h = hgSt(), t = iso(0), x = h.d[t] || {}, n = Date.now();
-  if (h.tryAt && n >= h.tryAt && n - h.tryAt < HG_STD) return false;
+  const h = hgSt(), n = Date.now(), lz = h.lz && h.lz.d === iso(0) ? h.lz.n : 0;
+  /* Abstand: 1 Std., nach wiederholt leeren Versuchen am selben Tag 2 und dann 4 Std. */
+  if (h.tryAt && n >= h.tryAt && n - h.tryAt < HG_STD * Math.min(4, 2 ** Math.max(0, lz - 1))) return false;
+  return hgOffen(h);
+}
+/* Fehlt für heute noch etwas, das ein weiterer Abruf bringen könnte? */
+function hgOffen(h){
+  const t = iso(0), x = h.d[t] || {};
   if (!h.last || lstr(new Date(h.last)) !== t || h.lu) return true;
   if (x.sl == null || x.rh == null || x.rm) return true;
   if (x.hv == null && Object.keys(h.d).some(d => d >= iso(-14) && h.d[d].hv != null)) return true; /* ohne HFV vom Gerät nicht darauf warten */
@@ -7900,13 +7926,17 @@ async function hgSync(){
   try {
     let j = null, err = null; try { j = await gmWeb('health', {von, bis}); } catch (e) { err = e; }
     if (!gilt()) return null;
-    const alt = hgSt(), vor = {...alt, tryAt:t0}; let neu = vor;
+    const alt = hgSt(), vor = {...alt, tryAt:t0}; let neu = vor, r = null;
+    /* Unlesbare Antwort: wie ein Fehler behandeln, der Versuch zählt trotzdem (tryAt), damit die Stundengrenze gilt */
+    if (j) { try { r = hgLies(j, von, bis); } catch (e) { elog(e); j = null; err = new GmErr('format'); } }
     if (j) {
-      const r = hgLies(j, von, bis), fehlt = (Array.isArray(j.fehlt) ? j.fehlt : []).filter(k => /^[a-z0-9]{1,12}$/.test(k));
+      const fehlt = (Array.isArray(j.fehlt) ? j.fehlt : []).filter(k => typeof k === 'string' && /^[a-z0-9]{1,12}$/.test(k));
       neu = {...vor, last:t0, d:hgKurz(hgMisch(alt.d, r.d), bis)}; if (r.fa != null) neu.fa = r.fa;
-      if (fehlt.some(k => ['tage', 'schlaf', 'hfv'].includes(k))) neu.lu = von; else delete neu.lu;
+      /* Fehlt ein Teil der Nachtwerte, denselben Zeitraum höchstens dreimal nachfordern (ein dauerhaft gesperrter Teil kostet sonst jedes Mal 90 Tage) */
+      if (fehlt.some(k => ['tage', 'schlaf', 'hfv'].includes(k))) { neu.ln = Math.min(99, (alt.ln || 0) + 1); if (neu.ln <= 3) neu.lu = von; else delete neu.lu; } else { delete neu.lu; delete neu.ln; }
       hgMsg = {ok:true, ohne:r.ohne, fehlt};
     } else { if (!(err instanceof GmErr)) elog(err); hgMsg = {ok:false, code:(err && err.code) || 'net'}; }
+    try { const lz0 = alt.lz && alt.lz.d === bis ? alt.lz.n : 0; if (hgOffen(neu)) neu.lz = {d:bis, n:Math.min(99, lz0 + 1)}; else delete neu.lz; } catch (e) { elog(e); }
     const s = S; s.hg = hgRein = neu; save();
     /* Speicher voll: Gesundheitswerte dürfen Pläne und Fahrten nie am Speichern hindern. Zurück zum alten Stand, erneut speichern */
     if (j && storeErr && storeWhy === 'quota' && S === s) { s.hg = hgRein = vor; hgMsg = {ok:false, code:'voll'}; save(); if (storeErr && S === s) { s.hg = hgRein = alt; save(); } } /* randvoll: auch ohne tryAt */
@@ -10593,7 +10623,8 @@ function cmpUi(){
    (S.coach.gd = [{id, d, th, f, a, u}], höchstens 10 Einträge und 90 Tage) stehen ebenfalls in S.coach. Beim Lesen wird gd geprüft und
    gekürzt (coGd, 48m); ältere Sicherungen ohne diese Felder laden wie bisher (v:1 behält den Steckbrief, kein Gedächtnis).
    F55: Gesundheitswerte aus Garmin (S.hg) und die Zustimmung dazu (S.hgOk = {at, v:1}) stehen im Zustand, nicht in den Plänen. Beim
-   ersten Lesen prüft und kürzt hgNorm (25a) sie; ältere Sicherungen ohne diese Felder laden ohne Werte und ohne Zustimmung. */
+   ersten Lesen prüft und kürzt hgNorm (25a) sie; ältere Sicherungen ohne diese Felder laden ohne Werte und ohne Zustimmung.
+   Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät geben sie nie zurück (hgSnapState, hgSnapWeg). */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */
@@ -10657,7 +10688,10 @@ function bkPre(why){
 }
 async function bkRestore(k){
   try { const v = await bkGet(k); if (!v) { bkMsg = 'Diese Sicherung gibt es nicht mehr.'; return render(); }
-    const keep = bkLS(BK_GK); await bkPre('Vor dem Wiederherstellen'); bkWriteRaw({...v, side:{...(v.side || {}), ...(keep ? {[BK_GK]:keep} : {})}});
+    const keep = bkLS(BK_GK); await bkPre('Vor dem Wiederherstellen');
+    /* F55: Ein Schnappschuss im Gerät bringt Gesundheitswerte und Zustimmungen nie zurück, es gilt der Stand von jetzt */
+    const st = typeof v.state === 'string' ? hgSnapState(v.state, S) : v.state;
+    bkWriteRaw({...v, state:st, side:{...(v.side || {}), ...(keep ? {[BK_GK]:keep} : {})}});
     try { track('sicherung-wiederhergestellt'); } catch (e) { elog(e); } location.reload();
   } catch (e) { elog(e); bkMsg = 'Wiederherstellen ist nicht möglich.'; render(); }
 }

@@ -22,9 +22,9 @@ test('Vermittler: Zeitraum wird geprüft, Stücke sind lückenlos und ohne Über
   ['2026-02-30', '2026-11-1', '../x', '', null, 20261112, {}].forEach(x => ok(!z(x, HT) && !z(HT, x), 'ungültig: ' + JSON.stringify(x)));
   const S = L.ggStuecke('2026-08-15', HT, 31); eq(S, [['2026-08-15', '2026-09-14'], ['2026-09-15', '2026-10-15'], ['2026-10-16', '2026-11-12']]);
   eq(L.ggStuecke(HT, HT, 31), [[HT, HT]]); eq(L.ggStuecke('2026-10-24', '2026-10-27', 2), [['2026-10-24', '2026-10-25'], ['2026-10-26', '2026-10-27']], 'über die Zeitumstellung');
-  const P = L.ggPlan('2026-08-15', HT); eq(P.map(q => q.teil), ['tage', 'schlaf', 'schlaf', 'schlaf', 'hfv', 'vo2', 'gewicht', 'alter']);
+  const P = L.ggPlan('2026-08-15', HT); eq(P.map(q => q.teil), ['tage', 'schlaf', 'schlaf', 'schlaf', 'hfv', 'hfv', 'hfv', 'hfv', 'vo2', 'gewicht', 'alter']);
   ok(P.every(q => /^\/[a-z-]+-service\/[A-Za-z0-9/?=&-]+$/.test(q.weg)), 'nur feste Adressen');
-  eq(P[0].weg, '/usersummary-service/v2/dailysummaries?startDate=2026-08-15&endDate=2026-11-12'); eq(P[4].weg, '/hrv-service/hrv/daily/2026-08-15/2026-11-12'); eq(P[7].weg, '/fitnessage-service/fitnessage/v2/2026-11-11');
+  eq(P[0].weg, '/usersummary-service/v2/dailysummaries?startDate=2026-08-15&endDate=2026-11-12'); eq(P.slice(4, 8).map(q => q.weg.slice(23)), ['2026-08-15/2026-09-11', '2026-09-12/2026-10-09', '2026-10-10/2026-11-06', '2026-11-07/2026-11-12'], 'HFV von vornherein in Stücken zu 28 Tagen'); eq(P[10].weg, '/fitnessage-service/fitnessage/v2/2026-11-11');
 });
 
 test('Vermittler: Verdichten gibt nur Datum und Zahlen zurück, fehlende und fremde Felder stören nicht', async () => {
@@ -47,10 +47,11 @@ test('Vermittler: 204 und leer sind kein Fehler, Teilausfall gekennzeichnet, 400
   let r = await ggAbruf(leer, '2026-08-15', HT); eq(r, {von:'2026-08-15', bis:HT, tage:[], schlaf:[], hfv:[], vo2:[], gewicht:[], alter:[], fehlt:[]});
   r = await ggAbruf(async w => /hrv/.test(w) ? {status:500} : /weight/.test(w) ? Promise.reject({code:'timeout'}) : /usersummary/.test(w) ? {status:200, body:{data:[{calendarDate:HT, heartRate:{restingValue:50, minValue:45}}]}} : /sleep/.test(w) ? {status:200, body:{fremd:1}} : leer(), HT, HT);
   eq([...r.fehlt].sort(), ['gewicht', 'hfv', 'schlaf']); eq(r.tage, [{d:HT, rh:50}], 'der Rest kommt trotzdem'); ok(!r.code);
-  const W = []; r = await ggAbruf(async w => { W.push(w); const m = w.match(/hrv\/daily\/(.{10})\/(.{10})/); if (!m) return leer(); return (Date.parse(m[2]) - Date.parse(m[1])) / 864e5 > 28 ? {status:400} : {status:200, body:{hrvSummaries:[{calendarDate:m[1], lastNightAvg:50}]}}; }, '2026-08-15', HT);
-  eq(r.hfv.map(x => x.d).sort(), ['2026-08-15', '2026-09-12', '2026-10-10', '2026-11-07'], 'HFV in Stücken zu 28 Tagen'); eq(r.fehlt, []); eq(W.filter(w => /hrv/.test(w)).length, 5);
+  const W = []; r = await ggAbruf(async w => { W.push(w); const m = w.match(/maxmet\/daily\/(.{10})\/(.{10})/); if (!m) return leer(); return (Date.parse(m[2]) - Date.parse(m[1])) / 864e5 > 28 ? {status:400} : {status:200, body:[{cycling:{calendarDate:m[1], vo2MaxValue:50}}]}; }, '2026-08-15', HT);
+  eq(r.vo2.map(x => x.d).sort(), ['2026-08-15', '2026-09-12', '2026-10-10', '2026-11-07'], 'VO2max nach 400 in Stücken zu 28 Tagen'); eq(r.fehlt, []); eq(W.filter(w => /maxmet/.test(w)).length, 5); eq(W.filter(w => /hrv/.test(w)).length, 4, 'HFV gleich in 4 Stücken');
   r = await ggAbruf(async () => ({status:400}), '2026-08-15', HT); eq(r.code, 'garmin', 'nie endlos');
-  eq((await ggAbruf(async w => /hrv/.test(w) ? {status:401} : leer(), HT, HT)).code, 'auth'); eq((await ggAbruf(async () => ({status:403}), HT, HT)).code, 'auth');
+  r = await ggAbruf(async w => /hrv/.test(w) ? {status:401} : leer(), HT, HT); ok(!r.code, 'ein einzelnes 401 beendet den Abruf nicht'); eq(r.fehlt, ['hfv']);
+  let n401 = 0; eq(await ggAbruf(async () => { n401++; return {status:401}; }, '2026-08-15', HT), {code:'auth'}, 'überall 401: Anmeldefehler'); ok(n401 <= 6, 'und früh abgebrochen: ' + n401); eq((await ggAbruf(async () => ({status:403}), HT, HT)).code, 'auth');
   eq((await ggAbruf(async () => ({status:429}), HT, HT)).code, 'rate'); eq((await ggAbruf(async () => { throw {code:'timeout'}; }, HT, HT)).code, 'timeout');
   r = await ggAbruf(async w => /hrv/.test(w) ? {status:403} : leer(), HT, HT); ok(!r.code, 'ein gesperrter Teil ist kein Anmeldefehler'); eq(r.fehlt, ['hfv']);
   let n = 0, max = 0; await ggAbruf(async () => { max = Math.max(max, ++n); await new Promise(q => setTimeout(q, 5)); n--; return {status:204}; }, '2026-08-15', HT); eq(max, 4, 'parallel, aber begrenzt');
@@ -70,7 +71,7 @@ async function htMjs(garmin, fn){
 test('Vermittler garmin.mjs: Aktion health mit einem Zugangstoken, 401 erneuert einmal, Fehler ohne Inhalte, Schutz bleibt', async () => {
   const bis = new Date().toISOString().slice(0, 10), von = htPlus(bis, -89), body = {action:'health', von, bis};
   await htMjs(p => p === 'token' ? {body:'tok1'} : /hrv/.test(p) ? {body:{hrvSummaries:[{calendarDate:bis, lastNightAvg:55}]}} : {status:204}, async (ruf, log) => {
-    const r = await ruf(body); eq(r.status, 200); eq(r.j.hfv, [{d:bis, v:55}]); eq(r.j.fehlt, []); eq(log.filter(p => /token/.test(p)).length, 1, 'ein Token für alle'); eq(log.length, 9, 'acht Abrufe und das Token');
+    const r = await ruf(body); eq(r.status, 200); eq(r.j.hfv, Array(4).fill({d:bis, v:55}), 'je HFV-Stück eine Antwort'); eq(r.j.fehlt, []); eq(log.filter(p => /token/.test(p)).length, 1, 'ein Token für alle'); eq(log.length, 12, 'elf Abrufe und das Token');
     eq((await ruf({...body, von:'2020-01-01'})).status, 400); eq((await ruf({...body, von:'/../x'})).j.message, 'Ungültiger Zeitraum.'); eq((await ruf(body, {origin:'https://fremd.test'})).status, 403); eq((await ruf(body, {'x-garmin-key':''})).j.error, 'nokey');
     eq((await ruf({action:'anderes'})).j.message, 'Unbekannte Aktion.');
   });
@@ -310,4 +311,43 @@ test('Seite: Zustimmung, leer, Werte, Verlauf 7/30/90, weitere Werte, Erklärung
 test('Speicher: angenommener Vorschlag und beantwortete Frage überleben Laden und Sicherung, Unsinn wird entfernt', async () => {
   const a = await aeApp({on:false}); eq(a.w.hgNorm({v:1, d:{}, act:{d:HT, k:'light', x:1}, kq:HT}), {v:1, d:{}, act:{d:HT, k:'light'}, kq:HT});
   eq(a.w.hgNorm({v:1, d:{}, act:{d:'x', k:'light'}, kq:5}), {v:1, d:{}}); eq(a.w.hgNorm({v:1, d:{}, act:{d:HT, k:'<b>'}}), {v:1, d:{}}); a.noErrors();
+});
+
+/* ---------- P3: Befunde der Code-Prüfung ---------- */
+test('Schnappschüsse im Gerät: Widerruf löscht Werte und Zustimmung auch dort, Wiederherstellen bringt sie nie zurück, die Sicherungsdatei schon', async () => {
+  const a = await aeApp({on:false}), bkPut = a.$('bkPut'), bkGet = a.$('bkGet'), bkDel = a.$('bkDel'); htSetz(a); a.$('S.hgKi = {at:1, v:1}; save()'); const mit = a.$('localStorage.getItem(K)'); ok(/"hgOk"/.test(mit) && /"hgKi"/.test(mit));
+  const ohne = a.w.hgSnapState(mit), o = JSON.parse(ohne); eq([o.hg, o.hgOk, o.hgKi], [undefined, undefined, undefined], 'Felder entfernt'); eq(Object.keys(o).length, Object.keys(JSON.parse(mit)).length - 3, 'sonst nichts');
+  eq(a.w.hgSnapState('kaputt'), 'kaputt'); eq(a.w.hgSnapState(ohne), ohne, 'ohne Felder unverändert');
+  /* echter Schnappschuss in IndexedDB (eigener Schlüssel, am Ende gelöscht) */
+  const k = 'snap:p:' + (9e15 + Math.floor(Math.random() * 1e6)), k2 = k + '1'; await bkPut(k, {at:1, kind:'pre', why:'Test', state:mit, lib:null, side:{}}); await bkPut(k2, {at:1, kind:'day', why:'Test', state:mit, lib:null, side:{}});
+  try {
+    a.w.hgWiderruf(); for (let i = 0; i < 100 && (/"hg/.test((await bkGet(k)).state) || /"hg/.test((await bkGet(k2)).state)); i++) await a.tick(20); const s = JSON.parse((await bkGet(k)).state); eq([s.hg, s.hgOk, s.hgKi], [undefined, undefined, undefined], 'Widerruf leert die Schnappschüsse'); ok(s.p && s.plan, 'Plan bleibt im Schnappschuss');
+    /* Wiederherstellen eines Schnappschusses, der die Werte (noch) enthält: geschrieben wird ohne sie */
+    await bkPut(k, {at:1, kind:'pre', why:'Test', state:mit, lib:null, side:{}});
+    a.$('window.__wr = null; bkWriteRaw = r => { window.__wr = r; throw new Error("Test: kein Neuladen"); }; bkPre = async () => {}; elog = () => {}'); await a.w.bkRestore(k);
+    const w = JSON.parse(a.$('__wr.state')); eq([w.hg, w.hgOk, w.hgKi], [undefined, undefined, undefined], 'widerrufene Zustimmung kommt nicht zurück'); ok(w.plan, 'der Rest schon');
+    /* mit geltender Zustimmung bleibt der Stand von jetzt, nicht der des Schnappschusses */
+    a.$("S.hgOk = {at:7, v:1}; S.hg = {v:1, d:{[iso(0)]:{sl:400}}}"); await a.w.bkRestore(k); const w2 = JSON.parse(a.$('__wr.state')); eq([w2.hgOk, w2.hg.d[HT], w2.hgKi], [{at:7, v:1}, {sl:400}, undefined], 'Stand von jetzt');
+  } finally { await bkDel(k); await bkDel(k2); }
+  /* Trennen leert ebenfalls */
+  const b = await htNetz(HT_OK); htSetz(b); b.$('window.__sw = 0; const __s = hgSnapWeg; hgSnapWeg = async () => { window.__sw++; return __s(); }; gmOff()'); eq(b.$('[S.hg, S.hgOk, __sw]'), [undefined, undefined, 1], 'Trennen ruft das Leeren');
+  /* selbst geladene Sicherungsdatei: bkParse lässt die Felder durch */
+  const dat = a.w.bkParse(JSON.stringify({app:'relentless', v:4, exported:'2026-11-12T08:00:00Z', state:JSON.parse(mit), lib:{v:1, active:null, plans:{}}, side:{}, plans:[]})); ok(dat.state.hgOk && dat.state.hg && dat.state.hgKi, 'Sicherungsdatei bringt Werte und Zustimmung mit');
+});
+test('Abruf: unlesbare Antworten werfen nicht, der Versuch zählt; Abstand wächst nach leeren Versuchen; fehlender Teil wird höchstens dreimal nachgefordert', async () => {
+  const a = await htNetz(HT_OK), L = j => a.w.hgLies(j, htPlus(HT, -5), HT);
+  const mist = {schlaf:[{d:{}, s:{}, e:{}}, {d:[HT], s:28800}, [1], 'x', {d:HT, s:28800, e:{x:1}}], hfv:[{d:{a:1}, v:{}}, {d:HT, v:[60]}], tage:[{d:{}, rh:50}, {d:HT, rh:{}}], vo2:[{d:null}], gewicht:[{d:{}, v:{}}], alter:[{v:{}}], fehlt:[{}, ['x'], 5, 'hfv']};
+  eq(L(mist), {d:{}, fa:null, ohne:1}, 'Objekte statt Datum oder Zahl: nichts übernommen, kein Fehler'); eq(L('x').d, {}); eq(L(null).d, {}); eq(L([1, 2]).d, {});
+  a.$(`__antw = () => (${JSON.stringify(mist)})`); eq(await a.w.hgSync(), {ok:true, ohne:1, fehlt:['hfv']}); eq(a.$('S.hg.tryAt'), aeThu, 'Versuch gemerkt');
+  a.$('window.__hl = hgLies; hgLies = () => { throw new TypeError("kaputt"); }; elog = () => {}; delete S.hg.tryAt'); eq(await a.w.hgSync(), {ok:false, code:'format'}, 'Fehler beim Lesen wird zur Meldung'); eq(a.$('S.hg.tryAt'), aeThu, 'tryAt trotzdem gesetzt'); eq(a.w.hgFaellig(), false, 'Stundengrenze gilt'); a.$('hgLies = window.__hl');
+  /* Abstand 1, 2, 4 Std. solange die Nacht fehlt */
+  const b = await htNetz(HT_OK), std = h => b.setNow(b.$('S.hg.tryAt') + h * 36e5 - 1000), f = () => b.w.hgFaellig(); await b.w.hgSync(); eq(b.$('S.hg.lz'), {d:HT, n:1});
+  std(1); eq(f(), false); b.setNow(b.$('S.hg.tryAt') + 36e5); eq(f(), true, 'nach 1 Std.'); await b.w.hgSync(); eq(b.$('S.hg.lz.n'), 2); std(2); eq(f(), false, 'jetzt erst nach 2 Std.'); b.setNow(b.$('S.hg.tryAt') + 2 * 36e5); eq(f(), true);
+  await b.w.hgSync(); std(4); eq(f(), false, 'dann 4 Std.'); b.setNow(b.$('S.hg.tryAt') + 4 * 36e5); eq(f(), true); await b.w.hgSync(); await b.w.hgSync(); std(4); eq(f(), false, 'nie mehr als 4 Std.'); b.setNow(b.$('S.hg.tryAt') + 4 * 36e5); eq(f(), true);
+  b.$(`__antw = () => ${htNacht(HT)}`); await b.w.hgSync(); eq(b.$('S.hg.lz'), undefined, 'Nacht da: Zähler weg'); eq(b.$('hgNorm({v:1, d:{}, lz:{d:iso(0), n:3}, ln:2})'), {v:1, d:{}, lz:{d:HT, n:3}, ln:2}, 'Zähler überleben das Laden'); eq(b.$('hgNorm({v:1, d:{}, lz:{d:5, n:"x"}, ln:-1})'), {v:1, d:{}});
+  /* dauerhaft gesperrter Teil */
+  const c = await htNetz(HT_OK); c.$(`__antw = () => ({...${htNacht(HT)}, fehlt:['hfv']})`); const von = () => c.$('__ruf[__ruf.length - 1][1]');
+  for (let i = 1; i <= 3; i++) { await c.w.hgSync(); eq(c.$('[S.hg.ln, S.hg.lu]'), [i, '2026-08-15'], 'Versuch ' + i); eq(c.w.hgVon(), '2026-08-15', 'noch einmal die 90 Tage'); }
+  await c.w.hgSync(); eq(von(), '2026-08-15'); eq(c.$('[S.hg.ln, S.hg.lu]'), [4, undefined], 'nach drei Versuchen nicht mehr nachfordern'); ok(c.w.hgVon() >= htPlus(HT, -7), 'nur noch die letzten Tage: ' + c.w.hgVon());
+  c.$(`__antw = () => ${htNacht(HT)}`); await c.w.hgSync(); eq(c.$('S.hg.ln'), undefined, 'kommt der Teil wieder, beginnt die Zählung neu'); [a, b, c].forEach(q => q.noErrors());
 });

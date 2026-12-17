@@ -16,7 +16,8 @@ export function ggZeitraumOk(von, bis, jetzt){
 /* Zeitraum lückenlos und ohne Überschneidung in Stücke zu höchstens n Tagen teilen */
 export function ggStuecke(von, bis, n){ const L = []; for (let a = von; a <= bis; a = ggPlus(a, n)) { const e = ggPlus(a, n - 1); L.push([a, e < bis ? e : bis]); } return L; }
 
-/* Adressen je Teil. ohneGrenze: Garmin nennt keine Grenze; lehnt es den Zeitraum mit 400 ab, geht es in Stücken zu 28 Tagen weiter. */
+/* Adressen je Teil. ohneGrenze (VO2max, Gewicht): Garmin nennt keine Grenze; lehnt es den Zeitraum mit 400 ab, geht es in Stücken zu
+   28 Tagen weiter. HFV geht von vornherein in Stücken zu 28 Tagen. */
 const ADR = {
   tage:(a, b) => `/usersummary-service/v2/dailysummaries?startDate=${a}&endDate=${b}`,
   schlaf:(a, b) => `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${a}&endDate=${b}`,
@@ -27,7 +28,7 @@ const ADR = {
 };
 export function ggPlan(von, bis){
   const ein = (teil, a, b, ohneGrenze) => ({teil, a, b, weg:ADR[teil](a, b), ohneGrenze:!!ohneGrenze});
-  return [ein('tage', von, bis), ...ggStuecke(von, bis, 31).map(([a, b]) => ein('schlaf', a, b)), ein('hfv', von, bis, true),
+  return [ein('tage', von, bis), ...ggStuecke(von, bis, 31).map(([a, b]) => ein('schlaf', a, b)), ...ggStuecke(von, bis, 28).map(([a, b]) => ein('hfv', a, b)),
     ein('vo2', von, bis, true), ein('gewicht', von, bis, true), ein('alter', von, ggPlus(bis, -1))];
 }
 
@@ -54,14 +55,15 @@ export const ggDicht = {
 
 /* Alle Teile abrufen, höchstens GG_PARALLEL gleichzeitig. hole(weg) → {status, body} (body: gelesenes JSON oder null) oder Fehler
    mit code ('timeout', 'garmin', 'format'). Ergebnis {tage, schlaf, hfv, vo2, gewicht, alter, fehlt:[Teil], code}; code nur, wenn
-   nichts gelang: 'auth', 'rate', 'timeout' oder 'garmin'. Status 401 bricht sofort mit code 'auth' ab. */
+   nichts gelang: 'auth', 'rate', 'timeout' oder 'garmin'. Ein einzelnes 401 oder 403 kennzeichnet nur diesen Teil als fehlend;
+   erst wenn nichts gelingt und drei Teile 401 melden, bricht der Abruf als Anmeldefehler ab (das Token ist dann ungültig). */
 export async function ggAbruf(hole, von, bis, parallel){
   const offen = ggPlan(von, bis), out = {tage:[], schlaf:[], hfv:[], vo2:[], gewicht:[], alter:[]}, fehlt = new Set(), codes = [];
-  let gut = 0, auth = false;
+  let gut = 0, auth = false, n401 = 0;
   const eins = async q => {
     try {
       const r = await hole(q.weg);
-      if (r.status === 401) { auth = true; return; }
+      if (r.status === 401) { fehlt.add(q.teil); codes.push('auth'); if (++n401 >= 3 && !gut) auth = true; return; }
       if (r.status === 400 && q.ohneGrenze && ggTage(q.a, q.b) > 28) { ggStuecke(q.a, q.b, 28).forEach(([a, b]) => offen.push({teil:q.teil, a, b, weg:ADR[q.teil](a, b)})); return; }
       if (r.status < 200 || r.status > 299) { fehlt.add(q.teil); codes.push(r.status === 403 ? 'auth' : r.status === 429 ? 'rate' : 'garmin'); return; }
       out[q.teil].push(...ggDicht[q.teil](r.status === 204 ? null : r.body)); gut++;
@@ -70,7 +72,7 @@ export async function ggAbruf(hole, von, bis, parallel){
   /* Wellen aus Läufern; nachgeschobene Stücke nimmt ein Läufer auf oder die nächste Welle */
   const lauf = async () => { while (offen.length && !auth) await eins(offen.shift()); };
   while (offen.length && !auth) await Promise.all(Array.from({length:parallel || GG_PARALLEL}, lauf));
-  if (auth) return {code:'auth'};
+  if (auth && !gut) return {code:'auth'};
   const res = {von, bis, ...out, fehlt:[...fehlt]};
   if (!gut) res.code = ['rate', 'timeout', 'garmin'].find(c => codes.includes(c)) || 'auth';
   return res;

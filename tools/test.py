@@ -221,7 +221,11 @@ def lauf(args, proz, profil):
 
 
 def main():
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    # Abbruch von außen (TERM, HUP): über sys.exit durch den finally-Block, damit Chrome und der eigene Profilordner verschwinden.
+    # Aufgeräumt wird nur der selbst angelegte Ordner, nie fremde relentless-chrome-*-Ordner.
+    for sig, rc in ((signal.SIGTERM, 143), (getattr(signal, 'SIGHUP', None), 129)):
+        if sig is not None:
+            signal.signal(sig, lambda *_, rc=rc: sys.exit(rc))
     proz, profil = [], tempfile.mkdtemp(prefix='relentless-chrome-')
     try:
         return lauf(sys.argv[1:], proz, profil)
