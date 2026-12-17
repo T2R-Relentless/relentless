@@ -143,11 +143,11 @@ function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid || !evUndoOk())
   evUndo = null; save(); render(); }
 function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return ''; /* tag: Coach (bis Tagesende, Prüfsumme); karte: die Coach-Karte zeigt „Rückgängig“ schon */
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
-/* Kommende Tage der laufenden Woche neu, heute, Vergangenes und Erledigtes bleiben */
+/* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben */
 function evReplan(){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
   const t = todayIdx(); let nw = null; try { nw = genWeek(S.p, S.wk); } catch (e) { elog(e); return; }
-  S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] ? nw[i] : x);
+  S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] && !wkSperreBleibt(x, nw[i]) ? nw[i] : x);
 }
 function evMirror(){ try { const subs = JSON.parse(JSON.stringify(S.p.subs || [])); S.d = {...(S.d || {}), ...JSON.parse(JSON.stringify(S.p)), subs}; } catch (e) { elog(e); } }
 function evAccept(){

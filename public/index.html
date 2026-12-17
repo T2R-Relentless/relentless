@@ -2280,10 +2280,29 @@ function testDueWeek(p, w){
   if (w === tg + 1) { const pl = tg === S.wk && S.plan ? S.plan : (() => { try { return genWeek(p, tg); } catch (e) { elog(e); return []; } })(); return !pl.some(x => x && x.t === 'test'); }
   return false;
 }
+/* Fitness-Check nach einer Meldung zum Befinden (Fachregeln 17.12.2026): darf die Automatik ihn auf das Datum ds legen?
+   krank und Schmerzen frühestens +7 Tage (Schmerzen nicht vor Ende der Pause), leicht erkältet +3, richtig platt +2,
+   „Noch angeschlagen“ +3 ab der Bestätigung. „Wieder gesund“ verkürzt nichts. Gleiche Abstände wie feelDay.
+   vor: nur Meldungen vor diesem Datum. Nötig beim Wochenwechsel (49-start): S.wk ist schon neu, S.plan noch die alte Woche. */
+const TEST_FEEL = {sick:7, inj:7, neck:3, heavy:2}, TEST_ACK = 3;
+function testFrei(ds, vor){
+  try {
+    const gilt = d => !!d && d < ds && (!vor || d < vor);
+    for (let k = 1; k < 7; k++) { const d = addD(ds, -k); if (!gilt(d)) continue; const a = coAt(d), x = a && a.x; if (!x) continue;
+      if (k < (TEST_FEEL[x.feel] || 0) || (x.feelWhy === 'ill' && k < TEST_ACK)) return false; }
+    const act = (S.coach && S.coach.act) || {};
+    if (gilt(act.d) && /^R0[ke]$/.test(act.r || '') && (act.k === 'ack' || act.k === 'neck') && ddiff(act.d, ds) < TEST_ACK) return false;
+    const l = ((S.coach && S.coach.inj) || {}).last;
+    if (gilt(l)) { const a = coAt(l); if ((!a || (a.x && a.x.feel === 'inj')) && (ddiff(l, ds) < TEST_FEEL.inj || ds < sickInjEnd(l))) return false; }
+  } catch (e) { elog(e); }
+  return true;
+}
 function placeTest(res, p, w){
   const due = testOwed(p), wd0 = addD(p.start, (w - 1) * 7), dueW = !testWeeks(p).includes(w) && testDueWeek(p, w);
   if ((!testWeeks(p).includes(w) && !dueW) || res.some(x => x.sub || /^Eventtag/.test(x.n || '') || x.t === 'test')) return res;
-  const so = w === 1 ? startOff(p) : 0, ok = j => j >= so && !res[j].parts && capOf(p, j) >= 55 && (!dueW || testWeeks(p).includes(w) || addD(wd0, j) >= due);
+  /* Abstand nach Krankheit nur für die laufende und kommende Wochen, solange der Check der Woche nicht gemacht ist */
+  const heute = iso(0), frei = addD(wd0, 6) < heute || testDoneSince(p, w) ? () => true : j => testFrei(addD(wd0, j), S.prevPlan && S.prevPlan.plan === S.plan ? wd0 : '');
+  const so = w === 1 ? startOff(p) : 0, ok = j => j >= so && !res[j].parts && capOf(p, j) >= 55 && frei(j) && (!dueW || testWeeks(p).includes(w) || addD(wd0, j) >= due);
   let i = p.sanft && w === t0W(p) && !dueW ? snTestDay(res, p, ok) : -1;
   if (i < 0) i = res.findIndex((x, j) => ok(j) && HARD.includes(x.t));
   if (i < 0) i = res.findIndex((x, j) => ok(j) && x.t === 'base' && !(res[j - 1] && res[j - 1].t === 'long'));
@@ -4940,7 +4959,9 @@ function applyCyc(res, p, w){
 }
 /* Planänderungen gelten ab morgen: vergangene Tage und das heutige Training bleiben, wie sie sind */
 const keepT = nw => { if (!S.plan || !S.p || !hasStarted(S.p)) return nw; const t = todayIdx(); return nw.map((x, i) => i <= t && S.plan[i] ? (i === t ? {...S.plan[i], kept:1} : S.plan[i]) : x); };
-function replanCyc(){ if (!S.p || !S.plan || !S.wk) return; const t = hasStarted(S.p) ? todayIdx() : 0, nw = genWeek(S.p, S.wk); S.plan = S.plan.map((x, i) => (hasStarted(S.p) && i <= t) || x.adapted || x.varOf || x.moved || (S.done && S.done[i]) || (S.actual && S.actual[i]) ? (hasStarted(S.p) && i === t ? {...x, kept:1} : x) : nw[i]); }
+/* Gesperrte Tage bleiben gesperrt (außer am Eventtag); bleibt schon ein Fitness-Check stehen, kommt kein zweiter dazu */
+const wkSperreBleibt = (x, n) => !!(x && x.blocked) && !wpEvDay(n);
+function replanCyc(){ if (!S.p || !S.plan || !S.wk) return; const st = hasStarted(S.p), t = st ? todayIdx() : 0, nw = genWeek(S.p, S.wk), bleibt = (x, i) => (st && i <= t) || x.adapted || x.varOf || x.moved || wkSperreBleibt(x, nw[i]) || !!(S.done && S.done[i]) || !!(S.actual && S.actual[i]), chk = S.plan.some((x, i) => x.t === 'test' && bleibt(x, i)); S.plan = S.plan.map((x, i) => bleibt(x, i) || (chk && nw[i].t === 'test') ? (st && i === t ? {...x, kept:1} : x) : nw[i]); }
 function perStart(ds){
   ds = ds || iso(0); if (ds > iso(0)) return;
   const prev = S.d.cycLast, df = prev ? Math.round((new Date(ds + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 864e5) : 0;
@@ -5793,8 +5814,12 @@ function wpTestSync(P0, w, gone){
   const p = S.p; if (!p) return; const hasT = L => (L || []).some(x => x && x.t === 'test');
   try {
     if (w !== S.wk) { const P1 = genWeek(p, w); gone = hasT(P0) && !hasT(P1); if (!gone && !hasT(P1)) return; }
-    if (gone) { if (p.testDue && !testDoneSince(p, p.testDue.w)) return; p.testDue = {from:wpDue(w), w, wp:1}; if (S.d) S.d.testDue = p.testDue; return; }
-    if (p.testDue && p.testDue.wp && p.testDue.w === w) { delete p.testDue; if (S.d) delete S.d.testDue; }
+    if (gone) { if (p.testDue && !testDoneSince(p, p.testDue.w) && !(w > S.wk && p.testDue.wp && p.testDue.w === w)) return; p.testDue = {from:wpDue(w), w, wp:1}; if (S.d) S.d.testDue = p.testDue; return; }
+    if (p.testDue && p.testDue.wp && p.testDue.w === w) {
+      delete p.testDue; if (S.d) delete S.d.testDue;
+      /* Ist dahinter noch ein älterer Check offen, würde er sofort in die laufende Woche springen: Er bleibt in Woche w */
+      if (w > S.wk && testOwed(p) && testDueWeek(p, S.wk)) { p.testDue = {from:addD(p.start, (w - 1) * 7), w, wp:1, alt:S.wk}; if (S.d) S.d.testDue = p.testDue; }
+    }
   } catch (e) { elog(e); }
 }
 /* Diese Woche: Menge der gesperrten Tage übernehmen (Notizen, S.blocked, Check) */
@@ -7834,7 +7859,7 @@ function privSettings(){
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
 const APP_BUILD = '20261213091800';
-const APP_BUILT = '20261217215842';
+const APP_BUILT = '20261217222954';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -11098,16 +11123,35 @@ function rcSub(){ try { const W = rcWeeks().filter(r => !r.live), last = W[W.len
 /* Kurzer Ausblick für den Wochenrückblick auf der Startseite */
 function rcNext(){ try { if (!S.plan) return ''; const L = S.plan.map((x, i) => [x, i]).filter(([x]) => x && x.m && (HARD.includes(x.t) || x.t === 'long' || x.t === 'race' || x.t === 'test')).slice(0, 2); return L.length ? `Diese Woche wichtig: ${L.map(([x, i]) => `„${rcN(x.n)}“ am ${DAYS[i]}`).join(', ')}.` : ''; } catch (e) { elog(e); return ''; } }
 /* Bestehende Pläne: fehlender Start-Fitnesstest in der laufenden Woche nachtragen (einmalig) */
+/* Gesperrter Tag: dort setzt die Automatik nie einen Fitness-Check ein (die Sperre sieht sonst wie ein freier Ruhetag aus) */
+const tdSperre = j => !!((S.blocked || {})[j] || (S.plan[j] && S.plan[j].blocked));
+/* Tage, die tdFix und t0Fix für den Check nehmen dürfen: frühestens morgen, nie gesperrt, mit Abstand nach krank, erkältet usw. */
+const tdTagOk = (p, j) => j > todayIdx() && !tdSperre(j) && testFrei(addD(wkStart(p, S.wk), j));
+/* Gestern nicht hart oder lang (sonst misst der Check zu niedrig); Montag zählt der Sonntag der Vorwoche */
+function tdVortagOk(j){ const pp = S.prevPlan, y = j > 0 ? S.plan[j - 1] : pp && pp.w === S.wk - 1 ? (pp.plan || [])[6] : null; return !(y && (isHardS(y) || y.t === 'long')); }
+/* Bis Version 244 konnte der Nachholtest eine Sperre überschreiben: Sperre ab heute wiederherstellen, der Check bleibt offen */
+function tdSperreHeil(){
+  let n = 0; const t = todayIdx();
+  (S.plan || []).forEach((x, j) => {
+    if (j < t || !x || x.t !== 'test' || !x.adapted || x.blocked || !(S.blocked || {})[j] || S.done[j] || (S.actual && S.actual[j])) return;
+    S.plan[j] = {...REST, n:'Tag gesperrt', st:'Du hast diesen Tag für diese Woche gesperrt.', tip:'Du kannst ihn jederzeit wieder freigeben.', blocked:true, held:x.orig && x.orig.m > 0 ? x.orig : null};
+    S.log = (S.log || []).filter(l => !(l.day === j && /^Fitness-Check (nachgeholt|eingeplant)$/.test(l.title || ''))); n++;
+  });
+  if (n) save();
+}
 function tdFix(p){
   try {
-    if (!p || S.step !== 0 || !S.plan || !hasStarted(p)) return; if (p.owedSince == null) { p.owedSince = S.wk; save(); }
+    if (!p || S.step !== 0 || !S.plan || !hasStarted(p)) return; tdSperreHeil();
+    /* Vormerkung aus „Woche planen“ für einen älteren Check (alt): schon vorher gemacht, also nichts mehr offen */
+    if (p.testDue && p.testDue.alt && testDoneSince(p, p.testDue.alt)) { delete p.testDue; if (S.d) delete S.d.testDue; save(); }
+    if (p.owedSince == null) { p.owedSince = S.wk; save(); }
     const due = testOwed(p), dueOn = !!due && testDueWeek(p, S.wk);
     /* Testwoche, deren Plan noch ohne Fitness-Check erzeugt wurde (z. B. nur Pendeltage): einmalig nachtragen */
     const curOn = !dueOn && testsOn(p) && testWeeks(p).includes(S.wk) && !testDoneSince(p, S.wk) && !(p.testDue && p.testDue.w === S.wk) && !(p.tdCur || []).includes(S.wk);
     if ((!dueOn && !curOn) || S.plan.some(x => x && x.t === 'test')) return; const due0 = dueOn ? due : '';
-    const t = todayIdx(), ok = j => j >= t && addD(p.start, (S.wk - 1) * 7 + j) >= (due0 || '') && !S.plan[j].parts && !S.done[j] && !(S.actual && S.actual[j]) && p.avail[j] && capOf(p, j) >= 55 && S.plan[j] && !S.plan[j].sub && S.plan[j].feel !== 'sick' && !/^Eventtag/.test(S.plan[j].n || '') && S.plan[j].fu == null;
+    const ok = j => tdTagOk(p, j) && addD(p.start, (S.wk - 1) * 7 + j) >= (due0 || '') && !S.plan[j].parts && !S.done[j] && !(S.actual && S.actual[j]) && p.avail[j] && capOf(p, j) >= 55 && S.plan[j] && !S.plan[j].sub && S.plan[j].feel !== 'sick' && !/^Eventtag/.test(S.plan[j].n || '') && S.plan[j].fu == null;
     if (S.plan.some(x => x && (x.sub || /^Eventtag/.test(x.n || '')))) return;
-    const c = [0, 1, 2, 3, 4, 5, 6].filter(ok), j = c.find(q => HARD.includes(S.plan[q].t)) ?? c.find(q => ['base', 'rec', 'tempo'].includes(S.plan[q].t)) ?? c.find(q => S.plan[q].t === 'long') ?? c.find(q => !S.plan[q].m);
+    const c = [0, 1, 2, 3, 4, 5, 6].filter(ok), j = c.find(q => HARD.includes(S.plan[q].t)) ?? c.find(q => ['base', 'rec', 'tempo'].includes(S.plan[q].t) && tdVortagOk(q)) ?? c.find(q => S.plan[q].t === 'long') ?? c.find(q => !S.plan[q].m && tdVortagOk(q));
     if (curOn) { p.tdCur = [...(p.tdCur || []), S.wk]; save(); }
     if (j == null) return;
     S.plan[j] = {...TESTX(), ...(dueOn ? {n:p.testArt === 'ramp' ? 'Fitness-Check (nachgeholt): Rampentest' : 'Fitness-Check (nachgeholt): 20-Min-Test'} : {}), adapted:true, orig:S.plan[j].m ? S.plan[j] : undefined};
@@ -11118,8 +11162,8 @@ function t0Fix(p){
   try {
     if (!p || !p.test0 || p.t0fix || !S.plan || S.step !== 0 || Object.keys(p.res || {}).length || !testWeeks(p).includes(S.wk) || S.wk > 2) return;
     if (S.plan.some(x => x && x.t === 'test')) { p.t0fix = 1; return; }
-    const t = todayIdx(), cand = S.plan.map((x, j) => ({x, j})).filter(({x, j}) => j >= t && !S.done[j] && !(S.actual && S.actual[j]) && p.avail[j] && capOf(p, j) >= 55 && !x.sub && !/^Eventtag/.test(x.n || ''));
-    const pick = cand.find(({x}) => HARD.includes(x.t)) || cand.find(({x}) => x.t === 'base' || x.t === 'rec') || cand.find(({x}) => x.t === 'long') || cand.find(({x}) => !x.m);
+    const cand = S.plan.map((x, j) => ({x, j})).filter(({x, j}) => tdTagOk(p, j) && !S.done[j] && !(S.actual && S.actual[j]) && p.avail[j] && capOf(p, j) >= 55 && !x.sub && !/^Eventtag/.test(x.n || ''));
+    const pick = cand.find(({x}) => HARD.includes(x.t)) || cand.find(({x, j}) => (x.t === 'base' || x.t === 'rec') && tdVortagOk(j)) || cand.find(({x}) => x.t === 'long') || cand.find(({x, j}) => !x.m && tdVortagOk(j));
     p.t0fix = 1;
     if (pick) { S.plan[pick.j] = {...TESTX(), orig:S.plan[pick.j].m ? S.plan[pick.j] : undefined}; S.log.unshift({title:'Fitnesstest eingeplant', day:pick.j, text:`Dein Fitnesstest zu Beginn fehlte in dieser Woche. Er steht jetzt am ${DAYS[pick.j]}.`}); }
     save();
@@ -14545,11 +14589,11 @@ function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid || !evUndoOk())
   evUndo = null; save(); render(); }
 function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return ''; /* tag: Coach (bis Tagesende, Prüfsumme); karte: die Coach-Karte zeigt „Rückgängig“ schon */
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
-/* Kommende Tage der laufenden Woche neu, heute, Vergangenes und Erledigtes bleiben */
+/* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben */
 function evReplan(){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
   const t = todayIdx(); let nw = null; try { nw = genWeek(S.p, S.wk); } catch (e) { elog(e); return; }
-  S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] ? nw[i] : x);
+  S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] && !wkSperreBleibt(x, nw[i]) ? nw[i] : x);
 }
 function evMirror(){ try { const subs = JSON.parse(JSON.stringify(S.p.subs || [])); S.d = {...(S.d || {}), ...JSON.parse(JSON.stringify(S.p)), subs}; } catch (e) { elog(e); } }
 function evAccept(){
@@ -14972,7 +15016,7 @@ function dykTss(){ lbCh.met = 'tss'; navGo('logbook'); setTimeout(() => { try { 
 /* ---------- F14: Versionsstand in der App ablesbar ----------
    Eine Quelle: APP_BUILD (aus build/BUILD_ID), APP_VERSION (aus build/APP_VERSION) und APP_SW (aus der Cache-Version
    in relentless/public/sw.js) setzt der Build ein; version.json enthält dieselben Werte, build.sh --check prüft das. */
-const APP_VERSION = 244, APP_SW = 'relentless-v81';
+const APP_VERSION = 245, APP_SW = 'relentless-v82';
 let viOpen = false, viMsg = '', updVer = 0;
 /* 20261107180000 → „07.11.2026, 18:00“ bzw. „07 Nov 2026, 18:00“ */
 function viDate(id){ const m = String(id || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/); if (!m) return String(id || '');

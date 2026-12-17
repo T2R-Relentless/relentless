@@ -72,10 +72,29 @@ function testDueWeek(p, w){
   if (w === tg + 1) { const pl = tg === S.wk && S.plan ? S.plan : (() => { try { return genWeek(p, tg); } catch (e) { elog(e); return []; } })(); return !pl.some(x => x && x.t === 'test'); }
   return false;
 }
+/* Fitness-Check nach einer Meldung zum Befinden (Fachregeln 17.12.2026): darf die Automatik ihn auf das Datum ds legen?
+   krank und Schmerzen frühestens +7 Tage (Schmerzen nicht vor Ende der Pause), leicht erkältet +3, richtig platt +2,
+   „Noch angeschlagen“ +3 ab der Bestätigung. „Wieder gesund“ verkürzt nichts. Gleiche Abstände wie feelDay.
+   vor: nur Meldungen vor diesem Datum. Nötig beim Wochenwechsel (49-start): S.wk ist schon neu, S.plan noch die alte Woche. */
+const TEST_FEEL = {sick:7, inj:7, neck:3, heavy:2}, TEST_ACK = 3;
+function testFrei(ds, vor){
+  try {
+    const gilt = d => !!d && d < ds && (!vor || d < vor);
+    for (let k = 1; k < 7; k++) { const d = addD(ds, -k); if (!gilt(d)) continue; const a = coAt(d), x = a && a.x; if (!x) continue;
+      if (k < (TEST_FEEL[x.feel] || 0) || (x.feelWhy === 'ill' && k < TEST_ACK)) return false; }
+    const act = (S.coach && S.coach.act) || {};
+    if (gilt(act.d) && /^R0[ke]$/.test(act.r || '') && (act.k === 'ack' || act.k === 'neck') && ddiff(act.d, ds) < TEST_ACK) return false;
+    const l = ((S.coach && S.coach.inj) || {}).last;
+    if (gilt(l)) { const a = coAt(l); if ((!a || (a.x && a.x.feel === 'inj')) && (ddiff(l, ds) < TEST_FEEL.inj || ds < sickInjEnd(l))) return false; }
+  } catch (e) { elog(e); }
+  return true;
+}
 function placeTest(res, p, w){
   const due = testOwed(p), wd0 = addD(p.start, (w - 1) * 7), dueW = !testWeeks(p).includes(w) && testDueWeek(p, w);
   if ((!testWeeks(p).includes(w) && !dueW) || res.some(x => x.sub || /^Eventtag/.test(x.n || '') || x.t === 'test')) return res;
-  const so = w === 1 ? startOff(p) : 0, ok = j => j >= so && !res[j].parts && capOf(p, j) >= 55 && (!dueW || testWeeks(p).includes(w) || addD(wd0, j) >= due);
+  /* Abstand nach Krankheit nur für die laufende und kommende Wochen, solange der Check der Woche nicht gemacht ist */
+  const heute = iso(0), frei = addD(wd0, 6) < heute || testDoneSince(p, w) ? () => true : j => testFrei(addD(wd0, j), S.prevPlan && S.prevPlan.plan === S.plan ? wd0 : '');
+  const so = w === 1 ? startOff(p) : 0, ok = j => j >= so && !res[j].parts && capOf(p, j) >= 55 && frei(j) && (!dueW || testWeeks(p).includes(w) || addD(wd0, j) >= due);
   let i = p.sanft && w === t0W(p) && !dueW ? snTestDay(res, p, ok) : -1;
   if (i < 0) i = res.findIndex((x, j) => ok(j) && HARD.includes(x.t));
   if (i < 0) i = res.findIndex((x, j) => ok(j) && x.t === 'base' && !(res[j - 1] && res[j - 1].t === 'long'));

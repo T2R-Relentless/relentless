@@ -562,3 +562,61 @@ test('F46 Ausgleich: geänderte Einheit → Hinweis statt stillem Verwerfen, Kar
   a.$(`goWeek(${w})`); a.page('week'); ok(/Dein Ausgleich/.test(a.text()), 'Hinweis in der Woche ' + i);
   a.$('vw = null; S.fold = {}; save()'); a.page(null); a.$("dykGo('impDyk()')"); await a.tick(150); ok(a.$('S.fold.imp'), 'Karte aufgeklappt'); ok(a.f.contentDocument.getElementById('fx-imp'), 'Anker fx-imp'); a.noErrors();
 });
+
+/* Fehler 17.12.2026: Der nachgeholte Fitness-Check überschrieb einen gesperrten Sonntag, obwohl „leicht erkältet“ gemeldet war */
+const tsDat = wDat({commuter:false, commute:[false, false, false, false, false, false, false], startDate:'2026-11-09'});
+const tsT = a => a.$("S.plan.findIndex(x => x && x.t === 'test')"), tsD = (w, i) => new Date(2026, 10, 9 + (w - 1) * 7 + i, 9, 30).getTime(), tsIso = (w, i) => { const d = new Date(tsD(w, i)), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+/* Woche w ohne Check, offener Check ab from; code stellt den Rest der Lage her (vor dem ersten Zeichnen) */
+async function tsApp(w, i, from, code){
+  const a = await boot({now:at(2026, 11, 9)}); makePlan(a, tsDat); a.$('save()'); const b = await boot({now:tsD(w, i), store:a.store()});
+  b.$(`S.wk = ${w}; S.p.owedSince = ${w}; S.p.tdCur = [${w}]; S.prevPlan = null; S.plan = genWeek(S.p, ${w}).map(x => x.t === 'test' ? {...REST} : x); S.blocked = {}; S.done = {}; S.log = []; S.ov = {}; S.coach = {}; S.p.testDue = S.d.testDue = ${from ? `{from:'${from}', w:${w}}` : 'undefined'}; ${code || ''}; save(); render()`);
+  return b;
+}
+const TS_FREI = 'S.plan = S.plan.map(() => ({...REST}))', TS_SPERRE = "S.plan[6] = {...REST, n:'Tag gesperrt', blocked:true, wpJ:1, held:null}; S.blocked = {6:true}";
+test('Nachholtest: gesperrter Tag bleibt gesperrt, der Check rückt in die nächste Woche', async () => {
+  const a = await tsApp(6, 4, tsIso(6, 6), `${TS_FREI}; ${TS_SPERRE}`);
+  eq(tsT(a), -1, 'kein Check in dieser Woche'); ok(a.$('S.plan[6].blocked && S.blocked[6]'), 'Sperre bleibt'); ok(a.$('testOwed(S.p)'), 'weiter offen');
+  ok(hasTest(a.$('genWeek(S.p, 7)')), 'nächste Woche'); a.noErrors();
+  const b = await tsApp(6, 4, tsIso(6, 6), TS_FREI); eq(tsT(b), 6, 'ohne Sperre weiter am Sonntag'); b.noErrors();
+});
+test('Nachholtest: überschriebene Sperre aus Version 244 wird wiederhergestellt', async () => {
+  const a = await tsApp(6, 4, tsIso(6, 6), `${TS_FREI}; S.plan[6] = {...TESTX(), n:'Fitness-Check (nachgeholt): 20-Min-Test', adapted:true}; S.blocked = {6:true}; S.log = [{title:'Fitness-Check nachgeholt', day:6, text:'x'}]`);
+  ok(a.$("S.plan[6].blocked && S.plan[6].t === 'rest'"), 'wieder gesperrt'); eq(tsT(a), -1); ok(!a.$("S.log.some(l => l.title === 'Fitness-Check nachgeholt')"), 'Hinweis weg');
+  a.$('toggleBlock(6)'); ok(!a.$('S.blocked[6]') , 'lässt sich freigeben'); a.noErrors();
+});
+test('Nachholtest: Abstand nach krank, erkältet, platt und „Noch angeschlagen“; nie für heute', async () => {
+  for (const [lv, n] of [['sick', 7], ['inj', 7], ['neck', 3], ['heavy', 2]]) {
+    const a = await tsApp(6, 1, null, `${TS_FREI}; S.plan[1].feel = '${lv}'`);
+    eq(a.$(`[1, 2, 3, 4, 5, 6, 7].map(k => testFrei(addD('${tsIso(6, 1)}', k)))`), [1, 2, 3, 4, 5, 6, 7].map(k => k >= n), lv); a.noErrors();
+  }
+  const b = await tsApp(6, 1, null, `${TS_FREI}; S.plan[0].feel = 'neck'; S.coach = {act:{d:'${tsIso(6, 1)}', r:'R0e', k:'ack'}}`);
+  eq(b.$(`[2, 3, 4].map(j => testFrei(addD(wkStart(S.p, 6), j)))`), [false, false, true], 'ab Bestätigung +3');
+  const c = await tsApp(6, 6, tsIso(6, 6), TS_FREI); eq(tsT(c), -1, 'Sonntag: nicht mehr für heute'); ok(hasTest(c.$('genWeek(S.p, 7)')), 'nächste Woche');
+  const d = await tsApp(6, 4, tsIso(6, 5), `${TS_FREI}; S.plan[4] = {...D('vo2', 'VO2max', 60, 110, 120, '', '', ''), adapted:true}`); eq(tsT(d), 6, 'nicht am Tag nach einer harten Einheit'); d.noErrors();
+});
+test('Nachholtest: krank am Sonntag, nach dem Wochenwechsel kein Check vor +7', async () => {
+  const a = await tsApp(6, 6, tsIso(7, 1), `${TS_FREI}; S.plan[6].feel = 'sick'; S.plan[1].feel = 'sick'`);
+  ok(a.$("genWeek(S.p, 7).findIndex(x => x.t === 'test')") % 6 === 0 || !hasTest(a.$('genWeek(S.p, 7)')), 'Vorschau: frühestens Sonntag');
+  a.setNow(tsD(7, 0)); a.$('render()'); const t = tsT(a); ok(t === -1 || t === 6, 'Woche 7: ' + t); ok(a.$('testOwed(S.p)'), 'weiter offen'); a.noErrors();
+});
+test('Nachholtest: Planen der nächsten Woche zieht keinen älteren offenen Check in die laufende Woche', async () => {
+  const a = await tsApp(12, 2, null, `S.p.owedSince = 1; S.p.testDue = S.d.testDue = {from:'${tsIso(14, 0)}', w:13, wp:1}`); eq(tsT(a), -1, 'vorher');
+  a.$('wpOff(13, 0); if (wpPend) wpGo(false)'); a.$('render()'); eq(tsT(a), -1, 'laufende Woche unverändert');
+  eq(a.$("genWeek(S.p, 13).filter(x => x.t === 'test').length"), 1, 'Check in der geplanten Woche'); a.noErrors();
+});
+for (const [n, code] of [['Event ändern (evReplan)', 'evReplan()'], ['Einstellungen (replanCyc)', 'replanCyc()']]) test(`Nachholtest bei ${n}: Sperre und Abstand nach einer Erkältung bleiben, höchstens ein Check`, async () => {
+  const a = await tsApp(6, 1, tsIso(6, 2), "S.plan[0].feel = 'neck'; S.plan[4] = {...REST, n:'Tag gesperrt', blocked:true, held:null}; S.blocked = {4:true}");
+  for (let k = 0; k < 2; k++) { a.$(code); ok(a.$('S.plan[4].blocked && S.blocked[4]'), 'Sperre bleibt'); ok(a.$("S.plan.filter(x => x.t === 'test').length") <= 1, 'höchstens ein Check'); const t = tsT(a); ok(t === -1 || t >= 3, 'frühestens Donnerstag: ' + t); a.$('render()'); }
+  ok(a.$('testOwed(S.p)'), 'weiter offen'); a.noErrors();
+});
+test('Woche zurücksetzen nach „krank“: kein Fitness-Check vor +7', async () => {
+  const a = await tsApp(6, 1, tsIso(6, 2), "S.plan[0].feel = 'sick'"); eq(tsT(a), -1, 'vorher'); a.$('resetWeek()'); eq(tsT(a), -1, 'nachher'); a.noErrors();
+});
+test('Starttest nachtragen (t0Fix): nicht auf gesperrte Tage, nicht nach einer Erkältung', async () => {
+  const a = await tsApp(1, 2, null, "S.plan = S.plan.map(() => ({...REST})); S.plan[2].feel = 'neck'; S.plan[5] = {...REST, n:'Tag gesperrt', blocked:true, held:null}; S.blocked = {5:true}; S.p.test0 = S.d.test0 = true; S.p.tests = true; S.p.res = {}; S.p.xTests = [1]; delete S.p.t0fix");
+  eq(tsT(a), 6, 'Sonntag statt gesperrtem Samstag'); a.noErrors();
+});
+test('Vormerkung für einen älteren Check entfällt, wenn er vorher gemacht wurde', async () => {
+  const a = await tsApp(12, 2, null, `S.p.owedSince = 1; S.p.testDue = S.d.testDue = {from:'${tsIso(13, 0)}', w:13, wp:1, alt:12}; S.p.testDone = [12]`);
+  ok(!a.$('S.p.testDue') && !a.$('S.d.testDue'), 'Vormerkung weg'); a.noErrors();
+});
