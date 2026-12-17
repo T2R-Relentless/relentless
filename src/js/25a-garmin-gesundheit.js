@@ -12,8 +12,11 @@
      lz {d, n}: Abrufe von heute, nach denen noch Nachtwerte fehlten (Abstand 1, 2, 4 Std.), ln: Abrufe in Folge mit fehlendem Teil
      (nach 3 wird der Zeitraum nicht mehr nachgefordert).
    S.hgKi = {at, v:1}  eigene Zustimmung: Wörter zur Einschätzung an den KI-Coach (25c). Standard: keine.
-   Schnappschüsse im Gerät (29) bringen diese drei Felder nie zurück: hgWeg löscht sie dort (hgSnapWeg), und beim Wiederherstellen
-   eines Schnappschusses gilt immer der Stand von jetzt (hgSnapState). Eine selbst geladene Sicherungsdatei bringt sie mit.
+   Schnappschüsse im Gerät (29) bringen widerrufene Werte nie zurück: hgWeg löscht die drei Felder dort (hgSnapWeg) und merkt sich
+   den Zeitpunkt außerhalb von S (HG_WEGK). Ein Schnappschuss von vor dem letzten Widerruf oder Trennen wird ohne seine drei Felder
+   wiederhergestellt (es gilt der Stand von jetzt), jeder spätere mit seinen eigenen (hgSnapFuer): so nimmt „Rückgängig“ auch den
+   angenommenen Vorschlag (act) zurück und bringt nach „Alles zurücksetzen“ die Werte wieder. Eine selbst geladene
+   Sicherungsdatei bringt sie mit.
    Garmin-Werte stehen nie in S.mo. Die Automatik (aeRun) rechnet in hgOhne() und sieht sie nicht. */
 const HG_TAGE = 365, HG_ERST = 90, HG_MINN = 14, HG_STD = 36e5;
 const HG_GR = {sl:[120, 840], hv:[5, 250], rh:[30, 120], st:[1, 100], bx:[1, 100], bn:[1, 100], re:[4, 40], ox:[50, 100], sp:[1, 200000], kg:[30, 250], vo:[10, 100], fa:[5, 120]};
@@ -80,9 +83,13 @@ function hgSt(){ if (!S.hg) return {v:1, d:{}}; if (S.hg !== hgRein) { S.hg = hg
 /* Während fn gibt es keine Garmin-Gesundheitswerte (hgHeute liefert null). Schirmt die Automatik ab (48i, aeRun). */
 function hgOhne(fn){ hgAus++; try { return fn(); } finally { hgAus--; } }
 /* Nur Werte und Zustimmung löschen, gespeichert wird beim Aufrufer. Ein laufender Abruf schreibt danach nichts mehr. */
-function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; hgRein = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
+function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; hgRein = null; hgMsg = null; hgBusy = false; hgGen++; try { localStorage.setItem(HG_WEGK, String(Date.now())); } catch (e) { elog(e); } hgSnapWeg().catch(e => elog(e)); }
 /* ---------- Schnappschüsse im Gerät ---------- */
-const HG_SNAP = ['hg', 'hgOk', 'hgKi'];
+const HG_SNAP = ['hg', 'hgOk', 'hgKi'], HG_WEGK = 'relentless.hg.weg'; /* HG_WEGK: Zeitpunkt des letzten Widerrufs oder Trennens (nur eine Zahl) */
+const hgWegAt = () => { try { return +localStorage.getItem(HG_WEGK) || 0; } catch (e) { return 0; } };
+/* Zustand eines Schnappschusses v für das Wiederherstellen: wurde seit dem Schnappschuss widerrufen oder getrennt, zählen seine
+   Gesundheitswerte und Zustimmungen nicht (Stand von jetzt), sonst bleiben sie, wie sie im Schnappschuss stehen. */
+function hgSnapFuer(v){ return typeof v.state !== 'string' ? v.state : hgWegAt() >= (+v.at || 0) ? hgSnapState(v.state, S) : v.state; }
 /* Zustand eines Schnappschusses (Text) ohne Gesundheitswerte und Zustimmungen; mit: stattdessen diese Felder aus diesem Zustand */
 function hgSnapState(txt, mit){
   try { const o = JSON.parse(txt); if (!o || typeof o !== 'object' || Array.isArray(o)) return txt; let ch = false;

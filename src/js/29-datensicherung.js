@@ -23,7 +23,7 @@
    gekürzt (coGd, 48m); ältere Sicherungen ohne diese Felder laden wie bisher (v:1 behält den Steckbrief, kein Gedächtnis).
    F55: Gesundheitswerte aus Garmin (S.hg) und die Zustimmung dazu (S.hgOk = {at, v:1}) stehen im Zustand, nicht in den Plänen. Beim
    ersten Lesen prüft und kürzt hgNorm (25a) sie; ältere Sicherungen ohne diese Felder laden ohne Werte und ohne Zustimmung.
-   Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät geben sie nie zurück (hgSnapState, hgSnapWeg). */
+   Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät geben sie nach Widerruf oder Trennen nie zurück (hgSnapFuer, hgSnapWeg). */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */
@@ -88,8 +88,8 @@ function bkPre(why){
 async function bkRestore(k){
   try { const v = await bkGet(k); if (!v) { bkMsg = 'Diese Sicherung gibt es nicht mehr.'; return render(); }
     const keep = bkLS(BK_GK); await bkPre('Vor dem Wiederherstellen');
-    /* F55: Ein Schnappschuss im Gerät bringt Gesundheitswerte und Zustimmungen nie zurück, es gilt der Stand von jetzt */
-    const st = typeof v.state === 'string' ? hgSnapState(v.state, S) : v.state;
+    /* F55: Ein Schnappschuss im Gerät bringt widerrufene Gesundheitswerte und Zustimmungen nie zurück (hgSnapFuer) */
+    const st = hgSnapFuer(v);
     bkWriteRaw({...v, state:st, side:{...(v.side || {}), ...(keep ? {[BK_GK]:keep} : {})}});
     try { track('sicherung-wiederhergestellt'); } catch (e) { elog(e); } location.reload();
   } catch (e) { elog(e); bkMsg = 'Wiederherstellen ist nicht möglich.'; render(); }

@@ -84,7 +84,9 @@ function coPack(){
   let wx = null; try { const w = ride ? wxDay(today, t, x) : null; if (w) wx = w.src === 'api' ? {tempC:coR(w.tmax >= HEAT_T ? w.tmax : w.tavg), tmax:coR(w.tmax), gefuehlt:coR(w.eff), regenProzent:coR(w.p), wind:w.wnd >= 30 ? 'stark' : w.wnd >= 15 ? 'mäßig' : 'schwach', boeen:w.gust == null ? null : coR(w.gust), gewitter:w.storm, wxVon:w.sh, wxBis:Math.min(24, w.eh), nass:!!w.wet, frisch:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), src:'api'} : {gefuehlt:coR(w.eff), nass:!!w.wet, src:'man'}; } catch (e) { elog(e); }
   let mor = {n:0, k:[]}; try { const st = morStat(); if (st.today && st.hrBase && st.today.hr >= st.hrBase + 5) mor.k.push('hr'); if (st.hrvLow) mor.k.push('hrv'); if (st.today && st.today.sleep === 'bad') mor.k.push('sleep'); mor.n = mor.k.length; } catch (e) { elog(e); }
   try { if (hgErsetzt()) mor = {n:0, k:[]}; } catch (e) { elog(e); } /* F55, Festlegung 2: mit Garmin-Einschätzung keine Vorschläge aus Handwerten; in der Automatik (hgOhne) unverändert */
-  let ovl = []; try { ovl = ovlSignals(); } catch (e) { elog(e); }
+  /* F55: Mit KI-Coach, aber ohne Zustimmung zur Weitergabe (S.hgKi) zählen hier die Handwerte wie bisher, damit die Nachtwerte auch
+     mittelbar (über Regel und Lage) nicht ins KI-Paket wirken */
+  let ovl = []; try { ovl = coKiOn() && !hgKiOk() ? hgOhneOvl(ovlSignals) : ovlSignals(); } catch (e) { elog(e); }
   const fitT = coFitHeute() && !x.feel; /* F50: „Fit und motiviert“ heute, ohne Befindens-Anpassung des Tages */
   let hs = null; try { hs = coHrSig(); } catch (e) { elog(e); }
   let gap = null; try { gap = gapInfo(); } catch (e) { elog(e); }

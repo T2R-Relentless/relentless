@@ -56,14 +56,14 @@ export const ggDicht = {
 /* Alle Teile abrufen, höchstens GG_PARALLEL gleichzeitig. hole(weg) → {status, body} (body: gelesenes JSON oder null) oder Fehler
    mit code ('timeout', 'garmin', 'format'). Ergebnis {tage, schlaf, hfv, vo2, gewicht, alter, fehlt:[Teil], code}; code nur, wenn
    nichts gelang: 'auth', 'rate', 'timeout' oder 'garmin'. Ein einzelnes 401 oder 403 kennzeichnet nur diesen Teil als fehlend;
-   erst wenn nichts gelingt und drei Teile 401 melden, bricht der Abruf als Anmeldefehler ab (das Token ist dann ungültig). */
+   erst wenn nichts gelingt und drei verschiedene Teile 401 melden, bricht der Abruf als Anmeldefehler ab (das Token ist dann ungültig). */
 export async function ggAbruf(hole, von, bis, parallel){
   const offen = ggPlan(von, bis), out = {tage:[], schlaf:[], hfv:[], vo2:[], gewicht:[], alter:[]}, fehlt = new Set(), codes = [];
-  let gut = 0, auth = false, n401 = 0;
+  let gut = 0, auth = false; const t401 = new Set();
   const eins = async q => {
     try {
       const r = await hole(q.weg);
-      if (r.status === 401) { fehlt.add(q.teil); codes.push('auth'); if (++n401 >= 3 && !gut) auth = true; return; }
+      if (r.status === 401) { fehlt.add(q.teil); codes.push('auth'); t401.add(q.teil); if (t401.size >= 3 && !gut) auth = true; return; }
       if (r.status === 400 && q.ohneGrenze && ggTage(q.a, q.b) > 28) { ggStuecke(q.a, q.b, 28).forEach(([a, b]) => offen.push({teil:q.teil, a, b, weg:ADR[q.teil](a, b)})); return; }
       if (r.status < 200 || r.status > 299) { fehlt.add(q.teil); codes.push(r.status === 403 ? 'auth' : r.status === 429 ? 'rate' : 'garmin'); return; }
       out[q.teil].push(...ggDicht[q.teil](r.status === 204 ? null : r.body)); gut++;
