@@ -1,0 +1,239 @@
+/* F55 (Paket 1): Gesundheitswerte aus Garmin – Vermittler (Adressen, Stücke, Verdichten, Teilausfall, 401), Einlesen und Säubern,
+   Speicher und Abruf, Normalbereich und Stufen nach claude/garmin-gesundheit-fachregeln.md, Automatik unberührt, Sicherung */
+R.file = 'garmin-gesundheit';
+const htLib = () => import('../netlify/functions/lib/garmin-gesundheit.mjs');
+const HT = '2026-11-12'; /* Donnerstag, wie aeThu */
+const htPlus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+/* n gleiche Nächte in der Basis (ab Tag 8 zurück), dazu 7 Nächte davor bis heute; heute überschreibbar */
+function htTage({tag = HT, n = 30, b = {sl:480, hv:60, rh:50}, w = {}, heute = {}} = {}){
+  const d = {}; for (let i = 8; i < 8 + n; i++) d[htPlus(tag, -i)] = typeof b === 'function' ? b(i) : {...b};
+  const b0 = typeof b === 'function' ? {sl:480, hv:60, rh:50} : b; for (let i = 0; i <= 6; i++) d[htPlus(tag, -i)] = {...b0, ...w};
+  const t = {...d[tag], ...heute}; Object.keys(t).forEach(k => { if (t[k] == null) delete t[k]; }); d[tag] = t; return d;
+}
+const htSt = (a, o, lage) => JSON.parse(JSON.stringify(a.w.hgStufe(htTage(o), (o && o.tag) || HT, lage)));
+const htKurz = r => [r.z, r.st, r.g];
+const HT_SL = {sl:350}, HT_SLD = {sl:290}, HT_RH = {rh:55}, HT_HVL = {hv:58}, HT_HVD = {hv:50};
+
+/* ---------- Vermittler: reine Logik ---------- */
+test('Vermittler: Zeitraum wird geprüft, Stücke sind lückenlos und ohne Überschneidung', async () => {
+  const L = await htLib(), now = at(2026, 11, 12), z = (a, b) => L.ggZeitraumOk(a, b, now);
+  ok(z('2026-08-15', HT), '90 Tage'); ok(z(HT, '2026-11-13'), 'ein Tag voraus (Zeitzone)'); ok(!z(HT, '2026-11-14'), 'Zukunft');
+  ok(!z(HT, '2026-11-11'), 'rückwärts'); ok(!z('2026-08-01', HT), 'zu lang'); ok(!z('2024-01-01', '2024-01-05'), 'zu alt');
+  ['2026-02-30', '2026-11-1', '../x', '', null, 20261112, {}].forEach(x => ok(!z(x, HT) && !z(HT, x), 'ungültig: ' + JSON.stringify(x)));
+  const S = L.ggStuecke('2026-08-15', HT, 31); eq(S, [['2026-08-15', '2026-09-14'], ['2026-09-15', '2026-10-15'], ['2026-10-16', '2026-11-12']]);
+  eq(L.ggStuecke(HT, HT, 31), [[HT, HT]]); eq(L.ggStuecke('2026-10-24', '2026-10-27', 2), [['2026-10-24', '2026-10-25'], ['2026-10-26', '2026-10-27']], 'über die Zeitumstellung');
+  const P = L.ggPlan('2026-08-15', HT); eq(P.map(q => q.teil), ['tage', 'schlaf', 'schlaf', 'schlaf', 'hfv', 'vo2', 'gewicht', 'alter']);
+  ok(P.every(q => /^\/[a-z-]+-service\/[A-Za-z0-9/?=&-]+$/.test(q.weg)), 'nur feste Adressen');
+  eq(P[0].weg, '/usersummary-service/v2/dailysummaries?startDate=2026-08-15&endDate=2026-11-12'); eq(P[4].weg, '/hrv-service/hrv/daily/2026-08-15/2026-11-12'); eq(P[7].weg, '/fitnessage-service/fitnessage/v2/2026-11-11');
+});
+
+test('Vermittler: Verdichten gibt nur Datum und Zahlen zurück, fehlende und fremde Felder stören nicht', async () => {
+  const {ggDicht:D} = await htLib();
+  const t = D.tage({data:[{uuid:'GEHEIM', userProfilePk:77, calendarDate:HT, heartRate:{minValue:44, restingValue:49, maxValue:150}, stress:{avgLevel:31, restProportion:.4}, bodyBattery:{minValue:20, maxValue:88}, respiration:{avgValue:14.266}, pulseOx:{avgValue:96}, movement:{steps:{value:8123, goal:9000}}},
+    {calendarDate:'2026-11-11', heartRate:{minValue:47, restingValue:47}, stress:{restProportion:.5}, bodyBattery:null, movement:null}, {calendarDate:'2026-11-10', heartRate:null, stress:{restProportion:1}}, null, {calendarDate:'kaputt', heartRate:{restingValue:50}}]});
+  eq(t, [{d:HT, rh:49, st:31, bx:88, bn:20, re:14.27, ox:96, sp:8123}, {d:'2026-11-11', rh:47, rm:1}], 'Tage: Ruhepuls gleich Minimum gekennzeichnet, Anteile ohne avgLevel zählen nicht');
+  eq(D.schlaf([{calendarDate:HT, sleepTimeSeconds:27000, sleepEndTimestampLocal:'1794468600000', userNote:'privat', id:5}, {calendarDate:'2026-11-11', sleepTimeSeconds:25000, sleepEndTimestampLocal:'2026-11-11T06:40:00.0'}, {calendarDate:'2026-11-10', sleepTimeSeconds:null}, {calendarDate:'2026-11-09', sleepTimeSeconds:20000, sleepEndTimestampLocal:'<b>'}]),
+    [{d:HT, s:27000, e:'1794468600000'}, {d:'2026-11-11', s:25000, e:'2026-11-11T06:40:00.0'}, {d:'2026-11-09', s:20000}]);
+  eq(D.hfv({hrvSummaries:[{calendarDate:HT, lastNightAvg:61, status:'BALANCED', baseline:{}}, {calendarDate:'2026-11-11', weeklyAvg:60}]}), [{d:HT, v:61}], 'nur der Nachtwert');
+  eq(D.vo2([{cycling:{calendarDate:HT, vo2MaxPreciseValue:52.34, vo2MaxValue:52}, generic:{calendarDate:HT, vo2MaxValue:49}}, {generic:{calendarDate:HT, vo2MaxValue:49}}, {cycling:{calendarDate:'2026-11-01', vo2MaxValue:51}}]), [{d:HT, v:52.34}, {d:'2026-11-01', v:51}], 'nur Rad');
+  eq(D.gewicht({dailyWeightSummaries:[{summaryDate:HT, latestWeight:{weight:74500, bodyFat:15}}, {summaryDate:'2026-11-11', latestWeight:null}]}), [{d:HT, v:74500}]);
+  eq(D.alter({fitnessAge:31.4, chronologicalAge:40}), [{v:31.4}]); eq(D.alter({chronologicalAge:40}), [], 'ohne Fitnessalter nichts');
+  Object.keys(D).forEach(k => eq(D[k](null), [], k + ': leer ist kein Fehler')); eq(D.tage({data:null}), []); eq(D.hfv({}), []); eq(D.gewicht({dailyWeightSummaries:null}), []);
+  await throws(() => D.schlaf({kein:'Feld'}), /format/); await throws(() => D.hfv('<html>'), /format/);
+});
+
+test('Vermittler: 204 und leer sind kein Fehler, Teilausfall gekennzeichnet, 400 in Stücken, 401 als Anmeldefehler, höchstens 4 gleichzeitig', async () => {
+  const {ggAbruf} = await htLib(), leer = async () => ({status:204, body:null});
+  let r = await ggAbruf(leer, '2026-08-15', HT); eq(r, {von:'2026-08-15', bis:HT, tage:[], schlaf:[], hfv:[], vo2:[], gewicht:[], alter:[], fehlt:[]});
+  r = await ggAbruf(async w => /hrv/.test(w) ? {status:500} : /weight/.test(w) ? Promise.reject({code:'timeout'}) : /usersummary/.test(w) ? {status:200, body:{data:[{calendarDate:HT, heartRate:{restingValue:50, minValue:45}}]}} : /sleep/.test(w) ? {status:200, body:{fremd:1}} : leer(), HT, HT);
+  eq([...r.fehlt].sort(), ['gewicht', 'hfv', 'schlaf']); eq(r.tage, [{d:HT, rh:50}], 'der Rest kommt trotzdem'); ok(!r.code);
+  const W = []; r = await ggAbruf(async w => { W.push(w); const m = w.match(/hrv\/daily\/(.{10})\/(.{10})/); if (!m) return leer(); return (Date.parse(m[2]) - Date.parse(m[1])) / 864e5 > 28 ? {status:400} : {status:200, body:{hrvSummaries:[{calendarDate:m[1], lastNightAvg:50}]}}; }, '2026-08-15', HT);
+  eq(r.hfv.map(x => x.d).sort(), ['2026-08-15', '2026-09-12', '2026-10-10', '2026-11-07'], 'HFV in Stücken zu 28 Tagen'); eq(r.fehlt, []); eq(W.filter(w => /hrv/.test(w)).length, 5);
+  r = await ggAbruf(async () => ({status:400}), '2026-08-15', HT); eq(r.code, 'garmin', 'nie endlos');
+  eq((await ggAbruf(async w => /hrv/.test(w) ? {status:401} : leer(), HT, HT)).code, 'auth'); eq((await ggAbruf(async () => ({status:403}), HT, HT)).code, 'auth');
+  eq((await ggAbruf(async () => ({status:429}), HT, HT)).code, 'rate'); eq((await ggAbruf(async () => { throw {code:'timeout'}; }, HT, HT)).code, 'timeout');
+  r = await ggAbruf(async w => /hrv/.test(w) ? {status:403} : leer(), HT, HT); ok(!r.code, 'ein gesperrter Teil ist kein Anmeldefehler'); eq(r.fehlt, ['hfv']);
+  let n = 0, max = 0; await ggAbruf(async () => { max = Math.max(max, ++n); await new Promise(q => setTimeout(q, 5)); n--; return {status:204}; }, '2026-08-15', HT); eq(max, 4, 'parallel, aber begrenzt');
+});
+
+/* garmin.mjs im Browser: node:crypto ersetzt, Garmin nachgebaut. garmin(weg, opt) → {status, body} */
+async function htMjs(garmin, fn){
+  const src = (await (await fetch('../netlify/functions/garmin.mjs')).text()).replace(/import \{ createHash \} from 'node:crypto';/, "const createHash = () => { let v = ''; return {update(x){ v = x; return this; }, digest:() => 'h' + v}; };")
+    .replace('./lib/garmin-gesundheit.mjs', new URL('../netlify/functions/lib/garmin-gesundheit.mjs', location.href).href);
+  const u = URL.createObjectURL(new Blob([src], {type:'text/javascript'})), m = await import(u), of = window.fetch, log = [];
+  window.fetch = async (url, o) => { url = String(url); if (!url.startsWith('https://personal.connectapi.garmin.com')) return of(url, o); const p = url.slice(38); log.push(p);
+    if (/api-key\/token$/.test(p)) { const t = garmin('token', o); return new Response(t.body, {status:t.status || 200}); }
+    const r = garmin(p, o); return new Response(r.body == null ? null : typeof r.body === 'string' ? r.body : JSON.stringify(r.body), {status:r.status || 200}); };
+  const ruf = async (body, h) => { const txt = JSON.stringify(body), r = await m.default({method:'POST', url:'https://app.test/api/garmin', headers:new Headers({origin:'https://app.test', 'x-garmin-key':'GEHEIM', ...(h || {})}), text:async () => txt}, {ip:'1'}); return {status:r.status, j:await r.json()}; };
+  try { return await fn(ruf, log); } finally { window.fetch = of; URL.revokeObjectURL(u); }
+}
+test('Vermittler garmin.mjs: Aktion health mit einem Zugangstoken, 401 erneuert einmal, Fehler ohne Inhalte, Schutz bleibt', async () => {
+  const bis = new Date().toISOString().slice(0, 10), von = htPlus(bis, -89), body = {action:'health', von, bis};
+  await htMjs(p => p === 'token' ? {body:'tok1'} : /hrv/.test(p) ? {body:{hrvSummaries:[{calendarDate:bis, lastNightAvg:55}]}} : {status:204}, async (ruf, log) => {
+    const r = await ruf(body); eq(r.status, 200); eq(r.j.hfv, [{d:bis, v:55}]); eq(r.j.fehlt, []); eq(log.filter(p => /token/.test(p)).length, 1, 'ein Token für alle'); eq(log.length, 9, 'acht Abrufe und das Token');
+    eq((await ruf({...body, von:'2020-01-01'})).status, 400); eq((await ruf({...body, von:'/../x'})).j.message, 'Ungültiger Zeitraum.'); eq((await ruf(body, {origin:'https://fremd.test'})).status, 403); eq((await ruf(body, {'x-garmin-key':''})).j.error, 'nokey');
+    eq((await ruf({action:'anderes'})).j.message, 'Unbekannte Aktion.');
+  });
+  let tk = 0; await htMjs((p, o) => p === 'token' ? {body:'tok' + (++tk)} : /tok2$/.test(o.headers.Authorization) ? {status:204} : {status:401}, async (ruf, log) => {
+    const r = await ruf(body); eq(r.status, 200, 'abgelaufenes Token erneuert'); eq(tk, 2, 'genau einmal erneuert'); });
+  await htMjs(p => p === 'token' ? {body:'tok'} : {status:401, body:'GEHEIMER INHALT'}, async ruf => { const r = await ruf(body); eq(r.status, 401); eq(r.j, {error:'auth', message:'Garmin hat den Zugriff abgelehnt.'}); });
+  await htMjs(p => ({status:403, body:'x'}), async ruf => { const r = await ruf(body); eq([r.status, r.j.error], [401, 'auth'], 'Schlüssel abgelehnt'); });
+  await htMjs(p => p === 'token' ? {body:'tok'} : {body:'<html>GEHEIMER INHALT</html>'}, async ruf => { const r = await ruf(body); eq(r.status, 502); ok(!/GEHEIM/.test(JSON.stringify(r.j)), 'kein Inhalt in der Meldung'); });
+});
+
+/* ---------- Einlesen ---------- */
+test('Einlesen: Schlafende als ms und ISO, Aufwachtag zählt, Grenzen je Wert, Gramm, fremde Werte', async () => {
+  const a = await boot({now:aeThu}), L = (j, von) => JSON.parse(JSON.stringify(a.w.hgLies(j, von || '2026-11-01', HT)));
+  const ms = Date.UTC(2026, 10, 12, 6, 30); /* Garmin: Ortszeit als UTC verschlüsselt */
+  [ms, String(ms), '2026-11-12T06:30:00.0', '2026-11-12 06:30:00'].forEach(e => eq(a.w.hgEndeTag(e), HT, 'Schlafende ' + e)); ['', null, 'x', '123', {}, '2026-13-40T06:00'].forEach(e => eq(a.w.hgEndeTag(e), null));
+  eq(a.w.hgEndeTag(Date.UTC(2026, 10, 12, 0, 5)), HT, 'kurz nach Mitternacht');
+  let r = L({schlaf:[{d:HT, s:27000, e:ms}], hfv:[{d:HT, v:61}], tage:[{d:HT, rh:49, st:31}]}); eq(r, {d:{[HT]:{sl:450, hv:61, rh:49, st:31}}, fa:null, ohne:0});
+  r = L({schlaf:[{d:'2026-11-11', s:27000, e:ms}], hfv:[{d:'2026-11-11', v:61}], tage:[{d:HT, rh:49}]}); eq(r.d, {[HT]:{sl:450, hv:61, rh:49}}, 'Garmin-Datum = Abend davor: Schlaf und HFV am Aufwachtag');
+  r = L({schlaf:[{d:HT, s:27000}]}); eq(r, {d:{}, fa:null, ohne:1}, 'ohne Schlafende zählt die Nacht nicht'); eq(L({schlaf:[{d:'2026-11-05', s:27000, e:ms}]}).d, {}, 'Schlafende passt nicht zum Datum');
+  eq(L({schlaf:[{d:HT, s:7199, e:ms}]}).d, {}, 'unter 2 Std.'); eq(L({schlaf:[{d:HT, s:7200, e:ms}]}).d[HT].sl, 120); eq(L({schlaf:[{d:HT, s:50400, e:ms}]}).d[HT].sl, 840); eq(L({schlaf:[{d:HT, s:50401, e:ms}]}).d, {}, 'über 14 Std.');
+  eq(L({schlaf:[{d:HT, s:21599, e:ms}]}).d[HT].sl, 359, 'unter 6 Std. bleibt darunter');
+  const t = (k, v) => (L({tage:[{d:HT, [k]:v}]}).d[HT] || {})[k]; eq([t('rh', 29), t('rh', 30), t('rh', 120), t('rh', 121)], [undefined, 30, 120, undefined]); eq([t('st', 0), t('st', -1), t('sp', 0), t('sp', 1), t('bx', 101)], [undefined, undefined, undefined, 1, undefined], 'nie 0');
+  eq([4, 5, 250, 251].map(v => (L({hfv:[{d:HT, v}]}).d[HT] || {}).hv), [undefined, 5, 250, undefined]);
+  eq(L({tage:[{d:HT, rh:44, rm:1}]}).d[HT], {rh:44, rm:1}); eq(L({gewicht:[{d:HT, v:74500}]}).d[HT].kg, 74.5, 'Gramm'); eq(L({gewicht:[{d:HT, v:74.5}]}).d[HT].kg, 74.5); eq(L({gewicht:[{d:HT, v:900}, {d:HT, v:20000}]}).d, {}, 'unplausibel');
+  eq(L({vo2:[{d:HT, v:'52.34'}], alter:[{v:31}]}), {d:{[HT]:{vo:52.3}}, fa:31, ohne:0}); eq(L({hfv:[{d:'2026-10-31', v:60}, {d:'2026-11-13', v:60}]}).d, {}, 'außerhalb des Zeitraums');
+  [null, {}, {schlaf:'x', tage:[null, 5, {}], hfv:{}}, {tage:[{d:'__proto__', rh:50}, {d:HT, rh:{}}]}].forEach(j => eq(L(j).d, {}, 'fremder Aufbau')); a.noErrors();
+});
+
+/* ---------- Normalbereich ---------- */
+test('Normalbereich: Tage 8 bis 37, 13 und 14 Nächte, Lücken, Zeitumstellung, Ruhepuls gleich Minimum zählt nicht', async () => {
+  const a = await boot({now:aeThu}), B = (d, t) => JSON.parse(JSON.stringify(a.w.hgBase(d, t || HT)));
+  let b = B(htTage()); eq([b.sl.n, b.hv.n, b.rh.n], [30, 30, 30]); eq([b.sl.u, b.rh.m, b.hv.sd], [480, 50, .05], 'SD mindestens 0,05'); near(b.hv.m, Math.log(60), 1e-9);
+  b = B({[htPlus(HT, -7)]:{sl:400}, [htPlus(HT, -8)]:{sl:410}, [htPlus(HT, -37)]:{sl:420}, [htPlus(HT, -38)]:{sl:430}}); eq(b.sl, {n:2, ok:false, u:415}, 'nur Tag 8 bis 37');
+  eq([B(htTage({n:13})).sl.ok, B(htTage({n:14})).sl.ok], [false, true]); b = B(htTage({b:i => i % 2 ? {sl:480, hv:60, rh:50} : {sl:480, rh:50}})); eq([b.sl.n, b.hv.n], [30, 15], 'je Wert getrennt, Lücken');
+  b = B(htTage({b:i => i % 2 ? {sl:480, rh:50} : {sl:480, rh:40, rm:1}})); eq([b.rh.n, b.rh.m], [15, 50], 'Tagesminimum fehlt'); eq(B(htTage({b:{rh:50, hv:60}})).rh.n, 0, 'Ruhepuls nur an Tagen mit Schlaf'); eq(B({}).hv, {n:0, ok:false, m:null, sd:null});
+  for (const t of ['2026-10-25', '2026-10-26', '2026-11-05', '2027-03-28', '2027-03-29', '2027-04-10']) { const c = await boot({now:at(...t.split('-').map(Number))}); eq(c.$('iso(0)'), t); const q = JSON.parse(JSON.stringify(c.w.hgBase(htTage({tag:t}), t))); eq([q.sl.n, q.hv.n, q.rh.n], [30, 30, 30], 'Zeitumstellung ' + t); eq(c.w.hgStufe(htTage({tag:t}), t).w.hv.ns, 7); c.noErrors(); }
+  a.noErrors();
+});
+
+/* ---------- Grenzwerte ---------- */
+test('Schlaf: leicht und deutlich genau an den Grenzen', async () => {
+  const a = await boot({now:aeThu}), lv = (u, s, g) => { const d = htTage({b:{sl:u}, heute:{sl:s}}); if (g === null) delete d[htPlus(HT, -1)]; else if (g) d[htPlus(HT, -1)] = {sl:g}; return a.w.hgStufe(d, HT).w.sl.lv; };
+  eq([lv(380, 350), lv(380, 351)], [1, 0], 'unter 6 Std. und 30 Min. unter üblich'); eq([lv(480, 359), lv(440, 360)], [1, 0], '6 Std. ist nicht unter 6 Std.');
+  eq([lv(509, 419), lv(508, 419), lv(540, 420)], [1, 0, 0], 'unter 7 Std. und 90 Min. unter üblich'); eq([lv(480, 300), lv(480, 299)], [1, 2], 'unter 5 Std.'); eq(lv(320, 299), 0, 'kurz, aber üblich');
+  eq([lv(480, 350, 350), lv(480, 350, 400), lv(480, 350, null)], [2, 1, 1], 'Vornacht auch auffällig; fehlt sie, zählt sie nicht'); eq(lv(480, 450, 290), 0, 'nur die Vornacht'); a.noErrors();
+});
+
+test('HFV: 7-Tage-Schnitt genau an −0,5 SD, −1 SD und +1 SD, 3 und 4 Nächte, heute Pflicht, Tapering', async () => {
+  const a = await boot({now:aeThu}), f = (d, l) => a.w.hgStufe(d, HT, l).w.hv;
+  /* 29 Nächte, 14× v·r, 14× v/r, 1× v: Mittel ln v, SD genau ln r */
+  const B = (v, r) => i => ({sl:480, hv:i === 36 ? v : i % 2 ? v * r : v / r}), T = (v, r, h) => htTage({n:29, b:B(v, r), w:{hv:h}});
+  const x = f(T(40, 4, 40)); eq([x.m, x.lo, x.hi, x.n, x.ns, x.s], [40, 20, 160, 29, 7, 40]);
+  eq([f(T(40, 4, 20)).lv, f(T(40, 4, 19.9)).lv], [0, 1], 'genau −0,5 SD ist nicht darunter'); eq([f(T(40, 4, 10)).lv, f(T(40, 4, 9.9)).lv], [1, 2], 'genau −1 SD ist noch leicht');
+  eq([f(T(40, 4, 160)).hoch, f(T(40, 4, 161)).hoch], [false, true], 'über +1 SD'); eq(f(T(40, 4, 161)).lv, 0, 'nie auffällig');
+  const nur = n => { const d = htTage({w:{hv:50}}); for (let i = n; i <= 6; i++) delete d[htPlus(HT, -i)].hv; return f(d); }; eq([nur(3).lv, nur(3).ns, nur(4).lv, nur(4).ns], [null, 3, 2, 4], '3 und 4 Nächte');
+  eq(f(htTage({w:{hv:50}, heute:{hv:null}})).lv, null, 'ohne heutigen Wert'); eq(f(htTage({n:13, w:{hv:50}})).lv, null, '13 Nächte'); eq(f(htTage({n:14, w:{hv:50}})).lv, 2, '14 Nächte');
+  const t = f(htTage({w:{hv:50}}), {taper:true}); eq([t.lv, t.hoch, t.s], [null, false, 50], 'Tapering: nur Wert'); a.noErrors();
+});
+
+test('Ruhepuls: ab +5 deutlich, ab +10 Krankheitsfrage, gerundetes Mittel, Tagesminimum gilt als fehlend', async () => {
+  const a = await boot({now:aeThu}), f = (b, r, x) => a.w.hgStufe(htTage({b:{sl:480, rh:b}, heute:{rh:r, ...(x || {})}}), HT);
+  eq([54, 55].map(r => f(50, r).w.rh.lv), [0, 2]); eq([59, 60].map(r => f(50, r).kf), [false, true]); eq([55, 56].map(r => f(50.5, r).w.rh.lv), [0, 2], 'Mittel 50,5 gerundet 51');
+  const m = f(50, 60, {rm:1}); eq([m.w.rh.v, m.w.rh.rm, m.w.rh.lv, m.st], [null, true, null, null], 'Tagesminimum'); eq(f(50, 60, {sl:null}).w.rh.lv, null, 'ohne Schlaf von heute'); a.noErrors();
+});
+
+/* ---------- Stufentabelle, eine Prüfung je Zeile ---------- */
+const htZeile = (n, t, fn) => test(`Stufe, Zeile ${n}: ${t}`, async () => { const a = await boot({now:aeThu}); await fn((o, l) => htSt(a, o, l), a); a.noErrors(); });
+htZeile(1, 'krank, erkältet, Schmerzen gehen vor allem', f => { ['krank', 'erkaeltet', 'schmerzen'].forEach(ill => eq(htKurz(f({}, {ill, event:true, fit:true})), [1, 'erholung', ill])); eq(f({heute:{rh:70}}, {ill:'krank'}).kf, false, 'keine Krankheitsfrage'); eq(f({n:0}, {ill:'krank'}).g, 'krank', 'auch ohne Werte'); });
+htZeile(2, 'Eventtag und Wettkampf nur Werte', f => { const r = f({heute:{...HT_SLD, ...HT_RH}}, {event:true, feel:'heavy'}); eq(htKurz(r), [2, null, 'event']); eq(r.w.sl.v, 290, 'Werte da'); });
+htZeile(3, 'nicht auswertbar, mit Grund', f => {
+  eq(htKurz(f({heute:{sl:null, hv:null, rh:null}})), [3, null, 'nacht']); eq(htKurz(f({heute:{sl:null}}, {feel:'heavy'})), [3, null, 'wenige'], 'Schlaf ist Pflicht'); eq(htKurz(f({heute:{hv:null, rh:null}})), [3, null, 'wenige'], '1 von 3 Werten');
+  const r = f({n:13}); eq([...htKurz(r), r.nb], [3, null, 'aufbau', 13]); eq(f({n:14}).st, 'bereit', '14 Nächte'); const q = f({b:i => ({sl:480, ...(i < 18 ? {rh:50} : {}), ...(i < 14 ? {hv:60} : {})})}); eq([q.g, q.nb], ['aufbau', 10], 'Schlaf bereit, Ruhepuls und HFV noch nicht');
+  eq(f({heute:{hv:null}}).st, 'bereit', '2 von 3 reichen'); eq(f({heute:{rh:null}}).st, 'bereit'); eq(htKurz(f({heute:{rh:null}}, {taper:true})), [3, null, 'wenige'], 'Tapering ohne Ruhepuls'); });
+htZeile(4, 'mindestens zwei Werte auffällig', f => { const r = f({heute:{...HT_SL, ...HT_RH}}, {fit:true}); eq(htKurz(r), [4, 'erholung', 'mehrere']); eq([r.n, r.auf, r.wert, r.kf], [2, ['sl', 'rh'], null, false]); const d = f({w:HT_HVL, heute:{...HT_SL, ...HT_RH}}); eq([d.n, d.kf], [3, true], 'alle drei: Krankheitsfrage'); });
+htZeile(5, 'platt, oder müde und ein Wert auffällig', f => { eq(htKurz(f({}, {feel:'heavy'})), [5, 'erholung', 'platt']); const r = f({heute:HT_SL}, {feel:'tired'}); eq([...htKurz(r), r.wert], [5, 'erholung', 'muedeWert', 'sl'], 'auch nur leicht auffällig'); });
+htZeile(6, 'müde, oder bis 2 Tage nach Krankheit', f => { eq(htKurz(f({}, {feel:'tired'})), [6, 'ruhig', 'muede']); eq(htKurz(f({}, {kWar:true, fit:true})), [6, 'ruhig', 'krankWar']); const r = f({b:{sl:480, hv:60, rh:50}, w:{hv:70}}, {feel:'tired'}); eq([r.g, r.hoch], ['muede', true], 'hohe HFV heißt nicht erholt'); eq(f({w:{hv:70}}).hoch, false, 'nur bei müde oder platt'); });
+htZeile(7, 'ein Wert deutlich auffällig und nicht fit', f => { eq([HT_SLD, HT_RH].map(heute => { const r = f({heute}); return [...htKurz(r), r.wert]; }), [[7, 'ruhig', 'wert', 'sl'], [7, 'ruhig', 'wert', 'rh']]); const r = f({w:HT_HVD}); eq([...htKurz(r), r.wert], [7, 'ruhig', 'wert', 'hv']); });
+htZeile(8, 'sonst bereit, bei einem auffälligen Wert mit Hinweis', f => { eq(htKurz(f({})), [8, 'bereit', 'ok']); eq(htKurz(f({heute:HT_SL})), [8, 'bereit', 'schlafLeicht']); eq(htKurz(f({w:HT_HVL})), [8, 'bereit', 'hfvLeicht']);
+  const r = f({heute:{rh:60}}, {fit:true}); eq([...htKurz(r), r.wert, r.kf], [8, 'bereit', 'fitWert', 'rh', true], 'fit: Krankheitsfrage trotzdem'); eq(f({w:{hv:90}}).g, 'ok', 'hohe HFV wird nicht besonders gewertet'); eq(htKurz(f({w:HT_HVD}, {taper:true})), [8, 'bereit', 'ok'], 'HFV zählt im Tapering nicht'); });
+
+/* ---------- Heute: Lage aus dem Plan ---------- */
+const htSetz = (a, o) => { a.$(`S.hgOk = {at:Date.now(), v:1}; S.hg = {v:1, last:Date.now(), d:${JSON.stringify(htTage(o))}}`); };
+test('Heute: Krankheit, Befinden (ohne Coach-Änderung), Eventtag, Tapering und „fit“ kommen aus dem Plan; nach der Einheit eingefroren', async () => {
+  const a = await aeApp(), g = () => a.$('(() => { const r = hgHeute(); return r && [r.z, r.g, r.fest]; })()'); htSetz(a); eq(g(), [8, 'ok', false]); a.$('delete S.hgOk'); eq(g(), null, 'ohne Zustimmung nichts'); htSetz(a);
+  const x0 = a.$('JSON.stringify(S.plan[3])'), zur = () => a.$(`S.plan[3] = ${x0}; S.p.subs = []; delete S.coach.inj; delete S.coach.fit; delete S.coach.well`);
+  a.$("S.plan[3].feel = 'heavy'"); eq(g(), [5, 'platt', false]); a.$("S.plan[3].coSrc = 1"); eq(g(), [8, 'ok', false], 'vom Coach gesetzt zählt nicht'); zur(); a.$("S.plan[3].feel = 'tired'"); eq(g(), [6, 'muede', false]); zur();
+  a.$("S.plan[3].feel = 'sick'"); eq(g(), [1, 'krank', false]); zur(); a.$("S.plan[2].feel = 'neck'"); eq(g(), [1, 'erkaeltet', false]); a.$('S.coach.well = iso(0)'); eq(g(), [6, 'krankWar', false], 'gesund gemeldet, 1 Tag her'); a.$('delete S.plan[2].feel'); zur();
+  a.$('S.coach.inj = {last:iso(-3)}'); eq(g(), [1, 'schmerzen', false]); zur(); a.$("S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]"); eq(g(), [2, 'event', false]); zur(); a.$("S.plan[3].t = 'race'"); eq(g(), [2, 'event', false]); zur(); a.$("S.plan[3].n = 'Aktivierung vor dem Event'"); eq(g(), [8, 'ok', false], 'Aktivierung ist kein Eventtag'); zur();
+  htSetz(a, {w:HT_HVD}); eq(g(), [7, 'wert', false]); a.$('window.__ph = phases; phases = p => window.__ph(p).map(q => ({...q, key:"taper"}))'); eq(g(), [8, 'ok', false], 'Tapering'); a.$('phases = window.__ph');
+  a.$('S.coach.fit = iso(0)'); eq(g(), [8, 'fitWert', false]); zur(); eq(g(), [7, 'wert', false]);
+  a.$('S.done[3] = true; S.hg.d[iso(0)].rh = 70; save()'); eq(g(), [7, 'wert', true], 'erledigt: Stufe bleibt, auch mit neuen Werten'); const b = await boot({now:aeThu, store:a.store()}); eq(b.$('(() => { const r = hgHeute(); return [r.z, r.g, r.wert, r.fest, r.w.rh.v]; })()'), [7, 'wert', 'hv', true, 70], 'auch nach dem Neustart');
+  b.$("S.plan[3].feel = 'sick'"); eq(b.$('hgHeute().g'), 'krank', 'Krankheit geht weiter vor'); a.$('delete S.done[3]'); eq(g(), [4, 'mehrere', false], 'nicht erledigt: neu gerechnet');
+  eq([a.w.hgHat2(htTage(), HT), a.w.hgHat2({[htPlus(HT, -13)]:{sl:480, hv:60}}, HT), a.w.hgHat2({[htPlus(HT, -14)]:{sl:480, hv:60}, [HT]:{rh:50, rm:1, sl:480}}, HT)], [true, true, false], 'Karte nur mit Nacht in 14 Tagen'); a.noErrors(); b.noErrors();
+});
+
+/* ---------- Abruf ---------- */
+/* Verbunden, Vermittler nachgebaut: __ruf zählt, __antw liefert */
+const htNetz = async (o, now) => { const a = await aeApp(null, now); a.$(`localStorage.setItem('relentless.garmin.key', 'K1'); S.gm = {mode:'web', ok:true, last:new Date().toISOString()}; window.__ruf = []; window.__antw = () => ({});
+  gmWeb = async (t, i) => { __ruf.push([t, i.von, i.bis]); return await __antw(i); }; ${o || ''}; save()`); return a; };
+const HT_OK = 'S.hgOk = {at:1, v:1}', htNacht = d => `({schlaf:[{d:'${d}', s:28800, e:'${d}T06:30:00.0'}], hfv:[{d:'${d}', v:60}], tage:[{d:'${d}', rh:50}], fehlt:[]})`;
+test('Abruf: nie ohne Zustimmung, erst 90 Tage, dann ab Vortag, höchstens stündlich und nur bis die Nacht da ist', async () => {
+  const a = await htNetz(); eq(await a.w.hgSync(), null); eq(a.w.hgAuto(0), false); await a.tick(30); eq(a.$('__ruf'), [], 'ohne S.hgOk kein Abruf'); eq(a.$('S.hg'), undefined);
+  a.$("S.hgOk = {at:1, v:2}"); eq(a.w.hgAuto(0), false, 'unbekannte Zustimmung'); a.$("S.hgOk = 'ja'"); eq(await a.w.hgSync(), null);
+  const b = await htNetz(); eq((await b.w.hgZustimmen()).ok, true, 'Zustimmung holt sofort'); eq(b.$('S.hgOk'), {at:aeThu, v:1}); eq(b.$('__ruf'), [['health', '2026-08-15', HT]], 'beim ersten Mal 90 Tage'); eq(b.w.hgFaellig(), false, 'gerade geholt');
+  b.setNow(aeThu + 59 * 60e3); eq(b.w.hgFaellig(), false, 'noch keine Stunde'); b.setNow(aeThu + 60 * 60e3); eq(b.w.hgFaellig(), true, 'Nacht fehlt noch');
+  b.$(`__antw = () => ${htNacht(HT)}`); eq(b.w.hgAuto(0), true); await until(b, () => b.$('__ruf.length') === 2 && !b.$('hgBusy')); eq(b.$('S.hg.d[iso(0)]'), {sl:480, hv:60, rh:50}); eq(b.$('__ruf[1][1]'), '2026-11-05', 'fehlende Nächte der letzten 7 Tage');
+  b.setNow(aeThu + 3 * 36e5); eq(b.w.hgFaellig(), false, 'Nacht da: heute nicht mehr automatisch');
+  b.$('S.hg.d[iso(0)].rm = 1'); eq(b.w.hgFaellig(), true, 'nur Tagesminimum'); b.$('delete S.hg.d[iso(0)].rm; delete S.hg.d[iso(0)].hv'); eq(b.w.hgFaellig(), false, 'Gerät ohne HFV: nicht darauf warten'); b.$('S.hg.d[iso(-1)] = {hv:60}'); eq(b.w.hgFaellig(), true, 'HFV sonst vorhanden');
+  htSetz(b, {heute:{rh:55}}); eq(b.w.hgFaellig(), true, 'Ruhepuls auffällig: neu holen'); htSetz(b); eq(b.w.hgFaellig(), false);
+  b.setNow(aeThu + 864e5); eq(b.w.hgFaellig(), true, 'neuer Tag'); eq(b.w.hgVon(), HT, 'Vortag immer neu'); b.setNow(aeThu + 5 * 864e5); ok(b.w.hgVon() <= HT, 'ab dem letzten Abruf'); b.setNow(aeThu + 200 * 864e5); eq(b.w.hgVon(), b.$('iso(-89)'), 'nie mehr als 90 Tage');
+  b.$('S.gm = {}'); eq(b.w.hgAuto(0), false, 'nicht verbunden'); a.noErrors(); b.noErrors();
+});
+
+test('Abruf: Teilausfall und Fehler behalten alte Werte, Lücke wird nachgeholt, gleichzeitige Abrufe und Trennen während des Abrufs', async () => {
+  const a = await htNetz(HT_OK); a.$(`__antw = () => ({...${htNacht(HT)}, hfv:[], fehlt:['hfv']})`); eq((await a.w.hgSync()).fehlt, ['hfv']); eq(a.$('S.hg.lu'), '2026-08-15'); a.setNow(aeThu + 36e5); eq(a.w.hgFaellig(), true); eq(a.w.hgVon(), '2026-08-15', 'gescheiterter Teil ab demselben Tag');
+  a.$(`__antw = () => ({hfv:[{d:'${HT}', v:60}], fehlt:['vo2']})`); await a.w.hgSync(); eq(a.$('S.hg.lu'), undefined, 'VO2max ist kein Nachtwert'); eq(stable(a.$('S.hg.d[iso(0)]')), stable({sl:480, hv:60, rh:50}), 'alte Werte bleiben stehen');
+  const vor = a.$('JSON.stringify(S.hg.d)'); a.setNow(aeThu + 2 * 36e5); a.$("__antw = () => { throw new GmErr('auth', 'x'); }"); eq(await a.w.hgSync(), {ok:false, code:'auth'}); eq(a.$('JSON.stringify(S.hg.d)'), vor); eq(a.$('S.hg.tryAt'), aeThu + 2 * 36e5, 'auch ein Fehlversuch zählt für die Stunde'); eq(a.$('S.hg.last'), aeThu + 36e5); eq(a.$('gmMode()'), 'web', 'Verbindung bleibt');
+  a.$(`__ruf = []; __antw = () => new Promise(r => { window.__los = () => r(${htNacht(HT)}); })`); const p = a.w.hgSync(); eq(await a.w.hgSync(), null, 'läuft schon'); eq(a.$('__ruf.length'), 1);
+  a.w.gmWipe(); a.w.__los(); eq(await p, null); eq(a.$('[S.hg, S.hgOk, hgBusy]'), [undefined, undefined, false], 'nach dem Trennen schreibt der Abruf nichts'); ok(!/"hg/.test(a.store()[a.$('K')]), 'auch nicht im Speicher'); a.noErrors();
+});
+
+test('Abruf über /api/garmin: Schlüssel nur in der Kopfzeile, Zeitraum im Körper, 401 wird Anmeldefehler', async () => {
+  const a = await aeApp(); a.$(`localStorage.setItem('relentless.garmin.key', 'K1'); S.gm = {mode:'web', ok:true}; ${HT_OK}; window.__f = []; window.__r = () => new Response(JSON.stringify(${htNacht(HT)})); window.fetch = async (u, o) => { if (u !== '/api/garmin') throw new Error('anders'); __f.push(o); return __r(); }`);
+  eq((await a.w.hgSync()).ok, true); eq(a.$('JSON.parse(__f[0].body)'), {von:'2026-08-15', bis:HT, action:'health'}); eq(a.$("__f[0].headers['x-garmin-key']"), 'K1'); ok(!/K1/.test(a.$('__f[0].body'))); eq(a.$('S.hg.d[iso(0)].sl'), 480);
+  a.$("__r = () => new Response('{\"error\":\"auth\"}', {status:401})"); eq(await a.w.hgSync(), {ok:false, code:'auth'}); a.noErrors();
+});
+
+/* ---------- Speicher ---------- */
+test('Speicher: höchstens 365 Tage, voller Speicher ohne Datenverlust, beschädigte Daten werden gesäubert', async () => {
+  const a = await htNetz(HT_OK), d = {}; for (let i = 0; i < 400; i++) d[htPlus(HT, -i)] = {sl:480, hv:60, rh:50}; const k = a.w.hgKurz(d, HT), ks = Object.keys(k); eq([ks.length, ks[0], ks[364]], [365, '2025-11-13', HT]);
+  ok(JSON.stringify(Object.fromEntries(Object.keys(k).map(x => [x, {sl:480, hv:60, rh:50, st:30, bx:90, bn:20, re:14.2, ox:96, sp:10000, kg:74.5, vo:52.3}]))).length < 50000, 'ein Jahr unter 50 kB');
+  /* Platz reicht für den alten, nicht für den neuen Stand */
+  htSetz(a); a.$('S.hg.last = 5; save()'); const alt = stable(a.$('S.hg.d')), plan = a.$('JSON.stringify(S.plan)');
+  a.$(`window.__max = localStorage.getItem(K).length + 1000; window.__si = localStorage.setItem; localStorage.setItem = (k, v) => { if (k === K && v.length > __max) { const e = new Error('voll'); e.name = 'QuotaExceededError'; throw e; } __si.call(localStorage, k, v); };
+    __antw = i => ({tage:Array.from({length:89}, (_, n) => ({d:iso(-n), rh:51, st:30, sp:9000})), fehlt:[]})`);
+  eq(await a.w.hgSync(), {ok:false, code:'voll'}); eq(stable(a.$('S.hg.d')), alt, 'alter Stand'); eq(a.$('storeErr'), false, 'danach wieder speicherbar'); a.$("S.pname = 'Neu'; save()"); const s = JSON.parse(a.store()[a.$('K')]); eq([s.pname, JSON.stringify(s.plan) === plan, Object.keys(s.hg.d).length], ['Neu', true, Object.keys(JSON.parse(alt)).length], 'Plan und Werte gespeichert');
+  /* randvoll: nicht einmal der Zeitpunkt des Versuchs passt */
+  const c = await htNetz(HT_OK); htSetz(c); c.$('S.hg.last = 5; S.rev = 10; save(); render = () => {}'); c.$(`window.__max = localStorage.getItem(K).length; window.__si = localStorage.setItem; localStorage.setItem = (k, v) => { if (k === K && v.length > __max) { const e = new Error('voll'); e.name = 'QuotaExceededError'; throw e; } __si.call(localStorage, k, v); }; __antw = () => ${htNacht(HT)}`);
+  eq(await c.w.hgSync(), {ok:false, code:'voll'}); eq([c.$('storeErr'), c.$('S.hg.tryAt')], [false, undefined]);
+  /* beschädigt */
+  const st = a.store(), z = JSON.parse(st[a.$('K')]); z.hg = {v:1, last:'x', tryAt:-5, lu:'<b>', fa:'31', fz:{d:HT, st:'<i>', g:'ok', z:8}, d:{[HT]:{sl:'480', hv:9999, rh:50, rm:'ja', fremd:'<script>'}, 'x"y':{sl:400}, '2026-02-31':{sl:400}, '2026-11-01':{sl:'abc'}, '2026-11-02':null}}; st[a.$('K')] = JSON.stringify(z);
+  const b = await boot({now:aeThu, store:st}); eq(b.$('hgSt()'), {v:1, fa:31, d:{[HT]:{sl:480, rh:50, rm:1}}}); ['"kaputt"', '[]', '5', '{d:[]}', '{d:{}}'].forEach(x => { b.$('S.hg = ' + x); eq(b.$('hgSt()'), {v:1, d:{}}); b.$('hgHeute()'); }); a.noErrors(); b.noErrors();
+});
+
+test('Sicherung: hin und zurück mit Werten und Zustimmung, alte Sicherung ohne Felder, nicht in den Plänen', async () => {
+  const a = await aeApp(); htSetz(a, {heute:HT_SL}); a.$('S.hg.fa = 31; hgHeute(); save()'); const hg = a.$('JSON.stringify(S.hg)'); await a.w.exportPlans(); await a.tick(20);
+  const txt = await a.w.__downloads.find(x => /\.json$/.test(x.name)).blob.text(), o = JSON.parse(txt); ok(!/"hg"|"hgOk"/.test(JSON.stringify(o.plans) + JSON.stringify(o.lib)), 'nicht in den Plänen'); ok(!/"hg/.test(JSON.stringify(a.$('S.gm || {}')) + JSON.stringify(a.$('S.mo || {}'))));
+  const b = await boot({now:aeThu}); b.$(`bkWriteRaw({state:JSON.stringify(bkParse(${JSON.stringify(txt)}).state), lib:null, side:{}})`); const c = await boot({now:aeThu, store:b.store()}); eq(stable(c.$('hgSt()')), stable(JSON.parse(hg)), 'Werte gleich'); eq(c.$('S.hgOk'), {at:aeThu, v:1}); eq(c.$('hgHeute().g'), 'schlafLeicht'); eq(c.w.hgAuto(0), false, 'ohne Schlüssel kein Abruf'); c.page(null); ok(c.$('!!S.hg'), 'Werte bleiben ohne Schlüssel');
+  delete o.state.hg; delete o.state.hgOk; const d = await boot({now:aeThu}); d.$(`bkWriteRaw({state:JSON.stringify(bkParse(${JSON.stringify(JSON.stringify(o))}).state), lib:null, side:{}})`); const e = await boot({now:aeThu, store:d.store()}); e.page(null); eq(e.$('[hgOk(), hgHeute(), hgSt().d, S.hg]'), [false, null, {}, undefined]); ok(e.$('!!S.p'), 'Plan geladen'); a.noErrors(); c.noErrors(); e.noErrors();
+});
+
+test('Trennen, Widerruf und „Alles zurücksetzen“ löschen Werte und Zustimmung', async () => {
+  for (const wie of ['gmWipe()', 'gmOff()', 'hgWiderruf()', 'doReset()']) { const a = await htNetz(HT_OK); htSetz(a); a.$(`save(); ${wie}`); eq(a.$('[S.hg, S.hgOk]'), [undefined, undefined], wie); ok(!/"hg"|"hgOk"/.test(a.store()[a.$('K')]), wie + ': gespeicherter Stand'); eq(await a.w.hgSync(), null, wie + ': kein Abruf mehr'); a.noErrors(); }
+});
+
+/* ---------- Automatik ---------- */
+test('Automatik (aeRun) und Coach-Paket sind ohne, mit normalen und mit extremen Garmin-Werten gleich (R4b, R6, R7, VL4, ein Überlastungszeichen)', async () => {
+  const tief = "vzRows = () => ({rows:Array.from({length:70}, (_, k) => ({day:iso(k - 60), ctl:60, atl:95, tsb:-35}))}); S.p.exe = {'0-0':{x:{t:'thr'}, verdict:'under', at:Date.now() - 864e5, a:{day:iso(-1)}, msgs:[], acts:[]}}";
+  const F = {R4b:a => aeMo(a), R7:a => a.$("S.p.extra = {q:{day:iso(-1), id:'q', n:'Fahrt'}}"), VL4:a => a.$('S.coach.inj = {last:iso(-3), ok:iso(0)}'), R6:a => a.$(tief), ohne:() => {}};
+  const X = {ohne:null, normal:{}, extrem:{w:{sl:130, hv:5, rh:119}, heute:{st:100, bx:5, bn:1}}};
+  for (const f of Object.keys(F)) { const E = {}; for (const x of Object.keys(X)) { const a = await aeApp(); F[f](a); if (X[x]) { htSetz(a, X[x]); if (x === 'extrem') eq(a.$('hgHeute().n'), 3); }
+      const pk = a.$('JSON.stringify(coPack())'), id = aeRule(a).id, lief = a.$('aeRun()'); if (f === 'R6') eq(a.$('ovlSignals().length'), 1, 'genau ein Zeichen'); eq(a.$('aeRun()'), false); E[x] = JSON.stringify([id, lief, pk, a.$('[S.plan, S.ae, S.log, S.done, S.coach]')]); if (f !== 'ohne') { eq(id, f, 'Regel'); eq(lief, true, f + ' greift'); } else eq(lief, false); a.noErrors(); }
+    ok(E.normal === E.ohne, f + ': normal gleich ohne'); ok(E.extrem === E.ohne, f + ': extrem gleich ohne'); }
+  const a = await aeApp(); htSetz(a, X.extrem); eq(a.$('hgOhne(() => hgHeute())'), null, 'abgeschirmt'); ok(a.$('hgHeute()'), 'danach wieder da'); a.$('try { hgOhne(() => { throw 1; }); } catch (e) {}'); ok(a.$('hgHeute()'), 'auch nach einem Fehler');
+  a.$('window.__g = []; const __o = hgHeute; hgHeute = () => { const r = __o(); __g.push(r); return r; }; window.__cp = coPack; coPack = () => { hgHeute(); return __cp(); }; aeRun()'); eq(a.$('__g'), [null], 'in aeRun sieht keine Regel Garmin-Werte');
+});
