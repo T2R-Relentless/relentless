@@ -232,8 +232,82 @@ test('Automatik (aeRun) und Coach-Paket sind ohne, mit normalen und mit extremen
   const F = {R4b:a => aeMo(a), R7:a => a.$("S.p.extra = {q:{day:iso(-1), id:'q', n:'Fahrt'}}"), VL4:a => a.$('S.coach.inj = {last:iso(-3), ok:iso(0)}'), R6:a => a.$(tief), ohne:() => {}};
   const X = {ohne:null, normal:{}, extrem:{w:{sl:130, hv:5, rh:119}, heute:{st:100, bx:5, bn:1}}};
   for (const f of Object.keys(F)) { const E = {}; for (const x of Object.keys(X)) { const a = await aeApp(); F[f](a); if (X[x]) { htSetz(a, X[x]); if (x === 'extrem') eq(a.$('hgHeute().n'), 3); }
-      const pk = a.$('JSON.stringify(coPack())'), id = aeRule(a).id, lief = a.$('aeRun()'); if (f === 'R6') eq(a.$('ovlSignals().length'), 1, 'genau ein Zeichen'); eq(a.$('aeRun()'), false); E[x] = JSON.stringify([id, lief, pk, a.$('[S.plan, S.ae, S.log, S.done, S.coach]')]); if (f !== 'ohne') { eq(id, f, 'Regel'); eq(lief, true, f + ' greift'); } else eq(lief, false); a.noErrors(); }
+      /* P2, Festlegung 2: außerhalb der Automatik zählen Handwerte an Garmin-Tagen nicht, deshalb hier so messen, wie aeRun rechnet */
+      const pk = a.$('hgOhne(() => JSON.stringify(coPack()))'), id = a.$('hgOhne(() => coRule(coPack()).id)'), lief = a.$('aeRun()'); if (f === 'R6') { eq(a.$('hgOhne(() => ovlSignals().length)'), 1, 'in der Automatik genau ein Zeichen'); eq(a.$('ovlSignals().length'), x === 'extrem' ? 2 : 1, 'außerhalb zählt Garmin als ein Zeichen'); } eq(a.$('aeRun()'), false); E[x] = JSON.stringify([id, lief, pk, a.$('[S.plan, S.ae, S.log, S.done, S.coach]')]); if (f !== 'ohne') { eq(id, f, 'Regel'); eq(lief, true, f + ' greift'); } else eq(lief, false); a.noErrors(); }
     ok(E.normal === E.ohne, f + ': normal gleich ohne'); ok(E.extrem === E.ohne, f + ': extrem gleich ohne'); }
   const a = await aeApp(); htSetz(a, X.extrem); eq(a.$('hgOhne(() => hgHeute())'), null, 'abgeschirmt'); ok(a.$('hgHeute()'), 'danach wieder da'); a.$('try { hgOhne(() => { throw 1; }); } catch (e) {}'); ok(a.$('hgHeute()'), 'auch nach einem Fehler');
-  a.$('window.__g = []; const __o = hgHeute; hgHeute = () => { const r = __o(); __g.push(r); return r; }; window.__cp = coPack; coPack = () => { hgHeute(); return __cp(); }; aeRun()'); eq(a.$('__g'), [null], 'in aeRun sieht keine Regel Garmin-Werte');
+  a.$('window.__g = []; const __o = hgHeute; hgHeute = () => { const r = __o(); __g.push(r); return r; }; window.__cp = coPack; coPack = () => { hgHeute(); return __cp(); }; aeRun()'); ok(a.$('__g.length >= 1 && __g.every(x => x === null)'), 'in aeRun sieht keine Regel Garmin-Werte');
+});
+
+/* ---------- P2: Karte auf „Heute“, Vorschläge, Seite ---------- */
+const htK = a => { a.$('navGo(null)'); const e = a.w.document.getElementById('fx-hgk'); return e ? e.innerText.replace(/\s+/g, ' ') : null; };
+const htKn = a => [...a.w.document.querySelectorAll('#fx-hgk button')].map(b => b.innerText.trim()).filter(t => t && t !== '›' && !/Nachtwerte aus Garmin/.test(t));
+test('Karte: nur mit Zustimmung und Nachtwerten, je Stufe Wort, Symbol und Satz; Tipp öffnet die Seite', async () => {
+  const a = await aeApp({on:false}); eq(htK(a), null, 'ohne Zustimmung keine Karte'); a.$('S.hgOk = {at:1, v:1}; S.hg = {v:1, d:{[iso(0)]:{rh:50}}}'); eq(htK(a), null, 'ohne Nacht keine Karte');
+  htSetz(a); let t = htK(a); ok(/Bereit/.test(t) && /Deine Nachtwerte sind unauffällig, der Plan passt\./.test(t), t); eq(htKn(a), [], 'Bereit: kein Knopf');
+  ok(a.w.document.querySelector('#fx-hgk.hg-bereit .hg-ic svg'), 'Symbol zur Stufe');
+  htSetz(a, {w:HT_HVD}); t = htK(a); ok(/Eher ruhig/.test(t) && /Heute ist deine HFV deutlich auffällig/.test(t), t); eq(htKn(a), ['Heute etwas leichter', 'Plan so lassen']); ok(a.w.document.querySelector('#fx-hgk.hg-ruhig .hg-w.auf svg'), 'auffälliger Wert mit Symbol');
+  htSetz(a, {w:{...HT_HVD, ...HT_RH}}); t = htK(a); ok(/Erholung zuerst/.test(t) && /Mehrere Nachtwerte sind auffällig/.test(t), t); eq(htKn(a), ['Heute locker statt hart', 'Plan so lassen']);
+  htSetz(a, {heute:{sl:null, hv:null, rh:null}}); t = htK(a); ok(/Keine Einschätzung/.test(t) && /Keine Werte von heute, deshalb keine Einschätzung\./.test(t), t); eq(htKn(a), []);
+  htSetz(a, {n:5}); ok(/Normalbereich im Aufbau: 5 von 14 Nächten\. Die letzten 7 Nächte zählen noch nicht mit\./.test(htK(a)), 'Aufbau');
+  htSetz(a, {heute:{sl:200, rh:62}}); t = htK(a); ok(/Fühlst du dich krank\?/.test(t), 'Krankheitsfrage'); a.w.hgKf(false); ok(!/Fühlst du dich krank/.test(htK(a)), 'beantwortet: Frage weg'); eq(a.$('S.hg.kq'), HT);
+  [...a.w.document.querySelectorAll('#fx-hgk button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.innerText));
+  a.w.document.querySelector('#fx-hgk .hg-kopf').click(); eq(a.$('pg'), 'shg', 'Tipp öffnet die Seite'); ok(a.w.document.getElementById('fx-hg'), 'Seite steht'); a.noErrors();
+});
+test('Karte: Widerspruch mit einer anderen Regel heißt „Nachtwerte unauffällig“, Wettkampftag zeigt nur Werte', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("window.__g = hgGegen; hgGegen = () => 'gestern war schon hart'");
+  let t = htK(a); ok(/Nachtwerte unauffällig/.test(t) && !/Bereit/.test(t) && /Deine Nachtwerte sind unauffällig, aber gestern war schon hart, deshalb heute lieber locker\./.test(t), t);
+  htSetz(a, {heute:HT_SL}); t = htK(a); ok(/Nachtwerte unauffällig/.test(t) && /Heute lieber locker: gestern war schon hart\./.test(t) && !/sind unauffällig, aber/.test(t), 'ein Wert auffällig: nur der Grund');
+  a.$('hgGegen = window.__g'); a.$("S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]"); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); t = htK(a);
+  ok(/Eine kurze Nacht vor dem Rennen ist normal\./.test(t) && !/Erholung zuerst|Eher ruhig|Bereit/.test(t), t); eq(htKn(a), [], 'kein Vorschlag am Wettkampftag'); a.noErrors();
+});
+test('Vorschlag: ändert den Plan nur nach Tipp, über die vorhandenen Wege mit coSrc, höchstens einmal am Tag, mit Rückgängig', async () => {
+  const a = await aeApp({on:false}); htSetz(a, {w:HT_HVD}); htK(a); const x0 = a.$('JSON.stringify(S.plan[3])'); eq(a.$('S.plan[3].adapted'), undefined, 'ohne Tipp unverändert');
+  a.w.hgTake('light'); eq(a.$('[S.plan[3].coSrc, S.plan[3].adapted, /leichter/.test(S.plan[3].n), S.plan[3].iv.reps, S.coach.act.r, S.hg.act.k]'), [1, true, true, 2, 'HG', 'light']); ok(a.$('!!bkUndo'), 'Rückgängig steht bereit');
+  eq(htKn(a), [], 'danach kein Knopf mehr'); ok(/Eher ruhig/.test(htK(a)), 'die eigene Änderung hebt die Stufe nicht an'); a.w.hgTake('light'); eq(a.$('S.plan[3].iv.reps'), 2, 'zweiter Tipp ändert nichts');
+  const b = await aeApp({on:false}); htSetz(b, {w:{...HT_HVD, ...HT_RH}}); htK(b); b.w.hgTake('light'); eq(b.$('S.plan[3].adapted'), undefined, 'fremder Knopf wirkt nicht'); b.w.hgTake('easy'); eq(b.$('[S.plan[3].n, S.plan[3].coSrc, S.plan[3].orig.n]'), ['Locker statt hart', 1, 'Sweet Spot 3×12']);
+  const c = await aeApp({on:false}); htSetz(c, {w:HT_HVD}); htK(c); c.w.hgTake('keep'); eq(c.$('JSON.stringify(S.plan[3])'), x0, '„Plan so lassen“ ändert nichts'); eq(htKn(c), [], 'und der Vorschlag ist weg'); eq((await boot({now:aeThu, store:c.store()})).$('S.hg.act'), {d:HT, k:'keep'}, 'bleibt über den Neustart');
+  const d = await aeApp({on:false}), vs = () => { htK(d); return d.$('(() => { const v = hgVorschlag(hgHeute()); return v && [v.kn, v.txt]; })()'); }, setz = s => d.$(`S.plan[3] = ${s}; delete S.done[3]`);
+  htSetz(d, {w:{...HT_HVD, ...HT_RH}}); eq(vs(), ['easy', '']); setz("D('base', 'Grundlage Z2', 60, 56, 70, '90 U/min', 'x', 'y')"); eq(vs(), ['kurz', '']);
+  d.w.hgTake('kurz'); eq(d.$('[S.plan[3].m, S.plan[3].coSrc, S.plan[3].orig.m, S.plan[3].feel]'), [45, 1, 60, undefined], 'Etwas kürzer: drei Viertel, kein Befinden gesetzt');
+  const e = await aeApp({on:false}), ve = () => { htK(e); return e.$('(() => { const v = hgVorschlag(hgHeute()); return v && [v.kn, v.txt]; })()'); }, se = s => e.$(`S.plan[3] = ${s}`);
+  htSetz(e, {w:{...HT_HVD, ...HT_RH}}); se("D('base', 'Grundlage Z2', 45, 56, 70, '90 U/min', 'x', 'y')"); eq(ve(), [null, ''], 'locker unter 60 Min.: nichts');
+  se('{...REC}'); eq(ve(), [null, 'Auslassen ist in Ordnung.']); se('{...REST}'); eq(ve(), null, 'Ruhetag bleibt'); se(x0); e.$('S.done[3] = true'); eq(ve(), null, 'erledigt: kein Vorschlag'); e.$('delete S.done[3]');
+  se(x0.replace('"t":"sst"', '"t":"test"')); eq(ve(), ['mvtest', '']); se(x0); e.$('S.plan[3].adapted = true'); eq(ve(), null, 'schon angepasst');
+  htSetz(e, {w:HT_HVD}); se(x0); eq(ve(), ['light', '']); se("D('base', 'Grundlage Z2', 60, 56, 70, '90 U/min', 'x', 'y')"); eq(ve(), [null, 'Bleib heute wirklich locker.']); htSetz(e); eq(ve(), null, 'Bereit: nie ein Vorschlag');
+  [a, b, c, d, e].forEach(q => q.noErrors());
+});
+test('Festlegung 2: mit Garmin-Einschätzung keine Vorschläge und keine Eingabe aus Handwerten; fehlt die Nacht, kommt das Feld wieder; Automatik unberührt', async () => {
+  const a = await aeApp({on:false}); aeMo(a, {hr:58, sleep:'bad'}); a.$('S.moOn = true'); ok(/Erholung vielleicht/.test(a.w.morHint()), 'ohne Garmin wie bisher');
+  htSetz(a); eq(a.w.morHint(), '', 'mit Garmin-Einschätzung kein Vorschlag aus Handwerten'); eq(a.w.hgErsetzt(), true); eq(a.w.hgOhne(() => a.w.hgErsetzt()), false, 'in der Automatik gelten die Handwerte');
+  ok(a.$('coPack().morgen.n') === 0 && a.w.hgOhne(() => a.w.coPack().morgen.n) === 2, 'Coach-Paket: Handwerte nur in der Automatik');
+  a.$('delete S.mo[iso(0)]'); eq(a.w.morHint(), '', 'Nacht da: keine Eingabekarte'); htSetz(a, {heute:{sl:null, hv:null, rh:null}}); eq(a.w.hgErsetzt(), false); ok(/moHr|Ruhepuls/.test(a.w.morHint()), 'Nacht fehlt: Eingabefeld wieder da');
+  a.$('delete S.hgOk'); ok(/moHr|Ruhepuls/.test(a.w.morHint()), 'ohne Zustimmung wie bisher'); a.noErrors();
+});
+test('Überlastungszeichen: Garmin-Nachtwerte zählen statt der Handwerte, höchstens ein Zeichen, nicht in der Automatik', async () => {
+  const a = await aeApp({on:false}), z = () => a.w.ovlSignals().filter(t => /Morgenwerte|Nachtwerte/.test(t)); aeMo(a); a.$('for (let k = 0; k < 5; k++) S.mo[iso(-k)] = {hr:58, sleep:"bad"}');
+  eq(z(), ['An 3 der letzten 5 Tage waren deine Morgenwerte auffällig.'], 'ohne Garmin: Handwerte'); htSetz(a); eq(z(), [], 'Garmin unauffällig: kein Zeichen, auch nicht aus Handwerten');
+  eq(a.w.hgOhne(z), ['An 3 der letzten 5 Tage waren deine Morgenwerte auffällig.'], 'Automatik rechnet weiter mit Handwerten');
+  htSetz(a, {w:{rh:55, sl:300}}); eq(z(), ['An 3 der letzten 5 Tage waren deine Nachtwerte auffällig.'], 'Ruhepuls und Schlaf zusammen nur ein Zeichen'); eq(a.w.hgOvl(), true);
+  htSetz(a, {w:{rh:55, rm:1}}); eq(a.w.hgOvl(), false, 'Tagesminimum zählt nie'); htSetz(a, {w:HT_HVD}); eq(a.w.hgOvl(), false, 'HFV allein ist kein Zeichen'); htSetz(a, {heute:HT_RH}); eq(a.w.hgOvl(), false, 'ein Tag reicht nicht'); a.noErrors();
+});
+test('Seite: Zustimmung, leer, Werte, Verlauf 7/30/90, weitere Werte, Erklärung, Widerruf; auf Englisch vollständig', async () => {
+  const a = await htNetz(), seite = () => { a.$("navGo('state')"); a.$("goPg('shg')"); return a.w.document.querySelector('#fx-hg').parentNode.textContent.replace(/\s+/g, ' '); };
+  a.$("navGo('state')"); ok(/Nachtwerte aus Garmin/.test(a.w.document.getElementById('fx-sthg').innerText), 'Zeile unter Fortschritt');
+  let t = seite(); ['Garmin kann den Schlüssel sperren.', 'über den Vermittler dieser App bei Netlify', 'Dort werden sie nicht gespeichert.', 'in jeder Sicherungsdatei', 'entlastet die App nicht mehr automatisch aus Morgenwerten'].forEach(s => ok(t.includes(s), 'Hinweis vor der Zustimmung: ' + s));
+  eq(a.$('__ruf'), [], 'Ansehen holt nichts'); a.$(`__antw = () => ${htNacht(HT)}`); a.w.document.getElementById('hgJaB').click(); await until(a, () => a.$('__ruf.length') === 1 && !a.$('hgBusy')); eq(a.$('S.hgOk.v'), 1);
+  t = seite(); ok(/Normalbereich im Aufbau: 0 von 14 Nächten/.test(t), t.slice(0, 300)); ok(/Jetzt holen/.test(t)); a.$('__ruf = []'); a.w.hgHolen(); await until(a, () => a.$('__ruf.length') === 1 && !a.$('hgBusy')); ok(/Werte geholt\./.test(seite()), '„Jetzt holen“ meldet das Ergebnis');
+  a.$('S.hg.d = {}; hgMsg = null'); ok(/Keine Nachtwerte gefunden/.test(seite()), 'ohne Wearable-Daten');
+  htSetz(a, {w:{...HT_HVD, ...HT_RH}}); a.$('Object.keys(S.hg.d).forEach(k => Object.assign(S.hg.d[k], {st:30, bx:80, bn:20, re:14.2, ox:95, sp:8000, kg:72.4, vo:55})); S.hg.fa = 34');
+  t = seite(); ['Erholung zuerst', 'deutlich auffällig', 'Normalbereich 59 bis 63 ms', 'Üblich: 50, auffällig ab 55', 'Garmins Schätzung', 'Body Battery', 'Fitnessalter (Garmin)', 'kein Medizinprodukt', 'Zyklus, Alkohol, Hitze, Höhe und neue Medikamente', 'Manresa-Rocamora 2021', 'Wie wird das berechnet?'].forEach(s => ok(t.toLowerCase().includes(s.toLowerCase()), s));
+  ok(!/\bgesund\b/.test(t), 'kein „gesund“'); eq(a.w.document.querySelectorAll('#fx-hgverl svg.hg-ch').length, 5, 'Schlaf, HFV, Ruhepuls, Stress, Body Battery'); eq(a.w.document.querySelectorAll('#fx-hgmehr svg.hg-ch').length, 5);
+  ok(!a.w.document.querySelector('#fx-hgmehr').open, 'weitere Werte zugeklappt'); ok(!a.w.document.querySelector('[id^="fx-hg"] img, [id^="fx-hg"] image'), 'keine Garmin-Grafiken');
+  const pts = () => a.w.document.querySelectorAll('#fx-hgverl svg.hg-ch .hg-bar').length; eq(pts(), 29, 'ein Tag ohne Wert bleibt leer'); [...a.w.document.querySelectorAll('#fx-hgverl button')].find(b => /7 Tage/.test(b.innerText)).click(); eq(pts(), 7); a.$('hgRng = 90; render()'); eq(pts(), 37, 'nur vorhandene Tage');
+  [...a.w.document.querySelectorAll('#fx-hg button, #fx-hgverl button, #fx-hgds button, summary')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.innerText));
+  a.w.__iMiss = new Map(); await a.en(); seite(); a.w.document.querySelectorAll('details').forEach(d => { d.open = true; }); a.$('hgWAsk = true; render()'); htK(a); eq([...a.w.__iMiss.keys()], [], 'englische Texte vollständig'); a.w.setLang('de'); a.$('hgWAsk = false'); seite();
+  a.w.document.getElementById('hgWB').click(); ok(a.$('!!S.hg'), 'erst nach Rückfrage'); a.$('hgWeg2()'); eq(a.$('[S.hg, S.hgOk]'), [undefined, undefined], 'Widerruf löscht Zustimmung und Werte'); ok(/Bevor du zustimmst/.test(seite())); eq(htK(a), null); a.noErrors();
+});
+test('Speicher: angenommener Vorschlag und beantwortete Frage überleben Laden und Sicherung, Unsinn wird entfernt', async () => {
+  const a = await aeApp({on:false}); eq(a.w.hgNorm({v:1, d:{}, act:{d:HT, k:'light', x:1}, kq:HT}), {v:1, d:{}, act:{d:HT, k:'light'}, kq:HT});
+  eq(a.w.hgNorm({v:1, d:{}, act:{d:'x', k:'light'}, kq:5}), {v:1, d:{}}); eq(a.w.hgNorm({v:1, d:{}, act:{d:HT, k:'<b>'}}), {v:1, d:{}}); a.noErrors();
 });

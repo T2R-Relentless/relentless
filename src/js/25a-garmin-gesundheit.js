@@ -8,7 +8,7 @@
      bx/bn Body Battery höchster/niedrigster Wert, re Atemzüge, ox SpO2 (beide Tagesmittel), sp Schritte, kg Gewicht, vo VO2max Rad,
      fa Fitnessalter. Nachtwerte stehen am Tag des Aufwachens. Fehlendes fehlt, es steht nie 0 da.
      last letzter gelungener Abruf, tryAt letzter Versuch (ms), lu: ab diesem Tag fehlte zuletzt ein Teil der Nachtwerte,
-     fz Einschätzung von heute, bevor die Einheit erledigt war (danach eingefroren).
+     fz Einschätzung von heute, bevor die Einheit erledigt war (danach eingefroren), act und kq siehe 25b.
    Garmin-Werte stehen nie in S.mo. Die Automatik (aeRun) rechnet in hgOhne() und sieht sie nicht. */
 const HG_TAGE = 365, HG_ERST = 90, HG_MINN = 14, HG_STD = 36e5;
 const HG_GR = {sl:[120, 840], hv:[5, 250], rh:[30, 120], st:[1, 100], bx:[1, 100], bn:[1, 100], re:[4, 40], ox:[50, 100], sp:[1, 200000], kg:[30, 250], vo:[10, 100], fa:[5, 120]};
@@ -57,6 +57,8 @@ function hgNorm(o){
   const fa = hgV('fa', o.fa); if (fa != null) r.fa = fa;
   const f = o.fz; if (f && typeof f === 'object' && hgTagOk(f.d) && HG_ST.includes(f.st) && typeof f.g === 'string' && /^[a-zA-Z]{1,20}$/.test(f.g) && f.z >= 4 && f.z <= 8) {
     const auf = (Array.isArray(f.auf) ? f.auf : []).filter(k => HG_KERN.includes(k)); r.fz = {d:f.d, st:f.st, g:f.g, z:Math.round(f.z), wert:HG_KERN.includes(f.wert) ? f.wert : null, n:auf.length, auf, kf:!!f.kf, hoch:!!f.hoch}; }
+  if (o.act && typeof o.act === 'object' && hgTagOk(o.act.d) && /^[a-z]{1,10}$/.test(o.act.k)) r.act = {d:o.act.d, k:o.act.k};
+  if (hgTagOk(o.kq)) r.kq = o.kq;
   const d = o.d && typeof o.d === 'object' && !Array.isArray(o.d) ? o.d : {}, q = {};
   Object.keys(d).forEach(k => { const x = d[k]; if (!hgTagOk(k) || !x || typeof x !== 'object') return; const e = {};
     ['sl', 'hv', 'rh', 'st', 'bx', 'bn', 're', 'ox', 'sp', 'kg', 'vo'].forEach(f => { const v = hgV(f, x[f]); if (v != null) e[f] = v; });
