@@ -208,11 +208,11 @@ test('Speicher: höchstens 365 Tage, voller Speicher ohne Datenverlust, beschäd
     __antw = i => ({tage:Array.from({length:89}, (_, n) => ({d:iso(-n), rh:51, st:30, sp:9000})), fehlt:[]})`);
   eq(await a.w.hgSync(), {ok:false, code:'voll'}); eq(stable(a.$('S.hg.d')), alt, 'alter Stand'); eq(a.$('storeErr'), false, 'danach wieder speicherbar'); a.$("S.pname = 'Neu'; save()"); const s = JSON.parse(a.store()[a.$('K')]); eq([s.pname, JSON.stringify(s.plan) === plan, Object.keys(s.hg.d).length], ['Neu', true, Object.keys(JSON.parse(alt)).length], 'Plan und Werte gespeichert');
   /* randvoll: nicht einmal der Zeitpunkt des Versuchs passt */
-  const c = await htNetz(HT_OK); htSetz(c); c.$('S.hg.last = 5; S.rev = 10; save(); render = () => {}'); c.$(`window.__max = localStorage.getItem(K).length; window.__si = localStorage.setItem; localStorage.setItem = (k, v) => { if (k === K && v.length > __max) { const e = new Error('voll'); e.name = 'QuotaExceededError'; throw e; } __si.call(localStorage, k, v); }; __antw = () => ${htNacht(HT)}`);
+  const c = await htNetz(HT_OK); htSetz(c); c.$('S.hg.last = 5; S.rev = 50; localStorage.setItem(REVK, 50); save(); render = () => {}'); /* Revision zweistellig, sonst wächst der Stand von 9 auf 10 */ c.$(`window.__max = localStorage.getItem(K).length; window.__si = localStorage.setItem; localStorage.setItem = (k, v) => { if (k === K && v.length > __max) { const e = new Error('voll'); e.name = 'QuotaExceededError'; throw e; } __si.call(localStorage, k, v); }; __antw = () => ${htNacht(HT)}`);
   eq(await c.w.hgSync(), {ok:false, code:'voll'}); eq([c.$('storeErr'), c.$('S.hg.tryAt')], [false, undefined]);
   /* beschädigt */
   const st = a.store(), z = JSON.parse(st[a.$('K')]); z.hg = {v:1, last:'x', tryAt:-5, lu:'<b>', fa:'31', fz:{d:HT, st:'<i>', g:'ok', z:8}, d:{[HT]:{sl:'480', hv:9999, rh:50, rm:'ja', fremd:'<script>'}, 'x"y':{sl:400}, '2026-02-31':{sl:400}, '2026-11-01':{sl:'abc'}, '2026-11-02':null}}; st[a.$('K')] = JSON.stringify(z);
-  const b = await boot({now:aeThu, store:st}); eq(b.$('hgSt()'), {v:1, fa:31, d:{[HT]:{sl:480, rh:50, rm:1}}}); ['"kaputt"', '[]', '5', '{d:[]}', '{d:{}}'].forEach(x => { b.$('S.hg = ' + x); eq(b.$('hgSt()'), {v:1, d:{}}); b.$('hgHeute()'); }); a.noErrors(); b.noErrors();
+  const b = await boot({now:aeThu, store:st}); eq(stable(b.$('hgSt()')), stable({v:1, fa:31, d:{[HT]:{sl:480, rh:50, rm:1}}})); ['"kaputt"', '[]', '5', '{d:[]}', '{d:{}}'].forEach(x => { b.$('S.hg = ' + x); eq(b.$('hgSt()'), {v:1, d:{}}); b.$('hgHeute()'); }); a.noErrors(); b.noErrors();
 });
 
 test('Sicherung: hin und zurück mit Werten und Zustimmung, alte Sicherung ohne Felder, nicht in den Plänen', async () => {
