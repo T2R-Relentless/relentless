@@ -24,7 +24,7 @@ async function gmProbe(){
 }
 async function gmWeb(tool, input){
   const key = gmKey(); if (!key) throw new GmErr('nokey', 'Es ist noch kein Garmin-API-Schlüssel eingetragen.');
-  const act = {list_activities:'list', get_activity_recording:'file', check_connection:'check'}[tool];
+  const act = {list_activities:'list', get_activity_recording:'file', check_connection:'check', health:'health'}[tool];
   const ac = typeof AbortController === 'function' ? new AbortController() : null, to = ac ? setTimeout(() => ac.abort(), act === 'file' ? 40000 : 25000) : null;
   let r; try { r = await fetch('/api/garmin', {method:'POST', headers:{'content-type':'application/json', 'x-garmin-key':key}, body:JSON.stringify({...input, action:act}), signal:ac ? ac.signal : undefined}); }
   catch (e) { if (e && e.name === 'AbortError') throw new GmErr('timeout', 'Garmin antwortet gerade nicht rechtzeitig. Versuch es später noch einmal.'); throw new GmErr('net', 'Keine Internetverbindung oder der Server antwortet nicht.'); }
@@ -132,13 +132,13 @@ async function gmConnect(target){
   S.gm = {...(S.gm || {}), mode:'mcp'}; save(); await gmSync(target);
   if (gmMsg && !gmMsg.ok) { S.gm = {...S.gm, mode:null}; save(); render(); }
 }
-function gmOff(){ gmKeySet(''); S.gm = {}; gmMsg = null; save(); render(); }
+function gmOff(){ gmKeySet(''); S.gm = {}; hgWeg(); gmMsg = null; save(); render(); }
 /* F36: Verbindung trennen und alles löschen, was die App für Garmin im Gerät speichert: Schlüssel, Eingabe, Verbindungsstand
    (S.gm mit Abgleichstand und bekannten Aktivitäten) und die Wahl „Schlüssel in die Sicherungsdatei“. Übernommene Fahrten
-   bleiben (Trainingsdaten). Erst nach Rückfrage. */
+   bleiben (Trainingsdaten). F55: Die Gesundheitswerte (S.hg) und ihre Zustimmung gehen mit. Erst nach Rückfrage. */
 let gmWipeAsk = false;
 const gmHasData = () => !!(gmKey() || gmMode() || (S.gm && Object.keys(S.gm).length) || S.bkKey);
-function gmWipe(){ const md = gmMode(); gmKeySet(''); gmKeyIn = ''; S.gm = {}; S.bkKey = false; gmWipeAsk = false; gmBusy = false; gmProg = '';
+function gmWipe(){ const md = gmMode(); gmKeySet(''); gmKeyIn = ''; S.gm = {}; S.bkKey = false; hgWeg(); gmWipeAsk = false; gmBusy = false; gmProg = '';
   gmMsg = {ok:true, t:md === 'mcp' ? 'Verbindung getrennt. Den Schlüssel in der Claude-Erweiterung löschst du unter Claude → Einstellungen → Erweiterungen.' : 'Verbindung getrennt, Schlüssel auf diesem Gerät gelöscht. Widerrufe ihn zusätzlich bei Garmin.'};
   try { track('garmin-geloescht'); } catch (e) { elog(e); } save(); render(); }
 function gmWipeUi(){

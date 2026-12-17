@@ -28,6 +28,7 @@ render();
 try { if (aeRun()) render(); } catch (e) { elog(e); } /* F42: kleine Entlastungen beim Start, nie in render */
 try { document.addEventListener('visibilitychange', () => { if (!document.hidden) aeAfter(); }); } catch (e) { elog(e); }
 gmAuto();
+hgAuto(); /* F55: Gesundheitswerte, nur mit Zustimmung */
 try { trInit(); } catch (e) { elog(e); }
 try { gtInit(); } catch (e) { elog(e); }
 try { updInit(); } catch (e) { elog(e); }
