@@ -31,7 +31,9 @@ def kr_wand(y, x0=-10.0, x1=10.0, h=4.0, dicke=.1, name='wand'):
 def kr_flaeche(x, y):
     """Höhe der tragenden Fläche unter (x, y): Oberseite eines Kastens oder Bankpolsters, sonst die Matte (0)"""
     return max([0.0] + [g['b'][5] for g in KR_GERAET.get(EX, ()) if g['traegt'] and g['b'][0] <= x <= g['b'][1] and g['b'][2] <= y <= g['b'][3]])
-KR_FARBE = {'kasten': ('#b4c3cb', '#93a6b0'), 'polster': ('#3e5263', '#2a3a48'), 'gestell': ('#8796a3', '#5b6f80'), 'wand': ('#dfe9ec', '#c3d2d8')}
+KR_FARBE = {'kasten': ('#b4c3cb', '#93a6b0'), 'polster': ('#3e5263', '#2a3a48'), 'gestell': ('#8796a3', '#5b6f80'), 'wand': ('#dfe9ec', '#c3d2d8'),
+            'lehne': ('#3e5263', '#2a3a48'), 'zarge': ('#c9d6dc', '#a7bac3'), 'wand_x': ('#dfe9ec', '#c3d2d8')}     # lehne: Stuhllehne (wie Polster, trägt nicht); zarge: Türzarge; wand_x: Wand mit der Fläche quer zu X (Seitenwand)
+KR_WANDARTEN = ('wand', 'wand_x', 'zarge')     # zählen nicht zum Bildausschnitt (Wände ragen über den Bildrand, die Zarge über den Kopf); ausgeblendet hinter der Kamera werden nur wand und wand_x (kr_wand_sicht)
 def kr_bauen():
     """Geräte der Übung als Körper anlegen (Toon-Material wie Pfosten und Matte, Kontur über die Freestyle-Silhouette).
     Gibt die Eckpunkte zurück (für Bildausschnitt und Matte)."""
@@ -40,18 +42,46 @@ def kr_bauen():
         x0, x1, y0, y1, z0, z1 = g['b']; ob = bpy.data.objects.new(g['name'], bpy.data.meshes.new(g['name'])); sc.collection.objects.link(ob)
         g_ = bmesh.new(); bmesh.ops.create_cube(g_, size=1); bmesh.ops.scale(g_, vec=(x1 - x0, y1 - y0, z1 - z0), verts=g_.verts[:]); g_.to_mesh(ob.data); g_.free()
         ob.location = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-        if g['art'] in ('polster', 'kasten'):     # leicht gerundete Kanten (Polster weicher)
-            bv = ob.modifiers.new('kante', 'BEVEL'); bv.width = .014 if g['art'] == 'polster' else .006; bv.segments = 3 if g['art'] == 'polster' else 1
+        if g['art'] in ('polster', 'kasten', 'lehne'):     # leicht gerundete Kanten (Polster weicher)
+            bv = ob.modifiers.new('kante', 'BEVEL'); bv.width = .014 if g['art'] in ('polster', 'lehne') else .006; bv.segments = 3 if g['art'] in ('polster', 'lehne') else 1
         m_ = bpy.data.materials.get('kr_' + g['art']) or toon('kr_' + g['art'], srgb(KR_FARBE[g['art']][0]), srgb(KR_FARBE[g['art']][1]))
         setmat(ob, m_); KR_OBJ.append((g, ob))
-        if g['art'] != 'wand': ecken += [Vector((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        if g['art'] not in KR_WANDARTEN: ecken += [Vector((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    if globals().get('cfg', {}).get('wand_ebene'): kr_wand_ebene()
     return ecken
+def kr_wand_ebene():
+    """Wände (wand, wand_x) in einer eigenen Ebene rendern (nur mit cfg['wand_ebene']): Steht eine Wand hinter der Figur, findet
+    Freestyle dort keine Außenkontur (die Linie „gegen den Hintergrund“ fehlt), der Umriss reißt an Brust und Nacken auf.
+    Die Figur wird daher ohne Wände gezeichnet (Hauptebene, Außenkontur gegen leeren Hintergrund), die Wände samt ihrer Kontur in der
+    Ebene kr_wand (Figur verdeckt sie dort); der Compositor legt die Hauptebene darüber, darunter die Hintergrundfarbe."""
+    ws = [ob for g, ob in KR_OBJ if g['art'] in ('wand', 'wand_x')]
+    if not ws: return
+    col = bpy.data.collections.new('kr_wand'); sc.collection.children.link(col)
+    for ob in ws:
+        for c in list(ob.users_collection): c.objects.unlink(ob)
+        col.objects.link(ob)
+    vl0 = sc.view_layers[0]; vl0.layer_collection.children['kr_wand'].exclude = True
+    vl1 = sc.view_layers.new('kr_wand'); vl1.use_freestyle = True; fs = vl1.freestyle_settings
+    for l_ in list(fs.linesets): fs.linesets.remove(l_)
+    lw = fs.linesets.new('wand'); lw.linestyle = vl0.freestyle_settings.linesets['aussen'].linestyle
+    lw.select_by_visibility = True; lw.select_by_edge_types = True; lw.select_silhouette = True; lw.select_border = True; lw.select_crease = False; lw.select_external_contour = True
+    lw.select_by_collection = True; lw.collection = col; lw.collection_negation = 'INCLUSIVE'
+    sc.render.film_transparent = True
+    ng = bpy.data.node_groups.new('kr_wand_comp', 'CompositorNodeTree'); ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    r0 = ng.nodes.new('CompositorNodeRLayers'); r0.layer = vl0.name; r1 = ng.nodes.new('CompositorNodeRLayers'); r1.layer = vl1.name
+    bg = ng.nodes.new('CompositorNodeRGB'); bg.outputs['Color'].default_value = (*srgb('#eaf3f5'), 1)
+    a1 = ng.nodes.new('CompositorNodeAlphaOver'); a2 = ng.nodes.new('CompositorNodeAlphaOver'); out = ng.nodes.new('NodeGroupOutput')
+    ng.links.new(bg.outputs['Color'], a1.inputs['Background']); ng.links.new(r1.outputs['Image'], a1.inputs['Foreground'])
+    ng.links.new(a1.outputs['Image'], a2.inputs['Background']); ng.links.new(r0.outputs['Image'], a2.inputs['Foreground']); ng.links.new(a2.outputs['Image'], out.inputs[0])
+    sc.compositing_node_group = ng; sc.render.use_compositing = True
 KR_OBJ = []
 def kr_wand_sicht(kamera):
     """Wand ausblenden, wenn die Kamera hinter ihr steht (weitere Blickrichtungen im Prüfpaket), sonst verdeckt sie die Figur"""
     for g, ob in KR_OBJ:
         if g['art'] == 'wand':      # Person steht bei y ≈ 0: Wand ausblenden, wenn Kamera und Person auf verschiedenen Seiten der Wand stehen
-            ym = (g['b'][2] + g['b'][3]) / 2; ob.hide_render = (kamera.matrix_world.translation.y - ym) * (0.0 - ym) < 0
+            ym = g.get('ym', (g['b'][2] + g['b'][3]) / 2); ob.hide_render = (kamera.matrix_world.translation.y - ym) * (0.0 - ym) < 0     # ym: Bezugsebene (Türrahmen: Mitte der Wand, für alle Teile gleich)
+        elif g['art'] == 'wand_x':             # Seitenwand: dasselbe quer zu X (Person bei x ≈ 0)
+            xm = (g['b'][0] + g['b'][1]) / 2; ob.hide_render = (kamera.matrix_world.translation.x - xm) * (0.0 - xm) < 0
 
 # ---------------- Kurzhantel ----------------
 KR_HANTEL = dict(griff=.13, r=.058, dicke=.045, eck=6)    # Griff zwischen den Scheiben, Scheibenradius, -dicke, Ecken (6 = sechseckig)
@@ -1585,3 +1615,95 @@ def kr_mw_fig4():
                 f'Rechtes Knie {(wpos("RightLeg").x - wpos("RightUpLeg").x) * 100:+.0f} cm seitlich (− = außen), Hände {(wpos("LeftHand") - _rl_oberschenkel_punkt("Left", P["fig4"]["f"], .075)).length * 100:.0f} / {(wpos("RightHand") - _rl_oberschenkel_punkt("Left", P["fig4"]["f"], .075)).length * 100:.0f} cm vom Griffpunkt']
 EXS['fig4'] = dict(pose=fig4, griff=(('Left', 55), ('Right', 55)), griff_kontakt=kr_daumen_zu, keys=((1, 0), (12, 0), (84, 1), (156, 1), (204, 0), (216, 0)), perframe=True, wurzel=True,
                    cam=V(-.9, .35, .75), zone=None, blatt=(1, 48, 120), bilder={'start': 0, 'ende': 1}, messwerte=kr_mw_fig4)
+
+# ======================= Welle 6 (Stand, Stuhl, Wand, Türrahmen): gemeinsame Geräte und Hilfen =======================
+# Stuhl, Türrahmen und Seitenwand als Quader wie die übrigen Geräte; Hand flach an eine senkrechte Fläche. Die Übungen selbst
+# stehen in welle6a_teil.py (calfwall, legswing) und welle6b_teil.py (doorpec, seatfig4), damit beide getrennt bearbeitet werden.
+def kr_stuhl(x=0.0, y=0.0, h=.45, breite=.44, tiefe=.42, lehne=.40, sitz=.04, bein=.035, name='stuhl'):
+    """Stuhl, die Person sitzt mit Blick nach −Y: (x, y) Mitte der Vorderkante der Sitzfläche, Sitzfläche nach +Y (Lehne hinten),
+    Oberkante h (45 cm). Sitz sitz dick als Polster (trägt wie Bank und Kasten), vier Beine und die verlängerten hinteren
+    Beine als Gestell, Lehnenbrett (art lehne: Farbe des Polsters, trägt nicht) von h + 18 cm bis h + lehne."""
+    hb, i = breite / 2, .02
+    out = [kr_quader(name, x - hb, x + hb, y, y + tiefe, h - sitz, h, 'polster')]
+    for sx in (-1, 1):
+        x0 = x + sx * (hb - i) - (bein if sx > 0 else 0); x1 = x0 + bein
+        out += [kr_quader(name + '_bein_v', x0, x1, y + i, y + i + bein, 0, h - sitz, 'gestell'),
+                kr_quader(name + '_bein_h', x0, x1, y + tiefe - i - bein, y + tiefe - i, 0, h + lehne, 'gestell')]     # hintere Beine gehen in die Lehne über
+    out.append(kr_quader(name + '_lehne', x - hb + i, x + hb - i, y + tiefe - i - .028, y + tiefe - i, h + .18, h + lehne, 'lehne'))
+    return out
+def kr_tuerrahmen(y=-.06, x=0.0, breite=.88, tiefe=.14, hoehe=2.05, zarge=.07, vor=.015, name='tuer'):
+    """Wand mit Türöffnung vor der Person: Die Person steht bei y ≈ 0 auf der +Y-Seite und geht nach −Y durch die Öffnung.
+    Wandfläche (zur Person) bei y (< 0 lassen), Wand tiefe dick nach −Y, Öffnung breite (85–90 cm) um x, Sturz bei hoehe.
+    Türzarge (art zarge): zarge breit, vor weit vor der Wandfläche (zur Person hin), rund um die Öffnung; der Unterarm liegt bei
+    doorpec auf ihr bzw. auf der Wand daneben (Namen <name>_zarge_r / _l, <name>_wand_r / _l für die Messung).
+    Sichtbarkeit: Die Wandstücke reichen wie kr_wand über den Bildrand hinaus, zählen nicht zum Bildausschnitt und werden
+    ausgeblendet, wenn die Kamera auf der anderen Seite der Wand steht (kr_wand_sicht, Bezug Wandmitte): Von schräg vorn ist die
+    Wand also weg, nur die Zarge bleibt stehen (sie verdeckt den Unterarm dann zum Teil). Die Matte läuft unter der Öffnung durch."""
+    hb = breite / 2; ym = y - tiefe / 2
+    out = [kr_quader(name + '_wand_l', x + hb, 10.0, y - tiefe, y, 0, 4.0, 'wand'), kr_quader(name + '_wand_r', -10.0, x - hb, y - tiefe, y, 0, 4.0, 'wand'),
+           kr_quader(name + '_sturz', x - hb, x + hb, y - tiefe, y, hoehe, 4.0, 'wand')]
+    if zarge:
+        out += [kr_quader(name + '_zarge_l', x + hb, x + hb + zarge, y, y + vor, 0, hoehe + zarge, 'zarge'),
+                kr_quader(name + '_zarge_r', x - hb - zarge, x - hb, y, y + vor, 0, hoehe + zarge, 'zarge'),
+                kr_quader(name + '_zarge_o', x - hb, x + hb, y, y + vor, hoehe, hoehe + zarge, 'zarge')]
+    for g in out: g['ym'] = ym; g['ohne_matte'] = True
+    return out
+def kr_wand_seite(x, y0=-10.0, y1=10.0, h=4.0, dicke=.1, name='wand'):
+    """Seitenwand mit der Wandfläche bei x (Person bei x ≈ 0; x > 0: Wand links der Person, x < 0: rechts). Wie kr_wand über
+    den Bildrand hinaus, zählt nicht zum Bildausschnitt; die Matte endet an der Wandfläche."""
+    return [kr_quader(name, x, x + dicke, y0, y1, 0, h, 'wand_x') if x > 0 else kr_quader(name, x - dicke, x, y0, y1, 0, h, 'wand_x')]
+def kr_geraet(name):
+    """Quader name der aktuellen Übung (erster Treffer) oder None"""
+    return next((g for g in KR_GERAET.get(EX, ()) if g['name'] == name), None)
+def kr_flaeche_ebene(name, ref):
+    """senkrechte Seitenfläche des Quaders name, die zum Weltpunkt ref zeigt: (Punkt auf der Fläche, Normale nach außen)"""
+    x0, x1, y0, y1, z0, z1 = kr_geraet(name)['b']; r = Vector(ref); c = Vector(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+    kand = [(Vector((x0, c.y, c.z)), Vector((-1, 0, 0))), (Vector((x1, c.y, c.z)), Vector((1, 0, 0))), (Vector((c.x, y0, c.z)), Vector((0, -1, 0))), (Vector((c.x, y1, c.z)), Vector((0, 1, 0)))]
+    return max(kand, key=lambda pn: (r - pn[0]).dot(pn[1]))
+def _kr_ebene(flaeche, ref):
+    if isinstance(flaeche, str): return kr_flaeche_ebene(flaeche, ref)
+    return Vector(flaeche[0]), Vector(flaeche[1]).normalized()
+def kr_hand_mitte(side):
+    """Mitte der Handfläche (zwischen Handgelenk und Mittelfinger-Grundgelenk)"""
+    return wpos(side + 'Hand').lerp(wpos(side + 'HandMiddle1'), .6)
+def kr_hand_ebenenabstand(side, P0, n):
+    """kleinster Abstand (m) von Handfläche und Fingern (ohne Daumen) zur Ebene (P0, n); < 0: Hand steckt in der Fläche"""
+    d = np.array(kr_handachsen(side)[0]); H = np.array(wpos(side + 'Hand'))
+    pk = np.concatenate([_kr_punkte([side + 'Hand'], .05), _kr_punkte([f'{side}Hand{f}{i}' for f in ('Index', 'Middle', 'Ring', 'Pinky') for i in (1, 2, 3)], .5)])
+    pk = pk[(pk - H) @ d > .01]     # nur vor dem Handgelenk (keine Unterarmpunkte mit kleinem Handgewicht)
+    return float(((pk - np.array(P0)) @ np.array(n)).min())
+def kr_hand_an_flaeche(side, ziel, flaeche, finger=(0, 0, 1), pole=None, abstand=.002):
+    """Hand flach an eine senkrechte Fläche legen, Handfläche zur Fläche: Mitte der Handfläche auf ziel (Weltpunkt, wird auf die
+    Fläche gelegt), Finger in Richtung finger (in der Fläche, Standard nach oben), Ellbogen zeigt nach pole (Standard außen-unten).
+    flaeche: Name eines Quaders der Übung (die Seite zur Schulter zählt) oder (Punkt, Normale). Daumen entspannt, Finger gestreckt
+    (relax_hands, kr_haende_flach); relax_hands() in pose() beugt die Finger danach wieder: in EXS griff_kontakt=lambda: kr_haende_flach((side,))
+    setzen (bei zwei Händen kr_haende_flach). relax_hands() wirkt auf beide Hände: Griffe der anderen Hand erst danach setzen.
+    Arm, Handgelenk und Hand werden so lange nachgestellt, bis die Hand abstand (m) vor der Fläche liegt.
+    Gibt (Abstand Hand–Fläche, Fehlstrecke des Handgelenks) zurück; reicht der Arm nicht, steht ein PRUEF-Hinweis im Protokoll."""
+    sx = 1 if side == 'Left' else -1; pole = Vector(pole) if pole is not None else Vector((sx * .6, .2, -.8))
+    P0, n = _kr_ebene(flaeche, wpos(side + 'Arm')); Z = Vector(ziel); Z = Z - n * (Z - P0).dot(n)
+    f = Vector(finger); f = f - n * f.dot(n); f.normalize()
+    relax_hands(); kr_haende_flach((side,)); T = Z + n * .03 - f * .07; g = 9.0     # Daumen wie im fertigen Bild (pose(): relax_hands, dann griff_kontakt), sonst trägt der Daumenballen
+    for _ in range(12):
+        ik2(side + 'Arm', side + 'ForeArm', T, pole); aim(side + 'Hand', f); kr_handruecken(side, n)
+        g = kr_hand_ebenenabstand(side, P0, n); dC = Z - kr_hand_mitte(side); dC = dC - n * dC.dot(n)
+        if abs(g - abstand) < .0015 and dC.length < .004: break
+        T = T + dC - n * (g - abstand)
+    fehl = (wpos(side + 'Hand') - T).length
+    if fehl > .01: print('PRUEF Hand', side, 'erreicht die Fläche nicht, es fehlen', round(fehl, 3), 'm')
+    elif abs(g - abstand) > .003: print('PRUEF Hand', side, 'liegt nicht flach an: Abstand', round(g, 3), 'm, Mitte', round(dC.length, 3), 'm daneben')
+    return g, fehl
+def kr_stand_grund(fx=.1, knie=3.0, y=0.0):
+    """Platzhalter für die Gerüste: aufrechter Stand, Füße parallel (Ballen bei y, fx seitlich), Arme hängen, Blick geradeaus"""
+    reset(); kr_ruhe(); r = KR_RUHE['Left']
+    fu = {s: kr_fuss(s, sx * fx, y, 0) for s, sx in (('Left', 1), ('Right', -1))}; A = fu['Left']['A']; d = kr_beinlaenge('Left', knie)
+    H = Vector((r['h'].x, A.y, A.z + math.sqrt(max(0, d ** 2 - (A.x - r['h'].x) ** 2))))
+    kr_rumpf(kr_becken_ueber(A, H, 'Left'), 0, 0)
+    for s in ('Left', 'Right'): kr_bein(fu[s])
+    kr_arme_haengen(); kr_kopf(0)
+    return fu
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle6a_teil.py')).read())   # Welle 6a: calfwall, legswing
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle6b_teil.py')).read())   # Welle 6b: doorpec, seatfig4
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle7a_teil.py')).read())   # Welle 7a: sphinx, pigeon
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'welle7b_teil.py')).read())   # Welle 7b: hipflex, lungetw, wgs

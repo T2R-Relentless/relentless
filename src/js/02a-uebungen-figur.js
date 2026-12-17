@@ -165,7 +165,11 @@ const EXVID = {deadbug:{h:1.92, p:[1.04, 2.79]}, clam:{h:1.83, p:[1, 2.67]}, pal
   birddog:{h:3.54, p:[1.54, 5.54, 8.04, 12.04]}, thrust:{h:3, p:[1.5, 4.5]},
   catcow:{h:4.5, p:[2.5, 6.5]}, tspine:{h:3.5, p:[2, 5]}, addrock:{h:3.25, p:[1.5, 5]},
   gmorn:{h:3, p:[1.5, 4.5]}, wallsit:{h:5, p:[2, 7.5]}, revlunge:{h:3, p:[1.5, 4.5]},
-  hamfloss:{h:2.54, p:[1.42, 3.67]}, ham:{h:5, p:[2, 7.5]}, fig4:{h:5, p:[2, 7.5]}};   /* Bird Dog: beide Seiten in einer Schleife, Phase 1 zweimal */
+  hamfloss:{h:2.54, p:[1.42, 3.67]}, ham:{h:5, p:[2, 7.5]}, fig4:{h:5, p:[2, 7.5]},
+  calfwall:{h:2.5, p:[1.25, 3.75]}, legswing:{h:1.17, p:[.79, 1.54, 2.29, 3]}, doorpec:{h:4.5, p:[1.52, 7]}, seatfig4:{h:5, p:[2, 7.5]},
+  sphinx:{h:4.92, p:[1.92, 7.42]}, lungetw:{h:3, p:[1.5, 4.5]}, hipflex:{h:4.5, p:[1.52, 7]}};
+/* Bird Dog: beide Seiten in einer Schleife, Phase 1 zweimal. Beinpendel ohne Halten: zwei Schwünge je Schleife, Phase 1 (Bein hinten)
+   zwischen den Nulldurchgängen (Bein senkrecht), h = erster hinterer Umkehrpunkt */
 const exVidBad = {};
 const exVidOk = id => !!EXVID[id] && !exVidBad[id];
 const exRed = () => sqReduced();
