@@ -146,12 +146,13 @@ const hgNo = t => `<span data-noi18n>${t}</span>`;
    fein gestrichelte Verbindung. Das Gewicht gilt fort, bis ein neuer Wert kommt: durchgehend verbunden.
    Garmins VO2max hat hier kein eigenes Diagramm mehr, sie steht als Reihe in der VO2max-Grafik (F56, vo2gPts in 27d).
    Ruhepuls: Ein Wert zählt wie in der Einschätzung nur mit gültigem Schlaf und nie als Tagesminimum (hgWert); alle anderen sind
-   hohle Punkte. Die Achse folgt den zählenden Werten, hohle Punkte außerhalb stehen als Dreieck am Rand. */
+   hohle Punkte (Ring), solange es daneben zählende gibt. Die Achse folgt den zählenden Werten, Werte außerhalb stehen als Dreieck
+   am Rand, die Legende nennt ihre Spanne. Ergebnis {n, html, wenig, vor}; html null: zu wenige Werte. */
 const HG_FORT = ['kg'];
 function hgChart(k, n){
   const d = hgSt().d, t = iso(0), W = 340, H = 122, L = 40, R = 8, T = 10, B = 18, P = [];
   for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i), x = d[day], v = x ? hgV(k, x[k]) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && hgWert(d, day, 'rh') == null}); }
-  if (P.length < 2) return null;
+  if (P.length < 2) return {n:P.length, html:null};
   const b = HG_KERN.includes(k) ? hgStufe(d, t).w[k] : null, ref = [], bar = k === 'sp', fort = HG_FORT.includes(k);
   if (b && b.ok) { if (k === 'sl') ref.push(b.u); if (k === 'hv') ref.push(b.lo, b.hi); if (k === 'rh') ref.push(b.m, b.m + 5); }
   /* HFV: gewertet wird der Schnitt aus dem Tag und den 6 Tagen davor (mindestens 4 Nächte), deshalb ist er die kräftige Linie */
@@ -173,33 +174,41 @@ function hgChart(k, n){
   if (b && b.ok && k === 'rh') s += `<line class="hg-ref" x1="${L}" x2="${W - R}" y1="${f(Y(b.m))}" y2="${f(Y(b.m))}"/><line class="hg-ref hg-ref2" x1="${L}" x2="${W - R}" y1="${f(Y(b.m + 5))}" y2="${f(Y(b.m + 5))}"/>`;
   /* Linien einer Reihe Q: durchgehend zwischen Nachbartagen (oder immer, wenn der Wert fortgilt), sonst blass gestrichelt */
   let luecke = false;
-  const linien = (Q, cls) => { let fest = '', blass = ''; Q.forEach((q, j) => { if (!j) return; const p = Q[j - 1], seg = `M${f(X(p.i))} ${f(Y(p.v))}L${f(X(q.i))} ${f(Y(q.v))}`; if (fort || (q.i - p.i === 1 && !nurHohl)) fest += seg; else { blass += seg; luecke = true; } });
+  const linien = (Q, cls) => { let fest = '', blass = ''; Q.forEach((q, j) => { if (!j) return; const p = Q[j - 1], seg = `M${f(X(p.i))} ${f(Y(p.v))}L${f(X(q.i))} ${f(Y(q.v))}`; if (fort || q.i - p.i === 1) fest += seg; else { blass += seg; luecke = true; } });
     return (blass ? `<path class="hg-gap" d="${blass}"/>` : '') + (fest ? `<path class="${cls}" d="${fest}"/>` : ''); };
-  /* Punktgröße: bei 90 Tagen kleiner, wenn Nachbartage belegt sind; ein alleinstehender Wert bleibt immer deutlich */
-  const rad = (Q, j) => n <= 31 ? 2.8 : (j && Q[j - 1].i === Q[j].i - 1) || (j < Q.length - 1 && Q[j + 1].i === Q[j].i + 1) ? 2 : 3;
-  let kappe = false;
+  /* ein Punktradius je Zeitraum */
+  const r = n <= 31 ? 2.8 : 2.2, K = {o:[], u:[]};
   if (bar) P.forEach(q => { s += `<rect class="hg-bar" x="${f(X(q.i) - bw / 2)}" y="${f(Y(q.v))}" width="${f(bw)}" height="${f(Math.max(1, H - B - Y(q.v)))}"/>`; });
-  else if (k === 'hv') { P.forEach((q, j) => { s += `<circle class="hg-pale hg-pt" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="${rad(P, j)}"/>`; }); s += linien(M, 'hg-ln hg-ln7'); if (M.length === 1) s += `<circle class="hg-dot" cx="${f(X(M[0].i))}" cy="${f(Y(M[0].v))}" r="2"/>`; }
+  else if (k === 'hv') { P.forEach(q => { s += `<circle class="hg-pale hg-pt" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="${r}"/>`; }); s += linien(M, 'hg-ln hg-ln7'); if (M.length === 1) s += `<circle class="hg-dot" cx="${f(X(M[0].i))}" cy="${f(Y(M[0].v))}" r="2"/>`; }
   else { s += linien(nurHohl ? A : Z, 'hg-ln');
-    P.forEach((q, j) => { const x = X(q.i), y = Y(q.v), r = rad(P, j);
-      if (q.rm && (y < T - 1 || y > H - B + 1)) { kappe = true; const o = y < T; s += `<path class="hg-rm hg-pt hg-kap" d="M${f(x - 3.6)} ${f(o ? T + 3 : H - B - 3)}L${f(x + 3.6)} ${f(o ? T + 3 : H - B - 3)}L${f(x)} ${f(o ? T - 3 : H - B + 3)}Z"/>`; }
-      else s += `<circle class="${q.rm ? 'hg-rm' : 'hg-dot'} hg-pt" cx="${f(x)}" cy="${f(y)}" r="${r}"/>`; }); }
+    /* Hohl nur, wenn zählende und nicht zählende Werte gemischt sind; zählt keiner, sind alle gefüllt (der Satz darüber erklärt es) */
+    P.forEach(q => { const x = X(q.i), y = Y(q.v), ring = q.rm && !nurHohl;
+      if (q.rm && (y < T - 1 || y > H - B + 1)) { const o = y < T; (o ? K.o : K.u).push(q.v); s += `<path class="${ring ? 'hg-rm' : 'hg-dot'} hg-pt hg-kap" d="M${f(x - 3.6)} ${f(o ? T + 3 : H - B - 3)}L${f(x + 3.6)} ${f(o ? T + 3 : H - B - 3)}L${f(x)} ${f(o ? T - 3 : H - B + 3)}Z"/>`; }
+      else s += `<circle class="${ring ? 'hg-rm' : 'hg-dot'} hg-pt" cx="${f(x)}" cy="${f(y)}" r="${r}"/>`; }); }
   s += `<text class="tx" x="${L}" y="${H - 5}">${fmt(addD(t, 1 - n)).slice(0, 6)}</text><text class="tx" x="${W - R}" y="${H - 5}" text-anchor="end">${fmt(t).slice(0, 6)}</text>`;
-  const hohl = k === 'rh' && P.some(q => q.rm), LG = [];
-  if (k === 'hv') { if (b && b.ok) LG.push(`Band: Normalbereich für deinen 7-Tage-Schnitt, ${b.lo} bis ${b.hi} ms. Einzelne Nächte schwanken stärker.`); LG.push('Linie: 7-Tage-Schnitt. Blasse Punkte: einzelne Nächte.'); }
-  else if (b && b.ok) LG.push(k === 'sl' ? `Gestrichelt: üblich ${hgH(b.u)} Std.` : `Gestrichelt: üblich ${b.m}. Gepunktet: Grenze ${b.m + 5}.`);
-  if (luecke) LG.push('Gestrichelt blass: Tage ohne Wert.');
-  if (hohl) LG.push('Hohle Punkte: nur Tagesminimum oder Tag ohne Schlafwert, zählt nicht.');
-  if (kappe) LG.push('Dreieck am Rand: Wert außerhalb der Achse.');
-  if (P.length < n * .25) LG.push(`Werte an ${P.length} von ${n} Tagen.`);
-  const av = P.map(q => q.v), mean = av.reduce((a, c) => a + c, 0) / av.length, u = HG_M[k][1];
+  /* Legende: kurze Symbolzeile, nur Zeichen, die im Diagramm vorkommen */
+  const ring = k === 'rh' && !nurHohl && P.some(q => q.rm), LG = [], Z0 = (cls, d) => `<svg class="hg-lz" width="22" height="10" viewBox="0 0 22 10" aria-hidden="true">${d.replace('@', `class="${cls}"`)}</svg>`, ln = cls => Z0(cls, '<line @ x1="1" x2="21" y1="5" y2="5"/>');
+  const kap = (L0, wort, grenze) => { if (!L0.length) return; const a = Math.min(...L0), z = Math.max(...L0); LG.push([Z0(ring ? 'hg-rm' : 'hg-dot', `<path @ d="M7 ${wort === 'über' ? 8.5 : 1.5}L15 ${wort === 'über' ? 8.5 : 1.5}L11 ${wort === 'über' ? 1.5 : 8.5}Z"/>`), a === z ? `Dreieck: Wert ${wort} ${hgFmt(k, grenze)} (${hgFmt(k, a)})` : `Dreieck: Werte ${wort} ${hgFmt(k, grenze)} (${hgFmt(k, a)} bis ${hgFmt(k, z)})`]); };
+  if (k === 'hv') { if (b && b.ok) LG.push([Z0('hg-band', '<rect @ x="1" y="1" width="20" height="8"/>'), `Band: Normalbereich für deinen 7-Tage-Schnitt, ${b.lo} bis ${b.hi} ms. Einzelne Nächte schwanken stärker.`]); LG.push([ln('hg-ln hg-ln7'), 'Linie: 7-Tage-Schnitt']); LG.push([Z0('hg-pale', '<circle @ cx="11" cy="5" r="2.8"/>'), 'Blasse Punkte: einzelne Nächte']); }
+  else if (b && b.ok && k === 'sl') LG.push([ln('hg-ref'), `Gestrichelt: üblich ${hgH(b.u)} Std.`]);
+  else if (b && b.ok) { LG.push([ln('hg-ref'), `Gestrichelt: üblich ${b.m}`]); LG.push([ln('hg-ref hg-ref2'), `Strich-Punkt: Grenze ${b.m + 5}`]); }
+  if (luecke) LG.push([ln('hg-gap'), 'Gepunktete Verbindung: Tage ohne Wert']);
+  if (ring) LG.push([Z0('hg-rm', '<circle @ cx="11" cy="5" r="2.8"/>'), 'Ring: zählt nicht (nur Tagesminimum oder Tag ohne Schlafwert)']);
+  kap(K.o, 'über', hi0); kap(K.u, 'unter', lo0);
+  /* Vorlesetext: Mittel und Spanne nur aus zählenden Werten; zählt keiner, alle Werte und der erklärende Satz */
+  const av = Z.map(q => q.v), mean = av.reduce((a, c) => a + c, 0) / av.length, u = HG_M[k][1], nz = nurHohl ? 0 : P.length - Z.length;
   const nb = !b || !b.ok ? '' : k === 'sl' ? ` Üblich: ${hgH(b.u)} Std.` : k === 'hv' ? ` Normalbereich für den 7-Tage-Schnitt: ${b.lo} bis ${b.hi} ms.` : ` Üblich: ${b.m}, auffällig ab ${b.m + 5}.`;
-  return `<svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, Math.min(...av)))}. Größter Wert: ${hgNo(hgFmt(k, Math.max(...av)))}.${nb}</p>${LG.length ? `<p class="hg-lg text-xs" style="color:var(--mute)">${LG.map(x => `<span>${x}</span>`).join(' ')}</p>` : ''}`;
+  return {n:P.length, wenig:P.length < n * .25 ? `Werte an ${P.length} von ${n} Tagen` : '', vor:nurHohl ? HG_OHNE_SL : '',
+    html:`<svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, Math.min(...av)))}. Größter Wert: ${hgNo(hgFmt(k, Math.max(...av)))}.${nb ? `<span>${nb}</span>` : ''}${nz ? ` <span>${nz} Werte zählen nicht.</span>` : ''}${nurHohl ? ` <span>${HG_OHNE_SL}</span>` : ''}</p>${LG.length ? `<p class="hg-lg text-xs" style="color:var(--mute)">${LG.map(x => `<span class="hg-le">${x[0]}<span>${x[1]}</span></span>`).join('')}</p>` : ''}`};
 }
-/* Verläufe eines Abschnitts; was im Zeitraum zu wenige Werte hat, steht einmal am Ende */
+const HG_OHNE_SL = 'Diese Werte zählen nicht für die Einschätzung, weil an den Tagen Schlafdaten fehlen. Trag die Uhr nachts, dann zählen sie.';
+/* Verläufe eines Abschnitts. Schlaf und HFV ganz ohne Werte: eigener Satz (Garmin liefert sie nur nachts); was sonst im Zeitraum
+   zu wenige Werte hat, steht einmal am Ende */
 function hgVerlaeufe(L){
-  const ohne = [], h = L.map(k => { const c = hgChart(k, hgRng); if (c == null) { ohne.push(HG_M[k][0]); return ''; } return `<div class="mt-3"><p class="text-sm font-semibold">${HG_M[k][0]}${HG_M[k][1] ? ` <span class="font-normal" style="color:var(--mute)">(${HG_M[k][1]})</span>` : ''}</p>${c}</div>`; }).join('');
-  return h + (ohne.length ? `<p class="mt-3 text-sm" style="color:var(--mute)">Zu wenige Werte in diesem Zeitraum: ${ohne.map(n => `<span>${n}</span>`).join(', ')}</p>` : '');
+  const ohne = [], null0 = [], h = L.map(k => { const c = hgChart(k, hgRng); if (!c.html) { if (!c.n && (k === 'sl' || k === 'hv')) null0.push(k); else ohne.push(HG_M[k][0]); return ''; }
+    return `<div class="mt-3"><p class="hg-vt text-sm"><span class="font-semibold">${HG_M[k][0]}${HG_M[k][1] ? ` <span class="font-normal" style="color:var(--mute)">(${HG_M[k][1]})</span>` : ''}</span>${c.wenig ? `<span class="hg-wenig text-xs" style="color:var(--mute)">${c.wenig}</span>` : ''}</p>${c.vor ? `<p class="hg-vor mt-1 text-sm">${c.vor}</p>` : ''}${c.html}</div>`; }).join('');
+  const kein = null0.length === 2 ? 'Schlaf und HFV: keine Werte. Garmin liefert sie nur, wenn du die Uhr nachts trägst.' : null0[0] === 'sl' ? 'Schlaf: keine Werte. Garmin liefert ihn nur, wenn du die Uhr nachts trägst.' : null0[0] === 'hv' ? 'HFV: keine Werte. Garmin liefert sie nur, wenn du die Uhr nachts trägst.' : '';
+  return h + (kein ? `<p class="hg-kein mt-3 text-sm" style="color:var(--mute)">${kein}</p>` : '') + (ohne.length ? `<p class="mt-3 text-sm" style="color:var(--mute)">Zu wenige Werte in diesem Zeitraum: ${ohne.map(n => `<span>${n}</span>`).join(', ')}</p>` : '');
 }
 const hgRngUi = () => `<div class="flex flex-wrap gap-2" role="group" aria-label="Zeitraum">${[7, 30, 90].map(n => `<button class="${hgRng === n ? 'btn' : 'ghost'} !w-auto !px-3 !py-2 text-sm" style="min-height:44px" aria-pressed="${hgRng === n}" onclick="hgRng=${n};render()">${n} Tage</button>`).join('')}</div>`;
 
@@ -266,7 +275,7 @@ function hgSeite(){
   /* Stress und Body Battery stehen als Verlauf unter „Weitere Werte“, damit die Seite kurz bleibt */
   const mehrV = [st ? 'st' : null, bx ? 'bx' : null, ...W.map(q => q.k).filter(k => k !== 'vo')].filter(Boolean);
   const mehr = W.length || mehrV.length || fa ? `<details class="wsec panel mt-4" id="fx-hgmehr"${hgMehrAuf ? ' open' : ''} ontoggle="hgMehrAuf=this.open"><summary style="min-height:44px"><span class="font-semibold">Weitere Werte</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div class="px-4 pb-4">${W.map(q => q.h).join('')}${fa}
-    <p class="mt-2 text-xs" style="color:var(--mute)">Nur zur Ansicht, ohne Wertung und ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm. Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${mehrV.length ? `<p class="eyebrow mt-4 mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(mehrV)}` : ''}</div></details>` : '';
+    <p class="mt-2 text-xs" style="color:var(--mute)">Nur zur Ansicht, ohne Wertung und ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm.${W.some(q => q.k === 're' || q.k === 'ox') ? ' Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.' : ''}</p>${mehrV.length ? `<p class="eyebrow mt-4 mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(mehrV)}` : ''}</div></details>` : '';
   const verl = hatW ? `<section class="panel p-4 mt-4" id="fx-hgverl"><p class="eyebrow mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(HG_KERN)}</section>` : '';
   const ds = `<section class="panel p-4 mt-4" id="fx-hgds"><p class="font-semibold">Deine Daten</p>${hgHinweisBox()}${hgKiSchalter('fx-hgki')}${hgWiderrufUi()}</section>`;
   return oben + kern + gs + verl + mehr + hgErkl() + ds;
