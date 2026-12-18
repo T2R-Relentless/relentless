@@ -9423,5 +9423,11 @@
 "Aufgewacht: {0}-mal": "Woke up {0} times",
 "Body Battery morgens": "Body Battery (morning)",
 "Gewicht: ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm.": "Weight: no effect on plan, FTP or watts per kilogram.",
-"VO{0}max: ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm.": "VO{0}max: no effect on plan, FTP or watts per kilogram."
+"VO{0}max: ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm.": "VO{0}max: no effect on plan, FTP or watts per kilogram.",
+"HFV · {0} Tage": "HRV · {0} days",
+"auffällig": "unusual",
+"im Aufbau": "building up",
+"zu wenige Werte": "too few values",
+"Body Battery*": "Body Battery*",
+"* Schätzung von Garmin, zählt nicht in die Einschätzung.": "* Garmin estimate, does not count towards the assessment."
 }

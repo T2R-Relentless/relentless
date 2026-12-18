@@ -755,3 +755,39 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-pfl{margin-bottom:4px}
 .hg-wzb{width:100%;min-height:44px;background:none;border:0;padding:0;text-align:left;font:inherit;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.8rem;color:var(--mute)}.hg-wzb .hg-w{white-space:nowrap}
 .hg-bkx{display:flex;justify-content:space-between;color:var(--mute);margin:-2px 8px 0 28px}
+/* F58: Grafiken sportlich-kräftig. Je Messgröße eine feste Farbe (nie nach Wert, nie Rot/Grün/Gelb), hell und dunkel; Bögen und Linien mindestens 3:1, Zahlen in Textfarbe */
+:root{--hgc-sl:#4338ca;--hgc-hv:#0b7f86;--hgc-rh:#b0186e;--hgc-bb:#0277bd}
+:root[data-theme=dark]{--hgc-sl:#818cf8;--hgc-hv:#2dd4bf;--hgc-rh:#f472b6;--hgc-bb:#38bdf8}
+.hg-k-sl{--hgm:var(--hgc-sl)}.hg-k-hv{--hgm:var(--hgc-hv)}.hg-k-rh{--hgm:var(--hgc-rh)}.hg-k-bb{--hgm:var(--hgc-bb)}
+.hgk{position:relative;overflow:hidden;background-image:linear-gradient(120deg,transparent 55%,var(--tint))}
+.hg-ict{width:44px;height:44px;align-items:center;justify-content:center;background:var(--hgc,var(--mute));color:var(--panel);clip-path:polygon(0 0,100% 0,100% 78%,78% 100%,0 100%)}
+.hg-eb{color:var(--mute);font-weight:700;letter-spacing:.06em;font-size:.72rem}
+.hg-stw{font-family:'Arial Black',Impact,'Geist',sans-serif;font-weight:900!important;font-size:1.4rem;line-height:1.1;letter-spacing:-.02em;color:var(--ink)}
+.hg-rgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px;margin-top:14px;align-items:start}
+.hg-rgr.mit-bb{grid-template-columns:repeat(3,minmax(0,1fr)) 6px minmax(0,1fr)}.hg-rgr.mit-bb > .hg-k-bb{grid-column:5}
+.hg-rg{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;color:var(--mute);font-size:.72rem;line-height:1.2;white-space:normal}
+.hg-rgs{display:block;width:100%;max-width:70px;height:auto;aspect-ratio:1}
+.hg-rgt{fill:none;stroke:var(--hgm);stroke-opacity:.16;stroke-width:7}
+.hg-rgf{fill:none;stroke:var(--hgm);stroke-width:7;stroke-linecap:butt}
+.hg-rgp{fill:var(--ink);stroke:var(--panel);stroke-width:2.2}
+.hg-rgz{position:absolute;left:0;right:0;top:0;aspect-ratio:1;max-width:70px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);font-weight:900;font-size:1.06rem;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.hg-rgz small{display:block;font-size:.58rem;font-weight:700;letter-spacing:0;color:var(--mute);margin-top:2px}
+.hg-rgn{order:2;margin-top:2px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.hg-rgx{order:3;color:var(--ink)}
+.hg-fn{margin-top:4px;color:var(--mute)}
+.hg-wzb.hg-rgr{font-size:inherit;color:inherit}
+/* Verläufe im neuen Stil: kräftige glatte Linie, Punkte in der Farbe der Messgröße, Normalbereich als farbige Fläche */
+.hg-neu .hg-pale{fill:var(--hgm);opacity:.42}.hg-neu .hg-ln{stroke:var(--hgm);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.hg-neu .hg-band{fill:var(--hgm);opacity:.14}.hg-neu .hg-bandl{stroke:var(--hgm);stroke-width:.8;opacity:.45;stroke-dasharray:3 3}
+.hg-neu .hg-gap{stroke:var(--hgm)}.hg-neu .hg-dot{fill:var(--hgm)}.hg-end{fill:var(--hgm);stroke:var(--panel);stroke-width:2}
+/* Einmal aufzeichnen beim Öffnen (hgZeich); aus bei „Bewegung reduzieren“ */
+@keyframes hgZ{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes hgZp{from{opacity:0}}
+.hg-zeich .hg-rgf,.hg-zeich .hg-ln7{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.2,.7,.2,1) both}
+.hg-zeich .hg-rgp,.hg-zeich .hg-pt,.hg-zeich .hg-end{animation:hgZp .5s .45s ease-out both}
+@media (prefers-reduced-motion:reduce){.hg-zeich .hg-rgf,.hg-zeich .hg-ln7,.hg-zeich .hg-rgp,.hg-zeich .hg-pt,.hg-zeich .hg-end{animation:none;stroke-dasharray:none}}
+/* F58: VO2max-Grafik im neuen Stil: Trendlinien glatt und kräftiger, Band deutlicher, Garmins Linie bleibt gerade und schwach */
+.v2-neu .v2-tr{stroke-width:2.2;opacity:.85;stroke-linecap:round;stroke-linejoin:round}.v2-neu .v2-tr.v2-T{stroke-width:3;opacity:1}.v2-neu .v2-tb{opacity:.2}
+.v2-neu .v2-tr.v2-GAl{stroke-width:1;opacity:.55}.v2-neu .v2-eb{stroke-width:1.6;opacity:.8}
+.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl){stroke-dasharray:1 1;animation:hgZ 1s cubic-bezier(.2,.7,.2,1) both}.hg-zeich .v2-tb{animation:hgZp .6s .3s ease-out both}
+@media (prefers-reduced-motion:reduce){.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl),.hg-zeich .v2-tb{animation:none;stroke-dasharray:none}}
