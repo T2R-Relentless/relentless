@@ -729,6 +729,8 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 [data-gmbed]:disabled{opacity:.45;cursor:not-allowed}
 /* Hinweise: Info-Knopf (infoK) und Sternchen-Fußnote (fnStern) */
 .infok{font-size:.75rem;line-height:1.45;color:var(--mute)}
+/* mindestens 8 pt Abstand zum Nachbarn darüber (Auswahlfelder, Chips), sofern die Stelle keinen eigenen Abstand setzt */
+.infok:not([class*="mt-"]){margin-top:8px}
 .infok > summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;cursor:pointer;list-style:none;color:var(--teal);font-weight:500;text-align:left}
 .infok > summary::-webkit-details-marker{display:none}
 .infok > summary svg{flex:none}

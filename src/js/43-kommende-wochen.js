@@ -56,7 +56,7 @@ function woCtl(x, i){
   const b = (fn, l) => `<button onclick="${fn}" class="ghost !py-2 text-sm">${l}</button>`;
   let h = '';
   if (x.vaLost) h += `<p class="w-full text-sm" style="color:var(--mute)">Deine Variante „<span data-noi18n>${esc(x.vaLost)}</span>“ passt nach der Änderung nicht mehr zu dieser Einheit. Wähle eine neue Variante oder behalte das Original.</p>`;
-  else if (x.vaRe) h += `<p class="fnst w-full">${fnMark()} Deine Variante wurde an die geänderte Einheit angepasst (gleicher Reiz, Belastung innerhalb von ±10 %).</p>`;
+  else if (x.vaRe) h += `<p class="fnst w-full">Deine Variante wurde an die geänderte Einheit angepasst (gleicher Reiz, Belastung innerhalb von ±10 %).</p>`;
   if (x.m > 0 && !mvLocked(x) && mvTargets(i, w).length) h += b(`mvAskGo(${ja(i)})`, 'Verschieben');
   if (vaStim(x.vOrig || x)) h += b(`vaOpen(${ja(i)})`, 'Andere Variante');
   if (x.ovk != null && (x.vOrig || x.vaLost)) h += b(`vaReset(${ja(i)},${ja(w)})`, x.vaLost ? 'Original behalten' : 'Zurück zum Original');

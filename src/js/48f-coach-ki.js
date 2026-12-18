@@ -315,7 +315,7 @@ function coTeamSec(){
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
     ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}${on ? hgKiSchalter('fx-cohgki') : ''}
-    ${infoK('Was verlässt dabei das Gerät?', `
+    ${infoK('Was verlässt bei Pro das Gerät?', `
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}

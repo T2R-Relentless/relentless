@@ -80,5 +80,5 @@ function seasonCheckHtml(p, mode){
     <ul class="space-y-1 text-sm">${sum}</ul>
     <p class="mt-3 font-semibold">Ausblick je Event</p>${c.F.map(evRow).join('')}
     <details class="ckd" ontoggle="if(scMeas!==this.open){scMeas=this.open;render()}"${scMeas ? ' open' : ''}><summary><span>Maßnahmen für die ganze Saison<em>Wirkung auf jedes Event</em></span></summary><div class="ckb">${scMeas ? `<ul class="space-y-2">${meas}</ul>` : ''}</div></details>
-    <p class="fnst">${fnMark()} ${c.src === 'plan' ? 'Die Form ist aus den geplanten Einheiten gerechnet, bis die App aus deinen Fahrten die Fitness kennt.' : 'Die Form kommt aus der Formkurve.'} Ampel: mit Zielzeit nach der erwarteten Zeit, sonst nach Form und Fitness am Eventtag.</p></div></details>`;
+    <p class="fnst">${c.src === 'plan' ? 'Die Form ist aus den geplanten Einheiten gerechnet, bis die App aus deinen Fahrten die Fitness kennt.' : 'Die Form kommt aus der Formkurve.'} Ampel: mit Zielzeit nach der erwarteten Zeit, sonst nach Form und Fitness am Eventtag.</p></div></details>`;
 }

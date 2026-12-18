@@ -220,21 +220,21 @@ test('Zurücksetzen aus der Liste: Sperren aus „Woche planen“ (wpJ) sauber g
 });
 
 /* ---------- Abschnitt „Diese Woche nicht alles machbar?“ und Ende der Liste ---------- */
-test('Abschnitt nur noch ab der übernächsten Woche und vor dem Planstart; Liste endet mit Zurücksetzen bzw. Löschen', async () => {
+test('Abschnitt nur noch ab der übernächsten Woche und vor dem Planstart; Liste endet mit Pendeltagen, Zurücksetzen bzw. Löschen', async () => {
   const D = {commuter:true, commute:[false, true, false, true, false, true, true], commuteMin:30, hours:8};
   const a = await agApp(D, {cut:false}); a.page('week'); const doc = a.f.contentDocument, t = () => a.text();
   ok(!/Diese Woche nicht alles machbar/.test(t()) && /Woche planen/.test(t()), 'diese Woche: nur „Woche planen“'); ok(!doc.querySelector('#fx-wp .chips'), 'keine Tagesreihen');
   a.$('goWeek(S.wk + 1)'); ok(!/im Voraus planen/.test(t()) && /Woche planen/.test(t()), 'nächste Woche: nur „Woche planen“');
   a.$('S.fold = {...S.fold, wp:true}; goWeek(S.wk + 2)'); ok(/Woche 3 im Voraus planen/.test(t()), 'übernächste Woche: Abschnitt'); ok(doc.querySelectorAll('#fx-wp .chips').length >= 2, 'mit Reihen');
   ok(/Standard-Pendeltage: Di, Do\.( Ein Stern markiert Abweichungen vom Standard\.)? Am Wochenende kein Pendeln\./.test(t()), 'Pendeltage ohne Wochenende: ' + (t().match(/Standard-Pendeltage[^\n]*/) || [''])[0]);
-  a.$('goWeek(S.wk)'); a.$('wpToggle(S.wk)'); ok(!/Standard-Pendeltage/.test(doc.querySelector('.wp-body').innerText), 'Liste: keine Zeile mit Pendeltagen mehr');
+  a.$('goWeek(S.wk)'); a.$('wpToggle(S.wk)'); ok(/Standard-Pendeltage: Di, Do\. Am Wochenende kein Pendeln\./.test(t()), 'Liste: Pendeltage');
   const body = () => doc.querySelector('.wp-body'), last = () => [...body().children].filter(e => e.offsetParent !== null || e.textContent.trim()).map(e => e.textContent.trim()).filter(Boolean);
   const rs = body().querySelector('[onclick="wpReset();resetWeek()"]'); ok(rs, 'Zurücksetzen in der Liste'); ok(rs.getBoundingClientRect().height >= 44, 'Tippfläche 44 pt');
   ok(!!(body().querySelector('.wp-list').compareDocumentPosition(rs) & 4), 'Zurücksetzen nach der Tagesliste'); ok(!/Angaben für diese Woche löschen/.test(body().innerText), 'diese Woche: kein Löschen');
   a.$('wpWeek(1)'); ok(!body().querySelector('[onclick^="wpReset();clearOv"]'), 'nächste Woche ohne Angaben: kein Löschen'); ok(!body().querySelector('[onclick="wpReset();resetWeek()"]'), 'nächste Woche: kein Zurücksetzen');
   const P2 = a.$('genWeek(S.p, 2)'), f = P2.findIndex((x, i) => x.m > 0 && i < 5); a.$(`wpOff(2, ${f}); if (wpPend) wpGo(false)`); ok(a.$(`S.ov[2].off[${f}]`), 'Angabe nächste Woche');
   const cl = body().querySelector('[onclick^="wpReset();clearOv"]'); ok(cl && /Angaben für nächste Woche löschen/.test(cl.textContent), 'Löschen angeboten'); cl.click(); ok(!a.$('S.ov[2]'), 'gelöscht'); ok(a.$('wpOn()'), 'Liste bleibt offen');
-  await a.en(); a.$('wpWeek(0)'); eq(a.w.trText('Standard-Pendeltage: Di, Do.'), 'Default commute days: Tue, Thu.', 'englisch: Musterregel für die Pendeltage (Abschnitt im Voraus planen)'); ok(/Reset week plan|Reset/i.test(body().innerText) && !/zurücksetzen|Pendeltage/.test(body().innerText), 'Liste englisch');
+  await a.en(); a.$('wpWeek(0)'); ok(/Default commute days: Tue, Thu\. No commuting on weekends\./.test(t()), 'englisch: ' + (t().match(/Default commute[^\n]*/) || [''])[0]); ok(/Reset week plan|Reset/i.test(body().innerText) && !/zurücksetzen|Pendeltage/.test(body().innerText), 'Liste englisch');
   /* ohne Pendeln: keine Zeile */
   const n = await agApp({}, {cut:false}); n.page('week'); n.$('wpToggle(S.wk)'); ok(!/Standard-Pendeltage/.test(n.text()), 'ohne Pendeln keine Zeile'); ok(/Wochenplan zurücksetzen/.test(n.text()));
   /* vor dem Planstart: Abschnitt bleibt der einzige Weg */

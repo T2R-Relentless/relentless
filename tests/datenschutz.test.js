@@ -57,6 +57,16 @@ test('Impressum und Datenschutz vorerst ausgeblendet (RL_LEGAL_ON): kein Zugang,
   a.w.__iMiss = new Map(); await a.en(); a.page('set-priv'); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); a.noErrors();
 });
 
+test('Hinweise ohne Tippen sichtbar: Garmin-Empfänger vor dem Verbinden, Anleitung ohne Web-Verbindung, Open-Meteo am Ort', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
+  a.$('gmWebOk = true'); let t = a.page('set-gm');
+  ok(t.includes('Der Abruf läuft über den Dienst der App bei Netlify an Garmin, dort wird nichts gespeichert.'), 'Empfänger Netlify sichtbar: ' + t.slice(0, 300)); ok(!t.includes('/api/garmin') && a.voll().includes('/api/garmin'), 'Technik nur im Info-Knopf');
+  a.$('gmWebOk = false'); t = a.page('set-gm'); ok(/Lade Fahrten als Datei hoch: Im Browser connect\.garmin\.com öffnen/.test(t), 'ohne Web-Verbindung steht die Anleitung offen: ' + t.slice(0, 300));
+  t = a.page('set-wx'); ok(t.includes('Dein Ort geht dafür an Open-Meteo.'), 'Satz am Ort sichtbar'); const om = a.w.document.getElementById('wxOm'); ok(om && !om.closest('details.infok') && om.getBoundingClientRect().height > 0, '#wxOm nicht eingeklappt');
+  ok(!!(a.w.document.getElementById('wxQ').compareDocumentPosition(om) & 4), 'direkt bei den Wetter-Knöpfen');
+  a.noErrors();
+});
+
 test('Garmin: Verbindung trennen und Schlüssel löschen entfernt alle Garmin-Daten im Gerät', async () => {
   const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
   a.$(`localStorage.setItem('relentless.garmin.key', 'GEHEIM'); S.gm = {mode:'web', ok:true, ids:['1', '2'], last:new Date().toISOString()}; S.bkKey = true; gmWebOk = true; S.man = [{id:'r1'}]; save();`);

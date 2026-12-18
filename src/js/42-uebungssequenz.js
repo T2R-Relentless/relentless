@@ -592,7 +592,7 @@ function sqTest(){ sqAudio(); ['tick', 'go', 'pause', 'ding', 'done'].forEach((k
   const c = sqCfg(), say = sqTestSay(c.hints), en = lang() === 'en'; if (!c.voice) return;
   try { if (vcWeb() && c.vs !== 'sys') vcPreload([en ? say[1] : say[0]], en); } catch (e) { elog(e); }
   setTimeout(() => sqSpeak(say), 5200); }
-function sqLater(){ return typeof strWeek === 'number' && S.wk && strWeek > S.wk ? fnStern('Die Sequenz lässt sich in der Woche der Einheit starten.') : ''; }
+function sqLater(){ return typeof strWeek === 'number' && S.wk && strWeek > S.wk ? fnKlein('Die Sequenz lässt sich in der Woche der Einheit starten.') : ''; }
 function sqBtn(kind, i){ return `<button class="btn mt-2 w-full" style="min-height:48px" onclick="sqOpen('${kind}',${ja(i)})"><span class="inline-flex items-center justify-center gap-2">${ic('play', 20)}<span>Übung starten</span></span></button>`; }
 function sqView(){
   if (!sq) return '';

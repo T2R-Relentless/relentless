@@ -425,7 +425,7 @@ function vzForm(){
   return `<section class="panel vz-card" onclick="vzOut(event, (this.querySelector('.vz-info')||{}).id ? this.querySelector('.vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">Formkurve${isEv ? ' bis zum Event' : ''}</p>
     <div data-noi18n>${tiles}${body}</div>${out}${isEv ? tpShortUi() : ''}
     ${infoK('Was bedeuten die Werte?', '<span>Fitness (CTL): Trainingsstand der letzten etwa 6 Wochen.</span> <span>Ermüdung (ATL): Belastung der letzten 7 Tage.</span> <span>Form (TSB): Fitness minus Ermüdung. Über +5 bist du frisch, unter −10 wirkt das Training, unter −30 ist die Belastung hoch.</span>')}
-    ${fnStern('Geschätzt aus der Belastung (TSS) deiner Fahrten und erledigten Einheiten. Fehlen Fahrten, liegt die Fitness höher als hier gezeigt.')}</section>${fullV}`;
+    ${fnKlein('Geschätzt aus der Belastung (TSS) deiner Fahrten und erledigten Einheiten. Fehlen Fahrten, liegt die Fitness höher als hier gezeigt.')}</section>${fullV}`;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && vzSt.full) vzSet('full', 0); });
 

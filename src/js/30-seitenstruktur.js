@@ -230,7 +230,7 @@ function ppPage(){
     ppRow('psw', sw.length >= 2 ? `${sw.length} Wochen mit Angaben zum Empfinden` : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
     ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
   ].join('');
-  return top + `<p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten</p><div class="mlist">${rows}</div>`;
+  return top + `<div><p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten${fnMark()}</p><div class="mlist">${rows}</div>${fnStern('Aus allen hochgeladenen Fahrten der letzten Wochen, mit Watt, Puls und deinem Empfinden zusammen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.')}</div>`;
 }
 const ppSec = (body, conf) => `<section class="panel p-4">${conf ? `<div class="mb-2">${confPill(conf)}</div>` : ''}${body}</section>`;
 const PP_PAGES = {

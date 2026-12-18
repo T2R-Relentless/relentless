@@ -31,7 +31,7 @@ Ohne Node: `python3 tools/test.py` mit denselben Optionen (nur Python 3 und Goog
 | `budget.test.js` | B6: Zeitbudget nach Jahreszeit schon in der Planung |
 | `form.test.js` | B9: Formkurve bis zum Event, Renntag-Linie, Achsbeschriftung |
 | `sequence.test.js` | B10: Ton- und Ansageplan der Kraft-Einheiten, Sprachdateien |
-| `hints.test.js` | B7: Aktionen aller Hinweiskarten und Knöpfe der Startseite |
+| `hints.test.js` | B7: Aktionen aller Hinweiskarten und Knöpfe der Startseite; Fußnoten: kein Stern ohne Marke und keine Marke ohne Fußnote auf allen Hauptseiten und in der Planung |
 | `statusbar.test.js` | B8: Statusleiste in der installierten App |
 | `mehrfahrten.test.js` | F30: mehrere Fahrten an einem Tag (Zuordnung, Zusammenführen, Rückfrage, Pendeln, Rückgängig, Altdaten) |
 | `events.test.js` | F31: Events bearbeiten (Formular, Vorschlag mit Rückgängig, Löschen, Duplizieren, Karten, Pacing je Art) |

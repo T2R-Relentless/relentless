@@ -89,7 +89,7 @@ function tbCard(){
     <label class="mt-3 flex items-center gap-3" style="min-height:44px"><input type="checkbox" style="width:22px;height:22px" ${tb.on ? 'checked' : ''} onchange="tbSet('on',null,this.checked)"><span class="text-sm font-semibold">Zeitbudget nach Jahreszeit verwenden</span></label>
     ${tb.on ? prof('w', 'Winter') + prof('s', 'Sommer') + `<p class="mt-3 text-sm font-semibold">Monate</p><p class="text-xs" style="color:var(--mute)">Antippen wechselt zwischen Winter (W) und Sommer (S). * = eigener Wert.</p>${bar}${devRows}` : ''}
     ${ed ? `<div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-4" style="min-height:44px" onclick="tbSave()">Speichern</button><button class="ghost !w-auto !px-4" style="min-height:44px" onclick="tbCancel()">Verwerfen</button></div><p class="mt-1 text-xs" style="color:var(--mute)">Gilt nach dem Speichern ab der nächsten Woche. Für die laufende Woche schlägt die App eine Anpassung vor.</p>` : ''}
-    ${pl && tb.on ? fnStern('Gilt für den neuen Plan. Die Wochenvorschau oben und die Prognose rechnen schon damit. Die Stunden oben gelten dann nur noch als Ausgangswert.') : ''}
+    ${pl && tb.on ? fnKlein('Gilt für den neuen Plan. Die Wochenvorschau oben und die Prognose rechnen schon damit. Die Stunden oben gelten dann nur noch als Ausgangswert.') : ''}
     ${!pl && tbMsg ? `<p class="mt-2 text-sm" role="status">${esc(tbMsg)}</p>` : ''}${prop}</section>`;
 }
 /* ---- Gesamtplan: geplante und verfügbare Stunden je Monat ---- */

@@ -386,7 +386,7 @@ function wpUndoBar(){
    vorher im Abschnitt „Diese Woche nicht alles machbar?“ */
 function wpTail(W){
   const p = S.p, cur = W === S.wk, b = (fn, l) => `<button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
-  const com = '';
+  const com = isComm(p) ? fnKlein(`<span>Standard-Pendeltage: ${wkStdCom(p)}.</span> <span>Am Wochenende kein Pendeln.</span>`, 'mt-3') : '';
   return rzWpSec(W) + com + (cur ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : ovHasOwn(W) ? b(`wpReset();clearOv(${ja(W)})`, 'Angaben für nächste Woche löschen') : '');
 }
 /* Knopf „Woche planen“ über dem Wochenbereich (diese und nächste Woche) mit der aufklappbaren Liste */
