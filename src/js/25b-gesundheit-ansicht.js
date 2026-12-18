@@ -102,10 +102,10 @@ function hgOvl(){
 
 /* ---------- Karte auf „Heute“ ---------- */
 /* Überschrift der Stufe. Widerspruch mit einer anderen Regel: ohne auffälligen Wert „Nachtwerte unauffällig“, mit auffälligem Wert
-   neutral „Heute lieber locker“ (kein grüner Haken). Wettkampftag: nur „Nachtwerte“. */
+   neutral „Heute lieber locker“ (kein grüner Haken). Wettkampftag: „Eventtag“. */
 function hgTitel(r, gegen){
   if (r.st === 'bereit' && gegen) return r.n > 0 ? 'Heute lieber locker' : 'Nachtwerte unauffällig';
-  return HG_NAME[r.st] || (r.g === 'event' ? 'Nachtwerte' : 'Keine Einschätzung');
+  return HG_NAME[r.st] || (r.g === 'event' ? 'Eventtag' : 'Keine Einschätzung');
 }
 const hgNeutral = (r, gegen) => r.st === 'bereit' && !!gegen && r.n > 0;
 function hgKopf(r, gegen){
@@ -113,7 +113,7 @@ function hgKopf(r, gegen){
   return `<span class="hg-ic" aria-hidden="true">${hgIc(k, 24)}</span><span class="min-w-0 flex-1"><span class="block text-xs" style="color:var(--mute)">Nachtwerte aus Garmin</span><span class="hd block text-xl font-semibold" id="hg-stufe">${hgTitel(r, gegen)}</span></span>`;
 }
 function hgText(r, gegen){
-  if (r.st === 'bereit' && gegen) return r.n ? `Heute lieber locker: ${gegen}.` : `Deine Nachtwerte sind unauffällig, aber ${gegen}, deshalb heute lieber locker.`;
+  if (r.st === 'bereit' && gegen) return r.n ? `Grund: ${gegen}.${r.wert === 'sl' ? ' Außerdem war dein Schlaf kürzer als üblich.' : r.wert === 'hv' ? ' Außerdem liegt deine HFV etwas unter deinem Normalbereich.' : ''}` : `Deine Nachtwerte sind unauffällig, aber ${gegen}, deshalb heute lieber locker.`;
   return hgSatz(r);
 }
 /* Krankheitsfrage noch offen? Gestellt wird sie nur mit Einschätzung (nicht am Eventtag, nicht bei gemeldeter Krankheit) */
@@ -170,7 +170,7 @@ function hgChart(k, n){
     : !b || !b.ok ? '' : k === 'sl' ? `Gestrichelt: üblich ${hgH(b.u)} Std.` : `Gestrichelt: üblich ${b.m}. Gepunktet: Grenze ${b.m + 5}.`;
   const mean = vals.reduce((a, c) => a + c, 0) / vals.length, u = HG_M[k][1];
   const nb = !b || !b.ok ? '' : k === 'sl' ? ` Üblich: ${hgH(b.u)} Std.` : k === 'hv' ? ` Normalbereich für den 7-Tage-Schnitt: ${b.lo} bis ${b.hi} ms.` : ` Üblich: ${b.m}, auffällig ab ${b.m + 5}.`;
-  return `<svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, lo0))}. Größter Wert: ${hgNo(hgFmt(k, hi0))}.${nb}</p>${lg || hohl ? `<p class="text-xs" style="color:var(--mute)">${lg.trim()}${hohl ? ' Hohle Punkte: nur Tagesminimum, zählt nicht.' : ''}</p>` : ''}`;
+  return `<svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, lo0))}. Größter Wert: ${hgNo(hgFmt(k, hi0))}.${nb}</p>${lg || hohl ? `<p class="text-xs" style="color:var(--mute)">${lg.trim() ? `<span>${lg.trim()}</span> ` : ''}${hohl ? '<span>Hohle Punkte: nur Tagesminimum, zählt nicht.</span>' : ''}</p>` : ''}`;
 }
 /* Verläufe eines Abschnitts; was im Zeitraum zu wenige Werte hat, steht einmal am Ende */
 function hgVerlaeufe(L){
@@ -217,11 +217,12 @@ function hgErkl(){
 }
 function hgHinweisBox(){ return `<ul class="mt-2 list-disc space-y-1 pl-5 text-sm" id="hg-hinweis">${HG_HINWEIS.map(t => `<li>${t}</li>`).join('')}</ul>`; }
 function hgWeg2(){ hgWAsk = false; hgWiderruf(); }
+function hgWNein(){ hgWAsk = false; render(); dykFocus(null, '#hgWB'); }
 function hgWFrag(){ hgWAsk = true; render(); dykFocus(null, '#fx-hgwask'); }
 function hgWiderrufUi(){
   if (!hgWAsk) return `<button id="hgWB" class="ghost mt-3 !w-auto text-sm" style="min-height:44px;border-color:#c0392b;color:#c0392b" onclick="hgWFrag()">Zustimmung widerrufen und Werte löschen</button>`;
   return `<div class="mt-3 p-3 text-sm" id="fx-hgwask" tabindex="-1" role="alertdialog" aria-label="Zustimmung widerrufen" style="border:1px solid #c0392b"><p class="text-sm font-semibold">Zustimmung widerrufen und Gesundheitswerte löschen?</p><p class="mt-1 text-sm">Die App löscht alle Gesundheitswerte aus Garmin auf diesem Gerät, auch in den automatischen Schnappschüssen, und holt keine neuen. An den KI-Coach geht dann nichts mehr dazu. Deine Fahrten und die Garmin-Verbindung bleiben. Früher gespeicherte Sicherungsdateien enthalten die Werte weiter.</p>
-    <div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto" style="min-height:44px;background:#c0392b;border-color:#c0392b;color:#fff!important" onclick="hgWeg2()">Ja, löschen</button><button class="ghost" style="min-height:44px" onclick="hgWAsk=false;render()">Abbrechen</button></div></div>`;
+    <div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto" style="min-height:44px;background:#c0392b;border-color:#c0392b;color:#fff!important" onclick="hgWeg2()">Ja, löschen</button><button class="ghost" style="min-height:44px" onclick="hgWNein()">Abbrechen</button></div></div>`;
 }
 function hgSeite(){
   const kopf = '<p class="text-sm" style="color:var(--mute)">Schlaf, Herzfrequenz-Variabilität (HFV) und Ruhepuls aus Garmin Connect, verglichen mit deinem eigenen Normalbereich. Daraus entsteht eine Einschätzung für heute: Bereit, Eher ruhig oder Erholung zuerst.</p>';

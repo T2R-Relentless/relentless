@@ -41,11 +41,11 @@ function gmBedBox(){
 function gmBedOffen(){ try { return !!gmMode() && !gmBedOk(); } catch (e) { elog(e); return false; } }
 /* Kurzfassung für „Heute“; der ganze Hinweis mit dem Verweis auf Garmins Bedingungen steht in den Einstellungen */
 const GM_BED_KURZ = '<p class="mt-1 text-sm">Garmin sieht den persönlichen API-Schlüssel nur für eigene Anwendungen zum eigenen Gebrauch vor und kann ihn sperren. <button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:inherit" onclick="gmBedMehr()">Ganzen Hinweis in den Einstellungen lesen</button></p>';
-function gmBedMehr(){ navGo('more'); goPg('settings'); goPg('set-gm'); dykFocus('fx-gmbedk'); }
+function gmBedMehr(){ navGo('more'); goPg('settings'); goPg('set-gm'); dykFocus(null, '#fx-gmbedk'); }
 function gmBedTrennen(){ gmWipeAsk = true; navGo('more'); goPg('settings'); goPg('set-gm'); dykFocus(null, '[role=alertdialog]'); }
 function gmBedKarte(inSet){
   if (!gmBedOffen()) return '';
-  return `<${inSet ? 'div' : 'section'} class="${inSet ? 'gmbed mt-3 p-3' : 'panel gmbed p-4'}" id="fx-gmbedk" role="group" aria-label="Hinweis zu Garmins Bedingungen"><p class="font-semibold">Hinweis zu Garmins Bedingungen</p>${inSet ? GM_BED_T : GM_BED_KURZ}
+  return `<${inSet ? 'div' : 'section'} class="${inSet ? 'gmbed mt-3 p-3' : 'panel gmbed p-4'}" id="fx-gmbedk" tabindex="-1" role="group" aria-label="Hinweis zu Garmins Bedingungen"><p class="font-semibold">Hinweis zu Garmins Bedingungen</p>${inSet ? GM_BED_T : GM_BED_KURZ}
     <p class="mt-1 text-sm">Bis du das bestätigst, holt die App keine Fahrten und keine Werte aus Garmin.</p>
     <div class="mt-3 flex flex-wrap gap-2"><button class="btn lbl !w-auto !py-2" style="min-height:44px" onclick="gmBedSet(true)">Verstanden, weiter abgleichen</button>${inSet ? '' : '<button class="ghost lbl !py-2" style="min-height:44px" onclick="gmBedTrennen()">Verbindung trennen</button>'}</div></${inSet ? 'div' : 'section'}>`;
 }

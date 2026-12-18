@@ -259,11 +259,12 @@ test('Karte: nur mit Zustimmung und Nachtwerten, je Stufe Wort, Symbol und Satz;
 test('Karte: Widerspruch mit einer anderen Regel heißt „Nachtwerte unauffällig“, mit auffälligem Wert neutral „Heute lieber locker“; Wettkampftag zeigt nur Werte ohne Warnzeichen', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$("window.__g = hgGegen; hgGegen = () => 'gestern war schon hart'");
   let t = htK(a); ok(/Nachtwerte unauffällig/.test(t) && !/Bereit/.test(t) && /Deine Nachtwerte sind unauffällig, aber gestern war schon hart, deshalb heute lieber locker\./.test(t), t);
-  htSetz(a, {heute:HT_SL}); t = htK(a); ok(!/Nachtwerte unauffällig|Bereit/.test(t) && /Heute lieber locker: gestern war schon hart\./.test(t) && !/sind unauffällig, aber/.test(t), 'ein Wert auffällig: nur der Grund, keine grüne Überschrift: ' + t);
+  htSetz(a, {heute:HT_SL}); t = htK(a); ok(!/Nachtwerte unauffällig|Bereit/.test(t) && /Grund: gestern war schon hart\. Außerdem war dein Schlaf kürzer als üblich\./.test(t) && !/sind unauffällig, aber/.test(t) && (t.match(/Heute lieber locker/g) || []).length === 1, 'ein Wert auffällig: Grund ohne Doppelung, keine grüne Überschrift: ' + t);
+  htSetz(a, {w:HT_HVL}); ok(/Grund: gestern war schon hart\. Außerdem liegt deine HFV etwas unter deinem Normalbereich\./.test(htK(a)), 'HFV'); a.$('S.coach = S.coach || {}; S.coach.fit = iso(0)'); htSetz(a, {heute:HT_RH}); t = htK(a); ok(/Grund: gestern war schon hart\.(?! Außerdem)/.test(t), 'sonst nur der Grund: ' + t); a.$('delete S.coach.fit'); htSetz(a, {heute:HT_SL}); htK(a);
   eq(a.w.document.getElementById('hg-stufe').textContent, 'Heute lieber locker'); ok(a.w.document.getElementById('fx-hgk').classList.contains('hg-none'), 'neutral, nicht grün'); eq(a.w.document.querySelector('#fx-hgk .hg-kopf').getAttribute('aria-label'), 'Nachtwerte aus Garmin: Heute lieber locker. Öffnen', 'Vorleseprogramme hören die Stufe');
-  a.$("navGo('state')"); ok(/Heute lieber locker/.test(a.w.document.getElementById('fx-sthg').textContent), 'Zeile unter Fortschritt sagt dasselbe'); a.$("goPg('shg')"); ok(/Heute lieber locker: gestern war schon hart\./.test(a.w.document.getElementById('fx-hg').textContent), 'Seite sagt dasselbe wie die Karte');
+  a.$("navGo('state')"); ok(/Heute lieber locker/.test(a.w.document.getElementById('fx-sthg').textContent), 'Zeile unter Fortschritt sagt dasselbe'); a.$("goPg('shg')"); ok(/Grund: gestern war schon hart\. Außerdem war dein Schlaf kürzer als üblich\./.test(a.w.document.getElementById('fx-hg').textContent), 'Seite sagt dasselbe wie die Karte');
   a.$('hgGegen = window.__g'); a.$("S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]"); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); t = htK(a);
-  ok(/Am Eventtag zeigt die App nur die Werte\./.test(t) && !/kurze Nacht/.test(t) && !/Erholung zuerst|Eher ruhig|Bereit/.test(t), 'ohne kurzen Schlaf kein Satz zur kurzen Nacht: ' + t); eq(htKn(a), [], 'kein Vorschlag am Wettkampftag');
+  ok(/Am Eventtag zeigt die App nur die Werte\./.test(t) && !/kurze Nacht/.test(t) && !/Erholung zuerst|Eher ruhig|Bereit/.test(t), 'ohne kurzen Schlaf kein Satz zur kurzen Nacht: ' + t); eq(htKn(a), [], 'kein Vorschlag am Wettkampftag'); eq(a.w.document.getElementById('hg-stufe').textContent, 'Eventtag');
   /* F1: am Wettkampftag keine Warnzeichen, auf der Seite „am Eventtag nicht gewertet“ */
   const D = a.w.document; eq(D.querySelectorAll('#fx-hgk .hg-w.auf').length, 0, 'Karte ohne Warnzeichen'); ok(!/auffällig/.test(D.getElementById('fx-hgk').textContent), 'und ohne das Wort „auffällig“');
   a.$("navGo('state'); goPg('shg')"); eq([...D.querySelectorAll('#fx-hgkern .hg-st')].map(e => e.textContent.trim()), ['am Eventtag nicht gewertet', 'am Eventtag nicht gewertet', 'am Eventtag nicht gewertet']); eq(D.querySelectorAll('#fx-hgkern .hg-z.auf').length, 0, 'Seite ohne Warnzeichen'); eq(D.getElementById('hg-kfs'), null, 'keine Krankheitsfrage');
@@ -329,8 +330,8 @@ test('Seite: Zustimmung, leer, Werte, Verlauf 7/30/90, weitere Werte, Erklärung
   a.$('hgRng = 7; render()'); a.w.document.querySelectorAll('#fx-hgverl svg.hg-ch, #fx-hgmehr svg.hg-ch').forEach(g => { const y = [...g.querySelectorAll('text[text-anchor=end]')].map(e => +e.getAttribute('y')).filter(v => v < 100).sort((p, q) => p - q); ok(y.length < 2 || y[1] - y[0] >= 16, 'Beschriftungen links überlappen nicht: ' + y); });
   eq(a.w.document.querySelectorAll('#fx-hgmehr svg.hg-ch .hg-bar').length, 7, 'Schritte als Balken ab 0'); a.$('hgRng = 30; Object.keys(S.hg.d).slice(0, 36).forEach(k => { delete S.hg.d[k].st; delete S.hg.d[k].bx; }); render()'); eq((a.w.document.getElementById('fx-hgmehr').textContent.match(/Zu wenige Werte/g) || []).length, 1, '„Zu wenige Werte“ nur einmal');
   a.w.document.getElementById('fx-hgmehr').open = true; [...a.w.document.querySelectorAll('#fx-hg button, #fx-hgverl button, #fx-hgmehr button, #fx-hgds button, summary')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.innerText));
-  a.w.__iMiss = new Map(); await a.en(); seite(); a.w.document.querySelectorAll('details').forEach(d => { d.open = true; }); a.$('hgWAsk = true; render()'); htK(a); eq([...a.w.__iMiss.keys()], [], 'englische Texte vollständig'); seite(); await a.tick(60); eq([...a.w.document.querySelectorAll('#fx-hgmehr .hg-kv b')].map(e => e.textContent).slice(0, 4), ['14.2 breaths/min', '95 %', '8,000', '72.4 kg'], 'englische Zahlenschreibweise'); a.w.setLang('de'); a.$('hgWAsk = false'); seite();
-  a.w.document.getElementById('hgWB').click(); ok(a.$('!!S.hg'), 'erst nach Rückfrage'); await until(a, () => a.w.document.activeElement && a.w.document.activeElement.id === 'fx-hgwask'); ok(true, 'Fokus liegt auf der Rückfrage'); a.$('hgWeg2()'); eq(a.$('[S.hg, S.hgOk]'), [undefined, undefined], 'Widerruf löscht Zustimmung und Werte'); ok(/Bevor du zustimmst/.test(seite())); eq(htK(a), null); a.noErrors();
+  a.w.__iMiss = new Map(); await a.en(); seite(); a.w.document.querySelectorAll('details').forEach(d => { d.open = true; }); a.$('hgWAsk = true; render()'); htK(a); eq([...a.w.__iMiss.keys()], [], 'englische Texte vollständig'); a.$('[2, 3].forEach(k => { S.hg.d[iso(-k)].rm = 1; }); hgRng = 30'); seite(); await a.tick(60); { const lg = a.w.document.querySelector('#fx-hgverl').textContent.replace(/\s+/g, ' '); ok(/Dotted: limit \d+\. Hollow dots: daily minimum only, does not count\./.test(lg) && !/Hohle|Gestrichelt|threshold/.test(lg), 'Ruhepuls-Legende ganz auf Englisch: ' + lg.slice(-200)); } eq([...a.w.__iMiss.keys()], [], 'auch mit hohlen Punkten'); a.$('[2, 3].forEach(k => { delete S.hg.d[iso(-k)].rm; })'); eq([...a.w.document.querySelectorAll('#fx-hgmehr .hg-kv b')].map(e => e.textContent).slice(0, 4), ['14.2 breaths/min', '95 %', '8,000', '72.4 kg'], 'englische Zahlenschreibweise'); a.w.setLang('de'); a.$('hgWAsk = false'); seite();
+  a.w.document.getElementById('hgWB').click(); ok(a.$('!!S.hg'), 'erst nach Rückfrage'); await until(a, () => a.w.document.activeElement && a.w.document.activeElement.id === 'fx-hgwask'); ok(true, 'Fokus liegt auf der Rückfrage'); a.w.hgWNein(); await until(a, () => a.w.document.activeElement && a.w.document.activeElement.id === 'hgWB'); ok(true, 'nach „Abbrechen“ zurück auf dem Knopf'); a.w.document.getElementById('hgWB').click(); a.$('hgWeg2()'); eq(a.$('[S.hg, S.hgOk]'), [undefined, undefined], 'Widerruf löscht Zustimmung und Werte'); ok(/Bevor du zustimmst/.test(seite())); eq(htK(a), null); a.noErrors();
 });
 test('Speicher: angenommener Vorschlag und beantwortete Frage überleben Laden und Sicherung, Unsinn wird entfernt', async () => {
   const a = await aeApp({on:false}); eq(a.w.hgNorm({v:1, d:{}, act:{d:HT, k:'light', x:1}, kq:HT}), {v:1, d:{}, act:{d:HT, k:'light'}, kq:HT});
@@ -376,32 +377,46 @@ test('Abruf: unlesbare Antworten werfen nicht, der Versuch zählt; Abstand wäch
   c.$(`__antw = () => ${htNacht(HT)}`); await c.w.hgSync(); eq(c.$('S.hg.ln'), undefined, 'kommt der Teil wieder, beginnt die Zählung neu'); [a, b, c].forEach(q => q.noErrors());
 });
 
-test('Rückgängig nach angenommenem Vorschlag: Plan zurück, „Übernommen“ weg, der Vorschlag erscheint wieder, Werte und Zustimmung bleiben', async () => {
-  const a = await aeApp({on:false}); htSetz(a, {w:HT_HVD}); a.$('S.hg.kq = iso(0); save()'); htK(a); a.w.hgTake('light'); ok(/Übernommen/.test(htK(a))); eq(a.$('S.hg.act'), {d:HT, k:'light'});
-  const k = a.$('bkUndo.k'), bkGet = a.$('bkGet'); let app = a; for (let i = 0; i < 150 && !(await bkGet(k)); i++) await a.tick(20);
+/* Schnappschüsse, eine Regel: bkRestore nimmt hg, hgOk, hgKi und gmBed immer vom Stand von jetzt, nur S.hg.act entfällt */
+const HT_STUB = 'window.__bw = bkWriteRaw; window.__wr = null; bkWriteRaw = r => { window.__wr = r; throw new Error("Test: kein Neuladen"); }; bkPre = async () => {}; elog = () => {}';
+test('Schnappschüsse, Matrix: hg, hgOk, hgKi und gmBed kommen beim Wiederherstellen immer vom Stand von jetzt, gleich ob der Schnappschuss sie hat', async () => {
+  const a = await aeApp({on:false}), bkPut = a.$('bkPut'), bkDel = a.$('bkDel'); a.$('save()'); const basis = JSON.parse(a.w.hgSnapState(a.$('localStorage.getItem(K)')));
+  ['hg', 'hgOk', 'hgKi', 'gmBed'].forEach(f => ok(!(f in basis), 'Basis ohne ' + f)); a.$(HT_STUB);
+  const SN = {hg:{v:1, d:{[HT]:{sl:300}}, act:{d:HT, k:'light'}}, hgOk:{at:1, v:1}, hgKi:{at:2, v:1}, gmBed:{at:3, v:1}}, JE = {hg:{v:1, d:{[HT]:{sl:400}}}, hgOk:{at:11, v:1}, hgKi:{at:12, v:1}, gmBed:{at:13, v:1}};
+  const k = 'snap:p:' + (9e15 + Math.floor(Math.random() * 1e6));
+  try { for (const f of Object.keys(SN)) for (const imSnap of [true, false]) for (const jetzt of [true, false]) {
+    await bkPut(k, {at:1, kind:'pre', why:'Test', state:JSON.stringify({...basis, ...(imSnap ? {[f]:SN[f]} : {})}), lib:null, side:{}});
+    a.$(`['hg', 'hgOk', 'hgKi', 'gmBed'].forEach(q => { delete S[q]; }); ${jetzt ? `S.${f} = ${JSON.stringify(JE[f])}` : ''}`); await a.w.bkRestore(k);
+    const w = JSON.parse(a.$('__wr.state')); eq(w[f], jetzt ? JE[f] : undefined, `${f}: im Schnappschuss ${imSnap}, jetzt ${jetzt}`); ok(w.plan && w.p, 'der Rest kommt aus dem Schnappschuss'); }
+  } finally { await bkDel(k); } a.noErrors();
+});
+test('Schnappschüsse: KI-Zustimmung aus und dann Rückgängig bleibt aus; angenommener Vorschlag und Rückgängig: Plan zurück, act weg, Werte samt neuerer Tage bleiben, der Vorschlag erscheint wieder', async () => {
+  const a = await aeApp({on:false}); htSetz(a, {w:HT_HVD}); a.$('S.hgKi = {at:5, v:1}; S.gmBed = {at:6, v:1}; S.hg.kq = iso(0); save()'); htK(a); a.w.hgTake('light'); ok(/Übernommen/.test(htK(a))); eq(a.$('S.hg.act'), {d:HT, k:'light'});
+  const k = a.$('bkUndo.k'), bkGet = a.$('bkGet'); let app = a; for (let i = 0; i < 150 && !(await bkGet(k)); i++) await a.tick(20); ok(/"hgKi"/.test((await bkGet(k)).state), 'Schnappschuss hat die KI-Zustimmung noch');
   try {
-    a.$('window.__bw = bkWriteRaw; window.__wr = null; bkWriteRaw = r => { window.__wr = r; throw new Error("Test: kein Neuladen"); }; bkPre = async () => {}; elog = () => {}'); await a.w.bkRestore(k); a.$('__bw(__wr)');
-    const b = await boot({now:aeThu, store:a.store()}); app = b; eq(b.$('[S.plan[3].adapted, S.hg.act, S.hg.kq, S.hgOk.v, Object.keys(S.hg.d).length > 20]'), [undefined, undefined, HT, 1, true], 'act aus dem Schnappschuss, Werte bleiben');
+    /* nach dem Schnappschuss: KI-Zustimmung aus, ein neuerer Tag kommt dazu */
+    a.w.hgKiSet(false); a.$("S.hg.d['2026-11-13'] = {sl:433, hv:61, rh:50}; save()"); const n = a.$('Object.keys(S.hg.d).length');
+    a.$(HT_STUB); await a.w.bkRestore(k); a.$('__bw(__wr)');
+    const b = await boot({now:aeThu, store:a.store()}); app = b; eq(b.$("[S.plan[3].adapted, S.hg.act, S.hg.kq, S.hgOk.v, S.hgKi, S.gmBed.at, Object.keys(S.hg.d).length, S.hg.d['2026-11-13'].sl]"), [undefined, undefined, HT, 1, undefined, 6, n, 433], 'Plan zurück, act weg, Werte von jetzt, KI bleibt aus');
     ok(!/Übernommen/.test(htK(b))); eq(htKn(b), ['Heute etwas leichter', 'Plan so lassen'], 'Vorschlag ist wieder da'); b.w.hgTake('light'); eq(b.$('[S.plan[3].adapted, S.hg.act.k]'), [true, 'light'], 'und lässt sich wieder annehmen');
     /* auch ohne Schnappschuss: ein stehen gebliebenes act gilt nur, solange die Einheit markiert ist */
     b.$('delete S.plan[3].hgSrc'); eq(b.w.hgActHeute(), null); b.$("S.hg.act = {d:iso(0), k:'keep'}"); eq(b.w.hgActHeute().k, 'keep', '„Plan so lassen“ gilt weiter'); b.noErrors();
   } finally { await app.$('bkDel')(k); }
 });
-test('Schnappschüsse ohne Widerruf: „Alles zurücksetzen“ und dann Rückgängig bringt Werte und Zustimmung zurück; nach dem Laden einer Sicherungsdatei holt der Schnappschuss die eigenen Werte zurück', async () => {
-  const stub = 'window.__wr = null; bkWriteRaw = r => { window.__wr = r; throw new Error("Test: kein Neuladen"); }; elog = () => {}';
-  /* a) Alles zurücksetzen ist kein Widerruf */
-  const a = await aeApp({on:false}), bkGet = a.$('bkGet'), bkDel = a.$('bkDel'); htSetz(a, {w:HT_HVD}); a.$('S.hgKi = {at:3, v:1}; save()'); const n = a.$('Object.keys(S.hg.d).length'); a.w.doReset(); eq(a.$('[S.hg, S.hgOk, S.hgKi]'), [undefined, undefined, undefined], 'zurückgesetzt');
-  const k = a.$('bkUndo.k'); for (let i = 0; i < 150 && !(await bkGet(k)); i++) await a.tick(20); await a.tick(120);
-  try { eq(a.$("localStorage.getItem('relentless.hg.weg')"), null, 'kein Widerruf vermerkt'); ok(/"hgOk"/.test((await bkGet(k)).state), 'Schnappschuss behält die Werte'); a.$(stub + '; bkPre = async () => {}'); await a.w.bkRestore(k);
-    const w = JSON.parse(a.$('__wr.state')); eq([w.hgOk.v, w.hgKi, Object.keys(w.hg.d).length], [1, {at:3, v:1}, n], 'Rückgängig bringt Werte und Zustimmungen zurück'); } finally { await bkDel(k); }
-  /* b) Sicherungsdatei geladen (andere Werte), dann den Schnappschuss von davor zurückholen */
-  const b = await aeApp({on:false}), g2 = b.$('bkGet'), d2 = b.$('bkDel'); htSetz(b, {w:HT_HVD}); b.$('S.hg.d[iso(0)].sl = 401; save()'); await b.w.bkPre('Vor dem Laden'); const k2 = b.$('bkUndo.k'); for (let i = 0; i < 150 && !(await g2(k2)); i++) await b.tick(20);
-  try { b.$("S.hgOk = {at:9, v:1}; S.hg = {v:1, d:{[iso(0)]:{sl:222}}}; save()"); b.$(stub + '; bkPre = async () => {}'); await b.w.bkRestore(k2);
-    const w = JSON.parse(b.$('__wr.state')); eq([w.hg.d[HT].sl, Object.keys(w.hg.d).length > 20, w.hgOk.at !== 9], [401, true, true], 'die eigenen Werte von vor dem Laden, nicht die der Datei');
-    /* nach einem Widerruf dazwischen gilt dagegen der Stand von jetzt */
-    b.w.hgWiderruf(); ok(+b.$("localStorage.getItem('relentless.hg.weg')") > 0, 'Widerruf vermerkt'); await b.w.bkRestore(k2); const w2 = JSON.parse(b.$('__wr.state')); eq([w2.hg, w2.hgOk], [undefined, undefined], 'widerrufen bleibt widerrufen');
-    ok(!/relentless\.hg\.weg/.test(JSON.stringify(b.w.bkRaw(true))) && !/hg\.weg/.test(b.w.exportText ? b.w.exportText() : ''), 'der Vermerk steht in keiner Sicherung'); } finally { await d2(k2); }
-  [a, b].forEach(q => q.noErrors());
+test('Schnappschüsse: „Alles zurücksetzen“ löscht die Gesundheitswerte auch dort, Rückgängig bringt sie nicht zurück, die Rückfrage sagt das; die Sicherungsdatei bringt alle vier Felder mit', async () => {
+  const a = await aeApp({on:false}), bkGet = a.$('bkGet'), bkPut = a.$('bkPut'), bkDel = a.$('bkDel'), bkAll = a.$('bkAll'); htSetz(a, {w:HT_HVD}); a.$('S.hgKi = {at:3, v:1}; S.gmBed = {at:4, v:1}; save()'); const mit = a.$('localStorage.getItem(K)');
+  const alt = 'snap:p:' + (9e15 + Math.floor(Math.random() * 1e6)); await bkPut(alt, {at:1, kind:'pre', why:'Test', state:mit, lib:null, side:{}}); let k = null;
+  try {
+    a.$("askReset = true; navGo('more'); goPg('settings')"); let t = a.w.document.body.textContent.replace(/\s+/g, ' '); if (!/Ja, alles löschen/.test(t)) { a.$("goPg('settingsAll')"); t = a.w.document.body.textContent.replace(/\s+/g, ' '); }
+    ok(/Deine Gesundheitswerte aus Garmin werden dabei endgültig gelöscht, auch aus den automatischen Schnappschüssen\. „Rückgängig“ bringt sie nicht zurück\./.test(t), 'Rückfrage nennt es');
+    a.w.__iMiss = new Map(); await a.en(); await a.tick(60); eq([...a.w.__iMiss.keys()], [], 'Rückfrage auf Englisch vollständig'); ok(/does not bring them back/.test(a.w.document.body.textContent), 'englisch'); a.w.setLang('de');
+    a.w.doReset(); eq(a.$('[S.hg, S.hgOk, S.hgKi]'), [undefined, undefined, undefined], 'zurückgesetzt'); k = a.$('bkUndo.k'); for (let i = 0; i < 150 && !(await bkGet(k)); i++) await a.tick(20);
+    for (let i = 0; i < 150 && /"hg/.test((await bkGet(alt)).state); i++) await a.tick(20);
+    const snaps = (await bkAll()).filter(([q, v]) => String(q).startsWith('snap:') && v && typeof v.state === 'string'); ok(snaps.length >= 2, 'Schnappschüsse da'); snaps.forEach(([q, v]) => ok(!/"hg"|"hgOk"|"hgKi"/.test(v.state), 'kein Schnappschuss enthält hg: ' + q));
+    ok(JSON.parse((await bkGet(k)).state).plan, 'Plan steht im Schnappschuss'); a.$(HT_STUB); await a.w.bkRestore(k); const w = JSON.parse(a.$('__wr.state')); eq([w.hg, w.hgOk, w.hgKi, !!w.plan], [undefined, undefined, undefined, true], 'Rückgängig bringt den Plan, aber keine Werte');
+    eq(a.$("localStorage.getItem('relentless.hg.weg')"), null, 'keine Marke außerhalb von S');
+  } finally { await bkDel(alt); if (k) await bkDel(k); }
+  const dat = a.w.bkParse(JSON.stringify({app:'relentless', v:4, exported:'2026-11-12T08:00:00Z', state:JSON.parse(mit), lib:{v:1, active:null, plans:{}}, side:{}, plans:[]})); eq([!!dat.state.hg, dat.state.hgOk.v, dat.state.hgKi, dat.state.gmBed], [true, 1, {at:3, v:1}, {at:4, v:1}], 'Sicherungsdatei bringt alle vier Felder mit'); a.noErrors();
 });
 test('Vorschlag „Etwas kürzer“ und „Fitness-Check verschieben“: Notiz und Karte auf Englisch vollständig', async () => {
   const a = await aeApp({on:false}); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); a.$("S.hg.kq = iso(0); const x = S.plan[3]; x.t = 'base'; x.n = 'Grundlage Z2'; x.m = 90; delete x.iv; save()"); htK(a); eq(htKn(a), ['Etwas kürzer', 'Plan so lassen']);
@@ -409,7 +424,7 @@ test('Vorschlag „Etwas kürzer“ und „Fitness-Check verschieben“: Notiz u
   eq(a.$('S.log[0].title'), 'Donnerstag: etwas kürzer'); eq([a.w.trText(a.$('S.log[0].title')), /Your night values point to recovery today\. No need to make it up\./.test(a.w.trText(a.$('S.log[0].text')))], ['Thursday: a bit shorter', true], 'Notiz übersetzt');
   eq([...a.w.__iMiss.keys()], [], 'englische Texte vollständig'); a.noErrors();
 });
-test('KI-Coach ohne eigene Zustimmung: das Überlastungszeichen aus Nachtwerten wirkt nicht ins Paket, dort gelten die Handwerte wie bisher', async () => {
+test('KI-Coach: ohne Zustimmung geht nichts aus den Nachtwerten ins KI-Paket, auch nicht das Überlastungszeichen (dort zählen die Handwerte)', async () => {
   const z = a => JSON.parse(a.$("JSON.stringify(coPack()._i.ovl.filter(t => /Morgenwerte|Nachtwerte/.test(t)))")), hand = "S.mo = {}; for (let k = 8; k <= 20; k++) S.mo[iso(-k)] = {hr:50}; for (let k = 0; k < 5; k++) S.mo[iso(-k)] = {hr:58, sleep:'bad'}";
   const M = 'An 3 der letzten 5 Tage waren deine Morgenwerte auffällig.', N = 'An 3 der letzten 5 Tage waren deine Nachtwerte auffällig.';
   const o = await htKiApp(null, null); o.$(hand); eq(z(o), [M], 'ohne Garmin: Handwerte'); const P0 = o.$('JSON.stringify(coPack()._i.ovl)');
@@ -422,7 +437,7 @@ test('KI-Coach ohne eigene Zustimmung: das Überlastungszeichen aus Nachtwerten 
 /* ---------- P3: KI-Coach, Bedingungen, Trennen, Sicherung, Texte, Hinweis ---------- */
 const htKiApp = async (c, o) => { const a = await ckApp({kiOn:true, team:'x', ...(c || {})}); if (o !== null) htSetz(a, o); return a; };
 const htPk = a => { const s = a.$(`(() => { const pk = coPack(); (${CK_SC.normal})(pk); const r = coRule(pk), p = coKiPrep(pk, r); return JSON.stringify(p && {paket:p.paket, key:p.key, ruhig:p.pruef && p.pruef.ruhig}); })()`); return s == null ? null : JSON.parse(s); };
-test('KI-Coach: ohne eigene Zustimmung sind die Pakete mit und ohne Garmin-Werte gleich; mit Zustimmung nur feste Wörter, nie Zahlen', async () => {
+test('KI-Coach: ohne Zustimmung geht nichts aus den Nachtwerten ins KI-Paket; mit Zustimmung nur feste Wörter, nie Zahlen', async () => {
   const ohne = await htKiApp(null, null), P0 = htPk(ohne), W0 = ohne.$(`JSON.stringify(coWuPaket('Morgen lieber kürzer'))`); ok(P0 && P0.paket && P0.paket.v === 3, 'Paket da'); eq(P0.paket.nacht, undefined);
   for (const w of [{}, {w:HT_HVD}, {w:{...HT_HVD, ...HT_RH}}, {w:{sl:130, hv:5, rh:119}}]) { const a = await htKiApp(null, w); eq(htPk(a), P0, 'ohne S.hgKi gleich: ' + JSON.stringify(w)); eq(a.$(`JSON.stringify(coWuPaket('Morgen lieber kürzer'))`), W0, 'Frag den Coach gleich'); a.noErrors(); }
   const a = await htKiApp(null, {w:{...HT_HVD, ...HT_RH}}); eq(a.w.hgKiWort(), null, 'Standard: aus'); a.w.hgKiSet(true); eq(a.$('S.hgKi'), {at:ckThu, v:1});
