@@ -78,6 +78,8 @@ function coKiPrep(pk, r){
     wetter:wort, ruhig, stil:{spruch:rep.spruch || null}, verlauf};
   /* F43: mit Zustimmung nur Wörter (Trend, Form, Planphase) und die Tage bis zum Event; Zahlen im Spruch bleiben gesperrt (PR-6) */
   const fit = coKiFit(pk, cap); if (fit) paket.fit = fit;
+  /* F55: nur mit eigener Zustimmung die Einschätzung aus den Garmin-Nachtwerten als feste Wörter (25c); ohne sie ist das Paket unverändert */
+  const nacht = hgKiWort(); if (nacht) paket.nacht = nacht;
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
     regel:{id, vorschlag:vor, angepasst:!!r.auto, statt:['R4b', 'R6', 'R7'].includes(id) ? (r.auto && pk.einheitPlan ? tn(coTr(pk.einheitPlan.titel, L)) : cap.titel) || null : null, neu:['R4b', 'R6'].includes(id) && !r.auto ? cap.neu || null : null},
@@ -90,7 +92,8 @@ function coKiPrep(pk, r){
     gestern:{verpasst:I.yd && I.yd.miss && I.yd.titel ? tn(coTr(I.yd.titel, L)) : null, hart:I.yd ? {over:'über Plan', extra:'Zusatzfahrt', hard:'hart'}[I.yd.hard] || null : null},
     spruch, verlauf};
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
-  const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|');
+  if (nacht && nacht.stufe !== 'Bereit') pruef.ruhig = true; /* dann prüft die App den Spruch wie an einem ruhigen Tag */
+  const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|') + (nacht ? '|' + nacht.stufe : '');
   return {paket, pruef, rep, key};
 }
 function coKiFit(pk, cap){
@@ -311,13 +314,14 @@ function coTeamSec(){
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}
+    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}${on ? hgKiSchalter('fx-cohgki') : ''}
     <details class="mt-2" id="coKiWas"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
       ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen mit Puls (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
-      ${x('Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf, Befinden, Gewicht, Ort, Datum. Bei Krankheit oder Schmerzen geht nichts raus.')}
+      ${x('Nur mit „Nachtwerte-Einschätzung an den KI-Coach geben“ zusätzlich beim Bericht: die Einschätzung aus deinen Garmin-Nachtwerten als Wort (Bereit, Eher ruhig, Erholung zuerst) und welche der drei Werte auffällig sind. „Frag den Coach“ bekommt davon nichts.')}
+      ${x('Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl, Befinden, Gewicht, Ort, Datum. Ohne die Zustimmung oben auch keine Einschätzung daraus. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
 }
 DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Pro-Code-Feld */

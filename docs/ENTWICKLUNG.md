@@ -68,6 +68,7 @@ Fehler in der veröffentlichten Version: in Netlify unter **Deploys** den letzte
 | `python3 tools/build.py` | `public/index.html` aus `src/` bauen |
 | `python3 tools/check.py [--gegen origin/main]` | schnelle Prüfungen (Sekunden) |
 | `node tools/test.mjs [--nur=plan] [--neu]` | alle bzw. gefilterte Browser-Tests ohne Fenster; `--neu` schreibt Vergleichsstände neu |
+| `python3 tools/test.py` | dasselbe ohne Node, mit denselben Optionen (nur Python und Chrome) |
 | `python3 tools/version.py fix` / `neu` | Version an allen Stellen hochzählen (Fehlerkorrektur / neue Funktion) und neu bauen |
 | `node tools/test.mjs --skript=x.js` | eigenes Skript auf der Testseite, z. B. Bildschirmfotos mit `boot()` und `shot()` |
 | `python3 tests/serve.py` | Testseite und App im Browser (`/tests/`, `/public/`), z. B. zum Ansehen |

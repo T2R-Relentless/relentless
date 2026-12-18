@@ -222,7 +222,7 @@ test('Einstellungen: eine Karte „Pro-Version“ mit Pro-Code, Status und kurze
   ok(/Pro-Version/.test(T()) && /Schalte oben den Coach ein, um Pro zu nutzen/.test(T()) && !d.getElementById('coKiOn') && !d.getElementById('fx-coki') && !d.getElementById('fx-cowuki'), 'eine Karte, ohne Coach aus, keine Schalter');
   ok(!/Spruch von der KI/.test(t), 'alte Bezeichnung weg');
   a.w.coSet('on', true); a.page('set-coach'); d = a.w.document; ok(/Dein Coach, der zuhört/.test(T()) && /Plan per Satz ändern/.test(T()) && /Antworten auf deine Fragen/.test(T()) && /Übungen gegen Verspannung/.test(T()) && /Morgens eine Nachricht/.test(T()) && !a.$('coKiOn()'), 'ohne Pro-Code: Werbetext mit allen Vorteilen');
-  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Gesundheitswerte wie Ruhepuls, HRV oder Schlaf/.test(x) && /Nur mit „Fitness und Verlauf einordnen lassen“/.test(x) && /Monatswerte der letzten 24 Monate/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
+  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl/.test(x) && /Nur mit „Fitness und Verlauf einordnen lassen“/.test(x) && /Monatswerte der letzten 24 Monate/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
   ok(a.w.document.querySelectorAll('#fx-coteam li svg').length === 4, 'Vorteile mit SVG-Haken, kein Emoji');
   ok(d.getElementById('fx-copu') && d.getElementById('fx-coteam') !== d.getElementById('copuOn').closest('section'), 'getrennt von der Push-Zustimmung');
   eq(d.querySelectorAll('#copuTeam').length, 1);
@@ -232,7 +232,7 @@ test('Einstellungen: eine Karte „Pro-Version“ mit Pro-Code, Status und kurze
   a.$("S.coach.kiTag = {d:iso(0), n:1, keys:['k'], k:'k', rep:{spruch:'x'}, st:'ki'}"); a.w.copuTeam(''); eq(a.$('coKiOn()'), false, 'Code gelöscht: aus'); eq(a.$('S.coach.kiTag.rep'), null, 'KI-Spruch von heute verworfen');
   eq(a.$('DYK_AT.coki'), ['set-coach', 'fx-coteam', '#copuTeam']); ok(a.$("DYK.some(x => x[0] === 'coki' && /dykSet\\('settings','coki'\\)/.test(x[3]))"), 'DYK mit Anker');
   a.w.navGo(null); a.w.dykSet('settings', 'coki'); eq(a.$('pg'), 'set-coach'); await a.tick(120); eq(a.w.document.activeElement && a.w.document.activeElement.id, 'copuTeam', 'Anker: Pro-Code-Feld');
-  a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); ok(/Pro version/.test(T()) && /Your coach, listening/.test(T()) && /Enter your Pro code and get started/.test(T()) && /Never: name, health/.test(T()), 'Englisch');
+  a.w.__iMiss = new Map(); await a.en(); a.page('set-coach'); ok(/Pro version/.test(T()) && /Your coach, listening/.test(T()) && /Enter your Pro code and get started/.test(T()) && /Never: name, readings/.test(T()), 'Englisch');
   eq([...a.w.__iMiss.keys()], [], 'keine fehlenden Übersetzungen');
   ok(a.$('WN_DATA[228]').some(x => /Pro-Version/.test(x.de) && /Pro version/.test(x.en) && /ohne deinen Namen/.test(x.de)), 'Neuigkeiten 228');
   a.noErrors();

@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Führt die Browser-Tests (tests/index.html) ohne Klicken und ohne Node aus: startet tests/serve.py und Chrome ohne
+Fenster, wartet auf runAll() und gibt das Ergebnis aus. Gleiche Optionen und Ausgabe wie tools/test.mjs (das die CI nutzt).
+
+    python3 tools/test.py               alle Tests
+    python3 tools/test.py --nur=plan    nur Tests, deren Datei oder Name passt (wie ?nur= auf der Testseite)
+    python3 tools/test.py --neu         Vergleichsstände neu schreiben (danach git diff tests/snapshots prüfen)
+    python3 tools/test.py --skript=x.js eigenes Skript auf der Testseite statt der Tests, z. B. für Bildschirmfotos:
+                                        const a = await boot(); a.page('logbuch'); return await shot(a, 'f34-logbuch');
+                                        (Helfer aus tests/lib/harness.js; der Rückgabewert wird ausgegeben)
+
+Rückgabewert: 0 bestanden, 1 Test oder Skript fehlgeschlagen, 2 Lauf abgebrochen.
+Ohne Abhängigkeiten: Python ab 3.7 und Google Chrome oder Chromium (gesucht unter $CHROME, im macOS-Programmordner, im Pfad).
+Beendet nur die selbst gestarteten Prozesse. Zeitzone wie in der CI Europe/Berlin, außer TZ ist gesetzt.
+"""
+import base64
+import json
+import os
+import shutil
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GRENZE = 18 * 60  # Sekunden, wie tools/test.mjs
+
+
+class Abbruch(Exception):
+    pass
+
+
+def chrome_pfad():
+    for p in (os.environ.get('CHROME'), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+              '/Applications/Chromium.app/Contents/MacOS/Chromium'):
+        if p and os.path.exists(p):
+            return p
+    for n in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'):
+        p = shutil.which(n)
+        if p:
+            return p
+    raise Abbruch('Chrome nicht gefunden. Pfad über die Umgebungsvariable CHROME angeben.')
+
+
+def freier_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def warte(fn, was, sek=30):
+    ende = time.time() + sek
+    while time.time() < ende:
+        try:
+            v = fn()
+            if v:
+                return v
+        except (OSError, ValueError):
+            pass
+        time.sleep(.2)
+    raise Abbruch('Zeitüberschreitung: ' + was)
+
+
+def hole(url):
+    with urllib.request.urlopen(url, timeout=5) as r:
+        return r.read()
+
+
+class Chrome:
+    """Sehr kleiner WebSocket-Client für das DevTools-Protokoll: ein Befehl, dann auf genau diese Antwort warten."""
+
+    def __init__(self, ws_url):
+        u = urllib.parse.urlsplit(ws_url)
+        self.s = socket.create_connection((u.hostname, u.port), timeout=120)
+        schluessel = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: {u.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                        f'Sec-WebSocket-Key: {schluessel}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
+        self.f = self.s.makefile('rb')
+        if b' 101 ' not in self.f.readline():
+            raise Abbruch('Chrome nimmt die Verbindung nicht an')
+        while self.f.readline() not in (b'\r\n', b''):
+            pass
+        self.id, self.fehler = 0, []
+
+    def _lies(self, n):
+        b = self.f.read(n)
+        if len(b) < n:
+            raise Abbruch('Verbindung zu Chrome abgebrochen')
+        return b
+
+    def _rahmen(self, op, d):
+        k, n = os.urandom(4), len(d)
+        kopf = bytes([0x80 | op]) + (bytes([0x80 | n]) if n < 126 else bytes([0xFE]) + struct.pack('>H', n) if n < 65536
+                                     else bytes([0xFF]) + struct.pack('>Q', n))
+        self.s.sendall(kopf + k + bytes(c ^ k[i % 4] for i, c in enumerate(d)))
+
+    def _empfang(self):
+        teile = b''
+        while True:
+            a, b = self._lies(2)
+            n = b & 127
+            if n == 126:
+                n = struct.unpack('>H', self._lies(2))[0]
+            elif n == 127:
+                n = struct.unpack('>Q', self._lies(8))[0]
+            d, op = self._lies(n), a & 15
+            if op == 9:
+                self._rahmen(10, d)
+            elif op == 8:
+                raise Abbruch('Chrome hat die Verbindung geschlossen')
+            elif op != 10:
+                teile += d
+                if a & 128:
+                    return json.loads(teile.decode('utf-8'))
+
+    def befehl(self, methode, **params):
+        self.id += 1
+        self._rahmen(1, json.dumps({'id': self.id, 'method': methode, 'params': params}).encode())
+        while True:
+            m = self._empfang()
+            if m.get('method') == 'Runtime.exceptionThrown':
+                d = m['params'].get('exceptionDetails', {})
+                self.fehler.append((d.get('exception') or {}).get('description') or d.get('text') or '?')
+            if m.get('id') == self.id:
+                if 'error' in m:
+                    raise Abbruch(f"{methode}: {m['error'].get('message')}")
+                return m['result']
+
+    def wert(self, ausdruck):
+        r = self.befehl('Runtime.evaluate', expression=ausdruck, returnByValue=True)
+        if 'exceptionDetails' in r:
+            d = r['exceptionDetails']
+            raise Abbruch((d.get('exception') or {}).get('description') or d.get('text'))
+        return r['result'].get('value')
+
+    def ergebnis(self, versprechen, sek):
+        """Ergebnis eines Promise abfragen statt darauf zu warten (das Warten über awaitPromise bleibt sonst hängen)."""
+        self.wert("window.__tp = null; Promise.resolve(%s).then(x => { window.__tp = {v: JSON.stringify(x ?? null)}; }, "
+                  "e => { window.__tp = {f: String(e && (e.stack || e.message) || e)}; }); 1" % versprechen)
+        ende = time.time() + sek
+        while time.time() < ende:
+            r = self.wert('window.__tp && JSON.stringify(window.__tp)')
+            if r:
+                return json.loads(r)
+            time.sleep(.5)
+        raise Abbruch(f'läuft länger als {sek // 60} Minuten, zuletzt: '
+                      + str(self.wert("((document.querySelector('#list') || {}).lastChild || {}).textContent")))
+
+
+def lauf(args, proz, profil):
+    nur = next((a[6:] for a in args if a.startswith('--nur=')), '')
+    skript = next((a[9:] for a in args if a.startswith('--skript=')), '')
+    neu = '--neu' in args
+    fremd = [a for a in args if a != '--neu' and not a.startswith(('--nur=', '--skript='))]
+    if fremd:
+        raise Abbruch('Unbekannte Option: ' + ' '.join(fremd))
+    code = ''
+    if skript:
+        with open(skript, encoding='utf-8') as f:
+            code = f.read()
+    still = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
+    env = dict(os.environ)
+    env.setdefault('TZ', 'Europe/Berlin')
+    port = freier_port()
+    basis = f'http://127.0.0.1:{port}/tests/'
+    proz.append(subprocess.Popen([sys.executable, '-B', os.path.join(ROOT, 'tests', 'serve.py'), str(port)], **still))
+    warte(lambda: hole(basis), 'Testserver startet')
+    # Port 0: Chrome wählt selbst einen freien Port und schreibt ihn in sein Profil
+    proz.append(subprocess.Popen([
+        chrome_pfad(), '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profil, '--lang=de-DE',
+        '--accept-lang=de-DE,de', '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--mute-audio',
+        '--autoplay-policy=no-user-gesture-required', *(['--no-sandbox'] if os.environ.get('CI') else []), 'about:blank'],
+        env=env, **still))
+
+    def seite():
+        with open(os.path.join(profil, 'DevToolsActivePort'), encoding='utf-8') as f:
+            p = int(f.readline())
+        return next((t for t in json.loads(hole(f'http://127.0.0.1:{p}/json/list')) if t['type'] == 'page'), None)
+    c = Chrome(warte(seite, 'Chrome startet')['webSocketDebuggerUrl'])
+    c.befehl('Runtime.enable')
+    c.befehl('Page.enable')
+
+    if skript:
+        c.befehl('Page.navigate', url=basis)
+        warte(lambda: c.wert("typeof boot === 'function' && document.readyState === 'complete'"), 'Testseite lädt')
+        r = c.ergebnis('(async () => {\n%s\n})()' % code, GRENZE)
+        if 'f' in r:
+            print('Skript-Fehler:', r['f'], file=sys.stderr)
+            return 1
+        print(r['v'])
+        return 0
+
+    q = {'auto': 'neu' if neu else ''}
+    if nur:
+        q['nur'] = nur
+    c.befehl('Page.navigate', url=basis + '?' + urllib.parse.urlencode(q))
+    warte(lambda: c.wert('!!window.__run'), 'Testseite lädt')
+    t0 = time.time()
+    r = c.ergebnis('window.__run', GRENZE)
+    if 'f' in r:
+        raise Abbruch('runAll() ist abgebrochen: ' + r['f'])
+    e = json.loads(r['v'])
+    for x in e['results']:
+        if not x['ok']:
+            print(f"✗ {x['file']} › {x['name']}")
+            if x.get('msg'):
+                print('    ' + '\n    '.join(str(x['msg']).split('\n')[:12]))
+    if e['failed'] and c.fehler:
+        print(f'\nUnbehandelte Fehler in der Testseite ({len(c.fehler)}):\n  ' + '\n  '.join(list(dict.fromkeys(c.fehler))[:5]))
+    print(f"\n{'✗' if e['failed'] else '✓'} {e['passed']} bestanden, {e['failed']} fehlgeschlagen ({time.time() - t0:.1f} s)"
+          + (f' – Filter „{nur}“' if nur else '') + (' – Vergleichsstände neu geschrieben' if neu else ''))
+    if not e['results']:
+        print('Keine Tests gelaufen.')
+        return 1
+    return 1 if e['failed'] else 0
+
+
+def main():
+    # Abbruch von außen (TERM, HUP): über sys.exit durch den finally-Block, damit Chrome und der eigene Profilordner verschwinden.
+    # Aufgeräumt wird nur der selbst angelegte Ordner, nie fremde relentless-chrome-*-Ordner.
+    for sig, rc in ((signal.SIGTERM, 143), (getattr(signal, 'SIGHUP', None), 129)):
+        if sig is not None:
+            signal.signal(sig, lambda *_, rc=rc: sys.exit(rc))
+    proz, profil = [], tempfile.mkdtemp(prefix='relentless-chrome-')
+    try:
+        return lauf(sys.argv[1:], proz, profil)
+    except (Abbruch, OSError) as e:
+        print('Fehler:', e, file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        for p in reversed(proz):
+            p.kill()
+            p.wait()
+        for _ in range(5):  # Chrome-Hilfsprozesse schreiben nach dem Ende noch kurz ins Profil
+            shutil.rmtree(profil, ignore_errors=True)
+            if not os.path.exists(profil):
+                break
+            time.sleep(.3)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

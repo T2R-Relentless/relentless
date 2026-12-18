@@ -83,8 +83,10 @@ function aeApply(c){
   flashIdx = i; try { lbSync(false); } catch (er) { elog(er); }
   return e;
 }
-/* Einstieg: Coach-Regel prüfen und höchstens eine kleine Entlastung übernehmen (idempotent) */
-function aeRun(){
+/* Einstieg: Coach-Regel prüfen und höchstens eine kleine Entlastung übernehmen (idempotent).
+   F55: rechnet ohne jedes Garmin-Gesundheitszeichen (hgOhne), daraus entstehen nur Vorschläge */
+function aeRun(){ return hgOhne(aeRunKern); }
+function aeRunKern(){
   try {
     if (!aeOn() || !S.p || S.step !== 0 || !S.plan || !hasStarted(S.p) || S.wk !== curWeek(S.p)) return false;
     const n0 = JSON.stringify(S.ae || null); aeClean();
