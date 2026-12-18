@@ -150,3 +150,70 @@ aus `usersummary/daily` könnte das Ersatzkennzeichen `rm` ablösen (nach echtem
 - Mountjoy M et al. (2023): IOC consensus statement on Relative Energy Deficiency in Sport (REDs). Br J Sports Med 57:1073–1097. https://doi.org/10.1136/bjsports-2023-106994
 - Bull FC et al. (2020): WHO guidelines on physical activity and sedentary behaviour. Br J Sports Med 54:1451–1462. https://doi.org/10.1136/bjsports-2020-102955
 - Eigene HFV-Regel: Manresa-Rocamora 2021, Buchheit 2014 (siehe F55).
+
+---
+
+# F58: Ringe auf „Heute“, Farben, Verläufe, VO2max-Grafik (Trainingswissenschaftler, 18.12.2026)
+
+Grundsatz: Nur die Darstellung ändert sich. `hgStufe`, Grenzen, Texte, Vorschläge und Plan bleiben wie F55/F57. Die Ringe zeigen dieselben
+Werte, die die Stufe nutzt. Sie dürfen ihr nie widersprechen. Belegstufen wie F57 (K, G, D, E).
+
+## Ringe (Reihenfolge: Schlaf, HFV, Ruhepuls, Body Battery; Body Battery mit etwas Abstand, weil es nicht in die Stufe zählt)
+| Ring | Zahl in der Mitte | Darunter | Füllung | Beleg |
+|---|---|---|---|---|
+| Schlaf | heutige Nacht „7:12“ (Std.:Min.) | „Schlaf“ | `min(sl/480, 1)`; voll ab 8 Std., darüber kein Zusatz | K: Erwachsene ≥ 7 Std. (Watson 2015), Sportler 7–9 Std. (Walsh 2021) |
+| HFV | 7-Tage-Schnitt in ms (`exp` des ln-Mittels, wie in der Regel) | „HFV · 7 Tage“ | **keine Füllung**, sondern Skala: Normalbereich als Bogenstück, Wert als Punkt (siehe unten) | G (Regel F55) |
+| Ruhepuls | heutiger Wert, Einheit „/min“ | „Ruhepuls“ | wie HFV: Bogenstück + Punkt | G (Regel F55) |
+| Body Battery | Aufwachwert | „Body Battery*“ | `bw/100` (Garmins eigene Skala) | D |
+
+- **Schlaf:** 8 Std. ist als **Skalenende** vertretbar (Mitte der Empfehlung 7–9 Std., auch für Masters; ab 65 gelten 7–8 Std., Hirshkowitz 2015).
+  Nie „Ziel“, „% vom Ziel“, „geschafft“ oder Häkchen. Die Stufe misst weiter gegen den persönlichen Median, nicht gegen 8 Std.
+- **HFV/Ruhepuls, Skala (E):** Bogen 270°, ohne Füllung. HFV: Skala Mittel ± 3 sd (ln), Bogenstück von Mittel − 0,5 sd bis Mittel + 1 sd.
+  Ruhepuls: Skala Mittel ± 15/min, Bogenstück von Mittel − 5 bis `round(Mittel) + 4`. Punkt außerhalb der Skala am Rand.
+  Grund: Höher ist bei der HFV nicht besser (über + 1 sd nie „fit“), niedriger beim Ruhepuls nicht besser. Eine Füllung würde „mehr = besser“ sagen.
+- **Nie** Farbwechsel nach Wert, kein Leuchten oder Effekt bei vollem Ring, keine Gesamtpunktzahl aus den Ringen.
+- **Auffälliger Wert:** unter dem Ring zusätzlich das Wort „auffällig“ (EN „unusual“) in normaler Textfarbe. Sonst kein Zusatz.
+- **Widerspruch zur Stufe:** Die Stufe steht groß darüber, die Ringe sind kleiner (Entscheidung Nutzer). Volle Ringe bei „Erholung zuerst“
+  (krank, platt) sind möglich und richtig, weil die Stufe das Befinden enthält. Kein Satz nötig; der Grund steht im Stufentext.
+
+## Sonderfälle
+- **Fehlt** (keine Nacht von heute, Schlafende ≠ heute, außerhalb der Plausibilität, Ruhepuls `rm:1` oder ohne gültigen Schlaf): leerer
+  Ring, Zahl „–“, nie den Tagesmindestpuls oder einen älteren Wert.
+- **Basis unter 14 Nächten:** Zahl zeigen, kein Bogenstück, darunter „im Aufbau“ (EN „building up“). Schlaf zeigt die Füllung trotzdem.
+- **HFV unter 4 Werten in 7 Tagen** oder heute fehlt: „–“, darunter „zu wenige Werte“ (EN „too few values“).
+- **Tapering:** HFV-Zahl ja, kein Bogenstück und kein „auffällig“, darunter „Tapering“.
+- **Eventtag:** Ringe wie immer, ohne „auffällig“ (F55: nur Werte).
+- **Keine Zustimmung oder kein Garmin:** keine Ringe.
+
+## Farben (je Wert fest, hell und dunkel; nie Rot, Grün, Gelb/Orange, kein Koralle)
+Schlaf Indigo, HFV Türkis, Ruhepuls Beere/Magenta, Body Battery Himmelblau. Koralle beim Ruhepuls nicht verwenden: liegt am roten Ende,
+beim Puls liest man das als Warnung (E). Kontrast der Bögen mindestens 3:1 zum Hintergrund (WCAG 2.1, 1.4.11); die Beschriftung trägt
+die Bedeutung, nicht die Farbe. Dieselbe Farbe in Ring und Verlauf.
+
+## Verläufe auf der Seite Gesundheitsdaten
+- Glatte Linie nur ohne Überschwingen (monoton, z. B. Fritsch-Carlson); die Linie darf nie über oder unter die Punkte hinausschießen.
+- Lücke ab 2 fehlenden Tagen: Linie unterbrechen, nicht überbrücken.
+- HFV: Punkte = einzelne Nächte, Linie = 7-Tage-Schnitt (das wertet die Regel); Fläche wie das Bogenstück. Ruhepuls: Fläche wie das Bogenstück.
+  Schlaf und Garmin-Werte: keine Normalbereichsfläche.
+
+## VO2max-Grafik (`27d-vo2max.js`)
+- Fehlerbalken der Tests und das Band des Fahrten-Trends bleiben sichtbar (Band mindestens so deutlich wie heute); nie nur die Linie.
+- Formen je Methode bleiben (Quadrat, Kreis, Raute, Dreieck, Kreuz); Garmin bleibt Kreuz mit eigener, schwächerer Linie.
+- Garmins Linie gerade bzw. stufig lassen (Wert gilt fort), nicht glätten: Glätten erfindet Zwischenwerte. Testtrend nur glätten, wenn er
+  nicht überschwingt; keine Verlängerung über den letzten Wert.
+- Keine Fläche unter der Linie (wirkt wie eine Menge); einzige Fläche ist die Unsicherheit. y-Achse nicht stärker zoomen als heute.
+- Blass = ungültig und Ausreißer am Rand bleiben.
+
+## Pflichtsatz (einziger neuer)
+Fußnote an „Body Battery*“ unter den Ringen: DE „* Schätzung von Garmin, zählt nicht in die Einschätzung.“
+EN „* Garmin estimate, does not count towards the assessment.“
+
+## Quellen
+- Watson NF et al. (2015): Recommended amount of sleep for a healthy adult. Sleep 38(6):843–844. https://doi.org/10.5665/sleep.4716
+- Hirshkowitz M et al. (2015): National Sleep Foundation's sleep time duration recommendations. Sleep Health 1(1):40–43. https://doi.org/10.1016/j.sleh.2014.12.010
+- Walsh NP et al. (2021): Sleep and the athlete: narrative review and 2021 expert consensus recommendations. Br J Sports Med 55:356–368. https://doi.org/10.1136/bjsports-2020-102025
+- W3C (2018): WCAG 2.1, 1.4.11 Non-text Contrast. https://www.w3.org/TR/WCAG21/#non-text-contrast
+
+## Nutzerentscheidung 18.12.2026
+Lücken gepunktet überbrückt (wie F56); VO2max ohne Fehlerbalken, Unsicherheit als Band + Spanne in „Zuletzt“; Entlastungswochen,
+FTP- und Event-Marken entfallen in der VO2max-Grafik.

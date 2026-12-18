@@ -127,7 +127,7 @@ test('F27: Seite mit Verlauf, Einordnung, Trainer-Hinweis, Englisch, Hinweise', 
   a.$("mmPut('u', {v:MM_D.map(t => t === 300 ? 369 : 0), o:null, s:'f'}, {day:'2026-11-01', n:'Test'})");
   a.$("navGo('state')"); await a.tick(30); ok(/VO2max/.test(a.text()), 'Zeile unter Fortschritt');
   a.$("goPg('svo2')"); await a.tick(40); const h = a.$("document.getElementById('app').innerHTML"), t = a.text();
-  ok(/class="v2-L"/.test(h) && /class="v2-R"/.test(h) && /class="v2-G"/.test(h) && /class="v2-FR"/.test(h), 'Formen je Methode'); ok(/class="v2-eb"/.test(h), 'Spannen als Fehlerbalken'); ok(/class="v2-tr v2-R"/.test(h), 'Trendlinie');
+  ok(/class="v2-L"/.test(h) && /class="v2-R"/.test(h) && /class="v2-G"/.test(h) && /class="v2-FR"/.test(h), 'Formen je Methode'); ok(!/class="v2-eb"/.test(h) && /class="v2-tb"/.test(h) && /Zuletzt: .+ · Spanne \d+,\d–\d+,\d/.test(t), 'F58: Spanne als Band und in der Zeile „Zuletzt“, keine Fehlerbalken'); ok(/class="v2-tr v2-R"/.test(h), 'Trendlinie');
   ok(/Median gleichaltriger Männer/.test(t), 'Einordnung nach Alter und Geschlecht'); ok(/kalibriert am/.test(t), 'Rampe kalibriert mit Laborwert vom 01.06.'); ok(/FTP 290 W = 79 %/.test(t), 'Ausschöpfung FTP/5-min');
   a.w.vo2Set('unit', 'abs'); await a.tick(20); ok(/l\/min/.test(a.text()));
   await a.en(); a.$("navGo('state'); goPg('svo2')"); await a.tick(30); ok(/Your VO2max|History/.test(a.text()), 'Englisch');
