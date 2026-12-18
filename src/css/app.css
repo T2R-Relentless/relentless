@@ -703,20 +703,20 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .wb-lg i.wb-x{background:repeating-linear-gradient(135deg,var(--wbX) 0 2px,transparent 2px 4px)}
 .wb-neg{color:var(--wbX)}
 /* F55: Gesundheitswerte aus Garmin (Karte auf Heute, Seite unter Fortschritt). Stufe immer mit Symbol und Wort, Farbe nur zusätzlich. */
-:root{--hgRot:#b3261e}
-:root[data-theme=dark]{--hgRot:#ff8a80}
+:root{--hgRot:#b3261e;--hgOk:#00bcb3;--hgOkT:#007a87} /* F58: T2R-Türkis statt Grün für „Bereit“ und „unauffällig“ (nur hier; --ok der App bleibt). Fläche Ice, kleine Symbole auf hellem Grund Teal */
+:root[data-theme=dark]{--hgRot:#ff8a80;--hgOk:#00bcb3;--hgOkT:#00bcb3}
 .hgk{border-left:4px solid var(--hgc,var(--line))}
-.hg-bereit{--hgc:var(--ok)}.hg-ruhig{--hgc:var(--coWarn)}.hg-erholung{--hgc:var(--hgRot)}.hg-none{--hgc:var(--mute)}
+.hg-bereit{--hgc:var(--hgOk)}.hg-ruhig{--hgc:var(--coWarn)}.hg-erholung{--hgc:var(--hgRot)}.hg-none{--hgc:var(--mute)}
 .hg-ic{display:flex;flex:none;color:var(--hgc,var(--mute))}
 .hg-kopf{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left;background:none;border:0;padding:0;color:var(--ink)}
 .hg-wz{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--mute)}
 .hg-w{display:inline-flex;align-items:center;gap:4px}.hg-w b{color:var(--ink);font-weight:700}.hg-w.auf svg{color:var(--coWarn)}
 .hg-kn > button{flex:1 1 0;min-width:0}.hg-kn > button.lbl{text-align:center;justify-content:center}
-.hg-okz{display:flex;align-items:flex-start;gap:6px;color:var(--ink)}.hg-okz > span:first-child{display:flex;flex:none;margin-top:2px;color:var(--ok)}
+.hg-okz{display:flex;align-items:flex-start;gap:6px;color:var(--ink)}.hg-okz > span:first-child{display:flex;flex:none;margin-top:2px;color:var(--hgOkT)}
 .hg-kf{background:var(--tint);border:1px solid var(--line)}
 .hg-zl{display:grid;gap:8px}
 .hg-z{border:1px solid var(--line);padding:10px 12px;background:var(--panel)}.hg-z.auf{border-left:3px solid var(--coWarn)}
-.hg-st{display:flex;align-items:center;gap:6px}.hg-st > span:first-child{display:flex;color:var(--ok)}.hg-z.auf .hg-st > span:first-child{color:var(--coWarn)}.hg-z.leer .hg-st > span:first-child{color:var(--mute)}
+.hg-st{display:flex;align-items:center;gap:6px}.hg-st > span:first-child{display:flex;color:var(--hgOkT)}.hg-z.auf .hg-st > span:first-child{color:var(--coWarn)}.hg-z.leer .hg-st > span:first-child{color:var(--mute)}
 .hg-kv{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.9rem}.hg-kv:first-of-type{border-top:0}
 .hg-ch{display:block;width:100%;height:auto;margin-top:4px}
 .hg-ch .tx{font-size:9.5px;fill:var(--mute);font-family:inherit}.hg-ax{stroke:var(--line);stroke-width:1}
@@ -791,17 +791,25 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-chip{fill:var(--hgChip)}.hg-chipt{fill:var(--hgChipT);font-size:12px;font-weight:800;font-family:inherit}
 .hg-lgk{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;color:var(--ink)}.hg-lgk .hg-le{white-space:nowrap}
 .hg-lgi{margin:4px 0 0;padding-left:18px;list-style:disc}
+.hg-bereit .hg-ict{color:#071747} /* Navy auf Ice (Weiß auf #00bcb3 reicht nicht) */
 /* Einmal aufzeichnen beim Öffnen (hgZeich); aus bei „Bewegung reduzieren“ */
 @keyframes hgZ{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes hgZp{from{opacity:0}}
 .hg-zeich .hg-rgf,.hg-zeich .hg-ln7{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.2,.7,.2,1) both}
 .hg-zeich .hg-rgp,.hg-zeich .hg-pt,.hg-zeich .hg-end{animation:hgZp .5s .45s ease-out both}
 @media (prefers-reduced-motion:reduce){.hg-zeich .hg-rgf,.hg-zeich .hg-ln7,.hg-zeich .hg-rgp,.hg-zeich .hg-pt,.hg-zeich .hg-end{animation:none;stroke-dasharray:none}}
-/* F58: VO2max-Grafik aufgeräumt in Markenfarben: eine glatte Trendlinie (jüngste Testart), Fehlerbalken mit Kappen, Fahrten-Band deutlich,
-   Garmins Linie bleibt gerade und schwach, keine Fläche unter der Linie; Schrift ab 11 pt */
-.v2-neu .tx{font-size:11.5px}.v2-neu .gl0{stroke:var(--line)}
-.v2-neu .v2-tr{stroke-width:3;opacity:1;stroke-linecap:round;stroke-linejoin:round}.v2-neu .v2-tr.v2-L,.v2-neu .v2-tr.v2-R,.v2-neu .v2-tr.v2-F,.v2-lgk .v2-tr.v2-L,.v2-lgk .v2-tr.v2-R,.v2-lgk .v2-tr.v2-F{stroke:var(--ink);stroke-width:3}.v2-neu .v2-tr.v2-T{stroke-width:2.6;opacity:.9}.v2-neu .v2-tb{opacity:.2}
-.v2-neu .v2-tr.v2-GAl{stroke-width:1.2;opacity:.6}.v2-neu .v2-eb{stroke:var(--ink);stroke-width:1.5;opacity:.55}.v2-neu .v2-G{fill:var(--mute)}.v2-neu .v2-T{opacity:.5}
+/* F58: VO2max-Grafik vereinfacht: große Testpunkte, EINE Trendlinie (Navy bzw. hell im dunklen Design), EIN Band (Spanne), Wertschild;
+   Fahrten und Garmin über Chips (ausgeblendet = .v2-aus); Schrift ab 11 pt */
+.v2-neu .tx{font-size:11.5px}.v2-neu .gl0{stroke:var(--line)}.v2-ax{stroke:var(--mute);stroke-width:1}.v2-aus{display:none}
+.v2-neu .v2-tr{stroke-width:3.2;opacity:1;stroke-linecap:round;stroke-linejoin:round}.v2-neu .v2-tr.v2-L,.v2-neu .v2-tr.v2-R,.v2-neu .v2-tr.v2-F,.v2-lgk .v2-tr.v2-L,.v2-lgk .v2-tr.v2-R,.v2-lgk .v2-tr.v2-F,.v2-lgk .v2-tr.v2-T{stroke:var(--ink);stroke-width:3;opacity:1}
+.v2-neu .v2-tr.v2-T{stroke:var(--ink);stroke-width:3.2;opacity:1}
+.v2-neu .v2-tb,.v2-lgk .v2-tb{fill:var(--hgBand);opacity:.16;stroke:var(--hgBandK);stroke-width:1}:root[data-theme=dark] .v2-neu .v2-tb,:root[data-theme=dark] .v2-lgk .v2-tb{opacity:.24}
+.v2-neu .v2-tr.v2-GAl{stroke-width:1.2;opacity:.6}.v2-neu .v2-T{opacity:.55}.v2-neu .v2-G{fill:var(--mute)}
+.v2-neu .v2-L,.v2-neu .v2-R,.v2-neu .v2-F,.v2-neu .v2-G{stroke:var(--panel);stroke-width:1.5}.v2-neu .v2-inv{opacity:.35}
 .v2-lgk{gap:4px 12px;font-size:.75rem;color:var(--ink)}.v2-lgk > span{display:inline-flex!important;align-items:center;gap:4px;white-space:nowrap}.v2-lgk svg{flex:none}
+.v2-chips{display:flex;flex-wrap:wrap;gap:8px}
+.v2-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:.8rem;font-weight:700}
+.v2-chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}.v2-chip[aria-pressed=true] .v2-GA{stroke:#fff}.v2-chip[aria-pressed=true] .v2-T{fill:#fff;opacity:.9}
+:root[data-theme=dark] .v2-chip[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#04212a}:root[data-theme=dark] .v2-chip[aria-pressed=true] .v2-GA{stroke:#04212a}:root[data-theme=dark] .v2-chip[aria-pressed=true] .v2-T{fill:#04212a}
 .hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl){stroke-dasharray:1 1;animation:hgZ 1s cubic-bezier(.2,.7,.2,1) both}.hg-zeich .v2-tb{animation:hgZp .6s .3s ease-out both}
 @media (prefers-reduced-motion:reduce){.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl),.hg-zeich .v2-tb{animation:none;stroke-dasharray:none}}
