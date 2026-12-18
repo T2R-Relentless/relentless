@@ -67,27 +67,59 @@ const GG_TAGE = `{ let sd = 7; const rnd = () => { sd = (sd * 16807) % 214748364
   for (let i = 0; i < 97; i++) { const o = i < 7; S.hg.d[iso(-i)] = {sl:Math.round(450 + 28 * g()), hv:Math.round(62 * Math.exp(.09 * g())), rh:Math.round(47 + 1.6 * g()), re:Math.round((14.2 + .5 * g()) * 10) / 10, bx:Math.round(88 + 5 * g()), st:o ? 60 - i : Math.round(28 + 6 * g()),
     sp:Math.round(8500 + 2500 * g()), kg:o ? 75 - i / 10 : Math.round((72.4 + .3 * g()) * 10) / 10, ox:Math.round(95 + g()), im:Math.round(25 + 20 * rnd()), iv:Math.round(15 + 25 * rnd())}; } }`;
 const ggSeite = (a, n) => { a.$(`hgRng = ${n}; hgAuf = {s:true, b:true, a:true, v:true}; navGo('state'); goPg('shg')`); return [...a.w.document.querySelectorAll('svg.hg-ch')]; };
-/* Schild (rect.hg-chip) gegen Zeichenfläche, Linien (abgetastet), Balken und den letzten Punkt prüfen */
+/* Daten wie in den Bildern der Design-Prüfung (Zufall mit festem Startwert); Atmung 30 Tage war dort der Fall „Schild verdeckt Endpunkt“ */
+let ggSeed = 7; const ggRnd = () => { ggSeed = (ggSeed * 16807) % 2147483647; return ggSeed / 2147483647; };
+const ggGauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += ggRnd(); return s - 3; };
+function ggDaten(){
+  ggSeed = 7;
+  const d = {};
+  for (let i = 0; i < 95; i++) {
+    const hv = Math.round(Math.exp(Math.log(62) + .09 * ggGauss() - (i < 4 ? .06 : 0)));
+    const sl = Math.round(450 + 28 * ggGauss()), rh = Math.round(47 + 1.6 * ggGauss());
+    const pt = Math.round(sl * .18), pr = Math.round(sl * .22), pw = Math.round(14 + 6 * ggRnd()), e = {sl, hv, rh, st:Math.round(28 + 6 * ggGauss()), bx:Math.round(88 + 5 * ggGauss()), bn:Math.round(18 + 5 * ggGauss()), bw:Math.round(74 + 8 * ggGauss()), sp:Math.round(8500 + 2500 * ggGauss()),
+      pt, pr, pl:sl - pt - pr, pw, aw:Math.round(2 + 3 * ggRnd()), ss:Math.round(78 + 8 * ggGauss()), re:Math.round((14.2 + .5 * ggGauss()) * 10) / 10, ox:Math.round(95 + ggGauss()), im:Math.round(25 + 20 * ggRnd()), iv:Math.round(15 + 25 * ggRnd()),
+      xr:Math.round(560 + 60 * ggGauss()), xl:Math.round(300 + 40 * ggGauss()), xm:Math.round(120 + 30 * ggRnd()), xh:Math.round(40 + 20 * ggRnd()), xa:Math.round(90 + 30 * ggRnd()), xu:Math.round(30 + 20 * ggRnd())};
+    if (i % 4 === 0) e.kg = Math.round((72.4 - i * .01 + .3 * ggGauss()) * 10) / 10;
+    if (i % 3 === 0) e.vo = i > 30 ? 57 : i > 12 ? 58 : 59;
+    if (i === 17 || i === 18 || i === 40 || i === 63 || i === 64 || i === 65) { delete e.hv; }
+    d['__' + i] = e;
+  }
+  d.__0 = {...d.__0, sl:432, hv:58, rh:46, bw:78};
+  return d;
+}
+const ggBild = a => { const D = ggDaten(); a.$(`(() => { const D = ${JSON.stringify(D)}, d = {}; Object.keys(D).forEach(k => { d[iso(-(+k.slice(2)))] = D[k]; }); S.hgOk = {at:Date.now(), v:1}; S.gmBed = {at:1, v:1}; S.hg = {v:1, last:Date.now(), d}; save(); })()`); };
+/* Schild (rect.hg-chip) gegen Zeichenfläche, Linien (abgetastet), Balken und Endpunkt prüfen; ohne Schild: Wert in der Überschriftzeile */
 function ggSchild(sv){
-  const c = sv.querySelector('rect.hg-chip'); if (!c) return null; const x = +c.getAttribute('x'), y = +c.getAttribute('y'), w = +c.getAttribute('width'), h = +c.getAttribute('height'), H = sv.viewBox.baseVal.height, W = sv.viewBox.baseVal.width;
+  const H = sv.viewBox.baseVal.height, W = sv.viewBox.baseVal.width, e = sv.querySelector('circle.hg-end'), kopf = sv.parentNode.querySelector('.hg-vt .hg-zul'), c = sv.querySelector('rect.hg-chip');
+  if (!c) return {fehlt:true, kopf:!!kopf};
+  const x = +c.getAttribute('x'), y = +c.getAttribute('y'), w = +c.getAttribute('width'), h = +c.getAttribute('height');
   const inn = (px, py) => px > x + .5 && px < x + w - .5 && py > y + .5 && py < y + h - .5; let linie = 0, balken = 0;
   sv.querySelectorAll('path.hg-ln, path.hg-gap').forEach(p => { const L = p.getTotalLength(); for (let l = 0; l <= L; l += 1) { const q = p.getPointAtLength(l); if (inn(q.x, q.y)) { linie++; break; } } });
   sv.querySelectorAll('rect.hg-bar').forEach(b => { const bx = +b.getAttribute('x'), by = +b.getAttribute('y'), bw = +b.getAttribute('width'), bh = +b.getAttribute('height'); if (bx < x + w && bx + bw > x && by < y + h && by + bh > y) balken++; });
-  const e = sv.querySelector('circle.hg-end'), ende = e ? inn(+e.getAttribute('cx'), +e.getAttribute('cy')) : false;
-  return {innen:y >= 0 && y + h <= H && x >= 0 && x + w <= W, linie, balken, ende, y, h};
+  /* Abstand Endpunkt–Schild (kürzester); beim Balken ist der Endpunkt die Spitze des letzten Balkens */
+  let ex, ey, er = 0; if (e) { ex = +e.getAttribute('cx'); ey = +e.getAttribute('cy'); er = +e.getAttribute('r'); } else { const bs = [...sv.querySelectorAll('rect.hg-bar')].pop(); ex = +bs.getAttribute('x') + +bs.getAttribute('width') / 2; ey = +bs.getAttribute('y'); }
+  const ab = Math.hypot(Math.max(x - ex, 0, ex - x - w), Math.max(y - ey, 0, ey - y - h));
+  return {innen:y >= 0 && y + h <= H && x >= 0 && x + w <= W, linie, balken, ende:ab < er, ab, kopf:!!(kopf && sv.parentNode.querySelector('.hg-vt .hg-zul')), y, h};
 }
 
 test('Wertschild: immer ganz in der Grafik, auch wenn der letzte Wert oben liegt (Gewicht, Stress 90 Tage)', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$(GG_TAGE + '; save()');
-  [7, 30, 90].forEach(n => ggSeite(a, n).forEach(sv => { const r = ggSchild(sv); if (!r) return; ok(r.innen, `${n} Tage, ${sv.getAttribute('aria-labelledby')}: Schild innerhalb (y ${r.y})`); }));
+  [7, 30, 90].forEach(n => ggSeite(a, n).forEach(sv => { const r = ggSchild(sv); if (r.fehlt) return; ok(r.innen, `${n} Tage, ${sv.getAttribute('aria-labelledby')}: Schild innerhalb (y ${r.y})`); }));
   ['kg', 'st'].forEach(k => { ggSeite(a, 90); const sv = a.w.document.getElementById('hg-cl-' + k).previousElementSibling, r = ggSchild(sv); ok(r && r.y >= 0, k + ': oben nicht abgeschnitten'); });
   a.noErrors();
 });
 
-test('Wertschild verdeckt weder Linie noch Balken noch den letzten Punkt (Atmung, Ruhepuls, Body Battery, Stress, Schritte)', async () => {
-  const a = await aeApp({on:false}); htSetz(a); a.$(GG_TAGE + '; save()');
-  [7, 30, 90].forEach(n => ggSeite(a, n).forEach(sv => { const r = ggSchild(sv), id = sv.getAttribute('aria-labelledby'); if (!r) return;
-    eq([r.linie, r.balken, r.ende], [0, 0, false], `${n} Tage, ${id}: Schild frei`); }));
+test('Wertschild verdeckt weder Linie noch Balken noch den Endpunkt und steht höchstens 48 Einheiten davon; sonst „zuletzt …“ in der Überschrift', async () => {
+  const a = await aeApp({on:false});
+  const pr = (n, wo) => ggSeite(a, n).forEach(sv => { const r = ggSchild(sv), id = sv.getAttribute('aria-labelledby'); if (r.fehlt) { ok(r.kopf, `${wo}, ${n} Tage, ${id}: ohne Schild steht der Wert in der Überschrift`); return; }
+    eq([r.linie, r.balken, r.ende], [0, 0, false], `${wo}, ${n} Tage, ${id}: Schild frei`); ok(!r.kopf, 'nicht doppelt'); ok(r.ab <= 48.01, `${wo}, ${n} Tage, ${id}: Abstand ${r.ab.toFixed(1)}`); });
+  htSetz(a); a.$(GG_TAGE + '; save()'); [7, 30, 90].forEach(n => pr(n, 'Testdaten'));
+  ggBild(a); [7, 30, 90].forEach(n => pr(n, 'Bilddaten'));
+  /* Fall aus dem Bild: Atmung 30 Tage */
+  ggSeite(a, 30); const r = ggSchild(a.w.document.getElementById('hg-cl-re').previousElementSibling); ok(r.fehlt ? r.kopf : !r.ende && r.ab <= 48.01, 'Atmung 30 Tage: Endpunkt frei');
+  /* kein Platz in der Nähe: kein Schild; die Überschrift nennt den Wert („zuletzt“, englisch „latest“) */
+  eq(a.$("hgSchild(150, 100, '14,5 /min', [], 30, 300, 12, 184, Array.from({length:30}, (_, i) => [{x:30, y:10 + i * 6}, {x:300, y:10 + i * 6}]))"), '', 'zugestellt: kein Schild');
+  ok(/zuletzt<\/span> <b data-noi18n>14,5 \/min<\/b>/.test(a.$("hgZul('re', '14,5 /min')")), 'Überschrift-Variante');
   a.noErrors();
 });
 

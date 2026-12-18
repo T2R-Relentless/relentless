@@ -738,6 +738,7 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-band{fill:var(--teal);opacity:.16}.hg-bandl{stroke:var(--teal);stroke-width:.8;opacity:.7}.hg-pale{fill:var(--teal);opacity:.58}.hg-ln7{stroke-width:2.2}.hg-ref{stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3}.hg-ref2{stroke:var(--coWarn);stroke-dasharray:6 2.5 1 2.5}
 .hg-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px}.hg-le{display:inline-flex;align-items:center;gap:5px}.hg-lz{flex:none}
 .hg-vt{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.hg-wenig{flex:none}
+.hg-zul{flex:none;color:var(--mute);margin-left:auto}.hg-zul b{color:var(--hgm);font-weight:800}:root:not([data-theme=dark]) .hg-zul.hg-k-bb b,:root:not([data-theme=dark]) .hg-zul.hg-k-hv b{color:#007a87}
 .gmbed{background:var(--tint);border:1px solid var(--line);border-left:4px solid var(--coWarn)}
 .panel.gmbed{background:var(--panel)}
 [data-gmbed]:disabled{opacity:.45;cursor:not-allowed}
@@ -8452,25 +8453,27 @@ function hgLinienGlatt(Q, X, Y, f, luecke, st, fort, cls){
   runs.filter(R0 => R0.length > 1).forEach(R0 => o.push(`<path class="${cls || 'hg-ln hg-ln7'}" pathLength="1" d="${hgGlatt(R0.map(q => ({x:X(q.i), y:Y(q.v)})))}"/>`));
   return o.join('');
 }
-/* F58: Wertschild am letzten Wert (x|y). Gesucht wird die erste freie Stelle nahe am Wert (links oben, links unten, links daneben, mittig oben/unten,
-   weiter oben/unten …): frei heißt, das Schild verdeckt weder Punkte (pts) noch Linienstücke (seg: [{x, y}, {x, y}]) noch Balken (bars: {x, y, w, h}).
-   Passt nichts, die Stelle mit den wenigsten Treffern, wobei Linie und Balken schwerer wiegen als Punkte (nie auf die Linie, wenn es anders geht).
-   Immer ganz innerhalb der Zeichenfläche (xl–xr, yt–yb), auch im Rückfall. */
-function hgSchild(x, y, tx, pts, xl, xr, yt, yb, seg, bars){
-  const w = 12 + tx.length * 7, h = 20, f = q => q.toFixed(1), y0 = Math.max(0, yt - 8), y1 = Math.max(y0, yb - h);
+/* F58: Wertschild am letzten Wert (x|y). Gesucht wird die nächstgelegene freie Stelle höchstens HG_SCH_R Einheiten vom Endpunkt entfernt
+   (kürzester Abstand Schild–Endpunkt): frei heißt, das Schild verdeckt weder den Endpunkt (Kreis er plus 4 Rand) noch Punkte (pts) noch
+   Linienstücke (seg: [{x, y}, {x, y}]) noch Balken (bars: {x, y, w, h}, 3 Rand) und liegt ganz in der Zeichenfläche (xl–xr, yt–yb).
+   Ohne freie Stelle: '' (der Aufrufer nennt den Wert dann in der Überschriftzeile, der Endpunkt bleibt hervorgehoben). */
+const HG_SCH_R = 48;
+function hgSchild(x, y, tx, pts, xl, xr, yt, yb, seg, bars, er){
+  const w = 12 + tx.length * 7, h = 20, f = q => q.toFixed(1), y0 = Math.max(0, yt - 8), y1 = Math.max(y0, yb - h), eR = (er == null ? 5.5 : er) + 4;
   const inR = (px, py, bx, by, m) => px > bx - m && px < bx + w + m && py > by - m && py < by + h + m;
-  /* Linienstück schneidet das Schild (mit 3 Einheiten Rand): abgetastet in Schritten von höchstens 2 Einheiten */
-  const segT = (bx, by) => (seg || []).filter(([p, q]) => { const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 2)); for (let i = 0; i <= n; i++) if (inR(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n, bx, by, 3)) return true; return false; }).length;
-  const barT = (bx, by) => (bars || []).filter(r => r.x < bx + w + 2 && r.x + r.w > bx - 2 && r.y < by + h + 2 && r.y + r.h > by - 2).length;
-  const ptT = (bx, by) => pts.filter(p => inR(p.x, p.y, bx, by, 5)).length;
-  const XS = [x - w + 6, x - w - 10, x - w / 2, x - w - 30, x - w - 60, x + 10], YS = [y - 30, y + 10, y - h / 2, y - 54, y + 34, y - 78, y + 58, y0, y1];
-  const C = []; YS.forEach(yy => XS.forEach(xx => C.push([Math.min(xr - w, Math.max(xl, xx)), Math.min(y1, Math.max(y0, yy))])));
-  const sc = q => 1000 * segT(q[0], q[1]) + 1000 * barT(q[0], q[1]) + ptT(q[0], q[1]);
-  let c = null, best = 1e9; for (const q of C) { const v = sc(q); if (v < best) { best = v; c = q; if (!v) break; } }
-  /* nichts frei in der Nähe: die nächstgelegene freie Stelle der ganzen Zeichenfläche (Raster 6 Einheiten) */
-  if (best) { let dm = 1e9; for (let by = y0; by <= y1; by += 6) for (let bx = xl; bx <= xr - w; bx += 6) { const dd = Math.hypot(bx + w / 2 - x, by + h / 2 - y); if (dd < dm && !sc([bx, by])) { dm = dd; c = [bx, by]; } } }
-  return `<rect class="hg-chip" x="${f(c[0])}" y="${f(c[1])}" width="${w}" height="${h}"/><text class="hg-chipt" x="${f(c[0] + w / 2)}" y="${f(c[1] + 14.5)}" text-anchor="middle">${tx}</text>`;
+  /* kürzester Abstand vom Endpunkt zum Schild */
+  const ab = (bx, by) => Math.hypot(Math.max(bx - x, 0, x - bx - w), Math.max(by - y, 0, y - by - h));
+  const frei = (bx, by) => ab(bx, by) > eR && !pts.some(p => inR(p.x, p.y, bx, by, 5))
+    && !(bars || []).some(r => r.x < bx + w + 3 && r.x + r.w > bx - 3 && r.y < by + h + 3 && r.y + r.h > by - 3)
+    && !(seg || []).some(([p, q]) => { const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 2)); for (let i = 0; i <= n; i++) if (inR(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n, bx, by, 3)) return true; return false; });
+  /* Kandidaten im Raster von 2 Einheiten um den Endpunkt, innerhalb der Fläche; der nächstgelegene freie gewinnt (bei Gleichstand oben vor unten) */
+  let c = null; const X0 = Math.max(xl, x - w - HG_SCH_R), X1 = Math.min(xr - w, x + HG_SCH_R), Y0 = Math.max(y0, y - h - HG_SCH_R), Y1 = Math.min(y1, y + HG_SCH_R);
+  const K = []; for (let by = Y0; by <= Y1 + 1e-9; by += 2) for (let bx = X0; bx <= X1 + 1e-9; bx += 2) { const d = ab(bx, by); if (d <= HG_SCH_R && d > eR) K.push([bx, by, d]); }
+  K.sort((p, q) => p[2] - q[2] || p[1] - q[1]); c = K.find(q => frei(q[0], q[1])) || null;
+  return c ? `<rect class="hg-chip" x="${f(c[0])}" y="${f(c[1])}" width="${w}" height="${h}"/><text class="hg-chipt" x="${f(c[0] + w / 2)}" y="${f(c[1] + 14.5)}" text-anchor="middle">${tx}</text>` : '';
 }
+/* Letzter Wert in der Überschriftzeile, wenn kein Schild in die Grafik passt */
+const hgZul = (k, tx) => `<span class="hg-zul text-xs hg-k-${HG_FARBE[k] || k}"><span>zuletzt</span> <b data-noi18n>${tx}</b></span>`;
 /* Kurze Einheit im Wertschild */
 const HG_EINH = {sl:'Std.', hv:'ms', rh:'/min', re:'/min', ox:'%', kg:'kg', it:'Min.'};
 /* Einheiten stehen in Elementen ohne Übersetzung (data-noi18n): englisch hier gesetzt */
@@ -8518,7 +8521,7 @@ function hgChart(k, n){
   let luecke = false; const lk = () => { luecke = true; };
   /* ein Punktradius je Zeitraum */
   const r = n <= 31 ? 3 : 2, K = {o:[], u:[]}, pts = [], bars = [];
-  let end = null, LN = [];
+  let end = null, LN = [], zul = '';
   if (bar) { P.forEach(q => { const y = Y(q.v); s += `<rect class="hg-bar" x="${f(X(q.i) - bw / 2)}" y="${f(y)}" width="${f(bw)}" height="${f(Math.max(1, H - B - y))}"/>`; pts.push({x:X(q.i), y}); bars.push({x:X(q.i) - bw / 2, y, w:bw, h:Math.max(1, H - B - y)}); }); end = P[P.length - 1]; }
   else if (k === 'hv') { P.forEach(q => { s += `<circle class="hg-pale hg-pt" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="${r}"/>`; pts.push({x:X(q.i), y:Y(q.v)}); }); s += hgLinienGlatt(MW, X, Y, f, lk, stM); LN = MW; if (M.length === 1) s += `<circle class="hg-dot" cx="${f(X(M[0].i))}" cy="${f(Y(M[0].v))}" r="2"/>`; if (M.length > 1) end = M[M.length - 1]; }
   else { const LQ = nurHohl ? A : Z; s += hgLinienGlatt(LQ, X, Y, f, lk, 1, fort, 'hg-ln'); LN = LQ;
@@ -8530,7 +8533,8 @@ function hgChart(k, n){
   /* letzter Wert: großer Punkt (nicht bei Balken) und Schild mit der Zahl; das Schild verdeckt keine Punkte */
   if (end) { const x = X(end.i), y = Y(Math.max(lo, Math.min(hi, end.v))), tx = `${k === 'hv' ? Math.round(end.v) : hgFmt(k, end.v)}${hgEinh(k) ? ' ' + hgEinh(k) : ''}`;
     if (!bar) s += `<circle class="hg-end" cx="${f(x)}" cy="${f(y)}" r="5.5"/>`; const seg = LN.slice(1).map((q, j) => [{x:X(LN[j].i), y:Y(LN[j].v)}, {x:X(q.i), y:Y(q.v)}]);
-    s += hgSchild(x, y, tx, pts.concat(MW.map(q => ({x:X(q.i), y:Y(q.v)}))), L, W - R, T, H - B, seg, bars); }
+    const sch = hgSchild(x, y, tx, pts.filter(p => Math.hypot(p.x - x, p.y - y) > .5).concat(MW.map(q => ({x:X(q.i), y:Y(q.v)})).filter(p => Math.hypot(p.x - x, p.y - y) > .5)), L, W - R, T, H - B, seg, bars, bar ? 0 : 5.5);
+    if (sch) s += sch; else zul = tx; }
   s += hgXMarks(n, t, X, H - B, W - R, f);
   /* Legende: lange Sätze hinter dem Info-Knopf, sichtbar nur eine kurze Symbolzeile */
   const ring = k === 'rh' && !nurHohl && P.some(q => q.rm), LG = [], I = [];
@@ -8544,7 +8548,7 @@ function hgChart(k, n){
   /* Vorlesetext: Mittel und Spanne nur aus zählenden Werten; zählt keiner, alle Werte und der erklärende Satz */
   const av = Z.map(q => q.v), mean = av.reduce((a, c) => a + c, 0) / av.length, u = HG_M[k][1], nz = nurHohl ? 0 : P.length - Z.length;
   const nb = !b || !b.ok ? '' : k === 'sl' ? ` Üblich: ${hgH(b.u)} Std.` : k === 'hv' ? ` Normalbereich für den 7-Tage-Schnitt: ${b.lo} bis ${b.hi} ms.` : ` Üblich: ${b.m}, auffällig ab ${b.m + 5}.`;
-  return {n:P.length, wenig:P.length < n * .25 ? `Werte an ${P.length} von ${n} Tagen` : '', vor:nurHohl ? HG_OHNE_SL : '',
+  return {n:P.length, zul, wenig:P.length < n * .25 ? `Werte an ${P.length} von ${n} Tagen` : '', vor:nurHohl ? HG_OHNE_SL : '',
     html:`<svg class="hg-ch hg-neu hg-k-${HG_FARBE[k] || k}${n > 31 ? ' hg-dicht' : ''}${hgZeich('hg-cl-' + k)}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, Math.min(...av)))}. Größter Wert: ${hgNo(hgFmt(k, Math.max(...av)))}.${nb ? `<span>${nb}</span>` : ''}${nz ? ` <span>${nz} Werte zählen nicht.</span>` : ''}${nurHohl ? ` <span>${HG_OHNE_SL}</span>` : ''}</p>${hgLegKurz(k, I, LG, b)}`};
 }
 /* Farbe je Messgröße (Markenfamilie, nie nach Wert): Schlaf und Schlafwert Navy, HFV Teal, Ruhepuls und Atmung Navy-Blau, Body Battery und Stress Ice dunkel,
@@ -8563,7 +8567,7 @@ const HG_OHNE_SL = 'Diese Werte zählen nicht für die Einschätzung, weil an de
    zu wenige Werte hat, steht einmal am Ende */
 function hgVerlaeufe(L){
   const ohne = [], null0 = [], h = L.map(k => { const c = hgChart(k, hgRng); if (!c.html) { if (!c.n && (k === 'sl' || k === 'hv')) null0.push(k); else ohne.push(HG_M[k][0]); return ''; }
-    return `<div class="mt-3"><p class="hg-vt text-sm"><span class="font-semibold">${HG_M[k][0]}${HG_M[k][1] ? ` <span class="font-normal" style="color:var(--mute)">(${HG_M[k][1]})</span>` : ''}</span>${c.wenig ? `<span class="hg-wenig text-xs" style="color:var(--mute)">${c.wenig}</span>` : ''}</p>${c.vor ? `<p class="hg-vor mt-1 text-sm">${c.vor}</p>` : ''}${c.html}</div>`; }).join('');
+    return `<div class="mt-3"><p class="hg-vt text-sm"><span class="font-semibold">${HG_M[k][0]}${HG_M[k][1] ? ` <span class="font-normal" style="color:var(--mute)">(${HG_M[k][1]})</span>` : ''}</span>${c.wenig ? `<span class="hg-wenig text-xs" style="color:var(--mute)">${c.wenig}</span>` : ''}${c.zul ? hgZul(k, c.zul) : ''}</p>${c.vor ? `<p class="hg-vor mt-1 text-sm">${c.vor}</p>` : ''}${c.html}</div>`; }).join('');
   const kein = null0.length === 2 ? 'Schlaf und HFV: keine Werte. Garmin liefert sie nur, wenn du die Uhr nachts trägst.' : null0[0] === 'sl' ? 'Schlaf: keine Werte. Garmin liefert ihn nur, wenn du die Uhr nachts trägst.' : null0[0] === 'hv' ? 'HFV: keine Werte. Garmin liefert sie nur, wenn du die Uhr nachts trägst.' : '';
   return h + (kein ? `<p class="hg-kein mt-3 text-sm" style="color:var(--mute)">${kein}</p>` : '') + (ohne.length ? `<p class="mt-3 text-sm" style="color:var(--mute)">Zu wenige Werte in diesem Zeitraum: ${ohne.map(n => `<span>${n}</span>`).join(', ')}</p>` : '');
 }
@@ -8708,9 +8712,10 @@ function hgKurveSvg(){
   const P = k.p, t0 = P[0][0], t1 = P[P.length - 1][0], W = 310, H = 150, L = 30, R = 9, T = 10, B = 12; if (!(t1 > t0)) return '';
   const X = ms => L + (ms - t0) / (t1 - t0) * (W - L - R), Y = v => T + (H - T - B) * (1 - v / 100), f = x => x.toFixed(1);
   const lo = Math.min(...P.map(q => q[1])), hi = Math.max(...P.map(q => q[1])), z = P[P.length - 1];
+  const sch = hgSchild(X(z[0]), Y(z[1]), String(Math.round(z[1])), [], L, W - R, T, H - B, P.slice(1).map((q, j) => [{x:X(P[j][0]), y:Y(P[j][1])}, {x:X(q[0]), y:Y(q[1])}]));
   const s = [0, 50, 100].map(v => `<line class="hg-gl" x1="${L}" x2="${W - R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tx hg-tx2" x="${L - 5}" y="${f(Y(v) + 4)}" text-anchor="end">${v}</text>`).join('') + `<line class="hg-ax" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`
-    + `<path class="hg-ln" pathLength="1" d="${hgGlatt(P.map(q => ({x:X(q[0]), y:Y(q[1])})))}"/><circle class="hg-end" cx="${f(X(z[0]))}" cy="${f(Y(z[1]))}" r="5.5"/>` + hgSchild(X(z[0]), Y(z[1]), String(Math.round(z[1])), [{x:X(z[0]), y:Y(z[1])}], L, W - R, T, H - B, P.slice(1).map((q, j) => [{x:X(P[j][0]), y:Y(P[j][1])}, {x:X(q[0]), y:Y(q[1])}]));
-  return `<p class="hg-vt mt-3 text-sm"><span class="font-semibold">Body Battery, letzte 24 Stunden</span></p><svg class="hg-ch hg-neu hg-k-bb${hgZeich('hg-bk-txt')}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-bk-txt">${s}</svg><p class="hg-bkx text-xs" aria-hidden="true"><span>vor 24 Std.</span><span>zuletzt</span></p><p class="sr-only" id="hg-bk-txt">Body Battery der letzten 24 Stunden: kleinster Wert ${hgNo(lo)}, größter Wert ${hgNo(hi)}, zuletzt ${hgNo(P[P.length - 1][1])}.</p>`;
+    + `<path class="hg-ln" pathLength="1" d="${hgGlatt(P.map(q => ({x:X(q[0]), y:Y(q[1])})))}"/><circle class="hg-end" cx="${f(X(z[0]))}" cy="${f(Y(z[1]))}" r="5.5"/>` + sch;
+  return `<p class="hg-vt mt-3 text-sm"><span class="font-semibold">Body Battery, letzte 24 Stunden</span>${sch ? '' : hgZul('bb', String(Math.round(z[1])))}</p><svg class="hg-ch hg-neu hg-k-bb${hgZeich('hg-bk-txt')}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-bk-txt">${s}</svg><p class="hg-bkx text-xs" aria-hidden="true"><span>vor 24 Std.</span><span>zuletzt</span></p><p class="sr-only" id="hg-bk-txt">Body Battery der letzten 24 Stunden: kleinster Wert ${hgNo(lo)}, größter Wert ${hgNo(hi)}, zuletzt ${hgNo(P[P.length - 1][1])}.</p>`;
 }
 function hgAbAkt(){
   const d = hgSt().d, t = iso(0), h = hgSt(); let o = '';
