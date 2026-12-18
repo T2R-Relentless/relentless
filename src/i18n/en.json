@@ -9431,8 +9431,14 @@
 "Body Battery*": "Body Battery*",
 "* Schätzung von Garmin, zählt nicht in die Einschätzung.": "* Garmin estimate, does not count towards the assessment.",
 "Normalbereich": "Normal range",
-"{0}-Tage-Schnitt": "{0}-day average",
 "Nacht": "Night",
-"ohne Wert": "no value",
-"So liest du die Grafik": "How to read the chart"
+"So liest du die Grafik": "How to read the chart",
+"üblich {0}": "usual {0}",
+"Lücke": "gap",
+"Ø {0} Tage": "{0}-day avg",
+"Graue Punkte: einzelne Nächte": "Grey dots: single nights",
+"Band: dein Normalbereich, {0} bis {1}. Ab {2} gilt der Ruhepuls als auffällig.": "Band: your normal range, {0} to {1}. From {2}, resting HR counts as unusual.",
+"Linie: {0}-Tage-Schnitt, im Zeitraum {1} Tage wöchentlich": "Line: {0}-day average, weekly in the {1}-day view",
+"zählt nicht": "does not count",
+"außerhalb": "outside"
 }
