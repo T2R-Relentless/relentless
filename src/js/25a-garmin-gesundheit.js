@@ -35,8 +35,14 @@ const HG_PH = ['pt', 'pl', 'pr', 'pw'], HG_SX = ['xr', 'xl', 'xm', 'xh', 'xa', '
    Schlafphasen und Aufwachen nur mit Schlafdauer. Was nicht passt, fällt als Gruppe weg. Ändert e. */
 function hgGruppe(e){
   const weg = L => L.forEach(k => { delete e[k]; }), da = L => L.filter(k => e[k] != null), sum = L => da(L).reduce((a, k) => a + e[k], 0);
+  /* Ruhepuls nur, wenn es wirklich einer ist: Garmin liefert ihn ausdrücklich (rr:1, usersummary/daily) oder am selben Tag gibt es gültigen
+     Schlaf und er ist nicht das Tagesminimum (rm). Sonst setzt Garmin den kleinsten Puls des Tages ein, ohne Uhr den einer Fahrt: weg, überall. */
+  if (e.rh != null && !e.rr && (e.sl == null || e.rm)) weg(['rh', 'rm']);
+  if (e.rh == null) weg(['rm', 'rr']); else if (e.rr) delete e.rm;
+  /* Werte, die ohne Uhr aus Fahrten stammen können, nur an Tagen, die Garmin als Tag mit Uhr kennt (Stress-Tagesmittel, Schlaf oder HFV) */
+  if (e.st == null && e.sl == null && e.hv == null) weg(['bx', 'bn', 'bc', 'bd', 're', 'ox', 'sp', 'im', 'iv']);
   if (e.st == null || sum(HG_SX) > 1500 || !da(HG_SX).some(k => e[k] > 0)) weg(HG_SX);
-  if (sum(['im', 'iv']) > 1440 || (da(['im', 'iv']).length && !da(['im', 'iv']).some(k => e[k] > 0) && e.sp == null && e.st == null)) weg(['im', 'iv']);
+  if (sum(['im', 'iv']) > 1440) weg(['im', 'iv']);
   if (e.sl == null || !da(HG_PH).some(k => e[k] > 0)) weg(HG_PH);
   if (e.sl == null) weg(['aw']);
   if (da(['bc', 'bd']).length && !da(['bc', 'bd']).some(k => e[k] > 0)) weg(['bc', 'bd']);
@@ -63,11 +69,18 @@ function hgLies(j, von, bis){
   L('schlaf').forEach(x => {
     const s = secNum(x.s), v = typeof s === 'number' && s <= HG_GR.sl[1] * 60 ? hgV('sl', Math.floor(s / 60)) : null; if (v == null || !hgTagOk(x.d)) return;
     const w = hgEndeTag(x.e); if (!w) { out.ohne++; return; } if (Math.abs(ddiff(x.d, w)) > 1) return;
-    nacht[x.d] = w; if (!(out.d[w] && out.d[w].sl >= v)) setz(w, 'sl', v);
+    nacht[x.d] = w; if (!(out.d[w] && out.d[w].sl >= v) && setz(w, 'sl', v)) {
+      /* F57: Phasen und Aufwachen gehören zur selben (längsten) Nacht */
+      const o = out.d[w]; HG_PH.concat('aw').forEach(k => delete o[k]); [['pt', x.pt], ['pl', x.pl], ['pr', x.pr], ['pw', x.pw]].forEach(([k, q]) => { const n = secNum(q); if (typeof n === 'number') setz(w, k, hgV(k, Math.round(n / 60))); });
+      ['aw', 'ss'].forEach(k => setz(w, k, hgV(k, x[k]))); const sb = secNum(x.sb); if (typeof sb === 'number') setz(w, 'sb', hgV('sb', sb)); }
   });
   /* HFV gehört zur selben Nacht wie der Schlaf mit demselben Garmin-Datum */
   const hv = L('hfv'); [false, true].forEach(m => hv.forEach(x => { if (!!nacht[x.d] === m) setz(nacht[x.d] || x.d, 'hv', hgV('hv', x.v)); }));
-  L('tage').forEach(x => { ['rh', 'st', 'bx', 'bn', 're', 'ox', 'sp'].forEach(k => setz(x.d, k, hgV(k, x[k]))); if (x.rm && out.d[x.d] && out.d[x.d].rh != null) out.d[x.d].rm = 1; });
+  L('tage').forEach(x => { ['rh', 'st', 'bx', 'bn', 're', 'ox', 'sp', 'bc', 'bd', 'im', 'iv', ...HG_SX].forEach(k => setz(x.d, k, hgV(k, x[k]))); if (x.rm && out.d[x.d] && out.d[x.d].rh != null) out.d[x.d].rm = 1; });
+  /* F57: Einzeltag (heute, gestern); ein ausdrücklicher Ruhepuls (rr) geht dem Wert der Tagesübersicht vor */
+  L('tag').forEach(x => { ['bw', 'bs'].forEach(k => setz(x.d, k, hgV(k, x[k]))); if (setz(x.d, 'rh', hgV('rh', x.rr))) { out.d[x.d].rr = 1; delete out.d[x.d].rm; } });
+  /* Body-Battery-Kurve: nur [ms, Wert], höchstens 100 Punkte; bleibt im Arbeitsspeicher */
+  const ku = (j && Array.isArray(j.kurve) ? j.kurve : []).filter(q => Array.isArray(q) && typeof q[0] === 'number' && q[0] > 1e12 && q[0] < 1e13 && typeof q[1] === 'number' && q[1] >= 0 && q[1] <= 100).slice(-100).map(q => [q[0], Math.round(q[1])]); if (ku.length) out.kurve = ku;
   L('vo2').forEach(x => setz(x.d, 'vo', hgV('vo', x.v)));
   L('gewicht').forEach(x => { const n = secNum(x.v); setz(x.d, 'kg', hgV('kg', n > 1000 ? n / 1000 : n)); }); /* über 1000: Gramm */
   const a = L('alter')[0]; if (a) out.fa = hgV('fa', a.v);
@@ -75,7 +88,10 @@ function hgLies(j, von, bis){
 }
 /* Neue Werte über die alten legen. Was Garmin gerade nicht liefert, bleibt stehen. */
 function hgMisch(alt, neu){
-  const d = {...alt}; Object.keys(neu).forEach(k => { const a = {...(d[k] || {})}; if (neu[k].rh != null) delete a.rm; d[k] = {...a, ...neu[k]}; }); return d;
+  const d = {...alt}; Object.keys(neu).forEach(k => { const a = {...(d[k] || {})}; if (neu[k].rh != null) { delete a.rm; delete a.rr; } if (neu[k].sl != null) HG_PH.concat('aw').forEach(f => delete a[f]); d[k] = {...a, ...neu[k]}; }); return d;
+}
+/* F57, Regel Ruhepuls: alle Tage säubern (hgGruppe), damit nie ein unechter Ruhepuls oder ein Fahrtwert gespeichert bleibt */
+function hgPutz(d){ const o = {}; Object.keys(d).forEach(k => { const e = hgGruppe({...d[k]}); if (Object.keys(e).length) o[k] = e; }); return o;
 }
 /* Auf 365 Tage kürzen (heute eingeschlossen; ein Tag voraus bleibt, etwa nach einer Reise nach Westen) */
 function hgKurz(d, tag){ const a = addD(tag, 1 - HG_TAGE), b = addD(tag, 1), o = {}; Object.keys(d).sort().forEach(k => { if (k >= a && k <= b) o[k] = d[k]; }); return o; }
@@ -93,8 +109,8 @@ function hgNorm(o){
   if (hgTagOk(o.kq)) r.kq = o.kq;
   const d = o.d && typeof o.d === 'object' && !Array.isArray(o.d) ? o.d : {}, q = {};
   Object.keys(d).forEach(k => { const x = d[k]; if (!hgTagOk(k) || !x || typeof x !== 'object') return; const e = {};
-    HG_FELD.forEach(f => { const v = hgV(f, x[f]); if (v != null) e[f] = v; }); hgGruppe(e);
-    if (x.rm && e.rh != null) e.rm = 1; if (Object.keys(e).length) q[k] = e; });
+    HG_FELD.forEach(f => { const v = hgV(f, x[f]); if (v != null) e[f] = v; });
+    if (x.rm && e.rh != null) e.rm = 1; if (x.rr && e.rh != null) e.rr = 1; hgGruppe(e); if (Object.keys(e).length) q[k] = e; });
   r.d = hgKurz(q, iso(0)); return r;
 }
 
@@ -166,7 +182,7 @@ async function hgSync(){
     if (j) { try { r = hgLies(j, von, bis); } catch (e) { elog(e); j = null; err = new GmErr('format'); } }
     if (j) {
       const fehlt = (Array.isArray(j.fehlt) ? j.fehlt : []).filter(k => typeof k === 'string' && /^[a-z0-9]{1,12}$/.test(k));
-      neu = {...vor, last:t0, d:hgKurz(hgMisch(alt.d, r.d), bis)}; if (r.fa != null) neu.fa = r.fa;
+      neu = {...vor, last:t0, d:hgPutz(hgKurz(hgMisch(alt.d, r.d), bis))}; if (r.fa != null) neu.fa = r.fa; if (r.kurve && r.kurve.length >= 2) hgKurve = {at:t0, p:r.kurve};
       /* Fehlt ein Teil der Nachtwerte, denselben Zeitraum höchstens dreimal nachfordern (ein dauerhaft gesperrter Teil kostet sonst jedes Mal 90 Tage) */
       if (fehlt.some(k => ['tage', 'schlaf', 'hfv'].includes(k))) { neu.ln = Math.min(99, (alt.ln || 0) + 1); if (neu.ln <= 3) neu.lu = von; else delete neu.lu; } else { delete neu.lu; delete neu.ln; }
       hgMsg = {ok:true, ohne:r.ohne, fehlt};
