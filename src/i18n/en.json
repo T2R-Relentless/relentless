@@ -9424,5 +9424,12 @@
 "Schützt nicht, wenn du die App löschst oder das Handy wechselst: Dafür brauchst du die Sicherungsdatei.": "This does not protect you if you delete the app or switch phones: for that you need the backup file.",
 "Die App legt jeden Tag und vor riskanten Aktionen (Zurücksetzen, Plan löschen, Sicherung laden) einen Stand im Gerät ab.": "Every day and before risky actions (reset, delete plan, load backup) the app saves a state on the device.",
 "Damit kannst du Fehler rückgängig machen.": "This lets you undo mistakes.",
-"{0} Events, davon {1} Formhöhepunkte.": "{0} events, {1} of them peaks."
+"{0} Events, davon {1} Formhöhepunkte.": "{0} events, {1} of them peaks.",
+"Brich ab bei Brustschmerz, Schwindel, ungewöhnlicher Atemnot oder Herzstolpern.": "Stop if you get chest pain, dizziness, unusual shortness of breath or palpitations.",
+"Teste nur gesund und fieberfrei.": "Only test when you are healthy and free of fever.",
+"Hast du Vorerkrankungen, klär den Maximaltest vorher ärztlich ab.": "If you have a medical condition, get the maximal test cleared by a doctor first.",
+"{0} Min. einfahren · Rampe ab {1} W, jede Minute +{2} W, bis du die Trittfrequenz nicht mehr über {3} halten kannst · {4} Min. ausfahren.": "{0} min warm-up · ramp from {1} W, +{2} W every minute until you can no longer hold your cadence above {3} · {4} min cool-down.",
+"Am besten im ERG-Modus auf der Rolle.": "Best in ERG mode on the trainer.",
+"{0} Min. einfahren, darin {1}× {2} s zügig · {3} Min. locker · {4} Min. so hart, wie du es gleichmäßig durchhältst · {5} Min. ausfahren.": "{0} min warm-up including {1}× {2} s brisk · {3} min easy · {4} min as hard as you can hold steadily · {5} min cool-down.",
+"Draußen an einem gleichmäßigen Anstieg ohne Kreuzungen.": "Outdoors on a steady climb without junctions."
 }
