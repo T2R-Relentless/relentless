@@ -979,6 +979,7 @@ async function coWuSend(nf){
   if (s === 0) { zeig(nf ? {...st, nfErr:'netz', txt, open:true} : {st:'fehler', code:'netz', txt, open:true}); coKiErr('wu-netz'); }
   else if (s === 200) {
     const res = coWuPruef(j, {frage:txt, fit:paket.fit || null, verlauf:paket.verlauf || [], rf:!!nf && !!st.rf, w5:paket.v === 'w5' ? paket : null}); coW5Auf = false; if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.aktion === j.aktion && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
+    if (res.quelle === 'ersatz') dfxKz('leer'); /* F56: Frage ohne Antwort (Ersatzsatz), nur lokal gezählt */
     if (coWuForm(j) && res.quelle !== 'ersatz' && !res.nz) { T2.n++; /* nicht verstanden, Ersatztext und verworfene Rückfrage zählen nicht */
       if (!nf && paket.v === 'w5') { try { coGdNeu(txt, res); } catch (e) { elog(e); } } } /* F54: Gedächtnis, je Gespräch ein Eintrag */
     try { const es0 = res.quelle === 'verpflegung' ? coFnEssen(txt) : null; /* Essen vor bzw. nach dem Training: nicht der Text für unterwegs */
@@ -1032,6 +1033,7 @@ function coWuTake(g){
   if (!now.ok || now.sig !== old.sig) { coWuSt = {st:'alt', txt:'', open:true, pu:coPuNeu(old) ? 1 : 0}; return render(); }
   coWuSt = {st:now.typ === 'plan' ? 'done' : 'leer', txt:'', open:now.typ === 'plan', pu:coPuNeu(now) ? 1 : 0}; coPuConf = false;
   try { coGdTake(); } catch (e) { elog(e); } /* F54: im Gedächtnis „übernommen“ */
+  dfxKz('ja'); /* F56: lokale Kennzahl */
   coWuDo(now);
 }
 /* Ausführung einer geprüften Änderung (ohne Schnappschuss; coWuDo ruft sie in coRun auf, „Woche umbauen“ je Schritt).

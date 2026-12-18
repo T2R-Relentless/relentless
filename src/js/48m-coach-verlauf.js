@@ -195,7 +195,7 @@ function coFwBlock(f){
   const ft = coVlFtp(d), npR = +(e.np || a.np || 0), np = npR > 0 ? coFwIn(coVlR(npR, 5), 30, 800) : null, ifv = npR > 0 && ft ? coFwIn(Math.round(npR / ftpAt(d).ftp * 100) / 100, .2, 1.6) : null;
   const hm0 = hrMaxOf(); let pmx = null; try { pmx = e.hr && typeof e.hr === 'object' ? hrStat(e.hr).max || null : null; } catch (er) { elog(er); }
   const ah = e.ah || {}, dec = e.hrc && e.hrc.dec != null ? e.hrc.dec : ah.dec, steady = !!x && EXST.includes(x.t), tAvg = (e.a && e.a.tAvg != null ? e.a.tAvg : ah.tAvg);
-  const drift = dec != null && isFinite(dec) && sec >= 3600 && (e.hasP || npR > 0) && steady ? {pct:Math.max(-50, Math.min(100, Math.round(dec))), wort:dec > 10 ? 'deutlich' : dec > 5 ? 'gestiegen' : 'stabil'} : null;
+  const drift = dec != null && isFinite(dec) && sec >= 3600 && (e.hasP || npR > 0) && steady ? {pct:Math.max(-50, Math.min(100, Math.round(dec))), wort:dec > 10 ? 'deutlich' : dec >= 5 ? 'gestiegen' : 'stabil'} : null;
   let an = null; if (Array.isArray(e.zp) && e.zp.length >= 7) { const t = e.zp.reduce((s, v) => s + (+v || 0), 0); if (t > 0) { const p = v => coVlR(100 * v / t, 5); an = {locker:p(e.zp[0] + e.zp[1]), mittel:p(e.zp[2]), hart:p(e.zp[3] + e.zp[4] + e.zp[5] + e.zp[6]), q:'watt'}; } }
   let f50 = null; try { const L = coHrRides(), cur = L.find(o => o.id === (e.rid || a.id)), ev = cur ? coHrEval(L, cur) : null; if (ev) f50 = {bpm:Math.max(-60, Math.min(80, Math.round(ev.bpm))), pct:Math.max(-50, Math.min(80, Math.round(ev.pct))), hit:!!ev.hit}; } catch (er) { elog(er); }
   /* Form als Wort nur für heute oder gestern (sonst beschreibt sie nicht den Fahrtag; F3) */
@@ -207,7 +207,7 @@ function coFwBlock(f){
   const G = [];
   if (ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) G.push('haerter'); /* nur nach Leistung (F2) */
   if ((temp != null && temp >= 25) || (tempMax != null && tempMax >= 25) || rolle) G.push('hitze');
-  if (drift && dec > 5) G.push('drift');
+  if (drift && dec >= 5) G.push('drift'); /* F56 (FA-10): ab 5 % wie exeHrCheck */
   if (vortage === 'hoch' || ['müde', 'sehr müde'].includes(form)) G.push('ermuedung');
   if (hm0 && pmx && pmx > hm0 + 5) G.push('messfehler');
   if (!G.length) G.push('keiner');
@@ -440,6 +440,7 @@ function coVlKarteTxt(k){
     <details class="wsec mt-1 text-sm" id="${id}"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach)"><span style="text-decoration:underline">Was genau?</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>
       <p class="mt-1 text-xs">Monatswerte der letzten 24 Monate: Stunden, Fahrten, Trainingsbelastung, Fitness-Kurve, FTP, Bestwerte in Watt, VO2max-Schätzung, Pausen und Rennen ohne Namen, dazu ein Vergleich mit dem Vorjahr.</p>
       <p class="mt-1 text-xs">${CO_VL_FAHRT}</p>
+      <p class="mt-1 text-xs">Nach einer eingelesenen Fahrt gehen diese Kennzahlen ohne FTP, Trittfrequenz und Anstrengung als Zahl auch ohne Frage mit, höchstens einmal je Fahrtag, damit der Coach die Karte „Deine Fahrt“ formuliert.</p>
       <p class="mt-1 text-xs">Ist ein Geburtsdatum unter 18 Jahren hinterlegt, geht nur das Merkmal „unter 18“ mit, damit der Coach keine Mengen nennt.</p>
       <p class="mt-1 text-xs">Puls und VO2max-Schätzung können Gesundheitsangaben sein. Deshalb gehen sie nur mit deiner ausdrücklichen Zustimmung mit.</p>
       <p class="mt-1 text-xs">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App, der nichts speichert. Anthropic löscht Anfragen und Antworten in der Regel nach spätestens 30 Tagen; bei Verdacht auf Missbrauch bis zu 2 Jahre.</p>

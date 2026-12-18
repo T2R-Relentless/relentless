@@ -9,7 +9,7 @@
    (coWuAntwort), zeigt bei verpflegung immer ihren festen Text und ändert auf eine Antwort hin nie den Plan. */
 import {gmText, gmRate, GmFehler, GM_MAX} from './gemeinsam.mjs';
 import {kiAnfrageMit, KI_FS_TREND, KI_FS_FORM, KI_FS_PHASE} from './coach.mjs';
-import {KI_WU_PROMPT, KI_WU_PROMPT_W5, KI_WU_PROMPT_A2} from './coach-wunsch-prompt.mjs';
+import {KI_WU_PROMPT, KI_WU_PROMPT_W5, KI_WU_PROMPT_A2, KI_F1_PROMPT} from './coach-wunsch-prompt.mjs';
 import {KI_WU_FN_IDS} from './coach-funktionen.mjs';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -150,8 +150,10 @@ function w5Vj(v){
   const f = v.ftp === null || (w5Kz([...kz, 'pct', 'hinweisCtl'], v.ftp) && zahlIn(v.ftp.pct, -100, 300, 1) && istBool(v.ftp.hinweisCtl));
   return (v.ctl === null || w5Kz(kz, v.ctl)) && f && (v.eftp === null || w5Kz(kz, v.eftp)) && w5Best(v.best, true);
 }
-function w5Fahrt(x){
-  x = obj(x); if (!x || !genau(x, W5_FAHRT)) return false;
+/* F56 (FA-19): iv = Intervalle im Zielbereich als n von N; optional, damit ältere Apps ohne das Feld weiter gültig sind */
+const w5Iv = v => v === null || (obj(v) && genau(v, ['n', 'N']) && ganz(v.N, 1, 40) && ganz(v.n, 0, v.N));
+export function w5Fahrt(x){
+  x = obj(x); if (!x || !(genau(x, W5_FAHRT) || genau(x, [...W5_FAHRT, 'iv'])) || ('iv' in x && !w5Iv(x.iv))) return false;
   const g = x.geplant === null || (obj(x.geplant) && genau(x.geplant, ['art', 'min', 'ifMax']) && W5_ART.includes(x.geplant.art) && ganz(x.geplant.min, 0, 600) && zahlIn(x.geplant.ifMax, .3, 1.5, .01, 1));
   const dr = x.drift === null || (obj(x.drift) && genau(x.drift, ['pct', 'wort']) && zahlIn(x.drift.pct, -50, 100, 1) && ['stabil', 'gestiegen', 'deutlich'].includes(x.drift.wort));
   const an = x.anteile === null || (obj(x.anteile) && genau(x.anteile, ['locker', 'mittel', 'hart', 'q']) && ['locker', 'mittel', 'hart'].every(k => zahlIn(x.anteile[k], 0, 100, 5)) && ['watt', 'puls'].includes(x.anteile.q));
@@ -180,7 +182,33 @@ const kiWuEvents = e => Array.isArray(e) && e.length <= 7 && e.every(x => obj(x)
    keine Form- oder FTP-Werte; w2 hat dieselben Felder und höchstens den Steckbrief fit, sonst nichts (unbekannte Felder: abgewiesen). */
 /* F54: w5 = w4 und, nur mit der erweiterten Zustimmung, hist, vergleich (nur bei Verlaufs- bzw. Vergleichsfragen), fahrt (nur bei
    einer Frage zu einer Fahrt) und frueher (Gedächtnis); höchstens 10 KB (größer: 413 size). w1–w4 bleiben bei 8 KB. */
+/* ---------- F56: Anfrageart f1 („Deine Fahrt“, claude/fachregeln-f56-fahrt-auswertung.md) ----------
+   Dieselben Fahrtdaten wie w5.fahrt (nur mit der erweiterten Zustimmung in der App), ohne die Zahlen, die nie in den Text dürfen
+   (FTP, Anteil an der FTP, Puls-Maximum, Trittfrequenz, Zeitanteile, Puls-Vergleich, Anstrengung als Zahl, Obergrenze der Einheit:
+   je null, FA-19). Dazu nur Wörter: dauer (FA-7), ungeplant (xrClass), rpe (FA-11), zusatz (Zahl weiterer Fahrten am Tag), u18 nur true.
+   Kein Datum, kein Name, keine Strecke. Antwort {was, einordnung}; Zahlen und Wortwahl prüft die App (dfxPruef). */
+export const KI_F1_KEYS = ['v', 'sprache', 'ton', 'fahrt', 'dauer', 'ungeplant', 'zusatz', 'rpe'];
+export const KI_F1_DAUER = ['passt', 'kuerzer', 'deutlich_kuerzer', 'abgebrochen', 'laenger'];
+export const KI_F1_UNGEPLANT = ['hart', 'zuegig', 'locker', 'erholung'];
+export const KI_F1_MAX = 600;
+export const KI_F1_SCHEMA = {type:'object', properties:{was:{type:'string'}, einordnung:{type:'string'}}, required:['was', 'einordnung'], additionalProperties:false};
+export function kiF1Paket(o){
+  o = obj(o); if (!o || o.v !== 'f1') return undefined;
+  let n = 0; try { n = new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { return undefined; }
+  if (n > GM_MAX) throw new GmFehler(413, 'size');
+  if (!(genau(o, KI_F1_KEYS) || (genau(o, [...KI_F1_KEYS, 'u18']) && o.u18 === true))) return undefined;
+  const f = obj(o.fahrt);
+  if (!['de', 'en'].includes(o.sprache) || !['kumpel', 'antreiber', 'sachlich'].includes(o.ton) || !f || !w5Fahrt(f) || !('iv' in f)) return undefined;
+  if ([f.ftp, f.if, f.pulsMax, f.pulsMaxPct, f.kadenz, f.rpe, f.anteile, f.f50].some(v => v !== null) || (f.geplant && f.geplant.ifMax !== null)) return undefined;
+  if (!(o.dauer === null || KI_F1_DAUER.includes(o.dauer)) || !(o.ungeplant === null || KI_F1_UNGEPLANT.includes(o.ungeplant)) || !ganz(o.zusatz, 0, 5) || !(o.rpe === null || ['passt', 'haerter'].includes(o.rpe))) return undefined;
+  return {v:'f1', sprache:o.sprache, ton:o.ton, fahrt:JSON.parse(JSON.stringify(f)), dauer:o.dauer, ungeplant:o.ungeplant, zusatz:o.zusatz, rpe:o.rpe, ...(o.u18 === true ? {u18:true} : {})};
+}
+export function kiF1Antwort(a){
+  a = obj(a); if (!a || !genau(a, ['was', 'einordnung']) || typeof a.was !== 'string' || typeof a.einordnung !== 'string') return undefined;
+  return {was:a.was.slice(0, KI_F1_MAX), einordnung:a.einordnung.slice(0, KI_F1_MAX)};
+}
 export function kiWuPaket(o){
+  if (obj(o) && o.v === 'f1') return kiF1Paket(o); /* F56 */
   o = obj(o); if (!o || !['w1', 'w2', 'w3', 'w4', 'w5'].includes(o.v)) return undefined;
   let n = 0; try { n = new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { return undefined; }
   if (n > (o.v === 'w5' ? KI_WU_V5_MAX : GM_MAX)) throw new GmFehler(413, 'size');
@@ -224,6 +252,7 @@ const KI_WU_F2 = ['schritte', 'event', 'datum', 'richtung'];
 const kiWuSchritt = o => { o = obj(o); return o && genau(o, ['aktion', 'tag', 'nach', 'minuten']) && KI_WU_SCHRITT.includes(o.aktion) && KI_WU_TAGE.includes(o.tag) && KI_WU_TAGE.includes(o.nach) && ganz(o.minuten, 0, 600)
   ? {aktion:o.aktion, tag:o.tag, nach:o.nach, minuten:o.minuten} : null; };
 export function kiWuAntwort(a, paket){
+  if (paket && paket.v === 'f1') return kiF1Antwort(a); /* F56 */
   if (!obj(a)) return undefined;
   const v = paket && paket.v, w5 = v === 'w5', akt2 = !!paket && paket.akt2 === true && (v === 'w4' || w5);
   const k = Object.keys(a).filter(f => f !== 'optionen' && f !== 'funktion' && !(w5 && f === 'mehr') && !(akt2 && KI_WU_F2.includes(f))); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
@@ -256,7 +285,7 @@ const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 864e5);
 /* F54 Teil 2: mit akt2 ein weiterer Prompt-Block (eigener Cache-Haltepunkt, höchstens 3 von 4) und das erweiterte Schema */
 const kiWuA2 = p => !!p && p.akt2 === true && (p.v === 'w4' || p.v === 'w5');
 export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiWuSchema2(KI_WU_SCHEMA5);
-export const kiWuPrompt = p => { const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
-export const kiWuSchema = p => p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
+export const kiWuPrompt = p => { if (p && p.v === 'f1') return KI_F1_PROMPT; const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
+export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
 export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }
