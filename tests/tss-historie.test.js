@@ -125,7 +125,7 @@ test('VO2max aus der Historie: älteste zuerst, nur neue 5-min-Bestwerte mit pas
 
 test('Abgleich ohne Neues: „Alles aktuell“ mit der zuletzt übernommenen Fahrt statt „keine Radfahrten in 42 Tagen“', async () => {
   const a = await thBoot(); a.w.localStorage.setItem('relentless.garmin.key', 'TESTSCHLUESSEL');
-  a.$("S.man = [{id:'m1', gid:'777', src:'garmin', n:'Morgenrunde', day:iso(0), ts:new Date(new Date().setHours(7, 10, 0, 0)).toISOString(), sec:5400, km:40, hm:300, np:200, tss:80}]; S.gm = {mode:'web', ok:true, ids:['777'], lastNew:{at:Date.now() - 3600e3, n:1, auto:true}}; save()");
+  a.$("S.man = [{id:'m1', gid:'777', src:'garmin', n:'Morgenrunde', day:iso(0), ts:new Date(new Date().setHours(7, 10, 0, 0)).toISOString(), sec:5400, km:40, hm:300, np:200, tss:80}]; S.gm = {mode:'web', ok:true, ids:['777'], lastNew:{at:Date.now() - 3600e3, n:1, auto:true}}; S.gmBed = {at:1, v:1}; save()");
   a.$("gmCall = async () => ({activities:[{activityId:777, activityName:'Morgenrunde', startTimeGMT:'2026-11-11 06:10:00', activityType:'road_biking'}]})");
   await a.w.gmSync('man'); const t = a.$('gmMsg.t');
   ok(/^Alles aktuell: Bei Garmin gibt es keine Fahrt, die hier noch fehlt \(geprüft: die letzten 42 Tage\)\./.test(t), t); ok(/Zuletzt übernommen: „Morgenrunde“ \(heute, 07:10 Uhr\), automatisch beim Öffnen der App\./.test(t), t);

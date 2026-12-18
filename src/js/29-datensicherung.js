@@ -20,7 +20,10 @@
    geprüft und gekürzt (coGed, 48k); ältere Sicherungen ohne diese Felder laden wie bisher (kein Bezug auf gestern, keine Zähler).
    F54: Erweiterte Zustimmung (S.coach.fitOk = {at, v:2}), Ablehnung der Verlaufsfrage (S.coach.vlNo = {at}) und das Coach-Gedächtnis
    (S.coach.gd = [{id, d, th, f, a, u}], höchstens 10 Einträge und 90 Tage) stehen ebenfalls in S.coach. Beim Lesen wird gd geprüft und
-   gekürzt (coGd, 48m); ältere Sicherungen ohne diese Felder laden wie bisher (v:1 behält den Steckbrief, kein Gedächtnis). */
+   gekürzt (coGd, 48m); ältere Sicherungen ohne diese Felder laden wie bisher (v:1 behält den Steckbrief, kein Gedächtnis).
+   F55: Gesundheitswerte aus Garmin (S.hg) und die Zustimmung dazu (S.hgOk = {at, v:1}) stehen im Zustand, nicht in den Plänen. Beim
+   ersten Lesen prüft und kürzt hgNorm (25a) sie; ältere Sicherungen ohne diese Felder laden ohne Werte und ohne Zustimmung.
+   Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät fassen sie nie an: Wiederherstellen nimmt sie vom Stand von jetzt (hgSnapFuer, hgSnapWeg). */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */
@@ -84,7 +87,10 @@ function bkPre(why){
 }
 async function bkRestore(k){
   try { const v = await bkGet(k); if (!v) { bkMsg = 'Diese Sicherung gibt es nicht mehr.'; return render(); }
-    const keep = bkLS(BK_GK); await bkPre('Vor dem Wiederherstellen'); bkWriteRaw({...v, side:{...(v.side || {}), ...(keep ? {[BK_GK]:keep} : {})}});
+    const keep = bkLS(BK_GK); await bkPre('Vor dem Wiederherstellen');
+    /* F55: Gesundheitswerte und Zustimmungen (hg, hgOk, hgKi, gmBed) immer vom Stand von jetzt, nur S.hg.act entfällt (hgSnapFuer) */
+    const st = hgSnapFuer(v);
+    bkWriteRaw({...v, state:st, side:{...(v.side || {}), ...(keep ? {[BK_GK]:keep} : {})}});
     try { track('sicherung-wiederhergestellt'); } catch (e) { elog(e); } location.reload();
   } catch (e) { elog(e); bkMsg = 'Wiederherstellen ist nicht möglich.'; render(); }
 }
@@ -110,7 +116,7 @@ async function exportPlans(cloud){
   /* F25 (v4): Streckendaten aus IndexedDB, abschaltbar (S.bkTrk === false). Ältere Sicherungen (v1–v3) haben kein trk und laden wie bisher. */
   if (S.bkTrk !== false && typeof trkAll === 'function') { try { const t = await trkAll(); if (Object.keys(t).length) body.trk = t; } catch (e) { elog(e); } }
   const data = new TextEncoder().encode(JSON.stringify(body));
-  try { await bkSave('relentless-sicherung-' + iso(0) + '.json', data, cloud); track('sicherung-gespeichert'); impMsg = 'Sicherung gespeichert: Pläne, Einstellungen und Fahrten' + (S.bkKey ? ', mit Garmin-Schlüssel' : '') + '.'; S.bkAt = Date.parse(body.exported) || Date.now(); /* gleich dem Zeitstempel der Datei, damit bkAgeNote sie nicht als älter einstuft */ S.bkChg = 0; S.bkEx = bkExeN(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { elog(e); } }
+  try { await bkSave('relentless-sicherung-' + iso(0) + '.json', data, cloud); track('sicherung-gespeichert'); impMsg = 'Sicherung gespeichert: Pläne, Einstellungen und Fahrten' + (S.bkKey ? ', mit Garmin-Schlüssel' : '') + '.' + (bkHgHat() ? ' Die Datei enthält deine Gesundheitswerte aus Garmin.' : ''); S.bkAt = Date.parse(body.exported) || Date.now(); /* gleich dem Zeitstempel der Datei, damit bkAgeNote sie nicht als älter einstuft */ S.bkChg = 0; S.bkEx = bkExeN(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { elog(e); } }
   catch (e) { impMsg = e && e.code === 'declined' ? '' : 'Sicherung nicht möglich.'; }
   render();
 }
@@ -173,9 +179,12 @@ function bkLocalUi(){
   const rows = bkList.slice(0, 12).map(s => `<div class="flex items-center gap-2 py-1.5 text-sm" style="border-top:1px solid var(--line)"><span class="min-w-0 flex-1"><span class="block">${bkWhen(s.at)}</span><span class="block text-xs" style="color:var(--mute)">${esc(s.why || '')} · ${s.n} ${s.n === 1 ? 'Plan' : 'Pläne'}</span></span><button class="ghost !px-3 !py-1 text-sm" onclick='bkAsk=${JSON.stringify({k:s.k, at:s.at})};render()'>Wiederherstellen</button></div>`).join('');
   return `<div class="mt-4"><p class="font-semibold">Automatische Sicherungen im Gerät</p><p class="mt-1 text-xs" style="color:var(--mute)">Die App legt jeden Tag und vor riskanten Aktionen (Zurücksetzen, Plan löschen, Sicherung laden) einen Stand im Gerät ab. Damit kannst du Fehler rückgängig machen. Schützt nicht, wenn du die App löschst oder das Handy wechselst: Dafür brauchst du die Sicherungsdatei.</p>${rows ? `<div class="mt-2">${rows}</div>` : '<p class="mt-2 text-xs" style="color:var(--mute)">Noch keine. Die erste entsteht heute automatisch.</p>'}${bkMsg ? `<p class="mt-2 text-sm" style="color:#c0392b">${esc(bkMsg)}</p>` : ''}</div>`;
 }
+/* F55: Hinweis, dass die Sicherungsdatei Gesundheitswerte enthält, sobald es welche gibt */
+const bkHgHat = () => { try { return !!(S.hg && S.hg.d && Object.keys(S.hg.d).length); } catch (e) { elog(e); return false; } };
+const bkHgNote = () => bkHgHat() ? '<p class="mt-2 text-xs" id="bkHgNote" style="color:#9a6a00">Die Sicherungsdatei enthält deine Gesundheitswerte aus Garmin (Schlaf, HFV, Ruhepuls und weitere). Bewahre sie sicher auf und gib sie nicht weiter.</p>' : '';
 function bkKeyUi(){
-  if (!bkLS(BK_GK)) return '';
-  return `<div class="mt-3 flex flex-wrap items-center gap-2 text-sm"><span style="color:var(--mute)">Garmin-Schlüssel in die Sicherungsdatei aufnehmen?</span>${chip('Nein', !S.bkKey, 'S.bkKey=false;save();render()')}${chip('Ja', !!S.bkKey, 'S.bkKey=true;save();render()')}</div>${S.bkKey ? '<p class="mt-1 text-xs" style="color:#9a6a00">Mit Schlüssel kann jeder, der die Datei hat, deine Garmin-Aktivitäten lesen. Bewahre sie sicher auf.</p>' : ''}`;
+  if (!bkLS(BK_GK)) return bkHgNote();
+  return bkHgNote() + `<div class="mt-3 flex flex-wrap items-center gap-2 text-sm"><span style="color:var(--mute)">Garmin-Schlüssel in die Sicherungsdatei aufnehmen?</span>${chip('Nein', !S.bkKey, 'S.bkKey=false;save();render()')}${chip('Ja', !!S.bkKey, 'S.bkKey=true;save();render()')}</div>${S.bkKey ? '<p class="mt-1 text-xs" style="color:#9a6a00">Mit Schlüssel kann jeder, der die Datei hat, deine Garmin-Aktivitäten lesen. Bewahre sie sicher auf.</p>' : ''}`;
 }
 
 /* ---------- Erinnerung ---------- */
@@ -236,5 +245,5 @@ function bkCloudUi(){
   return `<div id="fx-bkcloud" class="mt-4 rounded-xl p-3" style="border:1px solid var(--line)"><p class="font-semibold">Auf einem anderen Gerät nutzen</p>
     <p class="mt-1 text-sm" style="color:var(--mute)">Leg die Sicherungsdatei in deiner eigenen Cloud ab, zum Beispiel iCloud Drive, Google Drive oder OneDrive. Die App schickt dabei nichts an einen Server und gleicht nichts automatisch ab.</p>
     <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm" style="color:var(--mute)"><li>${s1}</li><li>Auf dem anderen Gerät: Einstellungen → Pläne und Sicherung → „Aus der Cloud laden“, die Datei wählen, dann „Alles wiederherstellen“.</li><li>Es gilt immer der Stand der Datei. Änderst du danach etwas, sichere auf diesem Gerät erneut.</li></ol>
-    <div class="mt-3 flex flex-wrap gap-2"><button id="bkCloudB" class="btn !w-auto" style="min-height:44px" onclick="exportPlans(true)">In meiner Cloud sichern</button><label class="ghost cursor-pointer" style="min-height:44px;display:inline-flex;align-items:center">Aus der Cloud laden<input type="file" accept=".json,application/json" class="hidden" style="display:none" onchange="importPlans(this)"></label></div></div>`;
+    <div class="mt-3 flex flex-wrap gap-2"><button id="bkCloudB" class="btn !w-auto" style="min-height:44px" onclick="exportPlans(true)">In meiner Cloud sichern</button><label class="ghost cursor-pointer" style="min-height:44px;display:inline-flex;align-items:center">Aus der Cloud laden<input type="file" accept=".json,application/json" class="hidden" style="display:none" onchange="importPlans(this)"></label></div>${bkHgNote().replace('id="bkHgNote"', 'id="bkHgNoteC"')}</div>`;
 }
