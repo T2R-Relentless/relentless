@@ -277,7 +277,7 @@ const SET_PAGES = {
   'set-age':() => agPage(),
   'set-health':() => hlthPage(),
   'tool-tire':() => tpPage(),
-  'set-sq':() => sqCfgUi(false) + '<p class="mt-3 text-sm" style="color:var(--mute)">Gilt für alle Übungseinheiten, die du als Sequenz ablaufen lässt.</p>',
+  'set-sq':() => sqCfgUi(false),
   'set-wx':() => iaNoHead(iaSetParts().wx || ''),
   'set-gm':() => `<section class="panel p-4">${gmCard('man')}${typeof impCard === 'function' ? impCard() : ''}</section>`,
   'set-priv':() => iaNoHead(iaSetParts().priv || ''),

@@ -130,7 +130,7 @@ function vacDel(id){ const p = S.p; if (!p) return; p.vac = vacL(p).filter(v => 
 function vacCard(){
   const p = S.p; if (!p) return ''; const L = vacL(p).filter(v => v.to >= iso(-1));
   const rows = L.map(v => { const n = ddiff(v.from, v.to) + 1; return `<div class="flex items-center gap-2 py-2 text-sm" style="border-top:1px solid var(--line)"><span class="flex-1">${fmt(v.from)} – ${fmt(v.to)} <span style="color:var(--mute)">(${n} ${n === 1 ? 'Tag' : 'Tage'})</span></span><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="vacDel('${ja(v.id)}')" aria-label="Urlaub löschen">Löschen</button></div>`; }).join('');
-  return `<section class="panel p-4" id="fx-vac"><p class="font-semibold">Urlaub und Pausen</p><p class="mt-1 text-sm" style="color:var(--mute)">Trag Urlaub oder andere Zeiten ohne Training ein. An diesen Tagen plant die App keine Einheiten. Nach einer Woche oder mehr folgt ein sanfter Wiedereinstieg mit weniger Umfang.</p>
+  return `<section class="panel p-4" id="fx-vac"><p class="font-semibold">Urlaub und Pausen</p>${infoK('Was macht die App damit?', 'Trag Urlaub oder andere Zeiten ohne Training ein. An diesen Tagen plant die App keine Einheiten. Nach einer Woche oder mehr folgt ein sanfter Wiedereinstieg mit weniger Umfang.')}
     ${rows ? `<div class="mt-2">${rows}</div>` : ''}<div class="mt-3 grid grid-cols-2 gap-3">${field('Von', `<input type="date" class="inp" style="min-height:44px" min="${esc(iso(0))}" value="${esc(vacF.from)}" onchange="vacSet('from',this.value)">`)}${field('Bis', `<input id="vacTo" type="date" class="inp" style="min-height:44px" min="${esc(vacF.from || iso(0))}" value="${esc(vacF.to)}" onchange="vacSet('to',this.value)">`)}</div>
     ${vacMsg ? `<p class="mt-2 text-sm" style="color:#c0392b">${icWarn()}<span>${esc(vacMsg)}</span></p>` : ''}<button class="btn mt-3 !w-auto !px-4" style="min-height:44px" onclick="vacAdd()">Urlaub eintragen</button></section>`;
 }
@@ -139,5 +139,5 @@ function setVo2Blk(v){ S.d.vo2blk = !!v; save(); render(); }
 function vo2BlkUi(d){
   const wkg = (d.ftp || 0) / kgOf(d); if (!(d.vo2blk || (wkg >= 3.5 && (d.hours || 0) >= 8))) return '';
   return `<div class="mt-4"><p class="mb-2 text-sm" style="color:var(--mute)">VO2max-Block im Aufbau (für Fortgeschrittene)</p><div class="flex flex-wrap gap-2">${chip('Nein', !d.vo2blk, 'setVo2Blk(false)')}${chip('Ja, einen Block einplanen', !!d.vo2blk, 'setVo2Blk(true)')}</div>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Eine Woche mit drei VO2max-Einheiten statt zwei gemischten, direkt vor einer Entlastungswoche. Bei trainierten Radfahrern brachte so ein Block in Studien etwas mehr als die gleiche Zahl verteilter Einheiten (Rønnestad et al. 2014). Die Studienlage ist klein. Nur sinnvoll ab 5 Trainingstagen.</p></div>`;
+    ${infoK('Was ist ein VO2max-Block?', 'Eine Woche mit drei VO2max-Einheiten statt zwei gemischten, direkt vor einer Entlastungswoche. Bei trainierten Radfahrern brachte so ein Block in Studien etwas mehr als die gleiche Zahl verteilter Einheiten (Rønnestad et al. 2014). Die Studienlage ist klein. Nur sinnvoll ab 5 Trainingstagen.')}</div>`;
 }

@@ -73,7 +73,7 @@ function setMob(n){ S.d.mobN = n; save(); render(); }
 function mobUi(d){
   const n = d.mobN | 0;
   return `<div><p class="mb-2 font-semibold">Mobilität und Stabilität (10 bis 20 Min.)?</p><div class="flex flex-wrap gap-2">${chip('Nein', !n, 'setMob(0)')}${chip('2× pro Woche', n === 2, 'setMob(2)')}${chip('3× pro Woche', n === 3, 'setMob(3)')}${chip('4× pro Woche', n === 4, 'setMob(4)')}</div>
-    ${n ? '<p class="mt-2 text-sm" style="color:var(--mute)">Abwechselnd eine Mobilitätsroutine und eine Stabilitätsroutine (Rumpf und Hüfte). Mobilität: an Ruhetagen 20 Min. mit längerem Halten, nach der Fahrt 10 Min., die Übungen wechseln von Woche zu Woche. Die App legt sie bevorzugt auf Ruhetage und lockere Tage, nicht auf Krafttage. Auch in Tapering- und Eventwoche, nur nicht am Eventtag.</p>' : ''}</div>`;
+    ${n ? infoK('Wie plant die App das?', 'Abwechselnd eine Mobilitätsroutine und eine Stabilitätsroutine (Rumpf und Hüfte). Mobilität: an Ruhetagen 20 Min. mit längerem Halten, nach der Fahrt 10 Min., die Übungen wechseln von Woche zu Woche. Die App legt sie bevorzugt auf Ruhetage und lockere Tage, nicht auf Krafttage. Auch in Tapering- und Eventwoche, nur nicht am Eventtag.') : ''}</div>`;
 }
 
 /* ---------- Zusätzliches Krafttraining ---------- */
@@ -127,11 +127,10 @@ function tglStrDay(i){ const a = [...(S.d.strDays || [false, false, false, false
 function strUi(d){
   const n = d.strN | 0;
   return `<div><p class="mb-2 font-semibold">Zusätzliches Krafttraining?</p><div class="flex flex-wrap gap-2">${chip('Nein', !n, 'setStr(0)')}${chip('1× pro Woche', n === 1, 'setStr(1)')}${chip('2× pro Woche', n === 2, 'setStr(2)')}</div>
-    ${n && d.sex === 'f' ? '<p class="mt-2 text-xs" style="color:var(--mute)">Gut zu wissen: Schweres Krafttraining stärkt auch die Knochen. Für Frauen ist das besonders wertvoll, weil das Osteoporose-Risiko höher ist.</p>' : ''}
     ${n ? `<p class="mb-2 mt-3 text-sm" style="color:var(--mute)">Dein Niveau</p><div class="flex flex-wrap gap-2">${chip('Einsteiger (4 Wochen Technik zuerst)', d.strLvl !== 'exp', "setStrOpt('strLvl','new')")}${chip('Erfahren', d.strLvl === 'exp', "setStrOpt('strLvl','exp')")}</div>
       <p class="mb-2 mt-3 text-sm" style="color:var(--mute)">Wo trainierst du?</p><div class="flex flex-wrap gap-2">${chip('Fitnessstudio', d.strPlace !== 'home', "setStrOpt('strPlace','gym')")}${chip('Zuhause', d.strPlace === 'home', "setStrOpt('strPlace','home')")}</div>
-      <p class="mb-2 mt-3 text-sm" style="color:var(--mute)">Wunschtage (optional). Ohne Auswahl wählt die App Tage, die harte Radeinheiten und den Long Ride schonen.</p><div class="chips">${SD.map((x, i) => chip(x, d.strDays && d.strDays[i], `tglStrDay(${ja(i)})`)).join('')}</div>
-      <p class="mt-3 text-sm" style="color:var(--mute)">Aufbauphase: 2 Einheiten (bei 1 Wunsch 1) mit schweren Lasten, in der Spitzenphase nur noch eine zur Erhaltung, in den letzten 2 Wochen vor dem Ziel keine. Das Krafttraining kommt zu deinen Radstunden dazu.</p>` : ''}</div>`;
+      <p class="mb-2 mt-3 text-sm" style="color:var(--mute)">Wunschtage (optional)${fnMark()}</p><div class="chips">${SD.map((x, i) => chip(x, d.strDays && d.strDays[i], `tglStrDay(${ja(i)})`)).join('')}</div>
+      ${infoK('Wie plant die App das?', `<p>Aufbauphase: 2 Einheiten (bei 1 Wunsch 1) mit schweren Lasten, in der Spitzenphase nur noch eine zur Erhaltung, in den letzten 2 Wochen vor dem Ziel keine. Das Krafttraining kommt zu deinen Radstunden dazu.</p>${d.sex === 'f' ? '<p>Gut zu wissen: Schweres Krafttraining stärkt auch die Knochen. Für Frauen ist das besonders wertvoll, weil das Osteoporose-Risiko höher ist.</p>' : ''}`)}${fnStern('Ohne Auswahl wählt die App Tage, die harte Radeinheiten und den Long Ride schonen.')}` : ''}</div>`;
 }
 
 

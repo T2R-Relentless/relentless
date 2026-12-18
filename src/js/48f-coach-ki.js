@@ -315,14 +315,14 @@ function coTeamSec(){
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
     ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}${on ? hgKiSchalter('fx-cohgki') : ''}
-    <details class="mt-2" id="coKiWas"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
+    ${infoK('Was verlässt dabei das Gerät?', `
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
       ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen mit Puls (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
       ${x('Nur mit „Nachtwerte-Einschätzung an den KI-Coach geben“ zusätzlich beim Bericht: die Einschätzung aus deinen Garmin-Nachtwerten als Wort (Bereit, Eher ruhig, Erholung zuerst) und welche der drei Werte auffällig sind. „Frag den Coach“ bekommt davon nichts.')}
       ${x('Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl, Befinden, Gewicht, Ort, Datum. Ohne die Zustimmung oben auch keine Einschätzung daraus. Bei Krankheit oder Schmerzen geht nichts raus.')}
-      ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}</details></section>`;
+      ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}`, {id:'coKiWas', cls:'mt-2'})}</section>`;
 }
 DYK_AT.coki = ['set-coach', 'fx-coteam', '#copuTeam']; /* zum Pro-Code-Feld */
 
