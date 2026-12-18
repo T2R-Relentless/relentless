@@ -60,7 +60,7 @@ async function calDl(kind){
 async function icsDl(scope){ icsScope = scope; return calDl('ics'); }
 function icsCard(){
   const n = (() => { try { return calItems(icsScope, true).length; } catch (e) { elog(e); return 0; } })();
-  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Kalender</h2><p class="mt-1 text-sm" style="color:var(--mute)">Trag deine Einheiten in deinen Kalender ein. Jede Einheit erscheint als ganztägiger Termin am jeweiligen Tag, mit Dauer, Wattbereich und Ablauf. So siehst du deine Woche neben deinen anderen Terminen und planst den Rest drumherum.</p>
+  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Kalender</h2>${infoK('Was steht im Kalender?', 'Trag deine Einheiten in deinen Kalender ein. Jede Einheit erscheint als ganztägiger Termin am jeweiligen Tag, mit Dauer, Wattbereich und Ablauf. So siehst du deine Woche neben deinen anderen Terminen und planst den Rest drumherum.')}
     <div class="mt-3 flex flex-wrap gap-2">${chip('Ganzer Plan', icsScope === 'all', "icsScope='all';render()")}${chip('Nur diese Woche', icsScope === 'week', "icsScope='week';render()")}</div>
     <p class="mt-2 text-sm">${n} ${n === 1 ? 'Termin' : 'Termine'} ab heute.</p>
     <div class="mt-3 grid gap-2"><button class="btn" onclick="calDl('ics')">Kalenderdatei (.ics) für Apple, Google, Outlook</button><button class="ghost" onclick="calDl('csv')">Tabelle (.csv) für Google Kalender oder Outlook</button></div>

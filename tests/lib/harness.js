@@ -85,6 +85,8 @@ async function boot({now = NOW0, store = null} = {}){
     $:code => w.eval(code),
     errs:() => w.__errs.slice(),
     text:() => w.document.getElementById('app').innerText.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(),
+    /* ganzer Text der Seite samt eingeklappter Hinweise (Info-Knöpfe sind <details>, ihr Inhalt fehlt in innerText) */
+    voll:() => w.document.getElementById('app').textContent,
     store:() => w.localStorage.dump(),
     setNow:t => w.__setNow(t),
     tick:(ms = 0) => new Promise(r => setTimeout(r, ms)),

@@ -295,6 +295,6 @@ function weekPrev(d){
   const cells = wk.map((x, i) => { const c = comOn(pv, i), T = TYPES[x.t] || TYPES.rest, ex = c && x.m > 2 * comLeg(pv) ? x.m - 2 * comLeg(pv) : 0;
     return `<div class="wsd${esc(!d.avail[i] ? ' pre' : '')}" style="cursor:default"><span>${SD[i]}</span><i class="bar" style="background:${esc(x.m ? T.c : 'var(--line)')}"></i><b>${x.m ? shortM(x.m) : '–'}</b><em style="color:var(--mute);font-weight:600;font-size:.62rem">${c ? (ex ? 'P+' + ex : 'Pendeln') : ''}</em></div>`; }).join('');
   return `<div class="mt-3 p-3" style="background:var(--tint);border:1px solid var(--line)"><p class="text-sm font-semibold">So verteilt die App deine Zeit (Beispiel: Woche 2)</p><div class="wstrip mt-2">${cells}</div>
-    <p class="mt-2 text-xs" style="color:var(--mute)">Zusammen pro Woche: <b>${mm(sum)}</b>.${cs ? ` Davon Arbeitsweg: ${mm(cs)} (${wk.filter((x, i) => comOn(pv, i)).length} × Hin- und Rückweg à ${comLeg(pv)} Min.). „Pendeln“ ist nur der Arbeitsweg, „P+30“ der Arbeitsweg plus 30 Min. Training, etwa als Intervalle auf dem Hinweg oder als Umweg auf dem Heimweg.` : ''} Aufbauwochen sind etwas länger, jede vierte Woche ist kürzer.</p></div>`;
+    <p class="mt-2 text-xs" style="color:var(--mute)">Zusammen pro Woche: <b>${mm(sum)}</b>.</p></div>`;
 }
 

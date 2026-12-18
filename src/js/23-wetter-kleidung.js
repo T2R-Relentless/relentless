@@ -16,7 +16,7 @@ function importStart(inp){
 const importCard = () => `<div class="panel p-5" style="border-width:2px"><b class="rounded-full px-2 text-xs" style="background:var(--tint);color:var(--ink)">Schon einen Plan?</b>
   <span class="hd mt-2 block text-2xl font-semibold">Plan aus Sicherung laden</span><span class="mt-1 block text-sm" style="color:var(--mute)">Du hast deinen Plan schon einmal gesichert, zum Beispiel auf einem anderen Gerät? Lade die Datei hoch und mach direkt dort weiter, wo du warst. Die Planung entfällt.</span>
   <label class="ghost mt-4 inline-block cursor-pointer">Sicherungsdatei wählen<input type="file" accept=".json,application/json" style="display:none" onchange="importStart(this)"></label>
-  ${impMsg ? `<p class="mt-2 text-sm" style="color:#c0392b">${esc(impMsg)}</p>` : ''}<p class="mt-2 text-xs" style="color:var(--mute)">Eine Sicherung erstellst du in der App unter Mehr › Meine Pläne › Sicherung speichern.</p></div>`;
+  ${impMsg ? `<p class="mt-2 text-sm" style="color:#c0392b">${esc(impMsg)}</p>` : ''}</div>`;
 const importLink = () => `<p class="mt-6 text-center text-xs" style="color:var(--mute)">Schon einen Plan gesichert? <label class="cursor-pointer underline">Sicherung laden<input type="file" accept=".json,application/json" style="display:none" onchange="importStart(this)"></label></p>${impMsg ? `<p class="mt-1 text-center text-xs" style="color:#c0392b">${esc(impMsg)}</p>` : ''}`;
 
 /* ---------- Kleidung zum Wetter: Temperaturstufen nach dem Radklamotten-Guide von pedalieri.de, Wetter von Open-Meteo ---------- */

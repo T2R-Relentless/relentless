@@ -191,10 +191,10 @@ test('Reihenfolge: Wochenbilanz steht über „Woche planen“; Kopf in einer Ze
 test('Zusatzfahrt: in der Wochenbilanz statt eigenem Kasten, wenn die Karte sichtbar ist; sonst Kasten fx-rd wie bisher', async () => {
   const a = await wbApp(); const d = wbDoc(a); ok(a.$('rdExtraUi(S.p, S.wk, S.plan, true)'), 'Zusatzfahrt möglich');
   const R = d.querySelectorAll('[id="fx-rd"]'); eq(R.length, 1, 'genau ein fx-rd'); ok(wbCard(a).contains(R[0]), 'in der Wochenbilanz'); ok(!d.querySelector('.panel#fx-rd'), 'kein eigener Kasten');
-  ok(/^Lockere Zusatzfahrt am (Mo|Di|Mi|Do|Fr|Sa|So) \(freiwillig\)/.test(R[0].innerText) && /Ein freier Tag ist genauso wertvoll/.test(R[0].innerText), R[0].innerText);
+  ok(/^Lockere Zusatzfahrt am (Mo|Di|Mi|Do|Fr|Sa|So) \(freiwillig\)/.test(R[0].innerText) && !/Ein freier Tag ist genauso wertvoll/.test(R[0].innerText), R[0].innerText);
   const btn = R[0].querySelector('button'); ok(btn.getBoundingClientRect().height >= 44, 'Knopf ≥ 44'); btn.click(); await a.tick(5);
   ok(a.$('rdAsk') != null && wbCard(a).contains(wbDoc(a).getElementById('fx-rd')), 'Rückfrage in der Karte');
-  a.$('rdAsk = null; render()'); await a.en(); a.page('week'); const e = wbDoc(a).getElementById('fx-rd').innerText; ok(/^Optional easy ride on (Mon|Tue|Wed|Thu|Fri|Sat|Sun)\n/.test(e) && !/Zusatzfahrt|freiwillig|einplanen|Ein freier Tag/.test(e), 'englisch: ' + e); a.noErrors();
+  a.$('rdAsk = null; render()'); await a.en(); a.page('week'); const e = wbDoc(a).getElementById('fx-rd').innerText; ok(/^Optional easy ride on (Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*$/.test(e) && !/Zusatzfahrt|freiwillig|einplanen|Ein freier Tag/.test(e), 'englisch: ' + e); a.noErrors();
   /* ohne Abweichung: eigener Kasten wie bisher */
   const b = await boot(); makePlan(b, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20', ftp:250, hours:8}); b.page('week');
   ok(!wbCard(b), 'keine Bilanz'); const p = wbDoc(b).querySelector('.panel#fx-rd'); ok(p && /Lockere Zusatzfahrt am (Mo|Di|Mi|Do|Fr|Sa|So) \(freiwillig\)/.test(p.innerText), 'Kasten fx-rd mit Zusatzfahrt (gleicher Baustein rdExtraUi)');

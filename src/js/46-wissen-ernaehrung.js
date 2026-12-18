@@ -26,12 +26,12 @@ function fuelCalc(p){
       ['Energie der Einheit', kcal ? `etwa ${kcal} kcal (Faustregel: geleistete kJ entsprechen ungefähr den verbrauchten kcal)` : '–'],
       ['Unterwegs pro Stunde', hourly ? `${hourly[0]} bis ${hourly[1]} g Kohlenhydrate` : 'nicht nötig, Wasser reicht'],
       ['Danach', m >= 90 ? `${Math.round(kg * 1)} bis ${Math.round(kg * 1.2)} g Kohlenhydrate pro Stunde in den ersten Stunden, wenn morgen wieder trainiert wird, dazu etwa ${Math.round(kg * .3)} g Eiweiß` : `normale Mahlzeit mit etwa ${Math.round(kg * .3)} g Eiweiß`]])}
-    <p class="mt-2 text-xs" style="color:var(--mute)">Richtwerte nach ${SRC.acsm} und ${SRC.jeuk}, berechnet mit deinem Gewicht und dem heutigen Plan. Individuelle Verträglichkeit geht vor.</p></div>${ev}`;
+    ${fnStern(`Richtwerte nach ${SRC.acsm} und ${SRC.jeuk}, berechnet mit deinem Gewicht und dem heutigen Plan. Individuelle Verträglichkeit geht vor.`)}</div>${ev}`;
 }
 function wissenPage(p){
   const ftp = p.ftp, Z = [['Z1', 'Aktive Erholung', 'bis 55 %', 0, 55], ['Z2', 'Grundlage', '56–75 %', 56, 75], ['Z3', 'Tempo', '76–90 %', 76, 90], ['Sweet Spot', 'Knapp unter der Schwelle', '88–94 %', 88, 94], ['Z4', 'Schwelle', '91–105 %', 91, 105], ['Z5', 'VO2max', '106–120 %', 106, 120], ['Z6', 'Anaerobe Kapazität', '121–150 %', 121, 150], ['Z7', 'Sprint, neuromuskulär', '> 150 %', 151, 0]];
   const nav = [['w-calc', 'Verpflegungsrechner'], ['w-alltag', 'Ernährung im Alltag'], ['w-vor', 'Vor dem Training'], ['w-waehrend', 'Während der Fahrt'], ['w-nach', 'Nach dem Training'], ['w-supp', 'Supplemente'], ['w-energie', 'Energieverfügbarkeit'], ['w-sex', 'Frauen und Männer'], ['w-zeit', 'Wenig Zeit?'], ['w-train', 'Trainingsgrundlagen'], ['w-zonen', 'Zonen und Kennzahlen'], ['w-erh', 'Erholung und Schlaf'], ['w-race', 'Renntaktik'], ['w-src', 'Quellen']];
-  return `<p class="text-sm" style="color:var(--mute)">Das Wichtigste aus Trainingslehre und Sporternährung, kurz erklärt. Der Schwerpunkt liegt auf Verpflegung, weil sie bei langen Ausfahrten oft über Erfolg oder Einbruch entscheidet.</p>
+  return `
     <div class="flex flex-wrap gap-2">${nav.map(([id, l]) => `<button class="wnav" onclick="wGo('${ja(id)}')">${l}</button>`).join('')}</div>
     ${wsec('w-calc', 'Dein Verpflegungsrechner', 'Persönliche Mengen für heute und dein Event', fuelCalc(p), true)}
     ${wsec('w-alltag', 'Ernährung im Alltag', 'Kohlenhydrate nach Trainingslast, Eiweiß, Mikronährstoffe', `

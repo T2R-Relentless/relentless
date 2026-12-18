@@ -85,7 +85,7 @@ test('F28: Fitness, Ermüdung und Form sind im Glossar erklärt (DE/EN)', async 
   const g = [...a.w.document.querySelectorAll('.vz-card .gl')].map(el => a.$(`GL[lang()][${el.dataset.g}][1]`));
   ok(['CTL', 'ATL', 'TSB'].every(k => g.some(x => x.startsWith(k))), 'CTL, ATL und TSB antippbar: ' + g.join(' | '));
   await a.en(); a.page('sform'); await a.tick(30); const ge = [...a.w.document.querySelectorAll('.vz-card .gl')].map(el => a.$(`GL[lang()][${el.dataset.g}][1]`));
-  ok(ge.some(x => x === 'TSB (form)') && /Form \(TSB\): fitness minus fatigue/.test(a.text()), 'Englisch: ' + ge.join(' | ')); a.noErrors();
+  ok(ge.some(x => x === 'TSB (form)') && /Form \(TSB\): fitness minus fatigue/.test(a.voll()) && /What do the values mean\?/.test(a.text()), 'Englisch: ' + ge.join(' | ')); a.noErrors();
 });
 
 /* Doppelspitze: A-Rennen am 19.09., Hauptevent am 03.10.2027 (zwei Wochen später), Zeitbudget Winter 8 / Sommer 12 Std. */

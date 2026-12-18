@@ -137,7 +137,7 @@ function fwLink(w){
 }
 function fwCard(){
   if (!S.p) return ''; const w = S.wk || 1, tot = phases(S.p).slice(-1)[0].to, w2 = Math.min(tot, w + 1);
-  return `<section class="panel p-4" id="fx-fw"><h2 class="hd text-xl font-semibold">Ganze Woche aufs Gerät</h2><p class="mt-1 text-sm" style="color:var(--mute)">Eine ZIP-Datei mit je einem Workout (.fit) pro Radeinheit der Woche. Entpacken und die Dateien per USB in den Ordner GARMIN/NewFiles kopieren.</p><div class="mt-3 space-y-2">${fwBtn(w)}${w2 !== w ? fwBtn(w2).replace('Ganze Woche als', 'Nächste Woche als') : ''}</div></section>`;
+  return `<section class="panel p-4" id="fx-fw"><h2 class="hd text-xl font-semibold">Ganze Woche aufs Gerät</h2>${infoK('So kommen die Workouts aufs Gerät', 'Eine ZIP-Datei mit je einem Workout (.fit) pro Radeinheit der Woche. Entpacken und die Dateien per USB in den Ordner GARMIN/NewFiles kopieren.')}<div class="mt-3 space-y-2">${fwBtn(w)}${w2 !== w ? fwBtn(w2).replace('Ganze Woche als', 'Nächste Woche als') : ''}</div></section>`;
 }
 async function zxExport(){
   const items = zxItems(zxKind, zxRange); if (!items.length) { zxMsg = {err:true, t:'Im gewählten Zeitraum gibt es keine passenden Einheiten.'}; return render(); }
@@ -152,7 +152,7 @@ async function zxExport(){
 function zxCard(){
   if (!S.p) return '';
   const items = zxItems(zxKind, zxRange), wk = new Set(items.map(q => q.w)).size, mins = items.reduce((s, q) => s + q.x.m, 0);
-  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Zwift: alle Einheiten auf einmal</h2><p class="mt-1 text-sm" style="color:var(--mute)">Statt jede Einheit einzeln zu exportieren: eine ZIP-Datei mit allen Workouts. In Zwift stehen sie nach Woche und Tag sortiert, z. B. „W05 Di 12.11. Sweet Spot 3x12“.</p>
+  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Zwift: alle Einheiten auf einmal</h2>
     <p class="mt-3 text-sm font-semibold">Welche Einheiten?</p><div class="mt-1.5 flex flex-wrap gap-2">${chip('Nur Intervall-Einheiten', zxKind === 'iv', "zxKind='iv';zxMsg=null;render()")}${chip('Alle Radeinheiten', zxKind === 'all', "zxKind='all';zxMsg=null;render()")}</div>
     <p class="mt-3 text-sm font-semibold">Zeitraum</p><div class="mt-1.5 flex flex-wrap gap-2">${chip('Ganzer Plan ab heute', zxRange === 'all', "zxRange='all';zxMsg=null;render()")}${chip('Nächste 4 Wochen', zxRange === '4w', "zxRange='4w';zxMsg=null;render()")}</div>
     <p class="mt-3 text-sm">${items.length ? `<b>${items.length} Workouts</b> aus ${wk} ${wk === 1 ? 'Woche' : 'Wochen'}, zusammen ${hStd(mins / 60)} Std.` : 'Keine passenden Einheiten im Zeitraum.'}</p>
@@ -304,14 +304,14 @@ function expPage(){
     + iaGrp('Ziel', iaRow('exp-ics', 'ics', 'Kalender', `Apple, Google, Outlook · ${n} Termine ab heute`)
       + iaRow('exp-zwo', 'zwo', 'Zwift', d ? 'Plan geändert: Workouts neu exportieren' : S.zxExp ? `Alle Einheiten als ZIP · zuletzt ${fmt(lstr(new Date(S.zxExp.at)))}` : 'Alle Einheiten auf einmal als ZIP', !!d)
       + iaRow('exp-fit', 'fit', 'Garmin-Gerät', 'Einzelne Einheit oder ganze Woche als Workout (.fit)'))
-    + `<p class="mt-3 text-xs" style="color:var(--mute)">Einzelne Einheiten exportierst du direkt bei der Einheit im Wochenplan: „Garmin (.fit)“ oder „Zwift (.zwo)“.</p>`;
+    + ``;
 }
 /* ---------- Übungen: nach Gruppe filtern ---------- */
 let exGrp = 0;
 function exPage(){
   const tabs = EXGROUPS.map(([g], k) => chip(g, exGrp === k, `exGrp=${ja(k)};render()`)).join('');
   const lib = exLibrary(), parts = lib.split(/(?=<section class="panel p-4"><h2 class="hd text-xl font-semibold">)/).filter(Boolean);
-  return rtCards() + `<p class="mt-4 text-sm" style="color:var(--mute)">Alle Übungen aus Kraft-, Stabilitäts- und Mobilitätstraining. Tippe auf eine Übung für Erklärung und Grafik.</p><div class="mt-3 flex flex-wrap gap-2">${tabs}</div>${iaNoHead(parts[exGrp] || parts[0] || '')}`;
+  return rtCards() + `<div class="mt-3 flex flex-wrap gap-2">${tabs}</div>${iaNoHead(parts[exGrp] || parts[0] || '')}`;
 }
 /* ---------- Fahrten analysieren: Garmin kompakt, Anpassungen nur noch unter Fortschritt ---------- */
 function ridesGm(){
