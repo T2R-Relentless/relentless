@@ -149,7 +149,7 @@ function exHoldTap(i){
 function exBText(e){
   const H = t => `<p class="mt-3 font-semibold">${t}</p>`, P = x => `<p class="mt-1 text-sm">${esc(x)}</p>`, UL = l => `<ul class="mt-1 list-disc space-y-1 pl-5 text-sm">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `${H('Ausgangsposition')}${UL(e.a || [])}
-    ${H('Bewegung')}<p class="mt-1 text-xs" style="color:var(--mute)">Tippe auf einen Schritt, um das Bild in dieser Position anzuhalten. Nochmal tippen läuft weiter.</p>
+    ${H('Bewegung')}
     <ol class="mt-2 space-y-2">${(e.b || []).map((x, i) => `<li><button type="button" class="exbstep" data-st="${i}" aria-pressed="${exHold && exHold.i === i ? 'true' : 'false'}" onclick="exHoldTap(${i})"><span class="exbnum" aria-hidden="true">${i + 1}</span><span>${esc(x[0])}</span></button></li>`).join('')}</ol>
     ${e.atm ? H('Atmung') + P(e.atm) : ''}${e.sp ? H('Das solltest du spüren') + P(e.sp) : ''}
     ${e.f && e.f.length ? H('Häufige Fehler') + UL(e.f) : ''}
@@ -168,6 +168,6 @@ function exModal(){
     ${e.v ? `<p class="mt-3 font-semibold">Variante</p><p class="mt-1 text-sm">${esc(e.v)}</p>` : ''}`}
     <p class="mt-3 font-semibold">Warum für Radfahrer</p><p class="mt-1 text-sm">${esc(e.r)}</p>
     ${e.k ? `<p class="mt-3 font-semibold">Hinweis</p><p class="mt-1 text-sm">${esc(e.k)}</p>` : ''}
-    <p class="mt-3 text-xs" style="color:var(--mute)">${exVidOk(exOpen) ? 'Die Animation zeigt den Bewegungsablauf vereinfacht.' : 'Die Animation zeigt den Bewegungsablauf als vereinfachte Strichfigur.'} Technik vor Gewicht. Bei Schmerzen abbrechen. Lass dir die Übung bei Unsicherheit einmal von einer Trainerin oder einem Trainer zeigen.</p></div></div>`;
+    <p class="mt-3 text-xs" style="color:var(--mute)">Technik vor Gewicht. Bei Schmerzen abbrechen. Lass dir die Übung bei Unsicherheit einmal von einer Trainerin oder einem Trainer zeigen.</p></div></div>`;
 }
 

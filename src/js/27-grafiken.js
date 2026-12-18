@@ -146,7 +146,7 @@ function vzPbCard(){
   const pb = S.pb || {}, prev = vzPrev({id:null}), rows = VZ_PB.map(([k, , l]) => { const s = pb[k], v = Math.max(s ? s.w : 0, prev[k] || 0); return v ? {l, v, day:s && s.w === v ? s.day : null} : null; }).filter(Boolean);
   if (!rows.length) return '';
   const kg = S.p && typeof kgOf === 'function' ? kgOf(S.p) : 0;
-  return `<section class="panel p-4"><div class="flex items-center gap-2"><span style="color:#b7791f">${VZ_TROPHY}</span><p class="hd text-xl font-semibold">Deine Bestwerte</p></div><p class="mt-1 text-sm" style="color:var(--mute)">Höchste Durchschnittsleistung aus deinen hochgeladenen Fahrten. Fährst du eine neue Bestleistung, zeigt die App sie in der Bewertung an.</p>
+  return `<section class="panel p-4"><div class="flex items-center gap-2"><span style="color:#b7791f">${VZ_TROPHY}</span><p class="hd text-xl font-semibold">Deine Bestwerte</p></div>
     <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => `<div class="p-2.5" style="border:1px solid var(--line)"><p class="text-xs" style="color:var(--mute)">${r.l}</p><p class="hd text-xl font-semibold">${r.v} W</p><p class="text-xs" style="color:var(--mute)">${kg ? f1(r.v / kg) + ' W/kg' : ''}${r.day ? (kg ? ' · ' : '') + fmt(r.day) : ''}</p></div>`).join('')}</div></section>`;
 }
 
@@ -424,8 +424,8 @@ function vzForm(){
   const fullV = vzSt.full ? `<div class="vz-fullv" role="dialog" aria-modal="true" aria-label="${esc(wkL('Formkurve im Vollbild', 'Form chart full screen'))}" data-noi18n onclick="vzOut(event, (document.querySelector('.vz-fullv .vz-info')||{}).id ? document.querySelector('.vz-fullv .vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">${wkL('Formkurve', 'Form chart')}</p>${block(true)}</div>` : '';
   return `<section class="panel vz-card" onclick="vzOut(event, (this.querySelector('.vz-info')||{}).id ? this.querySelector('.vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">Formkurve${isEv ? ' bis zum Event' : ''}</p>
     <div data-noi18n>${tiles}${body}</div>${out}${isEv ? tpShortUi() : ''}
-    <p class="mt-2 text-xs" style="color:var(--mute)"><span>Fitness (CTL): Trainingsstand der letzten etwa 6 Wochen.</span> <span>Ermüdung (ATL): Belastung der letzten 7 Tage.</span> <span>Form (TSB): Fitness minus Ermüdung. Über +5 bist du frisch, unter −10 wirkt das Training, unter −30 ist die Belastung hoch.</span></p>
-    <p class="mt-2 text-xs" style="color:var(--mute)">Geschätzt aus der Belastung (TSS) deiner Fahrten und erledigten Einheiten. Fehlen Fahrten, liegt die Fitness höher als hier gezeigt.</p></section>${fullV}`;
+    ${infoK('Was bedeuten die Werte?', '<span>Fitness (CTL): Trainingsstand der letzten etwa 6 Wochen.</span> <span>Ermüdung (ATL): Belastung der letzten 7 Tage.</span> <span>Form (TSB): Fitness minus Ermüdung. Über +5 bist du frisch, unter −10 wirkt das Training, unter −30 ist die Belastung hoch.</span>')}
+    ${fnStern('Geschätzt aus der Belastung (TSS) deiner Fahrten und erledigten Einheiten. Fehlen Fahrten, liegt die Fitness höher als hier gezeigt.')}</section>${fullV}`;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && vzSt.full) vzSet('full', 0); });
 

@@ -265,7 +265,7 @@ function testBox(w, i, cur){
     ${due ? `<div class="mt-2 flex flex-wrap gap-2">${chip('20-Min-Test', testKind === '20', "setTestKind('20')")}${chip('Rampentest', testKind === 'ramp', "setTestKind('ramp')")}${chip('FTP direkt', testKind === 'ftp', "setTestKind('ftp')")}</div>
       <div class="mt-2 flex items-end gap-2"><label class="flex-1 text-xs" style="color:var(--mute)">${testKind === '20' ? 'Durchschnittsleistung der 20 Minuten' : testKind === 'ramp' ? 'Beste Minute im Rampentest' : 'FTP aus Zwift, Garmin oder Labor'} (W)<input id="tv${esc(w)}" type="number" inputmode="numeric" class="inp mt-1" value="${esc(pre || '')}"></label><button class="btn !w-auto" onclick="saveTest(${ja(w)}, ${ja(i)})">Auswerten</button></div>
       ${auto ? `<p class="mt-1 text-xs" style="color:var(--ok)">Aus deiner hochgeladenen Fahrt „${esc(auto.n)}“ erkannt: beste 20 Min. ${auto.m20 || '–'} W, beste Minute ${auto.m1 || '–'} W.${auto.rmp ? ` Rampe erkannt, beste Minute ${auto.rmp} W.` : ''}</p>` : ''}
-      ${testMsg ? `<p class="mt-1 text-sm" style="color:#c0392b">${icWarn()}${esc(testMsg)}</p>` : ''}` : '<p class="mt-2 text-xs" style="color:var(--mute)">Das Ergebnis kannst du am Testtag hier eintragen. Die App rechnet daraus deinen FTP und vergleicht ihn mit dem erwarteten Korridor.</p>'}</div>`;
+      ${testMsg ? `<p class="mt-1 text-sm" style="color:#c0392b">${icWarn()}${esc(testMsg)}</p>` : ''}` : ''}</div>`;
 }
 function msChart(p){
   const ph = phases(p), tot = ph[ph.length - 1].to, f0 = p.ftpStart || p.ftp; let h = hAv(p) * .86; try { h = planStats(p).hAvg; } catch (e) { elog(e); }
@@ -297,6 +297,6 @@ function msPage(p){
     <section class="panel p-4"><h2 class="hd text-xl font-semibold">Deine Checks</h2>${rows || '<p class="mt-2 text-sm" style="color:var(--mute)">Für diesen Plan sind keine Fitness-Checks eingeplant.</p>'}
       <p class="mt-3 text-sm font-semibold">Fitness-Checks einplanen?</p><div class="mt-2 flex flex-wrap gap-2">${chip('Ja', testsOn(p), 'setTests(true)')}${chip('Nein', !testsOn(p), 'setTests(false)')}</div></section>
     <section class="panel p-4 text-sm"><h2 class="hd text-xl font-semibold">So machst du den Test</h2><ul class="mt-2 list-disc space-y-1 pl-5"><li><b>20-Min-Test:</b> 20 Min. einfahren mit 3 kurzen Steigerungen, 5 Min. locker, dann 20 Min. so hart, wie du es gleichmäßig durchhältst. FTP ≈ 95 % der Durchschnittsleistung.</li><li><b>Rampentest</b> (z. B. in Zwift): Die Leistung steigt jede Minute, bis du nicht mehr kannst. FTP ≈ 75 % der besten Minute.</li><li>Ausgeruht, gut gegessen, gleiche Bedingungen wie beim letzten Test (gleiches Rad oder gleicher Rollentrainer). Lädst du die Fahrt als Datei hoch, liest die App die Werte selbst aus.</li></ul>
-      <p class="mt-2 text-xs" style="color:var(--mute)">Der Korridor kommt aus der FTP-Prognose der App (Faustmodell, siehe Plan-Check) plus etwa ±2 % Messtoleranz. Tests schwanken von Tag zu Tag, darum zählt der Trend über mehrere Checks mehr als ein einzelner Wert.</p></section>`;
+      ${fnStern('Der Korridor kommt aus der FTP-Prognose der App (Faustmodell, siehe Plan-Check) plus etwa ±2 % Messtoleranz. Tests schwanken von Tag zu Tag, darum zählt der Trend über mehrere Checks mehr als ein einzelner Wert.')}</section>`;
 }
 

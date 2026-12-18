@@ -211,7 +211,7 @@ function fuelTip(x, i, p){
   if (strMap[i]) out.push(fblk('Krafttraining', 'Danach Eiweiß: ein Becher Quark oder Skyr, ein Glas Milch mit Brot oder ein Proteinshake.', 'dumbbell'));
   const kgv = kgOf(p), dB = m === 0 ? [3, 5] : m < 75 ? [5, 7] : m <= 240 ? [6, 10] : [8, 12], onTot = !m ? 0 : m <= 60 ? 0 : m <= 90 ? (hard ? 30 : 0) : m <= 150 ? Math.round(m / 60 * 45 / 5) * 5 : Math.round(m / 60 * 70 / 10) * 10;
   const strip = /^Eventtag/.test(x.n || '') || x.feel === 'sick' ? '' : fstrip([['drop', `Tag gesamt ${Math.round(kgv * dB[0] / 10) * 10}–${Math.round(kgv * dB[1] / 10) * 10} g KH`], onTot ? ['drop', `unterwegs ≈ ${onTot} g KH`] : null].concat(!m ? [] : [[ 'bottle', Math.min(2, Math.max(1, Math.round(m / 60))) + ' Flasche' + (Math.min(2, Math.max(1, Math.round(m / 60))) > 1 ? 'n' : '') ], m > 90 ? ['gel', (m > 150 ? Math.round(m / 60) : 1) + ' Gel' + (m > 150 && Math.round(m / 60) > 1 ? 's' : '')] : null, m > 90 ? ['bar', (m > 150 ? Math.ceil(m / 60 / 2) : 1) + ' Riegel'] : null, m > 90 ? ['clock', 'alle 20 Min.'] : null, m > 150 ? ['salt', 'Salz'] : null]));
-  return `<p class="font-semibold">${head}</p>${strip}<div class="mt-2 space-y-2">${out.join('')}</div><p class="mt-2 text-xs" style="color:var(--mute)">Mengen grob für ${f1(kg)} kg. Mehr dazu unter Wissen.</p>`;
+  return `<p class="font-semibold">${head}${fnMark()}</p>${strip}<div class="mt-2 space-y-2">${out.join('')}</div>${fnStern(`Mengen grob für ${f1(kg)} kg. Mehr dazu unter Wissen.`)}`;
 }
 function setStartTime(v){ S.p.startTime = v; S.d.startTime = v; save(); render(); }
 function eventFuelPlan(p){

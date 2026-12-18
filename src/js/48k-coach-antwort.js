@@ -822,7 +822,7 @@ function coRpeUi(fr, L){
   const e = fr.e, st = coRpeStufe(e), kzH = coRpeKzUi(fr, L);
   if (e.rpe && !coRpeAuf) return `<p class="mt-2 text-sm" id="fx-corpe" style="color:var(--mute)"><span>Anstrengung:</span> <b style="color:var(--ink)">${CO_RPE_L[st]}</b> <span data-noi18n>(${esc(e.rpe)}/10)</span> <button class="colink" onclick="coRpeAuf=true;render()">Ändern</button></p>${kzH}`;
   /* 5.5: an Tagen mit Intervallen und am Long Ride meint „Hart“ oft „so hart wie gedacht“: Bezug nennen */
-  const hz = HARD.includes((e.x || {}).t) || (e.x || {}).t === 'long' ? '<p class="mt-1 text-xs" id="fx-corpeh" style="color:var(--mute)">Gemessen an dem, was die Einheit verlangt.</p>' : '';
+  const hz = HARD.includes((e.x || {}).t) || (e.x || {}).t === 'long' ? '' : '';
   return `<div id="fx-corpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${hz}${coKa(['l', 'p', 'h'].map(k => coKaBtn(`coRpeSet('${ja(k)}')`, CO_RPE_L[k], false, `aria-pressed="${st === k}" `)), {eng:true, aria:'Wie war’s?'})}</div>`;
 }
 /* Unter der Rückmeldung: Anstrengung, dann als ruhige Textzeile „Zur Fahrt-Bewertung“ (Befinden: Heute-Karte) */
