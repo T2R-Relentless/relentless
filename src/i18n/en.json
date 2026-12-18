@@ -9352,5 +9352,9 @@
 "Eventtag": "Event day",
 "Nachtwerte aus Garmin: Eventtag.": "Night values from Garmin: Event day.",
 "Deine Gesundheitswerte aus Garmin werden dabei endgültig gelöscht, auch aus den automatischen Schnappschüssen.": "Your health values from Garmin are deleted for good in the process, including from the automatic snapshots.",
-"{0} bringt sie nicht zurück.": "{0} does not bring them back."
+"{0} bringt sie nicht zurück.": "{0} does not bring them back.",
+"Gestrichelt blass: Tage ohne Wert.": "Pale dashes: days without a value.",
+"Hohle Punkte: nur Tagesminimum oder Tag ohne Schlafwert, zählt nicht.": "Hollow dots: daily minimum only or day without a sleep value, does not count.",
+"Dreieck am Rand: Wert außerhalb der Achse.": "Triangle at the edge: value outside the axis.",
+"Werte an {0} von {1} Tagen.": "Values on {0} of {1} days."
 }

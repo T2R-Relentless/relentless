@@ -141,17 +141,27 @@ const HG_M = {sl:['Schlaf', 'Std.'], hv:['HFV', 'ms'], rh:['Ruhepuls', 'Schläge
 const hgZahl = (v, st) => Number(v).toLocaleString(lang() === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits:0, maximumFractionDigits:st || 0});
 const hgFmt = (k, v) => k === 'sl' ? hgH(v) : k === 'kg' || k === 're' ? hgZahl(v, 1) : hgZahl(v, 0);
 const hgNo = t => `<span data-noi18n>${t}</span>`;
-/* Diagramm für Wert k über n Tage. null: zu wenige Werte in diesem Zeitraum (der Aufrufer nennt das einmal je Abschnitt). */
+/* Diagramm für Wert k über n Tage. null: zu wenige Werte in diesem Zeitraum (der Aufrufer nennt das einmal je Abschnitt).
+   Jeder vorhandene Wert ist ein Punkt. Nachtwerte: Linie nur zwischen aufeinanderfolgenden Tagen, über Lücken eine blasse,
+   fein gestrichelte Verbindung. Gewicht und VO2max gelten fort, bis ein neuer Wert kommt: durchgehend verbunden.
+   Ruhepuls: Ein Wert zählt wie in der Einschätzung nur mit gültigem Schlaf und nie als Tagesminimum (hgWert); alle anderen sind
+   hohle Punkte. Die Achse folgt den zählenden Werten, hohle Punkte außerhalb stehen als Dreieck am Rand. */
+const HG_FORT = ['kg', 'vo'];
 function hgChart(k, n){
   const d = hgSt().d, t = iso(0), W = 340, H = 122, L = 40, R = 8, T = 10, B = 18, P = [];
-  for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i), x = d[day], v = x ? hgV(k, x[k]) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && !!x.rm}); }
+  for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i), x = d[day], v = x ? hgV(k, x[k]) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && hgWert(d, day, 'rh') == null}); }
   if (P.length < 2) return null;
-  const b = HG_KERN.includes(k) ? hgStufe(d, t).w[k] : null, ref = [], bar = k === 'sp';
+  const b = HG_KERN.includes(k) ? hgStufe(d, t).w[k] : null, ref = [], bar = k === 'sp', fort = HG_FORT.includes(k);
   if (b && b.ok) { if (k === 'sl') ref.push(b.u); if (k === 'hv') ref.push(b.lo, b.hi); if (k === 'rh') ref.push(b.m, b.m + 5); }
   /* HFV: gewertet wird der Schnitt aus dem Tag und den 6 Tagen davor (mindestens 4 Nächte), deshalb ist er die kräftige Linie */
   const M = []; if (k === 'hv') for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i); if (hgWert(d, day, 'hv') == null) continue; const l = []; for (let q = 0; q <= 6; q++) { const x = hgWert(d, addD(day, -q), 'hv'); if (x != null) l.push(Math.log(x)); } if (l.length >= 4) M.push({i:n - 1 - i, v:Math.exp(hgMean(l))}); }
-  const vals = P.map(q => q.v), vs = vals.concat(ref), lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = Math.max((Math.max(...vs) - Math.min(...vs)) * .12, k === 'sl' ? 20 : k === 'kg' || k === 're' ? .3 : 1);
-  /* Achse: Schritte ab 0 (Balken), SpO2 fest 85 bis 100 %, sonst der Bereich der Werte mit etwas Luft */
+  /* Z: zählende Werte (bestimmen Achse und Linie). Zählt keiner, tragen die hohlen Punkte das Diagramm. */
+  const zz = P.filter(q => !q.rm), nurHohl = !zz.length && P.some(q => q.rm), Z = zz.length ? zz : P;
+  /* Zählt kein Wert (z. B. Uhr nur bei Fahrten getragen), bestimmen einzelne Ausreißer die Achse nicht: nur für die Darstellung
+     gilt die übliche Ausreißergrenze (Quartile ± 1,5 × Quartilsabstand, mindestens ± 3); was außerhalb liegt, steht als Dreieck am Rand */
+  let A = Z; if (nurHohl && P.length >= 5) { const o = P.map(q => q.v).sort((x, y) => x - y), qu = p => o[Math.min(o.length - 1, Math.max(0, Math.round(p * (o.length - 1))))], w = Math.max(3, 1.5 * (qu(.75) - qu(.25))); A = P.filter(q => q.v >= qu(.25) - w && q.v <= qu(.75) + w); }
+  const vals = A.map(q => q.v), vs = vals.concat(ref), lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = Math.max((Math.max(...vs) - Math.min(...vs)) * .12, k === 'sl' ? 20 : k === 'kg' || k === 're' ? .3 : 1);
+  /* Achse: Schritte ab 0 (Balken), SpO2 fest 85 bis 100 %, sonst der Bereich der zählenden Werte mit etwas Luft */
   const lo = bar ? 0 : k === 'ox' ? Math.min(85, lo0) : Math.min(...vs) - pad, hi = k === 'ox' ? 100 : Math.max(...vs) + pad;
   const bw = bar ? Math.max(1.5, Math.min(14, (W - L - R) / n * .7)) : 0, X = i => L + bw / 2 + (n === 1 ? .5 : i / (n - 1)) * (W - L - R - bw), Y = v => T + (H - T - B) * (1 - (v - lo) / Math.max(1e-9, hi - lo)), f = x => x.toFixed(1);
   /* Beschriftung links: oben und unten; liegen beide zu dicht, nur die obere */
@@ -160,17 +170,30 @@ function hgChart(k, n){
   if (b && b.ok && k === 'hv') s += `<rect class="hg-band" x="${L}" y="${f(Y(b.hi))}" width="${W - L - R}" height="${f(Math.max(1, Y(b.lo) - Y(b.hi)))}"/><line class="hg-bandl" x1="${L}" x2="${W - R}" y1="${f(Y(b.hi))}" y2="${f(Y(b.hi))}"/><line class="hg-bandl" x1="${L}" x2="${W - R}" y1="${f(Y(b.lo))}" y2="${f(Y(b.lo))}"/>`;
   if (b && b.ok && k === 'sl') s += `<line class="hg-ref" x1="${L}" x2="${W - R}" y1="${f(Y(b.u))}" y2="${f(Y(b.u))}"/>`;
   if (b && b.ok && k === 'rh') s += `<line class="hg-ref" x1="${L}" x2="${W - R}" y1="${f(Y(b.m))}" y2="${f(Y(b.m))}"/><line class="hg-ref hg-ref2" x1="${L}" x2="${W - R}" y1="${f(Y(b.m + 5))}" y2="${f(Y(b.m + 5))}"/>`;
-  const pfad = (Q, cls) => { let p = ''; Q.forEach((q, j) => { p += (j && q.i - Q[j - 1].i <= 3 ? 'L' : 'M') + f(X(q.i)) + ' ' + f(Y(q.v)); }); return `<path class="${cls}" d="${p}"/>`; };
+  /* Linien einer Reihe Q: durchgehend zwischen Nachbartagen (oder immer, wenn der Wert fortgilt), sonst blass gestrichelt */
+  let luecke = false;
+  const linien = (Q, cls) => { let fest = '', blass = ''; Q.forEach((q, j) => { if (!j) return; const p = Q[j - 1], seg = `M${f(X(p.i))} ${f(Y(p.v))}L${f(X(q.i))} ${f(Y(q.v))}`; if (fort || (q.i - p.i === 1 && !nurHohl)) fest += seg; else { blass += seg; luecke = true; } });
+    return (blass ? `<path class="hg-gap" d="${blass}"/>` : '') + (fest ? `<path class="${cls}" d="${fest}"/>` : ''); };
+  /* Punktgröße: bei 90 Tagen kleiner, wenn Nachbartage belegt sind; ein alleinstehender Wert bleibt immer deutlich */
+  const rad = (Q, j) => n <= 31 ? 2.8 : (j && Q[j - 1].i === Q[j].i - 1) || (j < Q.length - 1 && Q[j + 1].i === Q[j].i + 1) ? 2 : 3;
+  let kappe = false;
   if (bar) P.forEach(q => { s += `<rect class="hg-bar" x="${f(X(q.i) - bw / 2)}" y="${f(Y(q.v))}" width="${f(bw)}" height="${f(Math.max(1, H - B - Y(q.v)))}"/>`; });
-  else if (k === 'hv') { P.forEach(q => { s += `<circle class="hg-pale" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="${n <= 31 ? 2.4 : 1.6}"/>`; }); if (M.length > 1) s += pfad(M, 'hg-ln hg-ln7'); }
-  else { s += pfad(P, 'hg-ln'); if (n <= 31) P.forEach(q => { s += `<circle class="${q.rm ? 'hg-rm' : 'hg-dot'}" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="2.4"/>`; }); }
+  else if (k === 'hv') { P.forEach((q, j) => { s += `<circle class="hg-pale hg-pt" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="${rad(P, j)}"/>`; }); s += linien(M, 'hg-ln hg-ln7'); if (M.length === 1) s += `<circle class="hg-dot" cx="${f(X(M[0].i))}" cy="${f(Y(M[0].v))}" r="2"/>`; }
+  else { s += linien(nurHohl ? A : Z, 'hg-ln');
+    P.forEach((q, j) => { const x = X(q.i), y = Y(q.v), r = rad(P, j);
+      if (q.rm && (y < T - 1 || y > H - B + 1)) { kappe = true; const o = y < T; s += `<path class="hg-rm hg-pt hg-kap" d="M${f(x - 3.6)} ${f(o ? T + 3 : H - B - 3)}L${f(x + 3.6)} ${f(o ? T + 3 : H - B - 3)}L${f(x)} ${f(o ? T - 3 : H - B + 3)}Z"/>`; }
+      else s += `<circle class="${q.rm ? 'hg-rm' : 'hg-dot'} hg-pt" cx="${f(x)}" cy="${f(y)}" r="${r}"/>`; }); }
   s += `<text class="tx" x="${L}" y="${H - 5}">${fmt(addD(t, 1 - n)).slice(0, 6)}</text><text class="tx" x="${W - R}" y="${H - 5}" text-anchor="end">${fmt(t).slice(0, 6)}</text>`;
-  const hohl = k === 'rh' && n <= 31 && P.some(q => q.rm);
-  const lg = k === 'hv' ? (b && b.ok ? `Band: Normalbereich für deinen 7-Tage-Schnitt, ${b.lo} bis ${b.hi} ms. Einzelne Nächte schwanken stärker.` : '') + ' Linie: 7-Tage-Schnitt. Blasse Punkte: einzelne Nächte.'
-    : !b || !b.ok ? '' : k === 'sl' ? `Gestrichelt: üblich ${hgH(b.u)} Std.` : `Gestrichelt: üblich ${b.m}. Gepunktet: Grenze ${b.m + 5}.`;
-  const mean = vals.reduce((a, c) => a + c, 0) / vals.length, u = HG_M[k][1];
+  const hohl = k === 'rh' && P.some(q => q.rm), LG = [];
+  if (k === 'hv') { if (b && b.ok) LG.push(`Band: Normalbereich für deinen 7-Tage-Schnitt, ${b.lo} bis ${b.hi} ms. Einzelne Nächte schwanken stärker.`); LG.push('Linie: 7-Tage-Schnitt. Blasse Punkte: einzelne Nächte.'); }
+  else if (b && b.ok) LG.push(k === 'sl' ? `Gestrichelt: üblich ${hgH(b.u)} Std.` : `Gestrichelt: üblich ${b.m}. Gepunktet: Grenze ${b.m + 5}.`);
+  if (luecke) LG.push('Gestrichelt blass: Tage ohne Wert.');
+  if (hohl) LG.push('Hohle Punkte: nur Tagesminimum oder Tag ohne Schlafwert, zählt nicht.');
+  if (kappe) LG.push('Dreieck am Rand: Wert außerhalb der Achse.');
+  if (P.length < n * .25) LG.push(`Werte an ${P.length} von ${n} Tagen.`);
+  const av = P.map(q => q.v), mean = av.reduce((a, c) => a + c, 0) / av.length, u = HG_M[k][1];
   const nb = !b || !b.ok ? '' : k === 'sl' ? ` Üblich: ${hgH(b.u)} Std.` : k === 'hv' ? ` Normalbereich für den 7-Tage-Schnitt: ${b.lo} bis ${b.hi} ms.` : ` Üblich: ${b.m}, auffällig ab ${b.m + 5}.`;
-  return `<svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, lo0))}. Größter Wert: ${hgNo(hgFmt(k, hi0))}.${nb}</p>${lg || hohl ? `<p class="text-xs" style="color:var(--mute)">${lg.trim() ? `<span>${lg.trim()}</span> ` : ''}${hohl ? '<span>Hohle Punkte: nur Tagesminimum, zählt nicht.</span>' : ''}</p>` : ''}`;
+  return `<svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, Math.min(...av)))}. Größter Wert: ${hgNo(hgFmt(k, Math.max(...av)))}.${nb}</p>${LG.length ? `<p class="hg-lg text-xs" style="color:var(--mute)">${LG.map(x => `<span>${x}</span>`).join(' ')}</p>` : ''}`;
 }
 /* Verläufe eines Abschnitts; was im Zeitraum zu wenige Werte hat, steht einmal am Ende */
 function hgVerlaeufe(L){
