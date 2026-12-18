@@ -9356,5 +9356,8 @@
 "Gestrichelt blass: Tage ohne Wert.": "Pale dashes: days without a value.",
 "Hohle Punkte: nur Tagesminimum oder Tag ohne Schlafwert, zählt nicht.": "Hollow dots: daily minimum only or day without a sleep value, does not count.",
 "Dreieck am Rand: Wert außerhalb der Achse.": "Triangle at the edge: value outside the axis.",
-"Werte an {0} von {1} Tagen.": "Values on {0} of {1} days."
+"Werte an {0} von {1} Tagen.": "Values on {0} of {1} days.",
+"Garmins VO{0}max steht jetzt in derselben Grafik wie die Werte der App: unter Fortschritt → VO{1}max als eigene Reihe mit Kreuzen.": "Garmin's VO{0}max is now in the same chart as the app's values: under Progress → VO{1}max as its own series with crosses.",
+"Nur zum Vergleich, deine Einstufung ändert sich dadurch nicht.": "For comparison only; your rating does not change because of it.",
+"Verlauf in der VO{0}max-Grafik ansehen": "View history in the VO{0}max chart"
 }

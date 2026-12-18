@@ -143,10 +143,11 @@ const hgFmt = (k, v) => k === 'sl' ? hgH(v) : k === 'kg' || k === 're' ? hgZahl(
 const hgNo = t => `<span data-noi18n>${t}</span>`;
 /* Diagramm für Wert k über n Tage. null: zu wenige Werte in diesem Zeitraum (der Aufrufer nennt das einmal je Abschnitt).
    Jeder vorhandene Wert ist ein Punkt. Nachtwerte: Linie nur zwischen aufeinanderfolgenden Tagen, über Lücken eine blasse,
-   fein gestrichelte Verbindung. Gewicht und VO2max gelten fort, bis ein neuer Wert kommt: durchgehend verbunden.
+   fein gestrichelte Verbindung. Das Gewicht gilt fort, bis ein neuer Wert kommt: durchgehend verbunden.
+   Garmins VO2max hat hier kein eigenes Diagramm mehr, sie steht als Reihe in der VO2max-Grafik (F56, vo2gPts in 27d).
    Ruhepuls: Ein Wert zählt wie in der Einschätzung nur mit gültigem Schlaf und nie als Tagesminimum (hgWert); alle anderen sind
    hohle Punkte. Die Achse folgt den zählenden Werten, hohle Punkte außerhalb stehen als Dreieck am Rand. */
-const HG_FORT = ['kg', 'vo'];
+const HG_FORT = ['kg'];
 function hgChart(k, n){
   const d = hgSt().d, t = iso(0), W = 340, H = 122, L = 40, R = 8, T = 10, B = 18, P = [];
   for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i), x = d[day], v = x ? hgV(k, x[k]) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && hgWert(d, day, 'rh') == null}); }
@@ -259,12 +260,12 @@ function hgSeite(){
   const kern = hat ? `<section class="panel p-4 mt-4" id="fx-hgkern"><p class="eyebrow mb-2">Nachtwerte von heute</p><div class="hg-zl">${HG_KERN.map(k => hgZeile(k, r)).join('')}</div></section>` : '';
   const st = hgLetzt('st', 7), bx = hgLetzt('bx', 7), bn = bx && h.d[bx.day] ? hgV('bn', h.d[bx.day].bn) : null;
   const gs = st || bx ? `<section class="panel p-4 mt-4" id="fx-hggs"><p class="eyebrow mb-2">Garmins Schätzung</p>${st ? hgWz('Stress im Tagesmittel', Math.round(st.v), st.day) : ''}${bx ? hgWz('Body Battery', bn != null ? `${Math.round(bn)} bis ${Math.round(bx.v)}` : String(Math.round(bx.v)), bx.day) : ''}<p class="mt-2 text-xs" style="color:var(--mute)">Beide Werte schätzt Garmin vor allem aus der HFV. Sie zählen deshalb nicht in die Einschätzung. Werte von heute sind noch unvollständig.</p></section>` : '';
-  const W = [['re', 'Atmung, Tagesmittel', v => hgNo(hgFmt('re', v)) + ' Atemzüge/Min.'], ['ox', 'Sauerstoffsättigung (SpO2), Tagesmittel', v => Math.round(v) + ' %'], ['sp', 'Schritte', v => hgNo(hgZahl(v, 0))], ['kg', 'Gewicht', v => hgNo(hgFmt('kg', v)) + ' kg'], ['vo', 'VO2max (Garmin, Rad)', v => String(Math.round(v))]].map(([k, nm, f]) => { const q = hgLetzt(k); return q ? {k, h:hgWz(nm, f(q.v), q.day)} : null; }).filter(Boolean);
+  const W = [['re', 'Atmung, Tagesmittel', v => hgNo(hgFmt('re', v)) + ' Atemzüge/Min.'], ['ox', 'Sauerstoffsättigung (SpO2), Tagesmittel', v => Math.round(v) + ' %'], ['sp', 'Schritte', v => hgNo(hgZahl(v, 0))], ['kg', 'Gewicht', v => hgNo(hgFmt('kg', v)) + ' kg'], ['vo', 'VO2max (Garmin, Rad)', v => String(Math.round(v))]].map(([k, nm, f]) => { const q = hgLetzt(k); return q ? {k, h:hgWz(nm, f(q.v), q.day) + (k === 'vo' ? '<button class="ghost lbl !w-auto !px-3 !py-2 mb-2 text-sm" id="hgVo2B" style="min-height:44px" onclick="dykVo2g()">Verlauf in der VO2max-Grafik ansehen</button>' : '')} : null; }).filter(Boolean);
   const fa = h.fa != null ? `<div class="hg-kv"><span class="min-w-0 flex-1">Fitnessalter (Garmin)</span><b>${Math.round(h.fa)}</b><span class="text-xs" style="color:var(--mute)">Spielwert</span></div>` : '';
   const hatW = Object.keys(h.d).length > 0;
   /* Stress und Body Battery stehen als Verlauf unter „Weitere Werte“, damit die Seite kurz bleibt */
-  const mehrV = [st ? 'st' : null, bx ? 'bx' : null, ...W.map(q => q.k)].filter(Boolean);
-  const mehr = mehrV.length || fa ? `<details class="wsec panel mt-4" id="fx-hgmehr"${hgMehrAuf ? ' open' : ''} ontoggle="hgMehrAuf=this.open"><summary style="min-height:44px"><span class="font-semibold">Weitere Werte</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div class="px-4 pb-4">${W.map(q => q.h).join('')}${fa}
+  const mehrV = [st ? 'st' : null, bx ? 'bx' : null, ...W.map(q => q.k).filter(k => k !== 'vo')].filter(Boolean);
+  const mehr = W.length || mehrV.length || fa ? `<details class="wsec panel mt-4" id="fx-hgmehr"${hgMehrAuf ? ' open' : ''} ontoggle="hgMehrAuf=this.open"><summary style="min-height:44px"><span class="font-semibold">Weitere Werte</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div class="px-4 pb-4">${W.map(q => q.h).join('')}${fa}
     <p class="mt-2 text-xs" style="color:var(--mute)">Nur zur Ansicht, ohne Wertung und ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm. Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${mehrV.length ? `<p class="eyebrow mt-4 mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(mehrV)}` : ''}</div></details>` : '';
   const verl = hatW ? `<section class="panel p-4 mt-4" id="fx-hgverl"><p class="eyebrow mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(HG_KERN)}</section>` : '';
   const ds = `<section class="panel p-4 mt-4" id="fx-hgds"><p class="font-semibold">Deine Daten</p>${hgHinweisBox()}${hgKiSchalter('fx-hgki')}${hgWiderrufUi()}</section>`;
