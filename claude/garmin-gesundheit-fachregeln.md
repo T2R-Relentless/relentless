@@ -213,3 +213,7 @@ EN „* Garmin estimate, does not count towards the assessment.“
 - Hirshkowitz M et al. (2015): National Sleep Foundation's sleep time duration recommendations. Sleep Health 1(1):40–43. https://doi.org/10.1016/j.sleh.2014.12.010
 - Walsh NP et al. (2021): Sleep and the athlete: narrative review and 2021 expert consensus recommendations. Br J Sports Med 55:356–368. https://doi.org/10.1136/bjsports-2020-102025
 - W3C (2018): WCAG 2.1, 1.4.11 Non-text Contrast. https://www.w3.org/TR/WCAG21/#non-text-contrast
+
+## Nutzerentscheidung 18.12.2026
+Lücken gepunktet überbrückt (wie F56); VO2max ohne Fehlerbalken, Unsicherheit als Band + Spanne in „Zuletzt“; Entlastungswochen,
+FTP- und Event-Marken entfallen in der VO2max-Grafik.
