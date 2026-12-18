@@ -66,8 +66,8 @@ export const ggDicht = {
   vo2:v => liste(v).map(t => { const c = obj(t.cycling), g = zahl(c.vo2MaxPreciseValue); return satz(c.calendarDate, {v:g != null ? g : zahl(c.vo2MaxValue)}); }).filter(Boolean),
   gewicht:v => liste(rumpf(v).dailyWeightSummaries).map(t => satz(t.summaryDate, {v:zahl(obj(t.latestWeight).weight)})).filter(Boolean),
   alter:v => { const a = zahl(rumpf(v).fitnessAge); return a == null ? [] : [{v:a}]; },
-  /* F57: Einzeltag; Datum aus der Antwort, sonst der abgefragte Tag. rr = restingHeartRate (echter Ruhepuls, ohne Ersatz durch das Minimum) */
-  tag:(v, d) => { const t = rumpf(v), o = satz(ggDatumOk(String(t.calendarDate || '').slice(0, 10)) ? t.calendarDate : d, {bw:zahl(t.bodyBatteryAtWakeTime), bs:zahl(t.bodyBatteryDuringSleep), rr:zahl(t.restingHeartRate)}); return o ? [o] : []; },
+  /* F57: Einzeltag; Datum aus der Antwort, sonst der abgefragte Tag. rr = restingHeartRate, rn = minHeartRate derselben Antwort (zum Vergleich: gleich dem Minimum heißt Herkunft unklar) */
+  tag:(v, d) => { const t = rumpf(v), o = satz(ggDatumOk(String(t.calendarDate || '').slice(0, 10)) ? t.calendarDate : d, {bw:zahl(t.bodyBatteryAtWakeTime), bs:zahl(t.bodyBatteryDuringSleep), rr:zahl(t.restingHeartRate), rn:zahl(t.minHeartRate)}); return o ? [o] : []; },
   /* F57: Body-Battery-Kurve als [Zeit in ms, Wert]; Spalten nur über die mitgelieferte Spaltenliste, ohne sie nichts.
      Nur die letzten 24 Std. vor dem jüngsten Punkt, höchstens ein Punkt je 15 Min. */
   kurve:v => {

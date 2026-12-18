@@ -35,12 +35,12 @@ const HG_PH = ['pt', 'pl', 'pr', 'pw'], HG_SX = ['xr', 'xl', 'xm', 'xh', 'xa', '
    Schlafphasen und Aufwachen nur mit Schlafdauer. Was nicht passt, fällt als Gruppe weg. Ändert e. */
 function hgGruppe(e){
   const weg = L => L.forEach(k => { delete e[k]; }), da = L => L.filter(k => e[k] != null), sum = L => da(L).reduce((a, k) => a + e[k], 0);
-  /* Ruhepuls nur, wenn es wirklich einer ist: Garmin liefert ihn ausdrücklich (rr:1, usersummary/daily) oder am selben Tag gibt es gültigen
-     Schlaf und er ist nicht das Tagesminimum (rm). Sonst setzt Garmin den kleinsten Puls des Tages ein, ohne Uhr den einer Fahrt: weg, überall. */
-  if (e.rh != null && !e.rr && (e.sl == null || e.rm)) weg(['rh', 'rm']);
-  if (e.rh == null) weg(['rm', 'rr']); else if (e.rr) delete e.rm;
-  /* Werte, die ohne Uhr aus Fahrten stammen können, nur an Tagen, die Garmin als Tag mit Uhr kennt (Stress-Tagesmittel, Schlaf oder HFV) */
-  if (e.st == null && e.sl == null && e.hv == null) weg(['bx', 'bn', 'bc', 'bd', 're', 'ox', 'sp', 'im', 'iv']);
+  /* Ruhepuls nur, wenn es wirklich einer ist: am selben Tag gültiger Schlaf und nicht das Tagesminimum (rm), gleich ob aus restingValue
+     oder restingHeartRate (rr). Sonst setzt Garmin den kleinsten Puls des Tages ein, ohne Uhr den einer Fahrt: weg, überall. */
+  if (e.rh != null && (e.sl == null || e.rm)) weg(['rh', 'rm', 'rr']);
+  if (e.rh == null) weg(['rm', 'rr']);
+  /* Werte, die ohne Uhr entstehen können (aus Fahrten oder Garmins Schätzung), nur an Tagen mit Uhr-Wert (Stress-Tagesmittel, Schlaf oder HFV) */
+  if (e.st == null && e.sl == null && e.hv == null) weg(['bx', 'bn', 'bc', 'bd', 'bw', 'bs', 're', 'ox', 'sp', 'im', 'iv']);
   if (e.st == null || sum(HG_SX) > 1500 || !da(HG_SX).some(k => e[k] > 0)) weg(HG_SX);
   if (sum(['im', 'iv']) > 1440) weg(['im', 'iv']);
   if (e.sl == null || !da(HG_PH).some(k => e[k] > 0)) weg(HG_PH);
@@ -78,7 +78,10 @@ function hgLies(j, von, bis){
   const hv = L('hfv'); [false, true].forEach(m => hv.forEach(x => { if (!!nacht[x.d] === m) setz(nacht[x.d] || x.d, 'hv', hgV('hv', x.v)); }));
   L('tage').forEach(x => { ['rh', 'st', 'bx', 'bn', 're', 'ox', 'sp', 'bc', 'bd', 'im', 'iv', ...HG_SX].forEach(k => setz(x.d, k, hgV(k, x[k]))); if (x.rm && out.d[x.d] && out.d[x.d].rh != null) out.d[x.d].rm = 1; });
   /* F57: Einzeltag (heute, gestern); ein ausdrücklicher Ruhepuls (rr) geht dem Wert der Tagesübersicht vor */
-  L('tag').forEach(x => { ['bw', 'bs'].forEach(k => setz(x.d, k, hgV(k, x[k]))); if (setz(x.d, 'rh', hgV('rh', x.rr))) { out.d[x.d].rr = 1; delete out.d[x.d].rm; } });
+  /* restingHeartRate (rr) hebt das Kennzeichen „Tagesminimum“ nur auf, wenn er sich vom minHeartRate derselben Antwort unterscheidet;
+     sonst bleibt der Wert der Tagesübersicht. Ob er zählt, entscheidet wie immer der Schlaf am selben Tag (hgGruppe). */
+  L('tag').forEach(x => { ['bw', 'bs'].forEach(k => setz(x.d, k, hgV(k, x[k]))); const rr = hgV('rh', x.rr), rn = secNum(x.rn), o = out.d[x.d];
+    if (rr == null || typeof rn !== 'number' || rr === rn || (o && o.rh != null && !o.rm)) return; if (setz(x.d, 'rh', rr)) { out.d[x.d].rr = 1; delete out.d[x.d].rm; } });
   /* Body-Battery-Kurve: nur [ms, Wert], höchstens 100 Punkte; bleibt im Arbeitsspeicher */
   const ku = (j && Array.isArray(j.kurve) ? j.kurve : []).filter(q => Array.isArray(q) && typeof q[0] === 'number' && q[0] > 1e12 && q[0] < 1e13 && typeof q[1] === 'number' && q[1] >= 0 && q[1] <= 100).slice(-100).map(q => [q[0], Math.round(q[1])]); if (ku.length) out.kurve = ku;
   L('vo2').forEach(x => setz(x.d, 'vo', hgV('vo', x.v)));
@@ -90,6 +93,8 @@ function hgLies(j, von, bis){
 function hgMisch(alt, neu){
   const d = {...alt}; Object.keys(neu).forEach(k => { const a = {...(d[k] || {})}; if (neu[k].rh != null) { delete a.rm; delete a.rr; } if (neu[k].sl != null) HG_PH.concat('aw').forEach(f => delete a[f]); d[k] = {...a, ...neu[k]}; }); return d;
 }
+/* Uhr-Wert heute oder gestern (Stress-Tagesmittel, Schlaf oder HFV): ohne ihn keine Body-Battery-Kurve, sie kann ohne Uhr entstehen */
+const hgUhrTag = (d, tag) => [tag, addD(tag, -1)].some(k => { const x = d && d[k]; return !!x && (x.st != null || x.sl != null || x.hv != null); });
 /* F57, Regel Ruhepuls: alle Tage säubern (hgGruppe), damit nie ein unechter Ruhepuls oder ein Fahrtwert gespeichert bleibt */
 function hgPutz(d){ const o = {}; Object.keys(d).forEach(k => { const e = hgGruppe({...d[k]}); if (Object.keys(e).length) o[k] = e; }); return o;
 }
@@ -121,7 +126,7 @@ function hgSt(){ if (!S.hg) return {v:1, d:{}}; if (S.hg !== hgRein) { S.hg = hg
 /* Während fn gibt es keine Garmin-Gesundheitswerte (hgHeute liefert null). Schirmt die Automatik ab (48i, aeRun). */
 function hgOhne(fn){ hgAus++; try { return fn(); } finally { hgAus--; } }
 /* Nur Werte und Zustimmung löschen, gespeichert wird beim Aufrufer. Ein laufender Abruf schreibt danach nichts mehr. */
-function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; hgRein = null; hgKurve = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
+function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; delete S.hgHw; hgRein = null; hgKurve = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
 /* ---------- Schnappschüsse im Gerät ---------- */
 const HG_SNAP = ['hg', 'hgOk', 'hgKi', 'gmBed'];
 /* Zustand eines Schnappschusses v für das Wiederherstellen: Gesundheitswerte und Zustimmungen immer vom Stand von jetzt, ohne act */
@@ -182,7 +187,7 @@ async function hgSync(){
     if (j) { try { r = hgLies(j, von, bis); } catch (e) { elog(e); j = null; err = new GmErr('format'); } }
     if (j) {
       const fehlt = (Array.isArray(j.fehlt) ? j.fehlt : []).filter(k => typeof k === 'string' && /^[a-z0-9]{1,12}$/.test(k));
-      neu = {...vor, last:t0, d:hgPutz(hgKurz(hgMisch(alt.d, r.d), bis))}; if (r.fa != null) neu.fa = r.fa; if (r.kurve && r.kurve.length >= 2) hgKurve = {at:t0, p:r.kurve};
+      neu = {...vor, last:t0, d:hgPutz(hgKurz(hgMisch(alt.d, r.d), bis))}; if (r.fa != null) neu.fa = r.fa; if (r.kurve && r.kurve.length >= 2 && hgUhrTag(neu.d, bis)) hgKurve = {at:t0, p:r.kurve};
       /* Fehlt ein Teil der Nachtwerte, denselben Zeitraum höchstens dreimal nachfordern (ein dauerhaft gesperrter Teil kostet sonst jedes Mal 90 Tage) */
       if (fehlt.some(k => ['tage', 'schlaf', 'hfv'].includes(k))) { neu.ln = Math.min(99, (alt.ln || 0) + 1); if (neu.ln <= 3) neu.lu = von; else delete neu.lu; } else { delete neu.lu; delete neu.ln; }
       hgMsg = {ok:true, ohne:r.ohne, fehlt};
