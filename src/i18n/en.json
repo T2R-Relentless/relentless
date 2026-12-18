@@ -9429,5 +9429,10 @@
 "im Aufbau": "building up",
 "zu wenige Werte": "too few values",
 "Body Battery*": "Body Battery*",
-"* Schätzung von Garmin, zählt nicht in die Einschätzung.": "* Garmin estimate, does not count towards the assessment."
+"* Schätzung von Garmin, zählt nicht in die Einschätzung.": "* Garmin estimate, does not count towards the assessment.",
+"Normalbereich": "Normal range",
+"{0}-Tage-Schnitt": "{0}-day average",
+"Nacht": "Night",
+"ohne Wert": "no value",
+"So liest du die Grafik": "How to read the chart"
 }
