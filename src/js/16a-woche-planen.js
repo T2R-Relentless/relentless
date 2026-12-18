@@ -276,8 +276,12 @@ function wpTestSync(P0, w, gone){
   const p = S.p; if (!p) return; const hasT = L => (L || []).some(x => x && x.t === 'test');
   try {
     if (w !== S.wk) { const P1 = genWeek(p, w); gone = hasT(P0) && !hasT(P1); if (!gone && !hasT(P1)) return; }
-    if (gone) { if (p.testDue && !testDoneSince(p, p.testDue.w)) return; p.testDue = {from:wpDue(w), w, wp:1}; if (S.d) S.d.testDue = p.testDue; return; }
-    if (p.testDue && p.testDue.wp && p.testDue.w === w) { delete p.testDue; if (S.d) delete S.d.testDue; }
+    if (gone) { if (p.testDue && !testDoneSince(p, p.testDue.w) && !(w > S.wk && p.testDue.wp && p.testDue.w === w)) return; p.testDue = {from:wpDue(w), w, wp:1}; if (S.d) S.d.testDue = p.testDue; return; }
+    if (p.testDue && p.testDue.wp && p.testDue.w === w) {
+      delete p.testDue; if (S.d) delete S.d.testDue;
+      /* Ist dahinter noch ein älterer Check offen, würde er sofort in die laufende Woche springen: Er bleibt in Woche w */
+      if (w > S.wk && testOwed(p) && testDueWeek(p, S.wk)) { p.testDue = {from:addD(p.start, (w - 1) * 7), w, wp:1, alt:S.wk}; if (S.d) S.d.testDue = p.testDue; }
+    }
   } catch (e) { elog(e); }
 }
 /* Diese Woche: Menge der gesperrten Tage übernehmen (Notizen, S.blocked, Check) */

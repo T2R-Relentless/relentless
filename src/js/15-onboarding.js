@@ -253,7 +253,9 @@ function applyCyc(res, p, w){
 }
 /* Planänderungen gelten ab morgen: vergangene Tage und das heutige Training bleiben, wie sie sind */
 const keepT = nw => { if (!S.plan || !S.p || !hasStarted(S.p)) return nw; const t = todayIdx(); return nw.map((x, i) => i <= t && S.plan[i] ? (i === t ? {...S.plan[i], kept:1} : S.plan[i]) : x); };
-function replanCyc(){ if (!S.p || !S.plan || !S.wk) return; const t = hasStarted(S.p) ? todayIdx() : 0, nw = genWeek(S.p, S.wk); S.plan = S.plan.map((x, i) => (hasStarted(S.p) && i <= t) || x.adapted || x.varOf || x.moved || (S.done && S.done[i]) || (S.actual && S.actual[i]) ? (hasStarted(S.p) && i === t ? {...x, kept:1} : x) : nw[i]); }
+/* Gesperrte Tage bleiben gesperrt (außer am Eventtag); bleibt schon ein Fitness-Check stehen, kommt kein zweiter dazu */
+const wkSperreBleibt = (x, n) => !!(x && x.blocked) && !wpEvDay(n);
+function replanCyc(){ if (!S.p || !S.plan || !S.wk) return; const st = hasStarted(S.p), t = st ? todayIdx() : 0, nw = genWeek(S.p, S.wk), bleibt = (x, i) => (st && i <= t) || x.adapted || x.varOf || x.moved || wkSperreBleibt(x, nw[i]) || !!(S.done && S.done[i]) || !!(S.actual && S.actual[i]), chk = S.plan.some((x, i) => x.t === 'test' && bleibt(x, i)); S.plan = S.plan.map((x, i) => bleibt(x, i) || (chk && nw[i].t === 'test') ? (st && i === t ? {...x, kept:1} : x) : nw[i]); }
 function perStart(ds){
   ds = ds || iso(0); if (ds > iso(0)) return;
   const prev = S.d.cycLast, df = prev ? Math.round((new Date(ds + 'T12:00:00') - new Date(prev + 'T12:00:00')) / 864e5) : 0;
