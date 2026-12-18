@@ -10,7 +10,7 @@ const HA_W = {sl:['dein Schlaf', {heute:HT_SLD}], hv:['deine HFV', {w:HT_HVD}], 
 const HA_MUEDE = "S.plan[3].feel = 'tired'", HA_PLATT = "S.plan[3].feel = 'heavy'", HA_FIT = 'S.coach.fit = iso(0)', HA_EVENT = "S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]";
 /* [Name, Garmin-Werte, Lage, Überschrift, Satz] wörtlich nach den Fachregeln, Abschnitt „Texte“ */
 const HA_FAELLE = [
-  ['Bereit', {}, '', 'Bereit', 'Deine Nachtwerte sind unauffällig, der Plan passt.'],
+  ['Bereit', {}, '', 'Bereit', 'Deine Werte der Nacht sind unauffällig, der Plan passt.'],
   ['Bereit, Schlaf leicht', {heute:HT_SL}, '', 'Bereit', 'Dein Schlaf war kürzer als üblich, sonst ist nichts auffällig.'],
   ['Bereit, HFV leicht', {w:HT_HVL}, '', 'Bereit', 'Deine HFV liegt im 7-Tage-Schnitt etwas unter deinem Normalbereich, sonst ist nichts auffällig.'],
   ...Object.keys(HA_W).map(k => ['Bereit, fit und ' + k, HA_W[k][1], HA_FIT, 'Bereit', `Du fühlst dich fit, aber ${HA_W[k][0]} ist heute auffällig. Achte beim Einfahren auf dein Gefühl.`]),
@@ -18,7 +18,7 @@ const HA_FAELLE = [
   ['Eher ruhig, müde', {}, HA_MUEDE, 'Eher ruhig', 'Du fühlst dich müde, geh es heute etwas ruhiger an.'],
   ['Eher ruhig, müde und hohe HFV', {w:{hv:70}}, HA_MUEDE, 'Eher ruhig', 'Du fühlst dich müde, geh es heute etwas ruhiger an. Hohe HFV heißt nicht automatisch erholt.'],
   ['Eher ruhig, nach Krankheit', {}, "S.plan[2].feel = 'neck'; S.coach.well = iso(0)", 'Eher ruhig', 'Du warst gerade krank, bleib heute noch locker.'],
-  ['Erholung, mehrere', {w:{...HT_HVD, ...HT_RH}}, '', 'Erholung zuerst', 'Mehrere Nachtwerte sind auffällig, heute geht Erholung vor.'],
+  ['Erholung, mehrere', {w:{...HT_HVD, ...HT_RH}}, '', 'Erholung zuerst', 'Mehrere Werte der Nacht sind auffällig, heute geht Erholung vor.'],
   ['Erholung, müde und Schlaf', {heute:HT_SL}, HA_MUEDE, 'Erholung zuerst', 'Du bist müde und dein Schlaf ist auffällig, heute geht Erholung vor.'],
   ['Erholung, müde und Ruhepuls', {heute:HT_RH}, HA_MUEDE, 'Erholung zuerst', 'Du bist müde und dein Ruhepuls ist auffällig, heute geht Erholung vor.'],
   ['Erholung, müde und HFV', {w:HT_HVL}, HA_MUEDE, 'Erholung zuerst', 'Du bist müde und deine HFV ist auffällig, heute geht Erholung vor.'],
@@ -57,7 +57,7 @@ test('Englisch: Karte in jedem Grund, mit Widerspruch, Krankheitsfrage, allen Vo
   a.$('hgGegen = window.__g');
   /* Krankheitsfrage, Vorschläge je Zeile der Tabelle, Zusatzsätze, Meldungen */
   htSetz(a, {w:HT_HVL, heute:{...HT_SL, ...HT_RH}}); ok(/\?/.test(haKarte(a).alles) && !/Fühlst du dich krank/.test(haKarte(a).alles), 'Krankheitsfrage');
-  const x0 = a.$('JSON.stringify(S.plan[3])'), knopf = () => { haKarte(a); return [...a.w.document.querySelectorAll('#fx-hgk button:not(.hg-kopf)')].map(b => b.innerText.trim()).filter(t => !/\?|^No$|^Yes/.test(t)); }, base = m => `D('base', 'Grundlage Z2', ${m}, 56, 70, '90 U/min', 'x', 'y')`;
+  const x0 = a.$('JSON.stringify(S.plan[3])'), knopf = () => { haKarte(a); return [...a.w.document.querySelectorAll('#fx-hgk button:not(.hg-kopf):not(#hg-wz)')].map(b => b.innerText.trim()).filter(t => !/\?|^No$|^Yes/.test(t)); }, base = m => `D('base', 'Grundlage Z2', ${m}, 56, 70, '90 U/min', 'x', 'y')`;
   htSetz(a, {w:{...HT_HVD, ...HT_RH}}); let kn = knopf(); eq(kn.length, 2, 'locker statt hart: ' + kn); a.$(`S.plan[3] = ${base(90)}`); eq(knopf().length, 2, 'etwas kürzer'); a.$('S.plan[3] = {...REC}'); eq(knopf().length, 0); ok(haKarte(a).alles.length > 0);
   a.$(`S.plan[3] = ${x0.replace('"t":"sst"', '"t":"test"')}`); eq(knopf().length, 2, 'Fitness-Check verschieben'); htSetz(a, {w:HT_HVD}); a.$(`S.plan[3] = ${base(60)}`); eq(knopf().length, 0, 'nur Text „wirklich locker“');
   a.$(`S.plan[3] = ${x0}`); eq(knopf().length, 2, 'etwas leichter'); [...a.w.document.querySelectorAll('#fx-hgk button')].forEach(b => ok(!/[äöüß]|Heute|Plan so lassen/.test(b.innerText), 'Knopf übersetzt: ' + b.innerText));
@@ -89,7 +89,7 @@ test('Vorschlag: höchstens einer pro Tag (auch wenn die Werte schlechter werden
 
 test('Vorschlag: Rückgängig stellt den Plan genau wieder her, Werte und Zustimmung bleiben', async () => {
   const a = await aeApp({on:false}); htSetz(a, {w:HT_HVD}); a.$('save()'); haKarte(a); const plan0 = a.$('JSON.stringify(S.plan)'), hg0 = stable(a.$('S.hg.d'));
-  a.w.hgTake('light'); ok(a.$('JSON.stringify(S.plan)') !== plan0, 'Plan geändert'); ok(a.$('!!bkUndo') && /Nachtwerten/.test(a.$('bkUndo.why')), 'Schnappschuss nennt die Nachtwerte: ' + a.$('bkUndo && bkUndo.why')); ok(/Rückgängig/.test(a.$('bkUndoBar()')), 'Leiste „Rückgängig“');
+  a.w.hgTake('light'); ok(a.$('JSON.stringify(S.plan)') !== plan0, 'Plan geändert'); ok(a.$('!!bkUndo') && /Werten der Nacht/.test(a.$('bkUndo.why')), 'Schnappschuss nennt die Nachtwerte: ' + a.$('bkUndo && bkUndo.why')); ok(/Rückgängig/.test(a.$('bkUndoBar()')), 'Leiste „Rückgängig“');
   const k = a.$('bkUndo.k'), bkGet = a.$('bkGet'); for (let i = 0; i < 150 && !(await bkGet(k)); i++) await a.tick(20); ok(await bkGet(k), 'Schnappschuss abgelegt');
   a.$('window.__bw = bkWriteRaw; window.__wr = null; bkWriteRaw = r => { window.__wr = r; throw new Error("Test: kein Neuladen"); }; bkPre = async () => {}; elog = () => {}'); await a.w.bkRestore(k); ok(a.$('!!__wr'), 'Wiederherstellen schreibt');
   a.$('__bw(__wr)'); const b = await boot({now:aeThu, store:a.store()}); eq(b.$('JSON.stringify(S.plan)'), plan0, 'Plan exakt wie vor dem Tipp'); eq(stable(b.$('S.hg.d')), hg0, 'Nachtwerte bleiben'); eq(b.$('S.hgOk.v'), 1, 'Zustimmung bleibt'); eq(b.$('S.plan[3].coSrc'), undefined);

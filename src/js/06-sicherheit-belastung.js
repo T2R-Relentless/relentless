@@ -16,7 +16,7 @@ function ovlSignals(){
     if (days.filter(d => d > iso(-10) && d <= today).length >= 4) out.push('Du warst in den letzten 10 Tagen an 4 oder mehr Tagen müde oder platt.'); } catch (e) { elog(e); }
   try { if (Object.values(p.exe || {}).filter(v => v && v.verdict === 'under' && Date.now() - v.at < 14 * 864e5).length >= 2) out.push('Zwei harte Einheiten in 14 Tagen liefen nicht wie geplant.'); } catch (e) { elog(e); }
   /* F55: Mit Garmin-Nachtwerten zählen sie statt der Handwerte, als höchstens ein Zeichen (hgOvl; in der Automatik null) */
-  try { const g = hgOvl(); if (g) out.push('An 3 der letzten 5 Tage waren deine Nachtwerte auffällig.'); if (g != null) throw 0; const st = morStat(), mo = S.mo || {}; let n = 0; for (let k = 0; k < 5; k++) { const v = mo[iso(-k)]; if (v && ((st.hrBase && v.hr >= st.hrBase + 5) || v.sleep === 'bad')) n++; } if (n >= 3) out.push('An 3 der letzten 5 Tage waren deine Morgenwerte auffällig.'); } catch (e) { if (e !== 0) elog(e); }
+  try { const g = hgOvl(); if (g) out.push('An 3 der letzten 5 Tage waren deine Werte der Nacht auffällig.'); if (g != null) throw 0; const st = morStat(), mo = S.mo || {}; let n = 0; for (let k = 0; k < 5; k++) { const v = mo[iso(-k)]; if (v && ((st.hrBase && v.hr >= st.hrBase + 5) || v.sleep === 'bad')) n++; } if (n >= 3) out.push('An 3 der letzten 5 Tage waren deine Morgenwerte auffällig.'); } catch (e) { if (e !== 0) elog(e); }
   /* F42 (A-E7): ab zwei automatischen Entlastungen in 14 Tagen Erholungswoche anbieten (ovlEnough) */
   try { if (aeN14() >= 2) out.push('Die App hat deinen Plan in den letzten 14 Tagen zweimal oder öfter automatisch entlastet.'); } catch (e) { elog(e); }
   return out;

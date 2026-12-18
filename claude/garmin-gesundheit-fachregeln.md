@@ -61,3 +61,92 @@ Stress und Body Battery: Garmins Schätzung. Atmung, SpO2: nur Verlauf, „kein 
 keine Wertung. VO2max: Trend, ändert nichts an FTP oder F38. Fitnessalter: Spielwert. Gewicht: Verlauf, ändert nichts an W/kg.
 Keine Diagnose, kein „gesund“. „Bereit“ heißt: nichts Auffälliges in den ausgewerteten Nachtwerten. Arzthinweis über `HLTH_T`.
 Erklärtext nennt Zyklus, Alkohol, Hitze, Höhe und neue Medikamente als mögliche Einflüsse.
+
+---
+
+# F57: Gesundheitsdaten – weitere Werte (Trainingswissenschaftler, 18.12.2026)
+
+Grundsatz bleibt: Die neuen Werte sind **nur zur Ansicht**. `HG_KERN`, `hgStufe`, Texte der Einschätzung, Vorschläge, `hgOvl` und Plan
+bleiben unverändert. Die neuen Werte gehen **nicht** an den KI-Coach (`S.hgKi` deckt nur die Einschätzung). Belegstufen: K = Konsens,
+G = gut belegt, D = plausibel, dünn belegt, E = Expertenmeinung bzw. Annahme der App (nach 4 bis 6 Wochen echter Daten prüfen).
+
+## Allgemeine Regeln für alle neuen Werte
+- **Nie:** Ampelfarbe, Warnzeichen, „gut/schlecht“, Ziel, „% vom Ziel“, Normwerte anderer, Rangliste, Kopplung an Plan, FTP, W/kg oder Coach.
+- **Tageswerte** (Stressdauer, geladen/entladen, Intensitätsminuten, Stockwerke): Es gilt der **letzte vollständige Tag** (gestern),
+  nie der laufende Tag. Nachtwerte (Schlaf, Aufwachwert, Laden im Schlaf) stehen wie bisher am Tag des Aufwachens.
+- **7-Tage-Mittel** nur aus mindestens 4 vorhandenen Werten der letzten 7 Tage, sonst nur der letzte Wert. Fehlendes fehlt, nie 0 einsetzen.
+  Ausnahme: 0 ist gültig bei Dauern/Zählern (Stressstufe, Phase, Aufwachen, geladen), wenn derselbe Tag andere Werte der Gruppe hat.
+- **Plausibilität** wie `HG_GR` (außerhalb = nicht speichern). Grenzen sind E, wo keine Quelle steht.
+- Garmin-Freitext und Rückmeldungscodes (`feedback*`, `shortFeedback`, `sleepScoreFeedback/Insight`, `feedbackPhrase`) **nie** übernehmen.
+
+## Je Wert
+| Gruppe | Wert (Feld) | Anzeigen | Darstellung | Einheit | Grenze | Beleg |
+|---|---|---|---|---|---|---|
+| Body Battery | Aufwachwert (`bodyBatteryAtWakeTime`) | ja | letzter Wert, 7-Tage-Mittel, Verlauf (Linie) | Punkte 5–100 | 5–100 | D |
+| | Laden im Schlaf (`bodyBatteryDuringSleep`) | ja | letzter Wert mit Vorzeichen, kein Verlauf | Punkte | −100–100 (E, Vorzeichen beim echten Abruf prüfen) | D |
+| | geladen/entladen (`charged`/`drained` bzw. `…ChargedValue/DrainedValue`) | ja | gestern als Zahlenpaar „+x / −y“ | Punkte | 0–200 (E; mehrere Ladephasen möglich) | D |
+| | Tageskurve (`bodyBatteryValuesArray`) | ja, schlank | nur letzte 24 Std. (oder `chunks`, je Abschnitt Höchstwert), nicht in den 365-Tage-Speicher | Punkte | 0–100 je Punkt | D |
+| | bestehend `bx`/`bn` | bleibt | Bereich „bn bis bx“; kein zweites, fast gleiches Diagramm neben dem Aufwachwert | | | |
+| | Rückmeldungen, `bodyBatteryStatus`, je Fahrt | nein | Werteliste undokumentiert | | | |
+| Schlaf | Phasen tief/leicht/REM/wach (`…SleepSeconds`) | ja | gestapelter Balken letzte Nacht + Minuten; 7-Tage-Mittel als Text; kein Verlauf je Phase | Std./Min. | je 0–840 Min.; nur zeigen, wenn \|tief+leicht+REM − `sl`\| ≤ 15 Min. | G (Genauigkeit begrenzt) |
+| | Schlafwert (`sleepScores.<Gesamt>.value`) | ja, nur Zahl | letzter Wert, 7-Tage-Mittel, Verlauf; Name „Schlafwert (Garmin)“ | 0–100 | 1–100; `qualifierKey` INVALID = fehlt | D |
+| | Schlüssel des Gesamtwerts | erst nach echtem Abruf | Schlüssel unbekannt → **nicht raten**, Wert weglassen; Teilwerte (tief/leicht/REM) nie | | | |
+| | Aufwachen (`awakeCount`) | ja | Zahl letzte Nacht in der Schlafzeile, kein Verlauf | Anzahl | 0–60 | D |
+| | Schlafbedarf (`sleepNeed.actual`) | nur mit bestätigter Einheit | „Schlafbedarf laut Garmin“, letzter Wert; keine Differenz „Schlafdefizit“, keine Bettzeit-Empfehlung | Std. | 240–720 Min.; Einheit erst nach echtem Abruf, sonst weglassen | D |
+| Stress und Erholung | Dauer je Stufe (`rest/low/medium/high/activityDurationInMillis`, `uncategorized…`) | ja | gestern als gestapelter Balken (Ruhe, niedrig, mittel, hoch, Aktivität, „keine Messung“ grau) + Minuten; 7-Tage-Mittel der Ruhe-Dauer als Text | Std./Min. | je 0–1500 Min., Summe ≤ 1500 (Zeitumstellung); Tag nur mit `stress.avgLevel` | D |
+| | Tageseinstufung (`stress.qualifier`) | **nein** | wertendes Lebensstress-Etikett, Balken trägt die Information | | | E |
+| | HFV-Status, `weeklyAvg`, `baseline` | **nein** | Doppel zur eigenen HFV-Regel, widerspricht ihr sichtbar (andere Basis) | | | G für eigene Regel |
+| | Ruhepuls-7-Tage-Mittel (`lastSevenDaysAvgRestingHeartRate`) | **nein** | Doppel; enthält Tage, die die App als Tagesminimum verwirft | | | |
+| Aktivität und Körper | Intensitätsminuten (`intensityMinutes.moderate/vigorous`) | ja | Summe der letzten 7 vollständigen Tage, mäßig und intensiv getrennt; Verlauf als Balken je Tag; kein Wochenziel, keine Verdopplung „intensiv × 2“ | Min. | je 0–1440, Summe ≤ 1440 | K (WHO-Rahmen, aber ohne Wertung) |
+| | Stockwerke (`floorsAscended`) | nur wenn Nutzer es nach Vorlage will | gestern als Zahl, kein Ziel, kein Verlauf | Anzahl | 0–500 | ohne Trainingsnutzen |
+| | Kalorien (`calories.*`, `…Kilocalories`) | **Empfehlung: nein** | siehe Wertungsfrage | | | G gegen |
+| | Körperzusammensetzung (`bodyFat`, `muscleMass`, `bodyWater`, `boneMass`, `visceralFat`, `metabolicAge`, `physiqueRating`, `bmi`) | **Empfehlung: nein** | siehe Wertungsfrage | | | G gegen |
+
+## Garmins eigene Bewertungen
+- Schlafwert: **nur die Zahl**, Name „Schlafwert (Garmin)“, ohne `qualifierKey`-Text und ohne Färbung. Grund: verbreitet und von
+  Garmin-Nutzern erwartet; als Zahl neben den eigenen Schlafminuten nicht wertend. Er kann der Schlafregel widersprechen
+  (Garmin 50, App unauffällig): deshalb steht er im Aufklapper „Schlaf“, nicht in der Karte und nicht neben „unauffällig“.
+- HFV-Status und Stress-Tageseinstufung: **weiter nicht**. Die App hat für die HFV eine eigene, belegte Regel (7-Tage-Schnitt gegen
+  persönliche Basis). Ein zweites Urteil mit anderer Basis erzeugt sichtbare Widersprüche ohne Mehrwert.
+- Body-Battery-Rückmeldungen: **nein** (Codes undokumentiert, Texte fehlen).
+- Body Battery und Stress sind Firstbeat/Garmin-Schätzungen aus HFV und Bewegung; unabhängige Validierung fehlt weitgehend (D).
+
+## Pflichtsätze (wortgleich)
+1. Sichtbar, erste Zeile in jedem der drei Aufklapper („Schlaf“, „Body Battery und Stress“, „Aktivität und Körper“):
+   DE „Schätzungen von Garmin, nur zur Ansicht. Sie zählen nicht in die Einschätzung.“
+   EN „Estimates from Garmin, for viewing only. They do not count towards the assessment.“
+   Ersetzt dort `fnStern('Beide Werte schätzt Garmin …')` und „Nur zur Ansicht, ohne Wertung …“, damit nichts doppelt steht.
+   Der Halbsatz „ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm“ bleibt beim Gewicht/VO2max (Aufklapper „Aktivität und Körper“).
+2. Medizinprodukt: der bestehende Satz „Das ist keine Diagnose und kein Medizinprodukt.“ an der Stufe bleibt, wortgleich, normale Schrift.
+   Der bestehende Satz zu Atmung und SpO2 („kein Medizinprodukt, keine Grenze, keine Entwarnung“) wandert mit diesen Werten in „Schlaf“,
+   sichtbar. Für die neuen Werte kein weiterer Medizinprodukt-Satz.
+3. Fußnote (`fnStern`) nur an den Schlafphasen:
+   DE „Schlafphasen kann die Uhr nur ungefähr erkennen.“ EN „Your watch can only roughly detect sleep stages.“
+4. Tageswerte: Beschriftung „gestern“ (EN „yesterday“) am Wert genügt, kein eigener Satz.
+5. `hgErkl` „Grenzen“: Satzteil „Stress und Body Battery sind Schätzungen von Garmin und zählen nicht in die Stufe.“ ersetzen durch
+   „Alle Werte außer Schlaf, HFV und Ruhepuls sind nur zur Ansicht und zählen nicht in die Stufe.“
+   EN „All values other than sleep, HRV and resting heart rate are for viewing only and do not count towards the level.“
+
+## Ergänzung der Einschätzung (nur Empfehlung für später)
+Keiner der neuen Werte soll die Stufe ergänzen. Body Battery und Stress beruhen vor allem auf der HFV (Doppelzählung), Schlafphasen
+und Schlafwert sind am Handgelenk ungenau bzw. proprietär. Sinnvoll für später ist nur Datenqualität: das echte `restingHeartRate`
+aus `usersummary/daily` könnte das Ersatzkennzeichen `rm` ablösen (nach echtem Abruf prüfen).
+
+## Bedenkliche Werte
+- **Kalorien:** Energieumsatz am Handgelenk weicht um rund 27 bis 93 % ab (Shcherbina 2017); die App gibt grundsätzlich keine
+  Kalorienziele, der Coach sperrt das Thema (`CO_FN_NIE`). Zielfelder (`consumedGoal/Remaining`) und Ernährungsprotokoll nie.
+  Für den Trainingsumfang ist kJ aus dem Wattmesser der bessere Wert.
+- **Körperzusammensetzung (Waage, Bioimpedanz):** einzeln ungenau und stark von Wasserhaushalt, Tageszeit und Training abhängig (Ward 2019);
+  „metabolisches Alter“ und `physiqueRating` sind unvalidierte Herstellerwerte. In einem gewichtssensiblen Sport erhöhen Körperfettanzeigen
+  das Risiko für Unterversorgung (REDs; Mountjoy 2023). Wenn doch: nur Körperfett und Muskelmasse als Verlauf, ohne BMI, viszerales Fett,
+  metabolisches Alter, `physiqueRating`, ohne Ziel und mit Satz „Waagen schätzen das nur grob.“ / „Scales only estimate this roughly.“
+- **Stockwerke:** ohne Trainingsnutzen für Rennradfahrer, unbedenklich.
+
+## Quellen
+- Chinoy ED et al. (2021): Performance of seven consumer sleep-tracking devices compared with polysomnography. Sleep 44(5):zsaa291. https://doi.org/10.1093/sleep/zsaa291
+- de Zambotti M et al. (2019): Wearable sleep technology in clinical and research settings. Med Sci Sports Exerc 51(7):1538–1557. https://doi.org/10.1249/MSS.0000000000001947
+- Shcherbina A et al. (2017): Accuracy in wrist-worn, sensor-based measurements of heart rate and energy expenditure. J Pers Med 7(2):3. https://doi.org/10.3390/jpm7020003
+- Ward LC (2019): Bioelectrical impedance analysis for body composition assessment. Eur J Clin Nutr 73:194–199. https://doi.org/10.1038/s41430-018-0335-3
+- Mountjoy M et al. (2023): IOC consensus statement on Relative Energy Deficiency in Sport (REDs). Br J Sports Med 57:1073–1097. https://doi.org/10.1136/bjsports-2023-106994
+- Bull FC et al. (2020): WHO guidelines on physical activity and sedentary behaviour. Br J Sports Med 54:1451–1462. https://doi.org/10.1136/bjsports-2020-102955
+- Eigene HFV-Regel: Manresa-Rocamora 2021, Buchheit 2014 (siehe F55).

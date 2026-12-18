@@ -50,3 +50,18 @@ Alle Adressen sind GET unter `https://personal.connectapi.garmin.com`. Jedes Fel
   Felder zurück. Keine IDs (`userProfilePk`, `uuid`, `deviceId`), keine Notizen, keine Einzelmesswerte.
 - 204, leere Liste und fehlende Felder sind kein Fehler. Scheitert ein Teil, kommen die übrigen trotzdem zurück, mit Kennzeichen.
 - Lehnt Garmin einen Zeitraum ohne genannte Grenze mit 400 ab, in Stücken zu 28 Tagen abfragen.
+
+## F57: weitere Werte (nur Ansicht), Stand 18.12.2026
+Fachregeln: `claude/garmin-gesundheit-fachregeln.md`, Abschnitt F57. Kürzel in `S.hg.d` und Grenzen in `HG_GR` (25a).
+
+| Teil | Adresse | Feld → Kürzel | Einheit |
+|---|---|---|---|
+| tage | `/usersummary-service/v2/dailysummaries` | `bodyBattery.chargedValue/drainedValue` → `bc`/`bd`; `stress.rest/low/medium/high/activity/uncategorizedDurationInMillis` → `xr`/`xl`/`xm`/`xh`/`xa`/`xu`; `intensityMinutes.moderate/vigorous` → `im`/`iv` | Punkte; ms → Min.; Min. |
+| schlaf | `/sleep-service/sleep/dailySleepSummariesByDate` | `deep/light/rem/awakeSleepSeconds` → `pt`/`pl`/`pr`/`pw`; `awakeCount` → `aw` | s → Min.; Anzahl |
+| schlaf | ebenda | Schlafwert `sleepScores.<?>.value` → `ss`, Schlafbedarf `sleepNeed.actual` → `sb`: **erst nach echtem Abruf** (`GG_SS_KEY`, `GG_SB_MIN` im Vermittler, derzeit aus) | 1–100; Min. |
+| tag (neu, nur heute und gestern) | `/usersummary-service/usersummary/daily?calendarDate=` | `bodyBatteryAtWakeTime` → `bw`, `bodyBatteryDuringSleep` → `bs`, `restingHeartRate` → `rh` mit `rr:1` | Punkte; Schläge/Min. |
+| kurve (neu, gestern bis heute) | `/wellness-service/wellness/bodyBattery/reports/daily` | `bodyBatteryValuesArray`, Spalten nur über `bodyBatteryValueDescriptorDTOList` (`timestamp`, `bodyBatteryLevel`) → `[[ms, Wert]]`, letzte 24 Std., höchstens alle 15 Min. Nur im Arbeitsspeicher (`hgKurve`), nie gespeichert | 0–100 |
+
+Nie übernommen: `stress.qualifier`, HFV-Status, `lastSevenDaysAvgRestingHeartRate`, Kalorien, Körperzusammensetzung, Stockwerke, alle Rückmeldungs- und Texte.
+
+**Regel Ruhepuls (F57):** Ein Ruhepuls wird nur gespeichert und gezeigt, wenn Garmin ihn ausdrücklich liefert (`restingHeartRate` aus dem Einzeltag, `rr:1`) oder am selben Tag gültiger Schlaf vorliegt und er nicht dem Tagesminimum gleicht (`rm`). Ohne Uhr setzt Garmin in `heartRate.restingValue` das Tagesminimum ein, oft aus einer Fahrt und nicht gleich `minValue`. Werte, die ohne Uhr aus Fahrten stammen können (Body Battery, Atmung, SpO2, Schritte, Intensitätsminuten, geladen/entladen), gelten nur an Tagen mit Stress-Tagesmittel, Schlaf oder HFV. Umsetzung: `hgGruppe` (25a) beim Lesen (`hgNorm`) und nach jedem Abruf (`hgPutz`), zusätzlich `hgRhEcht` in der Anzeige (25b).

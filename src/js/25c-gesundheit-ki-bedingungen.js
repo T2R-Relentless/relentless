@@ -16,10 +16,10 @@ function hgKiWort(){
   try { if (!hgKiOk()) return null; const r = hgHeute(); if (!r || !r.ausw || !HG_KI_STUFE[r.st] || !HG_KI_G.includes(r.g)) return null;
     return {stufe:HG_KI_STUFE[r.st], auffaellig:HG_KERN.filter(k => r.auf.includes(k)).map(k => HG_KI_WERT[k])}; } catch (e) { elog(e); return null; }
 }
-/* Schalter: auf der Seite „Nachtwerte“ und in der Pro-Karte der Coach-Einstellungen. Nur mit Zustimmung zu den Nachtwerten und Pro-Code. */
+/* Schalter: auf der Seite „Gesundheitsdaten“ und in der Pro-Karte der Coach-Einstellungen. Nur mit Zustimmung zu den Nachtwerten und Pro-Code. */
 function hgKiSchalter(id){
   try { if (!hgOk() || !coKiOn()) return '';
-    return `<div class="mt-3" id="${esc(id || 'fx-hgki')}"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input class="hgKiOk" type="checkbox" style="width:22px;height:22px;flex:none" ${hgKiOk() ? 'checked' : ''} onchange="hgKiSet(this.checked)"> Nachtwerte-Einschätzung an den KI-Coach geben</label>
+    return `<div class="mt-3" id="${esc(id || 'fx-hgki')}"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input class="hgKiOk" type="checkbox" style="width:22px;height:22px;flex:none" ${hgKiOk() ? 'checked' : ''} onchange="hgKiSet(this.checked)"> Einschätzung aus Gesundheitsdaten an den KI-Coach geben</label>
       <p class="mt-1 text-xs" style="color:var(--mute)">Dann bekommt der tägliche Spruch deines Coachs die Einschätzung als Wort (Bereit, Eher ruhig oder Erholung zuerst) und welche der drei Werte auffällig sind. Nie Zahlen. „Frag den Coach“ bekommt davon nichts. Netlify und Anthropic verarbeiten das in den USA. Ohne Haken bleibt alles im Gerät.</p></div>`; } catch (e) { elog(e); return ''; }
 }
 

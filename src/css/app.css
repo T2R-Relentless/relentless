@@ -743,3 +743,15 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .fnst{font-size:.75rem;line-height:1.45;color:var(--mute);margin-top:8px}
 .fnst + .fnst{margin-top:2px}
 .fnm{font-weight:600}
+/* F57: gestapelte Balken (Schlafphasen, Stressdauer). Nie Ampelfarben: eine Farbfamilie, abgestuft, „wach“ und „keine Messung“ grau. */
+/* Jeder Ton mindestens 3:1 gegen die Karte (hell #fff, dunkel #111d33); REM in Türkis, nicht in der Coach-Farbe */
+:root{--hgP1:#0b1c49;--hgP2:#5a9aa3;--hgP3:#0b6474;--hgP4:#7a8b96;--hgS1:#5f9ea6;--hgS2:#2f8590;--hgS3:#0f6474;--hgS4:#0b1c49;--hgS6:#7a8b96}
+:root[data-theme=dark]{--hgP1:#a8f0ec;--hgP2:#3c9fa6;--hgP3:#3cc7c0;--hgP4:#7d8ea6;--hgS1:#3f8d96;--hgS2:#3cb5b0;--hgS3:#7fdcd6;--hgS4:#c8f7f4;--hgS6:#7d8ea6}
+.hg-stp{display:block;width:100%;height:16px;margin-top:6px}
+.hg-stp rect,.hg-lz rect{stroke:var(--panel);stroke-width:1}
+.hg-p1{fill:var(--hgP1)}.hg-p2{fill:var(--hgP2)}.hg-p3{fill:var(--hgP3)}.hg-p4{fill:var(--hgP4)}
+.hg-s1{fill:var(--hgS1)}.hg-s2{fill:var(--hgS2)}.hg-s3{fill:var(--hgS3)}.hg-s4{fill:var(--hgS4)}.hg-s5{fill:url(#hg-sx5)}.hg-s5g{fill:var(--panel)}.hg-s5l{stroke:var(--hgS2);stroke-width:2.2}.hg-s6{fill:var(--hgS6)}
+.hg-stp + .sr-only + .hg-lg{margin-top:6px;color:var(--mute)}.hg-lg b{color:var(--ink);font-weight:700}
+.hg-pfl{margin-bottom:4px}
+.hg-wzb{width:100%;min-height:44px;background:none;border:0;padding:0;text-align:left;font:inherit;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.8rem;color:var(--mute)}.hg-wzb .hg-w{white-space:nowrap}
+.hg-bkx{display:flex;justify-content:space-between;color:var(--mute);margin:-2px 8px 0 28px}
