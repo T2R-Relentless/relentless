@@ -731,6 +731,8 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .infok{font-size:.75rem;line-height:1.45;color:var(--mute)}
 /* mindestens 8 pt Abstand zum Nachbarn darüber (Auswahlfelder, Chips), sofern die Stelle keinen eigenen Abstand setzt */
 .infok:not([class*="mt-"]){margin-top:8px}
+/* und nach unten: Im Blockfluss fällt der Rand mit dem oberen Rand des Nachbarn zusammen (kein doppelter Abstand), am Kartenende entfällt er */
+.infok:not(:last-child){margin-bottom:8px}
 .infok > summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;cursor:pointer;list-style:none;color:var(--teal);font-weight:500;text-align:left}
 .infok > summary::-webkit-details-marker{display:none}
 .infok > summary svg{flex:none}

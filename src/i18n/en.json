@@ -7620,7 +7620,6 @@
 "Was verlässt bei Pro das Gerät?": "What leaves your device with Pro?",
 "Was verlässt bei der Benachrichtigung das Gerät?": "What leaves your device for the notification?",
 "Was heißt {0}?": "What does {0} mean?",
-"Was braucht die App dafür?": "What does the app need for this?",
 "{0} ist nur der Arbeitsweg, {1} der Arbeitsweg plus {2} Min. Training, etwa als Intervalle auf dem Hinweg oder als Umweg auf dem Heimweg.": "{0} is the commute only, {1} the commute plus {2} min of training, for example intervals on the way there or a detour on the way home.",
 "Nur wenn du die Benachrichtigung einschaltest, speichert der Server der App (Netlify, Rechenzentrum in Frankfurt): die Push-Adresse dieses Geräts, die Uhrzeit, deine Zeitzone, die Sprache und bis zu 7 kurze Sätze zu deinem Plan, etwa „Heute 90 Minuten locker. Dein Bericht wartet.“ Kein Name, kein Befinden, keine weiteren Trainingsdaten.": "Only if you switch on the notification does the app's server (Netlify, data centre in Frankfurt) store: the push address of this device, the time, your time zone, the language and up to 7 short sentences about your plan, such as “Today: 90 minutes easy. Your report is ready.” No name, nothing about how you feel, no other training data.",
 "Zugestellt wird über den Push-Dienst deines Geräts (Apple, Google oder Mozilla). Netlify und diese Dienste verarbeiten Daten auch in den USA.": "Delivery goes through your device's push service (Apple, Google or Mozilla). Netlify and these services also process data in the USA.",
