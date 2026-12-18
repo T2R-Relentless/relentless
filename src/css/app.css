@@ -743,3 +743,12 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .fnst{font-size:.75rem;line-height:1.45;color:var(--mute);margin-top:8px}
 .fnst + .fnst{margin-top:2px}
 .fnm{font-weight:600}
+/* F57: gestapelte Balken (Schlafphasen, Stressdauer). Nie Ampelfarben: eine Farbfamilie, abgestuft, „wach“ und „keine Messung“ grau. */
+:root{--hgP1:#0b4f66;--hgP2:#5fb3bd;--hgP3:#6c5fb5;--hgP4:#b9c7cd;--hgS1:#a8dadf;--hgS2:#5fb3bd;--hgS3:#2b8c98;--hgS4:#0b4f66;--hgS6:#d3dde1}
+:root[data-theme=dark]{--hgP1:#a8f0ec;--hgP2:#3c9fa6;--hgP3:#b3a6ff;--hgP4:#4a5a72;--hgS1:#1f5a62;--hgS2:#2b8c98;--hgS3:#3cc7c0;--hgS4:#a8f0ec;--hgS6:#34445c}
+.hg-stp{display:block;width:100%;height:16px;margin-top:6px}
+.hg-stp rect,.hg-lz rect{stroke:var(--panel);stroke-width:1}
+.hg-p1{fill:var(--hgP1)}.hg-p2{fill:var(--hgP2)}.hg-p3{fill:var(--hgP3)}.hg-p4{fill:var(--hgP4)}
+.hg-s1{fill:var(--hgS1)}.hg-s2{fill:var(--hgS2)}.hg-s3{fill:var(--hgS3)}.hg-s4{fill:var(--hgS4)}.hg-s5{fill:var(--hgS2);fill-opacity:.45}.hg-s6{fill:var(--hgS6)}
+.hg-stp + .sr-only + .hg-lg{margin-top:6px;color:var(--mute)}.hg-lg b{color:var(--ink);font-weight:700}
+.hg-pfl{margin-bottom:4px}

@@ -2,12 +2,12 @@
    Daten und Regeln: 25a. Texte und Vorschläge nach claude/garmin-gesundheit-fachregeln.md.
    - Karte auf „Heute“ (hgKarte): Stufe mit Symbol und Wort (nie nur Farbe), ein Satz, höchstens ein Vorschlag mit „Plan so lassen“.
      Zeigt der Coach schon einen Vorschlag oder ist heute schon etwas angepasst, gibt es hier keinen Knopf. Sagt eine andere Regel
-     „locker“, steht statt „Bereit“ die Überschrift „Nachtwerte unauffällig“ mit dem Grund der anderen Regel.
+     „locker“, steht statt „Bereit“ die Überschrift „Werte der Nacht unauffällig“ mit dem Grund der anderen Regel.
    - Vorschläge ändern den Plan nur nach Tipp, über die vorhandenen Wege (easyDay, feelDay, feelPlan, mvAskGo) mit coSrc, nie über aeRun.
    - Festlegung 2: Gibt es heute eine Garmin-Einschätzung, erzeugen von Hand eingetragene Morgenwerte keine Vorschläge (hgErsetzt),
      und die Eingabekarte entfällt, solange Garmin die Nacht liefert (hgNachtDa). In hgOhne() (Automatik) gilt beides nicht.
    - S.hg.act = {d, k}: Vorschlag von heute angenommen oder „Plan so lassen“; S.hg.kq: Tag, an dem die Krankheitsfrage beantwortet wurde. */
-let hgRng = 30, hgWAsk = false, hgNote = '', hgMehrAuf = false;
+let hgRng = 30, hgWAsk = false, hgNote = '', hgAuf = {}; /* hgAuf: offene Abschnitte der Seite (s Schlaf, b Body Battery und Stress, a Aktivität und Körper) */
 const HG_NAME = {bereit:'Bereit', ruhig:'Eher ruhig', erholung:'Erholung zuerst'};
 const HG_IC = {bereit:'<circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6.5"/>', ruhig:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', erholung:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', none:'<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>',
   seite:'<path d="M12 21c-4-3-8-6-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-4 8-8 11z"/>', ok:'<path d="M5 12l5 5L20 7"/>', warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', leer:'<path d="M6 12h12"/>'};
@@ -20,10 +20,10 @@ const hgIc = (k, s) => svgI(HG_IC[k], s || 20);
 /* ---------- Sätze ---------- */
 function hgSatz(r){
   const w = HG_WN[r.wert] || 'ein Wert';
-  const T = {ok:'Deine Nachtwerte sind unauffällig, der Plan passt.', schlafLeicht:'Dein Schlaf war kürzer als üblich, sonst ist nichts auffällig.',
+  const T = {ok:'Deine Werte der Nacht sind unauffällig, der Plan passt.', schlafLeicht:'Dein Schlaf war kürzer als üblich, sonst ist nichts auffällig.',
     hfvLeicht:'Deine HFV liegt im 7-Tage-Schnitt etwas unter deinem Normalbereich, sonst ist nichts auffällig.',
     fitWert:`Du fühlst dich fit, aber ${w} ist heute auffällig. Achte beim Einfahren auf dein Gefühl.`, wert:`Heute ist ${w} deutlich auffällig, geh es etwas ruhiger an.`,
-    muede:'Du fühlst dich müde, geh es heute etwas ruhiger an.', krankWar:'Du warst gerade krank, bleib heute noch locker.', mehrere:'Mehrere Nachtwerte sind auffällig, heute geht Erholung vor.',
+    muede:'Du fühlst dich müde, geh es heute etwas ruhiger an.', krankWar:'Du warst gerade krank, bleib heute noch locker.', mehrere:'Mehrere Werte der Nacht sind auffällig, heute geht Erholung vor.',
     muedeWert:`Du bist müde und ${w} ist auffällig, heute geht Erholung vor.`, platt:'Du fühlst dich platt, heute geht Erholung vor.',
     krank:'Du hast dich krank gemeldet, heute geht Erholung vor.', erkaeltet:'Du hast dich erkältet gemeldet, heute geht Erholung vor.', schmerzen:'Du hast Schmerzen gemeldet, heute geht Erholung vor.',
     nacht:'Keine Werte von heute, deshalb keine Einschätzung.', wenige:'Für eine Einschätzung fehlen heute noch Werte.',
@@ -72,11 +72,11 @@ function hgTake(kn){
   if (!v || v.kn !== kn || !hgKnopfFrei()) { hgNote = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   if (kn === 'mvtest') { S.coach = S.coach || {}; mvAskGo(t); if (typeof mvAsk !== 'undefined' && mvAsk) { mvAsk.co = 'mvtest'; mvAsk.cor = 'HG'; render(); } return; }
   const x0 = S.plan[t];
-  const ch = coRun('Nach deinen Nachtwerten: ' + HG_KN[kn], () => {
+  const ch = coRun('Nach deinen Werten der Nacht: ' + HG_KN[kn], () => {
     if (kn === 'easy') easyDay(t);
     else if (kn === 'light') feelDay(t, 'tired');
     else { const y = feelPlan(x0, 'tired'); ['feel', 'feelWhy'].forEach(k => { delete y[k]; }); S.plan[t] = {...y, adapted:true, orig:x0};
-      note(`${DAYS[t]}: etwas kürzer`, `Statt „${x0.n}“ (${mm(x0.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan. Deine Nachtwerte sprechen heute für Erholung. Nachholen ist nicht nötig.`, t); }
+      note(`${DAYS[t]}: etwas kürzer`, `Statt „${x0.n}“ (${mm(x0.m)}) steht jetzt „${y.n}“ (${mm(y.m)}) im Plan. Deine Werte der Nacht sprechen heute für Erholung. Nachholen ist nicht nötig.`, t); }
   });
   if (ch && S.plan[t]) { S.plan[t].coSrc = 1; S.plan[t].hgSrc = 1; S.coach = S.coach || {}; S.coach.act = {d:iso(0), r:'HG', k:'easy'}; hgSt().act = {d:iso(0), k:kn}; }
   save(); render();
@@ -104,16 +104,16 @@ function hgOvl(){
 /* Überschrift der Stufe. Widerspruch mit einer anderen Regel: ohne auffälligen Wert „Nachtwerte unauffällig“, mit auffälligem Wert
    neutral „Heute lieber locker“ (kein grüner Haken). Wettkampftag: „Eventtag“. */
 function hgTitel(r, gegen){
-  if (r.st === 'bereit' && gegen) return r.n > 0 ? 'Heute lieber locker' : 'Nachtwerte unauffällig';
+  if (r.st === 'bereit' && gegen) return r.n > 0 ? 'Heute lieber locker' : 'Werte der Nacht unauffällig';
   return HG_NAME[r.st] || (r.g === 'event' ? 'Eventtag' : 'Keine Einschätzung');
 }
 const hgNeutral = (r, gegen) => r.st === 'bereit' && !!gegen && r.n > 0;
 function hgKopf(r, gegen){
   const k = hgNeutral(r, gegen) ? 'ruhig' : r.st || 'none';
-  return `<span class="hg-ic" aria-hidden="true">${hgIc(k, 24)}</span><span class="min-w-0 flex-1"><span class="block text-xs" style="color:var(--mute)">Nachtwerte aus Garmin</span><span class="hd block text-xl font-semibold" id="hg-stufe">${hgTitel(r, gegen)}</span></span>`;
+  return `<span class="hg-ic" aria-hidden="true">${hgIc(k, 24)}</span><span class="min-w-0 flex-1"><span class="block text-xs" style="color:var(--mute)">Gesundheitsdaten</span><span class="hd block text-xl font-semibold" id="hg-stufe">${hgTitel(r, gegen)}</span></span>`;
 }
 function hgText(r, gegen){
-  if (r.st === 'bereit' && gegen) return r.n ? `Grund: ${gegen}.${r.wert === 'sl' ? ' Außerdem war dein Schlaf kürzer als üblich.' : r.wert === 'hv' ? ' Außerdem liegt deine HFV etwas unter deinem Normalbereich.' : ''}` : `Deine Nachtwerte sind unauffällig, aber ${gegen}, deshalb heute lieber locker.`;
+  if (r.st === 'bereit' && gegen) return r.n ? `Grund: ${gegen}.${r.wert === 'sl' ? ' Außerdem war dein Schlaf kürzer als üblich.' : r.wert === 'hv' ? ' Außerdem liegt deine HFV etwas unter deinem Normalbereich.' : ''}` : `Deine Werte der Nacht sind unauffällig, aber ${gegen}, deshalb heute lieber locker.`;
   return hgSatz(r);
 }
 /* Krankheitsfrage noch offen? Gestellt wird sie nur mit Einschätzung (nicht am Eventtag, nicht bei gemeldeter Krankheit) */
@@ -130,13 +130,14 @@ function hgKarte(){
     const kf = kfOffen ? `<div class="hg-kf mt-3 p-3" role="group" aria-label="Krankheitsfrage"><p class="text-sm font-semibold">Deine Werte weichen heute deutlich ab: Fühlst du dich krank?</p><div class="mt-2 flex gap-2"><button class="ghost lbl !px-3 !py-2" style="min-height:44px" onclick="hgKf(true)">Ja, Befinden eintragen</button><button class="ghost lbl !px-3 !py-2" style="min-height:44px" onclick="hgKf(false)">Nein</button></div></div>` : '';
     /* Wettkampftag: nur Werte, ohne Warnzeichen */
     const werte = HG_KERN.map(k => { const w = r.w[k], auf = w.lv > 0 && !ev; return w.v == null ? '' : `<span class="hg-w${auf ? ' auf' : ''}"><span>${{sl:'Schlaf', hv:'HFV', rh:'Ruhepuls'}[k]}</span> <b>${k === 'sl' ? hgH(w.v) + ' Std.' : k === 'hv' ? Math.round(w.v) + ' ms' : Math.round(w.v)}</b>${auf ? `<span class="sr-only">, auffällig</span>${hgIc('warn', 14)}` : ''}</span>`; }).join('');
-    return `<section class="panel hgk hg-${hgNeutral(r, gegen) ? 'none' : r.st || 'none'} p-4" id="fx-hgk"><button class="hg-kopf" onclick="goPg('shg')" aria-label="Nachtwerte aus Garmin: ${hgTitel(r, gegen)}. Öffnen">${hgKopf(r, gegen)}<span aria-hidden="true" class="text-xl" style="color:var(--mute)">›</span></button>
+    return `<section class="panel hgk hg-${hgNeutral(r, gegen) ? 'none' : r.st || 'none'} p-4" id="fx-hgk"><button class="hg-kopf" onclick="goPg('shg')" aria-label="Gesundheitsdaten: ${hgTitel(r, gegen)}. Öffnen">${hgKopf(r, gegen)}<span aria-hidden="true" class="text-xl" style="color:var(--mute)">›</span></button>
       <p class="mt-2 text-sm" id="hg-satz">${hgText(r, gegen)}</p>${zus}${werte ? `<div class="hg-wz mt-2">${werte}</div>` : ''}${kf}${kn}${fertig}${hgNote ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(hgNote)}</p>` : ''}</section>`;
   } catch (e) { elog(e); return ''; }
 }
 
 /* ---------- Verlauf (eigene SVG) ---------- */
-const HG_M = {sl:['Schlaf', 'Std.'], hv:['HFV', 'ms'], rh:['Ruhepuls', 'Schläge/Min.'], st:['Stress', ''], bx:['Body Battery, höchster Wert', ''], re:['Atmung, Tagesmittel', 'Atemzüge/Min.'], ox:['Sauerstoffsättigung (SpO2), Tagesmittel', '%'], sp:['Schritte', ''], kg:['Gewicht', 'kg'], vo:['VO2max (Garmin)', '']};
+const HG_M = {sl:['Schlaf', 'Std.'], hv:['HFV', 'ms'], rh:['Ruhepuls', 'Schläge/Min.'], st:['Stress im Tagesmittel', ''], bx:['Body Battery, höchster Wert', ''], re:['Atmung, Tagesmittel', 'Atemzüge/Min.'], ox:['Sauerstoffsättigung (SpO2), Tagesmittel', '%'], sp:['Schritte', ''], kg:['Gewicht', 'kg'], vo:['VO2max (Garmin)', ''],
+  bw:['Body Battery beim Aufwachen', ''], ss:['Schlafwert (Garmin)', ''], it:['Intensitätsminuten', 'Min.']};
 /* Zahlen in der Schreibweise der Sprache (Deutsch 72,4 und 11.800, Englisch 72.4 und 11,800). Die Zahl steht in einem data-noi18n-Element. */
 const hgZahl = (v, st) => Number(v).toLocaleString(lang() === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits:0, maximumFractionDigits:st || 0});
 const hgFmt = (k, v) => k === 'sl' ? hgH(v) : k === 'kg' || k === 're' ? hgZahl(v, 1) : hgZahl(v, 0);
@@ -149,11 +150,13 @@ const hgNo = t => `<span data-noi18n>${t}</span>`;
    hohle Punkte (Ring), solange es daneben zählende gibt. Die Achse folgt den zählenden Werten, Werte außerhalb stehen als Dreieck
    am Rand, die Legende nennt ihre Spanne. Ergebnis {n, html, wenig, vor}; html null: zu wenige Werte. */
 const HG_FORT = ['kg'];
+/* Wert k eines Tages x; it: Intensitätsminuten mäßig + intensiv (F57), nur wenn einer davon da ist */
+function hgWk(x, k){ if (k !== 'it') return hgV(k, x[k]); const a = hgV('im', x.im), b = hgV('iv', x.iv); return a == null && b == null ? null : (a || 0) + (b || 0); }
 function hgChart(k, n){
   const d = hgSt().d, t = iso(0), W = 340, H = 122, L = 40, R = 8, T = 10, B = 18, P = [];
-  for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i), x = d[day], v = x ? hgV(k, x[k]) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && hgWert(d, day, 'rh') == null}); }
+  for (let i = n - 1; i >= 0; i--) { if (k === 'it' && !i) continue; const day = addD(t, -i), x = d[day], v = x ? hgWk(x, k) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && hgWert(d, day, 'rh') == null}); }
   if (P.length < 2) return {n:P.length, html:null};
-  const b = HG_KERN.includes(k) ? hgStufe(d, t).w[k] : null, ref = [], bar = k === 'sp', fort = HG_FORT.includes(k);
+  const b = HG_KERN.includes(k) ? hgStufe(d, t).w[k] : null, ref = [], bar = k === 'sp' || k === 'it', fort = HG_FORT.includes(k);
   if (b && b.ok) { if (k === 'sl') ref.push(b.u); if (k === 'hv') ref.push(b.lo, b.hi); if (k === 'rh') ref.push(b.m, b.m + 5); }
   /* HFV: gewertet wird der Schnitt aus dem Tag und den 6 Tagen davor (mindestens 4 Nächte), deshalb ist er die kräftige Linie */
   const M = []; if (k === 'hv') for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i); if (hgWert(d, day, 'hv') == null) continue; const l = []; for (let q = 0; q <= 6; q++) { const x = hgWert(d, addD(day, -q), 'hv'); if (x != null) l.push(Math.log(x)); } if (l.length >= 4) M.push({i:n - 1 - i, v:Math.exp(hgMean(l))}); }
@@ -216,9 +219,9 @@ const hgRngUi = () => `<div class="flex flex-wrap gap-2" role="group" aria-label
 const HG_HINWEIS = ['Garmin sieht den persönlichen API-Schlüssel nur für eigene Anwendungen zum eigenen Gebrauch vor. Garmin kann den Schlüssel sperren.',
   'Beim Abruf laufen deine Werte über den Vermittler dieser App bei Netlify. Dort werden sie nicht gespeichert.',
   'Die Werte liegen in diesem Gerät und stehen in jeder Sicherungsdatei.',
-  'Sobald Garmin deine Morgenwerte liefert, entlastet die App nicht mehr automatisch aus Morgenwerten. Aus den Nachtwerten macht sie nur Vorschläge, du entscheidest.'];
+  'Sobald Garmin deine Morgenwerte liefert, entlastet die App nicht mehr automatisch aus Morgenwerten. Aus den Werten der Nacht macht sie nur Vorschläge, du entscheidest.'];
 function hgZeile(k, r){
-  const w = r.w[k], nm = {sl:'Schlaf', hv:'HFV (Nachtwert)', rh:'Ruhepuls'}[k], ev = r.z === 2, lv = ev ? null : w.lv, val = w.v == null ? '–' : k === 'sl' ? hgH(w.v) + ' Std.' : k === 'hv' ? Math.round(w.v) + ' ms' : Math.round(w.v) + ' Schläge/Min.';
+  const w = r.w[k], nm = {sl:'Schlaf', hv:'HFV (über Nacht)', rh:'Ruhepuls'}[k], ev = r.z === 2, lv = ev ? null : w.lv, val = w.v == null ? '–' : k === 'sl' ? hgH(w.v) + ' Std.' : k === 'hv' ? Math.round(w.v) + ' ms' : Math.round(w.v) + ' Schläge/Min.';
   const bau = `Normalbereich im Aufbau: ${w.n} von 14 Nächten. Die letzten 7 Nächte zählen noch nicht mit.`;
   const norm = !w.ok ? '' : k === 'sl' ? `Üblich: ${hgH(w.u)} Std.` : k === 'hv' ? `7-Tage-Schnitt ${w.s} ms, Normalbereich ${w.lo} bis ${w.hi} ms` : `Üblich: ${w.m}, auffällig ab ${w.m + 5}`;
   /* Wettkampftag (Zeile 2 der Stufentabelle): nur Werte, keine Wertung und kein Warnzeichen */
@@ -227,7 +230,8 @@ function hgZeile(k, r){
     <p class="hg-st mt-1 text-sm"><span aria-hidden="true">${hgIc(st[0], 16)}</span><span>${st[1]}</span></p><p class="mt-1 text-xs" style="color:var(--mute)">${w.ok ? norm : bau}</p></div>`;
 }
 /* Letzter vorhandener Wert eines Felds: {v, day} oder null */
-function hgLetzt(k, max){ const d = hgSt().d, t = iso(0); for (let i = 0; i < (max || 90); i++) { const day = addD(t, -i), x = d[day], v = x ? hgV(k, x[k]) : null; if (v != null) return {v, day}; } return null; }
+/* ab: erster Tag zurück (1 = gestern: Tageswerte gelten erst für den abgeschlossenen Tag, Fachregel F57) */
+function hgLetzt(k, max, ab){ const d = hgSt().d, t = iso(0); for (let i = ab || 0; i < (max || 90); i++) { const day = addD(t, -i), x = d[day], v = x ? hgWk(x, k) : null; if (v != null) return {v, day}; } return null; }
 const hgWz = (nm, val, day) => `<div class="hg-kv"><span class="min-w-0 flex-1">${nm}</span><b>${val}</b><span class="text-xs" style="color:var(--mute)">${hgTagT(day)}</span></div>`;
 function hgStand(){
   const h = hgSt(), m = hgMsg, kann = hgKann();
@@ -244,8 +248,8 @@ function hgErkl(){
     <p><b>Schlaf:</b> auffällig bei unter 6 Stunden und mindestens 30 Minuten weniger als üblich, oder bei unter 7 Stunden und mindestens 90 Minuten weniger als üblich. Deutlich auffällig bei unter 5 Stunden oder wenn auch die Nacht davor auffällig war.</p>
     <p><b>HFV:</b> Es zählt der Schnitt aus heute und den 6 Tagen davor, nie eine einzelne Nacht. Leicht auffällig unter Mitte minus halbe Streuung, deutlich unter Mitte minus ganze Streuung. Eine hohe HFV wertet die App nie als besonders fit. Im Tapering zählt die HFV nicht.</p>
     <p><b>Ruhepuls:</b> auffällig ab 5 Schlägen über deinem Mittel. Meldet Garmin nur das Tagesminimum, zählt der Wert nicht.</p>
-    <p><b>Stufen:</b> Zwei auffällige Werte heißen „Erholung zuerst“, ein deutlich auffälliger Wert „Eher ruhig“. Dein Befinden zählt mit: müde oder platt geht vor. „Bereit“ heißt nur: nichts Auffälliges in den ausgewerteten Nachtwerten. Die App ändert den Plan dadurch nie selbst, sie schlägt nur vor.</p>
-    <p><b>Grenzen:</b> Das ist keine Diagnose und kein Medizinprodukt. Für Atmung und SpO2 zeigt die App nur den Verlauf, ohne Grenze und ohne Entwarnung. Stress und Body Battery sind Schätzungen von Garmin und zählen nicht in die Stufe. Zyklus, Alkohol, Hitze, Höhe und neue Medikamente können die Werte verschieben. ${HLTH_T[0]}</p>
+    <p><b>Stufen:</b> Zwei auffällige Werte heißen „Erholung zuerst“, ein deutlich auffälliger Wert „Eher ruhig“. Dein Befinden zählt mit: müde oder platt geht vor. „Bereit“ heißt nur: nichts Auffälliges in den ausgewerteten Werten der Nacht. Die App ändert den Plan dadurch nie selbst, sie schlägt nur vor.</p>
+    <p><b>Grenzen:</b> Das ist keine Diagnose und kein Medizinprodukt. Für Atmung und SpO2 zeigt die App nur den Verlauf, ohne Grenze und ohne Entwarnung. Alle Werte außer Schlaf, HFV und Ruhepuls sind nur zur Ansicht und zählen nicht in die Stufe. Zyklus, Alkohol, Hitze, Höhe und neue Medikamente können die Werte verschieben. ${HLTH_T[0]}</p>
     <p class="text-xs" style="color:var(--mute)">Die Grenzen für Schlaf und die Stufe „deutlich“ bei der HFV sind Annahmen der App. Die Grenze beim Ruhepuls (+5 Schläge) ist ein Erfahrungswert, die 14 Nächte eine Annahme der App. Grundlagen: HFV als 7-Tage-Schnitt (<a class="underline" target="_blank" rel="noopener" href="https://doi.org/10.3390/ijerph181910299">Manresa-Rocamora 2021</a>), einzelne HFV-Nächte nicht bewerten (<a class="underline" target="_blank" rel="noopener" href="https://doi.org/10.3389/fphys.2014.00073">Buchheit 2014</a>), Befinden reagiert empfindlich auf Belastung (<a class="underline" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708">Saw 2016</a>).</p></div></details>`;
 }
 function hgHinweisBox(){ return `<ul class="mt-2 list-disc space-y-1 pl-5 text-sm" id="hg-hinweis">${HG_HINWEIS.map(t => `<li>${t}</li>`).join('')}</ul>`; }
@@ -258,30 +262,122 @@ function hgWiderrufUi(){
     <div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto" style="min-height:44px;background:#c0392b;border-color:#c0392b;color:#fff!important" onclick="hgWeg2()">Ja, löschen</button><button class="ghost" style="min-height:44px" onclick="hgWNein()">Abbrechen</button></div></div>`;
 }
 function hgSeite(){
-  const kopf = '<p class="text-sm" style="color:var(--mute)">Schlaf, Herzfrequenz-Variabilität (HFV) und Ruhepuls aus Garmin Connect, verglichen mit deinem eigenen Normalbereich. Daraus entsteht eine Einschätzung für heute: Bereit, Eher ruhig oder Erholung zuerst.</p>';
-  if (gmInClaude()) return `<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-2 text-sm">Die Gesundheitswerte gibt es nur in der Web-App. In der Claude-Desktop-App holt die Erweiterung nur Fahrten.</p></section>`;
+  const kopf = '<p class="text-sm" style="color:var(--mute)">Schlaf, Herzfrequenz-Variabilität (HFV) und Ruhepuls aus Garmin Connect, verglichen mit deinem eigenen Normalbereich. Daraus entsteht eine Einschätzung für heute: Bereit, Eher ruhig oder Erholung zuerst. Dazu zeigt die App weitere Werte von Garmin wie Schlafphasen, Body Battery, Stress und Intensitätsminuten, nur zur Ansicht.</p>';
+  if (gmInClaude()) return `<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-2 text-sm">Die Gesundheitsdaten gibt es nur in der Web-App. In der Claude-Desktop-App holt die Erweiterung nur Fahrten.</p></section>`;
   if (!hgOk()) return `<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-3 font-semibold">Bevor du zustimmst</p>${hgHinweisBox()}
     <p class="mt-2 text-sm" style="color:var(--mute)">Die App liest nur, sie schreibt nichts in dein Garmin-Konto. Die Zustimmung kannst du hier jederzeit widerrufen, dann löscht die App die Werte.</p>
     <button id="hgJaB" class="btn mt-3 !w-auto" style="min-height:44px" onclick="hgJa()">Einverstanden, Werte holen</button>${gmMode() === 'web' ? '' : '<p class="mt-2 text-sm">Garmin ist noch nicht verbunden. Nach der Zustimmung verbindest du Garmin unter Einstellungen → Garmin Connect.</p>'}</section>${hgErkl()}`;
   const h = hgSt(), r = hgHeute(), hat = hgHat2(h.d, r.tag), gegen = hgGegen();
   const oben = hat ? `<section class="panel hgk hg-${hgNeutral(r, gegen) ? 'none' : r.st || 'none'} p-4" id="fx-hg"><div class="flex items-center gap-3">${hgKopf(r, gegen)}</div><p class="mt-2 text-sm">${hgText(r, gegen)}</p><p class="mt-2 text-sm" id="hg-kd">Das ist keine Diagnose und kein Medizinprodukt.</p>${hgKfOffen(r) ? '<p class="mt-2 text-sm font-semibold" id="hg-kfs">Deine Werte weichen heute deutlich ab: Fühlst du dich krank?</p>' : ''}${hgStand()}</section>`
-    : `<section class="panel p-4" id="fx-hg"><p class="font-semibold">${h.last ? 'Keine Nachtwerte gefunden' : 'Noch keine Werte'}</p><p class="mt-1 text-sm">${h.last ? 'Garmin liefert für dein Konto in den letzten 14 Tagen weder Schlaf noch HFV. Dafür brauchst du eine Garmin-Uhr, die du nachts trägst und die mit Garmin Connect abgleicht. Eine Einschätzung gibt es erst mit mindestens zwei der drei Werte.' : 'Hol die Werte jetzt ab, dann siehst du, was Garmin für dein Konto liefert.'}</p>${infoK('Was sind Nachtwerte?', kopf)}${hgStand()}</section>`;
-  const kern = hat ? `<section class="panel p-4 mt-4" id="fx-hgkern"><p class="eyebrow mb-2">Nachtwerte von heute</p><div class="hg-zl">${HG_KERN.map(k => hgZeile(k, r)).join('')}</div></section>` : '';
-  const st = hgLetzt('st', 7), bx = hgLetzt('bx', 7), bn = bx && h.d[bx.day] ? hgV('bn', h.d[bx.day].bn) : null;
-  const gs = st || bx ? `<section class="panel p-4 mt-4" id="fx-hggs"><p class="eyebrow mb-2">Garmins Schätzung${fnMark()}</p>${st ? hgWz('Stress im Tagesmittel', Math.round(st.v), st.day) : ''}${bx ? hgWz('Body Battery', bn != null ? `${Math.round(bn)} bis ${Math.round(bx.v)}` : String(Math.round(bx.v)), bx.day) : ''}${fnStern('Beide Werte schätzt Garmin vor allem aus der HFV. Sie zählen deshalb nicht in die Einschätzung. Werte von heute sind noch unvollständig.')}</section>` : '';
-  const W = [['re', 'Atmung, Tagesmittel', v => hgNo(hgFmt('re', v)) + ' Atemzüge/Min.'], ['ox', 'Sauerstoffsättigung (SpO2), Tagesmittel', v => Math.round(v) + ' %'], ['sp', 'Schritte', v => hgNo(hgZahl(v, 0))], ['kg', 'Gewicht', v => hgNo(hgFmt('kg', v)) + ' kg'], ['vo', 'VO2max (Garmin, Rad)', v => String(Math.round(v))]].map(([k, nm, f]) => { const q = hgLetzt(k); return q ? {k, h:hgWz(nm, f(q.v), q.day) + (k === 'vo' ? '<button class="ghost lbl !w-auto !px-3 !py-2 mb-2 text-sm" id="hgVo2B" style="min-height:44px" onclick="dykVo2g()">Verlauf in der VO2max-Grafik ansehen</button>' : '')} : null; }).filter(Boolean);
-  const fa = h.fa != null ? `<div class="hg-kv"><span class="min-w-0 flex-1">Fitnessalter (Garmin)</span><b>${Math.round(h.fa)}</b><span class="text-xs" style="color:var(--mute)">Spielwert</span></div>` : '';
+    : `<section class="panel p-4" id="fx-hg"><p class="font-semibold">${h.last ? 'Keine Werte der Nacht gefunden' : 'Noch keine Werte'}</p><p class="mt-1 text-sm">${h.last ? 'Garmin liefert für dein Konto in den letzten 14 Tagen weder Schlaf noch HFV. Dafür brauchst du eine Garmin-Uhr, die du nachts trägst und die mit Garmin Connect abgleicht. Eine Einschätzung gibt es erst mit mindestens zwei der drei Werte.' : 'Hol die Werte jetzt ab, dann siehst du, was Garmin für dein Konto liefert.'}</p>${infoK('Was sind Gesundheitsdaten?', kopf)}${hgStand()}</section>`;
+  const kern = hat ? `<section class="panel p-4 mt-4" id="fx-hgkern"><p class="eyebrow mb-2">Letzte Nacht</p><div class="hg-zl">${HG_KERN.map(k => hgZeile(k, r)).join('')}</div></section>` : '';
   const hatW = Object.keys(h.d).length > 0;
-  /* Stress und Body Battery stehen als Verlauf unter „Weitere Werte“, damit die Seite kurz bleibt */
-  const mehrV = [st ? 'st' : null, bx ? 'bx' : null, ...W.map(q => q.k).filter(k => k !== 'vo')].filter(Boolean);
-  const mehr = W.length || mehrV.length || fa ? `<details class="wsec panel mt-4" id="fx-hgmehr"${hgMehrAuf ? ' open' : ''} ontoggle="hgMehrAuf=this.open"><summary style="min-height:44px"><span class="font-semibold">Weitere Werte</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div class="px-4 pb-4">${W.map(q => q.h).join('')}${fa}
-    <p class="mt-2 text-xs" style="color:var(--mute)">Nur zur Ansicht, ohne Wertung und ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm.${W.some(q => q.k === 're' || q.k === 'ox') ? ' Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.' : ''}</p>${mehrV.length ? `<p class="eyebrow mt-4 mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(mehrV)}` : ''}</div></details>` : '';
   const verl = hatW ? `<section class="panel p-4 mt-4" id="fx-hgverl"><p class="eyebrow mb-2">Verlauf</p>${hgRngUi()}${hgVerlaeufe(HG_KERN)}</section>` : '';
   const ds = `<section class="panel p-4 mt-4" id="fx-hgds"><p class="font-semibold">Deine Daten</p>${infoK('Was passiert mit meinen Werten?', hgHinweisBox())}${hgKiSchalter('fx-hgki')}${hgWiderrufUi()}</section>`;
-  return oben + kern + gs + verl + mehr + hgErkl() + ds;
+  return oben + hgNeuHinweis() + kern + verl + hgAbSchlaf() + hgAbBb() + hgAbAkt() + hgErkl() + ds;
 }
+/* ---------- F57: weitere Werte in aufklappbaren Abschnitten (nur Ansicht, nie in Einschätzung, Plan oder Coach-Paket) ----------
+   Fachregeln: claude/garmin-gesundheit-fachregeln.md, Abschnitt F57. Keine Ampelfarben, keine Ziele, keine Garmin-Texte.
+   Tageswerte (Stressdauer, geladen/entladen, Intensitätsminuten, Schritte, Stress, Spanne) gelten für den letzten vollständigen Tag. */
+const HG_PFLICHT = 'Schätzungen von Garmin, nur zur Ansicht. Sie zählen nicht in die Einschätzung.';
+/* 7-Tage-Mittel bis einschließlich ende: nur aus mindestens 4 vorhandenen Werten, sonst null */
+function hgM7(k, ende){ const d = hgSt().d, L = []; for (let i = 0; i < 7; i++) { const x = d[addD(ende, -i)], v = x ? hgWk(x, k) : null; if (v != null) L.push(v); } return L.length >= 4 ? hgMean(L) : null; }
+/* Schlafphasen einer Nacht nur, wenn tief + leicht + REM höchstens 15 Min. von der Schlafdauer abweicht */
+function hgPhOk(x){ if (!x || hgV('sl', x.sl) == null || !HG_PH.slice(0, 3).every(k => hgV(k, x[k]) != null)) return false; return Math.abs(x.pt + x.pl + x.pr - x.sl) <= 15; }
+/* Gestapelter Balken: T = [[Name, Minuten, Klasse]], Teile mit 0 fallen weg. Darunter die Legende mit Minuten; Vorlesetext im role="img" */
+function hgStapel(T, id){
+  const L = T.filter(q => q[1] > 0), sum = L.reduce((a, q) => a + q[1], 0); if (!sum) return '';
+  const W = 340, H = 16; let x = 0, r = '';
+  L.forEach(q => { const w = q[1] / sum * W; r += `<rect class="${q[2]}" x="${x.toFixed(1)}" y="0" width="${Math.max(.5, w).toFixed(1)}" height="${H}"/>`; x += w; });
+  const txt = L.map(q => `${q[0]} ${hgH(q[1])} Std.`).join(', ');
+  return `<svg class="hg-stp" data-noi18n viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-labelledby="${id}">${r}</svg><p class="sr-only" id="${id}">${txt}</p>
+    <p class="hg-lg text-xs" aria-hidden="true">${L.map(q => `<span class="hg-le"><svg class="hg-lz" width="12" height="12" viewBox="0 0 12 12"><rect class="${q[2]}" width="12" height="12"/></svg><span>${q[0]}</span> <b data-noi18n>${hgH(q[1])}</b></span>`).join('')}</p>`;
+}
+/* Aufklappbarer Abschnitt; Pflichtsatz immer als erste Zeile */
+function hgAb(id, k, titel, inhalt){
+  if (!inhalt) return '';
+  return `<details class="wsec panel mt-4" id="${id}"${hgAuf[k] ? ' open' : ''} ontoggle="hgAuf['${k}']=this.open"><summary style="min-height:44px"><span class="font-semibold">${titel}</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div class="px-4 pb-4"><p class="hg-pfl text-sm" style="color:var(--mute)">${HG_PFLICHT}</p>${inhalt}</div></details>`;
+}
+const hgVerlKopf = () => `<p class="eyebrow mt-4 mb-2">Verlauf</p>${hgRngUi()}`;
+function hgAbSchlaf(){
+  const d = hgSt().d, t = iso(0); let o = '';
+  /* letzte Nacht mit stimmigen Phasen, höchstens 7 Tage zurück */
+  let tag = null; for (let i = 0; i < 7 && !tag; i++) if (hgPhOk(d[addD(t, -i)])) tag = addD(t, -i);
+  if (tag) { const x = d[tag], aw = hgV('aw', x.aw);
+    o += `<div class="hg-kv"><span class="min-w-0 flex-1">Schlafphasen${fnMark()}</span><span class="text-xs" style="color:var(--mute)">${hgTagT(tag)}</span></div>`
+      + hgStapel([['Tiefschlaf', x.pt, 'hg-p1'], ['Leichtschlaf', x.pl, 'hg-p2'], ['REM', x.pr, 'hg-p3'], ['Wach', hgV('pw', x.pw) || 0, 'hg-p4']], 'hg-ph-txt')
+      + (aw != null ? `<p class="mt-1 text-sm">Aufgewacht: <b data-noi18n>${Math.round(aw)}</b>-mal</p>` : '');
+    const m = HG_PH.map(k => { const L = []; for (let i = 0; i < 7; i++) { const y = d[addD(tag, -i)]; if (hgPhOk(y) && hgV(k, y[k]) != null) L.push(y[k]); } return L.length >= 4 ? hgMean(L) : null; });
+    if (m.slice(0, 3).every(v => v != null)) o += `<p class="mt-1 text-xs" style="color:var(--mute)">7-Tage-Mittel: tief ${hgNo(hgH(m[0]))}, leicht ${hgNo(hgH(m[1]))}, REM ${hgNo(hgH(m[2]))}${m[3] != null ? `, wach ${hgNo(hgH(m[3]))}` : ''} Std.</p>`; }
+  const ss = hgLetzt('ss', 7); if (ss) { const m = hgM7('ss', t); o += hgWz('Schlafwert (Garmin)', String(Math.round(ss.v)) + (m != null ? ` <span class="font-normal text-xs" style="color:var(--mute)">· 7-Tage-Mittel ${Math.round(m)}</span>` : ''), ss.day); }
+  const sb = hgLetzt('sb', 7); if (sb) o += hgWz('Schlafbedarf laut Garmin', hgH(sb.v) + ' Std.', sb.day);
+  const re = hgLetzt('re', 90, 1), ox = hgLetzt('ox', 90, 1);
+  if (re) o += hgWz('Atmung, Tagesmittel', hgNo(hgFmt('re', re.v)) + ' Atemzüge/Min.', re.day);
+  if (ox) o += hgWz('Sauerstoffsättigung (SpO2), Tagesmittel', Math.round(ox.v) + ' %', ox.day);
+  if (re || ox) o += `<p class="mt-2 text-sm">Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>`;
+  const V = ['ss', 're', 'ox'].filter(k => hgLetzt(k, hgRng));
+  if (!o) return '';
+  if (V.length) o += hgVerlKopf() + hgVerlaeufe(V);
+  if (tag) o += fnStern('Schlafphasen kann die Uhr nur ungefähr erkennen.');
+  return hgAb('fx-hgschlaf', 's', 'Schlaf', o);
+}
+const hgVz = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
+function hgAbBb(){
+  const d = hgSt().d, t = iso(0), g = iso(-1); let o = '';
+  const bw = hgLetzt('bw', 7); if (bw) { const m = hgM7('bw', t); o += hgWz('Body Battery beim Aufwachen', String(Math.round(bw.v)) + (m != null ? ` <span class="font-normal text-xs" style="color:var(--mute)">· 7-Tage-Mittel ${Math.round(m)}</span>` : ''), bw.day); }
+  const bs = hgLetzt('bs', 2); if (bs) o += hgWz('Geladen im Schlaf', hgNo(hgVz(bs.v)), bs.day);
+  const xg = d[g] || {}, bc = hgV('bc', xg.bc), bd = hgV('bd', xg.bd);
+  if (bc != null || bd != null) o += hgWz('Geladen / verbraucht', hgNo(`${bc != null ? '+' + Math.round(bc) : '–'} / ${bd != null ? '−' + Math.round(bd) : '–'}`), g);
+  const bx = hgLetzt('bx', 7, 1), bn = bx && d[bx.day] ? hgV('bn', d[bx.day].bn) : null;
+  if (bx) o += hgWz('Body Battery, Spanne', bn != null ? `${Math.round(bn)} bis ${Math.round(bx.v)}` : String(Math.round(bx.v)), bx.day);
+  o += hgKurveSvg();
+  const st = hgLetzt('st', 7, 1); if (st) o += hgWz('Stress im Tagesmittel', Math.round(st.v), st.day);
+  /* Stressdauer des letzten vollständigen Tags mit Werten (höchstens 7 Tage zurück) */
+  let sd = null; for (let i = 1; i <= 7 && !sd; i++) { const x = d[addD(t, -i)]; if (x && HG_SX.some(k => x[k] > 0)) sd = addD(t, -i); }
+  if (sd) { const x = d[sd];
+    o += `<div class="hg-kv"><span class="min-w-0 flex-1">Stressdauer</span><span class="text-xs" style="color:var(--mute)">${hgTagT(sd)}</span></div>`
+      + hgStapel(['Ruhe', 'Niedrig', 'Mittel', 'Hoch', 'Aktivität', 'Keine Messung'].map((nm, j) => [nm, hgV(HG_SX[j], x[HG_SX[j]]) || 0, 'hg-s' + (j + 1)]), 'hg-sd-txt');
+    const m = hgM7('xr', g); if (m != null) o += `<p class="mt-1 text-xs" style="color:var(--mute)">Ruhe im 7-Tage-Mittel: ${hgNo(hgH(m))} Std.</p>`; }
+  if (!o) return '';
+  const V = [hgLetzt('bw', hgRng) ? 'bw' : bx ? 'bx' : null, st ? 'st' : null].filter(Boolean);
+  if (V.length) o += hgVerlKopf() + hgVerlaeufe(V);
+  return hgAb('fx-hgbb', 'b', 'Body Battery und Stress', o);
+}
+/* Tageskurve der Body Battery aus dem letzten Abruf (nur im Arbeitsspeicher, letzte 24 Std.) */
+function hgKurveSvg(){
+  const k = hgKurve; if (!k || !Array.isArray(k.p) || k.p.length < 2) return '';
+  const P = k.p, t0 = P[0][0], t1 = P[P.length - 1][0], W = 340, H = 90, L = 28, R = 8, T = 8, B = 16; if (!(t1 > t0)) return '';
+  const X = ms => L + (ms - t0) / (t1 - t0) * (W - L - R), Y = v => T + (H - T - B) * (1 - v / 100), f = x => x.toFixed(1);
+  const lo = Math.min(...P.map(q => q[1])), hi = Math.max(...P.map(q => q[1]));
+  const s = `<line class="hg-ax" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><text class="tx" x="${L - 5}" y="${f(Y(100) + 3)}" text-anchor="end">100</text><text class="tx" x="${L - 5}" y="${f(Y(0) + 3)}" text-anchor="end">0</text>`
+    + `<path class="hg-ln" d="${P.map((q, i) => `${i ? 'L' : 'M'}${f(X(q[0]))} ${f(Y(q[1]))}`).join('')}"/>`
+    + `<text class="tx" x="${L}" y="${H - 4}">vor 24 Std.</text><text class="tx" x="${W - R}" y="${H - 4}" text-anchor="end">zuletzt</text>`;
+  return `<p class="hg-vt mt-3 text-sm"><span class="font-semibold">Body Battery, letzte 24 Stunden</span></p><svg class="hg-ch" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-bk-txt">${s}</svg><p class="sr-only" id="hg-bk-txt">Body Battery der letzten 24 Stunden: kleinster Wert ${hgNo(lo)}, größter Wert ${hgNo(hi)}, zuletzt ${hgNo(P[P.length - 1][1])}.</p>`;
+}
+function hgAbAkt(){
+  const d = hgSt().d, t = iso(0), h = hgSt(); let o = '';
+  /* Intensitätsminuten: Summe der letzten 7 vollständigen Tage, mäßig und intensiv getrennt, ohne Ziel */
+  let im = 0, iv = 0, n = 0; for (let i = 1; i <= 7; i++) { const x = d[addD(t, -i)]; if (!x || hgWk(x, 'it') == null) continue; n++; im += hgV('im', x.im) || 0; iv += hgV('iv', x.iv) || 0; }
+  if (n) o += `<div class="hg-kv"><span class="min-w-0 flex-1">Intensitätsminuten, letzte 7 Tage</span><b>${hgNo(hgZahl(im + iv, 0))}</b><span class="text-xs" style="color:var(--mute)">bis gestern</span></div><p class="text-sm">Mäßig ${hgNo(hgZahl(im, 0))} Min., intensiv ${hgNo(hgZahl(iv, 0))} Min.${n < 7 ? ` <span style="color:var(--mute)">Werte an ${n} von 7 Tagen.</span>` : ''}</p>`;
+  const sp = hgLetzt('sp', 90, 1); if (sp) o += hgWz('Schritte', hgNo(hgZahl(sp.v, 0)), sp.day);
+  const kg = hgLetzt('kg'); if (kg) o += hgWz('Gewicht', hgNo(hgFmt('kg', kg.v)) + ' kg', kg.day);
+  const vo = hgLetzt('vo'); if (vo) o += hgWz('VO2max (Garmin, Rad)', String(Math.round(vo.v)), vo.day) + '<button class="ghost lbl !w-auto !px-3 !py-2 mb-2 text-sm" id="hgVo2B" style="min-height:44px" onclick="dykVo2g()">Verlauf in der VO2max-Grafik ansehen</button>';
+  if (h.fa != null) o += `<div class="hg-kv"><span class="min-w-0 flex-1">Fitnessalter (Garmin)</span><b>${Math.round(h.fa)}</b><span class="text-xs" style="color:var(--mute)">Spielwert</span></div>`;
+  if (kg || vo) o += `<p class="mt-2 text-xs" style="color:var(--mute)">Gewicht und VO2max: ohne Einfluss auf Plan, FTP oder Watt pro Kilogramm.</p>`;
+  if (!o) return '';
+  const V = [n ? 'it' : null, sp ? 'sp' : null, kg ? 'kg' : null].filter(Boolean);
+  if (V.length) o += hgVerlKopf() + hgVerlaeufe(V);
+  return hgAb('fx-hgakt', 'a', 'Aktivität und Körper', o);
+}
+/* Einmaliger Hinweis auf die weiteren Werte für alle, die schon vor F57 zugestimmt haben (S.hgHw = {at}: gesehen und geschlossen) */
+function hgNeuHinweis(){
+  if (S.hgHw) return '';
+  return `<section class="panel p-4 mt-4" id="fx-hgneu" role="status"><p class="font-semibold">Neu: weitere Werte von Garmin</p><p class="mt-1 text-sm">Die Seite heißt jetzt Gesundheitsdaten. Mit deiner bisherigen Zustimmung holt die App beim selben Abruf zusätzlich Schlafphasen, Body Battery, Stressdauer und Intensitätsminuten. Sie sind nur zur Ansicht und zählen nicht in die Einschätzung. Sie liegen wie alle Werte nur auf diesem Gerät und gehen nicht an den KI-Coach. Mit dem Widerruf unten löscht die App auch sie.</p>
+    <div class="mt-2 flex flex-wrap gap-2">${RL_LEGAL_ON ? `<button class="ghost !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="lglOpen('ds')">Datenschutzerklärung, Abschnitt 6a</button>` : ''}<button class="btn !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="hgNeuZu()">Verstanden</button></div></section>`;
+}
+function hgNeuZu(){ S.hgHw = {at:Date.now()}; save(); render(); }
 function dykHg(){ navGo('state'); goPg('shg'); dykFocus('fx-hg', '#hgJaB'); }
 /* Zeile unter Fortschritt */
 function hgSub(){
-  try { if (!hgOk()) return 'Schlaf, HFV und Ruhepuls aus Garmin'; const r = hgHeute(); if (!r || !hgHat2(hgSt().d, r.tag)) return 'Noch keine Nachtwerte'; return r.st ? hgTitel(r, hgGegen()) : r.g === 'event' ? 'Nur Werte am Eventtag' : 'Keine Einschätzung für heute'; } catch (e) { elog(e); return ''; }
+  try { if (!hgOk()) return 'Schlaf, HFV und Ruhepuls aus Garmin'; const r = hgHeute(); if (!r || !hgHat2(hgSt().d, r.tag)) return 'Noch keine Werte'; return r.st ? hgTitel(r, hgGegen()) : r.g === 'event' ? 'Nur Werte am Eventtag' : 'Keine Einschätzung für heute'; } catch (e) { elog(e); return ''; }
 }

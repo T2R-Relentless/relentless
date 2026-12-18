@@ -6,7 +6,9 @@
    S.hg = {v:1, last, tryAt, lu, fa, fz, d:{'JJJJ-MM-TT':{sl, hv, rh, rm, st, bx, bn, re, ox, sp, kg, vo}}}, höchstens 365 Tage
      sl Schlaf (Min.), hv HFV-Nachtwert (ms), rh Ruhepuls, rm:1 Ruhepuls gleich Tagesminimum (gilt als fehlend), st Stress im Mittel,
      bx/bn Body Battery höchster/niedrigster Wert, re Atemzüge, ox SpO2 (beide Tagesmittel), sp Schritte, kg Gewicht, vo VO2max Rad,
-     fa Fitnessalter. Nachtwerte stehen am Tag des Aufwachens. Fehlendes fehlt, es steht nie 0 da.
+     fa Fitnessalter. Nachtwerte stehen am Tag des Aufwachens. Fehlendes fehlt, es steht nie 0 da (Ausnahme F57: Dauern und Zähler, hgGruppe).
+     F57, nur zur Ansicht (HG_ANS, Kürzel bei HG_GR): bw, bs am Tag des Aufwachens, bc/bd und Stressdauern xr…xu, Intensitätsminuten im/iv
+     am Kalendertag, Schlafphasen pt/pl/pr/pw, aw, ss, sb an der Nacht wie sl. Die Tageskurve der Body Battery steht nie im Speicher (hgKurve).
      last letzter gelungener Abruf, tryAt letzter Versuch (ms), lu: ab diesem Tag fehlte zuletzt ein Teil der Nachtwerte,
      fz Einschätzung von heute, bevor die Einheit erledigt war (danach eingefroren), act und kq siehe 25b,
      lz {d, n}: Abrufe von heute, nach denen noch Nachtwerte fehlten (Abstand 1, 2, 4 Std.), ln: Abrufe in Folge mit fehlendem Teil
@@ -18,10 +20,31 @@
    Schnappschüssen in IndexedDB (hgSnapWeg), auch bei „Alles zurücksetzen“. Eine selbst geladene Sicherungsdatei bringt alles mit.
    Garmin-Werte stehen nie in S.mo. Die Automatik (aeRun) rechnet in hgOhne() und sieht sie nicht. */
 const HG_TAGE = 365, HG_ERST = 90, HG_MINN = 14, HG_STD = 36e5;
-const HG_GR = {sl:[120, 840], hv:[5, 250], rh:[30, 120], st:[1, 100], bx:[1, 100], bn:[1, 100], re:[4, 40], ox:[50, 100], sp:[1, 200000], kg:[30, 250], vo:[10, 100], fa:[5, 120]};
+const HG_GR = {sl:[120, 840], hv:[5, 250], rh:[30, 120], st:[1, 100], bx:[1, 100], bn:[1, 100], re:[4, 40], ox:[50, 100], sp:[1, 200000], kg:[30, 250], vo:[10, 100], fa:[5, 120],
+  /* F57, nur zur Ansicht (claude/garmin-gesundheit-fachregeln.md, Abschnitt F57): Body Battery Aufwachwert, Laden im Schlaf (mit Vorzeichen),
+     geladen/entladen am Tag; Schlafphasen tief/leicht/REM/wach (Min.), Aufwachen, Schlafwert (Garmin), Schlafbedarf (Min.);
+     Stressdauer je Stufe Ruhe/niedrig/mittel/hoch/Aktivität/keine Messung (Min.); Intensitätsminuten mäßig/intensiv */
+  bw:[5, 100], bs:[-100, 100], bc:[0, 200], bd:[0, 200], pt:[0, 840], pl:[0, 840], pr:[0, 840], pw:[0, 840], aw:[0, 60], ss:[1, 100], sb:[240, 720],
+  xr:[0, 1500], xl:[0, 1500], xm:[0, 1500], xh:[0, 1500], xa:[0, 1500], xu:[0, 1500], im:[0, 1440], iv:[0, 1440]};
+/* Felder je Tag in S.hg.d; HG_ANS: nur Ansicht, nie in Einschätzung, Plan oder Coach-Paket */
+const HG_ANS = ['bw', 'bs', 'bc', 'bd', 'pt', 'pl', 'pr', 'pw', 'aw', 'ss', 'sb', 'xr', 'xl', 'xm', 'xh', 'xa', 'xu', 'im', 'iv'];
+const HG_FELD = ['sl', 'hv', 'rh', 'st', 'bx', 'bn', 're', 'ox', 'sp', 'kg', 'vo', ...HG_ANS];
+const HG_PH = ['pt', 'pl', 'pr', 'pw'], HG_SX = ['xr', 'xl', 'xm', 'xh', 'xa', 'xu'];
+/* Gruppen eines Tages prüfen (Fachregel F57): Dauern und Zähler dürfen 0 sein, aber nur, wenn derselbe Tag einen anderen Wert der Gruppe
+   größer 0 hat; Stressdauern nur mit Stress-Tagesmittel (st) und zusammen höchstens 1500 Min.; Intensitätsminuten zusammen höchstens 1440;
+   Schlafphasen und Aufwachen nur mit Schlafdauer. Was nicht passt, fällt als Gruppe weg. Ändert e. */
+function hgGruppe(e){
+  const weg = L => L.forEach(k => { delete e[k]; }), da = L => L.filter(k => e[k] != null), sum = L => da(L).reduce((a, k) => a + e[k], 0);
+  if (e.st == null || sum(HG_SX) > 1500 || !da(HG_SX).some(k => e[k] > 0)) weg(HG_SX);
+  if (sum(['im', 'iv']) > 1440 || (da(['im', 'iv']).length && !da(['im', 'iv']).some(k => e[k] > 0) && e.sp == null && e.st == null)) weg(['im', 'iv']);
+  if (e.sl == null || !da(HG_PH).some(k => e[k] > 0)) weg(HG_PH);
+  if (e.sl == null) weg(['aw']);
+  if (da(['bc', 'bd']).length && !da(['bc', 'bd']).some(k => e[k] > 0)) weg(['bc', 'bd']);
+  return e;
+}
 const HG_KERN = ['sl', 'hv', 'rh'];
 const HG_ST = ['bereit', 'ruhig', 'erholung'];
-let hgBusy = false, hgMsg = null, hgGen = 0, hgRein = null, hgAus = 0;
+let hgBusy = false, hgMsg = null, hgGen = 0, hgRein = null, hgAus = 0, hgKurve = null; /* hgKurve: Body Battery der letzten 24 Std. aus dem letzten Abruf, nur im Arbeitsspeicher */
 
 /* ---------- Säubern ---------- */
 /* Wert k prüfen: Zahl (auch als Text) in den Grenzen, sonst null */
@@ -70,7 +93,7 @@ function hgNorm(o){
   if (hgTagOk(o.kq)) r.kq = o.kq;
   const d = o.d && typeof o.d === 'object' && !Array.isArray(o.d) ? o.d : {}, q = {};
   Object.keys(d).forEach(k => { const x = d[k]; if (!hgTagOk(k) || !x || typeof x !== 'object') return; const e = {};
-    ['sl', 'hv', 'rh', 'st', 'bx', 'bn', 're', 'ox', 'sp', 'kg', 'vo'].forEach(f => { const v = hgV(f, x[f]); if (v != null) e[f] = v; });
+    HG_FELD.forEach(f => { const v = hgV(f, x[f]); if (v != null) e[f] = v; }); hgGruppe(e);
     if (x.rm && e.rh != null) e.rm = 1; if (Object.keys(e).length) q[k] = e; });
   r.d = hgKurz(q, iso(0)); return r;
 }
@@ -82,7 +105,7 @@ function hgSt(){ if (!S.hg) return {v:1, d:{}}; if (S.hg !== hgRein) { S.hg = hg
 /* Während fn gibt es keine Garmin-Gesundheitswerte (hgHeute liefert null). Schirmt die Automatik ab (48i, aeRun). */
 function hgOhne(fn){ hgAus++; try { return fn(); } finally { hgAus--; } }
 /* Nur Werte und Zustimmung löschen, gespeichert wird beim Aufrufer. Ein laufender Abruf schreibt danach nichts mehr. */
-function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; hgRein = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
+function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; hgRein = null; hgKurve = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
 /* ---------- Schnappschüsse im Gerät ---------- */
 const HG_SNAP = ['hg', 'hgOk', 'hgKi', 'gmBed'];
 /* Zustand eines Schnappschusses v für das Wiederherstellen: Gesundheitswerte und Zustimmungen immer vom Stand von jetzt, ohne act */
@@ -102,7 +125,7 @@ async function hgSnapWeg(){
     if (!hgOk()) await bkMirror(); return n; } catch (e) { elog(e); return 0; }
 }
 /* Der Text vor der Zustimmung nennt Garmins Bedingungen, deshalb gilt der Hinweis damit als bestätigt (S.gmBed, 25c) */
-function hgZustimmen(){ S.hgOk = {at:Date.now(), v:1}; if (!gmBedOk()) S.gmBed = {at:Date.now(), v:1}; save(); return hgSync(); }
+function hgZustimmen(){ S.hgOk = {at:Date.now(), v:1}; S.hgHw = {at:Date.now()}; /* F57: der Text vor der Zustimmung nennt die weiteren Werte schon */ if (!gmBedOk()) S.gmBed = {at:Date.now(), v:1}; save(); return hgSync(); }
 function hgWiderruf(){ hgWeg(); save(); render(); }
 
 /* ---------- Abruf ---------- */
