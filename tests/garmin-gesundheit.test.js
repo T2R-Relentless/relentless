@@ -567,3 +567,100 @@ test('VO2max-Grafik: Garmins Werte aus dem Abruf als eigene Reihe, nur mit Zusti
   /* Widerruf: auch der Hinweis entfällt */
   eq(b.$("(hgWiderruf(), DYK.find(x => x[0] === 'vo2g')[4]())"), false, 'Hinweis ohne Werte nicht'); [a, b].forEach(x => x.noErrors());
 });
+
+/* ---------- F57: Gesundheitsdaten, weitere Werte (claude/garmin-gesundheit-fachregeln.md, Abschnitt F57) ---------- */
+const HT_F57 = {bw:81, bs:57, bc:67, bd:74, pt:80, pl:300, pr:100, pw:25, aw:2, xr:370, xl:290, xm:110, xh:40, xa:110, xu:43, im:30, iv:20, st:30};
+test('F57 Vermittler: neue Felder nur als Datum und Zahlen, Schlafwert und Schlafbedarf nicht geraten, Einzeltag und Kurve, fremder Aufbau', async () => {
+  const L = await htLib(), D = L.ggDicht;
+  eq(L.GG_SS_KEY, null, 'Schlüssel des Schlafwerts nicht belegt'); eq(L.GG_SB_MIN, false, 'Einheit des Schlafbedarfs nicht belegt');
+  const P = L.ggPlan('2026-11-10', HT); eq(P.slice(-3).map(q => q.weg), ['/usersummary-service/usersummary/daily?calendarDate=2026-11-12', '/usersummary-service/usersummary/daily?calendarDate=2026-11-11', '/wellness-service/wellness/bodyBattery/reports/daily?startDate=2026-11-11&endDate=2026-11-12'], 'Einzeltag nur heute und gestern, Kurve zwei Tage');
+  ok(P.every(q => /^\/[a-z-]+-service\/[A-Za-z0-9/?=&-]+$/.test(q.weg)), 'nur feste Adressen');
+  eq(D.tage({data:[{calendarDate:HT, stress:{avgLevel:30, restDurationInMillis:22200000, lowStressDurationInMillis:17400000, mediumStressDurationInMillis:6600000, highStressDurationInMillis:2400000, activityDurationInMillis:6600000, uncategorizedDurationInMillis:2580000, qualifier:'stressful'}, bodyBattery:{chargedValue:67, drainedValue:74, bodyBatteryDynamicFeedbackEvent:{feedbackShortType:'X'}}, intensityMinutes:{moderate:30, vigorous:20, goal:150}, calories:{burnedTotal:2500}}]}),
+    [{d:HT, st:30, bc:67, bd:74, xr:370, xl:290, xm:110, xh:40, xa:110, xu:43, im:30, iv:20}], 'Stressdauer in Minuten, ohne Einstufung, ohne Kalorien, ohne Wochenziel, ohne Rückmeldung');
+  eq(D.schlaf([{calendarDate:HT, sleepTimeSeconds:27000, deepSleepSeconds:4800, lightSleepSeconds:16200, remSleepSeconds:6000, awakeSleepSeconds:1500, awakeCount:2, sleepScores:{overall:{value:82, qualifierKey:'GOOD'}}, sleepNeed:{actual:480}, sleepScoreFeedback:'NEGATIVE_X', sleepQualityTypePK:'good'}, {calendarDate:'2026-11-11', deepSleepSeconds:4000}]),
+    [{d:HT, s:27000, pt:4800, pl:16200, pr:6000, pw:1500, aw:2}], 'Phasen und Aufwachen, kein Schlafwert, kein Bedarf, keine Texte; ohne Schlafdauer keine Nacht');
+  eq(D.tag({calendarDate:HT, bodyBatteryAtWakeTime:81, bodyBatteryDuringSleep:57, restingHeartRate:48, lastSevenDaysAvgRestingHeartRate:49, stressQualifier:'BALANCED', userProfileId:5}, HT), [{d:HT, bw:81, bs:57, rr:48}], 'kein 7-Tage-Mittel von Garmin');
+  eq(D.tag({bodyBatteryAtWakeTime:70}, '2026-11-11'), [{d:'2026-11-11', bw:70}], 'ohne Datum in der Antwort: der abgefragte Tag'); eq(D.tag(null, HT), [], '204'); eq(D.tag({}, HT), []);
+  const t0 = Date.UTC(2026, 10, 11, 12), desc = [{bodyBatteryValueDescriptorIndex:0, bodyBatteryValueDescriptorKey:'timestamp'}, {bodyBatteryValueDescriptorIndex:1, bodyBatteryValueDescriptorKey:'bodyBatteryStatus'}, {bodyBatteryValueDescriptorIndex:2, bodyBatteryValueDescriptorKey:'bodyBatteryLevel'}];
+  const rows = Array.from({length:200}, (_, i) => [t0 + i * 3e5, 'MEASURED', 50 + (i % 20)]), k = D.kurve([{date:HT, bodyBatteryValueDescriptorDTOList:desc, bodyBatteryValuesArray:rows, charged:null}, {date:'2026-11-11', bodyBatteryValuesArray:[[t0, 'x', 99]]}]);
+  ok(k.length > 2 && k.length <= 97 && k.every(q => q.length === 2 && typeof q[0] === 'number' && q[1] >= 0 && q[1] <= 100), 'nur [Zeit, Wert], höchstens alle 15 Min.: ' + k.length); ok(k[k.length - 1][0] - k[0][0] <= 864e5, 'höchstens 24 Std.');
+  eq(D.kurve([{bodyBatteryValuesArray:rows}]), [], 'ohne Spaltenliste nichts (Spalten nicht raten)'); eq(D.kurve(null), []);
+  await throws(() => D.tag('<html>', HT), /format/); await throws(() => D.kurve({fremd:1}), /format/);
+  const r = await L.ggAbruf(async w => /usersummary\/daily/.test(w) ? {status:500} : /bodyBattery/.test(w) ? {status:204} : {status:204, body:null}, HT, HT); ok(!r.code, 'Einzeltag fehlt: kein Abbruch'); eq(r.fehlt, ['tag']);
+});
+
+test('F57 Einlesen und Speicher: Grenzen, Gruppenregeln, Nullen nur bei Dauern, Kurve nur im Arbeitsspeicher, Sicherung behält die Werte', async () => {
+  const a = await boot({now:aeThu}), L = j => JSON.parse(JSON.stringify(a.w.hgLies(j, '2026-11-01', HT))), ms = Date.UTC(2026, 10, 12, 6, 30);
+  let r = L({schlaf:[{d:HT, s:27000, e:ms, pt:4800, pl:16200, pr:6000, pw:1500, aw:2, ss:80, sb:480}]}); eq(r.d[HT], {sl:450, pt:80, pl:270, pr:100, pw:25, aw:2, ss:80, sb:480}, 'Phasen in Minuten an der Nacht');
+  r = L({tag:[{d:HT, bw:81, bs:-12, rr:48}, {d:'2026-11-11', bw:4, bs:-101}]}); eq(r.d, {[HT]:{bw:81, bs:-12, rh:48, rr:1}}, 'Grenzen: Aufwachwert 5–100, Laden −100–100; echter Ruhepuls mit Kennzeichen');
+  eq(L({tage:[{d:HT, rh:44, rm:1}], tag:[{d:HT, rr:47}]}).d[HT], {rh:47, rr:1}, 'ausdrücklicher Ruhepuls geht dem Tagesminimum vor');
+  const N = x => JSON.parse(JSON.stringify(a.w.hgNorm({d:{[HT]:x}}).d[HT] || null));
+  eq(stable(N({sl:450, ...HT_F57})), stable({sl:450, ...HT_F57}), 'alles in den Grenzen bleibt');
+  eq(N({sl:450, xr:370, xl:0}), {sl:450}, 'Stressdauer ohne Stress-Tagesmittel fällt weg'); eq(N({st:30, xr:0, xl:0}), {st:30}, 'nur Nullen: keine Messung'); eq(N({st:30, xr:370, xl:0}), {st:30, xr:370, xl:0}, '0 gültig, wenn der Tag andere Werte der Gruppe hat');
+  eq(N({st:30, xr:1000, xl:600}), {st:30}, 'Summe über 1500 Min.'); eq(N({st:30, im:1000, iv:500}), {st:30}, 'Intensitätsminuten über 1440'); eq(N({st:30, im:0, iv:0}), {st:30, im:0, iv:0}, '0 Intensitätsminuten an einem Tag mit Uhr');
+  eq(N({pt:80, pl:270}), null, 'Phasen ohne Schlafdauer'); eq(N({sl:450, pt:0, pl:0, pr:0}), {sl:450}, 'Phasen nur aus Nullen'); eq(N({sl:450, aw:0}), {sl:450, aw:0});
+  eq(N({bx:80, bn:20, sp:8000, re:14, ox:95, im:40, iv:10, bc:60, bd:70}), null, 'ohne Uhr-Tag (kein Stress, Schlaf, HFV) keine Werte, die aus Fahrten stammen könnten'); eq(N({kg:72, vo:55}), {kg:72, vo:55}, 'Gewicht und VO2max bleiben');
+  eq(N({sl:450, ss:0, sb:900, bw:101, aw:61}), {sl:450}, 'Grenzen Schlafwert, Schlafbedarf, Aufwachwert, Aufwachen');
+  /* Abruf: Kurve nur im Arbeitsspeicher, neue Werte im Speicher und in der Sicherung */
+  const b = await htNetz(HT_OK), t0 = Date.now() - 6e5; b.$(`__antw = () => ({...${htNacht(HT)}, tage:[{d:'${HT}', rh:50, st:30, xr:370, xl:290, im:30, iv:20}], tag:[{d:'${HT}', bw:81, bs:57}], kurve:[[${t0 - 9e5}, 40], [${t0}, 60], ['x', 3], [${t0}, 101]]})`);
+  eq((await b.w.hgSync()).ok, true); eq(stable(b.$('S.hg.d[iso(0)]')), stable({sl:480, hv:60, rh:50, st:30, xr:370, xl:290, im:30, iv:20, bw:81, bs:57}));
+  eq(b.$('hgKurve.p'), [[t0 - 9e5, 40], [t0, 60]], 'nur gültige Punkte'); ok(!/kurve|"p":\[\[/.test(b.store()[b.$('K')]), 'Kurve nicht im Speicher'); ok(!('kurve' in b.$('S.hg')));
+  ok(/"bw":81/.test(b.$('JSON.stringify(S)')), 'Teil des Zustands und damit der Sicherungsdatei'); const st = b.store(); b.w.hgWiderruf(); eq(b.$('hgKurve'), null, 'Widerruf löscht auch die Kurve'); [a, b].forEach(q => q.noErrors());
+  const c = await boot({now:aeThu, store:st}); eq(c.$('hgSt().d[iso(0)].bw'), 81, 'nach dem Neustart da'); eq(c.$('hgKurve'), null, 'Kurve nach dem Neustart weg'); c.noErrors();
+});
+
+test('F57 Ruhepuls: Konto nur mit Fahrten (kein Schlaf, Ruhepuls = Fahrtminimum) zeigt nirgends einen Ruhepuls; Altdaten werden ausgefiltert', async () => {
+  const a = await htNetz(HT_OK), tage = []; for (let i = 0; i < 40; i++) tage.push({d:htPlus(HT, -i), rh:96 + (i % 5), ...(i % 3 ? {} : {rm:1})});
+  a.$(`__antw = () => ({tage:${JSON.stringify(tage)}, vo2:[{d:'${HT}', v:55}], fehlt:[]})`); eq((await a.w.hgSync()).ok, true);
+  eq(a.$('Object.values(S.hg.d).filter(x => x.rh != null || x.rm || x.rr).length'), 0, 'nichts gespeichert'); ok(!/"rh":/.test(a.store()[a.$('K')]), 'auch nicht im Speicher');
+  eq(a.$('hgHeute().w.rh.v'), null); eq(htK(a), null, 'keine Karte auf Heute');
+  a.$("hgAuf = {s:true, b:true, a:true}; navGo('state'); goPg('shg')"); const t = a.w.document.getElementById('app').textContent;
+  ok(!/Schläge\/Min\.|\b9[6-9]\b|\b100\b/.test(t.replace(/VO2max[^]*?55/, '')), 'kein Wert um 100 auf der Seite'); ok(/Keine Werte der Nacht gefunden/.test(t) && /Garmin-Uhr, die du auch nachts trägst/.test(t) && /Werte aus Radfahrten zählen hier nicht\./.test(t), 'klarer Leerzustand');
+  eq(a.w.document.getElementById('fx-hgverl'), null, 'kein Verlauf'); eq(a.w.document.getElementById('hg-cl-rh'), null, 'kein Ruhepuls im Vorlesetext');
+  ok(!/Ruhepuls/.test(a.$('JSON.stringify(coPack())')) || !/"rh":9/.test(a.$('JSON.stringify(coPack())')), 'nicht im Coach-Paket');
+  /* Altdaten von vor F57: Ruhepuls ohne Schlaf oder als Tagesminimum */
+  const alt = {v:1, last:Date.now(), d:{[htPlus(HT, -1)]:{rh:98}, [htPlus(HT, -2)]:{rh:44, rm:1, sl:480}, [htPlus(HT, -3)]:{rh:50, sl:480}, [htPlus(HT, -4)]:{rh:62, rr:1}}};
+  a.$(`S.hg = ${JSON.stringify(alt)}; save()`); const b = await boot({now:aeThu, store:a.store()});
+  eq(stable(b.$('hgSt().d')), stable({[htPlus(HT, -2)]:{sl:480}, [htPlus(HT, -3)]:{rh:50, sl:480}, [htPlus(HT, -4)]:{rh:62, rr:1}}), 'nur echte Ruhepulse bleiben'); b.$('save()'); ok(!/"rh":98|"rm":/.test(b.store()[b.$('K')]), 'beim nächsten Speichern entfernt');
+  eq(b.$(`hgStufe(hgSt().d, '${htPlus(HT, -4)}').w.rh.v`), null, 'echter Ruhepuls ohne Schlaf zählt weiter nicht in die Einschätzung'); [a, b].forEach(q => q.noErrors());
+});
+
+test('F57 Ansicht: Abschnitte, Pflichtsätze, Balken mit Vorlesetext, Tageswerte von gestern; keine Wirkung auf Einschätzung, Coach-Paket und KI-Wörter', async () => {
+  const a = await aeApp({on:false}); htSetz(a, {w:{...HT_HVD}}); const vor = a.$('JSON.stringify([hgHeute(), hgOvl(), coPack(), hgKiWort()])');
+  a.$(`Object.keys(S.hg.d).forEach(k => Object.assign(S.hg.d[k], ${JSON.stringify(HT_F57)})); hgKurve = {at:Date.now(), p:[[Date.now() - 864e5, 30], [Date.now() - 4e7, 80], [Date.now(), 55]]}; render()`);
+  eq(a.$('JSON.stringify([hgHeute(), hgOvl(), coPack(), hgKiWort()])'), vor, 'Einschätzung, Überlastungszeichen, Coach-Paket und KI-Wörter gleich'); eq(a.$('HG_KERN'), ['sl', 'hv', 'rh']);
+  a.$("hgAuf = {s:true, b:true, a:true}; navGo('state'); goPg('shg')"); const D = a.w.document, tx = id => D.getElementById(id).innerText.replace(/\s+/g, ' ');
+  ['fx-hgschlaf', 'fx-hgbb', 'fx-hgakt'].forEach(id => eq((D.querySelector('#' + id + ' .hg-pfl') || {textContent:id + ' fehlt: ' + D.getElementById('app').textContent.slice(0, 300)}).textContent, 'Schätzungen von Garmin, nur zur Ansicht. Sie zählen nicht in die Einschätzung.', id + ': Pflichtsatz als erste Zeile'));
+  ok(/Schlafphasen kann die Uhr nur ungefähr erkennen\./.test(tx('fx-hgschlaf')) && D.querySelector('#fx-hgschlaf .fnm'), 'Fußnote an den Schlafphasen');
+  eq(D.getElementById('hg-ph-txt').textContent, 'Tiefschlaf 1:20 Std., Leichtschlaf 5:00 Std., REM 1:40 Std., Wach 0:25 Std.'); ok(/Aufgewacht: 2-mal/.test(tx('fx-hgschlaf')) && /7-Tage-Mittel: tief 1:20, leicht 5:00, REM 1:40, wach 0:25 Std\./.test(tx('fx-hgschlaf')));
+  eq(D.getElementById('hg-sd-txt').textContent, 'Ruhe 6:10 Std., Niedrig 4:50 Std., Mittel 1:50 Std., Hoch 0:40 Std., Aktivität 1:50 Std., Keine Messung 0:43 Std.'); ok(D.querySelector('#fx-hgbb pattern#hg-sx5'), 'Aktivität schraffiert');
+  ok(/Body Battery beim Aufwachen 81 · 7-Tage-Mittel 81 heute/.test(tx('fx-hgbb')) && /Geladen im Schlaf \+57 heute/.test(tx('fx-hgbb')) && /Geladen \/ verbraucht \+67 \/ −74 gestern/.test(tx('fx-hgbb')) && /Stressdauer gestern/.test(tx('fx-hgbb')), tx('fx-hgbb').slice(0, 400));
+  ok(D.getElementById('hg-bk-txt') && /letzte 24 Stunden/.test(tx('fx-hgbb')), 'Kurve der letzten 24 Std.'); ok(/Intensitätsminuten, letzte 7 Tage 300 bis gestern/.test(tx('fx-hgakt')) && /Mäßig 180 Min\., intensiv 120 Min\. Werte an 6 von 7 Tagen\./.test(tx('fx-hgakt')), tx('fx-hgakt').slice(0, 300));
+  ok(!/Ziel|% vom|Stressful|GOOD|gut|schlecht/.test(tx('fx-hgschlaf') + tx('fx-hgbb') + tx('fx-hgakt')), 'kein Ziel, keine Wertung, keine Garmin-Texte'); ok(/Das ist keine Diagnose und kein Medizinprodukt\./.test(tx('fx-hg')));
+  eq(D.querySelectorAll('#fx-hgakt svg.hg-ch .hg-bar').length > 0, true, 'Intensitätsminuten als Balken'); ok(!/Schlafwert|Schlafbedarf/.test(tx('fx-hgschlaf')), 'ohne Werte kein Schlafwert und kein Schlafbedarf');
+  a.$(`S.hg.d[iso(0)].ss = 82; S.hg.d[iso(0)].sb = 480; render()`); ok(/Schlafwert \(Garmin\) 82/.test(tx('fx-hgschlaf')) && /Schlafbedarf laut Garmin 8:00 Std\./.test(tx('fx-hgschlaf')), 'mit belegtem Feld sichtbar, nur als Zahl');
+  a.$('S.hg.d[iso(0)].pt = 30; render()'); ok(!D.getElementById('hg-ph-txt') || D.getElementById('hg-ph-txt').textContent !== 'Tiefschlaf 0:30 Std., Leichtschlaf 4:30 Std., REM 1:40 Std., Wach 0:25 Std.', 'Phasen, die nicht zur Schlafdauer passen (über 15 Min.), erscheinen nicht');
+  [...D.querySelectorAll('#fx-hgschlaf button, #fx-hgbb button, #fx-hgakt button, details > summary')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.innerText));
+  a.w.__iMiss = new Map(); await a.en(); a.$('render()'); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Estimates from Garmin, for viewing only\. They do not count towards the assessment\./.test(D.getElementById('fx-hgbb').textContent) && /Your watch can only roughly detect sleep stages\./.test(D.getElementById('fx-hgschlaf').textContent), 'Pflichtsätze auf Englisch');
+  a.noErrors();
+});
+
+test('F57 Heute, Umbenennung, Zustimmung und Hinweis: höchstens 4 Werte auf Heute, Tippen öffnet die Seite; nirgends „Nachtwerte“; Zustimmungen gelten weiter; Hinweis einmal', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$('S.hg.d[iso(0)].bw = 81; S.hgHw = {at:1}');
+  a.$('navGo(null)'); const wz = () => a.w.document.getElementById('hg-wz'); eq([...wz().querySelectorAll('.hg-w')].map(e => e.textContent.replace(/\s+/g, ' ').trim()), ['Body Battery 81', 'Schlaf 8:00 Std.', 'HFV 60 ms', 'Ruhepuls 50']);
+  ok(wz().getBoundingClientRect().height >= 44 && wz().getBoundingClientRect().width <= 375, 'Tippfläche, passt in 375 pt'); wz().click(); eq(a.$('pg'), 'shg', 'öffnet die Gesundheitsdaten');
+  a.$('delete S.hg.d[iso(0)].bw; S.hg.d[iso(0)].rm = 1; navGo(null)'); eq([...wz().querySelectorAll('.hg-w')].map(e => e.textContent.replace(/\s+/g, ' ').trim()), ['Schlaf 8:00 Std.', 'HFV 60 ms'], 'kein Aufwachwert, Tagesminimum nie');
+  ok(!/Readiness|Bereitschaft/.test(a.w.document.getElementById('fx-hgk').textContent), 'kein nachgebautes Training Readiness');
+  /* Umbenennung: Heute, Fortschritt, Seite, Hinweis in „Wusstest du schon?“, Datenschutz, Coach-Einstellungen; deutsch und englisch */
+  const sicht = () => { a.$('navGo(null)'); let t = a.text(); a.$("navGo('state')"); t += a.text(); a.$("hgAuf = {s:true, b:true, a:true}; goPg('shg')"); t += a.w.document.getElementById('app').textContent; return t + DYK_T(); }, DYK_T = () => a.$("DYK.filter(x => /^hg/.test(x[0])).map(x => trText(x[1]) + trText(x[2])).join(' ')") + a.$("trText(lglDs().replace(/<[^>]+>/g, ''))");
+  let t = sicht(); ok(!/Nachtwert/.test(t), 'kein „Nachtwerte“: ' + (t.match(/.{40}Nachtwert.{20}/) || [''])[0]); ok(/Gesundheitsdaten/.test(t));
+  await a.en(); t = sicht(); ok(!/\b[Nn]ight values|Nachtwert/.test(t), 'kein „night values“: ' + (t.match(/.{40}ight values.{20}/) || [''])[0]); ok(/Health data/.test(t)); a.w.setLang('de');
+  /* Zustimmungen von vor dem Update gelten weiter, ohne neue Abfrage */
+  a.$("S.hgKi = {at:1, v:1}; S.coach.team = 'x'; delete S.hgHw; save()"); const b = await boot({now:aeThu, store:a.store()}); eq(b.$('[hgOk(), !!(S.hgKi && S.hgKi.v === 1)]'), [true, true]);
+  b.$("navGo('state'); goPg('shg')"); ok(b.w.document.getElementById('fx-hgneu'), 'Hinweis auf die weiteren Werte'); ok(!b.w.document.getElementById('hgJaB'), 'keine neue Zustimmung');
+  ok(/Schlafphasen, Body Battery, Stressdauer und Intensitätsminuten/.test(b.w.document.getElementById('fx-hgneu').textContent) && b.w.document.querySelector('#fx-hgneu button').getBoundingClientRect().height >= 44);
+  b.w.hgNeuZu(); eq(b.w.document.getElementById('fx-hgneu'), null, 'geschlossen'); const c = await boot({now:aeThu, store:b.store()}); c.$("navGo('state'); goPg('shg')"); eq(c.w.document.getElementById('fx-hgneu'), null, 'bleibt zu');
+  c.$('delete S.hgOk; delete S.hgHw; render()'); c.w.hgZustimmen(); c.$('render()'); eq(c.w.document.getElementById('fx-hgneu'), null, 'neue Zustimmung: kein Hinweis');
+  const dk = c.$("DYK.find(x => x[0] === 'hgab')"); ok(dk && dk[3] === 'dykHgAb()', 'Hinweis in „Wusstest du schon?“'); c.w.dykHgAb(); await c.tick(150); eq(c.$('pg'), 'shg'); ok(c.$('hgAuf.b') === true && (!c.w.document.getElementById('fx-hgbb') || c.w.document.getElementById('fx-hgbb').open), 'Anker auf den Abschnitt');
+  [a, b, c].forEach(q => q.noErrors());
+});
