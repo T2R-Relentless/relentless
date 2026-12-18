@@ -78,6 +78,22 @@ test('F27: Auswahl nach Priorität, Kalibrierung, Trend nur aus gültigen Werten
   t.noErrors();
 });
 
+test('Abbruchkriterien beim VO2max-Test: beide Testarten tragen sie in der Testeinheit und in der Anleitung, Deutsch und Englisch, auch im Export', async () => {
+  const a = await boot(); makePlan(a, v2Dat());
+  const DE = 'Brich ab bei Brustschmerz, Schwindel, ungewöhnlicher Atemnot oder Herzstolpern. Teste nur gesund und fieberfrei. Hast du Vorerkrankungen, klär den Maximaltest vorher ärztlich ab.';
+  const EN = 'Stop if you get chest pain, dizziness, unusual shortness of breath or palpitations. Only test when you are healthy and free of fever. If you have a medical condition, get the maximal test cleared by a doctor first.';
+  for (const k of ['R', 'F']) { const u = a.$(`vo2Unit('${k}')`); ok(u.st.endsWith(DE), 'Ablauftext endet mit den Abbruchkriterien: ' + k); ok(a.w.zwoXml(a.$('S.p'), u, null, 'Test').includes(DE), 'ungekürzt in der Zwift-Beschreibung: ' + k); }
+  let g = a.w.vo2Guide(); ok(!g.includes('Brich ab'), 'im Aufklapper nicht doppelt'); ok(g.includes('Spitzenpuls mindestens 95 % deiner HFmax oder Puls steigt bis zum Ende.'), 'Gültigkeitsregel unverändert');
+  /* in der Testeinheit dauernd sichtbar, nicht eingeklappt */
+  for (const k of ['R', 'F']) { const b = await boot(); makePlan(b, v2Dat()); b.w.vo2PlanTest(k); const j = b.$(`S.plan.findIndex(x => x && x.vo2t === '${k}')`); ok(j >= 0, 'eingeplant: ' + k); b.$(`navGo('week'); open = ${j}; render()`); await b.tick(40); ok(b.text().includes(DE), 'sichtbar in der eingeplanten Testeinheit, ohne Aufklappen: ' + k + ' | ' + b.voll().includes(DE));
+    const pu = b.w.document.getElementById('v2-stopu'); ok(pu && pu.tagName === 'P' && pu.textContent === DE && !pu.closest('details'), 'eigener Absatz am Ende des Ablaufs: ' + k); ok(/^Ablauf:/.test(pu.previousElementSibling.textContent) && !pu.previousElementSibling.textContent.includes('Brich ab'), 'Ablauf davor ohne die Sätze: ' + k); eq(b.$(`S.plan[${j}].st`), b.$(`vo2Unit('${k}')`).st, 'gespeicherter Text unverändert (Export): ' + k); }
+  const c = await boot(); makePlan(c, v2Dat()); c.$("navGo('state'); goPg('svo2')"); await c.tick(40); const ps = c.w.document.getElementById('v2-stop'), dt = ps && ps.nextElementSibling;
+  ok(c.text().includes(DE), 'auf der VO2max-Seite sichtbar ohne Aufklappen'); ok(ps && !ps.closest('details') && ps.textContent === DE, 'eigener Absatz, nicht im Aufklapper'); ok(dt && dt.tagName === 'DETAILS' && !dt.open && /So läuft der Test/.test(dt.querySelector('summary').textContent), 'direkt über dem zugeklappten Aufklapper');
+  ok(parseFloat(c.w.getComputedStyle(ps).fontSize) >= 14 && c.w.getComputedStyle(ps).color === c.w.getComputedStyle(ps.closest('section').querySelector('p.font-semibold')).color, 'normale Schriftgröße und Textfarbe'); eq(c.voll().split(DE).length - 1, 1, 'steht dort genau einmal'); ok(c.voll().indexOf(DE) < c.voll().indexOf('Spitzenpuls mindestens 95 %'), 'vor der 95-%-Regel');
+  await c.en(); for (const k of ['R', 'F']) ok(c.w.trText(c.$(`vo2Unit('${k}')`).st).endsWith(EN), 'englischer Ablauftext: ' + k);
+  c.$("navGo('state'); goPg('svo2')"); await c.tick(40); eq(c.w.document.getElementById('v2-stop').textContent, EN, 'englisch sichtbar über dem Aufklapper'); ok(c.text().includes(EN) && !c.w.vo2Guide().includes('Stop if'), 'englisch nicht doppelt'); c.noErrors();
+});
+
 test('F27: Testeinheiten, Einplanen mit Schnappschuss, Grafik und Export', async () => {
   const a = await boot(); makePlan(a, v2Dat());
   const u = a.$("vo2Unit('R')"); eq(u.ramp.s, 100); eq(u.ramp.inc, 20); eq(u.vo2t, 'R'); ok(/jede Minute \+20 W/.test(u.st));
@@ -231,7 +247,7 @@ test('F38: Rechenbeispiel 75 kg, HFmax 185, Ruhepuls 50, 200 W bei Puls 140 → 
   a.$('S.p.hrMax = 190'); near(v2rOf(a, id).v, 53.7, .2, 'HFmax 190: neu gerechnet ohne die Datei');
   /* ohne gemessene HFmax: kein Wert, Hinweis zum Bestimmen */
   a.$('S.p.hrMax = 0; if (S.d) S.d.hrMax = 0'); eq(v2rOf(a, id).x, 'nohm'); eq(a.$('vo2rSum().tr'), null);
-  a.$("navGo('state'); goPg('svo2')"); await a.tick(40); const t = a.text(); ok(/Trend aus Fahrten/.test(t) && /gemessene HFmax/.test(t) && /Rampentest, einem Rennen/.test(t), 'Hinweis ohne HFmax');
+  a.$("navGo('state'); goPg('svo2')"); await a.tick(40); const t = a.text(); ok(/Trend aus Fahrten/.test(t) && /gemessene HFmax/.test(t) && /So bestimmst du die HFmax/.test(t) && /Rampentest, einem Rennen/.test(a.voll()), 'Hinweis ohne HFmax');
   a.noErrors();
 });
 
@@ -348,7 +364,7 @@ test('F38: Rückrechnung älterer Garmin-Fahrten (6 Monate, neueste zuerst, höc
     .concat([{id:'i6', d:iso(-8), n:'ohne Puls', sec:3000, np:200, gid:'6'}, {id:'i7', d:iso(-7), n:'ohne Watt', sec:3000, np:0, hr:140, gid:'7'}, {id:'i8', d:iso(-6), n:'kurz', sec:1800, np:200, hr:140, gid:'8'},
       {id:'i9', d:iso(-200), n:'alt', sec:3000, np:200, hr:140, gid:'9'}, {id:'i10', d:iso(-4), n:'Datei', sec:3000, np:200, hr:140}]); save()`);
   eq(a.$('vo2rTodo().map(x => x.id)'), ['i5', 'i4', 'i3', 'i2', 'i1'], 'nur Fahrten mit Rohdaten, neueste zuerst');
-  a.$("navGo('state'); goPg('svo2')"); await a.tick(40); let t = a.text(); ok(/Trend aus Fahrten/.test(t) && /5 Fahrten der letzten 6 Monate mit Wattmesser, Puls und mindestens 40 Minuten sind noch nicht ausgewertet/.test(t), 'Bereich mit Angebot: ' + t.slice(0, 200));
+  a.$("navGo('state'); goPg('svo2')"); await a.tick(40); let t = a.text(); ok(/Trend aus Fahrten/.test(t) && /5 Fahrten der letzten 6 Monate mit Wattmesser, Puls und mindestens 40 Minuten sind noch nicht ausgewertet/.test(a.voll()), 'Bereich mit Angebot: ' + t.slice(0, 200));
   ok(a.w.document.querySelector('#fx-v2rfill button.btn'), 'Knopf');
   /* Garmin-Attrappe: Fahrt gid 3 ohne Aufzeichnung, gid 2 beim ersten Mal gedrosselt */
   a.w.__got = []; a.w.__rated = 0;
@@ -369,7 +385,7 @@ test('F38: Rückrechnung älterer Garmin-Fahrten (6 Monate, neueste zuerst, höc
   a.$("navGo('state'); goPg('svo2')"); await a.tick(30); ok(/Garmin-Anmeldung abgelaufen/.test(a.text()));
   /* läuft schon ein anderer Abruf, startet die Rückrechnung nicht */
   a.$('impMm = {i:0, n:1}'); a.w.__got = []; await a.w.vo2rFillGo(); eq(a.$('__got'), [], 'nicht gleichzeitig mit anderem Abruf'); a.$('render()'); ok(/Gerade lädt die App schon andere Fahrten/.test(a.text())); a.$('impMm = null');
-  await a.en(); a.$("navGo('state'); goPg('svo2')"); await a.tick(30); ok(/Analyse older rides/.test(a.text()) && /2 rides of the last 6 months/.test(a.text()), 'Englisch');
+  await a.en(); a.$("navGo('state'); goPg('svo2')"); await a.tick(30); ok(/Analyse older rides/.test(a.text()) && /2 rides of the last 6 months/.test(a.voll()), 'Englisch');
   a.noErrors();
 });
 
@@ -435,7 +451,7 @@ test('F38 Korrektur: Drift nur im ausgewerteten Teil, Texte, Hinweis Rollenfahrt
   ok(/Im Trend stecken Rollenfahrten/.test(t), 'sichtbare Zeile'); const b = a.w.document.querySelector('#fx-v2rin button'); ok(b && b.getBoundingClientRect().height >= 44, 'Knopf mindestens 44 pt');
   a.w.vo2rInGo(); await a.tick(150); ok(a.$("document.getElementById('fx-v2ropt').open"), 'Einstellungen aufgeklappt'); eq(a.$('document.activeElement && document.activeElement.id'), 'v2rOpt-noIn', 'Schalter fokussiert');
   a.w.vo2rOptTog('noIn'); await a.tick(20); ok(!/Im Trend stecken Rollenfahrten/.test(a.text()), 'ohne Rollenfahrten kein Hinweis'); a.w.vo2rOptTog('noIn');
-  a.$('S.p.hrMax = 0; if (S.d) S.d.hrMax = 0; render()'); await a.tick(20); ok(/Einstellungen → Herzfrequenz und Leistungsmesser/.test(a.text()), 'richtiger Seitenname');
+  a.$('S.p.hrMax = 0; if (S.d) S.d.hrMax = 0; render()'); await a.tick(20); ok(/Einstellungen → Herzfrequenz und Leistungsmesser/.test(a.voll()), 'richtiger Seitenname');
   a.$('S.p.hrMax = 185; render()'); await a.en(); a.$("navGo('state'); goPg('svo2')"); await a.tick(30); t = a.text();
   ok(/counts towards the trend/.test(t) && /The trend includes indoor rides/.test(t) && /Set indoor rides/.test(t) && /tends to be too high/.test(t), 'Englisch');
   a.noErrors();

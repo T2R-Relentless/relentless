@@ -24,8 +24,7 @@ test('Pilotübungen: Englisch für alle neuen Texte', async () => {
   const a = await boot(); await a.w.i18nLoad(); const has = t => a.$(`I18N[iNorm(${JSON.stringify(t)}).k] != null`), miss = [];
   PILOT.forEach(id => { const e = a.$(`EXI['${id}']`);
     [e.q, e.atm, e.sp, e.ez, e.hd, e.k, e.r, e.v, ...e.a, ...e.b.map(x => x[0]), ...e.f].filter(Boolean).forEach(t => { if (!has(t)) miss.push(id + ': ' + t); }); });
-  ['Merksatz', 'Ausgangsposition', 'Bewegung', 'Atmung', 'Das solltest du spüren', 'Leichter', 'Schwerer', 'Hier spürst du es',
-    'Tippe auf einen Schritt, um das Bild in dieser Position anzuhalten. Nochmal tippen läuft weiter.'].forEach(t => { if (!has(t)) miss.push(t); });
+  ['Merksatz', 'Ausgangsposition', 'Bewegung', 'Atmung', 'Das solltest du spüren', 'Leichter', 'Schwerer', 'Hier spürst du es'].forEach(t => { if (!has(t)) miss.push(t); });
   eq(miss.slice(0, 8), []);
 });
 
@@ -125,7 +124,7 @@ test('Übungsvideos: Dateien vorhanden, Fenster zeigt Video, Schritt hält es an
   eq([1, 3.5, 7, 10, 13].map(t => a.$(`exVidPhase(EXVID.birddog, ${t})`)), [0, 1, 0, 1, 0], 'Bird Dog: Beschriftung „gestreckt“ auf beiden Seiten');
   a.$(`openEx('deadbug')`);
   ok(a.$(`!!document.querySelector('.exov video[data-exv="deadbug"][muted][playsinline][loop]')`), 'Video im Übungsfenster, stumm und ohne Vollbild');
-  ok(a.$(`!document.querySelector('.exov .exbleg')`) && /Bewegungsablauf vereinfacht/.test(a.text()), 'keine Zonen-Legende, passender Hinweistext');
+  ok(a.$(`!document.querySelector('.exov .exbleg')`) && !/Die Animation zeigt/.test(a.text()) && /Technik vor Gewicht\. Bei Schmerzen abbrechen\. Lass dir die Übung bei Unsicherheit einmal von einer Trainerin oder einem Trainer zeigen\./.test(a.text()), 'keine Zonen-Legende, Sicherheitshinweis bleibt sichtbar');
   a.$('exHoldTap(1)'); a.$('exVidSync()');
   ok(a.$(`document.querySelector('.exov video').paused`) && a.$(`[...document.querySelectorAll('.exov .exph')].map(x => x.classList.contains('on')).join()`) === 'false,true', 'Schritt hält das Video in Phase 1 an');
   a.$(`exVidFail(document.querySelector('.exov video'))`);
@@ -133,7 +132,7 @@ test('Übungsvideos: Dateien vorhanden, Fenster zeigt Video, Schritt hält es an
   a.$(`delete exVidBad.deadbug; closeEx()`);
   ok(a.$(`(exLibrary().match(/<img class="exvid"/g) || []).length === Object.keys(EXVID).filter(id => EXGROUPS.some(g => g[1].includes(id))).length`), 'Übungsübersicht zeigt die Startbilder (Reiseübungen stehen nicht in der Übersicht)');
   a.$(`openEx('couch')`); ok(a.$(`!document.querySelector('.exov video') && !!document.querySelector('.exov g[data-ex="couch"]')`), 'andere Übungen unverändert'); a.$('closeEx()');
-  await a.w.i18nLoad(); ok(a.$(`I18N[iNorm('Die Animation zeigt den Bewegungsablauf vereinfacht.').k] != null`), 'Englisch für den Hinweistext');
+  await a.w.i18nLoad(); ok(a.$(`I18N[iNorm('Technik vor Gewicht.').k] != null && I18N[iNorm('Bei Schmerzen abbrechen.').k] != null && I18N[iNorm('Lass dir die Übung bei Unsicherheit einmal von einer Trainerin oder einem Trainer zeigen.').k] != null`), 'Englisch für den Sicherheitshinweis');
   a.noErrors();
 });
 

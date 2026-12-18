@@ -237,14 +237,14 @@ test('Einstellungen: Abschnitt mit Schalter #copuOn, Uhrzeit, Pro-Code, Erkläru
   ok(a.w.document.getElementById('copuOn').disabled, 'ohne Coach gesperrt');
   a.w.coSet('on', true); t = a.page('set-coach'); const d = a.w.document;
   ok(!d.getElementById('copuOn').disabled && d.getElementById('copuH').value === '7' && d.getElementById('copuTeam'), 'Schalter, Uhrzeit 7:00, Pro-Code');
-  ok(/Was verlässt dabei das Gerät/.test(t) && /USA/.test(d.getElementById('fx-copu').textContent) && /Push-Adresse/.test(d.getElementById('fx-copu').textContent), 'Erklärung');
+  ok(/Was verlässt bei der Benachrichtigung das Gerät\?/.test(t) && d.querySelectorAll('#fx-copu details.infok').length === 1 && !!(d.querySelector('#fx-copu details.infok').compareDocumentPosition(d.getElementById('copuOn')) & 4) && /USA/.test(d.getElementById('fx-copu').textContent) && /Push-Adresse/.test(d.getElementById('fx-copu').textContent), 'Erklärung');
   ok(!/Test-Benachrichtigung/.test(t), 'Test erst nach dem Einschalten');
   for (const el of d.querySelectorAll('#fx-copu input, #fx-copu select, #fx-copu summary')) ok(el.getBoundingClientRect().height >= 22, 'Bedienelement sichtbar');
   ok(d.querySelector('#fx-copu label').getBoundingClientRect().height >= 44, '44 pt Tippfläche'); ok(d.querySelector('#fx-copu summary').getBoundingClientRect().height >= 44, '44 pt Aufklapper');
   a.w.copuSupport = () => 'ios'; t = a.page('set-coach'); ok(/zum Home-Bildschirm hinzugefügt/.test(t), 'iPhone-Hinweis');
   a.w.copuSupport = () => 'ok'; a.w.navGo(null); a.w.dykSet('settings', 'copu'); eq(a.$('pg'), 'set-coach', 'Hinweis öffnet die Coach-Seite');
   ok(a.$('DYK').some(x => x[0] === 'copu'), 'DYK-Eintrag');
-  await a.en(); t = a.page('set-coach'); ok(/Morning notification/.test(t) && /Notify me in the morning/.test(t) && /What leaves your device/.test(t), 'Englisch');
+  await a.en(); t = a.page('set-coach'); ok(/Morning notification/.test(t) && /Notify me in the morning/.test(t) && /What leaves your device for the notification\?/.test(t), 'Englisch');
   a.noErrors();
 });
 

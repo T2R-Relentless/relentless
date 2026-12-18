@@ -159,7 +159,7 @@ test('VO2max aus der Historie für schon geladene Kurven: Vorauswahl ohne Downlo
     c1:{d:'2025-04-20', n:'C', kg:85, v:${JSON.stringify(cur(350))}, o:MM_D.map(() => 0), s:'f'}, d1:{d:'2025-05-10', n:'D', kg:85, v:${JSON.stringify(cur(410))}, o:MM_D.map(() => 0), s:'f'}};
     S.arch = [['a1', '2025-03-01', 140, '1'], ['b1', '2025-04-10', 139, '2'], ['c1', '2025-04-20', 141, '3'], ['d1', '2025-05-10', 0, '4']].map(([id, d, hr, g]) => ({id, d, n:id, km:25, hm:300, sec:3300, np:280, hr:hr || undefined, gid:'9' + g, imp:1}));`);
   eq(a.$('impVo2Todo().map(x => x.id)'), ['a1', 'b1'], 'C kein neuer 5-min-Bestwert, D ohne Puls: nicht laden');
-  a.$("goPg('state'); goPg('svo2')"); ok(/VO2max aus der Historie/.test(a.text()) && /2 ältere Fahrten kommen in Frage/.test(a.text()), 'Karte auf der VO2max-Seite');
+  a.$("goPg('state'); goPg('svo2')"); ok(/VO2max aus der Historie/.test(a.text()) && /2 ältere Fahrten kommen in Frage/.test(a.voll()), 'Karte auf der VO2max-Seite');
   a.w.__got = []; a.$(`gmRide = async g => { __got.push(g.id); const pk = g.id === '92' ? 181 : 160, w = g.id === '92' ? 395 : 300, t0 = Date.parse(g.id === '92' ? '2025-04-10T15:00:00Z' : '2025-03-01T15:00:00Z') / 1000, pts = []; let t = t0;
     const seg = (n, p, h) => { for (let i = 0; i < n; i++) pts.push({t:t++, p, h, d:t * 8, a:300}); }; seg(1200, 200, 130); for (let i = 0; i < 300; i++) pts.push({t:t++, p:w, h:Math.round(150 + (pk - 150) * i / 299), d:t * 8, a:300}); seg(1500, 210, 140);
     return {r:{pts, ses:[], name:'x'}, name:'x'}; }`);

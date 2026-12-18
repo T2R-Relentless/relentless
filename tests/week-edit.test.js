@@ -140,7 +140,7 @@ test('Wusstest du schon: Knopf landet direkt im passenden Abschnitt und Feld', a
     a.page(null); a.$(`dykGo(${JSON.stringify(act)})`); await a.tick(150);
     ok(doc.getElementById(id), `${act}: Abschnitt ${id} vorhanden`); const f = doc.activeElement; if (foc) ok(f && (f.id === foc || f.type === foc), `${act}: Feld ${foc} hat den Fokus (${f && (f.id || f.type)})`);
   }
-  ok(a.$('wpOn()') && /Woche planen/.test(a.text()) && /Am Wochenende kein Pendeln/.test(a.text()), 'Woche: „Woche planen“ mit Pendeln aufgeklappt (F46)'); ok(!/Diese Woche nicht alles machbar/.test(a.text()), 'alter Abschnitt nicht mehr in der laufenden Woche'); a.noErrors();
+  ok(a.$('wpOn()') && /Woche planen/.test(a.text()) && !!a.w.document.querySelector('.wp-body .wp-list'), 'Woche: „Woche planen“ mit Tagesliste aufgeklappt (F46)'); ok(!/Diese Woche nicht alles machbar/.test(a.text()), 'alter Abschnitt nicht mehr in der laufenden Woche'); a.noErrors();
 });
 
 /* Nachgeholter Fitness-Check: der nächste reguläre Check liegt mindestens 5 Wochen danach, nie in Erholung oder Taper (Fachregel 22.11.2026) */

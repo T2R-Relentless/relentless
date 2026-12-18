@@ -241,16 +241,16 @@ function copuSec(){
   const hint = su === 'ios' ? `<p class="mt-2 text-sm" style="color:#9a6a00">Auf dem iPhone kommen Benachrichtigungen nur, wenn Relentless zum Home-Bildschirm hinzugefügt ist (Teilen → Zum Home-Bildschirm). Öffne die App dann von dort.</p>`
     : su === 'none' ? `<p class="mt-2 text-sm" style="color:#9a6a00">Dieser Browser kann keine Benachrichtigungen empfangen.</p>` : '';
   return `<section class="panel mt-3 p-4" id="fx-copu"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(COPU_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Morgen-Benachrichtigung</p></div>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Jeden Morgen zur gewählten Uhrzeit eine kurze Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Absender ist „Relentless Coach“, ohne deinen Namen.</p>${hint}
+    ${infoK('Was verlässt bei der Benachrichtigung das Gerät?', `
+      <p>Jeden Morgen zur gewählten Uhrzeit eine kurze Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Absender ist „Relentless Coach“, ohne deinen Namen.</p>
+      <p>Der Server der App (Netlify, Frankfurt) speichert die Push-Adresse dieses Geräts, Uhrzeit, Zeitzone, Sprache und bis zu 7 kurze Sätze zu deinem Plan, ohne Namen und Befinden. Zugestellt wird über Apple, Google oder Mozilla, auch in den USA.</p>
+      <p>Ausschalten löscht den Eintrag sofort, sonst nach 30 Tagen ohne App.</p>`)}${hint}
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${co ? '' : ';opacity:.55'}"><input id="copuOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${co && !copuBusy ? '' : 'disabled'} onchange="copuSchalter(this.checked)"> Morgens benachrichtigen</label>
     ${co ? '' : '<p class="text-sm" style="color:var(--mute)">Zuerst oben den Coach einschalten.</p>'}
     <div class="mt-3">${field('Uhrzeit', `<select id="copuH" class="inp" style="min-height:44px" onchange="copuStunde(this.value)">${opts}</select>`)}</div>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Braucht den Pro-Code oben.</p>
+    ${c.team ? '' : '<p class="mt-1 text-xs" style="color:var(--mute)">Braucht den Pro-Code oben.</p>'}
     ${on ? `<button class="ghost mt-3 w-full text-sm" style="min-height:44px" ${copuBusy ? 'disabled' : ''} onclick="copuTest()">Test-Benachrichtigung</button>` : ''}
-    ${copuMsg ? `<p class="mt-2 text-sm${copuGut ? ' font-semibold' : ''}" role="status" style="color:${copuGut ? 'var(--teal)' : '#9a6a00'}">${esc(copuMsg)}</p>` : ''}
-    <details class="mt-3"><summary class="text-sm font-semibold" style="min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none"><span>Was verlässt dabei das Gerät?</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI('<path d="M7 10l5 5 5-5"/>', 16)}</span></summary>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Der Server der App (Netlify, Frankfurt) speichert die Push-Adresse dieses Geräts, Uhrzeit, Zeitzone, Sprache und bis zu 7 kurze Sätze zu deinem Plan, ohne Namen und Befinden. Zugestellt wird über Apple, Google oder Mozilla, auch in den USA.</p>
-      <p class="mt-1 text-xs" style="color:var(--mute)">Ausschalten löscht den Eintrag sofort, sonst nach 30 Tagen ohne App.</p></details></section>`;
+    ${copuMsg ? `<p class="mt-2 text-sm${copuGut ? ' font-semibold' : ''}" role="status" style="color:${copuGut ? 'var(--teal)' : '#9a6a00'}">${esc(copuMsg)}</p>` : ''}</section>`;
 }
 DYK_AT.copu = ['set-coach', 'fx-copu', '#copuOn'];
 WN_IC.copu = COPU_IC;

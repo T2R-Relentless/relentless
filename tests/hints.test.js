@@ -57,3 +57,40 @@ test('Alle Knöpfe der Startseite lösen keinen Fehler aus', async () => {
   }
   eq(bad, []); ok(ocs.length >= 10, ocs.length + ' Knöpfe geprüft');
 });
+
+/* Hinweise ausdünnen: Jede Fußnote mit Stern (fnStern) hat davor eine Marke (fnMark) an Bezugswort, Feldnamen oder
+   Überschrift derselben Karte (kleinster gemeinsamer Rahmen umfasst nicht mehrere Karten), und jede Marke hat ihre Fußnote. Zeilen ohne eindeutigen Bezug sind Kleingedrucktes ohne Stern. */
+const fnPruef = a => a.$(`(() => { const bad = []; let pend = [];
+  for (const e of document.querySelectorAll('#app .fnm')) { const f = e.closest('.fnst');
+    if (!f) { pend.push(e); continue; }
+    if (!pend.length) bad.push('Fußnote ohne Marke: ' + f.textContent.trim().slice(0, 70));
+    else for (const m of pend) { let c = f.parentElement; while (c && !c.contains(m)) c = c.parentElement; if (!c || c.id === 'app' || (!c.closest('section, div.panel') && /\\bspace-y-[4-9]\\b/.test(c.className)) || c.querySelectorAll('section, div.panel').length > 1) bad.push('Marke nicht in der Karte der Fußnote: ' + m.parentElement.textContent.trim().slice(0, 50) + ' | ' + f.textContent.trim().slice(0, 50)); }
+    pend = []; }
+  pend.forEach(m => bad.push('Marke ohne Fußnote: ' + m.parentElement.textContent.trim().slice(0, 70)));
+  return bad; })()`);
+test('Fußnoten: kein Stern ohne Marke und keine Marke ohne Fußnote auf allen Hauptseiten und in der Planung', async () => {
+  const bad = []; let nF = 0, nK = 0; const chk = (a, wo) => { fnPruef(a).forEach(b => bad.push(wo + ': ' + b)); nF += a.w.document.querySelectorAll('#app .fnst .fnm').length; nK += a.$("[...document.querySelectorAll('#app .fnst')].filter(f => !f.querySelector('.fnm')).length"); };
+  for (const sc of SCEN) {
+    const a = await boot(); makePlan(a, sc.d, sc.subs); a.page(null); chk(a, sc.id + ' start');
+    for (const k of PAGES.concat(['svo2', 'sprof', 'shg', 'set-coach'])) { a.page(k); chk(a, sc.id + ' ' + k); }
+    a.page('week'); a.w.tog(a.$('S.plan').findIndex(x => x.m > 0)); chk(a, sc.id + ' Tag offen'); a.$('wpToggle(S.wk)'); chk(a, sc.id + ' Woche planen');
+    a.$('edit()'); for (let s = 1; s <= 5; s++) { a.$(`S.step = ${s}; render()`); chk(a, sc.id + ' Plan anpassen ' + s); }
+    a.noErrors('Fußnoten ' + sc.id);
+  }
+  /* neue Planung: ausführlich (mit geschätztem FTP, Geburtsjahr, Zyklus, Zeit pro Tag) und Schnellplanung */
+  for (const mode of ['full', 'light']) { const a = await boot(); a.$(`S = load(true); Object.assign(S.d, {mode:'${mode}', goal:'event', eventName:'Testrennen', eventDate:'2027-07-10', sex:'f', cycMode:'track', birthYear:1980, perDay:true, ftpSrc:'manual'}); render()`);
+    for (let s = 1; s <= 5; s++) { a.$(`S.step = ${s}; render()`); chk(a, mode + ' Schritt ' + s); } a.$("S.d.goal = 'fitness'; S.d.ffocus = 'endur'; S.step = 1; render()"); chk(a, mode + ' Fitnessziel'); a.$("S.d.goal = 'ftp'; S.step = 1; render()"); chk(a, mode + ' FTP-Ziel'); }
+  eq(bad, []); ok(nF >= 20 && nK >= 20, `${nF} Fußnoten mit Stern, ${nK} Zeilen ohne Stern geprüft`);
+});
+
+test('Testart in der Planung: Fußnote am Kartenende, Stern an der Überschrift', async () => {
+  const a = await boot(); a.$("S = load(true); Object.assign(S.d, {mode:'light', goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'}); S.step = 2; render()");
+  const card = () => [...a.w.document.querySelectorAll('#app div.panel')].find(p => p.firstElementChild && /Hast du für den Test eine Rolle/.test(p.firstElementChild.textContent));
+  const pruef = wo => { const c = card(); ok(c, wo + ': Karte vorhanden'); const h = c.firstElementChild, f = c.lastElementChild;
+    ok(/Hast du für den Test eine Rolle \(Smarttrainer\)\?/.test(h.textContent) && h.querySelector('.fnm'), wo + ': Stern an der Überschrift'); ok(f.classList.contains('fnst') && /^\*\s*Alle späteren Fitness-Checks nutzen dieselbe Testart, so bleiben sie vergleichbar\.$/.test(f.textContent.trim()), wo + ': Fußnote als letztes Element: ' + f.textContent);
+    ok(!!(c.querySelector('button').compareDocumentPosition(f) & 4), wo + ': Auswahl vor der Fußnote'); };
+  pruef('Planung');
+  const b = await boot(); makePlan(b, SCEN[4].d); b.$('edit(); S.d.test0 = true; S.d.noPwr = false; S.step = 2; render()'); const c2 = [...b.w.document.querySelectorAll('#app div.panel')].find(p => p.firstElementChild && /Hast du für den Test eine Rolle/.test(p.firstElementChild.textContent));
+  ok(c2 && c2.firstElementChild.querySelector('.fnm') && c2.lastElementChild.classList.contains('fnst') && /Alle späteren Fitness-Checks/.test(c2.lastElementChild.textContent), 'Plan anpassen: gleiche Anordnung');
+  a.noErrors(); b.noErrors();
+});

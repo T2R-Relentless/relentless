@@ -137,7 +137,7 @@ function fwLink(w){
 }
 function fwCard(){
   if (!S.p) return ''; const w = S.wk || 1, tot = phases(S.p).slice(-1)[0].to, w2 = Math.min(tot, w + 1);
-  return `<section class="panel p-4" id="fx-fw"><h2 class="hd text-xl font-semibold">Ganze Woche aufs Gerät</h2><p class="mt-1 text-sm" style="color:var(--mute)">Eine ZIP-Datei mit je einem Workout (.fit) pro Radeinheit der Woche. Entpacken und die Dateien per USB in den Ordner GARMIN/NewFiles kopieren.</p><div class="mt-3 space-y-2">${fwBtn(w)}${w2 !== w ? fwBtn(w2).replace('Ganze Woche als', 'Nächste Woche als') : ''}</div></section>`;
+  return `<section class="panel p-4" id="fx-fw"><h2 class="hd text-xl font-semibold">Ganze Woche aufs Gerät</h2>${infoK('So kommen die Workouts aufs Gerät', 'Eine ZIP-Datei mit je einem Workout (.fit) pro Radeinheit der Woche. Entpacken und die Dateien per USB in den Ordner GARMIN/NewFiles kopieren.')}<div class="mt-3 space-y-2">${fwBtn(w)}${w2 !== w ? fwBtn(w2).replace('Ganze Woche als', 'Nächste Woche als') : ''}</div></section>`;
 }
 async function zxExport(){
   const items = zxItems(zxKind, zxRange); if (!items.length) { zxMsg = {err:true, t:'Im gewählten Zeitraum gibt es keine passenden Einheiten.'}; return render(); }
@@ -152,7 +152,7 @@ async function zxExport(){
 function zxCard(){
   if (!S.p) return '';
   const items = zxItems(zxKind, zxRange), wk = new Set(items.map(q => q.w)).size, mins = items.reduce((s, q) => s + q.x.m, 0);
-  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Zwift: alle Einheiten auf einmal</h2><p class="mt-1 text-sm" style="color:var(--mute)">Statt jede Einheit einzeln zu exportieren: eine ZIP-Datei mit allen Workouts. In Zwift stehen sie nach Woche und Tag sortiert, z. B. „W05 Di 12.11. Sweet Spot 3x12“.</p>
+  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Zwift: alle Einheiten auf einmal</h2>
     <p class="mt-3 text-sm font-semibold">Welche Einheiten?</p><div class="mt-1.5 flex flex-wrap gap-2">${chip('Nur Intervall-Einheiten', zxKind === 'iv', "zxKind='iv';zxMsg=null;render()")}${chip('Alle Radeinheiten', zxKind === 'all', "zxKind='all';zxMsg=null;render()")}</div>
     <p class="mt-3 text-sm font-semibold">Zeitraum</p><div class="mt-1.5 flex flex-wrap gap-2">${chip('Ganzer Plan ab heute', zxRange === 'all', "zxRange='all';zxMsg=null;render()")}${chip('Nächste 4 Wochen', zxRange === '4w', "zxRange='4w';zxMsg=null;render()")}</div>
     <p class="mt-3 text-sm">${items.length ? `<b>${items.length} Workouts</b> aus ${wk} ${wk === 1 ? 'Woche' : 'Wochen'}, zusammen ${hStd(mins / 60)} Std.` : 'Keine passenden Einheiten im Zeitraum.'}</p>
@@ -218,7 +218,7 @@ const ppRow = (k, sub, conf) => `<button class="mrow" onclick="goPg('${ja(k)}')"
 function ppPage(){
   const p = S.p, x = ppParts(), kg = x.kg, sgn = v => (v >= 0 ? '+' : '') + Math.round(v);
   const top = `<section class="panel p-4"><p class="eyebrow">Dein FTP</p><p class="mt-1"><span class="hd font-semibold" style="font-size:2.3rem;line-height:1.1">${p.ftp} W</span> <span class="text-sm" style="color:var(--mute)">${f1(p.ftp / kg)} W/kg</span></p>
-    <p class="mt-1 text-sm" style="color:var(--mute)">Nach diesem Wert richten sich alle Wattbereiche im Plan. Am genauesten bestimmt ihn ein Fitness-Check, die Fahrten liefern eine Schätzung.</p>
+    ${infoK('Wozu dient der Wert?', 'Nach diesem Wert richten sich alle Wattbereiche im Plan. Am genauesten bestimmt ihn ein Fitness-Check, die Fahrten liefern eine Schätzung.')}
     ${x.ftpSug || '<p class="mt-3 text-sm" style="color:var(--mute)">Noch keine Schätzung aus deinen Fahrten. Dafür braucht die App harte, gleichmäßige Abschnitte, z. B. Intervalle, Anstiege, Rennen oder einen Fitness-Check.</p>'}
     <div class="mt-3 flex flex-wrap gap-2"><button class="ghost !py-2 text-sm" onclick="goPg('ms')">Fitness-Checks</button></div>
     ${x.ao ? `<details class="mt-3 text-sm"><summary class="cursor-pointer" style="color:var(--teal)">Vollgas-Fahrten markieren</summary><div class="mt-2">${x.ao}</div></details>` : ''}</section>`;
@@ -230,7 +230,7 @@ function ppPage(){
     ppRow('psw', sw.length >= 2 ? `${sw.length} Wochen mit Angaben zum Empfinden` : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
     ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
   ].join('');
-  return top + `<p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten</p><div class="mlist">${rows}</div><p class="mt-2 text-xs" style="color:var(--mute)">Die Analysen nutzen alle hochgeladenen Fahrten der letzten Wochen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.</p>`;
+  return top + `<div><p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten${fnMark()}</p><div class="mlist">${rows}</div>${fnStern('Aus allen hochgeladenen Fahrten der letzten Wochen, mit Watt, Puls und deinem Empfinden zusammen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.')}</div>`;
 }
 const ppSec = (body, conf) => `<section class="panel p-4">${conf ? `<div class="mb-2">${confPill(conf)}</div>` : ''}${body}</section>`;
 const PP_PAGES = {
@@ -277,7 +277,7 @@ const SET_PAGES = {
   'set-age':() => agPage(),
   'set-health':() => hlthPage(),
   'tool-tire':() => tpPage(),
-  'set-sq':() => sqCfgUi(false) + '<p class="mt-3 text-sm" style="color:var(--mute)">Gilt für alle Übungseinheiten, die du als Sequenz ablaufen lässt.</p>',
+  'set-sq':() => sqCfgUi(false),
   'set-wx':() => iaNoHead(iaSetParts().wx || ''),
   'set-gm':() => `<section class="panel p-4">${gmCard('man')}${typeof impCard === 'function' ? impCard() : ''}</section>`,
   'set-priv':() => iaNoHead(iaSetParts().priv || ''),
@@ -304,14 +304,14 @@ function expPage(){
     + iaGrp('Ziel', iaRow('exp-ics', 'ics', 'Kalender', `Apple, Google, Outlook · ${n} Termine ab heute`)
       + iaRow('exp-zwo', 'zwo', 'Zwift', d ? 'Plan geändert: Workouts neu exportieren' : S.zxExp ? `Alle Einheiten als ZIP · zuletzt ${fmt(lstr(new Date(S.zxExp.at)))}` : 'Alle Einheiten auf einmal als ZIP', !!d)
       + iaRow('exp-fit', 'fit', 'Garmin-Gerät', 'Einzelne Einheit oder ganze Woche als Workout (.fit)'))
-    + `<p class="mt-3 text-xs" style="color:var(--mute)">Einzelne Einheiten exportierst du direkt bei der Einheit im Wochenplan: „Garmin (.fit)“ oder „Zwift (.zwo)“.</p>`;
+    + ``;
 }
 /* ---------- Übungen: nach Gruppe filtern ---------- */
 let exGrp = 0;
 function exPage(){
   const tabs = EXGROUPS.map(([g], k) => chip(g, exGrp === k, `exGrp=${ja(k)};render()`)).join('');
   const lib = exLibrary(), parts = lib.split(/(?=<section class="panel p-4"><h2 class="hd text-xl font-semibold">)/).filter(Boolean);
-  return rtCards() + `<p class="mt-4 text-sm" style="color:var(--mute)">Alle Übungen aus Kraft-, Stabilitäts- und Mobilitätstraining. Tippe auf eine Übung für Erklärung und Grafik.</p><div class="mt-3 flex flex-wrap gap-2">${tabs}</div>${iaNoHead(parts[exGrp] || parts[0] || '')}`;
+  return rtCards() + `<div class="mt-3 flex flex-wrap gap-2">${tabs}</div>${iaNoHead(parts[exGrp] || parts[0] || '')}`;
 }
 /* ---------- Fahrten analysieren: Garmin kompakt, Anpassungen nur noch unter Fortschritt ---------- */
 function ridesGm(){
@@ -362,7 +362,7 @@ function evFuelPage(){
 const EV_PAGES = {
   'ev-goal':() => `<section class="panel p-5">${goalCard(true)}</section>`,
   'ev-prof':() => epPage(),
-  'ev-pace':() => efPacePage() || `<section class="panel p-4"><p class="text-sm">${paceTxt(p0(), evProfile(p0()))}</p><p class="mt-2 text-xs" style="color:var(--mute)">Steht auch am Eventtag und bei den Eventsimulationen im Plan. Grundlage: haltbarer Anteil der FTP über die erwartete Fahrzeit (IF ≈ 1 − 0,10 · ln Std., ab 3 Std. mit Abschlag für nachlassende Ermüdungsresistenz).</p></section>`,
+  'ev-pace':() => efPacePage() || `<section class="panel p-4"><p class="text-sm">${paceTxt(p0(), evProfile(p0()))}</p></section>`,
   'ev-fuel':() => evFuelPage(),
   'ev-saison':() => (evSeasonPage() || `<section class="panel p-4"><p class="text-sm">Keine Events im Plan.</p></section>`) + rzSeason(),
   'ev-subs':() => iaNoHead(subsCard(p0())) || `<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Noch keine weiteren Events. Trag alle Rennen deiner Saison ein, beliebig viele: als A-Event mit eigenem Formhöhepunkt oder als B- und C-Rennen auf dem Weg zum Hauptevent.</p><button class="ghost mt-3 !py-2 text-sm" onclick="editSubs()">Events hinzufügen</button></section>`
@@ -459,7 +459,7 @@ function xrRow(e){
 function xrCard(){
   const l = xrAll(); if (!l.length) return '';
   const wk = l.filter(e => e.w === S.wk), older = l.filter(e => e.w !== S.wk).slice(0, 8), mins = wk.reduce((q, e) => q + e.sec / 60, 0);
-  return `<section class="panel p-4"><p class="hd text-xl font-semibold">Zusatzfahrten</p><p class="mt-1 text-sm" style="color:var(--mute)">Fahrten, für die keine Einheit geplant war. Die App wertet sie aus und schlägt eine Plananpassung vor, wenn es nötig ist. Geändert wird nur mit deiner Zustimmung.${wk.length ? ` Diese Woche: ${wk.length} ${wk.length === 1 ? 'Fahrt' : 'Fahrten'}, ${mm(Math.round(mins)).replace(/\.$/, '')}.` : ''}</p>
+  return `<section class="panel p-4"><p class="hd text-xl font-semibold">Zusatzfahrten</p>${wk.length ? `<p class="mt-1 text-sm" style="color:var(--mute)">Diese Woche: ${wk.length} ${wk.length === 1 ? 'Fahrt' : 'Fahrten'}, ${mm(Math.round(mins)).replace(/\.$/, '')}.</p>` : ''}${infoK('Was sind Zusatzfahrten?', 'Fahrten, für die keine Einheit geplant war. Die App wertet sie aus und schlägt eine Plananpassung vor, wenn es nötig ist. Geändert wird nur mit deiner Zustimmung.')}
     ${wk.length ? `<div class="mt-3 space-y-2">${wk.map(xrRow).join('')}</div>` : ''}${older.length ? `<details class="mt-3"${wk.length ? '' : ' open'}><summary class="cursor-pointer text-sm" style="color:var(--teal)">Frühere Zusatzfahrten (${older.length})</summary><div class="mt-2 space-y-2">${older.map(xrRow).join('')}</div></details>` : ''}</section>`;
 }
 /* Startseite: neue Zusatzfahrt melden */

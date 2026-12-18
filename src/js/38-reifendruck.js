@@ -65,13 +65,13 @@ function tpPage(){
     <section class="panel mt-3 p-4 space-y-4">
       <div><p class="mb-2 font-semibold">Fahrtart</p>${chips('type', TP_TYPE)}</div>
       <div><p class="mb-2 font-semibold">Untergrund</p>${chips('surf', TP_SURF)}<div class="mt-2">${chip('Nass', !!o.wet, `tpSet('wet',${o.wet ? 'false' : 'true'})`)}</div></div>
-      <div class="grid grid-cols-3 gap-3">${num('rider', 'Fahrer (kg)', String(wfCur().kg || 75).replace('.', ','))}${num('bike', 'Rad (kg)')}${num('bag', 'Gepäck (kg)')}</div>
-      <div class="grid grid-cols-2 gap-3">${num('w', 'Reifenbreite (mm)', '28')}${num('inner', 'Felge innen (mm)', '21')}</div>
+      <div class="grid grid-cols-3 gap-3">${num('rider', 'Fahrer (kg)' + fnMark(), String(wfCur().kg || 75).replace('.', ','))}${num('bike', 'Rad (kg)')}${num('bag', 'Gepäck (kg)')}</div>
+      <div class="grid grid-cols-2 gap-3">${num('w', 'Reifenbreite (mm)' + fnMark(), '28')}${num('inner', 'Felge innen (mm)', '21')}</div>
       <div><p class="mb-2 font-semibold">Karkasse</p>${chips('cas', TP_CASE)}</div>
       <div><p class="mb-2 font-semibold">Laufrad</p>${chips('wheel', {'700c':'700c', '650b':'650b', '650c':'650c'})}</div>
       <div><p class="mb-2 font-semibold">Felge</p>${chips('hook', {hook:'mit Haken', hookless:'Hookless'})}</div>
       <div><p class="mb-2 font-semibold">Schlauch oder Tubeless</p>${chips('tube', TP_TUBE)}</div>
       <div class="grid grid-cols-2 gap-3">${num('maxTire', 'Max. Reifen (bar, optional)')}${num('maxRim', 'Max. Felge (bar, optional)')}</div>
-      <p class="text-xs" style="color:var(--mute)">Das Fahrergewicht kommt aus „Gewicht und FTP“, solange du hier nichts einträgst. Die Reifenbreite steht auf der Reifenflanke.</p></section>
+      ${fnStern('Das Fahrergewicht kommt aus „Gewicht und FTP“, solange du hier nichts einträgst. Die Reifenbreite steht auf der Reifenflanke.')}</section>
     <details class="mt-3 text-xs" style="color:var(--mute)"><summary class="cursor-pointer font-semibold" style="min-height:44px;display:flex;align-items:center">So rechnet der Rechner</summary><p class="mt-1">Ziel ist eine Einfederung von etwa 15 % der Reifenhöhe (Frank Berto), auf Schotter 18 %, im Cyclocross 25 %. Die Last je Rad ergibt sich aus Gesamtgewicht und Gewichtsverteilung (etwa 45/55), vorn mit einem kleinen Zuschlag für Bremsen und Lenken. Breitere Felgen machen den Reifen breiter. Raue Strecken, Nässe, Tubeless und steife Karkassen erlauben weniger Druck. Hookless-Felgen höchstens 5 bar (ETRTO).</p></details>`;
 }

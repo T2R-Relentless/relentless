@@ -159,7 +159,6 @@ function gmWipeUi(){
 function gmHelp(code){
   if (!gmInClaude()) {
     if (code === 'auth' || code === 'nokey') return 'Erstelle unter connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel einen neuen Schlüssel und füge ihn hier ein.';
-    if (code === 'noproxy') return 'Die Web-App muss mit dem Ordner „netlify/functions“ veröffentlicht werden (über GitHub oder die Netlify-Kommandozeile, nicht per Drag-and-drop).';
     if (code === 'net') return 'Prüfe die Internetverbindung und tippe dann auf „Jetzt abgleichen“.';
     return '';
   }
@@ -182,16 +181,16 @@ function gmCard(target){
       <li>Bei Garmin einen persönlichen API-Schlüssel erstellen: <a class="underline" target="_blank" rel="noopener" href="https://connect.garmin.com/app/settings/personalApiToken">connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel</a>, Gültigkeit am besten 1 Jahr.</li>
       <li>Den Schlüssel kopieren, hier einfügen und auf „Verbinden“ tippen.</li></ol>
     <input type="password" autocomplete="off" spellcheck="false" class="inp mt-2" placeholder="Garmin-API-Schlüssel" aria-label="Garmin-API-Schlüssel" oninput="gmKeyIn=this.value">
-    <p class="mt-2 text-sm" style="color:var(--mute)">Der Schlüssel wird nur auf diesem Gerät gespeichert. Bei jedem Abruf schickt die App ihn verschlüsselt an den Vermittler dieser App bei Netlify (/api/garmin). Er liest damit deine Aktivitäten bei Garmin und gibt sie direkt an dich weiter. Der Vermittler speichert weder Schlüssel noch Fahrten. In eine Sicherungsdatei kommt der Schlüssel nur, wenn du das unter Sicherung ausdrücklich wählst. Die App liest nur deine Aktivitätsliste und die Originaldateien, sie schreibt nichts in dein Garmin-Konto.</p>${gmBedBox()}
+    <p class="mt-2 text-sm" style="color:var(--mute)">Der Schlüssel bleibt auf diesem Gerät. Der Abruf läuft über den Dienst der App bei Netlify an Garmin, dort wird nichts gespeichert. Die App liest nur deine Aktivitätsliste und die Originaldateien, sie schreibt nichts in dein Garmin-Konto.</p>${infoK('Wie läuft der Abruf genau?', 'Der Schlüssel wird nur auf diesem Gerät gespeichert. Bei jedem Abruf schickt die App ihn verschlüsselt an den Vermittler dieser App bei Netlify (/api/garmin). Er liest damit deine Aktivitäten bei Garmin und gibt sie direkt an dich weiter. Der Vermittler speichert weder Schlüssel noch Fahrten. In eine Sicherungsdatei kommt der Schlüssel nur, wenn du das unter Sicherung ausdrücklich wählst.')}${gmBedBox()}
     <button class="btn mt-2 !w-auto !py-2 text-sm" data-gmbed ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gmConnect('${ja(target)}')">${gmBusy ? 'Verbinde …' : 'Verbinden'}</button>${busy}${msg}${gmWipeUi()}</div>`;
   }
   const md = gmMode(), g = S.gm || {}, msg = gmMsg ? `<p class="mt-2 text-sm" style="color:${esc(gmMsg.ok ? 'var(--ok)' : '#c0392b')}">${gmMsg.ok ? '✓' : icWarn()} ${esc(gmMsg.t)}</p>${!gmMsg.ok && gmHelp(gmMsg.code) ? `<p class="mt-1 text-xs" style="color:var(--mute)">${gmHelp(gmMsg.code)}</p>` : ''}` : '';
   const busy = gmBusy ? `<p class="mt-2 text-sm" style="color:var(--mute)">${esc(gmProg)}</p>` : '';
   if (md) return `<div class="mt-3 p-3" style="border:1px solid var(--line);border-left:3px solid var(--teal)"><p class="text-sm font-semibold">Garmin Connect verbunden</p>
-    <p class="mt-1 text-xs" style="color:var(--mute)">${g.last ? `Zuletzt abgeglichen: ${fmt(lstr(new Date(g.last)))}, ${new Date(g.last).toTimeString().slice(0, 5)} Uhr. ` : ''}Neue Radfahrten werden beim Öffnen der App${md === 'mcp' ? ' in der Claude-Desktop-App' : ''} automatisch übernommen und ${target === 'hist' ? 'für die Auswertung genutzt' : 'der Einheit am selben Tag zugeordnet und bewertet'}.</p>
-    ${gmBedKarte(true)}<div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !py-2 text-sm" ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gmSync('${ja(target)}')">${gmBusy ? 'Gleicht ab …' : 'Jetzt abgleichen'}</button></div>${busy}${msg}${md === 'web' ? '<p class="mt-2 text-sm" style="color:var(--mute)">Dein Schlüssel liegt nur auf diesem Gerät. Bei jedem Abruf geht er über den Vermittler dieser App (/api/garmin) an Garmin, gespeichert wird er dort nicht.</p>' : ''}${gmWipeUi()}</div>`;
+    ${g.last ? `<p class="mt-1 text-xs" style="color:var(--mute)">Zuletzt abgeglichen: ${fmt(lstr(new Date(g.last)))}, ${new Date(g.last).toTimeString().slice(0, 5)} Uhr.</p>` : ''}
+    ${gmBedKarte(true)}<div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !py-2 text-sm" ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gmSync('${ja(target)}')">${gmBusy ? 'Gleicht ab …' : 'Jetzt abgleichen'}</button></div>${busy}${msg}${md === 'web' ? infoK('Wo liegt mein Schlüssel?', 'Dein Schlüssel liegt nur auf diesem Gerät. Bei jedem Abruf geht er über den Vermittler dieser App (/api/garmin) an Garmin, gespeichert wird er dort nicht.') : ''}${gmWipeUi()}</div>`;
   return `<div class="mt-3 p-3" style="border:1px solid var(--line)"><p class="text-sm font-semibold">Fahrten direkt aus Garmin Connect holen</p>
-    <p class="mt-1 text-xs" style="color:var(--mute)">Die App holt deine Radfahrten mit Watt, Puls und Höhenprofil selbst aus Garmin Connect. Garmin sperrt Zugriffe aus Webseiten, deshalb läuft die Verbindung über eine kleine Erweiterung in der Claude-Desktop-App. Einmalig einrichten:</p>
+    <p class="mt-1 text-xs" style="color:var(--mute)">Die App holt deine Radfahrten mit Watt, Puls und Höhenprofil selbst aus Garmin Connect. Einmalig einrichten:</p>
     <ol class="mt-2 space-y-1 text-xs" style="list-style:decimal;padding-left:1.2rem;color:var(--mute)">
       <li>Bei Garmin einen persönlichen API-Schlüssel erstellen: <a class="underline" target="_blank" rel="noopener" href="https://connect.garmin.com/app/settings/personalApiToken">connect.garmin.com → Einstellungen → Persönlicher API-Schlüssel</a>, Gültigkeit am besten 1 Jahr.</li>
       <li>Die Datei <b data-noi18n>garmin-relentless.mcpb</b> doppelklicken (du bekommst sie von Claude im Chat). Die Claude-Desktop-App installiert die Erweiterung „Garmin für Relentless“ und fragt <b>einmalig</b> nach dem Schlüssel. Er wird im Schlüsselbund deines Rechners gespeichert, die App sieht ihn nie.</li>
@@ -280,7 +279,7 @@ function gtModal(){
     li(3, `<b>Kopieren:</b> Den angezeigten Schlüssel vollständig kopieren.`),
     gmInClaude()
       ? li(4, `<b>Erweiterung einrichten:</b> Die Datei <b data-noi18n>garmin-relentless.mcpb</b> aus dem Chat doppelklicken. Claude installiert „Garmin für Relentless“ und fragt einmalig nach dem Schlüssel. Danach hier auf „Verbinden“ tippen.`)
-      : li(4, `<b>Hier einfügen und verbinden:</b> Den Schlüssel unten einfügen und auf „Verbinden“ tippen. Gespeichert wird er nur auf diesem Gerät, bei jedem Abruf geht er über den Vermittler dieser App an Garmin.`)
+      : li(4, `<b>Hier einfügen und verbinden:</b> Den Schlüssel unten einfügen und auf „Verbinden“ tippen. Gespeichert wird er nur auf diesem Gerät, bei jedem Abruf geht er über den Dienst der App bei Netlify an Garmin.`)
   ].join('');
   const input = gmInClaude() ? '' : `<input type="password" autocomplete="off" spellcheck="false" class="inp mt-3" placeholder="Garmin-API-Schlüssel" aria-label="Garmin-API-Schlüssel" oninput="gmKeyIn=this.value">`;
   return `<div class="exov" onclick="if(event.target===this)gtClose()" role="dialog" aria-modal="true" aria-label="Garmin-API-Schlüssel einrichten"><div class="exbox" style="max-width:460px">

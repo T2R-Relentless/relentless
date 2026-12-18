@@ -61,6 +61,6 @@ function cmpGo(k){ try { track('tipp-genutzt'); } catch (e) { elog(e); } if (k =
 /* Einstellung: Vergleichsgruppe */
 function cmpUi(){
   const p = S.p || S.d || {}, g = p.cmpG != null ? p.cmpG : '';
-  return `<section class="panel p-4"><p class="font-semibold">Vergleichsgruppe</p><p class="mt-1 text-sm" style="color:var(--mute)">Für Vergleiche wie „du trittst etwa 40 % mehr als ein untrainierter Erwachsener“ in „Wusstest du schon?“. Freiwillig. Ohne Angabe vergleicht die App mit Erwachsenen allgemein${p.sex === 'm' || p.sex === 'f' ? ', solange du hier nichts wählst gilt deine Angabe aus der Planung' : ''}.</p>
+  return `<section class="panel p-4"><p class="font-semibold">Vergleichsgruppe</p>${infoK('Wozu dient die Angabe?', `Für Vergleiche wie „du trittst etwa 40 % mehr als ein untrainierter Erwachsener“ in „Wusstest du schon?“. Freiwillig. Ohne Angabe vergleicht die App mit Erwachsenen allgemein${p.sex === 'm' || p.sex === 'f' ? ', solange du hier nichts wählst gilt deine Angabe aus der Planung' : ''}.`)}
     <div class="mt-3 flex flex-wrap gap-2">${chip('Männer', g === 'm', "cmpSetG('m')")}${chip('Frauen', g === 'f', "cmpSetG('f')")}${chip('Keine Angabe', g === '', "cmpSetG('')")}</div></section>`;
 }

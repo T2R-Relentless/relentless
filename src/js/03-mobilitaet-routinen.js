@@ -86,6 +86,6 @@ function rtOpen(kind){
 }
 function rtCards(){
   const icn = {pre:'play', post:'check', rest:'half', office:'gear'};
-  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Routinen zum Mitmachen</h2><p class="mt-1 text-sm" style="color:var(--mute)">Geführt mit Tönen und Ansagen. Jedes Mal eine andere Variante.</p>
+  return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Routinen zum Mitmachen</h2>
     <div class="mt-3 space-y-2">${Object.entries(MOB_RT).map(([k, r]) => `<button class="mrow w-full" style="min-height:56px" onclick="rtOpen('${ja(k)}')"><span class="mi">${ic(icn[k] || 'play', 20)}</span><span class="min-w-0 flex-1 text-left"><span class="block font-semibold">${esc(r.n)}</span><span class="block text-xs" style="color:var(--mute)"><span>etwa ${mobRt(k, (Number.isInteger((S.mobRot || {})[k]) ? S.mobRot[k] : -1) + 1).m} Min.</span> · ${r.v[((Number.isInteger((S.mobRot || {})[k]) ? S.mobRot[k] : -1) + 1) % r.v.length].map(x => `<span>${esc(x[1])}</span>`).join(', ')}</span></span></button>`).join('')}</div></section>`;
 }

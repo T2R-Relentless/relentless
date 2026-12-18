@@ -57,6 +57,16 @@ test('Impressum und Datenschutz vorerst ausgeblendet (RL_LEGAL_ON): kein Zugang,
   a.w.__iMiss = new Map(); await a.en(); a.page('set-priv'); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); a.noErrors();
 });
 
+test('Hinweise ohne Tippen sichtbar: Garmin-Empfänger vor dem Verbinden, Anleitung ohne Web-Verbindung, Open-Meteo am Ort', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
+  a.$('gmWebOk = true'); let t = a.page('set-gm');
+  ok(t.includes('Der Abruf läuft über den Dienst der App bei Netlify an Garmin, dort wird nichts gespeichert.'), 'Empfänger Netlify sichtbar: ' + t.slice(0, 300)); ok(!t.includes('/api/garmin') && a.voll().includes('/api/garmin'), 'Technik nur im Info-Knopf');
+  a.$('gmWebOk = false'); t = a.page('set-gm'); ok(/Lade Fahrten als Datei hoch: Im Browser connect\.garmin\.com öffnen/.test(t), 'ohne Web-Verbindung steht die Anleitung offen: ' + t.slice(0, 300));
+  t = a.page('set-wx'); ok(t.includes('Dein Ort geht dafür an Open-Meteo.'), 'Satz am Ort sichtbar'); const om = a.w.document.getElementById('wxOm'); ok(om && !om.closest('details.infok') && om.getBoundingClientRect().height > 0, '#wxOm nicht eingeklappt');
+  ok(!!(a.w.document.getElementById('wxQ').compareDocumentPosition(om) & 4), 'direkt bei den Wetter-Knöpfen');
+  a.noErrors();
+});
+
 test('Garmin: Verbindung trennen und Schlüssel löschen entfernt alle Garmin-Daten im Gerät', async () => {
   const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
   a.$(`localStorage.setItem('relentless.garmin.key', 'GEHEIM'); S.gm = {mode:'web', ok:true, ids:['1', '2'], last:new Date().toISOString()}; S.bkKey = true; gmWebOk = true; S.man = [{id:'r1'}]; save();`);
@@ -116,15 +126,15 @@ const dsShare = (a, how = 'ok') => a.$(`Object.defineProperty(navigator, 'userAg
 
 test('Cloud-Sicherung: Abschnitt unter Pläne und Sicherung, Tippflächen 44 pt, Hinweis je Gerät', async () => {
   const a = await boot(); dsPlan(a); const t = a.page('plans');
-  ok(/Auf einem anderen Gerät nutzen/.test(t), 'Abschnitt sichtbar'); ok(/iCloud Drive, Google Drive oder OneDrive/.test(t), 'Clouds genannt');
-  ok(/nichts an einen Server/.test(t), 'kein Server');
+  ok(/Auf einem anderen Gerät nutzen/.test(t), 'Abschnitt sichtbar'); ok(/iCloud Drive, Google Drive oder OneDrive/.test(a.voll()), 'Clouds genannt');
+  ok(!/nichts an einen Server/.test(a.voll()) && /Es gilt immer der Stand der Datei/.test(a.voll()), 'Anleitung hinter dem Info-Knopf, ohne Technik-Satz');
   const d = a.w.document, b = d.getElementById('bkCloudB'), l = [...d.querySelectorAll('#fx-bkcloud label')].find(x => /Aus der Cloud laden/.test(x.textContent));
   ok(b && l, 'Knöpfe Sichern und Laden'); ok(b.getBoundingClientRect().height >= 44 && l.getBoundingClientRect().height >= 44, 'mindestens 44 pt hoch');
   ok(l.querySelector('input[type=file][accept*=json]'), 'Laden über den Dateidialog');
   a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'})`);
-  ok(/„In Dateien sichern“ und wähle iCloud Drive/.test(a.page('plans')), 'iPhone: In Dateien sichern');
+  a.page('plans'); ok(/„In Dateien sichern“ und wähle iCloud Drive/.test(a.voll()), 'iPhone: In Dateien sichern');
   a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (Linux; Android 15)'})`);
-  ok(/Drive oder OneDrive/.test(a.page('plans')), 'Android: Teilen-Menü'); a.noErrors();
+  a.page('plans'); ok(/wähle im Teilen-Menü Drive oder OneDrive/.test(a.voll()), 'Android: Teilen-Menü'); a.noErrors();
 });
 
 test('Cloud-Sicherung: Teilen-Menü mit der vollständigen Datei, sonst Download wie bisher', async () => {
@@ -166,7 +176,7 @@ test('Cloud-Sicherung: Laden auf dem zweiten Gerät, Hinweis bei älterer Datei,
 
 test('Cloud-Sicherung: 14-Tage-Erinnerung führt zur Cloud, Hinweis mit Anker, Englisch vollständig', async () => {
   const a = await boot(); dsPlan(a); dsShare(a); a.$('S.bkAt = Date.now() - 15 * 864e5; S.bkAt0 = S.bkAt - 864e5; S.bkChg = 0; S.bkSnooze = 0');
-  const t = a.page(null); ok(/Deine letzte Sicherung ist 15 Tage alt/.test(t) && /in deiner eigenen Cloud/.test(t), 'Erinnerung nennt die Cloud');
+  const t = a.page(null); ok(/Deine letzte Sicherung ist 15 Tage alt/.test(t) && /Anderes Gerät/.test(t) && !/in deiner eigenen Cloud/.test(t), 'Erinnerung führt über „Anderes Gerät“ zur Cloud, ohne Zusatzsatz');
   const bs = [...a.w.document.querySelectorAll('#app section button')].filter(x => /^(Jetzt sichern|Später|Anderes Gerät)$/.test(x.textContent.trim()));
   eq(bs.length, 3, 'drei Knöpfe'); ok(bs.every(x => x.getBoundingClientRect().height >= 44), '44 pt');
   bs[0].click(); await a.tick(50); eq(a.$('__shared.length'), 1, '„Jetzt sichern“ öffnet das Teilen-Menü');

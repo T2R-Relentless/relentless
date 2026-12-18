@@ -581,7 +581,7 @@ function sqCfgUi(inline){
   const c = sqCfg(), tg = (k, l) => `<label class="flex items-center gap-3" style="min-height:44px"><input type="checkbox"${inline ? '' : ` id="sqT-${k}"`} style="width:22px;height:22px" ${c[k] ? 'checked' : ''} onchange="sqSet('${k}',this.checked)"><span class="text-sm">${l}</span></label>`;
   const ch = (k, v, l) => `<button class="${c[k] === v ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" aria-pressed="${c[k] === v}" onclick="sqSet('${k}',${typeof v === 'number' ? v : `'${v}'`})">${l}</button>`;
   const vib = typeof navigator !== 'undefined' && 'vibrate' in navigator;
-  return `<div class="${inline ? 'mt-3 p-3' : 'panel p-4'}" style="${inline ? 'border:1px solid var(--line)' : ''}">${tg('snd', 'Tonsignale')}${tg('takt', 'Takt und Zählen bei Wiederholungen')}${c.takt ? '<p class="text-xs" style="padding-left:34px;color:var(--mute)">Der Takt ist eine Orientierung. Fühlt er sich nicht gut an, mach in deinem eigenen Tempo weiter.</p>' : ''}${tg('voice', 'Sprachansage')}${c.voice ? `<div style="padding-left:34px">${tg('hints', 'Ausführungshinweise ansagen')}<p class="mt-1 text-sm font-semibold">Stimme</p><div class="mt-1 flex flex-wrap gap-2">${ch('vs', 'nat', 'Natürlich (empfohlen)')}${ch('vs', 'sys', 'Systemstimme')}</div></div>` : ''}${vib ? tg('vib', 'Vibration') : ''}
+  return `<div class="${inline ? 'mt-3 p-3' : 'panel p-4'}" style="${inline ? 'border:1px solid var(--line)' : ''}">${tg('snd', 'Tonsignale')}${tg('takt', 'Takt und Zählen bei Wiederholungen')}${tg('voice', 'Sprachansage')}${c.voice ? `<div style="padding-left:34px">${tg('hints', 'Ausführungshinweise ansagen')}<p class="mt-1 text-sm font-semibold">Stimme</p><div class="mt-1 flex flex-wrap gap-2">${ch('vs', 'nat', 'Natürlich (empfohlen)')}${ch('vs', 'sys', 'Systemstimme')}</div></div>` : ''}${vib ? tg('vib', 'Vibration') : ''}
     <p class="mt-2 text-sm font-semibold">Lautstärke</p><div class="mt-1 flex flex-wrap gap-2">${ch('vol', 'l', 'Leise')}${ch('vol', 'm', 'Mittel')}${ch('vol', 'h', 'Laut')}</div>
     <p class="mt-3 text-sm font-semibold">Übergangszeit zwischen den Übungen</p><div class="mt-1 flex flex-wrap gap-2">${[5, 10, 15, 20].map(v => ch('tr', v, v + ' Sek.')).join('')}</div>
     <button class="ghost mt-3 !w-auto !px-3 text-sm inline-flex items-center gap-2" style="min-height:44px" onclick="sqTest()">${ic('sound', 18)}<span>Töne testen</span></button></div>`;
@@ -592,7 +592,7 @@ function sqTest(){ sqAudio(); ['tick', 'go', 'pause', 'ding', 'done'].forEach((k
   const c = sqCfg(), say = sqTestSay(c.hints), en = lang() === 'en'; if (!c.voice) return;
   try { if (vcWeb() && c.vs !== 'sys') vcPreload([en ? say[1] : say[0]], en); } catch (e) { elog(e); }
   setTimeout(() => sqSpeak(say), 5200); }
-function sqLater(){ return typeof strWeek === 'number' && S.wk && strWeek > S.wk ? '<p class="mt-2 text-xs" style="color:var(--mute)">Die Sequenz lässt sich in der Woche der Einheit starten.</p>' : ''; }
+function sqLater(){ return typeof strWeek === 'number' && S.wk && strWeek > S.wk ? fnKlein('Die Sequenz lässt sich in der Woche der Einheit starten.') : ''; }
 function sqBtn(kind, i){ return `<button class="btn mt-2 w-full" style="min-height:48px" onclick="sqOpen('${kind}',${ja(i)})"><span class="inline-flex items-center justify-center gap-2">${ic('play', 20)}<span>Übung starten</span></span></button>`; }
 function sqView(){
   if (!sq) return '';
