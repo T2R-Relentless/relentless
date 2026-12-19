@@ -28,7 +28,9 @@
    gekürzt (coGd, 48m); ältere Sicherungen ohne diese Felder laden wie bisher (v:1 behält den Steckbrief, kein Gedächtnis).
    F55: Gesundheitswerte aus Garmin (S.hg) und die Zustimmung dazu (S.hgOk = {at, v:1}) stehen im Zustand, nicht in den Plänen. Beim
    ersten Lesen prüft und kürzt hgNorm (25a) sie; ältere Sicherungen ohne diese Felder laden ohne Werte und ohne Zustimmung.
-   Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät fassen sie nie an: Wiederherstellen nimmt sie vom Stand von jetzt (hgSnapFuer, hgSnapWeg). */
+   Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät fassen sie nie an: Wiederherstellen nimmt sie vom Stand von jetzt (hgSnapFuer, hgSnapWeg).
+   F61: Anordnung der Startseite (S.hs = {ord, aus, wg}: Reihenfolge, ausgeblendete Karten, Werte der Reihe) steht im Zustand, gilt für alle
+   Pläne und kommt mit in die Sicherung. hsSt (20a) prüft beim Lesen: unbekannte Kennungen fallen weg; ältere Sicherungen ohne S.hs zeigen die Standardanordnung. */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */

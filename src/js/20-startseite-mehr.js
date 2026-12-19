@@ -3,7 +3,7 @@ let pgFrom = null, wGrp = null, icsMsg = '';
 const TABS = [null, 'week', 'logbook', 'state', 'more'];
 const NAVI = {logbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>', home:'<path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z"/>', week:'<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>', state:'<path d="M3 12h4l3-7 4 14 3-7h4"/>', more:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'};
 const svgI = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${d}</svg>`;
-function navGo(k){ mrTlOpen = false; PGP = {}; vw = null; pgFrom = null; pg = k || null; open = null; render(); scrollTop0(); }
+function navGo(k){ mrTlOpen = false; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ PGP = {}; vw = null; pgFrom = null; pg = k || null; open = null; render(); scrollTop0(); }
 function goBack(){ mrTlOpen = false; const par = PGP[pg] || (typeof PG_PAR !== 'undefined' && PG_PAR[pg]) || (typeof IA_PAR !== 'undefined' && IA_PAR[pg]); if (par) { pg = par; open = null; render(); scrollTop0(); return; } if (false) { pg = PG_PAR[pg]; open = null; render(); scrollTop0(); return; } const k = pgFrom; pgFrom = null; pg = k; open = null; render(); scrollTop0(); }
 const tabOf = page => TABS.includes(page) ? page : TABS.includes(pgFrom) ? pgFrom : 'more';
 const TABL = {null:'Heute', week:'Woche', logbook:'Logbuch', state:'Fortschritt', more:'Mehr'};
@@ -13,21 +13,56 @@ function navBar(page){
 }
 
 /* ---------- Startseite ---------- */
+/* F61: Startseite in Karten zerlegt. Warnkarten (nur bei Anlass) stehen immer oben in fester Reihenfolge, die festen Karten
+   (HS_KARTEN) folgen in der Reihenfolge der Nutzerin bzw. des Nutzers (hsOrd, 20a), ausgeblendete fehlen. Sichtbare Karten entstehen in der
+   Standardreihenfolge, erst danach wird sortiert. Ausgeblendete werden nicht gebaut (kein KI-Spruch, kein „gesehener“ Tipp); was die Einheit
+   des Tages nebenbei erledigt (t0Fix, tdFix mit tdSperreHeil und owedSince), läuft trotzdem an ihrer Stelle. Pflichtteile oben:
+   Coach-Sicherheitshinweise, automatische Entlastung und Fahrt-Auswertung (F42), offene Krankheitsfrage, bei ausgeblendeter Einheit
+   des Tages Befinden, Krankheitspause und „Als erledigt markieren“ (hsHeuteZeile). Ganz unten der Knopf „Startseite anpassen“. */
+const HS_KARTEN = {
+  coach:() => coCard() || aeBox() + dfxSolo(),
+  einsch:() => hgKarte(),
+  widgets:() => hsWidgets(),
+  heute:p => heroDay(p) + mvTodayCard(),
+  woche:() => weekStrip(),
+  rueckblick:() => reviewCard() + rcHome(),
+  tipp:() => tipCard(),
+  dyk:() => dykCard(),
+  ziel:p => `<button class="panel gcard w-full p-5 text-left" onclick="goPg('${p.goal === 'event' ? (efList(p).length > 1 ? 'ev-saison' : 'event') : 'check'}')"><span class="min-w-0 flex-1">${goalCard(false)}</span><span aria-hidden="true" class="text-xl" style="color:var(--mute)">›</span></button>`,
+  planlinks:() => hmPlanLinks()
+};
 function homePage(){
   const p = S.p;
   const gv = (() => { try { const c = planCheck(p, true); return c.ack ? null : c.verdict; } catch (e) { elog(e); return null; } })();
   const warn = gv === 'high' || gv === 'mid' ? `<button class="panel flex w-full items-center gap-3 p-4 text-left" style="border-left:4px solid ${esc(gv === 'high' ? '#c2410c' : '#d9a400')}" onclick="openGoal('dash')"><span class="min-w-0 flex-1"><span class="block font-semibold">${gv === 'high' ? (p.goal === 'event' ? 'Dein Ziel ist gefährdet' : 'Dein Ziel braucht eine Anpassung') : (p.goal === 'event' ? 'Dein Ziel ist knapp' : 'Dein Ziel ist in Reichweite')}</span><span class="text-sm" style="color:var(--mute)">${gv === 'high' ? 'Es gibt gute Wege dorthin. Sieh dir die Optionen an, mit Empfehlung.' : 'Mit ein paar Stellschrauben wird es sicherer. Sieh dir die Optionen an.'}</span></span><span aria-hidden="true" class="text-xl">›</span></button>` : '';
   coPrep(); /* F39: Coach-Bericht einmal pro Aufbau, Karten mit derselben Regel blenden sich aus (coHide) */
-  try { return `${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${rzHome()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}${coCard() || aeBox() + dfxSolo()}${hgKarte()}${heroDay(p)}${mvTodayCard()}${mvModal()}${vaModal()}${weekStrip()}${reviewCard()}${rcHome()}${tipCard()}${dykCard()}
-    <button class="panel gcard w-full p-5 text-left" onclick="goPg('${p.goal === 'event' ? (efList(p).length > 1 ? 'ev-saison' : 'event') : 'check'}')"><span class="min-w-0 flex-1">${goalCard(false)}</span><span aria-hidden="true" class="text-xl" style="color:var(--mute)">›</span></button>
-    ${hmPlanLinks()}${startCard()}`; } finally { coMemo = null; }
+  try {
+    if (hsEdit) return hsEditUi() + mvModal() + vaModal();
+    const top = `${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${rzHome()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
+    const K = {}, aus = hsAusL(); let pflicht = '';
+    HS_ORD0.forEach(id => {
+      if (!aus.includes(id)) { try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } return; }
+      try {
+        /* F42 und Fachentscheid A: ausgeblendeter Coach – Sicherheitshinweise als Zeile, automatische Entlastung mit „Rückgängig“ und Fahrt-Auswertung bleiben oben */
+        if (id === 'coach') pflicht += coCard(1) + aeBox() + dfxSolo();
+        else if (id === 'heute') { t0Fix(p); tdFix(p); pflicht += hsHeuteZeile(p); }
+      } catch (e) { elog(e); }
+    });
+    /* Offene Krankheitsfrage: Die Einschätzung erscheint oben, auch wenn sie ausgeblendet ist */
+    if (aus.includes('einsch')) { try { if (hgKfOffen(hgHeute())) pflicht += hgKarte(); } catch (e) { elog(e); } }
+    return `${top}${pflicht}${hsOrd().map(id => K[id] || '').join('')}${mvModal()}${vaModal()}${startCard()}${hsKnopf()}`;
+  } finally { coMemo = null; hsVzMemo = undefined; }
 }
 /* F37: Plan-Check und Gesamtplan direkt von Heute aus (früher unter Mehr) */
 const hmPlanLinks = () => `<div class="hm-pl"><button onclick="goPg('check')"><span class="mi">${svgI(ICO.check, 20)}</span><span class="min-w-0 flex-1">Plan-Check</span><span aria-hidden="true" style="color:var(--mute)">›</span></button><button onclick="goPg('overview')"><span class="mi">${svgI(ICO.overview, 20)}</span><span class="min-w-0 flex-1">Gesamtplan</span><span aria-hidden="true" style="color:var(--mute)">›</span></button></div>`;
 const shortM = m => m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m}′`;
+/* Erledigt von geplant in dieser Woche (Wochenstreifen und F61-Wert „Woche“): ursprüngliche Einheiten, erledigt oder mit Fahrt */
+function wsZahl(){
+  const plan = S.plan || [], started = hasStarted(S.p), po = plan.map((x, i) => pOrig(plan, i));
+  return {po, started, n:po.filter(x => x && x.m).length, nd:po.filter((x, i) => x && x.m && started && (S.done[i] || (S.actual && S.actual[i]))).length};
+}
 function weekStrip(){
-  const p = S.p, started = hasStarted(p), plan = S.plan || [], t = started ? todayIdx() : -1, so = started ? 0 : startOff(p);
-  const po = plan.map((x, i) => pOrig(plan, i)), n = po.filter(x => x && x.m).length, nd = po.filter((x, i) => x && x.m && started && (S.done[i] || (S.actual && S.actual[i]))).length;
+  const p = S.p, plan = S.plan || [], {po, started, n, nd} = wsZahl(), t = started ? todayIdx() : -1, so = started ? 0 : startOff(p);
   const cells = plan.map((x, i) => {
     const T = TYPES[x.t] || TYPES.rest, ride = x.m > 0, dn = started && ride && (S.done[i] || (S.actual && S.actual[i] && !(x.parts && exePNext(i) != null))), ex = strMap[i] || mobMap[i], pre = i < so;
     return `<button class="wsd${esc(i === t ? ' today' : '')}${esc(pre ? ' pre' : '')}${esc(started && ((i < t && ride && !dn) || (i <= t && !ride && po[i] && po[i].m > 0 && !S.done[i])) ? ' miss' : '')}" onclick="openDay(${ja(i)})" aria-label="${esc(DAYS[i])}: ${ride ? esc(x.n) + ', ' + mm(x.m) : 'Radfrei'}${esc(dn ? ', erledigt' : '')}"><span>${SD[i]}</span><i class="bar" style="background:${esc(ride ? T.c : 'var(--line)')}"></i><b>${ride ? shortM(x.m) : '–'}</b><em>${dn ? '✓' : !ride && started && xrAll().some(q => q.w === S.wk && q.i === i) ? '+' : ex ? '<i class="xd"></i>' : ''}</em></button>`;
