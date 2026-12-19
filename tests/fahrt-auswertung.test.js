@@ -613,7 +613,7 @@ test('F60: Auswertung ersetzt die Fahrt-Rückmeldung der Karte; eine Kachelgrupp
   const t0 = dfCo(a); ok(a.$("!!document.querySelector('#fx-cocard #fx-dfx')") && /Deine Fahrt/.test(t0) && /Heute/.test(dfCard(a)), 'Auswertung von heute in der Karte: ' + t0);
   /* Korrekturrunde 1: „Wie war’s?“ steht einmal, und zwar in der Auswertung (nicht die bisherige Zeile coRpeUi daneben) */
   ok(!a.$("!!document.getElementById('fx-corpe')"), 'keine bisherige Abfrage daneben'); eq(a.$("document.querySelectorAll('#fx-dfx #fx-dfxrpe .cokach button').length"), 3, '„Wie war’s?“ in der Auswertung');
-  eq((t0.match(/Wie war’s/g) || []).length, 1, '„Wie war’s?“ einmal');
+  eq((t0.match(/Wie anstrengend war’s/g) || []).length, 1, '„Wie war’s?“ einmal');
   eq(dfZurBew(a, '#fx-cocard'), 1, 'ein Weg zur Fahrt-Bewertung'); eq((t0.match(/Sehr gut umgesetzt/g) || []).length, 1, 'Bewertung einmal');
   eq(a.$("document.querySelectorAll('.cocard').length"), 1, 'eine Karte'); eq(a.$("document.querySelectorAll('#fx-cocard .cokach').length"), 1, 'eine Kachelgruppe');
   const b = await dfApp({}, {exe:DFZ_OVER}); b.page(null);
@@ -762,7 +762,7 @@ test('F60: nichts doppelt – eine Karte, eine Auswertung, kein coFahrtUi neben 
   eq(dfZurBew(b), 1, 'heute: ein Weg zur Fahrt-Bewertung');
   /* Gegenprobe: ohne Auswertung bleibt die bisherige Rückmeldung (Spion greift) */
   const g = await dfApp(); heute(g); spy(g); g.$('dfxAkt = () => null'); g.page(null);
-  ok(g.$('window.__cfu') > 0, 'ohne Auswertung: coFahrtUi läuft'); eq(n(g, '#fx-dfx'), 0); eq(n(g, '.cocard'), 1); ok(/Zur Fahrt-Bewertung|Wie war’s/.test(app(g)), 'bisherige Rückmeldung da');
+  ok(g.$('window.__cfu') > 0, 'ohne Auswertung: coFahrtUi läuft'); eq(n(g, '#fx-dfx'), 0); eq(n(g, '.cocard'), 1); ok(/Zur Fahrt-Bewertung|Wie anstrengend war’s/.test(app(g)), 'bisherige Rückmeldung da');
   /* minimiert: keine Auswertung irgendwo auf der Seite */
   const m = await dfApp({min:1}); m.$(DFX_SEEN_TH); m.page(null); eq(n(m, '#fx-dfx'), 0, 'minimiert: keine Auswertung versteckt anderswo'); eq(n(m, '.cocard'), 1);
   /* Englisch */
@@ -823,8 +823,24 @@ test('F60 K1: Regel-Entscheidung oben (R7) – wartender Vorschlag für dieselbe
   eq(dfzVor(a), null, 'Vorschlag entfällt'); const t = dfCard(a); ok(!/Übernehmen|Er erscheint, sobald/.test(t), 'kein Vorschlag, kein Warten: ' + t);
   /* auch wenn die Einheit nicht als angepasst markiert wäre: die Coach-Entscheidung von heute reicht */
   a.$('S.plan[3] = {...S.plan[3].orig}; save()'); eq(dfzVor(a), null, 'Coach hat heute entschieden: kein Kürzen derselben Einheit');
-  /* Gegenprobe: Vorschlag für einen anderen Tag bleibt */
-  const b = await dfApp({}, {exe:DFZ_OVER, heute:false}); b.page(null); b.w.coTake('easy'); await b.tick(20); b.page(null); eq(dfzVor(b).j, 5, 'anderer Tag bleibt'); ok(/Übernehmen/.test(dfCard(b)), 'jetzt sichtbar');
+  /* Korrekturrunde 2: auch für einen anderen Tag kein Kürzen derselben Fahrt (Coach hat heute schon entlastet) */
+  const b = await dfApp({}, {exe:DFZ_OVER, heute:false}); b.page(null); b.w.coTake('easy'); await b.tick(20); b.page(null); eq(dfzVor(b), null, 'anderer Tag: kein Kürzen'); ok(!/Übernehmen/.test(dfCard(b)), 'kein Vorschlag: ' + dfCard(b));
+  a.noErrors(); b.noErrors();
+});
+
+const DFZ_K2 = DFZ_OVER.replace("[['Freitag entschärfen', 'mfSoften(5)', true]]", '[]').replace("'Vorschlag: Freitag entschärfen.'", "''");
+test('F60 K2: R7 übernommen, danach „Hart“ für gestern – morgen bleibt unverändert, kein Kürzen-Vorschlag (kein zweiter Weg)', async () => {
+  const a = await dfApp({}, {exe:DFZ_K2, heute:false});
+  a.$(`S.plan[4] = ${DF_SST}; S.done[4] = false; save()`); a.page(null); eq(a.$('coRule(coPack()).id'), 'R7');
+  a.w.coTake('easy'); await a.tick(20); a.page(null); eq(a.$('S.plan[3].n'), 'Locker statt hart', 'R7 übernommen');
+  const m0 = a.$('JSON.stringify(S.plan[4])'), n0 = a.$('aeSt().L.length');
+  ok(a.$('dfxRpeFrag(dfxAkt())'), 'Frage nach der Anstrengung offen'); a.w.dfxRpeSet('h'); await a.tick(20); a.page(null);
+  ok(a.$("S.p.exe[S.wk + '-2'].rpe > 0"), 'Anstrengung gespeichert'); eq(a.$('JSON.stringify(S.plan[4])'), m0, 'morgen unverändert'); eq(a.$('aeSt().L.length'), n0, 'keine automatische Änderung');
+  const v = dfzVor(a); ok(!v || !['soft', 'sundo', 'undo'].includes(v.t), 'kein Kürzen-Vorschlag: ' + JSON.stringify(v)); ok(!/kürzer|weniger|reduziert/.test(dfCard(a)), 'Karte ohne Kürzen: ' + dfCard(a));
+  /* Gegenprobe ohne Coach-Entscheidung: der bisherige Weg kürzt morgen automatisch */
+  const b = await dfApp({}, {exe:DFZ_K2});
+  b.$(`S.plan[4] = ${DF_SST}; S.done[4] = false; save()`); b.page(null); const m1 = b.$('JSON.stringify(S.plan[4])');
+  b.w.dfxRpeSet('h'); await b.tick(20); ok(b.$('JSON.stringify(S.plan[4])') !== m1 && b.$('S.plan[4].adapted'), 'ohne Coach-Entscheidung: morgen gekürzt');
   a.noErrors(); b.noErrors();
 });
 
@@ -834,7 +850,10 @@ test('F60 K1: kurze Karte – Einordnung und Schlusssatz unter „Mehr“, „Fr
   ok(a.$("!!document.querySelector('#fx-comehr #fx-cowu')"), '„Frag den Coach“ unter „Mehr“'); eq(a.$("document.querySelectorAll('#fx-cowu').length"), 1);
   ok(!/Wie geht es dir\?/.test(dfCo(a)), 'keine Begrüßung: ' + dfCo(a));
   /* Reihenfolge: Vorschlag, Knöpfe, Daumen, Mehr */
-  const y = dfJ(a, "['#fx-dfxvor', '.dfxth', '#fx-comehr'].map(s => document.querySelector('#fx-cocard ' + s).getBoundingClientRect().top)"); ok(y[0] < y[1] && y[1] < y[2], 'Reihenfolge ' + y);
+  const y = dfJ(a, "['#fx-dfxvor', '.dfxth', '#fx-comehr'].map(s => document.querySelector('#fx-cocard ' + s).getBoundingClientRect().top)"); ok(y[0] < y[1] && Math.abs(y[1] - y[2]) <= 2, 'Reihenfolge, Daumen und „Mehr“ in einer Zeile ' + y);
+  /* Korrekturrunde 2: „Mehr“ links, Daumen rechts, beide antippbar */
+  const z = dfJ(a, "(() => { const s = document.querySelector('#fx-comehr > summary').getBoundingClientRect(), d = document.querySelector('#fx-cocard .dfxth').getBoundingClientRect(), h = (x, y) => document.elementFromPoint(x, y); return [s.right <= d.left, s.height >= 44, !!h(s.left + 10, s.top + s.height / 2).closest('summary'), !!h(d.left + d.width / 2, d.top + d.height / 2).closest('.dfxth')]; })()");
+  eq(z, [true, true, true, true], 'Mehr links, Daumen rechts, beide erreichbar');
   /* Feld offen (z. B. aus dem Hinweis): steht außerhalb von „Mehr“ */
   a.$("coWuSt = {st:'leer', txt:'', open:true}"); a.page(null); ok(a.$("!!document.getElementById('fx-cowu') && !document.querySelector('#fx-comehr #fx-cowu')"), 'offenes Feld sichtbar');
   /* ohne Auswertung: alles wie bisher */

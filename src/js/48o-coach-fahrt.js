@@ -160,12 +160,11 @@ function dfxVor(f, r){
       return {t:'prop', id:e.id, l:a.t}; }
     const w = +String(f.k).split('-')[0];
     if (e.verdict === 'ok' || dfxAbw(e) < .1) return null; /* FA-13 */
-    /* Korrekturrunde 1: Hat der Coach oben heute schon den Plan geändert (z. B. R7 „Heute locker statt hart“), entfällt ein Kürzen derselben
-       Einheit (nicht doppelt entlasten); nach einem Verschieben stimmen die Tage der Bewertung nicht mehr, dann gar kein Kürzen */
-    const ca = S.coach && S.coach.act && S.coach.act.d === iso(0) && CO_PLAN.includes(S.coach.act.k) ? S.coach.act.k : '';
-    for (const a of e.acts || []) {
+    /* Korrekturrunde 2: Hat der Coach oben heute schon den Plan geändert (R7 „Heute locker statt hart“, Verschieben …), schlägt die
+       Auswertung derselben Fahrt gar kein Kürzen vor (nicht doppelt entlasten) */
+    const ca = aeCoHeute(f.d); /* dieselbe Fahrt: vor heute (aeCoHeute in 48i) */
+    for (const a of ca ? [] : e.acts || []) {
       const m = /^mfSoften\((\d+)\)$/.exec(a[1] || ''); if (!m) continue; const j = +m[1], x = S.plan[j];
-      if (ca && (j === todayIdx() || ['mv', 'mvtest', 'mvmiss'].includes(ca))) continue;
       if (w === S.wk && x && !x.adapted && HARD.includes(x.t) && exeSoftOf(x) && dfxTagOk(j)) return {t:'soft', j, l:`„${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}`, voll:`Vorschlag: „${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}.`};
     }
     if (ruhig) return null; /* ruhiger Modus: nur Kürzen (CO_WU_RUHIG) */
@@ -425,12 +424,13 @@ function dfxTeil(o){
     else if (v && (v.t === 'sundo' || v.t === 'xundo')) vor = `${vs && vs.st === 'ok' ? '<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen.</p>' : ''}<p class="mt-2 text-sm">${esc(v.l)}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Rückgängig', false)], {id:'fx-dfxvor', aria:'Plan angepasst'}).replace('class="cokach', 'style="--cokn:1" class="cokach')}`;
     else if (vs) vor = ['undo', 'xundo', 'sundo'].includes(vs.t) ? '' : `<p class="mt-2 text-sm" role="status" style="color:${vs.st === 'ok' ? 'var(--ok)' : 'var(--mute)'}">${vs.st === 'ok' ? 'Übernommen.' : 'Der Plan bleibt, wie er ist.'}</p>`;
     else if (v && o.warte) vor = `<p class="mt-3 text-sm" id="fx-dfxwarte" style="color:var(--mute)">Zu dieser Fahrt gibt es noch einen Vorschlag. Er erscheint, sobald du oben entschieden hast.</p>`;
-    else if (v) vor = `<p class="mt-3 text-sm font-semibold">${v.voll ? esc(v.voll) : `<span>Vorschlag:</span> <span>${esc(v.l)}</span>`}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Übernehmen', true), coKaBtn(`dfxLass('${ja(dfxVorSig(v))}')`, 'Plan so lassen', false)], {id:'fx-dfxvor', aria:'Vorschlag'}).replace('class="cokach', 'style="--cokn:2" class="cokach')}`;
+    else if (v) vor = `<p class="mt-2 text-sm font-semibold">${v.voll ? esc(v.voll) : `<span>Vorschlag:</span> <span>${esc(v.l)}</span>`}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Übernehmen', true), coKaBtn(`dfxLass('${ja(dfxVorSig(v))}')`, 'Plan so lassen', false)], {id:'fx-dfxvor', aria:'Vorschlag'}).replace('class="cokach', 'style="--cokn:2" class="cokach')}`;
     const msg = dfxMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(dfxMsg)}</p>` : '';
     const th = ent.th === 1 ? 1 : ent.th === -1 ? -1 : 0;
     /* F60: Daumen als kleine Icon-Zeile (je Karte nur eine Kachelgruppe); Tippfläche 44 pt, Name über aria-label */
     const dau = (k, ico, l) => `<button class="dfxth" aria-label="${l}" title="${l}" aria-pressed="${th === k}" onclick="dfxDaumen(${k})" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:${th === k ? 'var(--coach)' : 'var(--mute)'}"><span aria-hidden="true" style="display:flex">${svgI(ico, 20)}</span></button>`;
-    const daumen = `<div class="mt-2 flex items-center gap-1" role="group" aria-labelledby="dfxThL"><span class="min-w-0 flex-1 text-xs" id="dfxThL" style="color:var(--mute)">War das hilfreich?</span>${dau(1, DFX_UP, 'Hilfreich')}${dau(-1, DFX_DOWN, 'Nicht hilfreich')}</div>`;
+    /* Korrekturrunde 2: rechtsbündig; folgt „Mehr“ direkt, steht es links in derselben Zeile (app.css, #fx-dfx.dfxdau + #fx-comehr) */
+    const daumen = `<div class="dfxthz mt-1 flex items-center justify-end gap-1" role="group" aria-labelledby="dfxThL"><span class="min-w-0 text-right text-xs" id="dfxThL" style="color:var(--mute)">War das hilfreich?</span>${dau(1, DFX_UP, 'Hilfreich')}${dau(-1, DFX_DOWN, 'Nicht hilfreich')}</div>`;
     /* gesehen: einmal in der offenen Coach-Karte sichtbar gewesen (für die Morgen-Push FA-22 und den Spruch FA-21); minimiert nie.
        Der Zeitgeber prüft erst nach dem Aufbau, ob die Karte offen ist (sie kann im selben Aufbau aufgehen) */
     if (!ent.seen) { try { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') setTimeout(() => { try { const q = dfxSt()[f.d], el = document.getElementById('fx-dfx');
@@ -445,18 +445,18 @@ function dfxTeil(o){
     const zu = !offen && (!!th || !!(ent.seen && (dfxJetzt !== f.d || lstr(new Date(ent.seen)) < iso(0))));
     /* steht die Auswertung unter „Mehr“, nur die Zeile (die Kacheln wären verborgen und hielten die Antworten der Karte zurück) */
     const rpeF = dfxRpeFrag(f), rpeKa = rpeF && !zu && !o.warte && !frag && !/class="cokach/.test(vor);
-    const rpe = !rpeF ? '' : rpeKa ? `<div id="fx-dfxrpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${coKa(['l', 'p', 'h'].map(k => coKaBtn(`dfxRpeSet('${ja(k)}')`, CO_RPE_L[k], false, 'aria-pressed="false" ')), {eng:true, aria:'Wie war’s?'}).replace('class="cokach', 'style="--cokn:3" class="cokach')}</div>`
-      : `<p class="mt-2 text-sm" id="fx-dfxrpe"><span>Wie anstrengend war’s?</span> <button class="colink" style="min-height:44px" onclick="dfxRpeSprung()">Eintragen</button></p>`;
+    const rpe = !rpeF ? '' : rpeKa ? `<div id="fx-dfxrpe"><p class="mt-3 text-sm font-semibold">Wie anstrengend war’s?</p>${coKa(['l', 'p', 'h'].map(k => coKaBtn(`dfxRpeSet('${ja(k)}')`, CO_RPE_L[k], false, 'aria-pressed="false" ')), {eng:true, aria:'Wie anstrengend war’s?'}).replace('class="cokach', 'style="--cokn:3" class="cokach')}</div>`
+      : `<p class="mt-1 text-sm" id="fx-dfxrpe" style="margin-bottom:-6px"><span>Wie anstrengend war’s?</span> <button class="colink" style="min-height:44px;display:inline-flex;align-items:center;gap:2px;vertical-align:middle;text-decoration:none;color:var(--coach)" onclick="dfxRpeSprung()"><span>Eintragen</span><span aria-hidden="true" style="display:flex">${svgI('<path d="M9 6l6 6-6 6"/>', 16)}</span></button></p>`;
     const kz = !f.extra ? coRpeKzUi({e:f.e}, L) : '';
     dfxLz = {d:f.d, zu, neu:!ent.seen && !f.nodata, vor:offen && !!(v && !vs && !['undo', 'sundo', 'xundo'].includes(v.t)) ? dfxVorSig(v) : '', frag:!!frag, ka:/class="cokach/.test(vor + frag + rpe), spr:!!spr, mehr:''};
     const tag = dfxTagTxt(f);
     const link = `<button class="colink" style="min-height:44px;display:inline-flex;align-items:center;gap:2px;text-decoration:none;color:var(--coach)" aria-label="Zur Fahrt-Bewertung" onclick="dfxZurBew()"><span>Bewertung</span><span aria-hidden="true" style="display:flex">${svgI('<path d="M9 6l6 6-6 6"/>', 16)}</span></button>`;
     const kopfz = `<div class="flex items-center gap-2" style="margin:-10px 0"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(DFX_IC, 20)}</span><span class="min-w-0 flex-1 text-sm"><b id="dfxH">Deine Fahrt</b> <span aria-hidden="true" style="color:var(--mute)">·</span> <span style="color:var(--mute)">${tag}</span></span>${link}</div>`;
     const ende = `${frag ? '' : daumen}`;
-    if (zu) return `<div class="mt-3 pt-3" id="fx-dfx" role="group" aria-labelledby="dfxH" style="border-top:1px solid var(--line)">${kopfz}
+    if (zu) return `<div class="mt-3 pt-3${ende ? ' dfxdau' : ''}" id="fx-dfx" role="group" aria-labelledby="dfxH" style="border-top:1px solid var(--line)">${kopfz}
       ${was}${ein}${sp}${busy}${frag}${weiter}${rpe}${kz}${vor}${msg}${ende}</div>`;
     dfxLz.mehr = ein + sp ? `<div id="fx-dfxmehr">${ein}${sp}</div>` : '';
-    return `<div class="mt-3 pt-3" id="fx-dfx" role="group" aria-labelledby="dfxH" style="border-top:1px solid var(--line)">${kopfz}
+    return `<div class="mt-3 pt-3${ende ? ' dfxdau' : ''}" id="fx-dfx" role="group" aria-labelledby="dfxH" style="border-top:1px solid var(--line)">${kopfz}
       ${was}${busy}${frag}${weiter}${rpe}${kz}${vor}${msg}${ende}</div>`;
   } catch (e) { elog(e); dfxLz = null; return ''; }
 }

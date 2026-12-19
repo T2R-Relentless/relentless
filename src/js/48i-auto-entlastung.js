@@ -102,11 +102,16 @@ function aeAfter(){ try { if (aeRun()) render(); } catch (e) { elog(e); } try { 
    keep: Rückmeldung der Bewertung beim Vorschlag nicht überschreiben (Neubewertung im Mehrfach-Upload) */
 /* Text zur tatsächlichen Änderung: Intervalle weniger, ohne Intervalle auf dem Rückweg oder ein Viertel kürzer */
 const aeSoftWas = (x, r) => { r = r || exeSoftOf(x); return x && x.parts ? 'ohne Intervalle auf dem Rückweg' : r && r.dn === 1 ? 'mit einem Intervall weniger' : r && r.dn > 1 ? `mit ${r.dn} Intervallen weniger` : 'ein Viertel kürzer'; };
+/* F60 Korrekturrunde 2: Hat der Coach heute schon den Plan geändert (S.coach.act von heute aus CO_PLAN, z. B. R7 „Heute locker“ oder
+   Verschieben), entlastet dieselbe Fahrt (vor heute, auf ihr beruht die Entscheidung) nicht ein zweites Mal. Ohne Fahrtdatum: vorsichtig wie vor heute */
+function aeCoHeute(day){
+  try { const a = S.coach && S.coach.act; return !!(a && a.d === iso(0) && CO_PLAN.includes(a.k) && !(day && day >= iso(0))); } catch (e) { elog(e); return false; }
+}
 function aeSoft(ev, i, src, keep){
   const j = exeSoftIdx(i); if (j < 0) return -1;
   const x = S.plan[j], t = todayIdx(), g = src === 'feel' ? 'softfeel' : 'softunder', k = iso(0) + '|soft|' + dstr(j), so = exeSoftOf(x);
   if (!so) { if (!keep) ev.adj = 'Die nächste harte Einheit ist schon kurz. Der Plan bleibt, wie er ist.'; return -1; } /* ändert sich nichts, wird nichts übernommen */
-  const auto = aeOn() && j <= t + 1 && aeUnitOk(j) && aeCapOk(true) && !aeSt().no.includes(k);
+  const auto = !aeCoHeute((ev && (ev.day || (ev.a && ev.a.day))) || '') && aeOn() && j <= t + 1 && aeUnitOk(j) && aeCapOk(true) && !aeSt().no.includes(k);
   if (auto) {
     const e = aeApply({i:j, r:'soft', k, g, src:'exe', kind:x.parts ? 'softp' : 'soft', dn:so.dn, mk:() => { exeSoften(j); return S.plan[j]; }});
     if (e) { ev.adj = `Deshalb hat die App „${e.alt}“ am ${DAYS[j]} angepasst: ${aeSoftWas(e.vor[j], so)}. Rückgängig auf Heute.`; ev.aeK = e.k; flashIdx = j; return j; }

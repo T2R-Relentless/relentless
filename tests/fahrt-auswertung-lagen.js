@@ -7,7 +7,7 @@
    f) Kumpel mit KI auf Englisch  g) Zustimmungsfrage in der Karte  h) Auswertung unter „Mehr“ (zweites Ansehen)  i) g auf Englisch  j) h auf Englisch
    k) Coach-Karte minimiert mit Kurzhinweis „Fahrt ausgewertet“ (F60)  l) k auf Englisch
    Korrekturrunde 1: Bei Lage b zusätzlich der erste Bildschirm (375 × 667, hell) als f60-erster-hell.png; heroTop = Beginn der Einheit des Tages. */
-const NUR = 'bhjk';
+const NUR = 'bfk';
 const out = [];
 const dat = {goal:'event', eventName:'Radmarathon Nord', eventDate:'2027-04-25', dist:150, hm:2000, fmt:'mara', ftp:260, weight:75, hours:7, commuter:false, commute:[false, false, false, false, false, false, false]};
 const W = `S.plan[2] = D('base', 'Grundlage Z2', 90, 56, 75, '90 U/min', 'x', 'y'); S.plan[3] = D('base', 'Grundlage Z2', 60, 56, 75, '90 U/min', 'x', 'y'); S.plan[5] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}; S.done[5] = false`;
@@ -61,6 +61,7 @@ for (const [k, s] of Object.entries(L).filter(([q]) => !NUR || NUR.includes(q)))
   const r = JSON.parse(a.$("(()=>{const c=document.getElementById('fx-cocard');if(!c)return 'null';const r=c.getBoundingClientRect();return JSON.stringify([Math.round(r.top+scrollY),Math.round(r.height)])})()"));
   const heroTop = a.$("(()=>{const h=document.querySelector('section.hero');return h?Math.round(h.getBoundingClientRect().top+scrollY):null})()");
   let p = null; try { p = await shot(a, `f60-${k}-${th === 'light' ? 'hell' : 'dunkel'}`); } catch (e) { p = 'Bild: ' + e.message; }
+  if (k === 'f' && th === 'dark') { try { await shot(a, 'f60-en-dunkel'); } catch (e) { p += ' | en: ' + e.message; } } /* Korrekturrunde 2: englische Kacheln dunkel */
   if (k === 'b' && th === 'light') { try { await shot(a, 'f60-erster-hell', {height:667}); } catch (e) { p += ' | erster: ' + e.message; } }
   out.push({lage:k, th, ton:s.ton, pruef:!s.ki ? 'ohne KI' : JSON.parse(pr) && JSON.parse(pr).spr ? 'besteht mit Spruch' : JSON.parse(pr) ? 'besteht OHNE Spruch' : 'FAELLT DURCH', worte:s.ki ? [s.ki.was, s.ki.einordnung, s.ki.spruch].join(' ').trim().split(/\s+/).length : 0, karte:r, heroTop, kontrastMin:con, tippUnter44:JSON.parse(tap), bild:p,
     text:th === 'light' ? a.$("(document.getElementById('fx-cocard') || {innerText:''}).innerText").replace(/\n+/g, ' | ') : undefined, coach:a.$('JSON.stringify([S.coach.min, !!document.getElementById(\'fx-dfx\'), !!document.querySelector(\'#fx-comehr #fx-dfx\')])'), fehler:a.errs().filter(x => !/gesperrt/.test(x))});
