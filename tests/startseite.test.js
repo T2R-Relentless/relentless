@@ -275,3 +275,22 @@ test('Einheit des Tages ausgeblendet: Pflichtzeile mit Befinden und Erledigt, Kr
   const b = await boot({now:aeThu}); makePlan(b, aeDat({test0:true})); b.$("S.p.t0fix = 0; S.hs = {aus:['heute']}; save(); window.__t0 = 0; const f0 = t0Fix; t0Fix = p => { __t0++; return f0(p); }; navGo(null)");
   ok(b.$('__t0') >= 1, 't0Fix läuft'); a.noErrors(); b.noErrors();
 });
+
+/* ---------- Korrekturrunde 2 ---------- */
+test('Heute und Coach ausgeblendet, Coach aus: Ruhetag wegen Warnzeichen (48g) mit Name und Text des Tages in der Pflichtzeile', async () => {
+  const a = await aeApp(); a.w.coWuWarnRuhe(); a.$("S.coach.on = false; S.hs = {aus:['heute', 'coach']}; save(); navGo(null)");
+  const z = a.w.document.getElementById('fx-hshe'); ok(z, 'Pflichtzeile'); ok(z.textContent.includes(a.$('CO_WU_WARN_ST')), 'Text der Warnzeichen: ' + z.textContent);
+  ok(/Ruhetag \(Warnzeichen\)/.test(z.textContent) && !/Radfrei/.test(z.textContent), 'Name des Tages statt „Radfrei“'); a.noErrors();
+});
+test('Coach ausgeblendet: R2 und Krankheit sperren die Vorschläge der Einschätzung (höchstens ein Vorschlag pro Tag)', async () => {
+  const a = await aeApp(); htSetz(a, {w:HT_HVD});
+  a.$("ovlSignals = () => ['Deine Form lag an mindestens 10 der letzten 14 Tage unter −25.', 'Du warst in den letzten 10 Tagen an 4 oder mehr Tagen müde oder platt.']; S.ovlSeen = null; S.hs = {aus:['coach']}; save(); navGo(null)");
+  eq(a.$('(() => { coPrep(); const id = coMemo && coMemo.r.id; coMemo = null; return id; })()'), 'R2', 'Regel R2');
+  const D = a.w.document; ok(/Erholungswoche einlegen/.test(a.text()), 'Überlastungskarte mit ihrem Knopf'); eq(D.querySelectorAll('#fx-hgk .hg-kn button').length, 0, 'kein zweiter Plan-Knopf in der Einschätzung');
+  const b = await aeApp(); htSetz(b, {w:HT_HVD}); b.$("feelDay(3, 'sick'); S.hs = {aus:['coach']}; save(); navGo(null)");
+  eq(b.w.document.querySelectorAll('#fx-hgk .hg-kn button').length, 0, 'krank: kein Anpassungsknopf'); a.noErrors(); b.noErrors();
+});
+test('Pflichtzeile auf Englisch: Dauer übersetzt (ohne „Std.“)', async () => {
+  const a = await aeApp(); a.$("S.hs = {aus:['heute']}; save()"); await a.en(); a.$('navGo(null)'); await a.tick(60);
+  const z = a.w.document.getElementById('fx-hshe'); ok(z, 'Pflichtzeile'); ok(!/Std\.|Als erledigt/.test(z.textContent), z.textContent); ok(/Mark as done/.test(z.textContent)); a.noErrors();
+});

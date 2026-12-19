@@ -178,7 +178,7 @@ function hsHeuteZeile(p){
   const dn = !!(S.done[t] || (S.actual && S.actual[t])), sm = strMap[t];
   const zH = x.feelNur && x.feel ? {l:`Eingetragen: ${FEELT[x.feel]}.`} : !(x.feel === 'inj' && x.n !== 'Ruhetag (Schmerzen)') && !dn ? sickHero(sickStrPause(iso(0)), !!x.m, x) : null;
   const zL = [zH && zH.l, sickRedLine(sm)].filter(Boolean).map(l => `<p class="mt-1 text-sm">${esc(l)}</p>`).join('');
-  const offen = heroTab === 'feel' || heroTab === 'feel0';
-  return `<section class="panel p-4" id="fx-hshe"><p class="eyebrow">Heute</p><p class="mt-0.5 font-semibold${dn && x.m ? ' line-through' : ''}">${zH && zH.t ? esc(zH.t) : x.m ? `${esc(x.n)} · ${mm(x.m)}` : 'Radfrei'}</p>${zL}
+  const offen = heroTab === 'feel' || heroTab === 'feel0', kr = x.feel === 'sick' || x.feel === 'inj'; /* wie heroDay: Ruhetag wegen Krankheit, Schmerzen oder Warnzeichen (48g) mit Name und Text des Tages */
+  return `<section class="panel p-4" id="fx-hshe"><p class="eyebrow">Heute</p><p class="mt-0.5 font-semibold${dn && x.m ? ' line-through' : ''}">${zH && zH.t ? esc(zH.t) : kr ? esc(x.n) : x.m ? `<span>${esc(x.n)}</span> · <span>${mm(x.m)}</span>` : 'Radfrei'}</p>${zL}${kr && !zH && x.st ? `<p class="mt-1 text-sm">${esc(x.st)}</p>` : ''}
     <div class="mt-2 flex flex-wrap gap-2">${x.m ? `<button class="${dn ? 'ghost' : 'btn'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="tick(${ja(t)})">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : ''}<button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" aria-expanded="${offen}" onclick="heroOpen('feel')">Befinden</button></div>${offen ? `<div class="mt-3">${feelBox(t)}</div>` : ''}</section>`;
 }

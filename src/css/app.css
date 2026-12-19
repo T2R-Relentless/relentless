@@ -821,7 +821,7 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl){stroke-dasharray:1 1;animation:hgZ 1s cubic-bezier(.2,.7,.2,1) both}.hg-zeich .v2-tb{animation:hgZp .6s .3s ease-out both}
 @media (prefers-reduced-motion:reduce){.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl),.hg-zeich .v2-tb{animation:none;stroke-dasharray:none}}
 /* F61: Personalisierte Startseite. Werte-Reihe frei belegbar (2–8, Reihen zu 4), jeder Wert ein Knopf; Farbe je Wert fest, nie nach Wert */
-:root{--hgc-wo:#0b5560;--hgc-tsb:#1d4f73}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#7fb6dc}
+:root{--hgc-wo:#0b5560;--hgc-tsb:#56657d}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#b3bfd1}
 .hg-k-wo{--hgm:var(--hgc-wo)}.hg-k-tsb{--hgm:var(--hgc-tsb)}
 .hg-rgtk{stroke:var(--mute);stroke-width:1.6;stroke-linecap:butt}
 .hs-wz{margin-top:0;gap:10px 4px}.hs-wz:not(.mit-bb){grid-template-columns:repeat(var(--hsn,4),minmax(0,1fr))}

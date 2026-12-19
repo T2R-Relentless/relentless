@@ -103,7 +103,8 @@ function coCard(zw){
   /* F61 (Fachentscheid A): ausgeblendet erscheint die Karte nur bei Krankheit, Erkältung, Schmerzen (R0), erster Fahrt nach Krankheit (VL4), Gewitter (R3),
      Puls-Hinweis oder eigenen Sicherheitssätzen: Kernsatz, Sicherheitssätze, Pflichtsatz zum Puls, bei Schmerzen der Knopf „Heute Ruhetag“ */
   if (zw) { if (!(/^R0/.test(r.id) || r.id === 'VL4' || r.id === 'R3' || !!r.hs || !!sicher)) return '';
-    return coMinZeile('', `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${p(kern)}${sicher}</div>${zus}${r.id === 'R0v' ? knH : ''}</div>`, 1); }
+    /* R0k, R0e: „Heute geht es wieder“ wie in der Karte (kn3), damit man sich auch ohne sichtbaren Coach gesund melden kann */
+    return coMinZeile('', `<div class="pb-4"><div data-noi18n lang="${esc(L)}">${p(kern)}${sicher}</div>${zus}${r.id === 'R0v' ? knH : /^R0[ke]$/.test(r.id) && r.kn3 && !illQ ? coKa([coBtn(r.kn3, true, r)]) : ''}</div>`, 1); }
   coMinFall(fall);
   /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
   if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');

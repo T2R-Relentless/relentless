@@ -63,7 +63,7 @@ function hgActHeute(){
 /* Darf die Karte heute einen Knopf zeigen? Höchstens ein Vorschlag pro Tag über alle Karten */
 function hgKnopfFrei(){
   try { if (hgActHeute()) return false; const c = S.coach && S.coach.act; if (c && c.d === iso(0) && c.k !== 'keep' && c.k !== 'ack') return false;
-    const m = typeof coMemo !== 'undefined' && coMemo, r = m && m.r; if (r && !hsAusL().includes('coach') && (r.calm || r.auto || CO_PLAN.includes(r.kn))) return false; /* F61: ausgeblendeter Coach zeigt keinen Vorschlag */
+    const m = typeof coMemo !== 'undefined' && coMemo, r = m && m.r; if (r && (r.calm || r.auto || (!hsAusL().includes('coach') && CO_PLAN.includes(r.kn)))) return false; /* F61: ausgeblendeter Coach zeigt keinen Plan-Vorschlag; R0–R2 und automatische Entlastung sperren immer */
     if (typeof aeHeute === 'function' && aeHeute()) return false; return true; } catch (e) { elog(e); return false; }
 }
 function hgTake(kn){
