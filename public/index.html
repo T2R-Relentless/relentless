@@ -18053,8 +18053,8 @@ function coCard(zw){
   /* F61 (Fachentscheid A): ausgeblendet erscheint die Karte nur bei Krankheit, Erkältung, Schmerzen (R0), erster Fahrt nach Krankheit (VL4), Gewitter (R3),
      Puls-Hinweis oder eigenen Sicherheitssätzen: Kernsatz, Sicherheitssätze, Pflichtsatz zum Puls, bei Schmerzen der Knopf „Heute Ruhetag“ */
   if (zw) { if (!(/^R0/.test(r.id) || r.id === 'VL4' || r.id === 'R3' || !!r.hs || !!sicher)) return '';
-    /* R0k, R0e: „Heute geht es wieder“ wie in der Karte (kn3), damit man sich auch ohne sichtbaren Coach gesund melden kann */
-    return coMinZeile('', `<div class="pb-4"><div data-noi18n lang="${esc(L)}">${p(kern)}${sicher}</div>${zus}${r.id === 'R0v' ? knH : /^R0[ke]$/.test(r.id) && r.kn3 && !illQ ? coKa([coBtn(r.kn3, true, r)]) : ''}</div>`, 1); }
+    /* R0k, R0e: die Frage nach der Krankheit (coIllUi) bzw. „Heute geht es wieder“ wie in der Karte (kn3), damit man sich auch ohne sichtbaren Coach gesund melden kann */
+    return coMinZeile('', `<div class="pb-4"><div data-noi18n lang="${esc(L)}">${p(kern)}${sicher}</div>${zus}${r.id === 'R0v' ? knH : /^R0[ke]$/.test(r.id) ? illQ || (r.kn3 ? coKa([coBtn(r.kn3, true, r)]) : '') : ''}</div>`, illQ && /^R0[ke]$/.test(r.id) ? 3 : 1); }
   coMinFall(fall);
   /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
   if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');
@@ -18101,8 +18101,8 @@ function coMinKopf(){
 /* minimierte Karte: eine Zeile (die ganze Zeile öffnet sie); h: 'neu' | 'vor' | ''; unten: Sicherheitssätze, die nie verborgen sind */
 function coMinZeile(h, unten, zw){
   const t = h === 'vor' ? 'Vorschlag wartet' : h === 'neu' ? 'Fahrt ausgewertet' : '';
-  /* F61: Coach auf „Heute“ ausgeblendet: Kopfzeile ohne Aufklappen (es gibt keine Karte dahinter), eigene Kennung */
-  if (zw) return `<section class="panel cocard px-4" id="fx-cohs" style="--cokn:${coKaCols(coKaL)}"><div class="flex w-full items-center gap-2" style="min-height:52px"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b> <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">Wichtiger Hinweis</span></span></div>${unten || ''}</section>`;
+  /* F61: Coach auf „Heute“ ausgeblendet (zw: 1, bzw. 3 mit der Krankheitsfrage in drei Spalten wie in der Karte): Kopfzeile ohne Aufklappen (es gibt keine Karte dahinter), eigene Kennung */
+  if (zw) return `<section class="panel cocard px-4" id="fx-cohs" style="--cokn:${zw === 3 ? 3 : coKaCols(coKaL)}"><div class="flex w-full items-center gap-2" style="min-height:52px"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b> <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">Wichtiger Hinweis</span></span></div>${unten || ''}</section>`;
   return `<section class="panel cocard px-4" id="fx-cocard"><button id="fx-comin" class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" onclick="coMinSet(false)"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b>${t ? ` <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">${t}</span>` : ''}</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(CO_CHEV_ZU, 20)}</span></button>${unten || ''}</section>`;
 }
 /* Hinweis „Wusstest du schon?“: zum Knopf „Minimieren“ der Coach-Karte */

@@ -294,3 +294,8 @@ test('Pflichtzeile auf Englisch: Dauer übersetzt (ohne „Std.“)', async () =
   const a = await aeApp(); a.$("S.hs = {aus:['heute']}; save()"); await a.en(); a.$('navGo(null)'); await a.tick(60);
   const z = a.w.document.getElementById('fx-hshe'); ok(z, 'Pflichtzeile'); ok(!/Std\.|Als erledigt/.test(z.textContent), z.textContent); ok(/Mark as done/.test(z.textContent)); a.noErrors();
 });
+test('Coach ausgeblendet und krank seit gestern: Gesundmeldung bleibt in der Sicherheitszeile erreichbar', async () => {
+  const a = await aeApp(); a.$("feelDay(2, 'sick'); S.hs = {aus:['coach']}; save(); navGo(null)");
+  const z = a.w.document.getElementById('fx-cohs'); ok(z, 'Sicherheitszeile'); ok(z.querySelectorAll('button').length >= 1, 'Knopf zur Gesundmeldung: ' + z.textContent);
+  [...z.querySelectorAll('button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.textContent)); a.noErrors();
+});
