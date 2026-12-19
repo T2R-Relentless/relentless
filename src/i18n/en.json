@@ -9569,5 +9569,12 @@
 "Radfrei": "No riding",
 ", Schätzung": ", estimate",
 "Woche: erledigt von geplant. Form: Frische aus Fitness minus Ermüdung. Fitness: mit Änderung in {0} Wochen. VO{1}max in ml/kg/min aus Test, Labor oder Garmin.": "Week: done out of planned. Form: freshness from fitness minus fatigue. Fitness: with change over {0} weeks. VO{1}max in ml/kg/min from a test, lab or Garmin.",
-"Eingetragen: {0}.": "Logged: {0}."
+"Eingetragen: {0}.": "Logged: {0}.",
+"normal": "normal",
+"niedrig": "low",
+"erhöht": "raised",
+"Battery": "Battery",
+"Linien zeigen die letzten {0} Tage. HFV: Linie: {1}-Tage-Schnitt der letzten {2} Tage, Band: dein Normalbereich. Ruhepuls: Linie: letzte {3} Tage, Band: dein Normalbereich. Form: Linie: letzte {4} Tage, Strich: Form {5}.": "Lines show the last {0} days. HRV: line: {1}-day average for each of the last {2} days, band: your normal range. Resting HR: line: last {3} days, band: your normal range. Form: line: last {4} days, dash: form {5}.",
+"Die Werte auf {0} zeigen dir mehr als eine Zahl: HFV, Ruhepuls und Form haben eine feine Linie der letzten {1} Tage, HFV und Ruhepuls mit deinem Normalbereich als Band. Ein hohler Punkt heißt: heute auffällig.": "The values on {0} show more than a number: HRV, resting HR and form have a fine line for the last {1} days, HRV and resting HR with your normal range as a band. A hollow dot means: unusual today.",
+"Zu den Werten": "To the values"
 }

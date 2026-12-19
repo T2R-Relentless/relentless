@@ -299,3 +299,30 @@ test('Coach ausgeblendet und krank seit gestern: Gesundmeldung bleibt in der Sic
   const z = a.w.document.getElementById('fx-cohs'); ok(z, 'Sicherheitszeile'); ok(z.querySelectorAll('button').length >= 1, 'Knopf zur Gesundmeldung: ' + z.textContent);
   [...z.querySelectorAll('button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.textContent)); a.noErrors();
 });
+
+/* ---------- F62: Werte-Reihe filigran ---------- */
+/* sichtbarer Name (Kurz- oder Langform, ohne Text nur für Vorleseprogramme) */
+const hsTSicht = (a, k) => [...a.w.document.querySelectorAll(`#fx-hswg .hg-k-${k} .hg-rgn :is(.hg-nml, .hg-nmk)`)].filter(e => a.w.getComputedStyle(e).display !== 'none').map(e => e.textContent).join('');
+test('F62: 375 pt mit 4 je Reihe, hell und dunkel: Tippflächen, nichts ragt heraus, Namen einzeilig, Kurznamen sichtbar, voller Name für Vorleseprogramme', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("S.hg.d[iso(0)].bw = 81; hsSave({wg:['hv', 'rh', 'sl', 'bb', 'tsb', 'ctl', 'wo', 'vo']}); save()");
+  a.f.style.width = '375px'; await a.tick(30);
+  for (const th of ['light', 'dark']) {
+    a.$(`S.theme = '${th}'; document.documentElement.dataset.theme = '${th}'; navGo(null)`); await a.tick(30); const D = a.w.document, B = [...D.querySelectorAll('#fx-hswg .hs-wb')];
+    eq(B.length, 8); eq(B.filter(b => Math.abs(b.getBoundingClientRect().top - B[0].getBoundingClientRect().top) < 2).length, 4, '4 je Reihe');
+    B.forEach(b => { const r = b.getBoundingClientRect(), n = b.querySelector('.hg-rgn'); ok(r.height >= 44 && r.width >= 44 && r.right <= 375.5, 'Tippfläche ' + b.textContent); ok(n.getBoundingClientRect().height < 20, 'Name einzeilig: ' + n.innerText); ok(n.scrollWidth <= n.clientWidth + 1, 'Name passt: ' + n.innerText);
+      const sv = b.querySelector('svg'); if (sv) ok(sv.getBoundingClientRect().right <= r.right + .5 && sv.getBoundingClientRect().left >= r.left - .5, 'Grafik in der Spalte'); });
+    ok(D.documentElement.scrollWidth <= 375, 'keine waagrechte Verschiebung');
+    eq(['hv', 'bb'].map(k => hsTSicht(a, k)), ['HFV', 'Battery*'], 'sichtbar kurz');
+    eq(['hv', 'bb'].map(k => htVorl(D.querySelector('#fx-hswg .hg-k-' + k + ' .hg-rgn'))), ['HFV · 7 Tage', 'Body Battery, Schätzung'], 'vorgelesen voll');
+  }
+  a.$("hsSave({wg:['bb', 'hv']})"); hsTRinge(a); eq(['bb', 'hv'].map(k => hsTSicht(a, k)), ['Body Battery*', 'HFV · 7 Tage'], 'bei 2 Plätzen voller Name');
+  const D = hsTEdit(a); ok(/Linie: 7-Tage-Schnitt der letzten 7 Tage, Band: dein Normalbereich\./.test(D.getElementById('fx-hswgw').textContent), 'Erklärung der Linien in der Auswahl');
+  a.noErrors();
+});
+
+test('F62: „Wusstest du schon?“ und Neuigkeiten führen zur Werte-Reihe', async () => {
+  const a = await aeApp(); const t = a.$("DYK.find(x => x[0] === 'hsl')"); ok(t && t[3] === 'hsDykWz()', 'Hinweis vorhanden'); await a.en(); ok(a.w.trText(t[1]) !== t[1] && a.w.trText(t[2]) !== t[2] && !/[äöüß„]/.test(a.w.trText(t[1])), 'englisch: ' + a.w.trText(t[1])); a.w.setLang('de');
+  a.page('settings'); a.w.hsDykWz(); await a.tick(150); eq(a.$('pg'), null, 'auf Heute'); ok(a.$("document.activeElement && document.activeElement.classList.contains('hs-wb')"), 'Fokus auf dem ersten Wert');
+  ok(a.$("WN_DATA['255'] && WN_DATA['255'].some(x => x.go === 'fn:hsDykWz' && x.en)"), 'Neuigkeiten mit Sprungziel');
+  a.noErrors();
+});

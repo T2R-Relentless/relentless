@@ -2,58 +2,96 @@
    einmaliges Aufzeichnen und „Bewegung reduzieren“, Chips der VO2max-Grafik. Nutzt die Helfer aus garmin-gesundheit.test.js (ht…) und
    auto-entlastung.test.js (ae…). */
 R.file = 'garmin-gesundheit-grafik';
+/* F62: Werte-Reihe filigran – Form je Wert (dünner Ring, 7-Tage-Linie, Zahl), Leer-Regel, Wörter, Hohlpunkt, Lücke, Mindestspanne */
 const ggRinge = a => { a.$('navGo(null)'); return [...a.w.document.querySelectorAll('#hg-wz .hg-rg')].map(e => ({k:[...e.classList].find(c => /^hg-k-/.test(c)).slice(5), e,
-  zahl:e.querySelector('.hg-rgz').textContent.replace(/\s+/g, ' ').trim(), zus:(e.querySelector('.hg-rgx') || {}).textContent || '', band:!!e.querySelector('.hg-rgb'), fill:e.querySelectorAll('.hg-rgf:not(.hg-rgb)').length, marke:e.querySelectorAll('.hg-rgc').length})); };
+  form:['hg-fr', 'hg-fs', 'hg-fz'].find(c => e.classList.contains(c)), zahl:e.querySelector('.hg-rgz').textContent.replace(/\s+/g, ' ').trim(), zus:(e.querySelector('.hg-rgx') || {}).textContent || '',
+  band:!!e.querySelector('.hg-spb'), fill:e.querySelectorAll('.hg-rgf').length, linie:e.querySelectorAll('.hg-spl').length, punkt:e.querySelectorAll('.hg-spd').length, hohl:!!e.querySelector('.hg-spd.hohl'),
+  leer:e.classList.contains('leer'), strich:!!e.querySelector('.hg-spl0, .hg-rgl')})); };
 const ggR = (a, k) => ggRinge(a).find(q => q.k === k);
+const ggCy = q => +q.e.querySelector('.hg-spd').getAttribute('cy');
 
-test('Ringe: Reihenfolge, Wertmarke als Strich (kein Punkt), Normalbereich als Bogenstück nur bei HFV und Ruhepuls, Füllung nur bei Schlaf und Body Battery', async () => {
+test('Werte-Reihe: Ring für Füllwerte, 7-Tage-Linie mit Band für HFV und Ruhepuls, keine Wertmarke, Ring endet beim Anteil', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$('S.hg.d[iso(0)].bw = 81; S.hg.d[iso(0)].sl = 432; save()');
   const R0 = ggRinge(a); eq(R0.map(q => q.k), ['sl', 'hv', 'rh', 'bb']); eq(R0.map(q => q.zahl), ['7:12 Std.', '60 ms', '50 /min', '81']);
-  eq(R0.map(q => [q.band, q.fill, q.marke]), [[false, 1, 1], [true, 0, 1], [true, 0, 1], [false, 1, 1]], 'Bogenstück + Strich bei HFV/Ruhepuls, Füllung + Strich bei Schlaf/Body Battery');
-  eq(a.w.document.querySelectorAll('#hg-wz svg circle').length, 0, 'kein Kreis als Wertmarke');
-  R0.forEach(q => { const d = q.e.querySelector('.hg-rgc').getAttribute('d'), m = d.match(/^M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)$/); ok(m, 'Strich: ' + d); const r1 = Math.hypot(m[1] - 32, m[2] - 32), r2 = Math.hypot(m[3] - 32, m[4] - 32); near(r1, 18, .05, 'innen'); near(r2, 32, .05, 'außen');
-    near(Math.atan2(m[2] - 32, m[1] - 32), Math.atan2(m[4] - 32, m[3] - 32), 1e-3, 'radial ausgerichtet'); });
-  /* Schlaf: Skalenende 8 Std. (432/480 = 0,9), Füllung endet an der Marke */
-  { const d = ggR(a, 'sl').e.querySelector('.hg-rgc').getAttribute('d').match(/^M([\d.]+) ([\d.]+)/), w = Math.atan2(d[2] - 32, d[1] - 32) * 180 / Math.PI; near(((w + 360) % 360), (135 + 270 * .9) % 360, .1, 'Marke bei 90 %'); }
-  ok(!/Ziel|geschafft|%/.test(a.w.document.getElementById('fx-hgk').textContent), 'nie „Ziel“ oder Prozent');
+  eq(R0.map(q => [q.form, q.fill, q.linie, q.band, q.punkt]), [['hg-fr', 1, 0, false, 0], ['hg-fs', 0, 1, true, 1], ['hg-fs', 0, 1, true, 1], ['hg-fr', 1, 0, false, 0]], 'Ring bei Schlaf/Body Battery, Linie mit Band bei HFV/Ruhepuls');
+  eq(a.w.document.querySelectorAll('#hg-wz .hg-rgc, #hg-wz .hg-rgk, #hg-wz .hg-rgtk').length, 0, 'keine Wertmarke, keine Teilstriche');
+  /* Schlaf: Skalenende 8 Std. (432/480 = 0,9), Bogen ab 12 Uhr im Uhrzeigersinn, dünn mit runden Enden */
+  { const q = ggR(a, 'sl'), m = q.e.querySelector('.hg-rgf').getAttribute('d').match(/ ([\d.]+) ([\d.]+)$/), w = 2 * Math.PI * .9; near(+m[1], 28 + 24 * Math.sin(w), .02, 'Ende x'); near(+m[2], 28 - 24 * Math.cos(w), .02, 'Ende y');
+    const cs = a.w.getComputedStyle(q.e.querySelector('.hg-rgf')); eq([cs.strokeWidth, cs.strokeLinecap], ['3px', 'round']); }
+  /* Linie: 64 × 18, heutiger Punkt rechts, gefüllt */
+  { const q = ggR(a, 'hv'), sv = q.e.querySelector('svg'); eq(sv.getAttribute('viewBox'), '0 0 64 18'); eq(sv.getAttribute('aria-hidden'), 'true'); near(+q.e.querySelector('.hg-spd').getAttribute('cx'), 60.5, .01); eq(q.hohl, false); }
+  ok(!/Ziel|geschafft|%/.test(a.w.document.getElementById('fx-hswg').textContent), 'nie „Ziel“ oder Prozent');
   a.noErrors();
 });
 
-test('Ringe: Sonderfälle „–“, „im Aufbau“, „zu wenige Werte“, „auffällig“, Tagesminimum leer; Eventtag ohne „auffällig“', async () => {
+test('Werte-Reihe: Wörter normal/niedrig/hoch/erhöht, Hohlpunkt nur bei „auffällig“, Eventtag und Tapering ohne Wort, Leer-Regel gestrichelt', async () => {
   const a = await aeApp({on:false}); htSetz(a, {w:HT_HVD});
-  let h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.e.classList.contains('auf')], ['50 ms', 'auffällig', true], 'auffällig in normaler Schrift'); ok(!h.e.querySelector('.hg-rgx svg'), 'ohne Warnsymbol');
-  a.$("S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]; save()"); eq(ggR(a, 'hv').zus, '', 'Eventtag: kein „auffällig“'); a.$('S.p.subs = []; save()');
-  htSetz(a); a.$('S.hg.d[iso(0)].rm = 1; save()'); h = ggR(a, 'rh'); eq([h.zahl, h.band, h.marke], ['–', false, 0], 'Tagesminimum: leerer Ring');
-  htSetz(a, {n:10}); eq([ggR(a, 'sl').zus, ggR(a, 'sl').fill, ggR(a, 'rh').zus, ggR(a, 'rh').band], ['im Aufbau', 1, 'im Aufbau', false], 'unter 14 Nächten: Zahl, kein Bogenstück, Schlaf füllt trotzdem');
-  htSetz(a); a.$('[1, 2, 3, 4].forEach(k => { delete S.hg.d[iso(-k)].hv; }); save()'); h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.band, h.marke], ['–', 'zu wenige Werte', false, 0], 'HFV unter 4 Werten');
-  htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.band, h.marke], ['–', 'heute kein Wert', false, 0], 'nur der heutige HFV-Wert fehlt');
-  ggRinge(a).forEach(q => q.e.querySelectorAll('.hg-rgn, .hg-rgx').forEach(t => ok(t.getBoundingClientRect().width <= q.e.getBoundingClientRect().width + .5 && t.scrollWidth <= t.clientWidth + 1, 'Beschriftung passt in die Spalte: ' + t.textContent)));
-  htSetz(a); a.$('delete S.hg.d[iso(0)].sl; save()'); eq(ggR(a, 'sl') ? ggR(a, 'sl').zahl : null, '–', 'Schlaf fehlt: „–“');
-  a.w.__iMiss = new Map(); await a.en(); htSetz(a, {n:10}); ggRinge(a); await a.tick(60); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/building up/.test(a.w.document.getElementById('hg-wz').textContent)); htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); eq(ggR(a, 'hv').zus, 'no value today'); htSetz(a, {n:10}); eq(ggR(a, 'sl').zahl, '8:00 h', 'Einheit englisch');
+  let h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.e.classList.contains('auf'), h.hohl], ['50 ms', 'niedrig', true, true], 'HFV unter dem Band: niedrig, hohler Punkt');
+  a.$("S.p.subs = [{id:'k1', name:'K', date:iso(0), prio:'B'}]; save()"); h = ggR(a, 'hv'); eq([h.zus, h.hohl, h.band], ['', false, true], 'Eventtag: kein Wort, kein Hohlpunkt, Band bleibt'); a.$('S.p.subs = []; save()');
+  htSetz(a, {w:{hv:70}}); h = ggR(a, 'hv'); eq([h.zus, h.hohl, h.e.classList.contains('auf')], ['hoch', false, false], 'HFV über dem Band: hoch, keine Wertung');
+  htSetz(a); eq([ggR(a, 'hv').zus, ggR(a, 'rh').zus], ['normal', 'normal']);
+  htSetz(a, {heute:HT_RH}); h = ggR(a, 'rh'); eq([h.zus, h.hohl], ['erhöht', true], 'Ruhepuls ab Mittel + 5: erhöht, hohl');
+  htSetz(a, {heute:{rh:44}}); h = ggR(a, 'rh'); eq([h.zus, h.hohl], ['niedrig', false], 'unter dem Band: niedrig, nicht hohl');
+  a.$('window.__ph = phases; phases = p => window.__ph(p).map(q => ({...q, key:"taper"}))'); htSetz(a, {w:HT_HVD}); h = ggR(a, 'hv'); eq([h.zus, h.band, h.hohl, h.linie], ['Tapering', false, false, 1], 'Tapering: Linie ohne Band und ohne Wort'); a.$('phases = window.__ph');
+  htSetz(a); a.$('S.hg.d[iso(0)].rm = 1; save()'); h = ggR(a, 'rh'); eq([h.zahl, h.leer, h.strich, h.linie, h.punkt, h.band], ['–', true, true, 0, 0, false], 'Tagesminimum: nur gestrichelter Platzhalter');
+  htSetz(a, {n:10}); eq([ggR(a, 'sl').zus, ggR(a, 'sl').fill, ggR(a, 'rh').zus, ggR(a, 'rh').band, ggR(a, 'rh').linie], ['im Aufbau', 1, 'im Aufbau', false, 1], 'unter 14 Nächten: Zahl, kein Band, Linie trotzdem');
+  htSetz(a); a.$('[1, 2, 3, 4].forEach(k => { delete S.hg.d[iso(-k)].hv; }); save()'); h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.strich, h.linie], ['–', 'zu wenige Werte', true, 0], 'HFV unter 4 Werten');
+  htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.strich, h.punkt], ['–', 'heute kein Wert', true, 0], 'nur der heutige HFV-Wert fehlt: keine Linie (Leer-Regel)');
+  htSetz(a); a.$('delete S.hg.d[iso(0)].sl; save()'); h = ggR(a, 'sl'); eq([h.zahl, h.leer, h.strich, h.fill], ['–', true, true, 0], 'Schlaf fehlt: gestrichelter Ring');
+  a.$('navGo(null)'); eq(a.w.getComputedStyle(h.e.querySelector('.hg-rgl')).strokeDasharray !== 'none', true, 'gestrichelt');
+  a.w.__iMiss = new Map(); await a.en(); htSetz(a, {n:10}); ggRinge(a); await a.tick(60); ok(/building up/.test(a.w.document.getElementById('hg-wz').textContent));
+  htSetz(a, {w:HT_HVD, heute:HT_RH}); eq([ggR(a, 'hv').zus, ggR(a, 'rh').zus], ['low', 'raised']); htSetz(a, {w:{hv:70}, heute:{rh:44}}); eq([ggR(a, 'hv').zus, ggR(a, 'rh').zus], ['high', 'low']); htSetz(a); eq(ggR(a, 'hv').zus, 'normal');
+  ok(/6 days ago/.test(ggR(a, 'hv').e.textContent), 'Verlauf vorgelesen auf Englisch'); htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); eq(ggR(a, 'hv').zus, 'no value today'); htSetz(a, {n:10}); eq(ggR(a, 'sl').zahl, '8:00 h', 'Einheit englisch');
+  await a.tick(60); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig');
   a.noErrors();
 });
 
-test('Ringe: Farbe je Messgröße, nie nach Wert; Strich immer in derselben Farbe', async () => {
-  const a = await aeApp({on:false}), farbe = () => ggRinge(a).map(q => [q.k, a.w.getComputedStyle(q.e.querySelector('.hg-rgt')).stroke, a.w.getComputedStyle(q.e.querySelector('.hg-rgc')).stroke, (q.e.querySelector('.hg-rgf') ? a.w.getComputedStyle(q.e.querySelector('.hg-rgf')).stroke : '')]);
-  /* F61: Body Battery gesetzt, sonst steht an Platz 4 „Woche“ (ohne Füllung bei 0 erledigt) */
+test('7-Tage-Linie: Lücke gepunktet, unter 3 Punkten nur der heutige Punkt, Mindestspanne bei sehr stabiler HFV, HFV-Linie = Schnitt aus hgStufe', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$('delete S.hg.d[iso(-2)].hv; delete S.hg.d[iso(-3)].hv; save()');
+  eq(a.$("hgReihe7('hv', hgSt().d, iso(0)).map(q => q.i)"), [0, 1, 2, 5, 6], 'Tage ohne eigenen Wert fehlen, nichts erfunden');
+  eq(a.$("hgReihe7('hv', hgSt().d, iso(0)).map(q => q.v)"), a.$("[-6, -5, -4, -1, 0].map(i => hgStufe(S.hg.d, iso(i)).w.hv.s)"), 'Schnitt je Tag aus hgStufe');
+  let h = ggR(a, 'hv'); ok(h.e.querySelector('.hg-gap'), 'Lücke als blasse gepunktete Verbindung'); eq(h.linie, 2, 'zwei Läufe');
+  htSetz(a); a.$('[2, 3, 4, 5, 6].forEach(k => { delete S.hg.d[iso(-k)].rh; }); save()'); h = ggR(a, 'rh'); eq([h.zahl, h.linie, h.punkt, h.band], ['50 /min', 0, 1, true], 'zwei Punkte: keine Linie, nur heute mit Band');
+  /* Profil „sehr stabile HFV“ (sd = 0,05): Grundfenster Mittel − 2 sd bis + 2,5 sd, Band 4 Einheiten hoch; 2 ms Unterschied bewegen den Punkt weniger als ein Viertel der Höhe */
+  htSetz(a); eq(a.$('+hgBase(S.hg.d, iso(0)).hv.sd.toFixed(3)'), 0.05); h = ggR(a, 'hv'); near(ggCy(h), 3 + 12 * (1 - .1 / .225), .06, 'Mitte'); near(+h.e.querySelector('.hg-spb').getAttribute('height'), 4, .06, 'Band'); const y0 = ggCy(h);
+  htSetz(a, {w:{hv:62}}); h = ggR(a, 'hv'); ok(Math.abs(ggCy(h) - y0) < 3 && Math.abs(ggCy(h) - y0) > .5, 'Rauschen klein: ' + (ggCy(h) - y0));
+  htSetz(a, {w:{hv:40}}); h = ggR(a, 'hv'); ok(ggCy(h) <= 15.01 && ggCy(h) >= 2.99, 'weit darunter: Skala dehnt sich, Punkt im Bild'); const b = h.e.querySelector('.hg-spb'); ok(+b.getAttribute('y') >= 0 && +b.getAttribute('y') + +b.getAttribute('height') <= 18, 'Band ganz im Bild');
+  /* Form: Nulllinie, Grundfenster −20 bis +20, gekappt bei −40/+35 */
+  a.$("vzRows = () => ({today:iso(0), rows:Array.from({length:40}, (_, k) => ({day:iso(k - 30), ctl:50, atl:50, tsb:k > 30 ? 99 : k === 30 ? -60 : -5, f:k > 30}))}); hsSave({wg:['tsb', 'wo']}); render()");
+  h = ggR(a, 'tsb'); eq([h.zahl, h.linie, h.band], ['−60', 1, false]); ok(h.e.querySelector('.hg-sp0'), 'Nulllinie'); near(ggCy(h), 15, .01, 'unter −40 am Rand gezeichnet'); eq(a.$("hgReihe7('tsb', null, iso(0)).length"), 7, 'keine Prognosezeilen');
+  a.noErrors();
+});
+
+test('Werte-Reihe: Farbe je Messgröße nur auf Ring, Linie und Punkt, nie nach Wert; Zahl neutral', async () => {
+  const a = await aeApp({on:false}), el = q => q.e.querySelector('.hg-rgf') || q.e.querySelector('.hg-spd'), farbe = () => ggRinge(a).map(q => { const cs = a.w.getComputedStyle(el(q)); return [q.k, q.e.querySelector('.hg-rgf') ? cs.stroke : cs.stroke !== 'none' ? cs.stroke : cs.fill]; });
   const bb = () => a.$('S.hg.d[iso(0)].bw = 81; save()');
-  htSetz(a); bb(); const f0 = farbe(); eq(f0.map(q => q[0]), ['sl', 'hv', 'rh', 'bb']); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); bb(); const f1 = farbe(); eq(f1, f0, 'auffällige Werte ändern keine Farbe');
-  eq(new Set(f0.map(q => q[3])).size, f0.length, 'je Messgröße eine eigene Farbe'); eq(new Set(f0.map(q => q[2])).size, 1, 'Strich überall gleich');
-  /* F61: ohne Body Battery steht „Woche“ auf Platz 4, mit eigener Farbe, die sich mit dem Wert nicht ändert */
+  htSetz(a); bb(); const f0 = farbe(); eq(f0.map(q => q[0]), ['sl', 'hv', 'rh', 'bb']); htSetz(a, {w:HT_HVD, heute:HT_RH}); bb(); const f1 = farbe(); eq(f1, f0, 'auffällige Werte ändern keine Farbe');
+  eq(new Set(f0.map(q => q[1])).size, f0.length, 'je Messgröße eine eigene Farbe');
+  const zf = ggRinge(a).map(q => a.w.getComputedStyle(q.e.querySelector('.hg-rgz')).color); eq(new Set(zf).size, 1, 'Zahl überall gleich (neutral)');
   htSetz(a); const wo = () => { const q = ggR(a, 'wo'); ok(q, 'Woche auf Platz 4'); const f = q.e.querySelector('.hg-rgf'); return f ? a.w.getComputedStyle(f).stroke : null; };
   eq(ggRinge(a).map(q => q.k), ['sl', 'hv', 'rh', 'wo']); const ri = a.$('S.plan.map((x, i) => x && x.m > 0 ? i : -1).filter(i => i >= 0)'); ok(ri.length >= 3, 'Einheiten in der Woche');
   a.$(`S.done[${ri[0]}] = true; save()`); const c1 = wo(); ok(c1, 'Füllung bei erledigten Einheiten'); a.$(`S.done[${ri[1]}] = true; S.done[${ri[2]}] = true; save()`); eq(wo(), c1, 'Farbe unabhängig vom Wert');
-  ok(!f0.map(q => q[3]).includes(c1), 'Woche mit eigener Farbe');
+  ok(!f0.map(q => q[1]).includes(c1), 'Woche mit eigener Farbe');
   a.noErrors();
 });
 
-test('Aufzeichnen nur beim Öffnen; „Bewegung reduzieren“ schaltet es ab', async () => {
+test('Einlaufen nur beim Öffnen (0,4 s); „Bewegung reduzieren“ schaltet es ab', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$("hgWzAnim = false; navGo('state')"); a.$('navGo(null)');
-  ok(a.w.document.getElementById('hg-wz').classList.contains('hg-zeich'), 'beim ersten Öffnen'); a.$('render()'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hg-zeich'), 'beim nächsten render() nicht noch einmal');
+  const wz = a.w.document.getElementById('hg-wz'); ok(wz.classList.contains('hg-zeich'), 'beim ersten Öffnen');
+  eq(['.hg-rgf', '.hg-spl'].map(c => a.w.getComputedStyle(wz.querySelector(c)).animationDuration), ['0.4s', '0.4s'], 'Ring und Linie in 0,4 s');
+  a.$('render()'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hg-zeich'), 'beim nächsten render() nicht noch einmal');
   a.$("navGo('state')"); a.$('navGo(null)'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hg-zeich'), 'Rückkehr auf „Heute“: nur einmal je App-Start');
   a.$("hgRng = 30; navGo('state'); goPg('shg')"); ok(a.w.document.querySelector('svg.hg-ch.hg-zeich'), 'Verläufe zeichnen sich beim Öffnen der Seite auf');
   const regeln = [...a.w.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }), rm = regeln.filter(r => r.media && /prefers-reduced-motion/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
   ok(/\.hg-zeich \.hg-rgf/.test(rm) && /\.hg-zeich \.hg-ln/.test(rm) && /\.hg-zeich \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung: ' + rm.slice(0, 200));
+  ok(/\.hs-wz\.hg-zeich \.hg-spl[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung auch für die Linie');
+  a.noErrors();
+});
+
+test('Gesundheitsseite unverändert: keine Linien der Werte-Reihe, Verläufe wie bisher', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("hgRng = 7; hgAuf = {s:true, b:true, a:true, v:true}; navGo('state'); goPg('shg')"); const D = a.w.document;
+  eq(D.querySelectorAll('#app .hg-spl, #app .hg-sps, #app .hs-wz').length, 0, 'nichts aus der Werte-Reihe');
+  ok(D.querySelector('svg.hg-ch.hg-neu .hg-ln'), 'Verlauf mit Linie'); eq(a.w.getComputedStyle(D.querySelector('svg.hg-ch.hg-neu .hg-ln')).strokeWidth, '3.4px', 'Linienstärke wie F58');
   a.noErrors();
 });
 
