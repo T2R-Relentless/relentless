@@ -445,3 +445,18 @@ test('F50: Englisch, Hinweis mit Anker, alte Sicherung ohne neue Felder', async 
   a.$('S.coach.fit = iso(0); S.coach.well = iso(0); save()'); const raw = JSON.parse(a.store()[a.$('K')]); ['fit', 'well'].forEach(k => delete raw.coach[k]);
   const b = await boot({now:coThu, store:{...a.store(), [a.$('K')]:JSON.stringify(raw)}}); b.page(null); eq(b.$('coWellAt()'), null); eq(b.$('coFitHeute()'), false); b.noErrors(); a.noErrors();
 });
+
+test('F60: Puls-Hinweis öffnet die minimierte Karte einmal; minimiert bleiben Kernsatz und Pflichtsatz sichtbar (DE und EN)', async () => {
+  const exp = a => a.$("(() => { const b = document.getElementById('fx-comin'); return b ? b.getAttribute('aria-expanded') : null; })()");
+  const card = a => a.$("(document.getElementById('fx-cocard') || {innerText:''}).innerText");
+  const a = await coApp({min:1}); a.$(coF50Vo2(10, 0)); eq(coF50R(a).id, 'R4p'); a.page(null);
+  eq(exp(a), 'true', 'Puls-Hinweis öffnet'); ok(a.$("S.coach.minAuf.some(k => /^r:/.test(k) && /R4p/.test(k))"), 'Kennung gemerkt');
+  a.$("document.getElementById('fx-comin').click()"); await a.tick(20); eq(exp(a), 'false');
+  const t = card(a); ok(/Dein Puls war zuletzt höher als üblich/.test(t) && /Kein Ersatz für ärztlichen Rat/.test(t), 'minimiert sichtbar: ' + t);
+  ok(!/Heute lockerer/.test(t) && !a.$("!!document.querySelector('#fx-cocard .cokach')"), 'minimiert keine Kacheln');
+  a.page(null); eq(exp(a), 'false', 'bleibt minimiert');
+  await a.en(); a.page(null); ok(/Not a substitute for medical advice/.test(card(a)), 'EN-Pflichtsatz: ' + card(a));
+  /* ohne Puls-Hinweis bleibt sie zu */
+  const b = await coApp({min:1}); b.$(coF50Vo2(2, 0)); b.page(null); eq(exp(b), 'false', 'ohne Hinweis minimiert');
+  a.noErrors(); b.noErrors();
+});

@@ -675,3 +675,87 @@ test('F60: dykDfx öffnet die Karte (und „Mehr“), Hinweis „comin“ mit An
   b.$("document.getElementById('fx-comin').click()"); await b.tick(20); eq(dfMin(b), 'false', 'Ersatz minimierbar'); b.w.dykDfx(); await b.tick(150); eq(dfMin(b), 'true', 'dykDfx öffnet den Ersatz');
   a.noErrors(); b.noErrors();
 });
+
+/* ---------- F60: Prüfung durch den Tester (Tastatur, gesehen, Sicherungsdatei, nichts doppelt) ---------- */
+const DFX_SEEN_TH = "S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, seen:1, th:1}; save()"; /* nichts Neues: Karte bleibt minimiert */
+
+test('F60: minimierte Zeile – ein echter Knopf (Tastatur), Klick auf Text oder Pfeil öffnet, aria-expanded und Fokus stimmen', async () => {
+  const a = await dfApp({min:1}); a.$(DFX_SEEN_TH); a.page(null); eq(dfMin(a), 'false');
+  const k = dfJ(a, "(() => { const b = document.getElementById('fx-comin'); return {tag:b.tagName, ti:b.tabIndex, dis:b.disabled, n:document.querySelectorAll('#fx-cocard button, #fx-cocard [tabindex]').length}; })()");
+  eq(k.tag, 'BUTTON', 'Zeile ist ein Knopf (Enter und Leertaste ohne eigenen Code)'); ok(k.ti >= 0 && !k.dis, 'per Tab erreichbar'); eq(k.n, 1, 'genau ein Bedienelement in der Zeile');
+  ok(/Dein Coach/.test(a.$("document.getElementById('fx-comin').textContent")), 'Name des Knopfs aus dem Text');
+  a.$("document.getElementById('fx-comin').focus()"); eq(a.$('document.activeElement.id'), 'fx-comin', 'Fokus auf der Zeile');
+  /* Klick auf den Text (nicht auf den Pfeil) */
+  a.$("document.querySelector('#fx-comin .flex-1').click()"); await a.tick(20);
+  eq(a.$('S.coach.min'), 0); eq(dfMin(a), 'true', 'offen: aria-expanded true'); eq(a.$("document.querySelectorAll('#fx-comin').length"), 1, 'ein Knopf');
+  eq(a.$('document.activeElement && document.activeElement.id'), 'fx-comin', 'Fokus bleibt am Knopf (jetzt „Minimieren“)');
+  ok(a.$("!!document.querySelector('#fx-cocard #fx-dfx')"), 'Auswertung wieder da');
+  /* zu, dann Klick auf den Pfeil (SVG) */
+  a.$("document.getElementById('fx-comin').click()"); await a.tick(20); eq(dfMin(a), 'false'); eq(a.$('document.activeElement && document.activeElement.id'), 'fx-comin', 'Fokus nach Minimieren');
+  a.$("document.querySelector('#fx-comin svg').dispatchEvent(new MouseEvent('click', {bubbles:true}))"); await a.tick(20); eq(dfMin(a), 'true', 'Pfeil öffnet');
+  /* Englisch: Name der Zeile */
+  a.$("document.getElementById('fx-comin').click()"); await a.tick(20); await a.en(); a.page(null);
+  ok(/Your coach/.test(a.$("document.getElementById('fx-comin').textContent")) && dfMin(a) === 'false', 'EN-Zeile: ' + a.$("document.getElementById('fx-comin').textContent"));
+  a.noErrors();
+});
+
+test('F60: „gesehen“ nie bei minimierter Karte – auch nicht beim Minimieren direkt nach dem Aufbau, im Ersatzrahmen und ohne Leistungsmesser', async () => {
+  /* offen aufgebaut, vor dem Zeitgeber minimiert: zählt nicht */
+  const a = await dfApp(); a.page(null); a.w.coMinSet(true); await a.tick(40);
+  ok(!a.$('!!S.coach.df[iso(-1)].seen'), 'sofort minimiert: nicht gesehen'); eq(a.$('dfxPushWartet(iso(0))'), true, 'Push wartet weiter');
+  for (let i = 0; i < 3; i++) { a.page(null); await a.tick(20); } ok(!a.$('!!S.coach.df[iso(-1)].seen'), 'mehrere Aufbauten minimiert: nicht gesehen');
+  ok(/Neue Auswertung deiner Fahrt/.test(dfCo(a)), 'Kurzhinweis bleibt: ' + dfCo(a));
+  /* Neustart minimiert */
+  const a2 = await boot({now:dfNow + 6e4, store:a.store()}); a2.page(null); await a2.tick(30); ok(!a2.$('!!S.coach.df[iso(-1)].seen'), 'nach Neustart minimiert: nicht gesehen');
+  a2.$("document.getElementById('fx-comin').click()"); await a2.tick(30); ok(a2.$('!!S.coach.df[iso(-1)].seen'), 'geöffnet: gesehen');
+  /* Ersatzrahmen ohne Coach-Bericht */
+  const b = await dfApp({min:1}); b.$("coCard = () => ''"); b.page(null); await b.tick(30);
+  eq(dfMin(b), 'false'); ok(!b.$('!!S.coach.df[iso(-1)].seen'), 'Ersatzrahmen minimiert: nicht gesehen');
+  /* ohne Leistungsmesser (nicht bewertbar): kein Kurzhinweis „Neue Auswertung“, trotzdem nicht gesehen */
+  const c = await dfApp({min:1}, {exe:"{verdict:'nodata', hasP:false, np:0, hrAvg:0, hr:null, hrc:null, acts:[], adj:''}"}); c.page(null); await c.tick(30);
+  eq(dfMin(c), 'false'); eq(dfCo(c).trim(), 'Dein Coach', 'ohne Daten kein Kurzhinweis: ' + dfCo(c)); ok(!c.$('!!(S.coach.df[iso(-1)] || {}).seen'), 'ohne Leistungsmesser: nicht gesehen');
+  c.$("document.getElementById('fx-comin').click()"); await c.tick(30); ok(/nicht bewertbar/.test(dfCard(c)), 'geöffnet: ' + dfCard(c));
+  [a, a2, b, c].forEach(x => x.noErrors());
+});
+
+test('F60: Sicherungsdatei älterer Version ohne S.coach.min und minAuf lädt mit offener Karte; neue Sicherung bringt „minimiert“ mit', async () => {
+  const a = await dfApp(); a.$(DFX_SEEN_TH); a.$('delete S.coach.min; delete S.coach.minAuf; save()');
+  const st0 = a.store(), K0 = a.$('K'), raw = JSON.parse(st0[K0]); ok(!('min' in raw.coach) && !('minAuf' in raw.coach), 'Ausgangslage ohne Felder');
+  /* wie eine Datei aus Version 251: über bkParse (Prüfung der Sicherungsdatei) einlesen */
+  const o = a.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})), st = {...st0}; st[K0] = JSON.stringify(o.state);
+  const b = await boot({now:dfNow, store:st}); b.page(null); await b.tick(20);
+  eq(dfMin(b), 'true', 'offen'); ok(b.$("!!document.querySelector('#fx-cocard #fx-dfx')"), 'Auswertung sichtbar');
+  b.$("document.getElementById('fx-comin').click()"); await b.tick(20); eq(b.$('S.coach.min'), 1, 'minimieren geht');
+  /* Rückweg: Sicherung mit min = 1 */
+  const raw2 = JSON.parse(b.store()[K0]), o2 = b.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw2, plans:[]})), st2 = {...b.store()}; st2[K0] = JSON.stringify(o2.state);
+  const c = await boot({now:dfNow, store:st2}); c.page(null); eq(dfMin(c), 'false', 'aus der Sicherung minimiert');
+  /* Englisch, alte Sicherung */
+  const e = await boot({now:dfNow, store:st}); await e.en(); e.page(null); eq(dfMin(e), 'true'); eq(e.$("document.getElementById('fx-comin').getAttribute('aria-label')"), 'Minimise coach');
+  [a, b, c, e].forEach(x => x.noErrors());
+});
+
+test('F60: nichts doppelt – eine Karte, eine Auswertung, kein coFahrtUi neben der Auswertung (Gegenprobe ohne Auswertung)', async () => {
+  const spy = x => x.$("window.__cfu = 0; window.__cfuO = coFahrtUi; coFahrtUi = (...q) => { window.__cfu++; return window.__cfuO(...q); }");
+  const n = (x, s) => x.$(`document.querySelectorAll(${JSON.stringify(s)}).length`);
+  const app = x => x.$("(document.getElementById('app') || document.body).innerText");
+  /* Fahrt von gestern */
+  const a = await dfApp(); spy(a); a.page(null);
+  eq(n(a, '.cocard'), 1, 'eine Karte'); eq(n(a, '#fx-cocard'), 1); eq(n(a, '#fx-dfx'), 1, 'eine Auswertung'); ok(a.$("!!document.querySelector('#fx-cocard #fx-dfx')"), 'in der Coach-Karte');
+  eq(n(a, 'section#fx-dfx'), 0, 'keine eigene Karte „Deine Fahrt“ mehr'); eq(n(a, '#fx-corpe'), 0, 'kein „Wie war’s?“'); eq(a.$('window.__cfu'), 0, 'coFahrtUi nicht aufgerufen');
+  eq((app(a).match(/Zur Fahrt-Bewertung/g) || []).length, 1, 'ein Weg zur Fahrt-Bewertung auf der Seite'); eq((app(a).match(/Deine Fahrt/g) || []).length, 1, '„Deine Fahrt“ einmal');
+  eq(n(a, '#fx-cocard .dfxth'), 2, 'ein Daumenpaar'); ok(n(a, '#fx-comehr') <= 1, 'höchstens ein „Mehr“');
+  /* Fahrt von heute (bisher Rückmeldung der Karte) */
+  /* echte Fahrt von heute: Bewertung unter dem Index von heute (3), wie coFahrtHeute sie sucht */
+  const heute = x => x.$("S.p.exe[S.wk + '-3'] = {...S.p.exe[S.wk + '-2'], day:iso(0), a:{...S.p.exe[S.wk + '-2'].a, day:iso(0)}}; delete S.p.exe[S.wk + '-2']; S.done[2] = false; S.done[3] = true; save()");
+  const b = await dfApp(); heute(b); ok(b.$('!!coFahrtHeute()'), 'Fahrt von heute erkannt'); spy(b); b.page(null); ok(/Heute/.test(dfCard(b)), 'Auswertung von heute: ' + dfCard(b));
+  eq(n(b, '.cocard'), 1); eq(n(b, '#fx-dfx'), 1); eq(b.$('window.__cfu'), 0, 'heute: coFahrtUi nicht aufgerufen'); eq(n(b, '#fx-corpe'), 0);
+  eq((app(b).match(/Zur Fahrt-Bewertung/g) || []).length, 1, 'heute: ein Weg zur Fahrt-Bewertung');
+  /* Gegenprobe: ohne Auswertung bleibt die bisherige Rückmeldung (Spion greift) */
+  const g = await dfApp(); heute(g); spy(g); g.$('dfxAkt = () => null'); g.page(null);
+  ok(g.$('window.__cfu') > 0, 'ohne Auswertung: coFahrtUi läuft'); eq(n(g, '#fx-dfx'), 0); eq(n(g, '.cocard'), 1); ok(/Zur Fahrt-Bewertung|Wie war’s/.test(app(g)), 'bisherige Rückmeldung da');
+  /* minimiert: keine Auswertung irgendwo auf der Seite */
+  const m = await dfApp({min:1}); m.$(DFX_SEEN_TH); m.page(null); eq(n(m, '#fx-dfx'), 0, 'minimiert: keine Auswertung versteckt anderswo'); eq(n(m, '.cocard'), 1);
+  /* Englisch */
+  const e = await dfApp(); await e.en(); e.page(null); eq(n(e, '.cocard'), 1); eq(n(e, '#fx-dfx'), 1); eq((app(e).match(/Your ride/g) || []).length, 1, 'EN: „Your ride“ einmal');
+  [a, b, g, m, e].forEach(x => x.noErrors());
+});
