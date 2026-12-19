@@ -440,7 +440,6 @@ function coVlKarteTxt(k){
     <details class="wsec mt-1 text-sm" id="${id}"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach)"><span style="text-decoration:underline">Was genau?</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>
       <p class="mt-1 text-xs">Monatswerte der letzten 24 Monate: Stunden, Fahrten, Trainingsbelastung, Fitness-Kurve, FTP, Bestwerte in Watt, VO2max-Schätzung, Pausen und Rennen ohne Namen, dazu ein Vergleich mit dem Vorjahr.</p>
       <p class="mt-1 text-xs">${CO_VL_FAHRT}</p>
-      <p class="mt-1 text-xs">Nach einer eingelesenen Fahrt gehen diese Kennzahlen ohne FTP, Trittfrequenz und Anstrengung als Zahl auch ohne Frage mit, höchstens einmal je Fahrtag, damit der Coach die Karte „Deine Fahrt“ formuliert.</p>
       <p class="mt-1 text-xs">Ist ein Geburtsdatum unter 18 Jahren hinterlegt, geht nur das Merkmal „unter 18“ mit, damit der Coach keine Mengen nennt.</p>
       <p class="mt-1 text-xs">Puls und VO2max-Schätzung können Gesundheitsangaben sein. Deshalb gehen sie nur mit deiner ausdrücklichen Zustimmung mit.</p>
       <p class="mt-1 text-xs">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App, der nichts speichert. Anthropic löscht Anfragen und Antworten in der Regel nach spätestens 30 Tagen; bei Verdacht auf Missbrauch bis zu 2 Jahre.</p>

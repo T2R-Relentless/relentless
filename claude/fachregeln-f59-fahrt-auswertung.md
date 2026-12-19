@@ -32,5 +32,6 @@ Wertungsfragen nach Empfehlung entschieden: (1) Öffnen am Abend der Fahrt: KI-A
 
 ## 5. Ersetzen
 - FA-21 Folgetag: Auswertung statt Spruch (Einschätzung und Pflichtsätze bleiben). Spruch bleibt bei R0/R1/R2/VL4, Eventtag, Fahrt älter als gestern, Karte schon gesehen und bewertet.
+  Nachtrag Korrekturrunde 1 (Nutzerentscheid Budget, „Auswertung ersetzt Spruch“): An einem Tag, an dem f1 gelaufen ist oder der Verweis stand, holt die App keinen KI-Tagesspruch, auch nicht nach der Daumen-Bewertung; es bleibt der Spruch aus Bausteinen (oder ein am selben Tag schon geholter). Verweis auch am Tag der Fahrt; nie ohne Daten (nodata), nie ohne eigene Zustimmung (S.coach.dfOk).
 - FA-22 Push „Deine Auswertung wartet“ als fester Satz nur bei ungesehener Karte; bei R0, Eventtag, Gewitter (R3) neutrale Rückfalloption (PU-1, PU-4). Höchstens eine Push am Tag.
 - FA-23 Daumen hoch/runter nur zählen, kein Freitext, bleibt im Gerät.

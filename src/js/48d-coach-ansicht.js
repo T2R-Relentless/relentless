@@ -47,7 +47,8 @@ function coCard(){
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
   /* F59 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, steht im Spruch-Platz nur ein Verweis darauf, ohne KI-Aufruf */
   let dfV = ''; try { dfV = dfxVerweis(pk, r); } catch (e) { elog(e); }
-  if (!dfV) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
+  if (dfV) dfxVerweisMerk();
+  if (!dfV && !dfxSpruchAus()) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* F59 (FA-21 neu, Nutzerentscheid Budget): an einem Tag mit Auswertung kein KI-Tagesspruch */ /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   /* F51 (D2): Nennt der Kernsatz die automatische Anpassung von heute schon („Plan angepasst: heute …“), steht sie nicht noch
      einmal als Kasten darüber: Grund, „Rückgängig“ und „Warum?“ folgen als Kachelgruppe unter dem Kernsatz (aeKarte, 48i) */
   let aeH = null; try { aeH = r.auto && !rep.calm && rep.kern ? aeHeute() : null; } catch (e) { elog(e); }
@@ -107,6 +108,7 @@ function coSetPage(){
     <p class="mt-1 text-xs" style="color:var(--mute)">Z. B. locker statt hart bei auffälligem Ruhepuls und Schlaf. Rückgängig bis Tagesende. Mehr oder härter nur als Vorschlag.</p>` : ''}
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
+    ${dfxKzUi()}
     <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet auf deinem Gerät. Daten gehen nur mit Pro-Code oder Morgen-Benachrichtigung raus.</p></section>${coTeamSec()}${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();

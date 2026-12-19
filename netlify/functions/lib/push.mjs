@@ -8,8 +8,8 @@ import {b64uDec, wpEndpointOk, wpSend} from './webpush.mjs';
 
 export const PU_TITEL = 'Relentless Coach';
 export const PU_TXT = {
-  de:{morgen:'Guten Morgen, dein Bericht wartet.', test:'Test: So kommt deine Morgen-Nachricht an.', fahrt:'Deine Auswertung wartet.'},
-  en:{morgen:'Good morning, your report is ready.', test:'Test: this is how your morning message arrives.', fahrt:'Your ride review is waiting.'}
+  de:{morgen:'Guten Morgen, dein Bericht wartet.', test:'Test: So kommt deine Morgen-Nachricht an.'},
+  en:{morgen:'Good morning, your report is ready.', test:'Test: this is how your morning message arrives.'}
 };
 const TAG = 864e5, STILL = 7 * TAG, WEG = 30 * TAG;
 

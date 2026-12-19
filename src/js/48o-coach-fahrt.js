@@ -16,13 +16,18 @@
    „Rückgängig“ da. Die Karte ändert den Plan nie selbst.
    Speicher (Teil von S.coach und damit der Sicherung; ältere Stände ohne die Felder laden wie bisher):
    S.coach.df = {Fahrtag: {at, k (Bewertung), n (KI-Aufrufe), st, ki:{was, ein, k, L}, seen, th (1 | -1), vs:{t, st}}}, höchstens 14 Tage;
-   S.coach.kz = {up, down, ja, nein, leer, ki, pruef} (lokale Kennzahlen, FA-23; nichts davon verlässt das Gerät). */
+   S.coach.kz = {up, down, ja, nein, leer, ki, pruef} (lokale Kennzahlen, FA-23; nichts davon verlässt das Gerät).
+   Korrekturrunde 1: eigene einmalige Zustimmung S.coach.dfOk = {at, v:1} (Nein: S.coach.dfNo = {at}), gefragt in der Karte,
+   widerrufbar in den Coach-Einstellungen; ohne sie keine KI und kein Verweis. Karte klappt nach dem Daumen oder ab dem zweiten
+   Ansehen auf eine Zeile ein (offener Vorschlag hält sie offen). An einem Tag mit f1-Aufruf oder Verweis kein KI-Tagesspruch
+   (Nutzerentscheid „Auswertung ersetzt Spruch“, FA-21 neu). */
 const DFX_IC = '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7h6l2.5 7M9.5 9L12 16H6M14 5.5h2.5l-1 3.5"/>';
 const DFX_UP = '<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.4 0 2.4 1 2.1 2.5L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 5.9A2 2 0 0 1 17.8 20H7"/>';
 const DFX_DOWN = '<g transform="rotate(180 12 12)">' + DFX_UP + '</g>';
 const DFX_MIN = 1200, DFX_XMIN = 2700; /* FA-1: 20 Minuten; FA-3: Zusatzfahrt ab 45 Minuten (sonst nur hart oder zügig) */
 const DFX_KZ = ['up', 'down', 'ja', 'nein', 'leer', 'ki', 'pruef'];
-let dfxBusy = false;
+let dfxBusy = false, dfxAuf = null; /* dfxAuf: Fahrtag, den die Person wieder aufgeklappt hat */
+const DFX_BOOT = Date.now();
 const dfxTried = new Set();
 
 /* ---------- Speicher ---------- */
@@ -42,6 +47,22 @@ function dfxKzSt(){
 }
 /* Kennzahl zählen (d: +1 oder −1); nur im Gerät (FA-23) */
 function dfxKz(q, d){ try { if (!DFX_KZ.includes(q)) return; const k = dfxKzSt(); k[q] = Math.max(0, k[q] + (d || 1)); } catch (e) { elog(e); } }
+
+/* ---------- Zustimmung zur automatischen Auswertung (eigene, einmalige Frage) ---------- */
+const DFX_OK_V = 1;
+const dfxOk = () => { try { return coKiOn() && !!(S.coach && S.coach.dfOk && S.coach.dfOk.v === DFX_OK_V); } catch (e) { elog(e); return false; } };
+const dfxFrag = () => { try { return coKiOn() && !dfxOk() && !(S.coach && S.coach.dfNo); } catch (e) { elog(e); return false; } };
+function dfxOkSet(ja){
+  S.coach = S.coach || {};
+  if (ja) { S.coach.dfOk = {at:Date.now(), v:DFX_OK_V}; delete S.coach.dfNo; } else { delete S.coach.dfOk; S.coach.dfNo = {at:Date.now()}; }
+  save(); render(); if (ja) dfxRun();
+}
+const DFX_OK_INFO = 'Dann gehen nach einer eingelesenen Fahrt höchstens einmal je Fahrtag Dauer, Höhenmeter, Normalized Power, mittlerer Puls, Pulsanstieg, Temperatur und die Bewertung der App an die KI (Anthropic, USA), ohne Name, Datum, Ort und Strecke. Die KI schreibt daraus deine Auswertung im gewählten Ton.';
+/* Schalter in den Coach-Einstellungen (Pro-Bereich): Widerruf und spätere Zustimmung */
+function dfxOkSchalter(){
+  return `<div class="mt-3" id="fx-dfxok"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="dfxOkI" type="checkbox" style="width:22px;height:22px" ${dfxOk() ? 'checked' : ''} onchange="dfxOkSet(this.checked)"> Fahrten automatisch auswerten lassen</label>
+    <p class="mt-1 text-xs" style="color:var(--mute)">${DFX_OK_INFO}</p></div>`;
+}
 
 /* ---------- Welche Fahrt, welche Karte (FA-1 bis FA-6, FA-12) ---------- */
 const dfxTag = e => (e && (e.day || (e.a && e.a.day))) || '';
@@ -115,6 +136,8 @@ function dfxVor(f, r){
     if (f.vt > 1 || f.nodata || f.fest || dfxR0(r) || dfxSperre()) return null; /* FA-6, FA-5, FA-12, FA-16 */
     const ruhig = dfxRuhig(r);
     if (f.extra) { const pr = e.prop, a = pr && pr.alts && pr.alts[pr.sel || 0];
+      /* übernommene Anpassung der Zusatzfahrt: „Rückgängig“ über xrUndo, solange der angepasste Tag offen ist */
+      if (pr && pr.st === 'ok' && !e.undone && e.adjDay >= todayIdx() && !(S.done || {})[e.adjDay] && e.w === S.wk) return {t:'xundo', id:e.id, l:e.adj || pr.text || ''};
       if (ruhig || !a || pr.st !== 'open' || !paLive(pr) || !Object.keys(a.d).every(d => dfxTagOk(+d))) return null;
       return {t:'prop', id:e.id, l:a.t}; }
     const w = +String(f.k).split('-')[0];
@@ -141,7 +164,8 @@ function dfxTake(sig){
   const f = dfxAkt(), v = f ? dfxVor(f, dfxRegel()) : null, ent = f ? dfxSt()[f.d] : null;
   if (!v || dfxVorSig(v) !== sig || !ent) { dfxMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); }
   dfxMsg = '';
-  if (v.t === 'undo') { ent.vs = {t:'undo', st:'ok'}; dfxKz('nein'); aeUndo(v.k); return; } /* automatische Änderung zurückgenommen zählt wie „Plan so lassen“ */
+  if (v.t === 'undo') { ent.vs = {t:'undo', st:'ok'}; aeUndo(v.k); return; } /* Rückgängig zählt weder als übernommen noch als „Plan so gelassen“ */
+  if (v.t === 'xundo') { ent.vs = {t:'xundo', st:'ok'}; xrUndo(v.id); return; }
   ent.vs = {t:v.t, st:'ok'}; dfxKz('ja');
   if (v.t === 'soft') mfSoften(v.j);
   else if (v.t === 'prop') paAccept(v.id);
@@ -184,7 +208,7 @@ function dfxPaket(f){
    höchstens ein Aufruf je Fahrtag (FA-4), online */
 function dfxKiDarf(f, ent){
   try {
-    if (!f || !ent || f.nodata || f.fest || f.vt > 3 || (ent.n || 0) >= 1 || dfxBusy || !coKiOn() || !coKiTeam() || !coVlOk()) return false;
+    if (!f || !ent || f.nodata || f.fest || f.vt > 3 || (ent.n || 0) >= 1 || dfxBusy || !coKiOn() || !coKiTeam() || !dfxOk()) return false;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
     if (dfxTried.has(f.d + '|' + f.k) || dfxRuhig(dfxRegel())) return false;
     return true;
@@ -217,7 +241,7 @@ async function dfxHol(f){
   if (ent) {
     if (s === 0) { ent.st = 'netz'; coKiErr('f1-netz'); } /* zählt nicht: beim nächsten Öffnen neu */
     else {
-      ent.n = (ent.n || 0) + 1;
+      ent.n = (ent.n || 0) + 1; ent.kiTag = iso(0); /* FA-21 neu: an diesem Tag kein KI-Tagesspruch */
       if (s === 200) { const r = dfxPruef(j, pk); if (r) { ent.ki = {was:r.was, ein:r.ein, spr:r.spr || '', k:f.k, L:pk.sprache}; ent.st = 'ki'; dfxKz('ki'); } else { ent.st = 'pruef'; dfxKz('pruef'); coKiErr('f1-pruef'); } }
       else { const er = j && typeof j.error === 'string' ? j.error : ''; ent.st = 'fehler'; coKiErr(er ? 'f1-srv-' + er : 'f1-http-' + s); }
     }
@@ -241,7 +265,7 @@ function dfxText(t, pk, Z){
   const n = coKiN(t);
   if (coKiAny(n, DFX_BAN).length || /\bR\d{1,2}[a-z]?\b/.test(t)) return false;
   if (!(pk.fahrt.gruende || []).includes('hitze') && coKiAny(n, DFX_HITZE).length) return false;
-  if (coBanHits(t.replace(/gewichtet\p{L}*/giu, 'gw').replace(/normalized power/gi, 'np-wert'), L, {}).length) return false; /* „gewichtete Leistung“ ist kein Körpergewicht (wie coTpText) */
+  if (coBanHits(t.replace(/gewichtet\p{L}*/giu, 'gw').replace(/normalized power/gi, 'np-wert').replace(/(?:average |mean )?heart rate/gi, 'puls'), L, {}).length) return false; /* „heart rate“ ist ein Messwert, kein Warnzeichen (wie 48g) */ /* „gewichtete Leistung“ ist kein Körpergewicht (wie coTpText) */
   const own = coKiAny(n, CO_KI_SPR[L]).length, other = coKiAny(n, CO_KI_SPR[L === 'en' ? 'de' : 'en']).length; if (other && other > own) return false;
   if ((t.match(/!/g) || []).length > (pk.ton === 'sachlich' ? 0 : 1)) return false;
   return true;
@@ -266,25 +290,44 @@ function dfxPruef(a, pk){
   } catch (e) { elog(e); return null; }
 }
 /* Fester Schlusssatz je Ton und Lage für die Karte ohne KI (und wenn der KI-Spruch durchfällt); nie im ruhigen Modus, nie ohne Daten */
+/* Lagen: ok, over (zu hart nach Leistung), puls (nur der Puls über der Grenze, neutral), kurz (Dauer unter 0,9 der geplanten),
+   verfehlt (Vorgabe bei voller Dauer nicht erreicht), anders (anderes Training), x (Zusatzfahrt). Bei kurz und verfehlt trösten,
+   nie Ausreden unterstellen, nie nachholen. */
 const DFX_SPR = {
   kumpel:{ok:[['Der Kaffeestopp wäre stolz auf dieses Tempo.', 'The coffee stop would be proud of that pace.'], ['Die Kette hat heute nichts zu meckern.', 'Your chain had nothing to complain about today.']],
     over:[['Der Plan hat gewunken, du warst schon weg.', 'The plan waved, but you were already gone.'], ['Übermut ist auch eine Trittfrequenz.', 'Enthusiasm is a cadence too.']],
-    under:[['Manche Tage rollen kürzer, das Rad nimmt es dir nicht übel.', 'Some days roll shorter, your bike doesn’t hold a grudge.'], ['Die Ausrede darfst du behalten, der Plan rollt einfach weiter.', 'Keep the excuse, the plan just rolls on.']],
+    puls:[['Locker gemeint bringt locker am meisten.', 'Easy as planned pays off the most.'], ['Ruhig rollen ist auch eine Kunst.', 'Rolling easy is an art too.']],
+    kurz:[['Manche Tage rollen kürzer, das Rad nimmt es dir nicht übel.', 'Some days roll shorter, your bike doesn’t hold a grudge.'], ['Auch eine kurze Runde hält die Kette in Bewegung.', 'A short spin still keeps the chain moving.']],
+    verfehlt:[['Nicht jeder Tag trifft die Vorgabe, das Rad trägt es mit Fassung.', 'Not every day hits the target, your bike takes it in stride.'], ['Der Plan bleibt dein Freund, auch an zähen Tagen.', 'The plan is still your friend, even on sticky days.']],
+    anders:[['Anders gefahren als geplant, das Rad hat sich nicht beschwert.', 'Not what was planned, your bike didn’t complain.'], ['Planänderung auf eigene Faust, das Rad war dabei.', 'A change of plan on your own, your bike was in.']],
     x:[['Ungeplant, aber das Rad hat sich gefreut.', 'Unplanned, but your bike was happy.'], ['Spontan aufs Rad: Die Ausrede hatte heute keine Chance.', 'A spontaneous ride: the excuse never stood a chance.']]},
   antreiber:{ok:[['Abgehakt. Genau so.', 'Done. Exactly like that.'], ['Vorgabe getroffen, keine Diskussion.', 'Target hit, no discussion.']],
     over:[['Zielbereich heißt Zielbereich, nicht Startlinie für Ehrgeiz.', 'Target zone means target zone, not a launch pad for ambition.'], ['Stark. Nur eben nicht das, was im Plan stand.', 'Strong. Just not what the plan said.']],
-    under:[['Kurzer Tag. Passiert. Nächste Einheit, nächste Chance.', 'Short day. Happens. Next session, next chance.'], ['Abhaken, weiterrollen. Ausreden fahren nicht mit.', 'Tick it off, roll on. Excuses don’t ride along.']],
+    puls:[['Locker heißt locker. Punkt.', 'Easy means easy. Full stop.'], ['Ruhig ist auch schnell, nur später.', 'Easy is fast too, just later.']],
+    kurz:[['Kurzer Tag. Passiert. Nächste Einheit, nächste Chance.', 'Short day. Happens. Next session, next chance.'], ['Abhaken, durchatmen, weiterrollen.', 'Tick it off, breathe, roll on.']],
+    verfehlt:[['Nicht getroffen. Abgehakt. Die nächste kommt.', 'Missed it. Done. The next one is coming.'], ['Zäher Tag, ehrlich gefahren.', 'A tough day, honestly ridden.']],
+    anders:[['Eigener Plan heute. Notiert.', 'Your own plan today. Noted.'], ['Anders gefahren, sauber notiert. Weiter geht’s.', 'Ridden differently, logged. On we go.']],
     x:[['Extra-Runde notiert. Der Plan hat’s gesehen.', 'Extra ride logged. The plan saw it.'], ['Ungeplant gefahren, sauber notiert.', 'Unplanned ride, neatly logged.']]},
   sachlich:{ok:[['Der Reiz sitzt, wenn die Vorgabe sitzt.', 'The stimulus lands when the target does.'], ['Gleichmäßigkeit ist die unterschätzte Trainingsmethode.', 'Consistency is the underrated training method.']],
-    over:[['Über der Vorgabe steigt die Ermüdung schneller als der Nutzen.', 'Above the target, fatigue rises faster than the benefit.'], ['Die Dosis bestimmt der Plan, nicht die Tagesform.', 'The plan sets the dose, not the mood of the day.']],
-    under:[['Ein kurzer Tag ist ein Datenpunkt, kein Urteil.', 'A short day is a data point, not a verdict.'], ['Konstanz entsteht über Wochen, nicht an einem Tag.', 'Consistency is built over weeks, not in a day.']],
+    over:[['Über der Vorgabe steigt die Ermüdung schneller als der Nutzen.', 'Above the target, fatigue rises faster than the benefit.'], ['Im Zielbereich wirkt eine Einheit am besten.', 'A session works best within its target zone.']],
+    puls:[['Locker gemeint bringt locker am meisten.', 'Easy as planned pays off the most.'], ['Ruhige Einheiten wirken über die Dauer.', 'Easy sessions pay off through duration.']],
+    kurz:[['Ein kurzer Tag ist ein Datenpunkt, kein Urteil.', 'A short day is a data point, not a verdict.'], ['Konstanz entsteht über Wochen, nicht an einem Tag.', 'Consistency is built over weeks, not in a day.']],
+    verfehlt:[['Eine verfehlte Vorgabe ist ein Datenpunkt, kein Urteil.', 'A missed target is a data point, not a verdict.'], ['Die Wirkung entsteht über viele Einheiten, nicht über eine.', 'The effect builds over many sessions, not one.']],
+    anders:[['Ein anderes Training ist ein anderer Reiz, kein verlorener Tag.', 'A different session is a different stimulus, not a lost day.'], ['Der Plan bleibt die Richtschnur, ein Tag verschiebt ihn nicht.', 'The plan stays the guide, one day doesn’t shift it.']],
     x:[['Zusatzfahrten zählen in die Wochenbelastung mit.', 'Extra rides count towards the weekly load.'], ['Auch ungeplante Kilometer sind Training.', 'Unplanned kilometres are training too.']]}};
+function dfxLage(f){
+  const e = f.e; if (f.extra) return 'x'; if (f.fest) return 'ok';
+  if (e.dr != null && e.dr < .9) return 'kurz';
+  if (e.verdict === 'over') return e.hasP ? 'over' : 'puls';
+  if (e.verdict === 'wrong') return 'anders';
+  if (e.verdict === 'under') return 'verfehlt';
+  if (e.hrc && e.hrc.flag) return 'puls';
+  return 'ok';
+}
 function dfxSprLokal(f, L){
   try {
     if (!f || f.nodata || dfxRuhig(dfxRegel())) return '';
-    const e = f.e, ton = DFX_SPR[(S.coach || {}).ton] ? S.coach.ton : 'kumpel', dr = DFX_DAUER(e.dr);
-    const lage = f.extra ? 'x' : f.fest ? 'ok' : e.verdict === 'over' ? 'over' : e.verdict === 'ok' && !['kuerzer', 'deutlich_kuerzer', 'abgebrochen'].includes(dr) ? 'ok' : 'under';
-    const A = DFX_SPR[ton][lage], h = [...String(f.d)].reduce((q, c) => q + c.charCodeAt(0), 0);
+    const ton = DFX_SPR[(S.coach || {}).ton] ? S.coach.ton : 'kumpel', A = DFX_SPR[ton][dfxLage(f)], h = [...String(f.d)].reduce((q, c) => q + c.charCodeAt(0), 0);
     return A[h % A.length][L ? 1 : 0];
   } catch (er) { elog(er); return ''; }
 }
@@ -297,7 +340,7 @@ const dfxL = () => lang() === 'en' ? 1 : 0;
 /* Sätze der App (immer da): Absatz 1 und 2 */
 function dfxLokal(f){
   const e = f.e, m = Array.isArray(e.msgs) ? e.msgs.filter(Boolean) : [];
-  if (f.nodata) return {a:`${mm(Math.round(dfxSec(e) / 60))}${e.km > 0 ? ` · ${String(e.km).replace('.', ',')} km` : ''}`, b:'Ohne Watt- und Pulsdaten ist die Fahrt nicht bewertbar.', t:''};
+  if (f.nodata) return {a:`${mm(Math.round(dfxSec(e) / 60))}${e.km > 0 ? ` · ${lang() === 'en' ? String(e.km) : String(e.km).replace('.', ',')} km` : ''}`, b:'Ohne Watt- und Pulsdaten ist die Fahrt nicht bewertbar.', t:''};
   if (f.extra) return {a:m[0] || '', b:m.slice(1, 3).join(' '), t:''};
   const warn = e.hrk && e.hrk.l === 'warn' ? e.hrk.t : '';
   return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, 2), warn].filter(Boolean).join(' ')};
@@ -306,30 +349,40 @@ function dfxLokal(f){
 function dfxWeiter(f, v){
   const e = f.e;
   if (f.extra) return e.adj || (v && v.t === 'prop' ? '' : (e.msgs || []).slice(-1)[0] || '');
-  return e.adj || '';
+  let a = String(e.adj || '');
+  /* FTP-Erhöhung nur, wenn die Karte den FTP-Knopf zeigt (FA-11, FA-16); nie Nachholen (FA-20) */
+  if (/^Übernimmst du den höheren FTP/.test(a) && !(v && v.t === 'ftp' && v.v > ((S.p && S.p.ftp) || 0))) return '';
+  if (/\bhol\b[^.]*\bnach\b/i.test(a)) a = coKiSz(a).filter(z => !/\bhol\b[^.]*\bnach\b/i.test(z)).join(' '); /* „hol sie … nach“ raus, „Nachholen musst du nichts“ bleibt */
+  return a;
 }
-const dfxTagTxt = f => f.vt === 0 ? 'Heute' : f.vt === 1 ? 'Gestern' : DAYS[(new Date(f.d + 'T12:00:00').getDay() + 6) % 7];
+const DFX_WT = [['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']];
+const dfxTagTxt = f => f.vt === 0 ? 'Heute' : f.vt === 1 ? 'Gestern' : `<span data-noi18n>${DFX_WT[dfxL()][(new Date(f.d + 'T12:00:00').getDay() + 6) % 7]}</span>`;
 /* Wird die Karte gerade gezeigt (für die Zusatzfahrt-Karte xrHome)? */
-function dfxZeigt(id){ try { const f = dfxAkt(); return !!(f && f.extra && f.e.id === id); } catch (e) { elog(e); return false; } }
+function dfxZeigt(id){ try { const f = dfxAkt(); if (!(f && f.extra && f.e.id === id)) return false; const v = dfxVor(f, dfxRegel()); return !!(v && (v.t === 'prop' || v.t === 'xundo')); } catch (e) { elog(e); return false; } }
+/* „Normalized Power“ im KI-Text mit Glossar-Erklärung wie Sweet Spot (glDom erreicht data-noi18n nicht); im Deutschen beim ersten Mal „(gewichtete Leistung)“ */
+function dfxGl(h, L){
+  try { if (S.gloss === false) return h; const i = GL[lang()].findIndex(g => g[0].test('Normalized Power')); let done = false;
+    return h.replace(/Normalized Power/, m => { done = true; return `<span class="gl" tabindex="0" role="button" data-g="${i}">${m}</span>${L || /gewichtete Leistung/.test(h) ? '' : ' (gewichtete Leistung)'}`; }); } catch (e) { elog(e); return h; }
+}
 function dfxKarte(){
   try {
     const f = dfxAkt(); if (!f) return '';
     const st = dfxSt(); let ent = st[f.d]; if (!ent) { ent = st[f.d] = {at:Date.now(), k:f.k, n:0}; dfxClean(); }
     const L = dfxL(), r = dfxRegel(), v = dfxVor(f, r), lok = dfxLokal(f), ki = ent.ki && ent.ki.k === f.k && ent.ki.L === (L ? 'en' : 'de') ? ent.ki : null;
-    const p = (t, extra) => t ? `<p class="mt-2 text-sm"${extra || ''}>${esc(t)}</p>` : '';
+    const p = (t, gl) => t ? `<p class="mt-2 text-sm">${gl ? dfxGl(esc(t), L) : esc(t)}</p>` : '';
     const zus = !f.extra && f.zus > 0 ? (f.zus === 1 ? DFX_TXT.zus1[L] : DFX_TXT.zusN[L].replace('{n}', f.zus)) : '';
     const kopf = lok.t ? `<span data-noi18n>${esc(lok.t)}</span>: <span>${esc(lok.a)}</span>${lok.s != null ? ` <span data-noi18n>(${esc(lok.s)}/100)</span>` : ''}` : `<span>${esc(lok.a)}</span>`;
     /* Absatz 3: Spruch der KI im gewählten Ton, sonst der feste Schlusssatz der App (wie der Spruch der Coach-Karte gesetzt) */
-    const spr = (ki && ki.spr) || dfxSprLokal(f, L), sp = spr ? `<p class="mt-2 text-sm" data-noi18n lang="${L ? 'en' : 'de'}" style="font-style:italic;color:var(--mute)">${esc(spr)}</p>` : '';
-    const body = (ki ? `<div data-noi18n lang="${L ? 'en' : 'de'}">${p(ki.was + (zus ? ' ' + zus : ''))}${p(ki.ein)}</div>`
+    const spr = (ki && ki.spr && !dfxRuhig(r) ? ki.spr : '') || dfxSprLokal(f, L), sp = spr ? `<p class="mt-2 text-sm" data-noi18n lang="${L ? 'en' : 'de'}" style="font-style:italic;color:var(--mute)">${esc(spr)}</p>` : '';
+    const body = (ki ? `<div data-noi18n lang="${L ? 'en' : 'de'}">${p(ki.was + (zus ? ' ' + zus : ''), 1)}${p(ki.ein, !/Normalized Power/.test(ki.was))}</div>`
       : `<p class="mt-2 text-sm">${kopf}${zus ? ` <span data-noi18n>${esc(zus)}</span>` : ''}</p>${p(lok.b)}`) + sp;
     const busy = dfxBusy && !ki ? `<p class="mt-2 text-xs" role="status" style="color:var(--mute)">Der Coach formuliert die Auswertung …</p>` : '';
     const vs = ent.vs && ent.vs.st ? ent.vs : null, wt = dfxWeiter(f, v); /* je Karte eine Entscheidung */
     /* adj wörtlich; ein „Vorschlag: …“ der Bewertung steht hier nur als Vorschlagszeile mit Kacheln (und nur, wenn dfxVor ihn zulässt) */
     const weiter = wt && !/^Vorschlag:/.test(wt) ? `<p class="mt-3 text-sm"><b>So geht’s weiter:</b> <span>${esc(wt)}</span></p>` : '';
     let vor = '';
-    if (vs) vor = vs.t === 'undo' ? '' : `<p class="mt-2 text-sm" role="status" style="color:${vs.st === 'ok' ? 'var(--ok)' : 'var(--mute)'}">${vs.st === 'ok' ? 'Übernommen.' : 'Der Plan bleibt, wie er ist.'}</p>`;
-    else if (v && v.t === 'undo') vor = `<p class="mt-2 text-sm">${esc(v.l)}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Rückgängig', false)], {id:'fx-dfxvor', aria:'Plan angepasst'}).replace('class="cokach', 'style="--cokn:1" class="cokach')}`;
+    if (v && (v.t === 'undo' || v.t === 'xundo')) vor = `<p class="mt-2 text-sm">${esc(v.l)}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Rückgängig', false)], {id:'fx-dfxvor', aria:'Plan angepasst'}).replace('class="cokach', 'style="--cokn:1" class="cokach')}`;
+    else if (vs) vor = ['undo', 'xundo'].includes(vs.t) ? '' : `<p class="mt-2 text-sm" role="status" style="color:${vs.st === 'ok' ? 'var(--ok)' : 'var(--mute)'}">${vs.st === 'ok' ? 'Übernommen.' : 'Der Plan bleibt, wie er ist.'}</p>`;
     else if (v) vor = `<p class="mt-3 text-sm font-semibold">${v.voll ? esc(v.voll) : `<span>Vorschlag:</span> <span>${esc(v.l)}</span>`}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Übernehmen', true), coKaBtn(`dfxLass('${ja(dfxVorSig(v))}')`, 'Plan so lassen', false)], {id:'fx-dfxvor', aria:'Vorschlag'}).replace('class="cokach', 'style="--cokn:2" class="cokach')}`;
     const msg = dfxMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(dfxMsg)}</p>` : '';
     const th = ent.th === 1 ? 1 : ent.th === -1 ? -1 : 0;
@@ -337,8 +390,18 @@ function dfxKarte(){
     const daumen = `<p class="mt-3 text-sm font-semibold" id="dfxThL">War das hilfreich?</p><div class="cokach mt-2" style="--cokn:2" role="group" aria-labelledby="dfxThL">${dau(1, DFX_UP, 'Hilfreich')}${dau(-1, DFX_DOWN, 'Nicht hilfreich')}</div>`;
     /* gesehen: einmal auf Heute sichtbar gewesen (für die Morgen-Push FA-22 und den Spruch FA-21) */
     if (!ent.seen) { try { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') setTimeout(() => { try { const q = dfxSt()[f.d]; if (q && !q.seen && document.getElementById('fx-dfx')) { q.seen = Date.now(); save(); } } catch (e) { elog(e); } }, 0); } catch (e) { elog(e); } }
-    return `<section class="panel cocard p-4" id="fx-dfx" aria-labelledby="dfxH"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(DFX_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold" id="dfxH">Deine Fahrt</p><span class="text-xs" style="color:var(--mute)">${dfxTagTxt(f)}</span></div>
-      ${body}${busy}${weiter}${vor}${msg}${daumen}<div class="colinks mt-1"><button class="colink" onclick="dfxZurBew()">Zur Fahrt-Bewertung</button></div></section>`;
+    /* Zustimmung (einmalig, mit Pro-Code): ohne Ja nur die Sätze der App */
+    const frag = dfxFrag() && !f.nodata && !f.fest ? `<div class="mt-3 p-3" id="fx-dfxfrag" style="background:var(--tint);border:1px solid var(--line)"><p class="text-sm font-semibold" id="dfxFragL">Soll der Coach deine Fahrten automatisch auswerten?</p><p class="mt-1 text-xs">${DFX_OK_INFO}</p><p class="mt-1 text-xs" style="color:var(--mute)">Jederzeit widerrufbar unter Einstellungen → Persönlicher Coach.</p>
+      ${coKa([coKaBtn('dfxOkSet(true)', 'Ja, auswerten', true), coKaBtn('dfxOkSet(false)', 'Nein, danke', false)], {aria:'Fahrten automatisch auswerten'}).replace('class="cokach', 'style="--cokn:2" class="cokach')}</div>` : '';
+    /* Einklappen (Design): nach dem Daumen oder ab dem zweiten Ansehen; offener Vorschlag und offene Frage halten die Karte offen */
+    const offen = !!(v && !vs) || !!frag || !!dfxMsg, zu = !offen && (!!th || !!(ent.seen && (ent.seen < DFX_BOOT || lstr(new Date(ent.seen)) < iso(0))));
+    const sc = !f.extra && lok.s != null && !f.nodata ? ` · <span data-noi18n>${esc(lok.s)}/100</span>` : '';
+    const chev = up => `<span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(up ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M9 6l6 6-6 6"/>', 18)}</span>`;
+    if (zu && dfxAuf !== f.d) return `<section class="panel cocard px-4" id="fx-dfx"><button class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" aria-controls="fx-dfx" onclick="dfxAuf='${ja(f.d)}';render()"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(DFX_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Deine Fahrt</b> · ${dfxTagTxt(f)}${sc}</span>${chev(false)}</button></section>`;
+    const kopfz = `<span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(DFX_IC, 22)}</span><span class="min-w-0 flex-1 font-semibold" id="dfxH">Deine Fahrt</span><span class="text-xs" style="color:var(--mute)">${dfxTagTxt(f)}</span>`;
+    const head = zu ? `<button class="flex w-full items-center gap-2 text-left" style="min-height:44px;background:none;border:0;padding:0;color:inherit" aria-expanded="true" aria-controls="fx-dfx" onclick="dfxAuf=null;render()">${kopfz}${chev(true)}</button>` : `<div class="flex items-center gap-2">${kopfz}</div>`;
+    return `<section class="panel cocard p-4" id="fx-dfx" aria-labelledby="dfxH">${head}
+      ${body}${busy}${frag}${weiter}${vor}${msg}${daumen}<div class="colinks mt-1"><button class="colink" onclick="dfxZurBew()">Zur Fahrt-Bewertung</button></div></section>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Daumen hoch/runter (FA-23): nur zählen; ein zweiter Tipp auf denselben Daumen nimmt ihn zurück */
@@ -359,12 +422,18 @@ function dfxZurBew(){
 /* ---------- FA-21: am Tag danach steht im Spruch-Platz nur ein Verweis (kein zweiter KI-Aufruf) ---------- */
 function dfxVerweis(pk, r){
   try {
-    if (!pk || !r || !coKiOn() || dfxRuhig(r) || (pk._i && pk._i.evDay)) return '';
-    const f = dfxAkt(); if (!f || f.vt > 1) return '';
+    if (!pk || !r || !dfxOk() || dfxRuhig(r) || (pk._i && pk._i.evDay)) return '';
+    const f = dfxAkt(); if (!f || f.vt > 1 || f.nodata || f.fest) return '';
     const ent = dfxSt()[f.d]; if (ent && ent.seen && ent.th) return '';
     return DFX_TXT.verweis[pk.sprache === 'en' ? 1 : 0];
   } catch (e) { elog(e); return ''; }
 }
+/* FA-21 neu (Nutzerentscheid Budget): An einem Tag, an dem f1 gelaufen ist oder der Verweis stand, holt die Coach-Karte keinen
+   KI-Tagesspruch; es bleibt der Spruch aus Bausteinen (oder ein schon geholter). */
+function dfxSpruchAus(){
+  try { const t = iso(0); if (S.coach && S.coach.dfV === t) return true; return Object.values(dfxSt()).some(e => e && e.kiTag === t); } catch (e) { elog(e); return false; }
+}
+function dfxVerweisMerk(){ try { const t = iso(0); if (S.coach && S.coach.dfV !== t) { S.coach.dfV = t; setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0); } } catch (e) { elog(e); } }
 /* ---------- FA-22: Morgen-Push „Deine Auswertung wartet“ nur bei ungesehener Karte (fester Satz, keine Fahrdaten) ---------- */
 function dfxPushWartet(datum){
   try { const f = dfxAkt(); if (!f || f.nodata) return false; const ent = dfxSt()[f.d]; if (!ent || ent.seen) return false;
@@ -374,7 +443,7 @@ function dfxPushWartet(datum){
 /* ---------- Frag den Coach: Kennzahlen (angenommen, Plan so lassen, ohne Antwort) ---------- */
 function dfxWuLass(){ dfxKz('nein'); coWuDrop(); }
 
-/* ---------- Lokale Kennzahlen in der Statistik (Einstellungen → Datenschutz) ---------- */
+/* ---------- Lokale Kennzahlen (Einstellungen → Persönlicher Coach; unter Datenschutz nur ein Verweis) ---------- */
 function dfxKzUi(){
   try {
     const k = dfxKzSt(); if (!coOn() && !DFX_KZ.some(q => k[q])) return '';
@@ -383,7 +452,10 @@ function dfxKzUi(){
       ${row('Auswertungen hilfreich', k.up)}${row('Auswertungen nicht hilfreich', k.down)}${row('Vorschläge übernommen', k.ja)}${row('Plan so gelassen', k.nein)}${row('Fragen ohne Antwort', k.leer)}</div></div>`;
   } catch (e) { elog(e); return ''; }
 }
-DYK_AT.dfxkz = ['set-priv', 'fx-dfxkz'];
+function dfxKzVerweis(){
+  return `<p class="mt-3 text-xs" style="color:var(--mute)">Die Coach-Kennzahlen (Daumen, Vorschläge, Fragen ohne Antwort) zählt die App nur auf diesem Gerät: <button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--coach);font:inherit" onclick="dykSet('settings', 'dfxkz')">Persönlicher Coach</button></p>`;
+}
+DYK_AT.dfxkz = ['set-coach', 'fx-dfxkz'];
 /* Hinweis „Wusstest du schon?“: zur Karte auf Heute; ohne aktuelle Fahrt zu den Kennzahlen */
 function dykDfx(){ if (dfxAkt()) { navGo(null); return dykFocus('fx-dfx', ['#fx-dfx .coaw']); } dykSet('settings', 'dfxkz'); }
 DYK_FN.dykDfx = () => dykDfx();
