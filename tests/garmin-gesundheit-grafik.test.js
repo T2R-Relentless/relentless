@@ -35,8 +35,15 @@ test('Ringe: Sonderfälle „–“, „im Aufbau“, „zu wenige Werte“, „
 
 test('Ringe: Farbe je Messgröße, nie nach Wert; Strich immer in derselben Farbe', async () => {
   const a = await aeApp({on:false}), farbe = () => ggRinge(a).map(q => [q.k, a.w.getComputedStyle(q.e.querySelector('.hg-rgt')).stroke, a.w.getComputedStyle(q.e.querySelector('.hg-rgc')).stroke, (q.e.querySelector('.hg-rgf') ? a.w.getComputedStyle(q.e.querySelector('.hg-rgf')).stroke : '')]);
-  htSetz(a); const f0 = farbe(); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); const f1 = farbe(); eq(f1, f0, 'auffällige Werte ändern keine Farbe');
+  /* F61: Body Battery gesetzt, sonst steht an Platz 4 „Woche“ (ohne Füllung bei 0 erledigt) */
+  const bb = () => a.$('S.hg.d[iso(0)].bw = 81; save()');
+  htSetz(a); bb(); const f0 = farbe(); eq(f0.map(q => q[0]), ['sl', 'hv', 'rh', 'bb']); htSetz(a, {w:{...HT_HVD, ...HT_RH}}); bb(); const f1 = farbe(); eq(f1, f0, 'auffällige Werte ändern keine Farbe');
   eq(new Set(f0.map(q => q[3])).size, f0.length, 'je Messgröße eine eigene Farbe'); eq(new Set(f0.map(q => q[2])).size, 1, 'Strich überall gleich');
+  /* F61: ohne Body Battery steht „Woche“ auf Platz 4, mit eigener Farbe, die sich mit dem Wert nicht ändert */
+  htSetz(a); const wo = () => { const q = ggR(a, 'wo'); ok(q, 'Woche auf Platz 4'); const f = q.e.querySelector('.hg-rgf'); return f ? a.w.getComputedStyle(f).stroke : null; };
+  eq(ggRinge(a).map(q => q.k), ['sl', 'hv', 'rh', 'wo']); const ri = a.$('S.plan.map((x, i) => x && x.m > 0 ? i : -1).filter(i => i >= 0)'); ok(ri.length >= 3, 'Einheiten in der Woche');
+  a.$(`S.done[${ri[0]}] = true; save()`); const c1 = wo(); ok(c1, 'Füllung bei erledigten Einheiten'); a.$(`S.done[${ri[1]}] = true; S.done[${ri[2]}] = true; save()`); eq(wo(), c1, 'Farbe unabhängig vom Wert');
+  ok(!f0.map(q => q[3]).includes(c1), 'Woche mit eigener Farbe');
   a.noErrors();
 });
 
