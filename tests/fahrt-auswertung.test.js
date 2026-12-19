@@ -181,3 +181,206 @@ test('Hinweis mit Anker, Neuigkeiten, Datenschutz, Englisch', async () => {
   const b = await dfApp({}, {exe:false}); b.page('settings'); b.w.dykDfx(); await b.tick(150); eq(b.$('pg'), 'set-priv', 'ohne Fahrt: zu den Kennzahlen');
   b.noErrors();
 });
+
+/* ---------- Ergänzungen der Testabnahme (Fachregeln FA-2, FA-4, FA-6, FA-11, FA-12, FA-15 bis FA-17, FA-19, FA-21 bis FA-23, Altdaten) ---------- */
+const DFZ_OVER = "{verdict:'over', score:55, grade:'Zu intensiv', np:230, msgs:['Deutlich über der Vorgabe gefahren.'], acts:[['Freitag entschärfen', 'mfSoften(5)', true]], adj:'Vorschlag: Freitag entschärfen.'}";
+const dfzVor = (a, r) => dfJ(a, `dfxVor(dfxAkt(), ${r ? JSON.stringify(r) : 'dfxRegel()'})`);
+const dfzX = o => `S.p.extra = S.p.extra || {}; S.p.extra.e1 = Object.assign({id:'e1', k:'x-e1', at:Date.now(), day:iso(-1), w:S.wk, i:2, n:'Abendrunde', sec:3000, km:25, hm:120, tss:55, np:200, hasP:true, ifv:.8, cls:'hard', msgs:['Harte Zusatzfahrt.', 'Das war deutlich intensiver.'], adj:'', seen:false}, ${o || '{}'}); save()`;
+
+test('FA-2: Pendeltag erst ganz, ein offener Teil von gestern zählt nach Tagesende', async () => {
+  const a = await dfApp({}, {exe:"{day:iso(0), partial:true, a:{n:'Pendeln', day:iso(0), km:20, sec:2400, np:150}, sec:2400}"}); a.page(null);
+  eq(dfCard(a), '', 'heute nur ein Teil des Pendeltags: noch keine Karte');
+  a.$("S.p.exe[S.wk + '-2'].partial = false; save()"); a.page(null); ok(/Deine Fahrt/.test(dfCard(a)) && /Heute/.test(dfCard(a)), 'alle Teile da: Karte ' + dfCard(a));
+  const b = await dfApp({}, {exe:"{partial:true}"}); b.page(null); ok(/Deine Fahrt/.test(dfCard(b)) && /Gestern/.test(dfCard(b)), 'Teil von gestern: Tag ist vorbei, Karte');
+  a.noErrors(); b.noErrors();
+});
+
+test('FA-4: mehrere Fahrten an einem Tag = eine Karte, geplante Einheit vor Zusatzfahrt, höchstens ein KI-Aufruf je Fahrtag', async () => {
+  /* Zusatzfahrt zuerst eingelesen, KI fragt einmal; dann kommt die geplante Einheit desselben Tages dazu */
+  const a = await dfApp(DF_PRO, {exe:false}), f = dfFake(a, () => ({status:503, body:{error:'x'}}));
+  a.$(dfzX()); a.page(null); ok(/Harte Zusatzfahrt/.test(dfCard(a)), 'erst die Zusatzfahrt: ' + dfCard(a));
+  a.w.dfxRun(); await a.tick(40); eq(f.n(), 1, 'ein Aufruf zur Zusatzfahrt'); eq(a.$("S.coach.df[iso(-1)].n"), 1);
+  a.$(dfExe("{at:Date.now() - 1000}")); a.page(null); const t = dfCard(a);
+  ok(t.includes('Sehr gut umgesetzt') && !t.includes('Harte Zusatzfahrt'), 'geplante Einheit hat Vorrang, auch wenn die Zusatzfahrt neuer ist: ' + t);
+  ok(t.includes('Dazu kam eine weitere Fahrt.'), 'Zusatzfahrt als ein Satz');
+  eq(a.$("document.querySelectorAll('#fx-dfx').length"), 1, 'eine Karte');
+  a.$('dfxTried.clear()'); a.w.dfxRun(); await a.tick(40); eq(f.n(), 1, 'kein zweiter Aufruf am selben Fahrtag');
+  eq(a.$("S.coach.df[iso(-1)].k"), a.$("S.wk + '-2'"), 'nach dem Abgleich gehört die Karte zur geplanten Einheit');
+  /* Paket nennt die Zusatzfahrt nur als Anzahl */
+  const b = await dfApp(DF_PRO), g = dfFake(b); b.$(dfzX()); b.page(null); b.w.dfxRun(); await b.tick(40);
+  eq(g.n(), 1); eq([g.last().zusatz, g.last().ungeplant], [1, null], 'zusatz 1, Karte zur geplanten Einheit');
+  /* zwei Zusatzfahrten ohne Plan: eine Karte, die übrigen als Anzahl */
+  const c = await dfApp({}, {exe:false}); c.$(dfzX()); c.$("S.p.extra.e2 = {...S.p.extra.e1, id:'e2', k:'x-e2', at:Date.now() - 5000, n:'Morgenrunde'}; S.p.extra.e3 = {...S.p.extra.e1, id:'e3', k:'x-e3', at:Date.now() - 9000}; save()");
+  c.page(null); eq(c.$("document.querySelectorAll('#fx-dfx').length"), 1); eq(c.$('dfxAkt().zus'), 2, 'zwei weitere Fahrten'); eq(c.$('dfxAkt().e.id'), 'e1', 'neueste Zusatzfahrt');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('FA-6: 2–3 Tage alt mit KI, aber ohne Vorschlag; ab 4 Tagen keine Karte und keine KI; nachgeladen wertet die KI nur die neueste', async () => {
+  const a = await dfApp(DF_PRO, {exe:DFZ_OVER.replace('{', '{day:iso(-2), a:{n:\'R\', day:iso(-2), km:42, sec:5700, np:230}, ')}), f = dfFake(a);
+  a.page(null); const t = dfCard(a); ok(/Deine Fahrt/.test(t), 'Karte: ' + t); ok(!/Übernehmen/.test(t), 'kein Vorschlag bei 2 Tage alter Fahrt'); eq(dfzVor(a), null);
+  a.w.dfxRun(); await a.tick(40); eq(f.n(), 1, 'KI darf');
+  const b = await dfApp(DF_PRO, {exe:"{day:iso(-4), a:{n:'R', day:iso(-4), km:42, sec:5700, np:152}}"}), g = dfFake(b); b.page(null); b.w.dfxRun(); await b.tick(40);
+  eq(dfCard(b), '', 'vier Tage alt: nur Logbuch'); eq(g.n(), 0, 'keine KI'); eq(b.$('Object.keys(S.coach.df || {}).length'), 0, 'kein Eintrag');
+  /* zwei Fahrten auf einmal nachgeladen (vorgestern und gestern): Karte und KI nur zur neuesten */
+  const c = await dfApp(DF_PRO), h = dfFake(c);
+  c.$("S.p.exe[(S.wk) + '-1'] = {...S.p.exe[S.wk + '-2'], day:iso(-2), a:{...S.p.exe[S.wk + '-2'].a, day:iso(-2)}, rid:'vorgestern'}; save()");
+  c.page(null); ok(/Gestern/.test(dfCard(c)), 'Karte zu gestern'); c.w.dfxRun(); await c.tick(40);
+  eq(h.n(), 1, 'ein Aufruf'); eq(c.$('Object.keys(S.coach.df)'), [c.$('iso(-1)')], 'nur der neueste Fahrtag');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('FA-12, FA-16: kein Vorschlag bei Krankheit, Taper, Fitness-Check; ruhiger Modus nur Kürzen', async () => {
+  /* Normalfall zur Kontrolle: Vorschlag da */
+  const a = await dfApp({}, {exe:DFZ_OVER}); a.page(null); eq(dfzVor(a).t, 'soft', 'ohne Sperre: Kürzen');
+  /* Krankheit (R0): kein Vorschlag, keine KI */
+  const b = await dfApp(DF_PRO, {exe:DFZ_OVER}), g = dfFake(b); b.$("feelDay(todayIdx(), 'sick')"); b.page(null);
+  ok(!/Übernehmen/.test(dfCard(b)), 'krank: kein Vorschlag ' + dfCard(b)); eq(dfzVor(b), null); b.w.dfxRun(); await b.tick(40); eq(g.n(), 0, 'krank: keine KI');
+  eq(dfzVor(a, {id:'R0'}), null, 'Regel R0: kein Vorschlag');
+  /* Taper */
+  const c = await dfApp({}, {exe:DFZ_OVER}); c.$('window.__ph = phases; phases = p => window.__ph(p).map(q => ({...q, key:"taper"}))'); c.page(null);
+  ok(!/Übernehmen/.test(dfCard(c)), 'Taper: kein Vorschlag'); c.$('phases = window.__ph');
+  /* A-Event am Freitag: genau dieser Tag darf nicht gekürzt werden, und 2 Tage davor gar kein Vorschlag */
+  const d = await dfApp({}, {exe:DFZ_OVER}); d.$("S.p.subs = [{name:'Rennen', date:dstr(5), prio:'A'}]; save()"); d.page(null); ok(!/Übernehmen/.test(dfCard(d)), 'A-Event in 1 Tag');
+  /* C-Event sperrt nicht (nur A/B) */
+  const d2 = await dfApp({}, {exe:DFZ_OVER}); d2.$("S.p.subs = [{name:'Lokal', date:iso(1), prio:'C'}]; save()"); d2.page(null); eq(dfzVor(d2).t, 'soft', 'C-Event: Vorschlag bleibt');
+  /* Fitness-Check: nicht neu deuten, kein Vorschlag, keine KI */
+  const e = await dfApp(DF_PRO, {exe:DFZ_OVER.replace('{', "{x:{t:'test', n:'Fitness-Check', m:60, lo:0, hi:0, iv:null}, plan:'Fitness-Check', ")}), h = dfFake(e); e.page(null);
+  ok(/Deine Fahrt/.test(dfCard(e)) && !/Übernehmen/.test(dfCard(e)), 'Check: Karte ohne Vorschlag'); e.w.dfxRun(); await e.tick(40); eq(h.n(), 0, 'Check: keine KI');
+  ok(!dfJ(e, 'DFX_SPR.kumpel.over.map(x => x[0])').some(x => dfCard(e).includes(x)), 'Check: kein Schlusssatz „zu hart“');
+  /* ruhiger Modus (R1, R2, VL4): Kürzen ja, Erholungswoche und FTP nicht */
+  ['R1', 'R2', 'VL4'].forEach(id => eq(dfzVor(a, {id}).t, 'soft', id + ': Kürzen erlaubt'));
+  a.$("S.p.exe[S.wk + '-2'].acts = [['Erholungswoche einlegen', 'addRecW()', 1]]; save()");
+  eq(dfzVor(a, {id:'R2'}), null, 'R2: keine Erholungswoche'); eq(dfzVor(a, {id:'R7'}).t, 'recw', 'sonst Erholungswoche über addRecW');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); d2.noErrors(); e.noErrors();
+});
+
+test('FA-11, FA-14, FA-17: FTP-Knopf nur aus der Bewertung, nie bei härter empfunden; U18-Merkmal im Paket', async () => {
+  const ftp = "{verdict:'over', np:230, msgs:['Deutlich über dem Ziel.'], acts:[['FTP auf 270 W setzen', 'setFtpNow(270)', 1]], adj:''}";
+  const a = await dfApp({}, {exe:ftp}); a.page(null); const v = dfzVor(a); eq([v && v.t, v && v.v], ['ftp', 270], 'FTP hoch als vorhandener Knopf');
+  ok(/FTP auf 270 W setzen/.test(dfCard(a)), 'Kachel: ' + dfCard(a));
+  a.w.dfxTake(a.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))')); eq(a.$('S.p.ftp'), 270, 'nur nach Tipp übernommen');
+  const b = await dfApp({}, {exe:ftp.replace('{', '{rpe:10, ')}); b.page(null); eq(dfzVor(b), null, 'RPE deutlich über dem erwarteten Bereich: kein FTP hoch'); eq(b.$('S.p.ftp'), 260);
+  /* KI schlägt nie selbst vor: ohne Aktion der Bewertung kein Vorschlag, auch bei großer Abweichung */
+  const c = await dfApp({}, {exe:"{verdict:'over', np:260, acts:[], adj:''}"}); c.page(null); eq(dfzVor(c), null, 'ohne Aktion kein Vorschlag');
+  /* Nachholen, Tauschen, mehr Belastung gibt es als Vorschlag nicht */
+  const d = await dfApp({}, {exe:"{verdict:'under', dr:.5, np:120, acts:[['Nachholen', 'mvDay(2,6)', 1], ['Tauschen', 'swapDays(5,6)', 1]], adj:''}"}); d.page(null); eq(dfzVor(d), null, 'fremde Aktionen werden nie Vorschlag');
+  /* U18 */
+  const e = await dfApp(DF_PRO), f = dfFake(e); e.$("S.p.birthDate = '2011-05-01'; S.d.birthDate = '2011-05-01'; save()"); e.page(null); e.w.dfxRun(); await e.tick(40);
+  eq(f.n(), 1); eq(f.last().u18, true, 'u18 mitgeschickt'); eq(f.last().fahrt.ftp, null);
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
+
+test('FA-15: Rückgängig nimmt die automatische Änderung zurück, danach kein zweiter Vorschlag; Vorschlag wird beim Rendern neu geprüft', async () => {
+  const a = await dfApp({}, {exe:DFZ_OVER}); const p0 = dfJ(a, 'S.plan[5]');
+  a.$("S.ae = {L:[{k:'ae1', st:'on', i:5, w:S.wk, day:iso(0), at:Date.now(), was:'Plan angepasst: „Sweet Spot 3×12“ am Freitag etwas kürzer.'}], no:[], un:[]}; S.p.exe[S.wk + '-2'].aeK = 'ae1'; window.__live = true; aeLive = () => window.__live; aeWas = x => x.was; window.__u = []; aeUndo = k => { window.__u.push(k); window.__live = false; render(); }; save()");
+  a.page(null); let t = dfCard(a); ok(/Plan angepasst/.test(t) && /Rückgängig/.test(t) && !/Übernehmen/.test(t), 'nur Rückgängig: ' + t);
+  eq(dfJ(a, 'S.plan[5]'), p0, 'Karte ändert nichts zusätzlich');
+  a.w.dfxTake(a.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))')); eq(dfJ(a, 'window.__u'), ['ae1'], 'aeUndo mit der Kennung'); eq(a.$('S.coach.kz.nein'), 1, 'zählt wie „Plan so lassen“');
+  a.page(null); t = dfCard(a); ok(!/Übernehmen/.test(t) && !/Rückgängig/.test(t), 'nach Rückgängig kein neuer Vorschlag: ' + t); eq(dfJ(a, 'S.plan[5]'), p0, 'Plan unverändert');
+  /* Neuprüfung vor der Anzeige: ist der Zieltag erledigt, verschwindet der Vorschlag ohne Tipp */
+  const b = await dfApp({}, {exe:DFZ_OVER}); b.page(null); ok(/Übernehmen/.test(dfCard(b)));
+  b.$('S.done[5] = true; save()'); b.page(null); ok(!/Übernehmen/.test(dfCard(b)), 'Freitag erledigt: kein Vorschlag mehr');
+  /* zweiter Tipp auf Übernehmen ändert nicht ein zweites Mal */
+  const c = await dfApp({}, {exe:DFZ_OVER}); c.page(null); const sig = c.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))');
+  c.w.dfxTake(sig); const p1 = dfJ(c, 'S.plan[5]'); c.w.dfxTake(sig); eq(dfJ(c, 'S.plan[5]'), p1, 'kein zweites Kürzen'); eq(c.$('S.coach.kz.ja'), 1, 'einmal gezählt');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('FA-19: verbotene Zahlen und Kürzel, Intervalle „n von N“, Englisch', async () => {
+  const a = await dfApp(DF_PRO), f = dfFake(a); a.page(null); a.w.dfxRun(); await a.tick(40); const P = f.last(), pk = JSON.stringify(P);
+  /* Paket: keine Trainingsbelastung, Fitness-Werte, FTP, Gewicht, Kalorien */
+  const keys = JSON.stringify(P, (k, v) => v).match(/"[a-zA-Z0-9]+":/g).map(k => k.slice(1, -2).toLowerCase());
+  eq(keys.filter(k => /tss|ctl|atl|tsb|vo2|kcal|kg|gewicht|weight|ftp/.test(k) && !(k === 'ftp' && P.fahrt.ftp === null)), [], 'keine verbotenen Felder');
+  ok(!/\b(260|62|190)\b/.test(pk), 'weder FTP 260, TSS 62 noch Maximalpuls 190 im Paket: ' + pk);
+  const chk = (was, ein) => a.$(`!!dfxPruef(${JSON.stringify({was, einordnung:ein || DF_OK.einordnung})}, ${pk})`);
+  const bad = [['FTP', DF_OK.was.replace('Puls von 128', 'Puls von 128, bei einer FTP von 260 Watt')], ['CTL', DF_OK.was.replace('Puls von 128', 'Puls von 128, deine CTL steigt')],
+    ['ATL', DF_OK.was + ' Die ATL bleibt im Rahmen.'], ['TSB', DF_OK.was + ' Dein TSB ist gut.'], ['VO2max', DF_OK.was + ' Deine VO2max wirkt stabil.'],
+    ['kcal', DF_OK.was.replace('Puls von 128', 'Puls von 128 und 900 kcal')], ['Gewicht', DF_OK.was.replace('Puls von 128', 'Puls von 128 bei 75 kg')],
+    ['Höhenmeter erfunden', DF_OK.was.replace('Puls von 128', 'Puls von 128 auf 900 Höhenmetern')], ['Stunden', DF_OK.was.replace('95 Minuten', '2 Stunden')],
+    ['Puls falsch', DF_OK.was.replace('Puls von 128', 'Puls von 138')], ['HF', DF_OK.was.replace('mittleren Puls', 'mittleren HF')]];
+  eq(bad.filter(([, t]) => chk(t)).map(x => x[0]), [], 'alle verbotenen Fassungen fallen durch');
+  /* Intervalle „n von N“ aus dem Paket */
+  const b = await dfApp({...DF_PRO, ton:'sachlich'}, {exe:"{plan:'VO2max 5×4', pm:70, sec:1920, a:{n:'R', day:iso(-1), km:15, sec:1920, np:190, hm:90}, np:190, hrAvg:150, verdict:'under', dr:.46, score:35, grade:'Abgebrochen', x:{t:'vo2', n:'VO2max 5×4', m:70, lo:106, hi:118, iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}, ivT:{lo:106, hi:118}, iv:[{w:280, pct:108, st:'in'}, {w:279, pct:107, st:'in'}, {w:0, pct:0, st:'miss'}, {w:0, pct:0, st:'miss'}, {w:0, pct:0, st:'miss'}], hrc:{flag:false, ceil:180, dec:null}, ah:{}, msgs:['Nach zwei von fünf Intervallen beendet.'], acts:[], adj:'Der Plan bleibt, wie er ist.'}"});
+  b.$("S.plan[2] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}; save()");
+  const g = dfFake(b); b.page(null); b.w.dfxRun(); await b.tick(40); const pk2 = JSON.stringify(g.last());
+  eq(g.last().fahrt.iv, {n:2, N:5}, 'Intervalle im Paket'); eq(g.last().dauer, 'abgebrochen', 'FA-7: unter 0,5 abgebrochen');
+  const W = 'Die harte Intervall-Einheit endete gestern nach 32 Minuten, geplant waren 70 Minuten. 2 von 5 Intervallen lagen im Zielbereich.';
+  const E = 'Die zwei gefahrenen Intervalle saßen genau im Ziel, der Reiz war also da, nur kürzer. Ein einzelner kurzer Tag ändert am Aufbau wenig, der Plan läuft wie vorgesehen weiter.';
+  const c2 = (was) => b.$(`!!dfxPruef(${JSON.stringify({was, einordnung:E})}, ${pk2})`);
+  ok(c2(W), 'n von N aus dem Paket gültig'); ok(!c2(W.replace('2 von 5', '3 von 5')), 'falsches n'); ok(!c2(W.replace('32 Minuten', '40 Minuten')), 'falsche Minuten');
+  a.noErrors(); b.noErrors();
+});
+
+test('FA-19 Englisch: Paket in Englisch, natürlicher englischer Text mit mittlerem Puls besteht, Kürzel nicht', async () => {
+  const c = await dfApp(DF_PRO), h = dfFake(c); await c.en(); c.page(null); c.w.dfxRun(); await c.tick(40); const pe = h.last(); eq(pe.sprache, 'en');
+  const EW = 'Yesterday you rode 95 minutes at an easy pace, with 150 watts of normalized power and an average heart rate of 128.';
+  const EE = 'That is exactly how this session was meant to feel: the power stayed in the easy range and your pulse stayed calm the whole way. Steady rides like this build endurance without tiring you out for the next days.';
+  const ce = was => c.$(`!!dfxPruef(${JSON.stringify({was, einordnung:EE})}, ${JSON.stringify(pe)})`);
+  ok(ce(EW), 'englischer Text gültig'); ok(!ce(EW.replace('normalized power', 'NP')), 'EN: Kürzel NP'); ok(!ce(EW + ' That was 62 TSS.'), 'EN: TSS');
+  ok(!c.$(`!!dfxPruef(${JSON.stringify(DF_OK)}, ${JSON.stringify(pe)})`), 'EN-Paket: deutscher Text fällt durch');
+  ok(ce(EW.replace('an average heart rate of 128', 'a pulse of 128')), 'EN mit „pulse“');
+  c.noErrors();
+});
+
+test('FA-21: Verweis statt Spruch nur bei frischer, nicht bewerteter Karte; nie bei Krankheit, Eventtag, alter Fahrt', async () => {
+  const a = await dfApp(DF_PRO); a.page(null);
+  const V = (o, r) => a.$(`dfxVerweis(Object.assign(coPack(), ${o || '{}'}), ${r ? JSON.stringify(r) : 'coRule(coPack())'})`);
+  ok(/Deine Auswertung der letzten Fahrt/.test(V()), 'frisch: Verweis');
+  eq(V(null, {id:'R0'}), '', 'R0'); eq(V(null, {id:'R1'}), '', 'R1'); eq(V(null, {id:'R2'}), '', 'R2'); eq(V(null, {id:'VL4'}), '', 'VL4');
+  eq(V("{_i:{...coPack()._i, evDay:true}}"), '', 'Eventtag');
+  a.$("S.coach.df[iso(-1)].seen = Date.now(); save()"); ok(/Deine Auswertung/.test(V()), 'gesehen, aber nicht bewertet: Verweis bleibt');
+  a.$("S.coach.df[iso(-1)].th = -1; save()"); eq(V(), '', 'gesehen und bewertet (auch Daumen runter): Spruch');
+  const b = await dfApp(DF_PRO, {exe:"{day:iso(-2), a:{n:'R', day:iso(-2), km:42, sec:5700, np:152}}"}); b.page(null);
+  ok(/Deine Fahrt/.test(dfCard(b)), 'Karte zu vorgestern'); eq(b.$('dfxVerweis(coPack(), coRule(coPack()))'), '', 'älter als gestern: Spruch bleibt');
+  /* ohne Pro-Code kein Verweis: der feste Spruch der App bleibt */
+  const c = await dfApp(); c.page(null); eq(c.$('dfxVerweis(coPack(), coRule(coPack()))'), '', 'ohne Pro-Code');
+  /* Englisch */
+  const d = await dfApp(DF_PRO); await d.en(); d.page(null); ok(/Your review of the last ride/.test(d.$("dfxVerweis(coPack(), coRule(coPack()))")), 'EN-Verweis');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors();
+});
+
+test('FA-22: Push-Satz nur bei ungesehener Karte von heute oder gestern; neutral bei Krankheit, Eventtag, Gewitter; nie ohne Daten', async () => {
+  const T = a => dfJ(a, 'copuTeasers().map(x => x.text || null)');
+  const a = await dfApp(); a.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:Date.now(), k:S.wk + '-2', n:0}; save()");
+  const t = T(a); eq(t[0], 'Deine Auswertung wartet.', 'heute'); ok(!t.slice(1).includes('Deine Auswertung wartet.'), 'nicht an späteren Tagen: ' + JSON.stringify(t));
+  /* Krankheit: neutraler Satz */
+  a.$("feelDay(todayIdx(), 'sick')"); eq(T(a)[0], 'Guten Morgen, dein Bericht wartet.', 'R0: neutral');
+  /* Eventtag heute */
+  const b = await dfApp(); b.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:Date.now(), k:S.wk + '-2', n:0}; S.plan[3] = D('race', 'Eventtag Radmarathon', 240, 70, 90, 'x', 'x', 'y'); save()");
+  ok(T(b)[0] !== 'Deine Auswertung wartet.', 'Eventtag: ' + T(b)[0]);
+  /* Gewitter heute: neutraler Satz */
+  const c = await dfApp(); c.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:Date.now(), k:S.wk + '-2', n:0}; S.plan[3] = D('base', 'Grundlage Z2', 90, 56, 75, '90 U/min', 'x', 'y'); S.wxData = {at:Date.now()}; wxDay = () => ({src:'api', gust:75}); save()");
+  eq(T(c)[0], 'Guten Morgen, dein Bericht wartet.', 'Gewitter: neutral');
+  /* ohne Watt und Puls: kein Push-Satz */
+  const d = await dfApp({}, {exe:"{verdict:'nodata', hasP:false, np:0, hrAvg:0, hr:null, hrc:null}"}); d.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:Date.now(), k:S.wk + '-2', n:0}; save()");
+  ok(T(d)[0] !== 'Deine Auswertung wartet.', 'nodata');
+  /* Karte auf Heute einmal gezeigt: gesehen, dann kein Push-Satz mehr */
+  const e = await dfApp(); e.page(null); await e.tick(20); ok(e.$('!!S.coach.df[iso(-1)].seen'), 'beim Anzeigen gesehen'); ok(T(e)[0] !== 'Deine Auswertung wartet.', 'gesehen');
+  /* Englisch: fester Satz */
+  const f = await dfApp(); await f.en(); f.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:Date.now(), k:S.wk + '-2', n:0}; save()"); eq(T(f)[0], 'Your ride review is waiting.');
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); e.noErrors(); f.noErrors();
+});
+
+test('FA-23: Daumen und Kennzahlen verlassen das Gerät nie', async () => {
+  const a = await dfApp({...DF_PRO, push:{on:true, stunde:7}}, {exe:DFZ_OVER}), f = dfFake(a); a.page(null); a.w.dfxRun(); await a.tick(40);
+  const n0 = f.log.length;
+  a.w.dfxDaumen(1); a.w.dfxDaumen(-1); a.w.dfxLass(a.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))')); await a.tick(40);
+  eq(f.log.slice(n0).filter(x => x.u === '/api/coach-wunsch').length, 0, 'keine neue Auswertung nach Daumen und Entscheidung');
+  const all = JSON.stringify(f.log.map(x => x.b));
+  ok(!/"kz"|"th"|"up"|"down"|"Hilfreich"/.test(all), 'keine Kennzahl und kein Daumen in irgendeiner Anfrage: ' + all.slice(0, 300));
+  eq(dfJ(a, '[S.coach.kz.down, S.coach.kz.nein]'), [1, 1], 'lokal gezählt');
+  a.noErrors();
+});
+
+test('Altdaten: Stand und Sicherung ohne df/kz und Bewertung älterer Versionen ohne Sätze laden ohne Fehler', async () => {
+  const a = await dfApp(); a.$('delete S.coach.df; delete S.coach.kz; save()');
+  const b = await boot({now:dfNow, store:a.store()}); b.page(null); ok(/Deine Fahrt/.test(dfCard(b)), 'Karte nach Neustart aus altem Stand');
+  b.page('set-priv'); ok(/Vorschläge übernommen\s*0/.test(b.$("(document.getElementById('fx-dfxkz') || {innerText:''}).innerText")), 'Kennzahlen mit 0');
+  /* Bewertung aus älterer Version: ohne msgs, adj, grade, score, hrc, ah, x.iv */
+  const c = await dfApp({}, {exe:"{msgs:undefined, adj:undefined, grade:undefined, score:undefined, hrc:undefined, ah:undefined, hr:undefined, dr:undefined}"}); c.page(null);
+  const t = dfCard(c); ok(/Deine Fahrt/.test(t), 'Karte: ' + t); ok(!/undefined|null|NaN/.test(t), 'keine Platzhalter: ' + t);
+  /* Sicherung wieder einspielen: df und kz bleiben erhalten */
+  const d = await dfApp(); d.page(null); d.w.dfxDaumen(1); const raw = d.w.bkRaw(false); d.w.bkWriteRaw(raw);
+  const e = await boot({now:dfNow, store:d.store()}); eq(e.$('S.coach.kz.up'), 1, 'Kennzahl nach Neustart'); eq(e.$('S.coach.df[iso(-1)].th'), 1);
+  a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
+});
