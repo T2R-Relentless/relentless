@@ -828,6 +828,36 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-wz.mit-bb > .hs-wb:nth-child(4){grid-column:5}
 .hs-wb{display:block;width:100%;min-width:0;min-height:44px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:center;cursor:pointer}
 .hs-wb > .hg-rg{width:100%}
+/* F62: Werte-Reihe filigran (nur hier, .hs-wz): Bildfläche 60 pt oben (dünner Ring, feine 7-Tage-Linie unter der Zahl oder nur die Zahl), darunter
+   Name mit Farbpunkt und kurzer Zusatz klein und hell. Farbe je Messgröße nur auf Ring, Linie, Punkt; Zahl neutral. Leer: gestrichelt und blass. */
+.hs-wz{--hgm:var(--ink);gap:6px 4px}
+.hs-wz.hs-n4{column-gap:0}.hs-wz.hs-n4 > .hs-wb:nth-child(n+5){border-top:1px solid var(--line);padding-top:8px} /* Trennlinie durchgehend (ohne Spaltenabstand) */
+.hs-wz .hg-rg{display:flex;flex-direction:column;align-items:center;position:relative;padding:62px 0 4px;min-height:96px;font-size:.66rem;line-height:1.2;color:var(--mute)}
+.hs-wz .hg-rgs{position:absolute;top:2px;left:50%;width:56px;height:56px;max-width:none;margin-left:-28px;aspect-ratio:auto}
+.hs-wz .hg-fs .hg-rgs{top:38px;width:64px;height:18px;margin-left:-32px;overflow:visible}
+.hs-wz .hg-rgz{position:absolute;top:2px;left:0;right:0;height:56px;max-width:none;aspect-ratio:auto;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);font-weight:600;font-size:.94rem;letter-spacing:-.02em;line-height:1}
+.hs-wz .hg-rgz small{display:block;font-size:.56rem;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:1px}
+.hs-wz .hg-fs .hg-rgz,.hs-wz .hg-fz .hg-rgz{flex-direction:row;align-items:baseline;justify-content:center;font-size:1.2rem}
+.hs-wz .hg-fs .hg-rgz{top:6px;height:auto}.hs-wz .hg-fz .hg-rgz{top:18px;height:auto;font-size:1.45rem}
+.hs-wz .hg-fs .hg-rgz small,.hs-wz .hg-fz .hg-rgz small{display:inline;font-size:.62rem;margin:0 0 0 1px}
+.hs-wz .hg-rgn{order:0;font-weight:600;font-size:.72rem;color:var(--ink);max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.hs-wz .hg-rgn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--hgm);margin-right:4px;vertical-align:1px}
+.hs-wz .hg-rgx{order:0;color:var(--mute);font-size:.66rem;margin-top:1px;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.hs-wz .hg-nmk,.hs-wz.hs-n4 .hg-nml{display:none}.hs-wz.hs-n4 .hg-nmk{display:inline}
+.hs-wz .hg-rgt{fill:none;stroke:var(--line);stroke-width:3}
+.hs-wz .hg-rgf{fill:none;stroke:var(--hgm);stroke-width:3;stroke-linecap:round}
+.hs-wz .hg-spl{fill:none;stroke:var(--hgm);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.hs-wz .hg-gap{fill:none;stroke:var(--hgm);stroke-width:1.2;stroke-dasharray:.1 2.6;stroke-linecap:round;opacity:.6}
+.hs-wz .hg-spb{fill:var(--hgm);opacity:.2}:root[data-theme=dark] .hs-wz .hg-spb{opacity:.24}
+.hs-wz .hg-sp0{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2;opacity:.6}
+.hs-wz .hg-spd{fill:var(--hgm)}.hs-wz .hg-spd.hohl{fill:var(--panel);stroke:var(--hgm);stroke-width:1.3}
+.hs-wz .leer .hg-rgt.hg-rgl{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 4;stroke-linecap:round;opacity:.7}
+.hs-wz .hg-spl0{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 3;stroke-linecap:round;opacity:.7}
+.hs-wz .leer .hg-rgz{color:var(--mute);font-weight:400}.hs-wz .leer .hg-rgn::before{opacity:.45}
+/* Einlaufen 0,4 s beim ersten Öffnen (hgZeich), aus bei „Bewegung reduzieren“ */
+.hs-wz.hg-zeich .hg-rgf,.hs-wz.hg-zeich .hg-spl{stroke-dasharray:1 1;animation:hgZ .4s cubic-bezier(.2,.7,.2,1) both}
+.hs-wz.hg-zeich .hg-spd,.hs-wz.hg-zeich .hg-gap,.hs-wz.hg-zeich .hg-spb{animation:hgZp .3s .2s ease-out both}
+@media (prefers-reduced-motion:reduce){.hs-wz.hg-zeich .hg-rgf,.hs-wz.hg-zeich .hg-spl,.hs-wz.hg-zeich .hg-spd,.hs-wz.hg-zeich .hg-gap,.hs-wz.hg-zeich .hg-spb{animation:none;stroke-dasharray:none}}
 .hs-kn{margin-top:4px}
 .hs-l,.hs-wl{list-style:none;margin:0;padding:0}
 .hs-z,.hs-w{display:flex;align-items:center;gap:4px;padding:4px 0;border-top:1px solid var(--line)}.hs-z:first-child,.hs-w:first-child{border-top:0}

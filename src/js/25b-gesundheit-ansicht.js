@@ -130,22 +130,55 @@ function hgBogen(a, b, r){
   const P = x => { const w = (135 + 270 * x) * Math.PI / 180; return `${(32 + r * Math.cos(w)).toFixed(2)} ${(32 + r * Math.sin(w)).toFixed(2)}`; };
   return `M${P(a)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${P(b)}`;
 }
-/* Ring als 270°-Bogen (Farbe je Messgröße k, nie nach Wert). o: f Füllung 0–1 (Schlaf, Body Battery) oder skala {a, b, p}
-   (Normalbereich als Bogenstück a–b, Wert als Punkt p; HFV, Ruhepuls, nie Füllung), zahl, einh, nm Beschriftung, zus Zusatz
-   („auffällig“, „im Aufbau“ …). Reihenfolge im Text: Beschriftung, Zahl, Zusatz (für Vorleseprogramme); die Zahl steht sichtbar im Ring. */
+/* F62: Werte-Reihe filigran. Form je Wert (Entscheidung 19.12.2026): dünner Vollring für Füllwerte (Schlaf, Body Battery, Woche),
+   feine 7-Tage-Linie für Verläufe (HFV, Ruhepuls, Form), sonst nur die Zahl. Farbe fest je Messgröße (--hgm) nur auf Ring, Linie und Punkt,
+   Zahl neutral; nie nach Wert. Ohne gültigen Wert (Zahl „–“): gestrichelt und blass, nie wie Null. */
+const HG_RF = {sl:'r', bb:'r', wo:'r', hv:'s', rh:'s', tsb:'s'};
+/* Vollkreis-Bogen ab 12 Uhr im Uhrzeigersinn bis zum Anteil f (0–1); Mittelpunkt 28|28, Radius 24 */
+function hgRingBogen(f){
+  if (f >= .9995) return 'M28 4A24 24 0 1 1 28 52A24 24 0 1 1 28 4';
+  const w = 2 * Math.PI * f; return `M28 4A24 24 0 ${f > .5 ? 1 : 0} 1 ${(28 + 24 * Math.sin(w)).toFixed(2)} ${(28 - 24 * Math.cos(w)).toFixed(2)}`;
+}
+/* Ein Wert der Reihe (Farbe je Messgröße k). o: zahl, einh, nm Beschriftung (kurz: sichtbare Kurzform bei 4 je Reihe, voll für Vorleseprogramme),
+   srE Einheit nur für Vorleseprogramme (Schlaf), zus Zusatz („normal“, „im Aufbau“ …), f Füllung 0–1 (nur Ring), spark fertige Linie (hgSpark), sr Vorlesetext zum Verlauf (hgSparkSr), auf
+   (hohler Punkt, Wort im Zusatz). Reihenfolge im Text: Beschriftung, Zahl, Zusatz, Verlauf (für Vorleseprogramme); die Grafik ist aria-hidden. */
 function hgRing(k, o){
-  const c = n => Math.max(0, Math.min(1, n)), r = 25, sk = o.skala;
-  /* Wertmarke: radialer Querstrich in Ice mit schmalem Rand in der Kartenfarbe, damit er sich auf jedem Bogen abhebt (hell zusätzlich eine feine
-     Navy-Kontur hg-rgk, sonst zu wenig Kontrast zu Weiß und zur Spur); gleich für das Ende der
-     Füllung (Schlaf, Body Battery) und den Wert auf der Skala (HFV, Ruhepuls). Immer gleich, auch beim vollen Ring (kein Effekt) */
-  const marke = e => { const w = (135 + 270 * c(e)) * Math.PI / 180, P = q => `${(32 + q * Math.cos(w)).toFixed(2)} ${(32 + q * Math.sin(w)).toFixed(2)}`, d = `M${P(r - 7)}L${P(r + 7)}`; return `<path class="hg-rgh" d="${d}"/><path class="hg-rgk" d="${d}"/><path class="hg-rgc" d="${d}"/>`; };
-  let g = `<path class="hg-rgt" d="${hgBogen(0, 1, r)}"/>`;
-  if (o.f != null && o.f > 0) { const e = Math.max(.01, c(o.f)); g += `<path class="hg-rgf" pathLength="1" d="${hgBogen(0, e, r)}"/>${marke(e)}`; }
-  if (sk && sk.a != null) g += `<path class="hg-rgf hg-rgb" pathLength="1" d="${hgBogen(c(sk.a), c(sk.b), r)}"/>`;
-  /* F61: Teilstriche an festen Grenzen (Form), ohne hervorgehobenes Bogenstück */
-  if (sk && sk.t) g += sk.t.map(x => { const w = (135 + 270 * c(x)) * Math.PI / 180, P = q => `${(32 + q * Math.cos(w)).toFixed(2)} ${(32 + q * Math.sin(w)).toFixed(2)}`; return `<path class="hg-rgtk" d="M${P(r - 6)}L${P(r + 6)}"/>`; }).join('');
-  if (sk && sk.p != null) g += marke(sk.p);
-  return `<span class="hg-w hg-rg hg-k-${k}${o.auf ? ' auf' : ''}"><svg class="hg-rgs" viewBox="0 0 64 64" aria-hidden="true">${g}</svg><span class="hg-rgn">${/\*$/.test(o.nm) ? `${o.nm.slice(0, -1)}<span aria-hidden="true">*</span><span class="sr-only">, Schätzung</span>` : o.nm}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}</span>`;
+  const leer = o.zahl === '–', fo = HG_RF[k] || 'z', c = n => Math.max(0, Math.min(1, n));
+  let g = '';
+  if (fo === 'r') g = `<svg class="hg-rgs" viewBox="0 0 56 56" aria-hidden="true"><circle class="hg-rgt${leer ? ' hg-rgl' : ''}" cx="28" cy="28" r="24"/>${!leer && o.f > 0 ? `<path class="hg-rgf" pathLength="1" d="${hgRingBogen(Math.max(.01, c(o.f)))}"/>` : ''}</svg>`;
+  else if (fo === 's') g = !leer && o.spark ? o.spark : '<svg class="hg-rgs hg-sps" viewBox="0 0 64 18" aria-hidden="true"><path class="hg-spl0" d="M3 9H61"/></svg>';
+  const st = x => /\*$/.test(x) ? `${x.slice(0, -1)}<span aria-hidden="true">*</span>` : x, sch = /\*$/.test(o.nm) ? '<span class="sr-only">, Schätzung</span>' : '';
+  const nm = o.kurz ? `<span class="hg-nml" aria-hidden="true">${st(o.nm)}</span><span class="hg-nmk" aria-hidden="true">${st(o.kurz)}</span><span class="sr-only">${o.nm.replace(/\*$/, '')}</span>` : st(o.nm);
+  return `<span class="hg-w hg-rg hg-k-${k} hg-f${fo}${o.auf ? ' auf' : ''}${leer ? ' leer' : ''}">${g}<span class="hg-rgn">${nm}${sch}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.srE ? `<span class="sr-only"> ${o.srE}</span>` : ''}${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}${leer ? '' : o.sr || ''}</span>`;
+}
+/* F62: feine 7-Tage-Linie (64 × 18, ohne Achsen). pts: [{i 0–6 (6 = heute), v}] nur gültige Tage, x gleichmäßig je Tag, Lücken bleiben als Abstand
+   und werden wie in F58 (hgLinienGlatt) blass gepunktet überbrückt; nichts wird erfunden. o: lo/hi festes Grundfenster (Mindestspanne), dehnt sich
+   nur, wenn ein Punkt herausfällt (mit kleinem Rand); cap: äußerste Grenzen (Werte darüber am Rand); band [a, b] Normalbereich; nul: Nulllinie;
+   hohl: heutiger Punkt hohl („auffällig“). Linie erst ab 3 Punkten, sonst nur der heutige Punkt. Werte im selben Raum wie lo/hi (HFV in ln). */
+function hgSpark(pts, o){
+  const W = 64, f = x => x.toFixed(1), X = i => 3.5 + i * 57 / 6, vs = pts.map(q => q.v), pd = (o.hi - o.lo) * .08;
+  let lo = o.lo, hi = o.hi; if (vs.length) { lo = Math.min(lo, Math.min(...vs) - pd); hi = Math.max(hi, Math.max(...vs) + pd); }
+  if (o.cap) { lo = Math.max(lo, o.cap[0]); hi = Math.min(hi, o.cap[1]); }
+  const Y = v => 3 + 12 * (1 - (Math.max(lo, Math.min(hi, v)) - lo) / Math.max(1e-9, hi - lo));
+  let s = '';
+  if (o.band) s += `<rect class="hg-spb" x="0" y="${f(Y(o.band[1]))}" width="${W}" height="${f(Math.max(1, Y(o.band[0]) - Y(o.band[1])))}"/>`;
+  if (o.nul != null) s += `<path class="hg-sp0" d="M0 ${f(Y(o.nul))}H${W}"/>`;
+  if (pts.length >= 3) s += hgLinienGlatt(pts, X, Y, f, () => {}, 1, false, 'hg-spl');
+  const h = pts.find(q => q.i === 6); if (h) s += `<circle class="hg-spd${o.hohl ? ' hohl' : ''}" cx="${f(X(6))}" cy="${f(Y(h.v))}" r="${o.hohl ? 2.5 : 2.4}"/>`;
+  return `<svg class="hg-rgs hg-sps" viewBox="0 0 ${W} 18" aria-hidden="true">${s}</svg>`;
+}
+/* Vorlesetext zum Verlauf: ältester vorhandener Wert im Fenster mit Tag („vor 6 Tagen 58 ms“), reine Beschreibung ohne Trendwertung */
+function hgSparkSr(pts, fm){ const q = pts.find(p => p.i < 6); if (!q) return ''; const n = 6 - q.i; return `<span class="sr-only">, <span>${n === 1 ? 'gestern' : `vor ${n} Tagen`}</span> <span data-noi18n>${fm(q.v)}</span></span>`; }
+/* F62: Werte der 7-Tage-Linie bis tag (i 6 = tag). HFV: 7-Tage-Schnitt je Tag aus hgStufe (der Tag selbst hat einen Wert, mindestens 4 Nächte),
+   Ruhepuls: nur echte Tageswerte (hgWert, nie das Tagesminimum), Form: tsb der Formkurve (ohne Prognose). Fehlt ein Tag, fehlt der Punkt. */
+function hgReihe7(k, d, tag){
+  const P = [];
+  if (k === 'tsb') { const R = hsVz(), j = R ? R.rows.findIndex(x => x.day === tag) : -1; if (j < 0) return P;
+    for (let q = Math.max(0, j - 6); q <= j; q++) { const x = R.rows[q], i = 6 - (j - q); if (x && !x.f && x.day === addD(tag, i - 6)) P.push({i, v:x.tsb}); } return P; }
+  for (let i = 0; i <= 6; i++) { const day = addD(tag, i - 6);
+    if (k === 'hv') { const w = hgStufe(d, day).w.hv; if (w.v != null && w.ns >= 4 && w.s != null) P.push({i, v:w.s}); }
+    else { const v = hgWert(d, day, k); if (v != null) P.push({i, v}); } }
+  return P;
 }
 /* Glatte Linie durch Punkte [{x, y}] (x aufsteigend) ohne Überschwingen: monotone kubische Interpolation (Fritsch-Carlson mit
    harmonischem Mittel); zwischen zwei Punkten liegt die Kurve immer zwischen deren y-Werten. Ergebnis: Pfad-Daten. */
@@ -164,20 +197,29 @@ function hgGlatt(P){
 function hgRingK(k, r, ev, B){
   const d = hgSt().d, w = r.w, auf = q => w[q].lv > 0 && !ev;
   /* Schlaf: Skalenende 8 Std., nie „Ziel“ */
-  if (k === 'sl') { const sl = w.sl; return hgRing('sl', sl.v == null ? {nm:'Schlaf', zahl:'–'} : {nm:'Schlaf', zahl:hgH(sl.v), einh:hgEinh('sl'), f:Math.min(sl.v / 480, 1), auf:auf('sl'), zus:auf('sl') ? 'auffällig' : !sl.ok ? 'im Aufbau' : ''}); }
-  /* HFV: Skala Mittel ± 3 sd (ln), Bogenstück Mittel − 0,5 sd bis Mittel + 1 sd */
+  /* F62: im Ring nur „7:12“ (Einheit nur vorgelesen), Zusatz „letzte Nacht“; ohne Wert „kein Wert“ */
+  if (k === 'sl') { const sl = w.sl; return hgRing('sl', sl.v == null ? {nm:'Schlaf', zahl:'–', zus:'kein Wert'} : {nm:'Schlaf', zahl:hgH(sl.v), srE:'Stunden', f:Math.min(sl.v / 480, 1), auf:auf('sl'), zus:auf('sl') ? 'auffällig' : !sl.ok ? 'im Aufbau' : 'letzte Nacht'}); }
+  /* HFV (F62): Linie = 7-Tage-Schnitt je Tag (hgReihe7), Band = Normalbereich des Schnitts (Mittel − 0,5 sd bis + 1 sd, ln), Grundfenster
+     Mittel − 2 sd bis + 2,5 sd. Ohne Basis und im Tapering kein Band und kein Wort, Fenster Mittel der Punkte ± 15 %, mindestens ± 5 ms */
   if (k === 'hv') { const hv = w.hv, hNm = 'HFV · 7 Tage', ta = hgLage().taper; B = B || hgBase(d, r.tag);
     /* fehlt nur der heutige Wert (sonst mindestens 4 Nächte in der Woche): „heute kein Wert“ statt „zu wenige Werte“ */
-    if (hv.v == null && hv.ns >= 4) return hgRing('hv', {nm:hNm, zahl:'–', zus:'heute kein Wert'});
-    if (hv.v == null || hv.ns < 4) return hgRing('hv', {nm:hNm, zahl:'–', zus:'zu wenige Werte'});
-    if (ta || !hv.ok || B.hv.m == null) return hgRing('hv', {nm:hNm, zahl:String(hv.s), einh:'ms', zus:ta ? 'Tapering' : 'im Aufbau'});
-    const m = B.hv.m, s = B.hv.sd, q = x => (x - (m - 3 * s)) / (6 * s); return hgRing('hv', {nm:hNm, zahl:String(hv.s), einh:'ms', skala:{a:q(m - .5 * s), b:q(m + s), p:q(Math.log(hv.s))}, auf:auf('hv'), zus:auf('hv') ? 'auffällig' : ''}); }
-  /* Ruhepuls: nur der echte (hgWert), Skala Mittel ± 15/min, Bogenstück Mittel − 5 bis Mittel + 4 */
+    if (hv.v == null && hv.ns >= 4) return hgRing('hv', {nm:hNm, kurz:'HFV', zahl:'–', zus:'heute kein Wert'});
+    if (hv.v == null || hv.ns < 4) return hgRing('hv', {nm:hNm, kurz:'HFV', zahl:'–', zus:'zu wenige Werte'});
+    const P = hgReihe7('hv', d, r.tag), sr = hgSparkSr(P, v => `${v} ms`);
+    if (ta || !hv.ok || B.hv.m == null) { const mw = hgMean(P.map(q => q.v)), h = Math.max(.15 * mw, 5); return hgRing('hv', {nm:hNm, kurz:'HFV', zahl:String(hv.s), einh:'ms', zus:ta ? 'Tapering' : 'im Aufbau', spark:hgSpark(P, {lo:mw - h, hi:mw + h}), sr}); }
+    /* Wort nur aus den Stufen (lv, hoch); „hoch“ ist keine Wertung. Eventtag: kein Wort, kein hohler Punkt, Band bleibt */
+    const m = B.hv.m, s = B.hv.sd, tief = auf('hv'), L = P.map(q => ({i:q.i, v:Math.log(q.v)}));
+    return hgRing('hv', {nm:hNm, kurz:'HFV', zahl:String(hv.s), einh:'ms', spark:hgSpark(L, {lo:m - 2 * s, hi:m + 2.5 * s, band:[m - .5 * s, m + s], hohl:tief}), auf:tief, zus:ev ? '' : tief ? 'niedrig' : hv.hoch ? 'hoch' : 'normal', sr}); }
+  /* Ruhepuls (F62): Linie = echte Tageswerte, Band Mittel − 5 bis + 4, Grundfenster Mittel ± 10/min; ohne Basis Mittel der Punkte ± 5/min */
   if (k === 'rh') { const rh = w.rh;
-    if (rh.v == null) return hgRing('rh', {nm:'Ruhepuls', zahl:'–'});
-    if (!rh.ok || rh.m == null) return hgRing('rh', {nm:'Ruhepuls', zahl:String(Math.round(rh.v)), einh:'/min', zus:'im Aufbau'});
-    const q = x => (x - (rh.m - 15)) / 30; return hgRing('rh', {nm:'Ruhepuls', zahl:String(Math.round(rh.v)), einh:'/min', skala:{a:q(rh.m - 5), b:q(rh.m + 4), p:q(rh.v)}, auf:auf('rh'), zus:auf('rh') ? 'auffällig' : ''}); }
-  if (k === 'bb') { const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', zahl:'–'} : {nm:'Body Battery*', zahl:String(Math.round(bw)), f:bw / 100}); }
+    /* F62: Grund des leeren Platzes. „ohne Schlaf“: Tageswert da, aber nicht gültig, oder heute Werte von der Uhr, aber kein gültiger Schlaf
+       (gespeichert bleibt ein ungültiger Ruhepuls nicht, hgGruppe); sonst „kein Wert“ (auch: nur das Tagesminimum, schon beim Abruf entfernt) */
+    if (rh.v == null) { const x = d[r.tag]; return hgRing('rh', {nm:'Ruhepuls', zahl:'–', zus:x && (hgV('rh', x.rh) != null || hgV('sl', x.sl) == null) ? 'ohne Schlaf' : 'kein Wert'}); }
+    const P = hgReihe7('rh', d, r.tag), sr = hgSparkSr(P, v => `${Math.round(v)} /min`), z = String(Math.round(rh.v));
+    if (!rh.ok || rh.m == null) { const mw = hgMean(P.map(q => q.v)); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', zus:'im Aufbau', spark:hgSpark(P, {lo:mw - 5, hi:mw + 5}), sr}); }
+    const hoch = auf('rh'); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', spark:hgSpark(P, {lo:rh.m - 10, hi:rh.m + 10, band:[rh.m - 5, rh.m + 4], hohl:hoch}), auf:hoch, zus:ev ? '' : hoch ? 'erhöht' : rh.v < rh.m - 5 ? 'niedrig' : 'normal', sr}); }
+  /* Body Battery (und HFV): sichtbar kurz „Battery*“ bzw. „HFV“, wenn 4 Werte in einer Reihe stehen (CSS), sonst voll; vorgelesen immer voll */
+  if (k === 'bb') { const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', kurz:'Battery*', zahl:'–', zus:'kein Wert'} : {nm:'Body Battery*', kurz:'Battery*', zahl:String(Math.round(bw)), f:bw / 100, zus:'morgens'}); }
   return '';
 }
 /* Body Battery gibt es auf dem Gerät: Garmin hat sie in den letzten 14 Tagen geliefert */

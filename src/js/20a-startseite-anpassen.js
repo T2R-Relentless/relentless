@@ -74,11 +74,11 @@ function hsWgRing(k, ctx){
     const bau = R.rows[0].day > addD(R.today, -28); /* erster Tag mit Belastung jünger als 28 Tage */
     if (k === 'ctl') { const a = R.rows.find(x => x.day === addD(R.today, -28)), dv = a ? Math.round(c.ctl) - Math.round(a.ctl) : null;
       return hgRing(k, {nm, zahl:String(Math.round(c.ctl)), zus:bau || dv == null ? 'im Aufbau' : `${vzSgn(dv)} in 4 Wo.`}); }
-    /* Form: Skala −40 bis +35, Teilstriche an den Grenzen der Formbereiche, kein Zielbereich */
-    const q = x => (Math.max(-40, Math.min(35, x)) + 40) / 75, v = Math.round(c.tsb);
-    return hgRing(k, {nm, zahl:vzSgn(v), skala:{t:[-30, -10, 5, 25].map(q), p:q(c.tsb)}, zus:bau ? 'im Aufbau' : vzWord(v), zusNo:!bau});
+    /* Form (F62): 7-Tage-Linie mit Nulllinie, Grundfenster −20 bis +20, dehnt sich höchstens bis −40/+35; keine Bereichsgrenzen, kein Zielband */
+    const v = Math.round(c.tsb), P = hgReihe7('tsb', null, R.today);
+    return hgRing(k, {nm, zahl:vzSgn(v), spark:hgSpark(P, {lo:-20, hi:20, nul:0, cap:[-40, 35]}), sr:hgSparkSr(P, x => vzSgn(Math.round(x))), zus:bau ? 'im Aufbau' : vzWord(v), zusNo:!bau});
   }
-  if (k === 'wo') { const z = wsZahl(); return !z.started ? leer('ab Planstart') : !z.n ? leer('nichts geplant') : hgRing(k, {nm, zahl:`${z.nd}/${z.n}`, f:z.nd / z.n}); }
+  if (k === 'wo') { const z = wsZahl(); return !z.started ? leer('ab Planstart') : !z.n ? leer('nichts geplant') : hgRing(k, {nm, zahl:`${z.nd}/${z.n}`, f:z.nd / z.n, zus:'erledigt'}); }
   if (k === 'ev') {
     const t = iso(0), nx = p.goal === 'event' ? (() => { try { return efList(p).find(x => x.date >= t); } catch (e) { elog(e); return null; } })() : null;
     /* wie goalCard: nächstes Event der Saison, ohne Liste das Hauptevent */
@@ -100,10 +100,10 @@ function hsWidgets(){
   try {
     const p = S.p; if (!p || !hasStarted(p)) return '';
     let r0, B0; const ctx = {r:() => (r0 === undefined ? (r0 = hgHeute()) : r0), B:r => B0 || (B0 = hgBase(hgSt().d, r.tag))};
-    const K = hsWgL(), st = K.some(k => HS_WG[k][3]), bb = K.length === 4 && K[3] === 'bb';
+    const K = hsWgL(), st = K.some(k => HS_WG[k][3]);
     const zei = !hgWzAnim ? hgZeich('hg-wz') : ''; hgWzAnim = true;
     const W = K.map(k => { let h = ''; try { h = hsWgRing(k, ctx); } catch (e) { elog(e); h = hgRing(k, {nm:HS_WG[k][0], zahl:'–'}); } return `<button class="hs-wb" onclick="${hsWgZiel(k)}">${h}</button>`; }).join('');
-    return `<section class="panel hs-wgk p-4" id="fx-hswg" aria-label="Werte"><div class="hg-wz hg-rgr hs-wz${bb ? ' mit-bb' : ''}${zei}" id="hg-wz" style="--hsn:${Math.min(K.length, 4)}">${W}</div>${st ? '<p class="hg-fn text-xs">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p>' : ''}</section>`;
+    return `<section class="panel hs-wgk p-4" id="fx-hswg" aria-label="Werte"><div class="hg-wz hg-rgr hs-wz hs-n${Math.min(K.length, 4)}${zei}" id="hg-wz" style="--hsn:${Math.min(K.length, 4)}">${W}</div>${st ? '<p class="hg-fn text-xs">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p>' : ''}</section>`;
   } catch (e) { elog(e); return ''; }
 }
 
@@ -163,11 +163,13 @@ function hsEditUi(){
     <ul class="hs-l mt-3">${rows}</ul></section>
     <section class="panel p-4" id="fx-hswgw"><h3 class="font-semibold">Werte in der Reihe</h3><p class="mt-1 text-sm" style="color:var(--mute)">2 bis 8 Plätze, je Reihe 4. Ein Tipp auf einen Wert öffnet die passende Seite.</p>
     <ol class="hs-wl mt-3">${sl}</ol>${w.length < HS_WG_MAX ? `<button class="ghost mt-2 w-full text-sm font-semibold" id="hs-add" style="min-height:44px" onclick="hsWgAdd()"><span aria-hidden="true" style="display:inline-flex;vertical-align:-5px;margin-right:6px">${svgI(HS_IC.plus, 20)}</span>Platz hinzufügen</button>` : ''}
-    <p class="mt-3 text-xs" style="color:var(--mute)">Woche: erledigt von geplant. Form: Frische aus Fitness minus Ermüdung. Fitness: mit Änderung in 4 Wochen. VO2max in ml/kg/min aus Test, Labor oder Garmin.</p><p class="mt-1 text-xs" style="color:var(--mute)">FTP pro kg rechnet mit dem Gewicht aus den Einstellungen.</p><p class="mt-1 text-xs" style="color:var(--mute)">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p><p class="mt-1 text-xs" style="color:var(--mute)">Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${gm}</section>
+    <p class="mt-3 text-xs" style="color:var(--mute)">Woche: erledigt von geplant. Form: Frische aus Fitness minus Ermüdung. Fitness: mit Änderung in 4 Wochen. VO2max in ml/kg/min aus Test, Labor oder Garmin.</p><p class="mt-1 text-xs" style="color:var(--mute)">Linien zeigen die letzten 7 Tage. HFV: 7-Tage-Schnitt je Tag, Band = dein Normalbereich. Ruhepuls: Tageswerte, Band = dein Normalbereich. Form: Tageswerte, Strich = Form 0. Schlaf: voller Ring = 8 Std., kein Ziel.</p><p class="mt-1 text-xs" style="color:var(--mute)">FTP pro kg rechnet mit dem Gewicht aus den Einstellungen.</p><p class="mt-1 text-xs" style="color:var(--mute)">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p><p class="mt-1 text-xs" style="color:var(--mute)">Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${gm}</section>
     <div class="flex gap-2"><button class="ghost flex-1" id="hs-reset" style="min-height:44px" onclick="hsReset()">Zurücksetzen</button><button class="btn flex-1" id="hs-fertig" style="min-height:44px" onclick="hsAuf(false)">Fertig</button></div>${hsMsg ? `<p class="text-sm" role="status" style="color:var(--ok)">${esc(hsMsg)}</p>` : ''}`;
 }
 /* Hinweis „Wusstest du schon?“ und „Was ist neu“: zum Knopf „Startseite anpassen“ */
 function hsDyk(){ hsEdit = false; navGo(null); dykFocus('fx-hs', '#fx-hs'); }
+/* F62: Hinweis und „Was ist neu“ zur 7-Tage-Linie: zur Werte-Reihe, Fokus auf den ersten Wert */
+function hsDykWz(){ hsEdit = false; navGo(null); dykFocus('fx-hswg', '#fx-hswg .hs-wb'); }
 /* Einheit des Tages ausgeblendet: schmale Pflichtzeile oben mit den Bausteinen der Heute-Karte (heroDay): Krankheitspause (sickHero,
    sickRedLine), „Als erledigt markieren“ (tick) und Befinden (heroTab 'feel', feelBox mit .feelb – Ziel der Sprünge aus hgKf, Coach und 48g/48k).
    Nach dem Planende steht wie dort seasonOver. */
