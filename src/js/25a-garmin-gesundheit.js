@@ -93,6 +93,17 @@ function hgLies(j, von, bis){
 function hgMisch(alt, neu){
   const d = {...alt}; Object.keys(neu).forEach(k => { const a = {...(d[k] || {})}; if (neu[k].rh != null) { delete a.rm; delete a.rr; } if (neu[k].sl != null) HG_PH.concat('aw').forEach(f => delete a[f]); d[k] = {...a, ...neu[k]}; }); return d;
 }
+/* Fachregel (Fehlerkorrektur Abruf tagsüber): Nachtwerte von heute vollständig? Schlaf, HFV und Ruhepuls gültig (Ruhepuls ohne Tagesminimum);
+   ohne HFV-Gerät (keine HFV in 14 Tagen) zählt HFV nicht. Dann bleiben sie für den Tag fest (nicht, solange ein gescheiterter Teil
+   nachgefordert wird, lu). */
+function hgNachtFest(d, t){
+  const x = d && d[t]; if (!x || hgV('sl', x.sl) == null || hgWert(d, t, 'rh') == null) return false;
+  return hgV('hv', x.hv) != null || !Object.keys(d).some(k => k >= addD(t, -14) && k <= t && d[k] && d[k].hv != null);
+}
+/* Nachtwerte eines Tages (mit Merkern und Schlafphasen) aus dem alten Stand in den neuen übernehmen; Tageswerte bleiben neu */
+function hgNachtBehalt(alt, d, t){
+  const a = alt[t] || {}, e = {...(d[t] || {})}; ['sl', 'hv', 'rh', 'rm', 'rr', 'aw'].concat(HG_PH).forEach(f => { if (a[f] != null) e[f] = a[f]; else delete e[f]; }); return {...d, [t]:e};
+}
 /* Uhr-Wert heute oder gestern (Stress-Tagesmittel, Schlaf oder HFV): ohne ihn keine Body-Battery-Kurve, sie kann ohne Uhr entstehen */
 const hgUhrTag = (d, tag) => [tag, addD(tag, -1)].some(k => { const x = d && d[k]; return !!x && (x.st != null || x.sl != null || x.hv != null); });
 /* F57, Regel Ruhepuls: alle Tage säubern (hgGruppe), damit nie ein unechter Ruhepuls oder ein Fahrtwert gespeichert bleibt */
@@ -159,12 +170,20 @@ function hgVon(){
   for (let k = 2; k <= 7; k++) if (!h.d[iso(-k)] || h.d[iso(-k)].sl == null) v = v < iso(-k) ? v : iso(-k);
   return v < ab ? ab : v;
 }
-/* Beim Öffnen neu holen? Höchstens stündlich, und nur bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist */
+/* Beim Öffnen neu holen? Höchstens stündlich: bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist, und mit Uhr auch danach
+   (Tageswerte wie Schritte, Stress, Body Battery und Intensitätsminuten kommen über den Tag; die Kurve der Body Battery nach einem Neustart) */
 function hgFaellig(){
   const h = hgSt(), n = Date.now(), lz = h.lz && h.lz.d === iso(0) ? h.lz.n : 0;
   /* Abstand: 1 Std., nach wiederholt leeren Versuchen am selben Tag 2 und dann 4 Std. */
   if (h.tryAt && n >= h.tryAt && n - h.tryAt < HG_STD * Math.min(4, 2 ** Math.max(0, lz - 1))) return false;
-  return hgOffen(h);
+  return hgOffen(h) || hgTagOffen(h);
+}
+/* Tagsüber weiter holen, nur mit Uhr: Uhr-Tage (Stress, Schlaf oder HFV) in den letzten 14 Tagen, oder die Kurve der Body Battery fehlt bzw.
+   ist nicht von heute, obwohl heute ein Uhr-Tag ist. Zählt nicht als „offen“ für die Rückstufung leerer Versuche (lz), Abstand bleibt 1 Std. */
+function hgTagOffen(h){
+  const t = iso(0), d = h.d || {};
+  if (Object.keys(d).some(k => k >= iso(-14) && k <= t && d[k] && (d[k].st != null || d[k].sl != null || d[k].hv != null))) return true;
+  return hgUhrTag(d, t) && !(hgKurve && hgKurve.at && lstr(new Date(hgKurve.at)) === t);
 }
 /* Fehlt für heute noch etwas, das ein weiterer Abruf bringen könnte? */
 function hgOffen(h){
@@ -187,7 +206,7 @@ async function hgSync(){
     if (j) { try { r = hgLies(j, von, bis); } catch (e) { elog(e); j = null; err = new GmErr('format'); } }
     if (j) {
       const fehlt = (Array.isArray(j.fehlt) ? j.fehlt : []).filter(k => typeof k === 'string' && /^[a-z0-9]{1,12}$/.test(k));
-      neu = {...vor, last:t0, d:hgPutz(hgKurz(hgMisch(alt.d, r.d), bis))}; if (r.fa != null) neu.fa = r.fa; if (r.kurve && r.kurve.length >= 2 && hgUhrTag(neu.d, bis)) hgKurve = {at:t0, p:r.kurve};
+      const mi = hgMisch(alt.d, r.d); neu = {...vor, last:t0, d:hgPutz(hgKurz(!alt.lu && hgNachtFest(alt.d, bis) ? hgNachtBehalt(alt.d, mi, bis) : mi, bis))}; if (r.fa != null) neu.fa = r.fa; if (r.kurve && r.kurve.length >= 2 && hgUhrTag(neu.d, bis)) hgKurve = {at:t0, p:r.kurve};
       /* Fehlt ein Teil der Nachtwerte, denselben Zeitraum höchstens dreimal nachfordern (ein dauerhaft gesperrter Teil kostet sonst jedes Mal 90 Tage) */
       if (fehlt.some(k => ['tage', 'schlaf', 'hfv'].includes(k))) { neu.ln = Math.min(99, (alt.ln || 0) + 1); if (neu.ln <= 3) neu.lu = von; else delete neu.lu; } else { delete neu.lu; delete neu.ln; }
       hgMsg = {ok:true, ohne:r.ohne, fehlt};

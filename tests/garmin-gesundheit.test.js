@@ -179,11 +179,36 @@ test('Abruf: nie ohne Zustimmung, erst 90 Tage, dann ab Vortag, höchstens stün
   const b = await htNetz(); eq((await b.w.hgZustimmen()).ok, true, 'Zustimmung holt sofort'); eq(b.$('S.hgOk'), {at:aeThu, v:1}); eq(b.$('__ruf'), [['health', '2026-08-15', HT]], 'beim ersten Mal 90 Tage'); eq(b.w.hgFaellig(), false, 'gerade geholt');
   b.setNow(aeThu + 59 * 60e3); eq(b.w.hgFaellig(), false, 'noch keine Stunde'); b.setNow(aeThu + 60 * 60e3); eq(b.w.hgFaellig(), true, 'Nacht fehlt noch');
   b.$(`__antw = () => ${htNacht(HT)}`); eq(b.w.hgAuto(0), true); await until(b, () => b.$('__ruf.length') === 2 && !b.$('hgBusy')); eq(b.$('S.hg.d[iso(0)]'), {sl:480, hv:60, rh:50}); eq(b.$('__ruf[1][1]'), '2026-11-05', 'fehlende Nächte der letzten 7 Tage');
-  b.setNow(aeThu + 3 * 36e5); eq(b.w.hgFaellig(), false, 'Nacht da: heute nicht mehr automatisch');
-  b.$('S.hg.d[iso(0)].rm = 1'); eq(b.w.hgFaellig(), true, 'nur Tagesminimum'); b.$('delete S.hg.d[iso(0)].rm; delete S.hg.d[iso(0)].hv'); eq(b.w.hgFaellig(), false, 'Gerät ohne HFV: nicht darauf warten'); b.$('S.hg.d[iso(-1)] = {hv:60}'); eq(b.w.hgFaellig(), true, 'HFV sonst vorhanden');
-  htSetz(b, {heute:{rh:55}}); eq(b.w.hgFaellig(), true, 'Ruhepuls auffällig: neu holen'); htSetz(b); eq(b.w.hgFaellig(), false);
+  b.setNow(aeThu + 2 * 36e5 - 60e3); eq(b.w.hgFaellig(), false, 'Nacht da, mit Uhr: vor Ablauf der Stunde nicht'); b.setNow(aeThu + 2 * 36e5); eq(b.w.hgFaellig(), true, 'Nacht da, mit Uhr: tagsüber nach 1 Std. wieder (Tageswerte)');
+  b.$('S.hg.tryAt = Date.now()'); eq(b.w.hgFaellig(), false, 'gerade geholt'); b.$('S.hg.tryAt = Date.now() - 2 * 36e5');
+  b.$('S.hg.d[iso(0)].rm = 1'); eq(b.w.hgFaellig(), true, 'nur Tagesminimum'); b.$('delete S.hg.d[iso(0)].rm; delete S.hg.d[iso(0)].hv'); eq(b.w.hgOffen(b.$('S.hg')), false, 'Gerät ohne HFV: nicht darauf warten'); b.$('S.hg.d[iso(-1)] = {hv:60}'); eq(b.w.hgFaellig(), true, 'HFV sonst vorhanden');
+  htSetz(b, {heute:{rh:55}}); eq(b.w.hgOffen(b.$('S.hg')), true, 'Ruhepuls auffällig: neu holen'); htSetz(b); eq(b.w.hgOffen(b.$('S.hg')), false);
   b.setNow(aeThu + 864e5); eq(b.w.hgFaellig(), true, 'neuer Tag'); eq(b.w.hgVon(), HT, 'Vortag immer neu'); b.setNow(aeThu + 5 * 864e5); ok(b.w.hgVon() <= HT, 'ab dem letzten Abruf'); b.setNow(aeThu + 200 * 864e5); eq(b.w.hgVon(), b.$('iso(-89)'), 'nie mehr als 90 Tage');
   b.$('S.gm = {}'); eq(b.w.hgAuto(0), false, 'nicht verbunden'); a.noErrors(); b.noErrors();
+});
+
+test('Abruf tagsüber: mit Uhr stündlich Tageswerte nachholen, ohne Uhr nicht; Kurve nach Neustart; nur ab gestern; Nachtwerte nach vollständigem Abruf fest', async () => {
+  const tag = d => `{d:'${HT}', ${d}}`, antw = (sl, hv, rh, extra) => `({schlaf:[{d:'${HT}', s:${sl * 60}, e:'${HT}T06:30:00.0'}], hfv:[${hv ? `{d:'${HT}', v:${hv}}` : ''}], tage:[${tag(`rh:${rh}${extra || ''}`)}], fehlt:[]})`;
+  /* ohne Uhr (kein st, sl, hv in 14 Tagen): nach vollständigem Abruf nicht erneut fällig */
+  const o = await htNetz(HT_OK + "; S.hg = {v:1, last:Date.now() - 3 * 36e5, tryAt:Date.now() - 3 * 36e5, d:{[iso(0)]:{sp:4000}}}"); o.$('S.hg.d = {[iso(0)]:{sp:4000}}');
+  eq(o.w.hgTagOffen(o.$('S.hg')), false, 'ohne Uhr: kein Nachholen'); o.$(`__antw = () => ({schlaf:[], hfv:[], tage:[${tag('sp:5000')}], fehlt:[]})`); await o.w.hgSync(); eq([o.w.hgTagOffen(o.$('S.hg')), o.$('S.hg.lz.n')], [false, 1], 'ohne Uhr: wie bisher (leerer Versuch zählt)');
+  o.setNow(aeThu + 36e5); await o.w.hgSync(); o.setNow(aeThu + 36e5 + 2 * 36e5 - 60e3); eq(o.w.hgFaellig(), false, 'ohne Uhr: Rückstufung auf 2 Std. bleibt');
+  /* mit Uhr: vollständiger Morgenabruf, später andere Nachtwerte – Nachtwerte und Einschätzung bleiben, Tageswerte neu */
+  const a = await htNetz(HT_OK); htSetz(a); a.$('delete S.hg.d[iso(0)]; S.hg.d[iso(-7)] = {sl:480, hv:60, rh:50}; S.hg.last = Date.now() - 864e5; save()');
+  a.$(`__antw = () => ${antw(480, 60, 50, ', st:20, sp:1000, bx:50')}`); await a.w.hgSync(); eq(stable(a.$('S.hg.d[iso(0)]')), stable({sl:480, hv:60, rh:50, st:20, sp:1000, bx:50})); const st0 = a.$('JSON.stringify(hgHeute())');
+  eq(a.w.hgFaellig(), false, 'gerade geholt'); a.setNow(aeThu + 36e5 - 60e3); eq(a.w.hgFaellig(), false, 'Abstand 1 Std.'); a.setNow(aeThu + 36e5); eq(a.w.hgFaellig(), true, 'nach 1 Std. wieder'); eq(a.w.hgVon(), '2026-11-11', 'nur ab gestern');
+  a.$(`__ruf = []; __antw = () => ${antw(300, 40, 70, ', st:35, sp:6000, bx:80')}`); ok(a.w.hgAuto(0)); await until(a, () => a.$('__ruf.length') === 1 && !a.$('hgBusy')); eq(a.$('__ruf[0]'), ['health', '2026-11-11', HT], 'Zeitraum ab gestern');
+  eq(stable(a.$('S.hg.d[iso(0)]')), stable({sl:480, hv:60, rh:50, st:35, sp:6000, bx:80}), 'Nachtwerte fest, Tageswerte neu'); eq(a.$('JSON.stringify(hgHeute())'), st0, 'Einschätzung unverändert'); eq(a.$('S.hg.lz'), undefined, 'keine Rückstufung');
+  /* unvollständiger Morgenabruf (nur Tagesminimum): später überschrieben */
+  const b = await htNetz(HT_OK); htSetz(b); b.$('delete S.hg.d[iso(0)]; S.hg.last = Date.now() - 864e5; save()');
+  b.$(`__antw = () => ({schlaf:[], hfv:[{d:'${HT}', v:60}], tage:[${tag('rh:44, rm:1, st:20')}], fehlt:[]})`); await b.w.hgSync(); ok(b.$('S.hg.d[iso(0)].sl == null && S.hg.d[iso(0)].rh == null'), 'unvollständig');
+  b.setNow(aeThu + 36e5); b.$(`__antw = () => ${antw(470, 62, 51)}`); await b.w.hgSync(); eq([b.$('S.hg.d[iso(0)].sl'), b.$('S.hg.d[iso(0)].hv'), b.$('S.hg.d[iso(0)].rh')], [470, 62, 51], 'später überschrieben');
+  /* Kurve der Body Battery liegt nur im Arbeitsspeicher: nach einem Neustart wieder fällig (auch ohne Uhr-Tage sonst) */
+  const c = await htNetz(HT_OK + "; S.hg = {v:1, last:Date.now(), tryAt:Date.now() - 2 * 36e5, d:{[iso(0)]:{st:30}}}"); c.$('hgKurve = null');
+  eq(c.w.hgTagOffen({d:{[c.$('iso(0)')]:{st:30}}}), true); ok(c.w.hgFaellig(), 'Kurve fehlt: fällig'); c.$('hgKurve = {at:Date.now(), p:[[1, 50], [2, 60]]}'); eq(c.$('hgKurve.at > 0'), true);
+  c.$('S.hg.d = {[iso(0)]:{bx:50}}'); eq(c.w.hgTagOffen(c.$('S.hg')), false, 'Kurve von heute da, ohne Uhr-Tag: kein Nachholen'); c.$('S.hg.d = {[iso(0)]:{st:30}}; hgKurve = {at:Date.now() - 864e5, p:[[1, 50], [2, 60]]}'); ok(c.w.hgFaellig(), 'Kurve von gestern: fällig');
+  c.$('S.hg.tryAt = Date.now() - 30 * 60e3'); eq(c.w.hgFaellig(), false, 'auch dann Abstand 1 Std.');
+  o.noErrors(); a.noErrors(); b.noErrors(); c.noErrors();
 });
 
 test('Abruf: Teilausfall und Fehler behalten alte Werte, Lücke wird nachgeholt, gleichzeitige Abrufe und Trennen während des Abrufs', async () => {
