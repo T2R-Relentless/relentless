@@ -20,6 +20,8 @@
    Schnappschüssen in IndexedDB (hgSnapWeg), auch bei „Alles zurücksetzen“. Eine selbst geladene Sicherungsdatei bringt alles mit.
    Garmin-Werte stehen nie in S.mo. Die Automatik (aeRun) rechnet in hgOhne() und sieht sie nicht. */
 const HG_TAGE = 365, HG_ERST = 90, HG_MINN = 14, HG_STD = 36e5;
+/* Abstand der Abrufe tagsüber mit Uhr, wenn die Nacht schon vollständig ist (nur Tageswerte; Rückstufung für leere Versuche gilt hier nicht) */
+const HG_TAG_MS = 15 * 60e3; /* Nutzerentscheidung: 15 Minuten */
 const HG_GR = {sl:[120, 840], hv:[5, 250], rh:[30, 120], st:[1, 100], bx:[1, 100], bn:[1, 100], re:[4, 40], ox:[50, 100], sp:[1, 200000], kg:[30, 250], vo:[10, 100], fa:[5, 120],
   /* F57, nur zur Ansicht (claude/garmin-gesundheit-fachregeln.md, Abschnitt F57): Body Battery Aufwachwert, Laden im Schlaf (mit Vorzeichen),
      geladen/entladen am Tag; Schlafphasen tief/leicht/REM/wach (Min.), Aufwachen, Schlafwert (Garmin), Schlafbedarf (Min.);
@@ -98,11 +100,12 @@ function hgMisch(alt, neu){
    nachgefordert wird, lu). */
 function hgNachtFest(d, t){
   const x = d && d[t]; if (!x || hgV('sl', x.sl) == null || hgWert(d, t, 'rh') == null) return false;
+  if (hgStufe(d, t).w.rh.lv === 2) return false; /* deutlich auffälliger Ruhepuls: noch nicht fest, Garmin korrigiert ihn manchmal (wie hgOffen) */
   return hgV('hv', x.hv) != null || !Object.keys(d).some(k => k >= addD(t, -14) && k <= t && d[k] && d[k].hv != null);
 }
 /* Nachtwerte eines Tages (mit Merkern und Schlafphasen) aus dem alten Stand in den neuen übernehmen; Tageswerte bleiben neu */
 function hgNachtBehalt(alt, d, t){
-  const a = alt[t] || {}, e = {...(d[t] || {})}; ['sl', 'hv', 'rh', 'rm', 'rr', 'aw'].concat(HG_PH).forEach(f => { if (a[f] != null) e[f] = a[f]; else delete e[f]; }); return {...d, [t]:e};
+  const a = alt[t] || {}, e = {...(d[t] || {})}; ['sl', 'hv', 'rh', 'rm', 'rr', 'aw', 'ss', 'sb'].concat(HG_PH).forEach(f => { if (a[f] != null) e[f] = a[f]; else delete e[f]; }); return {...d, [t]:e};
 }
 /* Uhr-Wert heute oder gestern (Stress-Tagesmittel, Schlaf oder HFV): ohne ihn keine Body-Battery-Kurve, sie kann ohne Uhr entstehen */
 const hgUhrTag = (d, tag) => [tag, addD(tag, -1)].some(k => { const x = d && d[k]; return !!x && (x.st != null || x.sl != null || x.hv != null); });
@@ -170,20 +173,19 @@ function hgVon(){
   for (let k = 2; k <= 7; k++) if (!h.d[iso(-k)] || h.d[iso(-k)].sl == null) v = v < iso(-k) ? v : iso(-k);
   return v < ab ? ab : v;
 }
-/* Beim Öffnen neu holen? Höchstens stündlich: bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist, und mit Uhr auch danach
-   (Tageswerte wie Schritte, Stress, Body Battery und Intensitätsminuten kommen über den Tag; die Kurve der Body Battery nach einem Neustart) */
+/* Beim Öffnen neu holen? Bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist (höchstens stündlich, nach wiederholt leeren
+   Versuchen am selben Tag 2 und dann 4 Std.), und mit Uhr auch danach im Abstand HG_TAG_MS (Tageswerte wie Schritte, Stress, Body Battery,
+   Intensitätsminuten und die Kurve der Body Battery, die nur im Arbeitsspeicher liegt und nach einem Neustart fehlt) */
 function hgFaellig(){
-  const h = hgSt(), n = Date.now(), lz = h.lz && h.lz.d === iso(0) ? h.lz.n : 0;
-  /* Abstand: 1 Std., nach wiederholt leeren Versuchen am selben Tag 2 und dann 4 Std. */
-  if (h.tryAt && n >= h.tryAt && n - h.tryAt < HG_STD * Math.min(4, 2 ** Math.max(0, lz - 1))) return false;
-  return hgOffen(h) || hgTagOffen(h);
+  const h = hgSt(), n = Date.now(), lz = h.lz && h.lz.d === iso(0) ? h.lz.n : 0, seit = h.tryAt && n >= h.tryAt ? n - h.tryAt : Infinity;
+  if (hgOffen(h)) return seit >= HG_STD * Math.min(4, 2 ** Math.max(0, lz - 1));
+  return hgTagOffen(h) && seit >= HG_TAG_MS;
 }
-/* Tagsüber weiter holen, nur mit Uhr: Uhr-Tage (Stress, Schlaf oder HFV) in den letzten 14 Tagen, oder die Kurve der Body Battery fehlt bzw.
-   ist nicht von heute, obwohl heute ein Uhr-Tag ist. Zählt nicht als „offen“ für die Rückstufung leerer Versuche (lz), Abstand bleibt 1 Std. */
+/* Tagsüber weiter holen, nur mit Uhr: Uhr-Tage (Stress, Schlaf oder HFV) in den letzten 14 Tagen. Das schließt den Fall „Kurve fehlt nach
+   einem Neustart“ ein (die Kurve gibt es nur mit einem Uhr-Tag heute oder gestern, hgUhrTag). */
 function hgTagOffen(h){
   const t = iso(0), d = h.d || {};
-  if (Object.keys(d).some(k => k >= iso(-14) && k <= t && d[k] && (d[k].st != null || d[k].sl != null || d[k].hv != null))) return true;
-  return hgUhrTag(d, t) && !(hgKurve && hgKurve.at && lstr(new Date(hgKurve.at)) === t);
+  return Object.keys(d).some(k => k >= iso(-14) && k <= t && d[k] && (d[k].st != null || d[k].sl != null || d[k].hv != null));
 }
 /* Fehlt für heute noch etwas, das ein weiterer Abruf bringen könnte? */
 function hgOffen(h){
@@ -211,7 +213,7 @@ async function hgSync(){
       if (fehlt.some(k => ['tage', 'schlaf', 'hfv'].includes(k))) { neu.ln = Math.min(99, (alt.ln || 0) + 1); if (neu.ln <= 3) neu.lu = von; else delete neu.lu; } else { delete neu.lu; delete neu.ln; }
       hgMsg = {ok:true, ohne:r.ohne, fehlt};
     } else { if (!(err instanceof GmErr)) elog(err); hgMsg = {ok:false, code:(err && err.code) || 'net'}; }
-    try { const lz0 = alt.lz && alt.lz.d === bis ? alt.lz.n : 0; if (hgOffen(neu)) neu.lz = {d:bis, n:Math.min(99, lz0 + 1)}; else delete neu.lz; } catch (e) { elog(e); }
+    try { const lz0 = alt.lz && alt.lz.d === bis ? alt.lz.n : 0; if (hgOffen(neu) && !hgNachtFest(neu.d, bis)) neu.lz = {d:bis, n:Math.min(99, lz0 + 1)}; else delete neu.lz; } catch (e) { elog(e); }
     const s = S; s.hg = hgRein = neu; save();
     /* Speicher voll: Gesundheitswerte dürfen Pläne und Fahrten nie am Speichern hindern. Zurück zum alten Stand, erneut speichern */
     if (j && storeErr && storeWhy === 'quota' && S === s) { s.hg = hgRein = vor; hgMsg = {ok:false, code:'voll'}; save(); if (storeErr && S === s) { s.hg = hgRein = alt; save(); } } /* randvoll: auch ohne tryAt */
