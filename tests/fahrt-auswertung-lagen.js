@@ -4,13 +4,13 @@
    Prüfung der App (dfxPruef) besteht, Wortzahl, Kontrast und Laufzeitfehler.
    a) Kumpel: lockere Grundlage passt  b) Antreiber: Sweet Spot zu hart, mit Vorschlag  c) Sachlich: Intervalle abgebrochen
    d) Antreiber ohne Pro-Code: Sätze der App mit festem Schlusssatz  e) wie d auf Englisch (Lage b, echte Bewertungstexte)
-   f) Kumpel mit KI auf Englisch  g) Zustimmungsfrage in der Karte  h) eingeklappte Karte (zweites Ansehen) */
+   f) Kumpel mit KI auf Englisch  g) Zustimmungsfrage in der Karte  h) eingeklappte Karte (zweites Ansehen)  i) g auf Englisch  j) h auf Englisch */
 const out = [];
 const dat = {goal:'event', eventName:'Radmarathon Nord', eventDate:'2027-04-25', dist:150, hm:2000, fmt:'mara', ftp:260, weight:75, hours:7, commuter:false, commute:[false, false, false, false, false, false, false]};
 const W = `S.plan[2] = D('base', 'Grundlage Z2', 90, 56, 75, '90 U/min', 'x', 'y'); S.plan[5] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}; S.done[5] = false`;
 const base = (o) => `(() => { S.p.exe = S.p.exe || {}; S.p.exe[S.wk + '-2'] = Object.assign({a:{n:'Feierabendrunde', day:iso(-1), km:42, sec:5700, np:152, hm:320}, day:iso(-1), km:42, sec:5700, np:152, tss:62, hasP:true, verdict:'ok', dr:1.05,
   score:92, grade:'Sehr gut umgesetzt', plan:'Grundlage Z2', pm:90, x:{t:'base', n:'Grundlage Z2', m:90, lo:56, hi:75, iv:null}, hrAvg:128, hrc:{flag:false, ceil:150, dec:3}, ah:{dec:3},
-  iv:null, rid:'gestern', at:Date.now(), msgs:['Die Intensität passt: Normalized Power 152 W (58 % FTP), Ziel 56–75 %.'], acts:[], adj:'Der Plan läuft wie vorgesehen weiter.'}, ${o}); S.done[2] = true; save(); })()`;
+  iv:null, rid:'gestern', at:Date.now(), msgs:['Die Intensität passt: Normalized Power 152 W (58 % FTP), Ziel 56–75 %.'], acts:[], adj:'Der Plan läuft wie vorgesehen weiter.'}, ${o}); S.done[2] = true; S.p.hrK = 'v3|' + hrMaxOf() + '|' + lthrOf(); save(); })()`; /* hrK: kein Neuberechnen der Testbewertung */
 const L = {
   a:{ton:'kumpel', exe:'{}', ki:{was:'Gestern warst du 95 Minuten locker unterwegs, mit 150 Watt Normalized Power und einem mittleren Puls von 128.',
     einordnung:'Genau so war die Einheit gedacht: Die Leistung blieb im lockeren Bereich, und der Puls stieg über die ganze Fahrt nur um 3 Prozent. So baut man Grundlage, ohne sich für die nächsten Tage zu ermüden.',
@@ -36,7 +36,9 @@ const L = {
     einordnung:'That is exactly how this session was meant to feel: the power stayed in the easy range and your pulse rose by only 3 percent over the whole ride. Steady rides like this build endurance without tiring you out.',
     spruch:'Your chain had nothing to complain about today.'}},
   g:{ton:'kumpel', exe:'{}', lokal:true, frag:true},
-  h:{ton:'sachlich', exe:'{}', lokal:true, zu:true}};
+  h:{ton:'sachlich', exe:'{}', lokal:true, zu:true},
+  i:{ton:'kumpel', exe:'{}', lokal:true, frag:true, en:true},
+  j:{ton:'sachlich', exe:'{}', lokal:true, zu:true, en:true}};
 L.e.exe = L.b.exe; L.e.pre = L.b.pre;
 for (const [k, s] of Object.entries(L)) for (const th of ['light', 'dark']) {
   const a = await boot({now:at(2026, 11, 12)}); makePlan(a, dat);

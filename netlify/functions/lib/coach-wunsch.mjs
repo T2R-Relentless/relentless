@@ -185,7 +185,7 @@ const kiWuEvents = e => Array.isArray(e) && e.length <= 7 && e.every(x => obj(x)
 /* ---------- F59: Anfrageart f1 („Deine Fahrt“, claude/fachregeln-f59-fahrt-auswertung.md) ----------
    Dieselben Fahrtdaten wie w5.fahrt (nur mit der erweiterten Zustimmung in der App), ohne die Zahlen, die nie in den Text dürfen
    (FTP, Anteil an der FTP, Puls-Maximum, Trittfrequenz, Zeitanteile, Puls-Vergleich, Anstrengung als Zahl, Obergrenze der Einheit:
-   je null, FA-19). Dazu nur Wörter: dauer (FA-7), ungeplant (xrClass), rpe (FA-11), zusatz (Zahl weiterer Fahrten am Tag), u18 nur true.
+   je null, FA-19) und ohne vortage, form, tempMax (stecken als ermuedung bzw. hitze in gruende; Korrekturrunde 2). Dazu nur Wörter: dauer (FA-7), ungeplant (xrClass), rpe (FA-11), zusatz (Zahl weiterer Fahrten am Tag), u18 nur true.
    Kein Datum, kein Name, keine Strecke. Antwort {was, einordnung, spruch} (Ton wie beim Tagesspruch); Zahlen und Wortwahl prüft die App (dfxPruef). */
 export const KI_F1_KEYS = ['v', 'sprache', 'ton', 'fahrt', 'dauer', 'ungeplant', 'zusatz', 'rpe'];
 export const KI_F1_DAUER = ['passt', 'kuerzer', 'deutlich_kuerzer', 'abgebrochen', 'laenger'];
@@ -199,7 +199,7 @@ export function kiF1Paket(o){
   if (!(genau(o, KI_F1_KEYS) || (genau(o, [...KI_F1_KEYS, 'u18']) && o.u18 === true))) return undefined;
   const f = obj(o.fahrt);
   if (!['de', 'en'].includes(o.sprache) || !['kumpel', 'antreiber', 'sachlich'].includes(o.ton) || !f || !w5Fahrt(f) || !('iv' in f)) return undefined;
-  if ([f.ftp, f.if, f.pulsMax, f.pulsMaxPct, f.kadenz, f.rpe, f.anteile, f.f50].some(v => v !== null) || (f.geplant && f.geplant.ifMax !== null)) return undefined;
+  if ([f.ftp, f.if, f.pulsMax, f.pulsMaxPct, f.kadenz, f.rpe, f.anteile, f.f50, f.vortage, f.form, f.tempMax].some(v => v !== null) || (f.geplant && f.geplant.ifMax !== null)) return undefined;
   if (!(o.dauer === null || KI_F1_DAUER.includes(o.dauer)) || !(o.ungeplant === null || KI_F1_UNGEPLANT.includes(o.ungeplant)) || !ganz(o.zusatz, 0, 5) || !(o.rpe === null || ['passt', 'haerter'].includes(o.rpe))) return undefined;
   return {v:'f1', sprache:o.sprache, ton:o.ton, fahrt:JSON.parse(JSON.stringify(f)), dauer:o.dauer, ungeplant:o.ungeplant, zusatz:o.zusatz, rpe:o.rpe, ...(o.u18 === true ? {u18:true} : {})};
 }

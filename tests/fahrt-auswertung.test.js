@@ -11,7 +11,7 @@ const DF_BASE = "D('base', 'Grundlage Z2', 90, 56, 75, '90 U/min', 'x', 'y')";
 /* bewertete Fahrt von gestern (Mittwoch, Index 2) wie nach exeEval/exeStore */
 const dfExe = o => `(() => { S.p.exe = S.p.exe || {}; S.p.exe[S.wk + '-2'] = Object.assign({a:{n:'Feierabendrunde', day:iso(-1), km:42, sec:5700, np:152}, day:iso(-1), km:42, sec:5700, np:152, tss:62, hasP:true, verdict:'ok', dr:1.05,
   score:92, grade:'Sehr gut umgesetzt', plan:'Grundlage Z2', pm:90, x:{t:'base', n:'Grundlage Z2', m:90, lo:56, hi:75, iv:null}, hrAvg:128, hr:{128:5000, 140:700}, hrc:{flag:false, ceil:150, dec:3}, ah:{dec:3},
-  iv:null, rid:'gestern', at:Date.now(), msgs:['Locker und gleichmäßig gefahren, genau wie geplant.'], acts:[], adj:'Am Freitag geht es wie geplant weiter.'}, ${o || '{}'}); S.done[2] = true; save(); })()`;
+  iv:null, rid:'gestern', at:Date.now(), msgs:['Locker und gleichmäßig gefahren, genau wie geplant.'], acts:[], adj:'Am Freitag geht es wie geplant weiter.'}, ${o || '{}'}); S.done[2] = true; S.p.hrK = 'v3|' + hrMaxOf() + '|' + lthrOf(); save(); })()`; /* hrK: Pulsabgleich (exeHrSync) gilt als erledigt, die Testbewertung bleibt */
 async function dfApp(c, o){
   o = o || {}; const a = await boot({now:dfNow}); makePlan(a, dfDat);
   a.$(`S.p.hrMax = 190; S.coach = ${JSON.stringify({on:true, name:'Alex', ton:'kumpel', ...(c || {})})}; S.plan[2] = ${DF_BASE}; S.plan[5] = ${DF_SST}; S.done[5] = false; S.hlthOk = true; save()`);
@@ -119,7 +119,7 @@ test('FA-19, FA-20: Prüfung des KI-Texts (Zahlen, Kürzel, Ursachen, Vorschläg
 test('Coach-Ton: Paket mit Ton, fester Schlusssatz je Ton und Lage (DE und EN) ohne verbotene Wörter; ruhiger Modus ohne Spruch', async () => {
   const a = await dfApp(); a.page(null);
   const bad = dfJ(a, `(() => { const out = []; Object.entries(DFX_SPR).forEach(([ton, G]) => Object.entries(G).forEach(([g, A]) => A.forEach(([de, en]) => {
-    [[de, 'de'], [en, 'en']].forEach(([t, L]) => { const h = coBanHits(t, L, {}); if (h.length || /\\d/.test(t) || coWords(t) > 14 || coKiAny(coKiN(t), DFX_SPR_BAN).length) out.push(ton + g + ': ' + t + ' ' + h.join(',')); }); }))); return out; })()`);
+    [[de, 'de'], [en, 'en']].forEach(([t, L]) => { const t2 = t.replace(/heart rate/gi, 'puls'), h = coBanHits(t2, L, {}); if (h.length || /\\d/.test(t) || coWords(t) > 14 || coKiAny(coKiN(t2), DFX_SPR_BAN).length) out.push(ton + g + ': ' + t + ' ' + h.join(',')); }); }))); return out; })()`);
   eq(bad, [], 'Schlusssätze');
   const t = dfCard(a); ok(dfJ(a, 'DFX_SPR.kumpel.ok.map(x => x[0])').some(x => t.includes(x)), 'Kumpel-Schlusssatz ohne KI: ' + t);
   a.$("S.coach.ton = 'sachlich'; save()"); a.page(null); ok(dfJ(a, 'DFX_SPR.sachlich.ok.map(x => x[0])').some(x => dfCard(a).includes(x)), 'sachlich');
@@ -145,7 +145,7 @@ test('FA-13 bis FA-16: Vorschlag nur über mfSoften, neu geprüft; Übernehmen u
   /* FA-15: schon automatisch entlastet → Rückgängig statt zweitem Vorschlag */
   const e = await dfApp({}, {exe:over});
   e.$("S.ae = {L:[{k:'ae1', st:'on', i:5, w:S.wk, day:iso(0), at:Date.now(), was:'Plan angepasst: „Sweet Spot 3×12“ am Freitag etwas kürzer.'}], no:[], un:[]}; S.p.exe[S.wk + '-2'].aeK = 'ae1'; aeLive = () => true; aeWas = x => x.was; save()");
-  e.page(null); t = dfCard(e); ok(/Rückgängig/.test(t) && !/Übernehmen/.test(t), 'Rückgängig: ' + t);
+  e.page(null); t = dfCard(e); ok(!/Rückgängig/.test(t) && !/Übernehmen/.test(t), 'Rückgängig nur in „Dein Coach“, kein zweiter Vorschlag: ' + t); eq(e.$("dfxVor(dfxAkt(), dfxRegel()).t"), 'undo');
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors();
 });
 
@@ -274,7 +274,8 @@ test('FA-11, FA-14, FA-17: FTP-Knopf nur aus der Bewertung, nie bei härter empf
 test('FA-15: Rückgängig nimmt die automatische Änderung zurück, danach kein zweiter Vorschlag; Vorschlag wird beim Rendern neu geprüft', async () => {
   const a = await dfApp({}, {exe:DFZ_OVER}); const p0 = dfJ(a, 'S.plan[5]');
   a.$("S.ae = {L:[{k:'ae1', st:'on', i:5, w:S.wk, day:iso(0), at:Date.now(), was:'Plan angepasst: „Sweet Spot 3×12“ am Freitag etwas kürzer.'}], no:[], un:[]}; S.p.exe[S.wk + '-2'].aeK = 'ae1'; window.__live = true; aeLive = () => window.__live; aeWas = x => x.was; window.__u = []; aeUndo = k => { window.__u.push(k); window.__live = false; render(); }; save()");
-  a.page(null); let t = dfCard(a); ok(/Plan angepasst/.test(t) && /Rückgängig/.test(t) && !/Übernehmen/.test(t), 'nur Rückgängig: ' + t);
+  a.page(null); let t = dfCard(a); ok(!/Rückgängig/.test(t) && !/Übernehmen/.test(t) && !/So geht’s weiter/.test(t), 'Korrekturrunde 2: Rückgängig nur in „Dein Coach“, kein zweiter Vorschlag, kein Weiter-Satz: ' + t);
+  ok((a.$('document.body.innerText').match(/Rückgängig/g) || []).length >= 1, 'Rückgängig auf Heute erreichbar');
   eq(dfJ(a, 'S.plan[5]'), p0, 'Karte ändert nichts zusätzlich');
   a.w.dfxTake(a.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))')); eq(dfJ(a, 'window.__u'), ['ae1'], 'aeUndo mit der Kennung'); eq(a.$('(S.coach.kz || {}).nein || 0'), 0, 'Korrekturrunde 1: Rückgängig zählt nicht als „Plan so lassen“');
   a.page(null); t = dfCard(a); ok(!/Übernehmen/.test(t) && !/Rückgängig/.test(t), 'nach Rückgängig kein neuer Vorschlag: ' + t); eq(dfJ(a, 'S.plan[5]'), p0, 'Plan unverändert');
@@ -540,4 +541,25 @@ test('K1-3: Englische Pulsbegriffe bestehen dfxText, echte Warnwörter weiterhin
   ok(!ce(EW, EE.replace('Steady rides', 'Watch your heart. Steady rides')), '„heart“ allein bleibt gesperrt');
   ok(!ce(EW, EE.replace('Steady rides', 'If there is chest pain, see a doctor. Steady rides')), 'doctor/pain bleibt gesperrt');
   c.noErrors();
+});
+
+/* ---------- Korrekturrunde 2 ---------- */
+test('K2: Zustimmung kurz mit „Was wird gesendet?“, Paket ohne vortage/form/tempMax, Puls-Sprüche neutral, Check neu einplanen, Kürzen mit Rückgängig', async () => {
+  const a = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}); a.page(null);
+  ok(a.$("document.querySelector('#fx-dfxfrag details summary').getBoundingClientRect().height >= 44"), '„Was wird gesendet?“ mindestens 44 pt');
+  ok(a.$("!document.querySelector('#fx-dfxfrag details').open"), 'Liste zugeklappt');
+  ok(/Pulsgrenze/.test(a.$("document.querySelector('#fx-dfxfrag details').textContent")) && /Pulsgrenze/.test(a.$('lglDs()')), 'Liste in Karte und Datenschutz');
+  const b = await dfApp(DF_PRO), f = dfFake(b); b.page(null); b.w.dfxRun(); await b.tick(40); const P = f.last();
+  eq([P.fahrt.vortage, P.fahrt.form, P.fahrt.tempMax], [null, null, null], 'nicht nötige Felder null');
+  const K = await dfLib('coach-wunsch'); ok(K.kiWuPaket(P), 'Server nimmt an'); eq(K.kiWuPaket({...P, fahrt:{...P.fahrt, vortage:'hoch'}}), undefined, 'vortage abgelehnt');
+  eq(dfJ(b, "Object.values(DFX_SPR).flatMap(G => G.puls).flat().filter(t => /locker|easy/i.test(t))"), [], 'Puls-Lage unterstellt nicht locker');
+  const c = await dfApp({}, {exe:"{verdict:'wrong', x:{t:'test', n:'Fitness-Check', m:60, lo:0, hi:0, iv:null}, plan:'Fitness-Check', adj:'Der Fitness-Check steht noch aus. Hol ihn an einem anderen Tag nach, am besten ausgeruht nach einem lockeren Tag.'}"}); c.page(null);
+  ok(/Plane ihn an einem ausgeruhten Tag neu ein/.test(dfCard(c)) && !/Hol ihn/.test(dfCard(c)), 'Check neu einplanen: ' + dfCard(c));
+  const d = await dfApp({}, {exe:DFZ_OVER}); d.page(null); const p0 = dfJ(d, 'S.plan[5]'); d.w.dfxTake(d.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))'));
+  eq(d.$('dfxVor(dfxAkt(), dfxRegel()).t'), 'sundo'); ok(/Übernommen/.test(dfCard(d)) && /Rückgängig/.test(dfCard(d)), 'Rückgängig nach Kürzen');
+  d.w.dfxTake(d.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))')); eq(dfJ(d, 'S.plan[5]').n, p0.n, 'Kürzen zurückgenommen');
+  /* offline gescheitert, dann gesehen und bewertet: kein weiterer Aufruf; f1 steht an: kein Tagesspruch */
+  const e = await dfApp(DF_PRO), g = dfFake(e, () => 'netz'); ok(e.$('dfxSpruchAus()'), 'f1 steht an: kein KI-Tagesspruch');
+  e.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, st:'netz', seen:1, th:1}; save()"); e.w.dfxRun(); await e.tick(30); eq(g.n(), 0, 'gesehen und bewertet: kein f1 mehr');
+  [a, b, c, d, e].forEach(x => x.noErrors());
 });

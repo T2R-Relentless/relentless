@@ -416,12 +416,14 @@ SPRUCH: Witze über Wetter, Leistung und Zahlen sind erlaubt, nie über Gewicht,
 nie spöttisch über die Person. Die Lage bestimmt den Spruch:
 - passend: anerkennend, gern mit Augenzwinkern.
 - haerter mit np (Leistung über der Vorgabe): darf den Ehrgeiz necken, ohne Tadel.
-- haerter ohne np (nur der Puls lag höher) oder flag true: neutral und ruhig, kein Ehrgeiz-Witz, keine Wertung des Pulses.
+- haerter ohne np (nur der Puls lag höher) oder flag true: neutral, für jede Einheitsart passend (etwa: Puls notiert, der Plan rollt
+  weiter), kein Ehrgeiz-Witz, keine Wertung des Pulses, nicht unterstellen, die Einheit sei locker gemeint gewesen.
 - kurz (dauer kuerzer, deutlich_kuerzer oder abgebrochen): tröstend, das kommt vor.
 - verfehlt (urteil lockerer bei passender Dauer): tröstend, ein zäher Tag zählt auch.
 - anders (urteil anders): gelassen, ein anderer Reiz ist kein verlorener Tag.
 - ungeplant: die Zusatzfahrt mit einem Schmunzeln würdigen.
-Über Ausreden nie bei kurz, verfehlt oder anders, nie unterstellen, dass jemand sich drückt. Der Spruch drängt nie zu mehr, nicht
+Keine Witze über Ausreden, außer positiv bei einer ungeplanten Fahrt; nie unterstellen, dass jemand sich drückt. Reihenfolge der Lagen:
+kurz geht vor haerter, verfehlt und anders. Der Spruch drängt nie zu mehr, nicht
 zum Nachholen und nicht zu härter. Bei einer lockeren Einheit keine Härte-Wörter (Vollgas, ballern, Attacke, alles geben).
 
 PAKET:
@@ -430,8 +432,7 @@ PAKET:
   nicht nach Vorgabe bewertet); min = gefahrene Minuten; hm = Höhenmeter; np = Normalized Power in Watt; pulsMittel = mittlerer
   Puls; drift = Anstieg des Pulses bei gleicher Leistung von der ersten zur zweiten Hälfte (pct in Prozent, wort stabil unter 5,
   gestiegen 5 bis 10, deutlich über 10); flag true = der Puls lag oft über der Grenze der Einheit, pulsGrenze; temp = Temperatur
-  laut Gerät, tempMax = Tageshöchstwert laut Wetter; rolle = auf der Rolle gefahren; vortage = Belastung der drei Tage davor als
-  Wort; form = Wort; iv = n von N Intervallen im Zielbereich (null ohne Intervalle); gruende = die von der App geprüften möglichen
+  laut Gerät; rolle = auf der Rolle gefahren; iv = n von N Intervallen im Zielbereich (null ohne Intervalle); gruende = die von der App geprüften möglichen
   Gründe (haerter = Leistung über der Vorgabe, hitze = warm oder Rolle, drift = Puls gestiegen, ermuedung = viel Belastung davor oder
   müde Form, messfehler = Pulswert unplausibel, keiner). Felder mit null gibt es nicht; dazu sagst du nichts.
 - dauer: passt, kuerzer, deutlich_kuerzer, abgebrochen (weniger als die Hälfte), laenger; null bei einer ungeplanten Fahrt.
