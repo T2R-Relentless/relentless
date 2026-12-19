@@ -8,11 +8,13 @@ const ggRinge = a => { a.$('navGo(null)'); return [...a.w.document.querySelector
   band:!!e.querySelector('.hg-spb'), fill:e.querySelectorAll('.hg-rgf').length, linie:e.querySelectorAll('.hg-spl').length, punkt:e.querySelectorAll('.hg-spd').length, hohl:!!e.querySelector('.hg-spd.hohl'),
   leer:e.classList.contains('leer'), strich:!!e.querySelector('.hg-spl0, .hg-rgl')})); };
 const ggR = (a, k) => ggRinge(a).find(q => q.k === k);
+const ggStand = a => a.$('hgSt(), 0'); /* Stand einmal prüfen lassen (hgNorm), danach geänderte Werte bleiben roh */
 const ggCy = q => +q.e.querySelector('.hg-spd').getAttribute('cy');
 
 test('Werte-Reihe: Ring für Füllwerte, 7-Tage-Linie mit Band für HFV und Ruhepuls, keine Wertmarke, Ring endet beim Anteil', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$('S.hg.d[iso(0)].bw = 81; S.hg.d[iso(0)].sl = 432; save()');
-  const R0 = ggRinge(a); eq(R0.map(q => q.k), ['sl', 'hv', 'rh', 'bb']); eq(R0.map(q => q.zahl), ['7:12 Std.', '60 ms', '50 /min', '81']);
+  const R0 = ggRinge(a); eq(R0.map(q => q.k), ['sl', 'hv', 'rh', 'bb']); eq(R0.map(q => q.zahl), ['7:12', '60 ms', '50 /min', '81'], 'im Schlafring keine Einheit'); eq(R0.map(q => q.zus), ['letzte Nacht', 'normal', 'normal', 'morgens'], 'Zusätze');
+  ok(/7:12 Stunden/.test(htVorl(ggR(a, 'sl').e)), 'Einheit vorgelesen');
   eq(R0.map(q => [q.form, q.fill, q.linie, q.band, q.punkt]), [['hg-fr', 1, 0, false, 0], ['hg-fs', 0, 1, true, 1], ['hg-fs', 0, 1, true, 1], ['hg-fr', 1, 0, false, 0]], 'Ring bei Schlaf/Body Battery, Linie mit Band bei HFV/Ruhepuls');
   eq(a.w.document.querySelectorAll('#hg-wz .hg-rgc, #hg-wz .hg-rgk, #hg-wz .hg-rgtk').length, 0, 'keine Wertmarke, keine Teilstriche');
   /* Schlaf: Skalenende 8 Std. (432/480 = 0,9), Bogen ab 12 Uhr im Uhrzeigersinn, dünn mit runden Enden */
@@ -33,15 +35,19 @@ test('Werte-Reihe: Wörter normal/niedrig/hoch/erhöht, Hohlpunkt nur bei „auf
   htSetz(a, {heute:HT_RH}); h = ggR(a, 'rh'); eq([h.zus, h.hohl], ['erhöht', true], 'Ruhepuls ab Mittel + 5: erhöht, hohl');
   htSetz(a, {heute:{rh:44}}); h = ggR(a, 'rh'); eq([h.zus, h.hohl], ['niedrig', false], 'unter dem Band: niedrig, nicht hohl');
   a.$('window.__ph = phases; phases = p => window.__ph(p).map(q => ({...q, key:"taper"}))'); htSetz(a, {w:HT_HVD}); h = ggR(a, 'hv'); eq([h.zus, h.band, h.hohl, h.linie], ['Tapering', false, false, 1], 'Tapering: Linie ohne Band und ohne Wort'); a.$('phases = window.__ph');
-  htSetz(a); a.$('S.hg.d[iso(0)].rm = 1; save()'); h = ggR(a, 'rh'); eq([h.zahl, h.leer, h.strich, h.linie, h.punkt, h.band], ['–', true, true, 0, 0, false], 'Tagesminimum: nur gestrichelter Platzhalter');
+  htSetz(a); a.$('S.hg.d[iso(0)].rm = 1; save()'); h = ggR(a, 'rh'); eq([h.zahl, h.zus, h.leer, h.strich, h.linie, h.punkt, h.band], ['–', 'kein Wert', true, true, 0, 0, false], 'Tagesminimum (beim Speichern entfernt): nur gestrichelter Platzhalter, „kein Wert“');
+  htSetz(a); ggStand(a); a.$('S.hg.d[iso(0)].rm = 1'); eq(ggR(a, 'rh').zus, 'ohne Schlaf', 'ungültiger Tageswert noch da: ohne Schlaf');
+  htSetz(a, {heute:{sl:null}}); eq(ggR(a, 'rh').zus, 'ohne Schlaf', 'Tageswert ohne gültigen Schlaf'); htSetz(a, {heute:{rh:null}}); h = ggR(a, 'rh'); eq([h.zahl, h.zus], ['–', 'kein Wert'], 'kein Tageswert'); ok(/Ruhepuls – kein Wert/.test(htVorl(h.e)), 'Grund vorgelesen');
   htSetz(a, {n:10}); eq([ggR(a, 'sl').zus, ggR(a, 'sl').fill, ggR(a, 'rh').zus, ggR(a, 'rh').band, ggR(a, 'rh').linie], ['im Aufbau', 1, 'im Aufbau', false, 1], 'unter 14 Nächten: Zahl, kein Band, Linie trotzdem');
   htSetz(a); a.$('[1, 2, 3, 4].forEach(k => { delete S.hg.d[iso(-k)].hv; }); save()'); h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.strich, h.linie], ['–', 'zu wenige Werte', true, 0], 'HFV unter 4 Werten');
   htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); h = ggR(a, 'hv'); eq([h.zahl, h.zus, h.strich, h.punkt], ['–', 'heute kein Wert', true, 0], 'nur der heutige HFV-Wert fehlt: keine Linie (Leer-Regel)');
-  htSetz(a); a.$('delete S.hg.d[iso(0)].sl; save()'); h = ggR(a, 'sl'); eq([h.zahl, h.leer, h.strich, h.fill], ['–', true, true, 0], 'Schlaf fehlt: gestrichelter Ring');
+  htSetz(a); a.$('delete S.hg.d[iso(0)].sl; save()'); h = ggR(a, 'sl'); eq([h.zahl, h.zus, h.leer, h.strich, h.fill], ['–', 'kein Wert', true, true, 0], 'Schlaf fehlt: gestrichelter Ring');
+  a.$('S.hg.d[iso(-1)].bw = 70; save()'); h = ggR(a, 'bb'); eq([h.zahl, h.zus, h.strich], ['–', 'kein Wert', true], 'Body Battery ohne Aufwachwert heute: kein Wert');
   a.$('navGo(null)'); eq(a.w.getComputedStyle(h.e.querySelector('.hg-rgl')).strokeDasharray !== 'none', true, 'gestrichelt');
   a.w.__iMiss = new Map(); await a.en(); htSetz(a, {n:10}); ggRinge(a); await a.tick(60); ok(/building up/.test(a.w.document.getElementById('hg-wz').textContent));
   htSetz(a, {w:HT_HVD, heute:HT_RH}); eq([ggR(a, 'hv').zus, ggR(a, 'rh').zus], ['low', 'raised']); htSetz(a, {w:{hv:70}, heute:{rh:44}}); eq([ggR(a, 'hv').zus, ggR(a, 'rh').zus], ['high', 'low']); htSetz(a); eq(ggR(a, 'hv').zus, 'normal');
-  ok(/6 days ago/.test(ggR(a, 'hv').e.textContent), 'Verlauf vorgelesen auf Englisch'); htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); eq(ggR(a, 'hv').zus, 'no value today'); htSetz(a, {n:10}); eq(ggR(a, 'sl').zahl, '8:00 h', 'Einheit englisch');
+  ok(/6 days ago/.test(ggR(a, 'hv').e.textContent), 'Verlauf vorgelesen auf Englisch'); htSetz(a); a.$('delete S.hg.d[iso(0)].hv; save()'); eq(ggR(a, 'hv').zus, 'no value today'); htSetz(a, {n:10}); eq(ggR(a, 'sl').zahl, '8:00'); ok(/8:00 hours/i.test(htVorl(ggR(a, 'sl').e)), 'Einheit englisch vorgelesen');
+  htSetz(a, {heute:{sl:null}}); eq(ggR(a, 'rh').zus, 'without sleep'); htSetz(a, {heute:{rh:null}}); eq(ggR(a, 'rh').zus, 'no value'); htSetz(a); eq([ggR(a, 'sl').zus, ggR(a, 'wo').zus], ['last night', 'done']);
   await a.tick(60); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig');
   a.noErrors();
 });

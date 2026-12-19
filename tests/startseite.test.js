@@ -158,7 +158,7 @@ test('Werte-Reihe: 2 bis 8 Plätze, Reihen zu 4, Tausch bei doppelter Wahl, Tipp
 test('Vorbelegung: mit Uhr Schlaf, HFV, Ruhepuls, Body Battery (sonst Woche), ohne Uhr Woche, Form, Fitness, Tage bis Event; folgt dem Zustand nur ohne Anpassung', async () => {
   const a = await aeApp({on:false}); eq(hsTRinge(a).map(q => q.k), ['wo', 'tsb', 'ctl', 'ev'], 'ohne Uhr');
   htSetz(a); a.$('S.hg.d[iso(0)].bw = 81; save()'); const R = hsTRinge(a); eq(R.map(q => q.k), ['sl', 'hv', 'rh', 'bb'], 'mit Uhr und Body Battery');
-  eq(R.map(q => q.zahl), ['8:00 Std.', '60 ms', '50 /min', '81'], 'gleiche Werte wie bisher die Ringe');
+  eq(R.map(q => q.zahl), ['8:00', '60 ms', '50 /min', '81'], 'gleiche Werte wie bisher die Ringe (F62: im Schlafring ohne Einheit)');
   eq(a.w.document.querySelector('#fx-hswg .hg-fn').textContent, '* Schätzung von Garmin, zählt nicht in die Einschätzung.', 'Fußnote zum Stern');
   ok(a.w.document.getElementById('fx-hgk') && !a.w.document.querySelector('#fx-hgk .hg-rg'), 'Einschätzung als eigene Karte, ohne Ringe');
   htSetz(a); eq(hsTRinge(a).map(q => q.k), ['sl', 'hv', 'rh', 'wo'], 'ohne Body Battery in 14 Tagen: Woche auf Platz 4'); eq(a.w.document.querySelector('#fx-hswg .hg-fn'), null, 'ohne Stern keine Fußnote');
@@ -316,7 +316,7 @@ test('F62: 375 pt mit 4 je Reihe, hell und dunkel: Tippflächen, nichts ragt her
     eq(['hv', 'bb'].map(k => htVorl(D.querySelector('#fx-hswg .hg-k-' + k + ' .hg-rgn'))), ['HFV · 7 Tage', 'Body Battery, Schätzung'], 'vorgelesen voll');
   }
   a.$("hsSave({wg:['bb', 'hv']})"); hsTRinge(a); eq(['bb', 'hv'].map(k => hsTSicht(a, k)), ['Body Battery*', 'HFV · 7 Tage'], 'bei 2 Plätzen voller Name');
-  const D = hsTEdit(a); ok(/Linie: 7-Tage-Schnitt der letzten 7 Tage, Band: dein Normalbereich\./.test(D.getElementById('fx-hswgw').textContent), 'Erklärung der Linien in der Auswahl');
+  const D = hsTEdit(a); ok(/HFV: 7-Tage-Schnitt je Tag, Band = dein Normalbereich\. .*Schlaf: voller Ring = 8 Std\., kein Ziel\./.test(D.getElementById('fx-hswgw').textContent), 'Erklärung der Linien in der Auswahl');
   a.noErrors();
 });
 

@@ -140,7 +140,7 @@ function hgRingBogen(f){
   const w = 2 * Math.PI * f; return `M28 4A24 24 0 ${f > .5 ? 1 : 0} 1 ${(28 + 24 * Math.sin(w)).toFixed(2)} ${(28 - 24 * Math.cos(w)).toFixed(2)}`;
 }
 /* Ein Wert der Reihe (Farbe je Messgröße k). o: zahl, einh, nm Beschriftung (kurz: sichtbare Kurzform bei 4 je Reihe, voll für Vorleseprogramme),
-   zus Zusatz („normal“, „im Aufbau“ …), f Füllung 0–1 (nur Ring), spark fertige Linie (hgSpark), sr Vorlesetext zum Verlauf (hgSparkSr), auf
+   srE Einheit nur für Vorleseprogramme (Schlaf), zus Zusatz („normal“, „im Aufbau“ …), f Füllung 0–1 (nur Ring), spark fertige Linie (hgSpark), sr Vorlesetext zum Verlauf (hgSparkSr), auf
    (hohler Punkt, Wort im Zusatz). Reihenfolge im Text: Beschriftung, Zahl, Zusatz, Verlauf (für Vorleseprogramme); die Grafik ist aria-hidden. */
 function hgRing(k, o){
   const leer = o.zahl === '–', fo = HG_RF[k] || 'z', c = n => Math.max(0, Math.min(1, n));
@@ -149,7 +149,7 @@ function hgRing(k, o){
   else if (fo === 's') g = !leer && o.spark ? o.spark : '<svg class="hg-rgs hg-sps" viewBox="0 0 64 18" aria-hidden="true"><path class="hg-spl0" d="M3 9H61"/></svg>';
   const st = x => /\*$/.test(x) ? `${x.slice(0, -1)}<span aria-hidden="true">*</span>` : x, sch = /\*$/.test(o.nm) ? '<span class="sr-only">, Schätzung</span>' : '';
   const nm = o.kurz ? `<span class="hg-nml" aria-hidden="true">${st(o.nm)}</span><span class="hg-nmk" aria-hidden="true">${st(o.kurz)}</span><span class="sr-only">${o.nm.replace(/\*$/, '')}</span>` : st(o.nm);
-  return `<span class="hg-w hg-rg hg-k-${k} hg-f${fo}${o.auf ? ' auf' : ''}${leer ? ' leer' : ''}">${g}<span class="hg-rgn">${nm}${sch}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}${leer ? '' : o.sr || ''}</span>`;
+  return `<span class="hg-w hg-rg hg-k-${k} hg-f${fo}${o.auf ? ' auf' : ''}${leer ? ' leer' : ''}">${g}<span class="hg-rgn">${nm}${sch}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.srE ? `<span class="sr-only"> ${o.srE}</span>` : ''}${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}${leer ? '' : o.sr || ''}</span>`;
 }
 /* F62: feine 7-Tage-Linie (64 × 18, ohne Achsen). pts: [{i 0–6 (6 = heute), v}] nur gültige Tage, x gleichmäßig je Tag, Lücken bleiben als Abstand
    und werden wie in F58 (hgLinienGlatt) blass gepunktet überbrückt; nichts wird erfunden. o: lo/hi festes Grundfenster (Mindestspanne), dehnt sich
@@ -197,7 +197,8 @@ function hgGlatt(P){
 function hgRingK(k, r, ev, B){
   const d = hgSt().d, w = r.w, auf = q => w[q].lv > 0 && !ev;
   /* Schlaf: Skalenende 8 Std., nie „Ziel“ */
-  if (k === 'sl') { const sl = w.sl; return hgRing('sl', sl.v == null ? {nm:'Schlaf', zahl:'–'} : {nm:'Schlaf', zahl:hgH(sl.v), einh:hgEinh('sl'), f:Math.min(sl.v / 480, 1), auf:auf('sl'), zus:auf('sl') ? 'auffällig' : !sl.ok ? 'im Aufbau' : ''}); }
+  /* F62: im Ring nur „7:12“ (Einheit nur vorgelesen), Zusatz „letzte Nacht“; ohne Wert „kein Wert“ */
+  if (k === 'sl') { const sl = w.sl; return hgRing('sl', sl.v == null ? {nm:'Schlaf', zahl:'–', zus:'kein Wert'} : {nm:'Schlaf', zahl:hgH(sl.v), srE:'Stunden', f:Math.min(sl.v / 480, 1), auf:auf('sl'), zus:auf('sl') ? 'auffällig' : !sl.ok ? 'im Aufbau' : 'letzte Nacht'}); }
   /* HFV (F62): Linie = 7-Tage-Schnitt je Tag (hgReihe7), Band = Normalbereich des Schnitts (Mittel − 0,5 sd bis + 1 sd, ln), Grundfenster
      Mittel − 2 sd bis + 2,5 sd. Ohne Basis und im Tapering kein Band und kein Wort, Fenster Mittel der Punkte ± 15 %, mindestens ± 5 ms */
   if (k === 'hv') { const hv = w.hv, hNm = 'HFV · 7 Tage', ta = hgLage().taper; B = B || hgBase(d, r.tag);
@@ -211,12 +212,14 @@ function hgRingK(k, r, ev, B){
     return hgRing('hv', {nm:hNm, kurz:'HFV', zahl:String(hv.s), einh:'ms', spark:hgSpark(L, {lo:m - 2 * s, hi:m + 2.5 * s, band:[m - .5 * s, m + s], hohl:tief}), auf:tief, zus:ev ? '' : tief ? 'niedrig' : hv.hoch ? 'hoch' : 'normal', sr}); }
   /* Ruhepuls (F62): Linie = echte Tageswerte, Band Mittel − 5 bis + 4, Grundfenster Mittel ± 10/min; ohne Basis Mittel der Punkte ± 5/min */
   if (k === 'rh') { const rh = w.rh;
-    if (rh.v == null) return hgRing('rh', {nm:'Ruhepuls', zahl:'–'});
+    /* F62: Grund des leeren Platzes. „ohne Schlaf“: Tageswert da, aber nicht gültig, oder heute Werte von der Uhr, aber kein gültiger Schlaf
+       (gespeichert bleibt ein ungültiger Ruhepuls nicht, hgGruppe); sonst „kein Wert“ (auch: nur das Tagesminimum, schon beim Abruf entfernt) */
+    if (rh.v == null) { const x = d[r.tag]; return hgRing('rh', {nm:'Ruhepuls', zahl:'–', zus:x && (hgV('rh', x.rh) != null || hgV('sl', x.sl) == null) ? 'ohne Schlaf' : 'kein Wert'}); }
     const P = hgReihe7('rh', d, r.tag), sr = hgSparkSr(P, v => `${Math.round(v)} /min`), z = String(Math.round(rh.v));
     if (!rh.ok || rh.m == null) { const mw = hgMean(P.map(q => q.v)); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', zus:'im Aufbau', spark:hgSpark(P, {lo:mw - 5, hi:mw + 5}), sr}); }
     const hoch = auf('rh'); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', spark:hgSpark(P, {lo:rh.m - 10, hi:rh.m + 10, band:[rh.m - 5, rh.m + 4], hohl:hoch}), auf:hoch, zus:ev ? '' : hoch ? 'erhöht' : rh.v < rh.m - 5 ? 'niedrig' : 'normal', sr}); }
   /* Body Battery (und HFV): sichtbar kurz „Battery*“ bzw. „HFV“, wenn 4 Werte in einer Reihe stehen (CSS), sonst voll; vorgelesen immer voll */
-  if (k === 'bb') { const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', kurz:'Battery*', zahl:'–'} : {nm:'Body Battery*', kurz:'Battery*', zahl:String(Math.round(bw)), f:bw / 100}); }
+  if (k === 'bb') { const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', kurz:'Battery*', zahl:'–', zus:'kein Wert'} : {nm:'Body Battery*', kurz:'Battery*', zahl:String(Math.round(bw)), f:bw / 100, zus:'morgens'}); }
   return '';
 }
 /* Body Battery gibt es auf dem Gerät: Garmin hat sie in den letzten 14 Tagen geliefert */
