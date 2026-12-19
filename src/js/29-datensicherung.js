@@ -6,7 +6,7 @@
    3 Tägliche Schnappschüsse (die letzten 7) in IndexedDB, wiederherstellbar unter „Meine Pläne“.
    4 Vor Zurücksetzen, Plan löschen und Sicherung laden: automatischer Schnappschuss und „Rückgängig“.
    5 Erinnerung nach wichtigen Änderungen (neuer oder angepasster Plan, 5 neue Bewertungen) oder spätestens nach 14 Tagen.
-   F56: Karte „Deine Fahrt“ (S.coach.df, höchstens 14 Fahrtage mit KI-Text, gesehen, Daumen, Entscheidung) und lokale Kennzahlen
+   F59: Karte „Deine Fahrt“ (S.coach.df, höchstens 14 Fahrtage mit KI-Text, gesehen, Daumen, Entscheidung) und lokale Kennzahlen
    (S.coach.kz) stehen in S.coach und damit in der Sicherung; ältere Sicherungen ohne diese Felder laden wie bisher (dfxSt, dfxKzSt bereinigen).
    F42: Die automatischen Entlastungen (S.ae, mit vorheriger Einheit für „Rückgängig“) und der Schalter S.coach.auto stehen im
    Zustand und damit in der Sicherungsdatei; Sicherungen ohne S.ae laden unverändert (aeSt legt den Speicher bei Bedarf an).

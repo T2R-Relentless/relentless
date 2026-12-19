@@ -1,5 +1,5 @@
-/* ---------- F56: „Deine Fahrt“ – Auswertung nach jeder eingelesenen Fahrt (Coach-Plan PR1) ----------
-   Fachregeln: claude/fachregeln-f56-fahrt-auswertung.md (FA-1 bis FA-23). Grundsatz: Die App rechnet und entscheidet, die KI
+/* ---------- F59: „Deine Fahrt“ – Auswertung nach jeder eingelesenen Fahrt (Coach-Plan PR1) ----------
+   Fachregeln: claude/fachregeln-f59-fahrt-auswertung.md (FA-1 bis FA-23). Grundsatz: Die App rechnet und entscheidet, die KI
    erklärt. Die Karte entsteht aus den gespeicherten Bewertungen (exeEval in S.p.exe, Zusatzfahrten in S.p.extra), also nach
    jedem Weg, auf dem eine Fahrt hereinkommt (Hochladen, Garmin-Abgleich beim Öffnen, Mehrfach-Upload). Angezeigt wird sie auf
    Heute unter der Coach-Karte, im Stil der Coach-Karte (.panel.cocard).
@@ -218,7 +218,7 @@ async function dfxHol(f){
     if (s === 0) { ent.st = 'netz'; coKiErr('f1-netz'); } /* zählt nicht: beim nächsten Öffnen neu */
     else {
       ent.n = (ent.n || 0) + 1;
-      if (s === 200) { const r = dfxPruef(j, pk); if (r) { ent.ki = {was:r.was, ein:r.ein, k:f.k, L:pk.sprache}; ent.st = 'ki'; dfxKz('ki'); } else { ent.st = 'pruef'; dfxKz('pruef'); coKiErr('f1-pruef'); } }
+      if (s === 200) { const r = dfxPruef(j, pk); if (r) { ent.ki = {was:r.was, ein:r.ein, spr:r.spr || '', k:f.k, L:pk.sprache}; ent.st = 'ki'; dfxKz('ki'); } else { ent.st = 'pruef'; dfxKz('pruef'); coKiErr('f1-pruef'); } }
       else { const er = j && typeof j.error === 'string' ? j.error : ''; ent.st = 'fehler'; coKiErr(er ? 'f1-srv-' + er : 'f1-http-' + s); }
     }
   }
@@ -231,7 +231,7 @@ async function dfxHol(f){
 /* zusätzlich zu coTpText (Thema fahrt): Kürzel und Kennzahlen, die nie in den Text gehören, Ursachenwörter, Vorschläge, Themen ohne Beleg */
 const DFX_BAN = [...CO_KI_BAN.filter(w => !['watt', 'watts'].includes(w)), '=np', '=if', '=hf', '=hr', '=bpm', '=rpe', '=min', '=std', '=km', '=kilometer', '=kilometern', '=kilometers', '=kilometres', 'km/h', '=vo2max', 'vo2', '=kcal',
   '=weil', '=wegen', 'liegt an', 'because', 'due to', 'mehr als', 'länger als', 'more than', 'longer than', 'vorschlag', 'vorschlagen', 'schlage', 'suggest', 'empfehl', 'recommend', 'solltest', '=should',
-  'schlaf', '=sleep', 'ruhepuls', 'resting heart', '=hrv', 'herzfrequenzvariab', 'stress', 'regen', '=rain', 'getrunken', 'gegessen', '=trinken', '=essen', '=drink', '=drinking', '=eat', '=eating', 'kaffee', 'coffee', 'infekt', 'krank', '=ill', '=sick'];
+  'schlaf', '=sleep', 'ruhepuls', 'resting heart', '=hrv', 'herzfrequenzvariab', 'stress', 'regen', '=rain', 'getrunken', 'gegessen', '=trinken', '=essen', '=drink', '=drinking', '=eat', '=eating', 'infekt', 'krank', '=ill', '=sick'];
 const DFX_HITZE = ['hitze', '=heiß', '=heißen', '=heat', '=hot', '=warm', '=wärme', 'warmth'];
 /* erlaubte Zahlen: nur die des Pakets (coW5Zahlen); keine Stunden, keine Kilometer (FA-19) */
 const dfxZahlen = pk => coW5Zahlen({fahrt:pk.fahrt});
@@ -241,20 +241,52 @@ function dfxText(t, pk, Z){
   const n = coKiN(t);
   if (coKiAny(n, DFX_BAN).length || /\bR\d{1,2}[a-z]?\b/.test(t)) return false;
   if (!(pk.fahrt.gruende || []).includes('hitze') && coKiAny(n, DFX_HITZE).length) return false;
-  if (coBanHits(t.replace(/gewichtet\p{L}*/giu, 'gw'), L, {}).length) return false; /* „gewichtete Leistung“ ist kein Körpergewicht (wie coTpText) */
+  if (coBanHits(t.replace(/gewichtet\p{L}*/giu, 'gw').replace(/normalized power/gi, 'np-wert'), L, {}).length) return false; /* „gewichtete Leistung“ ist kein Körpergewicht (wie coTpText) */
   const own = coKiAny(n, CO_KI_SPR[L]).length, other = coKiAny(n, CO_KI_SPR[L === 'en' ? 'de' : 'en']).length; if (other && other > own) return false;
   if ((t.match(/!/g) || []).length > (pk.ton === 'sachlich' ? 0 : 1)) return false;
   return true;
 }
 /* Antwort {was, einordnung} → {was, ein} oder null (dann bleiben die Sätze der App) */
+/* Spruch (Absatz 3): ein kurzer Satz im Ton, ohne Zahl; nie über Gewicht, Körper, Alter, Geschlecht oder Gesundheit (coach-anforderungen) */
+const DFX_SPR_BAN = ['gewicht', '=kilo', 'körper', '=bauch', '=figur', 'aussehen', 'speck', '=dick', '=dünn', '=alt', '=alter', '=jung', '=oma', '=opa', '=frau', '=mann', '=mädchen', '=junge', 'gesund', 'krank', '=herz', '=knie', 'rücken',
+  '=weight', '=body', '=belly', '=fat', '=skinny', '=old', '=age', '=young', '=girl', '=boy', '=woman', '=man', '=health', '=heart', '=knee', '=back'];
+function dfxSpruch(t, pk, Z){
+  t = String(t || '').trim(); if (!t || /\d/.test(t) || coWords(t) > 16 || coKiSz(t).length > 2) return '';
+  return !coKiAny(coKiN(t), DFX_SPR_BAN).length && dfxText(t, pk, Z) ? t : '';
+}
+/* Antwort {was, einordnung, spruch} → {was, ein, spr} oder null (dann bleiben die Sätze der App); fällt nur der Spruch durch,
+   steht der feste Schlusssatz der App da (dfxSprLokal) */
 function dfxPruef(a, pk){
   try {
-    if (!a || typeof a !== 'object' || Array.isArray(a) || Object.keys(a).length !== 2 || typeof a.was !== 'string' || typeof a.einordnung !== 'string' || !pk || !pk.fahrt) return null;
-    const was = a.was.trim(), ein = a.einordnung.trim(), w = coWords(was) + coWords(ein);
-    if (!was || !ein || w < 40 || w > 95 || coKiSz(was).length > 2 || coKiSz(ein).length > 3) return null;
-    const Z = dfxZahlen(pk);
-    return dfxText(was, pk, Z) && dfxText(ein, pk, Z) ? {was, ein} : null;
+    if (!a || typeof a !== 'object' || Array.isArray(a) || !pk || !pk.fahrt || typeof a.was !== 'string' || typeof a.einordnung !== 'string') return null;
+    const ks = Object.keys(a); if (!(ks.length === 3 && typeof a.spruch === 'string') && ks.length !== 2) return null;
+    const was = a.was.trim(), ein = a.einordnung.trim(), Z = dfxZahlen(pk), spr = dfxSpruch(a.spruch, pk, Z), w = coWords(was) + coWords(ein);
+    if (!was || !ein || w < 35 || w + coWords(spr) > 95 || coKiSz(was).length > 2 || coKiSz(ein).length > 3) return null;
+    return dfxText(was, pk, Z) && dfxText(ein, pk, Z) ? {was, ein, spr} : null;
   } catch (e) { elog(e); return null; }
+}
+/* Fester Schlusssatz je Ton und Lage für die Karte ohne KI (und wenn der KI-Spruch durchfällt); nie im ruhigen Modus, nie ohne Daten */
+const DFX_SPR = {
+  kumpel:{ok:[['Der Kaffeestopp wäre stolz auf dieses Tempo.', 'The coffee stop would be proud of that pace.'], ['Die Kette hat heute nichts zu meckern.', 'Your chain had nothing to complain about today.']],
+    over:[['Der Plan hat gewunken, du warst schon weg.', 'The plan waved, but you were already gone.'], ['Übermut ist auch eine Trittfrequenz.', 'Enthusiasm is a cadence too.']],
+    under:[['Manche Tage rollen kürzer, das Rad nimmt es dir nicht übel.', 'Some days roll shorter, your bike doesn’t hold a grudge.'], ['Die Ausrede darfst du behalten, der Plan rollt einfach weiter.', 'Keep the excuse, the plan just rolls on.']],
+    x:[['Ungeplant, aber das Rad hat sich gefreut.', 'Unplanned, but your bike was happy.'], ['Spontan aufs Rad: Die Ausrede hatte heute keine Chance.', 'A spontaneous ride: the excuse never stood a chance.']]},
+  antreiber:{ok:[['Abgehakt. Genau so.', 'Done. Exactly like that.'], ['Vorgabe getroffen, keine Diskussion.', 'Target hit, no discussion.']],
+    over:[['Zielbereich heißt Zielbereich, nicht Startlinie für Ehrgeiz.', 'Target zone means target zone, not a launch pad for ambition.'], ['Stark. Nur eben nicht das, was im Plan stand.', 'Strong. Just not what the plan said.']],
+    under:[['Kurzer Tag. Passiert. Nächste Einheit, nächste Chance.', 'Short day. Happens. Next session, next chance.'], ['Abhaken, weiterrollen. Ausreden fahren nicht mit.', 'Tick it off, roll on. Excuses don’t ride along.']],
+    x:[['Extra-Runde notiert. Der Plan hat’s gesehen.', 'Extra ride logged. The plan saw it.'], ['Ungeplant gefahren, sauber notiert.', 'Unplanned ride, neatly logged.']]},
+  sachlich:{ok:[['Der Reiz sitzt, wenn die Vorgabe sitzt.', 'The stimulus lands when the target does.'], ['Gleichmäßigkeit ist die unterschätzte Trainingsmethode.', 'Consistency is the underrated training method.']],
+    over:[['Über der Vorgabe steigt die Ermüdung schneller als der Nutzen.', 'Above the target, fatigue rises faster than the benefit.'], ['Die Dosis bestimmt der Plan, nicht die Tagesform.', 'The plan sets the dose, not the mood of the day.']],
+    under:[['Ein kurzer Tag ist ein Datenpunkt, kein Urteil.', 'A short day is a data point, not a verdict.'], ['Konstanz entsteht über Wochen, nicht an einem Tag.', 'Consistency is built over weeks, not in a day.']],
+    x:[['Zusatzfahrten zählen in die Wochenbelastung mit.', 'Extra rides count towards the weekly load.'], ['Auch ungeplante Kilometer sind Training.', 'Unplanned kilometres are training too.']]}};
+function dfxSprLokal(f, L){
+  try {
+    if (!f || f.nodata || dfxRuhig(dfxRegel())) return '';
+    const e = f.e, ton = DFX_SPR[(S.coach || {}).ton] ? S.coach.ton : 'kumpel', dr = DFX_DAUER(e.dr);
+    const lage = f.extra ? 'x' : f.fest ? 'ok' : e.verdict === 'over' ? 'over' : e.verdict === 'ok' && !['kuerzer', 'deutlich_kuerzer', 'abgebrochen'].includes(dr) ? 'ok' : 'under';
+    const A = DFX_SPR[ton][lage], h = [...String(f.d)].reduce((q, c) => q + c.charCodeAt(0), 0);
+    return A[h % A.length][L ? 1 : 0];
+  } catch (er) { elog(er); return ''; }
 }
 
 /* ---------- Karte auf Heute ---------- */
@@ -287,8 +319,10 @@ function dfxKarte(){
     const p = (t, extra) => t ? `<p class="mt-2 text-sm"${extra || ''}>${esc(t)}</p>` : '';
     const zus = !f.extra && f.zus > 0 ? (f.zus === 1 ? DFX_TXT.zus1[L] : DFX_TXT.zusN[L].replace('{n}', f.zus)) : '';
     const kopf = lok.t ? `<span data-noi18n>${esc(lok.t)}</span>: <span>${esc(lok.a)}</span>${lok.s != null ? ` <span data-noi18n>(${esc(lok.s)}/100)</span>` : ''}` : `<span>${esc(lok.a)}</span>`;
-    const body = ki ? `<div data-noi18n lang="${L ? 'en' : 'de'}">${p(ki.was + (zus ? ' ' + zus : ''))}${p(ki.ein)}</div>`
-      : `<p class="mt-2 text-sm">${kopf}${zus ? ` <span data-noi18n>${esc(zus)}</span>` : ''}</p>${p(lok.b)}`;
+    /* Absatz 3: Spruch der KI im gewählten Ton, sonst der feste Schlusssatz der App (wie der Spruch der Coach-Karte gesetzt) */
+    const spr = (ki && ki.spr) || dfxSprLokal(f, L), sp = spr ? `<p class="mt-2 text-sm" data-noi18n lang="${L ? 'en' : 'de'}" style="font-style:italic;color:var(--mute)">${esc(spr)}</p>` : '';
+    const body = (ki ? `<div data-noi18n lang="${L ? 'en' : 'de'}">${p(ki.was + (zus ? ' ' + zus : ''))}${p(ki.ein)}</div>`
+      : `<p class="mt-2 text-sm">${kopf}${zus ? ` <span data-noi18n>${esc(zus)}</span>` : ''}</p>${p(lok.b)}`) + sp;
     const busy = dfxBusy && !ki ? `<p class="mt-2 text-xs" role="status" style="color:var(--mute)">Der Coach formuliert die Auswertung …</p>` : '';
     const vs = ent.vs && ent.vs.st ? ent.vs : null, wt = dfxWeiter(f, v); /* je Karte eine Entscheidung */
     /* adj wörtlich; ein „Vorschlag: …“ der Bewertung steht hier nur als Vorschlagszeile mit Kacheln (und nur, wenn dfxVor ihn zulässt) */

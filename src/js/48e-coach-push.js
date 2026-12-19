@@ -24,7 +24,7 @@ const COPU_TXT = {
     recw:['Erholungswoche: heute {dauer} entspannt.', 'Diese Woche steht Erholung im Plan. Dein Bericht wartet.', 'Erholungswoche, heute {dauer} laut Plan.'],
     test:['Laut Plan heute Fitness-Check. Dein Bericht wartet.', 'Heute ist der Fitness-Check geplant. Erst in den Bericht schauen.', 'Fitness-Check laut Plan. Gleichmäßig einteilen.'],
     other:['Heute stehen {dauer} im Plan. Dein Bericht wartet.', 'Dein Plan für heute steht. Mehr dazu in deinem Bericht.'],
-    fahrt:['Deine Auswertung wartet.']}, /* F56 (FA-22): Karte „Deine Fahrt“ noch nicht gesehen; fester Satz, keine Fahrdaten */
+    fahrt:['Deine Auswertung wartet.']}, /* F59 (FA-22): Karte „Deine Fahrt“ noch nicht gesehen; fester Satz, keine Fahrdaten */
   en:{leer:'Good morning, your report is ready.', min:'{0} minutes', std:'{0} hours',
     rest:['Rest day today. Your report is ready.', 'Nothing on the plan today. Your report is ready.', 'Rest day. More in your report.'],
     easy:['Today: {dauer} easy. Your report is ready.', 'An easy ride is on the plan today, {dauer}.', 'Base ride today, {dauer} at an easy pace.'],
@@ -106,7 +106,7 @@ function copuTeasers(){
         const art = copuArt(x, W.kr(j), W.recw);
         /* PU-4: frische Vorhersage mit Gewitter oder Böen ab 60 km/h an einem Tag draußen → neutraler Satz */
         let r3 = false; if (x && x.m > 0 && x.t !== 'rest' && wxOk && !/indoor/.test(x.vk || '') && !/Rolle/.test(x.n || '')) { try { const w = wxDay(datum, j, x); r3 = !!(w && w.src === 'api' && ((w.gust != null && w.gust >= 60) || w.storm === true)); } catch (e) { elog(e); } }
-        /* F56 (FA-22): ungesehene Auswertung von gestern oder heute; nicht am Eventtag, bei Gewitter bleibt der neutrale Satz */
+        /* F59 (FA-22): ungesehene Auswertung von gestern oder heute; nicht am Eventtag, bei Gewitter bleibt der neutrale Satz */
         let df = false; try { df = art !== 'race' && dfxPushWartet(datum); } catch (e) { elog(e); }
         text = r3 ? T.leer : df ? T.fahrt[0] : copuSatz(art, x, datum, T, L);
       }

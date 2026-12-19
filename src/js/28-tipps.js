@@ -113,7 +113,7 @@ const DYK = [
   ['hgab', 'Unter Fortschritt → Gesundheitsdaten zeigt die App jetzt auch Body Battery, Stressdauer, Schlafphasen und Intensitätsminuten von Garmin. Nur zur Ansicht, die Einschätzung für heute bleibt gleich.', 'Body Battery ansehen', "dykHgAb()", () => { try { return !gmInClaude() && hgOk(); } catch (e) { return false; } }],
   ['vo2g', 'Garmins VO2max steht jetzt in derselben Grafik wie die Werte der App: unter Fortschritt → VO2max als eigene Reihe mit Kreuzen. Nur zum Vergleich, deine Einstufung ändert sich dadurch nicht.', 'Grafik ansehen', "dykVo2g()", () => { try { return vo2gAny(); } catch (e) { return false; } }],
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
-  /* F56: Karte „Deine Fahrt“ nach jeder eingelesenen Fahrt; der Knopf führt zur Karte (sonst zu den Coach-Kennzahlen im Datenschutz) */
+  /* F59: Karte „Deine Fahrt“ nach jeder eingelesenen Fahrt; der Knopf führt zur Karte (sonst zu den Coach-Kennzahlen im Datenschutz) */
   ['dfx', 'Nach jeder eingelesenen Fahrt steht auf „Heute“ die Karte „Deine Fahrt“: was du gefahren bist, wie die App es einordnet und wie es weitergeht. Mit Daumen hoch oder runter sagst du, ob es hilfreich war; das zählt nur auf deinem Gerät.', 'Zur Karte', "dykDfx()", () => !!S.p && coOn()],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */

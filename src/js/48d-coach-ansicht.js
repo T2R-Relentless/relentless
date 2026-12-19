@@ -45,7 +45,7 @@ function coCard(){
   if (illQ) btns = [];
   if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
-  /* F56 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, steht im Spruch-Platz nur ein Verweis darauf, ohne KI-Aufruf */
+  /* F59 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, steht im Spruch-Platz nur ein Verweis darauf, ohne KI-Aufruf */
   let dfV = ''; try { dfV = dfxVerweis(pk, r); } catch (e) { elog(e); }
   if (!dfV) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   /* F51 (D2): Nennt der Kernsatz die automatische Anpassung von heute schon („Plan angepasst: heute …“), steht sie nicht noch

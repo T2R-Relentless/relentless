@@ -1,4 +1,4 @@
-/* F56: „Deine Fahrt“ – Karte nach jeder eingelesenen Fahrt (claude/fachregeln-f56-fahrt-auswertung.md, FA-1 bis FA-23):
+/* F59: „Deine Fahrt“ – Karte nach jeder eingelesenen Fahrt (claude/fachregeln-f59-fahrt-auswertung.md, FA-1 bis FA-23):
    Auswahl der Fahrt, Sätze der App ohne Pro-Code, KI-Paket f1 (Server-Whitelist, Prüfung jeder Zahl), höchstens ein KI-Aufruf je
    Fahrtag, Vorschlag nur über vorhandene Wege mit Neuprüfung, Rückgängig nach automatischer Änderung, Spruch-Verweis am Tag danach,
    Morgen-Push als fester Satz, lokale Kennzahlen, Entkopplung ab 5 %. */
@@ -31,8 +31,8 @@ function dfFake(a, srv){
   return {log, n:() => log.filter(x => x.u === '/api/coach-wunsch').length, last:() => log.filter(x => x.u === '/api/coach-wunsch').slice(-1)[0].b, kiSpruch:() => log.filter(x => x.u === '/api/coach').length};
 }
 /* gültige KI-Antwort zur Fahrt aus dfExe (95 Minuten, 150 Watt nach Rundung auf 5, Puls 128) */
-const DF_OK = {was:'Gestern warst du 95 Minuten locker unterwegs, mit 150 Watt gewichteter Leistung und einem mittleren Puls von 128.',
-  einordnung:'Genau so war die Einheit gedacht: Die Leistung lag im lockeren Bereich, und der Puls blieb über die ganze Fahrt ruhig. So eine gleichmäßige Grundlage baut Ausdauer auf, ohne dich für die nächsten Tage zu ermüden.'};
+const DF_OK = {was:'Gestern warst du 95 Minuten locker unterwegs, mit 150 Watt Normalized Power und einem mittleren Puls von 128.',
+  einordnung:'Genau so war die Einheit gedacht: Die Leistung lag im lockeren Bereich, und der Puls blieb über die ganze Fahrt ruhig. So eine gleichmäßige Grundlage baut Ausdauer auf, ohne dich für die nächsten Tage zu ermüden.', spruch:'Der Kaffeestopp wäre stolz auf dieses Tempo.'};
 
 test('FA-1 bis FA-6: Karte nur für passende Fahrten; Sätze der App ohne Pro-Code; So geht’s weiter wörtlich', async () => {
   const a = await dfApp(); a.page(null);
@@ -93,13 +93,19 @@ test('FA-19, FA-20: Prüfung des KI-Texts (Zahlen, Kürzel, Ursachen, Vorschläg
   ok(chk(DF_OK.was), 'gültig');
   ok(!chk(DF_OK.was.replace('150 Watt', '160 Watt')), 'Watt nicht im Paket');
   ok(!chk(DF_OK.was.replace('Puls von 128', 'Puls von 128 und 62 TSS')), 'TSS');
-  ok(!chk(DF_OK.was.replace('gewichteter Leistung', 'NP')), 'Kürzel NP');
+  ok(!chk(DF_OK.was.replace('Normalized Power', 'NP')), 'Kürzel NP');
   ok(!chk(DF_OK.was.replace('95 Minuten', '42 km')), 'Kilometer');
   ok(!chk(DF_OK.was, 'Der Puls stieg, weil es warm war. ' + DF_OK.einordnung), 'weil');
   ok(!chk(DF_OK.was, 'Du solltest morgen lockerer fahren. ' + DF_OK.einordnung), 'Vorschlag');
   ok(!chk(DF_OK.was, 'Schlaf war wohl knapp. ' + DF_OK.einordnung), 'Schlaf');
   ok(!chk('Gut gefahren.', 'Passt.'), 'zu kurz');
   eq(a.$(`dfxPruef({was:'x'}, ${pk})`), null, 'falsche Form');
+  /* Spruch (Absatz 3): ein Satz im Ton, ohne Zahl, nie über Körper, Alter, Gesundheit; fällt er durch, bleibt der Rest */
+  eq(dfJ(a, `dfxPruef(${JSON.stringify(DF_OK)}, ${pk})`).spr, DF_OK.spruch, 'KI-Spruch angenommen');
+  eq(dfJ(a, `dfxPruef({...${JSON.stringify(DF_OK)}, spruch:'In deinem Alter fährt man so.'}, ${pk})`).spr, '', 'Alter: Spruch fällt weg');
+  eq(dfJ(a, `dfxPruef({...${JSON.stringify(DF_OK)}, spruch:'Noch 3 Kilo, dann fliegst du.'}, ${pk})`).spr, '', 'Zahl und Gewicht');
+  eq(dfJ(a, `dfxPruef({...${JSON.stringify(DF_OK)}, spruch:'Das gönnt dir dein Herz.'}, ${pk})`).spr, '', 'Gesundheit');
+  ok(dfJ(a, `dfxPruef({...${JSON.stringify(DF_OK)}, spruch:'Das gönnt dir dein Herz.'}, ${pk})`).was, 'Rest bleibt');
   /* Server antwortet mit unpassendem Text: Sätze der App bleiben, Aufruf zählt */
   const b = await dfApp(DF_PRO), g = dfFake(b, () => ({status:200, body:{was:'Du bist 62 TSS gefahren.', einordnung:DF_OK.einordnung}})); b.page(null); b.w.dfxRun(); await b.tick(40); b.page(null);
   eq(g.n(), 1); ok(/Locker und gleichmäßig gefahren/.test(dfCard(b)), 'Sätze der App'); eq(b.$("S.coach.df[iso(-1)].st"), 'pruef'); eq(b.$('S.coach.kz.pruef'), 1);
@@ -108,6 +114,18 @@ test('FA-19, FA-20: Prüfung des KI-Texts (Zahlen, Kürzel, Ursachen, Vorschläg
   /* ohne erweiterte Zustimmung oder im ruhigen Modus kein Aufruf */
   const d = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:1}}), k = dfFake(d); d.page(null); d.w.dfxRun(); await d.tick(30); eq(k.n(), 0, 'ohne Zustimmung v2');
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors();
+});
+
+test('Coach-Ton: Paket mit Ton, fester Schlusssatz je Ton und Lage (DE und EN) ohne verbotene Wörter; ruhiger Modus ohne Spruch', async () => {
+  const a = await dfApp(); a.page(null);
+  const bad = dfJ(a, `(() => { const out = []; Object.entries(DFX_SPR).forEach(([ton, G]) => Object.entries(G).forEach(([g, A]) => A.forEach(([de, en]) => {
+    [[de, 'de'], [en, 'en']].forEach(([t, L]) => { const h = coBanHits(t, L, {}); if (h.length || /\\d/.test(t) || coWords(t) > 14 || coKiAny(coKiN(t), DFX_SPR_BAN).length) out.push(ton + g + ': ' + t + ' ' + h.join(',')); }); }))); return out; })()`);
+  eq(bad, [], 'Schlusssätze');
+  const t = dfCard(a); ok(dfJ(a, 'DFX_SPR.kumpel.ok.map(x => x[0])').some(x => t.includes(x)), 'Kumpel-Schlusssatz ohne KI: ' + t);
+  a.$("S.coach.ton = 'sachlich'; save()"); a.page(null); ok(dfJ(a, 'DFX_SPR.sachlich.ok.map(x => x[0])').some(x => dfCard(a).includes(x)), 'sachlich');
+  a.$("feelDay(todayIdx(), 'sick')"); a.page(null); ok(!dfJ(a, 'Object.values(DFX_SPR).flatMap(G => Object.values(G).flat(2))').some(x => dfCard(a).includes(x)), 'krank: kein Spruch');
+  const b = await dfApp({...DF_PRO, ton:'antreiber'}), f = dfFake(b); b.page(null); b.w.dfxRun(); await b.tick(40); eq(f.last().ton, 'antreiber', 'Ton im Paket');
+  a.noErrors(); b.noErrors();
 });
 
 test('FA-13 bis FA-16: Vorschlag nur über mfSoften, neu geprüft; Übernehmen und Plan so lassen zählen; nie bei Taper oder Event', async () => {

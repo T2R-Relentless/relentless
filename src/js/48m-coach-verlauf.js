@@ -207,7 +207,7 @@ function coFwBlock(f){
   const G = [];
   if (ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) G.push('haerter'); /* nur nach Leistung (F2) */
   if ((temp != null && temp >= 25) || (tempMax != null && tempMax >= 25) || rolle) G.push('hitze');
-  if (drift && dec >= 5) G.push('drift'); /* F56 (FA-10): ab 5 % wie exeHrCheck */
+  if (drift && dec >= 5) G.push('drift'); /* F59 (FA-10): ab 5 % wie exeHrCheck */
   if (vortage === 'hoch' || ['müde', 'sehr müde'].includes(form)) G.push('ermuedung');
   if (hm0 && pmx && pmx > hm0 + 5) G.push('messfehler');
   if (!G.length) G.push('keiner');

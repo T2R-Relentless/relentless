@@ -1,6 +1,6 @@
 /* Stündlicher Lauf des Morgen-Push (Teil 18d). Netlify führt ihn zur vollen Stunde (UTC) aus, nur auf der
    veröffentlichten Seite. Er ruft keine KI auf, sondern verschickt nur den gespeicherten Satz des Tages
-   (sonst „Guten Morgen, dein Bericht wartet.“). F56: Ist die Karte „Deine Fahrt“ noch ungesehen, schickt die App für diesen Tag
+   (sonst „Guten Morgen, dein Bericht wartet.“). F59: Ist die Karte „Deine Fahrt“ noch ungesehen, schickt die App für diesen Tag
    den festen Satz „Deine Auswertung wartet.“ (PU_TXT.fahrt) mit, nie Fahrdaten. Auswahl, Fristen und Löschen: lib/push.mjs (puAuswahl, puLauf).
    Keine console-Ausgaben, alle Fehler abgefangen, Antwort nur mit Zählern. */
 import {puLauf} from './lib/push.mjs';
