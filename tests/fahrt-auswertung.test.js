@@ -442,3 +442,102 @@ test('K1-8, K1-9: Karte klappt ab dem zweiten Ansehen ein, Vorschlag hält sie o
   const d = await dfApp(DF_PRO, {exe:"{verdict:'nodata', hasP:false, np:0, hrAvg:0, hr:null, hrc:null}"}); d.page(null); eq(d.$('dfxVerweis(coPack(), coRule(coPack()))'), '', 'nodata: kein Verweis');
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors();
 });
+
+/* ---------- Korrekturrunde 1: Tester-Ergänzungen ---------- */
+test('K1-1b: Widerruf nach Ja – kein f1, kein Verweis, keine Frage mehr; Nein und Widerruf überstehen Neustart; ohne Pro keine Frage; Englisch', async () => {
+  /* Widerruf über den Schalter in den Coach-Einstellungen */
+  const a = await dfApp(DF_PRO), f = dfFake(a); a.page('set-coach');
+  ok(a.$("document.getElementById('dfxOkI').checked"), 'mit Zustimmung angehakt');
+  ok(a.$("document.getElementById('dfxOkI').closest('label').getBoundingClientRect().height >= 44"), 'Schalter mindestens 44 pt');
+  a.$("(() => { const i = document.getElementById('dfxOkI'); i.checked = false; i.dispatchEvent(new Event('change')); })()"); await a.tick(30);
+  ok(!a.$('!!S.coach.dfOk') && a.$('!!S.coach.dfNo'), 'Widerruf gespeichert'); ok(!a.$('dfxOk()'));
+  a.page(null); a.w.dfxRun(); await a.tick(40); eq(f.n(), 0, 'nach Widerruf kein f1');
+  eq(a.$('dfxVerweis(coPack(), coRule(coPack()))'), '', 'nach Widerruf kein Verweis');
+  ok(!/automatisch auswerten\?/.test(dfCard(a)) && /Deine Fahrt/.test(dfCard(a)), 'Karte mit Sätzen der App, ohne erneute Frage: ' + dfCard(a));
+  ok(/Locker und gleichmäßig gefahren/.test(dfCard(a)), 'Sätze der App bleiben');
+  const a2 = await boot({now:dfNow, store:a.store()}); a2.page(null); ok(!a2.$('dfxOk()') && !/automatisch auswerten\?/.test(dfCard(a2)), 'Widerruf nach Neustart');
+  /* Nein in der Karte übersteht Neustart; spätere Zustimmung in den Einstellungen löscht das Nein */
+  const b = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}); b.page(null);
+  b.$("document.querySelectorAll('#fx-dfxfrag button')[1].click()"); await b.tick(20); ok(b.$('!!S.coach.dfNo'), 'Nein per Knopf');
+  const b2 = await boot({now:dfNow, store:b.store()}); b2.page(null); ok(!/automatisch auswerten\?/.test(dfCard(b2)), 'Nein nach Neustart gemerkt');
+  b2.page('set-coach'); ok(!b2.$("document.getElementById('dfxOkI').checked"), 'nach Nein nicht angehakt');
+  b2.w.dfxOkSet(true); ok(b2.$('dfxOk()') && !b2.$('S.coach.dfNo'), 'spätere Zustimmung löscht Nein');
+  /* Ja per Knopf in der Karte startet f1 */
+  const c = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}), g = dfFake(c); c.page(null);
+  c.$("document.querySelectorAll('#fx-dfxfrag button')[0].click()"); await c.tick(40); eq(g.n(), 1, 'Ja-Knopf: f1 läuft'); ok(!/automatisch auswerten\?/.test(dfCard(c)), 'Frage weg');
+  /* ohne Pro-Code: keine Frage, kein Schalter; Zustimmung ohne Pro wirkt nicht; falsche Version der Zustimmung zählt nicht */
+  const d = await dfApp({dfOk:{at:1, v:1}}), h = dfFake(d); d.page(null); ok(!/automatisch auswerten\?/.test(dfCard(d)), 'ohne Pro keine Frage'); ok(!d.$('dfxOk()'));
+  d.w.dfxRun(); await d.tick(30); eq(h.n(), 0, 'ohne Pro kein f1'); d.page('set-coach'); ok(!d.$("!!document.getElementById('dfxOkI')"), 'ohne Pro kein Schalter');
+  const e = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}, dfOk:{at:1, v:0}}); ok(!e.$('dfxOk()'), 'andere Version der Zustimmung zählt nicht'); e.page(null); ok(/automatisch auswerten\?/.test(dfCard(e)), 'erneut gefragt');
+  /* Englisch: Schalter in den Einstellungen */
+  const en = await dfApp(DF_PRO); await en.en(); en.page('set-coach'); ok(/Let the coach review my rides automatically/.test(en.$("document.getElementById('fx-dfxok').innerText")), 'EN-Schalter');
+  [a, a2, b, b2, c, d, e, en].forEach(x => x.noErrors());
+});
+
+test('K1-1c: Sicherung – alte Sicherung ohne dfOk fragt wieder, dfOk/dfNo reisen in der Sicherung mit', async () => {
+  const a = await dfApp(DF_PRO); ok(/\\?"dfOk\\?":\{/.test(a.$('JSON.stringify(bkRaw(false))')), 'dfOk in der Sicherung');
+  const b = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}); b.$('delete S.coach.dfOk; delete S.coach.dfNo; delete S.coach.dfV; save()');
+  const c = await boot({now:dfNow, store:b.store()}); c.page(null); ok(/Soll der Coach deine Fahrten automatisch auswerten\?/.test(dfCard(c)), 'alter Stand: Frage');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('K1-9b: Gegenprobe Tagesspruch – ohne Auswertung holt die Coach-Karte den KI-Spruch, am Verweis-Tag nicht (auch nach Daumen und Neustart)', async () => {
+  /* Gegenprobe: Pro ohne dfOk, kein f1, kein Verweis → /api/coach läuft wie bisher */
+  const a = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}), f = dfFake(a); a.page(null); await a.tick(60);
+  ok(f.kiSpruch() >= 1, 'ohne Auswertung: KI-Tagesspruch wird geholt (' + f.kiSpruch() + ')'); ok(!a.$('dfxSpruchAus()'));
+  /* Verweis-Tag ohne f1 (Auswertung offline gescheitert): kein /api/coach */
+  const b = await dfApp(DF_PRO), g = dfFake(b, () => 'netz'); b.page(null); await b.tick(60);
+  eq(b.$('S.coach.df[iso(-1)].kiTag || null'), null, 'f1 nicht gelaufen');
+  ok(/Deine Auswertung der letzten Fahrt/.test(b.$("(document.getElementById('fx-cocard') || {textContent:''}).textContent")), 'Verweis steht');
+  eq(b.$('S.coach.dfV'), b.$('iso(0)'), 'Verweis-Tag gemerkt'); eq(g.kiSpruch(), 0, 'Verweis-Tag: kein /api/coach');
+  b.w.dfxDaumen(1); b.page(null); await b.tick(60); eq(b.$('dfxVerweis(coPack(), coRule(coPack()))'), '', 'nach Daumen kein Verweis mehr'); eq(g.kiSpruch(), 0, 'auch nach Daumen kein /api/coach');
+  const b2 = await boot({now:dfNow, store:b.store()}), g2 = dfFake(b2); b2.page(null); await b2.tick(60); eq(g2.kiSpruch(), 0, 'nach Neustart am selben Tag kein /api/coach');
+  /* am Folgetag (kein Verweis mehr; KI-Aufruf für diesen Fahrtag schon verbraucht, also kein f1) wieder normal */
+  b.$('S.coach.df[iso(-1)].n = 1; save()');
+  const c = await boot({now:dfNow + 864e5, store:b.store()}); dfFake(c, () => 'netz'); c.page(null); await c.tick(60); ok(!c.$('dfxSpruchAus()'), 'Folgetag ohne f1 und ohne Verweis: Spruch wieder frei');
+  [a, b, b2, c].forEach(x => x.noErrors());
+});
+
+test('K1-8b: Einklappen – erstes Ansehen offen, Zustimmungsfrage hält offen, Englisch eingeklappt, nach Neustart bleibt zu', async () => {
+  const a = await dfApp(); a.page(null); await a.tick(20);
+  ok(a.$('!!S.coach.df[iso(-1)].seen'), 'gesehen'); a.page(null); ok(!a.$("document.querySelector('#fx-dfx button[aria-expanded=\"false\"]')"), 'gleiche Sitzung, erstes Ansehen: offen');
+  ok(/So geht’s weiter/.test(dfCard(a)), 'Inhalt sichtbar');
+  /* Uhr steht in der Testumgebung: Neustart eine Minute später */
+  const a2 = await boot({now:dfNow + 6e4, store:a.store()}); a2.page(null); ok(a2.$("!!document.querySelector('#fx-dfx button[aria-expanded=\"false\"]')"), 'nach Neustart (zweites Ansehen) eingeklappt');
+  const b = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}); b.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, seen:1, th:1}; save()"); b.page(null);
+  ok(/automatisch auswerten\?/.test(dfCard(b)) && !b.$("document.querySelector('#fx-dfx button[aria-expanded=\"false\"]')"), 'offene Frage hält die Karte offen');
+  const e = await dfApp(); e.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, seen:1}; save()"); await e.en(); e.page(null);
+  ok(/Your ride/.test(dfCard(e)) && /Yesterday/.test(dfCard(e)) && /\d+\/100/.test(dfCard(e)) && !/Deine Fahrt|Gestern/.test(dfCard(e)), 'EN eingeklappt: ' + dfCard(e));
+  /* Zuklappen nach dem Aufklappen */
+  e.$("document.querySelector('#fx-dfx button[aria-expanded]').click()"); eq(e.$("document.querySelector('#fx-dfx button[aria-expanded]').getAttribute('aria-expanded')"), 'true');
+  e.$("document.querySelector('#fx-dfx button[aria-expanded]').click()"); eq(e.$("document.querySelector('#fx-dfx button[aria-expanded]').getAttribute('aria-expanded')"), 'false', 'wieder zu');
+  [a, a2, b, e].forEach(x => x.noErrors());
+});
+
+test('K1-2b: xrHome auf Heute – bei offenem Vorschlag nur „Deine Fahrt“, ohne Vorschlag beide Karten wie bisher', async () => {
+  const a = await dfApp({}, {exe:false});
+  a.$(dfzX("{day:iso(0), i:3, prop:{st:'open', sel:0, alts:[{t:'Freitag ein Viertel kürzer', d:{5:{...S.plan[5], m:56, n:'Sweet Spot kürzer', xr:'e1', orig:S.plan[5]}}}]}}"));
+  a.$('paLive = () => true'); let t = a.page(null);
+  ok(/Deine Fahrt/.test(t) && !/Zusatzfahrt erkannt/i.test(t), 'offener Vorschlag: nur eine Karte');
+  /* Zusatzfahrt ohne Vorschlag (ungesehen): xrHome bleibt */
+  const b = await dfApp({}, {exe:false}); b.$(dfzX('{day:iso(0), i:3}')); t = b.page(null);
+  eq(b.$("dfxZeigt('e1')"), false); ok(/Zusatzfahrt erkannt/i.test(t) && /Deine Fahrt/.test(t), 'ohne Vorschlag: xrHome wie bisher');
+  /* im ruhigen Modus kein Vorschlag in der Karte → xrHome zeigt ihn */
+  const c = await dfApp({}, {exe:false});
+  c.$(dfzX("{day:iso(0), i:3, prop:{st:'open', sel:0, alts:[{t:'Freitag ein Viertel kürzer', d:{5:{...S.plan[5], m:56, n:'Sweet Spot kürzer', xr:'e1', orig:S.plan[5]}}}]}}"));
+  c.$("paLive = () => true; dfxRegel = () => ({id:'R2'})"); eq(c.$("dfxZeigt('e1')"), false, 'R2: Vorschlag nicht in der Karte, xrHome bleibt');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('K1-3: Englische Pulsbegriffe bestehen dfxText, echte Warnwörter weiterhin nicht', async () => {
+  const c = await dfApp(DF_PRO), h = dfFake(c); await c.en(); c.page(null); c.w.dfxRun(); await c.tick(40); const pe = JSON.stringify(h.last());
+  const EW = 'Yesterday you rode 95 minutes at an easy pace, with 150 watts of normalized power and an average heart rate of 128.';
+  const EE = 'That is exactly how this session was meant to feel: the power stayed in the easy range and your heart rate stayed calm the whole way. Steady rides like this build endurance without tiring you out for the next days.';
+  const ce = (was, ein) => c.$(`!!dfxPruef(${JSON.stringify({was, einordnung:ein || EE})}, ${pe})`);
+  ok(ce(EW), 'average heart rate + heart rate in der Einordnung');
+  ok(ce(EW.replace('an average heart rate', 'a mean heart rate')), 'mean heart rate'); ok(ce(EW.replace('an average heart rate of 128', 'a heart rate of 128')), 'heart rate');
+  ok(ce(EW.replace('an average heart rate', 'an average Heart Rate')), 'Groß/klein egal');
+  ok(!ce(EW, EE.replace('Steady rides', 'Watch your heart. Steady rides')), '„heart“ allein bleibt gesperrt');
+  ok(!ce(EW, EE.replace('Steady rides', 'If there is chest pain, see a doctor. Steady rides')), 'doctor/pain bleibt gesperrt');
+  c.noErrors();
+});
