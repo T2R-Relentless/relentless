@@ -1196,6 +1196,7 @@ function coWuUi(){
 }
 /* Hinweis „Wusstest du schon?“: zur Startseite, „Frag den Coach“ aufgeklappt und der Cursor im Feld (sonst auf dem Knopf) */
 function dykCoWu(){ if (!coWuOn()) return dykSet('settings', 'coki'); /* ohne Pro-Code kein Knopf: zum Pro-Code-Feld */
+  try { if (coMinAn()) { S.coach.min = 0; save(); } } catch (e) { elog(e); } /* F60: minimierte Coach-Karte öffnen, sonst fehlt das Feld */
   coWuFdTag(); if (coWuKi() && coWuNfKann(coWuSt)) { coWuSt = {...coWuSt, open:true}; navGo(null); return dykFocus('fx-cowunf', ['#coWuNf']); } /* laufender Faden bleibt, Cursor in „Nachfragen“ */
   coWuSt = {st:'leer', txt:'', open:true}; navGo(null); dykFocus('fx-cowu', ['#coWuIn', '#coWuBtn']); }
 DYK_FN.dykCoWu = () => dykCoWu();

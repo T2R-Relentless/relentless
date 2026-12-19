@@ -80,7 +80,9 @@ function coCard(){
   /* D6: Die Erklärung zum Puls-Hinweis steht unter „Mehr“ (ein Aufklapper je Karte), der Pflichtsatz bleibt sichtbar */
   const hrE = r.hs && kern && !(aeK + aeT).includes('aeWhy') ? coHrErkl(L) : '';
   const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(dfI.spr ? '' : rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE; /* F60: mit Schlusssatz der Auswertung kein zweiter Spruch */
-  const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
+  /* Korrekturrunde 1: Mit Auswertung entfällt die Begrüßung „Heute …, Wie geht es dir?“ (R5a), damit die Einheit des Tages im ersten Bildschirm beginnt */
+  const grussAus = !!dfH && !dfI.zu && r.id === 'R5a'; /* steht die Auswertung unter „Mehr“, bleibt die Begrüßung */
+  const kernH = grussAus ? '' : kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
   const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : ''; coW5HrKarte = !!zus; /* F54 C4: Pflichtsatz nicht doppelt */
   const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
   /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
@@ -90,19 +92,21 @@ function coCard(){
   /* je Karte höchstens eine Kachelgruppe: mit eigenen Knöpfen (Regel, Frage, „Plan angepasst“) entfällt die Zeile der Antworten */
   const eigen = !!knH || !!aeT || aeK.includes('<button') || !!dfI.ka; /* F60: auch Vorschlag oder Frage der Auswertung */
   /* Zusatzfahrt bei noch offener Einheit (fr.offen): Die Antworten bleiben, darunter der Weg zur Fahrt-Bewertung */
-  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH)) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
+  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, grussAus || (!/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH))) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
   /* F60: Minimieren. Einmal je Fall öffnet sich die Karte von selbst (Vorschlag, automatische Anpassung, Zustimmungsfrage, R0/R1, Puls-Hinweis) */
-  const sich = /^R0/.test(r.id) || r.id === 'R1' || !!r.hs;
+  const sich = /^R0/.test(r.id) || r.id === 'R1' || r.id === 'VL4' || !!r.hs; /* VL4: erste Fahrt nach Krankheit besser locker */
   let fall = []; try { fall = [dfI.vor ? 'dv:' + dfI.d + ':' + dfI.vor : '', dfI.frag ? 'df:frag' : '', r.kn && CO_PLAN.includes(r.kn) && !done && btns.length ? 'rv:' + today + ':' + r.id + ':' + r.kn : '',
     ...(S.ae ? aeSt().L.filter(aeLive).map(e => 'ae:' + e.k) : []), aeAskNow() ? 'ae:ask:' + today : '', sich ? 'r:' + today + ':' + r.id + (r.hs && r.hs.id ? ':' + r.hs.id : '') : '']; } catch (e) { elog(e); }
   const vorW = !!dfI.vor || fall.some(k => /^rv:/.test(k));
   coMinFall(fall);
   /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
   if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');
-  const dfIn = dfH && !dfI.zu ? dfH : '', dfMehr = dfH && dfI.zu ? dfH : '';
+  const dfIn = dfH && !dfI.zu ? dfH : '', dfMehr = dfH ? (dfI.zu ? dfH : dfI.mehr || '') : '';
+  /* Korrekturrunde 1: Mit Auswertung steht „Frag den Coach“ unter „Mehr“, solange das Feld zu ist und kein „Rückgängig“ daran hängt */
+  const wuH = coWuKarte(); let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}">${coMinKopf()}${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${kern || dfMehr ? coMehrUi(kern ? mehr : '', L, dfMehr) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${kern || dfMehr || wuMehr ? coMehrUi(kern ? mehr : '', L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
 }
 /* Teile eines Textes weglassen, die wörtlich im Kernsatz stehen (ganze Sätze ab 12 Zeichen) */
 function coMehrOhne(txt, kern){
@@ -139,7 +143,7 @@ function coMinKopf(){
 }
 /* minimierte Karte: eine Zeile (die ganze Zeile öffnet sie); h: 'neu' | 'vor' | ''; unten: Sicherheitssätze, die nie verborgen sind */
 function coMinZeile(h, unten){
-  const t = h === 'vor' ? 'Vorschlag wartet' : h === 'neu' ? 'Neue Auswertung deiner Fahrt' : '';
+  const t = h === 'vor' ? 'Vorschlag wartet' : h === 'neu' ? 'Fahrt ausgewertet' : '';
   return `<section class="panel cocard px-4" id="fx-cocard"><button id="fx-comin" class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" onclick="coMinSet(false)"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b>${t ? ` <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">${t}</span>` : ''}</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(CO_CHEV_ZU, 20)}</span></button>${unten || ''}</section>`;
 }
 /* Hinweis „Wusstest du schon?“: zum Knopf „Minimieren“ der Coach-Karte */

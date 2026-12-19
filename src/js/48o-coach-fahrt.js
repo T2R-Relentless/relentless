@@ -15,7 +15,7 @@
    FTP-Knopf), vor jeder Anzeige und beim Tipp neu geprüft; was die App schon automatisch geändert hat (A-E8), steht mit
    „Rückgängig“ da. Die Karte ändert den Plan nie selbst.
    Speicher (Teil von S.coach und damit der Sicherung; ältere Stände ohne die Felder laden wie bisher):
-   S.coach.df = {Fahrtag: {at, k (Bewertung), n (KI-Aufrufe), st, ki:{was, ein, k, L}, seen, th (1 | -1), vs:{t, st}}}, höchstens 14 Tage;
+   S.coach.df = {Fahrtag: {at, k (Bewertung), n (KI-Aufrufe), st, ki:{was, ein, spr, k, L, rp (Anstrengung, die die KI kannte)}, seen, th (1 | -1), vs:{t, st}}}, höchstens 14 Tage;
    S.coach.kz = {up, down, ja, nein, leer, ki, pruef} (lokale Kennzahlen, FA-23; nichts davon verlässt das Gerät).
    Korrekturrunde 1: eigene einmalige Zustimmung S.coach.dfOk = {at, v:1} (Nein: S.coach.dfNo = {at}), gefragt in der Karte,
    widerrufbar in den Coach-Einstellungen; ohne sie keine KI. An einem Tag mit f1-Aufruf (oder an dem eine frische, noch nicht
@@ -160,8 +160,12 @@ function dfxVor(f, r){
       return {t:'prop', id:e.id, l:a.t}; }
     const w = +String(f.k).split('-')[0];
     if (e.verdict === 'ok' || dfxAbw(e) < .1) return null; /* FA-13 */
+    /* Korrekturrunde 1: Hat der Coach oben heute schon den Plan geändert (z. B. R7 „Heute locker statt hart“), entfällt ein Kürzen derselben
+       Einheit (nicht doppelt entlasten); nach einem Verschieben stimmen die Tage der Bewertung nicht mehr, dann gar kein Kürzen */
+    const ca = S.coach && S.coach.act && S.coach.act.d === iso(0) && CO_PLAN.includes(S.coach.act.k) ? S.coach.act.k : '';
     for (const a of e.acts || []) {
       const m = /^mfSoften\((\d+)\)$/.exec(a[1] || ''); if (!m) continue; const j = +m[1], x = S.plan[j];
+      if (ca && (j === todayIdx() || ['mv', 'mvtest', 'mvmiss'].includes(ca))) continue;
       if (w === S.wk && x && !x.adapted && HARD.includes(x.t) && exeSoftOf(x) && dfxTagOk(j)) return {t:'soft', j, l:`„${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}`, voll:`Vorschlag: „${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}.`};
     }
     if (ruhig) return null; /* ruhiger Modus: nur Kürzen (CO_WU_RUHIG) */
@@ -267,7 +271,7 @@ async function dfxHol(f){
     if (s === 0) { ent.st = 'netz'; coKiErr('f1-netz'); } /* zählt nicht: beim nächsten Öffnen neu */
     else {
       ent.n = (ent.n || 0) + 1; ent.kiTag = iso(0); /* FA-21 neu: an diesem Tag kein KI-Tagesspruch */
-      if (s === 200) { const r = dfxPruef(j, pk); if (r) { ent.ki = {was:r.was, ein:r.ein, spr:r.spr || '', k:f.k, L:pk.sprache}; ent.st = 'ki'; dfxKz('ki'); } else { ent.st = 'pruef'; dfxKz('pruef'); coKiErr('f1-pruef'); } }
+      if (s === 200) { const r = dfxPruef(j, pk); if (r) { ent.ki = {was:r.was, ein:r.ein, spr:r.spr || '', k:f.k, L:pk.sprache, rp:pk.rpe || ''}; ent.st = 'ki'; dfxKz('ki'); } else { ent.st = 'pruef'; dfxKz('pruef'); coKiErr('f1-pruef'); } }
       else { const er = j && typeof j.error === 'string' ? j.error : ''; ent.st = 'fehler'; coKiErr(er ? 'f1-srv-' + er : 'f1-http-' + s); }
     }
   }
@@ -389,28 +393,35 @@ function dfxGl(h, L){
     return h.replace(/Normalized Power/, m => { done = true; return `<span class="gl" tabindex="0" role="button" data-g="${i}">${m}</span>${L || /gewichtete Leistung/.test(h) ? '' : ' (gewichtete Leistung)'}`; }); } catch (e) { elog(e); return h; }
 }
 /* F60: Inhalt der Auswertung für die Coach-Karte (coCard, 48d; ohne Coach-Karte dfxSolo). Die Kennung fx-dfx bleibt am Block.
-   Setzt dfxLz: zu (steht unter „Mehr“), neu (noch nicht gesehen), vor (offener Vorschlag), frag (Zustimmungsfrage), ka (eigene Kacheln).
-   o.warte: die Coach-Karte hat schon eigene Knöpfe (je Karte eine Kachelgruppe); Vorschlag und Frage warten dann mit einem Satz. */
+   Setzt dfxLz: zu (steht unter „Mehr“), neu (noch nicht gesehen), vor (offener Vorschlag), frag (Zustimmungsfrage), ka (eigene Kacheln),
+   mehr (Einordnung und Schlusssatz für „Mehr“, wenn der Block offen steht).
+   o.warte: die Coach-Karte hat schon eigene Knöpfe (je Karte eine Kachelgruppe); Vorschlag, „Rückgängig“ und Frage warten dann mit einem Satz.
+   Korrekturrunde 1: offen nur die Kurzfassung (was gefahren, Anstrengung, Vorschlag mit Knöpfen, Daumen); Einordnung und Schlusssatz
+   stehen unter „Mehr“. „Zur Fahrt-Bewertung“ ist ein Link in der Kopfzeile. */
 function dfxTeil(o){
   o = o || {};
   dfxLz = null;
   try {
     const f = dfxAkt(); if (!f) return '';
     const st = dfxSt(); let ent = st[f.d]; if (!ent) { ent = st[f.d] = {at:Date.now(), k:f.k, n:0}; dfxClean(); }
-    const L = dfxL(), r = dfxRegel(), v = dfxVor(f, r), lok = dfxLokal(f), ki = ent.ki && ent.ki.k === f.k && ent.ki.L === (L ? 'en' : 'de') ? ent.ki : null;
+    const L = dfxL(), r = dfxRegel(), v = dfxVor(f, r), lok = dfxLokal(f);
+    /* FA-11: Hat die Anstrengung „härter als erwartet“ ergeben, nachdem die KI formuliert hat, gilt ihr Text nicht mehr (Sätze der App) */
+    let ki = ent.ki && ent.ki.k === f.k && ent.ki.L === (L ? 'en' : 'de') ? ent.ki : null; if (ki && dfxRpHart(f) && ki.rp !== 'haerter') ki = null;
     const p = (t, gl) => t ? `<p class="mt-2 text-sm">${gl ? dfxGl(esc(t), L) : esc(t)}</p>` : '';
     const zus = !f.extra && f.zus > 0 ? (f.zus === 1 ? DFX_TXT.zus1[L] : DFX_TXT.zusN[L].replace('{n}', f.zus)) : '';
     const kopf = lok.t ? `<span data-noi18n>${esc(lok.t)}</span>: <span>${esc(lok.a)}</span>${lok.s != null ? ` <span data-noi18n>(${esc(lok.s)}/100)</span>` : ''}` : `<span>${esc(lok.a)}</span>`;
     /* Absatz 3: Spruch der KI im gewählten Ton, sonst der feste Schlusssatz der App (wie der Spruch der Coach-Karte gesetzt) */
     const spr = (ki && ki.spr && !dfxRuhig(r) ? ki.spr : '') || dfxSprLokal(f, L), sp = spr ? `<p class="mt-2 text-sm" data-noi18n lang="${L ? 'en' : 'de'}" style="font-style:italic;color:var(--mute)">${esc(spr)}</p>` : '';
-    const body = (ki ? `<div data-noi18n lang="${L ? 'en' : 'de'}">${p(ki.was + (zus ? ' ' + zus : ''), 1)}${p(ki.ein, !/Normalized Power/.test(ki.was))}</div>`
-      : `<p class="mt-2 text-sm">${kopf}${zus ? ` <span data-noi18n>${esc(zus)}</span>` : ''}</p>${p(lok.b)}`) + sp;
+    const lg = `data-noi18n lang="${L ? 'en' : 'de'}"`;
+    const was = ki ? `<div ${lg}>${p(ki.was + (zus ? ' ' + zus : ''), 1)}</div>` : `<p class="mt-2 text-sm">${kopf}${zus ? ` <span data-noi18n>${esc(zus)}</span>` : ''}</p>`;
+    const ein = ki ? `<div ${lg}>${p(ki.ein, !/Normalized Power/.test(ki.was))}</div>` : p(lok.b);
     const busy = dfxBusy && !ki ? `<p class="mt-2 text-xs" role="status" style="color:var(--mute)">Der Coach formuliert die Auswertung …</p>` : '';
     const vs = ent.vs && ent.vs.st ? ent.vs : null, wt = dfxWeiter(f, v); /* je Karte eine Entscheidung */
     /* adj wörtlich; ein „Vorschlag: …“ der Bewertung steht hier nur als Vorschlagszeile mit Kacheln (und nur, wenn dfxVor ihn zulässt) */
     const weiter = wt && !/^Vorschlag:/.test(wt) && !(v && ['undo', 'sundo', 'xundo'].includes(v.t)) ? `<p class="mt-3 text-sm"><b>So geht’s weiter:</b> <span>${esc(wt)}</span></p>` : '';
     let vor = '';
     if (v && v.t === 'undo') vor = ''; /* automatische Änderung: „Rückgängig“ steht schon in „Dein Coach“ bzw. im Hinweis darüber */
+    else if (v && (v.t === 'sundo' || v.t === 'xundo') && o.warte) vor = `<p class="mt-2 text-sm">${esc(v.l)}</p><p class="mt-1 text-sm" id="fx-dfxwarte" style="color:var(--mute)">„Rückgängig“ erscheint hier, sobald du oben entschieden hast.</p>`;
     else if (v && (v.t === 'sundo' || v.t === 'xundo')) vor = `${vs && vs.st === 'ok' ? '<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen.</p>' : ''}<p class="mt-2 text-sm">${esc(v.l)}</p>${coKa([coKaBtn(`dfxTake('${ja(dfxVorSig(v))}')`, 'Rückgängig', false)], {id:'fx-dfxvor', aria:'Plan angepasst'}).replace('class="cokach', 'style="--cokn:1" class="cokach')}`;
     else if (vs) vor = ['undo', 'xundo', 'sundo'].includes(vs.t) ? '' : `<p class="mt-2 text-sm" role="status" style="color:${vs.st === 'ok' ? 'var(--ok)' : 'var(--mute)'}">${vs.st === 'ok' ? 'Übernommen.' : 'Der Plan bleibt, wie er ist.'}</p>`;
     else if (v && o.warte) vor = `<p class="mt-3 text-sm" id="fx-dfxwarte" style="color:var(--mute)">Zu dieser Fahrt gibt es noch einen Vorschlag. Er erscheint, sobald du oben entschieden hast.</p>`;
@@ -420,28 +431,57 @@ function dfxTeil(o){
     /* F60: Daumen als kleine Icon-Zeile (je Karte nur eine Kachelgruppe); Tippfläche 44 pt, Name über aria-label */
     const dau = (k, ico, l) => `<button class="dfxth" aria-label="${l}" title="${l}" aria-pressed="${th === k}" onclick="dfxDaumen(${k})" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:${th === k ? 'var(--coach)' : 'var(--mute)'}"><span aria-hidden="true" style="display:flex">${svgI(ico, 20)}</span></button>`;
     const daumen = `<div class="mt-2 flex items-center gap-1" role="group" aria-labelledby="dfxThL"><span class="min-w-0 flex-1 text-xs" id="dfxThL" style="color:var(--mute)">War das hilfreich?</span>${dau(1, DFX_UP, 'Hilfreich')}${dau(-1, DFX_DOWN, 'Nicht hilfreich')}</div>`;
-    /* gesehen: einmal in der offenen Coach-Karte sichtbar gewesen (für die Morgen-Push FA-22 und den Spruch FA-21); minimiert nie */
-    if (!ent.seen && !coMinAn()) { try { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') setTimeout(() => { try { const q = dfxSt()[f.d], el = document.getElementById('fx-dfx');
+    /* gesehen: einmal in der offenen Coach-Karte sichtbar gewesen (für die Morgen-Push FA-22 und den Spruch FA-21); minimiert nie.
+       Der Zeitgeber prüft erst nach dem Aufbau, ob die Karte offen ist (sie kann im selben Aufbau aufgehen) */
+    if (!ent.seen) { try { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') setTimeout(() => { try { const q = dfxSt()[f.d], el = document.getElementById('fx-dfx');
       if (q && !q.seen && el && !coMinAn() && el.getClientRects().length && document.visibilityState !== 'hidden') { q.seen = Date.now(); dfxJetzt = f.d; save(); } } catch (e) { elog(e); } }, 0); } catch (e) { elog(e); } }
     /* Zustimmung (einmalig, mit Pro-Code): ohne Ja nur die Sätze der App */
     const frag = dfxFrag() && !f.nodata && !f.fest && !o.warte ? `<div class="mt-3 p-3" id="fx-dfxfrag" style="background:var(--tint);border:1px solid var(--line)"><p class="text-sm font-semibold">Soll der Coach deine Fahrten automatisch auswerten?</p><p class="mt-1 text-xs">${DFX_OK_KURZ}</p>${dfxOkWas('dfxOkWasK')}
       ${coKa([coKaBtn('dfxOkSet(true)', 'Ja, auswerten', true), coKaBtn('dfxOkSet(false)', 'Nein, danke', false)], {aria:'Fahrten automatisch auswerten'}).replace('class="cokach', 'style="--cokn:2" class="cokach')}</div>` : '';
+    /* Korrekturrunde 1 (FA-11): Anstrengung der geplanten Einheit bis 1 Tag nach der Fahrt; als Kacheln, wenn die Karte sonst keine
+       Kachelgruppe hat, sonst als Zeile mit Sprung zum Feld in der Fahrt-Bewertung */
     /* unter „Mehr“: nach dem Daumen oder ab dem zweiten Ansehen (frühere Sitzung oder früherer Tag); offener Vorschlag und offene Frage halten sie sichtbar */
     const offen = !!(v && !vs && v.t !== 'undo') || !!frag || !!dfxMsg;
     const zu = !offen && (!!th || !!(ent.seen && (dfxJetzt !== f.d || lstr(new Date(ent.seen)) < iso(0))));
-    dfxLz = {d:f.d, zu, neu:!ent.seen && !f.nodata, vor:offen && !!(v && !vs && !['undo', 'sundo', 'xundo'].includes(v.t)) ? dfxVorSig(v) : '', frag:!!frag, ka:/class="cokach/.test(vor + frag), spr:!!spr};
-    const kopfz = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(DFX_IC, 20)}</span><span class="min-w-0 flex-1 text-sm font-semibold" id="dfxH">Deine Fahrt</span><span class="text-xs" style="color:var(--mute)">${dfxTagTxt(f)}</span></div>`;
+    /* steht die Auswertung unter „Mehr“, nur die Zeile (die Kacheln wären verborgen und hielten die Antworten der Karte zurück) */
+    const rpeF = dfxRpeFrag(f), rpeKa = rpeF && !zu && !o.warte && !frag && !/class="cokach/.test(vor);
+    const rpe = !rpeF ? '' : rpeKa ? `<div id="fx-dfxrpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${coKa(['l', 'p', 'h'].map(k => coKaBtn(`dfxRpeSet('${ja(k)}')`, CO_RPE_L[k], false, 'aria-pressed="false" ')), {eng:true, aria:'Wie war’s?'}).replace('class="cokach', 'style="--cokn:3" class="cokach')}</div>`
+      : `<p class="mt-2 text-sm" id="fx-dfxrpe"><span>Wie anstrengend war’s?</span> <button class="colink" style="min-height:44px" onclick="dfxRpeSprung()">Eintragen</button></p>`;
+    const kz = !f.extra ? coRpeKzUi({e:f.e}, L) : '';
+    dfxLz = {d:f.d, zu, neu:!ent.seen && !f.nodata, vor:offen && !!(v && !vs && !['undo', 'sundo', 'xundo'].includes(v.t)) ? dfxVorSig(v) : '', frag:!!frag, ka:/class="cokach/.test(vor + frag + rpe), spr:!!spr, mehr:''};
+    const tag = dfxTagTxt(f);
+    const link = `<button class="colink" style="min-height:44px;display:inline-flex;align-items:center;gap:2px;text-decoration:none;color:var(--coach)" aria-label="Zur Fahrt-Bewertung" onclick="dfxZurBew()"><span>Bewertung</span><span aria-hidden="true" style="display:flex">${svgI('<path d="M9 6l6 6-6 6"/>', 16)}</span></button>`;
+    const kopfz = `<div class="flex items-center gap-2" style="margin:-10px 0"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(DFX_IC, 20)}</span><span class="min-w-0 flex-1 text-sm"><b id="dfxH">Deine Fahrt</b> <span aria-hidden="true" style="color:var(--mute)">·</span> <span style="color:var(--mute)">${tag}</span></span>${link}</div>`;
+    const ende = `${frag ? '' : daumen}`;
+    if (zu) return `<div class="mt-3 pt-3" id="fx-dfx" role="group" aria-labelledby="dfxH" style="border-top:1px solid var(--line)">${kopfz}
+      ${was}${ein}${sp}${busy}${frag}${weiter}${rpe}${kz}${vor}${msg}${ende}</div>`;
+    dfxLz.mehr = ein + sp ? `<div id="fx-dfxmehr">${ein}${sp}</div>` : '';
     return `<div class="mt-3 pt-3" id="fx-dfx" role="group" aria-labelledby="dfxH" style="border-top:1px solid var(--line)">${kopfz}
-      ${body}${busy}${frag}${weiter}${vor}${msg}${frag ? '' : daumen}<div class="colinks mt-1"><button class="colink" onclick="dfxZurBew()">Zur Fahrt-Bewertung</button></div></div>`;
+      ${was}${busy}${frag}${weiter}${rpe}${kz}${vor}${msg}${ende}</div>`;
   } catch (e) { elog(e); dfxLz = null; return ''; }
 }
+/* Anstrengung („Wie war’s?“) fragen: geplante Einheit, höchstens 1 Tag alt, noch ohne rpe, kein offener Teil */
+function dfxRpeFrag(f){ try { return !!(f && !f.extra && f.vt <= 1 && f.e && !f.e.rpe && !f.e.partial && f.e.x && /^\d+-\d+$/.test(String(f.k))); } catch (e) { elog(e); return false; } }
+/* härter als erwartet (FA-11, wie dfxPaket und exeFeel) */
+function dfxRpHart(f){ try { const e = f && !f.extra ? f.e : null, x = (e && e.x) || {}; return !!(e && e.rpe && RPEX[x.t] && e.rpe > RPEX[x.t][1] + 1); } catch (er) { elog(er); return false; } }
+/* Anstrengung aus der Karte schreiben: vorhandenes Feld rpe über exeFeel (Woche und Tag der Fahrt, auch gestern in der Vorwoche);
+   exeFeel rechnet Entlastung, FTP-Knopf und Erholungswoche neu, render() die Auswertung und den Vorschlag */
+function dfxRpeSet(k){
+  const f = dfxAkt(); if (!dfxRpeFrag(f) || !CO_RPE_L[k]) return;
+  const [w, i] = String(f.k).split('-').map(Number); dfxMsg = ''; coMsg = '';
+  try { coGedAw('rpe:' + k); } catch (e) { elog(e); }
+  exeFeel(w, i, 'rpe', coRpeWert(f.e, k));
+}
+/* Sprung direkt zum Feld „Wie anstrengend war die Einheit?“ in der Fahrt-Bewertung */
+function dfxRpeSprung(){ const f = dfxAkt(); if (!f || f.extra) return; exeShow = f.k; render(); dykFocus('fx-exerpe', ['#fx-exerpe button']); }
 /* F60: Ohne Coach-Karte (kein fertiger Bericht) steht die Auswertung im selben Rahmen „Dein Coach“, mit demselben Minimieren */
 function dfxSolo(){
   try {
     if (!coOn()) return ''; const h = dfxTeil(), I = dfxLz; if (!h || !I) return '';
-    coMinFall([I.vor ? 'dv:' + I.d + ':' + I.vor : '', I.frag ? 'df:frag' : ''], I.vor ? 'vor' : I.neu ? 'neu' : '');
+    coMinFall([I.vor ? 'dv:' + I.d + ':' + I.vor : '', I.frag ? 'df:frag' : '']);
     if (coMinAn()) return coMinZeile(I.vor ? 'vor' : I.neu ? 'neu' : '', '');
-    return `<section class="panel cocard p-4" id="fx-cocard">${coMinKopf()}${I.zu ? coMehrUi('', lang() === 'en' ? 'en' : 'de', h) : h}</section>`;
+    const Lc = lang() === 'en' ? 'en' : 'de';
+    return `<section class="panel cocard p-4" id="fx-cocard">${coMinKopf()}${I.zu ? coMehrUi('', Lc, h) : h + (I.mehr ? coMehrUi('', Lc, I.mehr) : '')}</section>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Daumen hoch/runter (FA-23): nur zählen; ein zweiter Tipp auf denselben Daumen nimmt ihn zurück */

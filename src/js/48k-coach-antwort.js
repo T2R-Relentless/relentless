@@ -1029,10 +1029,11 @@ function coPosUi(pk, r, fr){
   return t ? `<p class="mt-2 text-sm" id="fx-copos" data-pos="${esc(a)}">${esc(t)}</p>` : '';
 }
 /* „Mehr“: der bisherige Bericht (Begründung, Details, Spruch), aufklappbar; Sicherheitssätze stehen außerhalb (4.1).
-   F60: vor = Auswertung der Fahrt (dfxTeil), steht zuerst und außerhalb von data-noi18n (ihre festen Texte werden übersetzt) */
-function coMehrUi(html, L, vor){
-  if (!html && !vor) return '';
-  return `<details class="wsec comehr mt-2 text-sm" id="fx-comehr"${coMehrAuf ? ' open' : ''} ontoggle="coMehrAuf=this.open"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Mehr</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>${vor || ''}${html ? `<div data-noi18n lang="${esc(L || 'de')}">${html}</div>` : ''}</details>`;
+   F60: vor = Auswertung der Fahrt (dfxTeil) bzw. ihre Einordnung, steht zuerst und außerhalb von data-noi18n (ihre festen Texte werden
+   übersetzt); nach = „Frag den Coach“ (nur mit Auswertung und geschlossenem Feld) */
+function coMehrUi(html, L, vor, nach){
+  if (!html && !vor && !nach) return '';
+  return `<details class="wsec comehr mt-2 text-sm" id="fx-comehr"${coMehrAuf ? ' open' : ''} ontoggle="coMehrAuf=this.open"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Mehr</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>${vor || ''}${html ? `<div data-noi18n lang="${esc(L || 'de')}">${html}</div>` : ''}${nach || ''}</details>`;
 }
 /* Knopf an der Rückmeldung: Bewertung der Fahrt von heute öffnen (dort steht die Abfrage Anstrengung und Befinden, 1.7) */
 function coFahrtAuf(){

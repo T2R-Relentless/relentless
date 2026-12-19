@@ -9486,10 +9486,14 @@
 "Die Einheit läuft wieder wie geplant.": "The session is back as planned.",
 "Coach minimieren": "Minimise coach",
 "Vorschlag wartet": "Suggestion waiting",
-"Neue Auswertung deiner Fahrt": "New review of your ride",
+"Fahrt ausgewertet": "Ride reviewed",
 "Zur Auswertung": "Go to review",
 "Zum Pfeil": "Go to arrow",
 "Nach jeder eingelesenen Fahrt steht in {0} auf {1} deine Auswertung: was du gefahren bist, wie die App es einordnet und wie es weitergeht. Mit Daumen hoch oder runter sagst du, ob es hilfreich war; das zählt nur auf deinem Gerät.": "After every imported ride, your review appears in {0} on {1}: what you rode, how the app rates it and what comes next. Thumbs up or down tells whether it helped; that is only counted on your device.",
 "Brauchst du den Coach auf {0} gerade nicht, verkleinere die Karte mit dem Pfeil oben rechts auf eine Zeile. Gibt es einen Vorschlag oder einen wichtigen Hinweis, öffnet sie sich von selbst.": "Don’t need the coach on {0} right now? Shrink the card to one line with the arrow at the top right. If there is a suggestion or an important note, it opens by itself.",
-"Zu dieser Fahrt gibt es noch einen Vorschlag. Er erscheint, sobald du oben entschieden hast.": "There is one more suggestion for this ride. It appears once you have decided above."
+"Zu dieser Fahrt gibt es noch einen Vorschlag. Er erscheint, sobald du oben entschieden hast.": "There is one more suggestion for this ride. It appears once you have decided above.",
+"„Rückgängig“ erscheint hier, sobald du oben entschieden hast.": "“Undo” appears here once you have decided above.",
+"Wie anstrengend war’s?": "How hard was it?",
+"Eintragen": "Add",
+"Bewertung": "Review"
 }
