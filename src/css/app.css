@@ -167,6 +167,11 @@
   .wsec > summary > span:first-child{flex:1}
   .wsec[open] .wchev{transform:rotate(180deg)}
   .wchev{color:var(--teal);transition:transform .15s}
+  /* F60 Korrekturrunde 2: Daumen und „Mehr“ in einer Zeile (Mehr links, Daumen rechts), damit die Einheit des Tages früher sichtbar ist */
+  #fx-dfx.dfxdau + #fx-comehr{margin-top:-44px}
+  #fx-dfx.dfxdau + #fx-comehr > summary{width:max-content;padding-right:8px}
+  #fx-dfx.dfxdau .dfxthz{position:relative;z-index:1;pointer-events:none;padding-left:96px}
+  #fx-dfx.dfxdau .dfxthz > *{pointer-events:auto}
   .wbody{padding:0 16px 16px;font-size:.9rem;line-height:1.55}
   .wbody > * + *{margin-top:10px}
   .dadj{border:1px solid var(--line)}

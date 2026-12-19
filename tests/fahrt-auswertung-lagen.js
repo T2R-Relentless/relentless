@@ -1,13 +1,16 @@
-/* F59: Karte „Deine Fahrt“ in drei Lagen mit KI-Stub (kein Netz), hell und dunkel, 375 pt, für die Design-Prüfung.
+/* F59, F60: Auswertung „Deine Fahrt“ in der Coach-Karte in mehreren Lagen mit KI-Stub (kein Netz), hell und dunkel, 375 pt, für die Design-Prüfung.
    Aufruf: python3 tools/test.py --skript=tests/fahrt-auswertung-lagen.js
-   Bilder: claude/bilder/f59-<lage>-<hell|dunkel>.png (Ausschnitt ab der Karte). Ausgabe: je Lage, ob der Stub-Text die
+   Bilder: claude/bilder/f60-<lage>-<hell|dunkel>.png (ganze Seite Heute). Welche Lagen laufen, steht in NUR (leer: alle). Ausgabe: je Lage, ob der Stub-Text die
    Prüfung der App (dfxPruef) besteht, Wortzahl, Kontrast und Laufzeitfehler.
    a) Kumpel: lockere Grundlage passt  b) Antreiber: Sweet Spot zu hart, mit Vorschlag  c) Sachlich: Intervalle abgebrochen
    d) Antreiber ohne Pro-Code: Sätze der App mit festem Schlusssatz  e) wie d auf Englisch (Lage b, echte Bewertungstexte)
-   f) Kumpel mit KI auf Englisch  g) Zustimmungsfrage in der Karte  h) eingeklappte Karte (zweites Ansehen)  i) g auf Englisch  j) h auf Englisch */
+   f) Kumpel mit KI auf Englisch  g) Zustimmungsfrage in der Karte  h) Auswertung unter „Mehr“ (zweites Ansehen)  i) g auf Englisch  j) h auf Englisch
+   k) Coach-Karte minimiert mit Kurzhinweis „Fahrt ausgewertet“ (F60)  l) k auf Englisch
+   Korrekturrunde 1: Bei Lage b zusätzlich der erste Bildschirm (375 × 667, hell) als f60-erster-hell.png; heroTop = Beginn der Einheit des Tages. */
+const NUR = 'bfk';
 const out = [];
 const dat = {goal:'event', eventName:'Radmarathon Nord', eventDate:'2027-04-25', dist:150, hm:2000, fmt:'mara', ftp:260, weight:75, hours:7, commuter:false, commute:[false, false, false, false, false, false, false]};
-const W = `S.plan[2] = D('base', 'Grundlage Z2', 90, 56, 75, '90 U/min', 'x', 'y'); S.plan[5] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}; S.done[5] = false`;
+const W = `S.plan[2] = D('base', 'Grundlage Z2', 90, 56, 75, '90 U/min', 'x', 'y'); S.plan[3] = D('base', 'Grundlage Z2', 60, 56, 75, '90 U/min', 'x', 'y'); S.plan[5] = {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}; S.done[5] = false`;
 const base = (o) => `(() => { S.p.exe = S.p.exe || {}; S.p.exe[S.wk + '-2'] = Object.assign({a:{n:'Feierabendrunde', day:iso(-1), km:42, sec:5700, np:152, hm:320}, day:iso(-1), km:42, sec:5700, np:152, tss:62, hasP:true, verdict:'ok', dr:1.05,
   score:92, grade:'Sehr gut umgesetzt', plan:'Grundlage Z2', pm:90, x:{t:'base', n:'Grundlage Z2', m:90, lo:56, hi:75, iv:null}, hrAvg:128, hrc:{flag:false, ceil:150, dec:3}, ah:{dec:3},
   iv:null, rid:'gestern', at:Date.now(), msgs:['Die Intensität passt: Normalized Power 152 W (58 % FTP), Ziel 56–75 %.'], acts:[], adj:'Der Plan läuft wie vorgesehen weiter.'}, ${o}); S.done[2] = true; S.p.hrK = 'v3|' + hrMaxOf() + '|' + lthrOf(); save(); })()`; /* hrK: kein Neuberechnen der Testbewertung */
@@ -38,11 +41,13 @@ const L = {
   g:{ton:'kumpel', exe:'{}', lokal:true, frag:true},
   h:{ton:'sachlich', exe:'{}', lokal:true, zu:true},
   i:{ton:'kumpel', exe:'{}', lokal:true, frag:true, en:true},
-  j:{ton:'sachlich', exe:'{}', lokal:true, zu:true, en:true}};
+  j:{ton:'sachlich', exe:'{}', lokal:true, zu:true, en:true},
+  k:{ton:'kumpel', exe:'{}', lokal:true, min:true},
+  l:{ton:'kumpel', exe:'{}', lokal:true, min:true, en:true}};
 L.e.exe = L.b.exe; L.e.pre = L.b.pre;
-for (const [k, s] of Object.entries(L)) for (const th of ['light', 'dark']) {
+for (const [k, s] of Object.entries(L).filter(([q]) => !NUR || NUR.includes(q))) for (const th of ['light', 'dark']) {
   const a = await boot({now:at(2026, 11, 12)}); makePlan(a, dat);
-  a.$(`S.p.hrMax = 190; S.coach = {on:true, name:'Alex', ton:'${s.ton}', ${s.lokal && !s.frag ? '' : "team:'Rot-Weiss-2027', "}fitOk:{at:1, v:2}${s.frag ? '' : ', dfOk:{at:1, v:1}'}}; ${W}; ${s.pre || ''}; S.hlthOk = true; S.bkAt = Date.now(); S.bkSnooze = Date.now(); S.theme = '${th}'; save(); coDataDays = () => 160`);
+  a.$(`S.p.hrMax = 190; S.coach = {on:true, name:'Alex', ton:'${s.ton}', ${s.lokal && !s.frag ? '' : "team:'Rot-Weiss-2027', "}fitOk:{at:1, v:2}${s.frag ? '' : ', dfOk:{at:1, v:1}'}}; ${W}; ${s.pre || ''}; ${s.min ? 'S.coach.min = 1; ' : ''}S.hlthOk = true; S.bkAt = Date.now(); S.bkSnooze = Date.now(); S.theme = '${th}'; save(); coDataDays = () => 160`);
   a.w.fetch = async () => new Response('{}', {status:503}); /* kein Netz: der Stub steht schon im Speicher */
   if (s.en) await a.en();
   a.$(base(s.exe));
@@ -50,12 +55,15 @@ for (const [k, s] of Object.entries(L)) for (const th of ['light', 'dark']) {
   const pk = a.$('JSON.stringify(dfxPaket(dfxAkt()))'), pr = s.ki ? a.$(`JSON.stringify(dfxPruef(${JSON.stringify(s.ki)}, ${pk}))`) : 'null';
   if (s.ki) a.$(`S.coach.df = {}; S.coach.df[iso(-1)] = {at:Date.now(), k:S.wk + '-2', n:1, st:'ki', ki:{...${pr}, k:S.wk + '-2', L:'${s.en ? 'en' : 'de'}'}}; save()`);
   a.page(null); a.f.style.width = '375px'; await a.tick(80);
-  a.$("(() => { const c = document.getElementById('fx-dfx'); if (c) c.scrollIntoView({block:'start'}); })()");
-  const con = JSON.parse(a.$(`(()=>{const rgb=s=>s.match(/[\\d.]+/g).map(Number),lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};const bg=e=>{for(;e;e=e.parentElement){const b=rgb(getComputedStyle(e).backgroundColor);if(b.length<4||b[3]>0)return b}return[255,255,255]};const c=document.getElementById('fx-dfx'),o=[];if(!c)return '[]';c.querySelectorAll('*').forEach(e=>{if(!e.offsetWidth||![...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))return;const f=lum(rgb(getComputedStyle(e).color)),g=lum(bg(e));o.push([+((Math.max(f,g)+.05)/(Math.min(f,g)+.05)).toFixed(2),e.textContent.trim().slice(0,30)])});return JSON.stringify(o.sort((x,y)=>x[0]-y[0]).slice(0,2))})()`));
-  const tap = a.$("JSON.stringify([...document.querySelectorAll('#fx-dfx button')].map(b => Math.round(b.getBoundingClientRect().height)).filter(h => h < 44))");
-  const r = JSON.parse(a.$("(()=>{const c=document.getElementById('fx-dfx');if(!c)return 'null';const r=c.getBoundingClientRect();return JSON.stringify([Math.round(r.top+scrollY),Math.round(r.height)])})()"));
-  let p = null; try { p = await shot(a, `f59-${k}-${th === 'light' ? 'hell' : 'dunkel'}`); } catch (e) { p = 'Bild: ' + e.message; }
-  out.push({lage:k, th, ton:s.ton, pruef:!s.ki ? 'ohne KI' : JSON.parse(pr) && JSON.parse(pr).spr ? 'besteht mit Spruch' : JSON.parse(pr) ? 'besteht OHNE Spruch' : 'FAELLT DURCH', worte:s.ki ? [s.ki.was, s.ki.einordnung, s.ki.spruch].join(' ').trim().split(/\s+/).length : 0, karte:r, kontrastMin:con, tippUnter44:JSON.parse(tap), bild:p,
-    text:th === 'light' ? a.$("(document.getElementById('fx-dfx') || {innerText:''}).innerText").replace(/\n+/g, ' | ') : undefined, fehler:a.errs().filter(x => !/gesperrt/.test(x))});
+  a.$("(() => { const c = document.getElementById('fx-cocard'); if (c) c.scrollIntoView({block:'start'}); })()");
+  const con = JSON.parse(a.$(`(()=>{const rgb=s=>s.match(/[\\d.]+/g).map(Number),lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};const bg=e=>{for(;e;e=e.parentElement){const b=rgb(getComputedStyle(e).backgroundColor);if(b.length<4||b[3]>0)return b}return[255,255,255]};const c=document.getElementById('fx-cocard'),o=[];if(!c)return '[]';c.querySelectorAll('*').forEach(e=>{if(!e.offsetWidth||![...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))return;const f=lum(rgb(getComputedStyle(e).color)),g=lum(bg(e));o.push([+((Math.max(f,g)+.05)/(Math.min(f,g)+.05)).toFixed(2),e.textContent.trim().slice(0,30)])});return JSON.stringify(o.sort((x,y)=>x[0]-y[0]).slice(0,2))})()`));
+  const tap = a.$("JSON.stringify([...document.querySelectorAll('#fx-cocard button, #fx-cocard summary')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height)).filter(h => h < 44))");
+  const r = JSON.parse(a.$("(()=>{const c=document.getElementById('fx-cocard');if(!c)return 'null';const r=c.getBoundingClientRect();return JSON.stringify([Math.round(r.top+scrollY),Math.round(r.height)])})()"));
+  const heroTop = a.$("(()=>{const h=document.querySelector('section.hero');return h?Math.round(h.getBoundingClientRect().top+scrollY):null})()");
+  let p = null; try { p = await shot(a, `f60-${k}-${th === 'light' ? 'hell' : 'dunkel'}`); } catch (e) { p = 'Bild: ' + e.message; }
+  if (k === 'f' && th === 'dark') { try { await shot(a, 'f60-en-dunkel'); } catch (e) { p += ' | en: ' + e.message; } } /* Korrekturrunde 2: englische Kacheln dunkel */
+  if (k === 'b' && th === 'light') { try { await shot(a, 'f60-erster-hell', {height:667}); } catch (e) { p += ' | erster: ' + e.message; } }
+  out.push({lage:k, th, ton:s.ton, pruef:!s.ki ? 'ohne KI' : JSON.parse(pr) && JSON.parse(pr).spr ? 'besteht mit Spruch' : JSON.parse(pr) ? 'besteht OHNE Spruch' : 'FAELLT DURCH', worte:s.ki ? [s.ki.was, s.ki.einordnung, s.ki.spruch].join(' ').trim().split(/\s+/).length : 0, karte:r, heroTop, kontrastMin:con, tippUnter44:JSON.parse(tap), bild:p,
+    text:th === 'light' ? a.$("(document.getElementById('fx-cocard') || {innerText:''}).innerText").replace(/\n+/g, ' | ') : undefined, coach:a.$('JSON.stringify([S.coach.min, !!document.getElementById(\'fx-dfx\'), !!document.querySelector(\'#fx-comehr #fx-dfx\')])'), fehler:a.errs().filter(x => !/gesperrt/.test(x))});
 }
 return JSON.stringify(out, null, 1);

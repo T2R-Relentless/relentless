@@ -823,7 +823,7 @@ function coRpeUi(fr, L){
   if (e.rpe && !coRpeAuf) return `<p class="mt-2 text-sm" id="fx-corpe" style="color:var(--mute)"><span>Anstrengung:</span> <b style="color:var(--ink)">${CO_RPE_L[st]}</b> <span data-noi18n>(${esc(e.rpe)}/10)</span> <button class="colink" onclick="coRpeAuf=true;render()">Ändern</button></p>${kzH}`;
   /* 5.5: an Tagen mit Intervallen und am Long Ride meint „Hart“ oft „so hart wie gedacht“: Bezug nennen */
   const hz = '';
-  return `<div id="fx-corpe"><p class="mt-3 text-sm font-semibold">Wie war’s?</p>${hz}${coKa(['l', 'p', 'h'].map(k => coKaBtn(`coRpeSet('${ja(k)}')`, CO_RPE_L[k], false, `aria-pressed="${st === k}" `)), {eng:true, aria:'Wie war’s?'})}</div>`;
+  return `<div id="fx-corpe"><p class="mt-3 text-sm font-semibold">Wie anstrengend war’s?</p>${hz}${coKa(['l', 'p', 'h'].map(k => coKaBtn(`coRpeSet('${ja(k)}')`, CO_RPE_L[k], false, `aria-pressed="${st === k}" `)), {eng:true, aria:'Wie anstrengend war’s?'})}</div>`;
 }
 /* Unter der Rückmeldung: Anstrengung, dann als ruhige Textzeile „Zur Fahrt-Bewertung“ (Befinden: Heute-Karte) */
 function coFahrtUi(pk, r, fr, eigen){
@@ -1028,10 +1028,12 @@ function coPosUi(pk, r, fr){
   if (!t && !coFitHeute()) { let q = null; try { q = coPosEin(pk, r, true); } catch (e) { elog(e); } if (q) { t = q.t; a = q.a; } }
   return t ? `<p class="mt-2 text-sm" id="fx-copos" data-pos="${esc(a)}">${esc(t)}</p>` : '';
 }
-/* „Mehr“: der bisherige Bericht (Begründung, Details, Spruch), aufklappbar; Sicherheitssätze stehen außerhalb (4.1) */
-function coMehrUi(html, L){
-  if (!html) return '';
-  return `<details class="wsec comehr mt-2 text-sm" id="fx-comehr"${coMehrAuf ? ' open' : ''} ontoggle="coMehrAuf=this.open"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Mehr</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div data-noi18n lang="${esc(L || 'de')}">${html}</div></details>`;
+/* „Mehr“: der bisherige Bericht (Begründung, Details, Spruch), aufklappbar; Sicherheitssätze stehen außerhalb (4.1).
+   F60: vor = Auswertung der Fahrt (dfxTeil) bzw. ihre Einordnung, steht zuerst und außerhalb von data-noi18n (ihre festen Texte werden
+   übersetzt); nach = „Frag den Coach“ (nur mit Auswertung und geschlossenem Feld) */
+function coMehrUi(html, L, vor, nach){
+  if (!html && !vor && !nach) return '';
+  return `<details class="wsec comehr mt-2 text-sm" id="fx-comehr"${coMehrAuf ? ' open' : ''} ontoggle="coMehrAuf=this.open"><summary style="min-height:44px;padding:0;color:var(--mute)"><span>Mehr</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>${vor || ''}${html ? `<div data-noi18n lang="${esc(L || 'de')}">${html}</div>` : ''}${nach || ''}</details>`;
 }
 /* Knopf an der Rückmeldung: Bewertung der Fahrt von heute öffnen (dort steht die Abfrage Anstrengung und Befinden, 1.7) */
 function coFahrtAuf(){

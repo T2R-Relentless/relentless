@@ -7,7 +7,9 @@
    F50: well, wellVor, wellFit, fit, fitNoP, fitPlus, hr (48j), F51: fitArt ('bereit' | 'erholt', 48j), pos {d, a, l, w} (Positives des Tages, 48k),
    ged [{d, r, k, a}] (Gedächtnis der letzten 14 Tage: Regel, Kennung des Kernsatzes, Antworten; 48k), lustH {a, b} (Tag des letzten
    Hinweises bei gehäuftem „Keine Lust“, 48k)}. Kein Server, keine Daten nach außen: hist geht als Kurzform in das KI-Paket,
-   ged und lustH nie (auch nicht in eine Push-Nachricht oder die Statistik). */
+   ged und lustH nie (auch nicht in eine Push-Nachricht oder die Statistik).
+   F60: min (Karte auf Heute minimiert: 1, offen: 0; als Zahl, weil secClean „min“ nur als Zahl durchlässt) und minAuf (Kennungen der Fälle, bei denen sich die Karte schon einmal von selbst
+   geöffnet hat, höchstens CO_MIN_N) stehen ebenfalls in S.coach und damit in der Sicherung; ältere Stände ohne die Felder laden offen. */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
 /* F48: „Frag den Coach“ – Sprechblase mit Fragezeichen (Senden behält den Papierflieger CO_WU_IC) */
@@ -28,6 +30,8 @@ function coCard(){
   const {pk, r, rep} = coMemo; if (!rep) return '';
   try { coCommit(pk, r, rep); } catch (e) { elog(e); }
   const today = iso(0), c = S.coach || {}, done = pk._i.act && !/^R0/.test(r.id), L = pk.sprache;
+  /* F60: Auswertung der letzten Fahrt (48o) als Teil der Karte (Inhalt weiter unten, dfxTeil) */
+  let dfDa = false; try { dfDa = !!dfxAkt(); } catch (e) { elog(e); }
   let btns = []; coKaL = [];
   const ackR0 = !!(pk._i.act && pk._i.act.k === 'ack' && /^R0[keg]/.test(r.id));
   const B = (kn, main) => ({kn, main:!!main});
@@ -45,10 +49,10 @@ function coCard(){
   if (illQ) btns = [];
   if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
-  /* F59 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, steht im Spruch-Platz nur ein Verweis darauf, ohne KI-Aufruf */
-  let dfV = ''; try { dfV = dfxVerweis(pk, r); } catch (e) { elog(e); }
-  if (dfV) dfxVerweisMerk();
-  if (!dfV && !dfxSpruchAus()) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* F59 (FA-21 neu, Nutzerentscheid Budget): an einem Tag mit Auswertung kein KI-Tagesspruch */ /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
+  /* F59 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, kein KI-Tagesspruch (F60: ohne Verweis im Spruch-Platz) */
+  let dfT = false; try { dfT = dfxSpruchTag(pk, r); } catch (e) { elog(e); }
+  if (dfT) dfxVerweisMerk();
+  if (!dfT && !dfxSpruchAus()) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* F59 (FA-21 neu, Nutzerentscheid Budget): an einem Tag mit Auswertung kein KI-Tagesspruch */ /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   /* F51 (D2): Nennt der Kernsatz die automatische Anpassung von heute schon („Plan angepasst: heute …“), steht sie nicht noch
      einmal als Kasten darüber: Grund, „Rückgängig“ und „Warum?“ folgen als Kachelgruppe unter dem Kernsatz (aeKarte, 48i) */
   let aeH = null; try { aeH = r.auto && !rep.calm && rep.kern ? aeHeute() : null; } catch (e) { elog(e); }
@@ -58,6 +62,13 @@ function coCard(){
      Am Tag einer hochgeladenen Fahrt ersetzt die Rückmeldung (Urteil, Folge für morgen) die Nachricht, außer bei R0, R1, R2
      und dem Puls-Hinweis: dort steht sie sachlich darunter (1.6). */
   let fr = null; try { fr = coFahrtRm(pk, r); } catch (e) { elog(e); }
+  /* F60: Steht die Auswertung in der Karte, ersetzt sie die Rückmeldung (Satz, Folge, „Wie war’s?“, „Zur Fahrt-Bewertung“); coFahrtRm
+     läuft trotzdem (Schlüssel e.rm für das Logbuch). Die Sicherheitssätze der Regel bleiben. */
+  const fr0 = fr; if (dfDa) fr = null;
+  /* je Karte eine Kachelgruppe: Hat die Regel eigene Knöpfe (Vorschlag, Frage, „Plan angepasst“), wartet ein Vorschlag der Auswertung,
+     bis dort entschieden ist. Die Kacheln der Auswertung haben eigene Spalten (coKaL bleibt unberührt). */
+  let dfH = ''; { const kl = coKaL; coKaL = []; try { dfH = dfDa ? dfxTeil({warte:!!aeT || !!illQ || btns.length > 0}) : ''; } catch (e) { elog(e); } coKaL = kl; }
+  const dfI = dfH ? dfxLz || {} : {};
   const ers = !!(fr && fr.ersetzt), kern = ers ? fr.kern : rep.kern || '';
   /* F51 (3.1): Regel und Kennung des Kernsatzes von heute im Gedächtnis festhalten (lokal, nie im KI-Paket oder in einer Push-Nachricht) */
   coGedMerk(r, ers && fr.key ? 'F:' + fr.key.u + ':' + (fr.key.v || 0) : rep.kernId || '');
@@ -68,27 +79,76 @@ function coCard(){
   const oK = t => coMehrOhne(t, kern), mE = oK(rep.mehrE != null ? rep.mehrE : rep.einheit);
   /* D6: Die Erklärung zum Puls-Hinweis steht unter „Mehr“ (ein Aufklapper je Karte), der Pflichtsatz bleibt sichtbar */
   const hrE = r.hs && kern && !(aeK + aeT).includes('aeWhy') ? coHrErkl(L) : '';
-  const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(dfV || rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE;
-  const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
+  const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(dfI.spr ? '' : rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE; /* F60: mit Schlusssatz der Auswertung kein zweiter Spruch */
+  /* Korrekturrunde 1: Mit Auswertung entfällt die Begrüßung „Heute …, Wie geht es dir?“ (R5a), damit die Einheit des Tages im ersten Bildschirm beginnt */
+  const grussAus = !!dfH && !dfI.zu && r.id === 'R5a'; /* steht die Auswertung unter „Mehr“, bleibt die Begrüßung */
+  const kernH = grussAus ? '' : kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
   const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : ''; coW5HrKarte = !!zus; /* F54 C4: Pflichtsatz nicht doppelt */
   const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
   /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
   let illK = ''; try { illK = coIllKrUi(pk, r); } catch (e) { elog(e); }
   /* Bildstand-Korrektur 3: eine positive Zeile unter dem Kernsatz (Antwort auf „Bin bereit“ oder Positives des Tages, coPosUi) */
-  let posH = ''; try { posH = kern ? coPosUi(pk, r, fr) : ''; } catch (e) { elog(e); }
+  let posH = ''; try { posH = kern ? coPosUi(pk, r, fr || (dfH ? fr0 || {} : null)) : ''; } catch (e) { elog(e); }
   /* je Karte höchstens eine Kachelgruppe: mit eigenen Knöpfen (Regel, Frage, „Plan angepasst“) entfällt die Zeile der Antworten */
-  const eigen = !!knH || !!aeT || aeK.includes('<button');
+  const eigen = !!knH || !!aeT || aeK.includes('<button') || !!dfI.ka; /* F60: auch Vorschlag oder Frage der Auswertung */
   /* Zusatzfahrt bei noch offener Einheit (fr.offen): Die Antworten bleiben, darunter der Weg zur Fahrt-Bewertung */
-  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH)) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
-  return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p></div>${aeK}
+  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, grussAus || (!/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH))) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
+  /* F60: Minimieren. Einmal je Fall öffnet sich die Karte von selbst (Vorschlag, automatische Anpassung, Zustimmungsfrage, R0/R1, Puls-Hinweis) */
+  const sich = /^R0/.test(r.id) || r.id === 'R1' || r.id === 'VL4' || !!r.hs; /* VL4: erste Fahrt nach Krankheit besser locker */
+  let fall = []; try { fall = [dfI.vor ? 'dv:' + dfI.d + ':' + dfI.vor : '', dfI.frag ? 'df:frag' : '', r.kn && CO_PLAN.includes(r.kn) && !done && btns.length ? 'rv:' + today + ':' + r.id + ':' + r.kn : '',
+    ...(S.ae ? aeSt().L.filter(aeLive).map(e => 'ae:' + e.k) : []), aeAskNow() ? 'ae:ask:' + today : '', sich ? 'r:' + today + ':' + r.id + (r.hs && r.hs.id ? ':' + r.hs.id : '') : '']; } catch (e) { elog(e); }
+  const vorW = !!dfI.vor || fall.some(k => /^rv:/.test(k));
+  coMinFall(fall);
+  /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
+  if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');
+  const dfIn = dfH && !dfI.zu ? dfH : '', dfMehr = dfH ? (dfI.zu ? dfH : dfI.mehr || '') : '';
+  /* Korrekturrunde 1: Mit Auswertung steht „Frag den Coach“ unter „Mehr“, solange das Feld zu ist und kein „Rückgängig“ daran hängt */
+  const wuH = coWuKarte(); let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
+  return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}">${coMinKopf()}${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${kern ? coMehrUi(mehr, L) : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${coWuKarte()}</section>`;
+    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${kern || dfMehr || wuMehr ? coMehrUi(kern ? mehr : '', L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
 }
 /* Teile eines Textes weglassen, die wörtlich im Kernsatz stehen (ganze Sätze ab 12 Zeichen) */
 function coMehrOhne(txt, kern){
   try { const P = String(txt || '').match(/[^.!?]+(?:[.!?]+[“”"’]?|$)\s*/g) || []; if (!kern) return String(txt || '');
     return P.filter(q => { const t = q.trim(); return !(t.length >= 12 && kern.includes(t)); }).join('').trim(); } catch (e) { elog(e); return String(txt || ''); }
 }
+/* ---------- F60: Coach-Karte auf Heute minimieren ----------
+   S.coach.min = 1: Karte auf eine Zeile verkleinert (0 oder fehlt: offen) (Titel plus Kurzhinweis bei Neuem, die ganze Zeile öffnet sie). S.coach.minAuf: Kennungen
+   der Fälle, bei denen die Karte schon einmal offen war oder sich von selbst geöffnet hat (je Fall einmal, nicht bei jedem Aufbau). */
+const CO_MIN_N = 30;
+const CO_CHEV_AUF = '<path d="M6 15l6-6 6 6"/>', CO_CHEV_ZU = '<path d="M6 9l6 6 6-6"/>';
+function coMinSt(){
+  S.coach = S.coach || {}; const c = S.coach;
+  if ('min' in c && c.min !== 0 && c.min !== 1) delete c.min;
+  if ('minAuf' in c) { if (!Array.isArray(c.minAuf)) delete c.minAuf; else c.minAuf = c.minAuf.filter(k => typeof k === 'string' && k && k.length <= 120).slice(-CO_MIN_N); }
+  return c;
+}
+const coMinAn = () => { try { return !!(S.coach && S.coach.min === 1); } catch (e) { elog(e); return false; } };
+function coMinSet(v){
+  const c = coMinSt(); c.min = v ? 1 : 0; save(); render();
+  try { setTimeout(() => { try { const b = document.getElementById('fx-comin'); if (b) b.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0); } catch (e) { elog(e); }
+}
+/* Fälle von heute: neue Kennung → Karte öffnet sich (einmal), alle Kennungen werden gemerkt */
+function coMinFall(K){
+  try {
+    const c = coMinSt(); K = (K || []).filter(Boolean); if (!K.length) return; const A = c.minAuf || [], neu = K.filter(k => !A.includes(k)); if (!neu.length) return;
+    c.minAuf = [...A, ...neu].slice(-CO_MIN_N); if (c.min === 1) c.min = 0;
+    setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0);
+  } catch (e) { elog(e); }
+}
+/* Kopfzeile der offenen Karte mit Knopf „Minimieren“ (44 pt, aria-expanded, Chevron) */
+function coMinKopf(){
+  return `<div class="flex items-center gap-2" style="margin:-10px -8px -10px 0"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p><button id="fx-comin" aria-expanded="true" aria-label="Coach minimieren" title="Coach minimieren" onclick="coMinSet(true)" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute)"><span aria-hidden="true" style="display:flex">${svgI(CO_CHEV_AUF, 20)}</span></button></div>`;
+}
+/* minimierte Karte: eine Zeile (die ganze Zeile öffnet sie); h: 'neu' | 'vor' | ''; unten: Sicherheitssätze, die nie verborgen sind */
+function coMinZeile(h, unten){
+  const t = h === 'vor' ? 'Vorschlag wartet' : h === 'neu' ? 'Fahrt ausgewertet' : '';
+  return `<section class="panel cocard px-4" id="fx-cocard"><button id="fx-comin" class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" onclick="coMinSet(false)"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b>${t ? ` <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">${t}</span>` : ''}</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(CO_CHEV_ZU, 20)}</span></button>${unten || ''}</section>`;
+}
+/* Hinweis „Wusstest du schon?“: zum Knopf „Minimieren“ der Coach-Karte */
+function dykCoMin(){ navGo(null); dykFocus('fx-cocard', ['#fx-comin']); }
+DYK_FN.dykCoMin = () => dykCoMin();
 /* ---------- Einstellungen ---------- */
 function coSet(k, v){
   S.coach = S.coach || {};

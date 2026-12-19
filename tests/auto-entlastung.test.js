@@ -197,3 +197,16 @@ test('Erholungswoche nach zwei Automatik-Entlastungen: eigener Einleitungssatz, 
   a.$('S.p.recW = [S.wk]'); eq(a.$('ovlCard()'), '', 'schon Erholungswoche'); a.$('S.p.recW = []');
   a.$("S.ae.L.forEach(e => { e.pid = 'anderer'; })"); eq(a.$('aeN14()'), 0, 'anderer Plan zählt nicht'); a.noErrors();
 });
+
+test('F60: minimierte Coach-Karte öffnet sich bei automatischer Anpassung einmal; Rückgängig danach erreichbar, kein zweites Öffnen', async () => {
+  const exp = a => a.$("(() => { const b = document.getElementById('fx-comin'); return b ? b.getAttribute('aria-expanded') : null; })()");
+  const a = await aeApp({min:1}); aeMo(a); eq(a.$('aeRun()'), true); a.page(null);
+  eq(exp(a), 'true', 'Anpassung öffnet'); eq(a.$('S.coach.min'), 0); const k = a.$('S.ae.L[0].k'); ok(a.$(`S.coach.minAuf.includes('ae:${k}')`), 'Kennung gemerkt');
+  ok(/Rückgängig/.test(a.$("document.getElementById('fx-cocard').innerText")), 'Rückgängig sichtbar');
+  a.$("document.getElementById('fx-comin').click()"); await a.tick(20); eq(exp(a), 'false'); a.page(null); eq(exp(a), 'false', 'bleibt minimiert');
+  const b = await boot({now:aeThu, store:a.store()}); b.page(null); eq(exp(b), 'false', 'nach Neustart kein zweites Öffnen');
+  b.$("document.getElementById('fx-comin').click()"); await b.tick(20); b.w.aeUndo(k); eq(b.$('S.plan[3].n'), 'Sweet Spot 3×12', 'Rückgängig nach Öffnen');
+  b.page(null); eq(exp(b), 'true', 'nach Rückgängig offen, kein Fehler');
+  const e = await aeApp({min:1}); aeMo(e); e.$('aeRun()'); await e.en(); e.page(null); eq(exp(e), 'true'); ok(/Undo/.test(e.$("document.getElementById('fx-cocard').innerText")), 'EN: Undo');
+  [a, b, e].forEach(x => x.noErrors());
+});
