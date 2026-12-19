@@ -142,8 +142,10 @@ function hgRing(k, o){
   let g = `<path class="hg-rgt" d="${hgBogen(0, 1, r)}"/>`;
   if (o.f != null && o.f > 0) { const e = Math.max(.01, c(o.f)); g += `<path class="hg-rgf" pathLength="1" d="${hgBogen(0, e, r)}"/>${marke(e)}`; }
   if (sk && sk.a != null) g += `<path class="hg-rgf hg-rgb" pathLength="1" d="${hgBogen(c(sk.a), c(sk.b), r)}"/>`;
+  /* F61: Teilstriche an festen Grenzen (Form), ohne hervorgehobenes Bogenstück */
+  if (sk && sk.t) g += sk.t.map(x => { const w = (135 + 270 * c(x)) * Math.PI / 180, P = q => `${(32 + q * Math.cos(w)).toFixed(2)} ${(32 + q * Math.sin(w)).toFixed(2)}`; return `<path class="hg-rgtk" d="M${P(r - 6)}L${P(r + 6)}"/>`; }).join('');
   if (sk && sk.p != null) g += marke(sk.p);
-  return `<span class="hg-w hg-rg hg-k-${k}${o.auf ? ' auf' : ''}"><svg class="hg-rgs" viewBox="0 0 64 64" aria-hidden="true">${g}</svg><span class="hg-rgn">${o.nm}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.zus ? ` <span class="hg-rgx">${o.zus}</span>` : ''}</span>`;
+  return `<span class="hg-w hg-rg hg-k-${k}${o.auf ? ' auf' : ''}"><svg class="hg-rgs" viewBox="0 0 64 64" aria-hidden="true">${g}</svg><span class="hg-rgn">${o.nm}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}</span>`;
 }
 /* Glatte Linie durch Punkte [{x, y}] (x aufsteigend) ohne Überschwingen: monotone kubische Interpolation (Fritsch-Carlson mit
    harmonischem Mittel); zwischen zwei Punkten liegt die Kurve immer zwischen deren y-Werten. Ergebnis: Pfad-Daten. */
@@ -157,47 +159,41 @@ function hgGlatt(P){
   for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${f(P[i].x + h)} ${f(P[i].y + t[i] * h)} ${f(P[i + 1].x - h)} ${f(P[i + 1].y - t[i + 1] * h)} ${f(P[i + 1].x)} ${f(P[i + 1].y)}`; }
   return d;
 }
-/* Ringe auf „Heute“ (Fachregel F58): Schlaf, HFV (7-Tage-Schnitt), Ruhepuls, Body Battery beim Aufwachen. Dieselben Werte wie die Stufe. */
-function hgRinge(r, ev){
-  const d = hgSt().d, B = hgBase(d, r.tag), w = r.w, ta = hgLage().taper, auf = k => w[k].lv > 0 && !ev, out = [];
+/* Ringe auf „Heute“ (Fachregel F58): Schlaf, HFV (7-Tage-Schnitt), Ruhepuls, Body Battery beim Aufwachen. Dieselben Werte wie die Stufe.
+   F61: ein Ring je Wert (hgRingK), damit die frei belegbare Werte-Reihe (hsWidgets, 20a) dieselbe Rechnung nutzt. B: hgBase (wird sonst berechnet) */
+function hgRingK(k, r, ev, B){
+  const d = hgSt().d, w = r.w, auf = q => w[q].lv > 0 && !ev;
   /* Schlaf: Skalenende 8 Std., nie „Ziel“ */
-  const sl = w.sl; out.push(hgRing('sl', sl.v == null ? {nm:'Schlaf', zahl:'–'} : {nm:'Schlaf', zahl:hgH(sl.v), einh:hgEinh('sl'), f:Math.min(sl.v / 480, 1), auf:auf('sl'), zus:auf('sl') ? 'auffällig' : !sl.ok ? 'im Aufbau' : ''}));
+  if (k === 'sl') { const sl = w.sl; return hgRing('sl', sl.v == null ? {nm:'Schlaf', zahl:'–'} : {nm:'Schlaf', zahl:hgH(sl.v), einh:hgEinh('sl'), f:Math.min(sl.v / 480, 1), auf:auf('sl'), zus:auf('sl') ? 'auffällig' : !sl.ok ? 'im Aufbau' : ''}); }
   /* HFV: Skala Mittel ± 3 sd (ln), Bogenstück Mittel − 0,5 sd bis Mittel + 1 sd */
-  const hv = w.hv, hNm = 'HFV · 7 Tage';
-  /* fehlt nur der heutige Wert (sonst mindestens 4 Nächte in der Woche): „heute kein Wert“ statt „zu wenige Werte“ */
-  if (hv.v == null && hv.ns >= 4) out.push(hgRing('hv', {nm:hNm, zahl:'–', zus:'heute kein Wert'}));
-  else if (hv.v == null || hv.ns < 4) out.push(hgRing('hv', {nm:hNm, zahl:'–', zus:'zu wenige Werte'}));
-  else if (ta || !hv.ok || B.hv.m == null) out.push(hgRing('hv', {nm:hNm, zahl:String(hv.s), einh:'ms', zus:ta ? 'Tapering' : 'im Aufbau'}));
-  else { const m = B.hv.m, s = B.hv.sd, q = x => (x - (m - 3 * s)) / (6 * s); out.push(hgRing('hv', {nm:hNm, zahl:String(hv.s), einh:'ms', skala:{a:q(m - .5 * s), b:q(m + s), p:q(Math.log(hv.s))}, auf:auf('hv'), zus:auf('hv') ? 'auffällig' : ''})); }
+  if (k === 'hv') { const hv = w.hv, hNm = 'HFV · 7 Tage', ta = hgLage().taper; B = B || hgBase(d, r.tag);
+    /* fehlt nur der heutige Wert (sonst mindestens 4 Nächte in der Woche): „heute kein Wert“ statt „zu wenige Werte“ */
+    if (hv.v == null && hv.ns >= 4) return hgRing('hv', {nm:hNm, zahl:'–', zus:'heute kein Wert'});
+    if (hv.v == null || hv.ns < 4) return hgRing('hv', {nm:hNm, zahl:'–', zus:'zu wenige Werte'});
+    if (ta || !hv.ok || B.hv.m == null) return hgRing('hv', {nm:hNm, zahl:String(hv.s), einh:'ms', zus:ta ? 'Tapering' : 'im Aufbau'});
+    const m = B.hv.m, s = B.hv.sd, q = x => (x - (m - 3 * s)) / (6 * s); return hgRing('hv', {nm:hNm, zahl:String(hv.s), einh:'ms', skala:{a:q(m - .5 * s), b:q(m + s), p:q(Math.log(hv.s))}, auf:auf('hv'), zus:auf('hv') ? 'auffällig' : ''}); }
   /* Ruhepuls: nur der echte (hgWert), Skala Mittel ± 15/min, Bogenstück Mittel − 5 bis Mittel + 4 */
-  const rh = w.rh;
-  if (rh.v == null) out.push(hgRing('rh', {nm:'Ruhepuls', zahl:'–'}));
-  else if (!rh.ok || rh.m == null) out.push(hgRing('rh', {nm:'Ruhepuls', zahl:String(Math.round(rh.v)), einh:'/min', zus:'im Aufbau'}));
-  else { const q = x => (x - (rh.m - 15)) / 30; out.push(hgRing('rh', {nm:'Ruhepuls', zahl:String(Math.round(rh.v)), einh:'/min', skala:{a:q(rh.m - 5), b:q(rh.m + 4), p:q(rh.v)}, auf:auf('rh'), zus:auf('rh') ? 'auffällig' : ''})); }
-  /* Body Battery: nur, wenn Garmin sie in den letzten 14 Tagen geliefert hat (sonst gibt es sie auf dem Gerät nicht) */
-  const bw = hgV('bw', (d[r.tag] || {}).bw); let bb = bw != null; for (let i = 1; i < 14 && !bb; i++) bb = hgV('bw', (d[addD(r.tag, -i)] || {}).bw) != null;
-  if (bb) out.push(hgRing('bb', bw == null ? {nm:'Body Battery*', zahl:'–'} : {nm:'Body Battery*', zahl:String(Math.round(bw)), f:bw / 100}));
-  /* Trenner für Vorleseprogramme zwischen den Ringen und vor „Gesundheitsdaten öffnen“ */
-  return {html:out.map(x => x + '<span class="sr-only">, </span>').join(''), bb};
+  if (k === 'rh') { const rh = w.rh;
+    if (rh.v == null) return hgRing('rh', {nm:'Ruhepuls', zahl:'–'});
+    if (!rh.ok || rh.m == null) return hgRing('rh', {nm:'Ruhepuls', zahl:String(Math.round(rh.v)), einh:'/min', zus:'im Aufbau'});
+    const q = x => (x - (rh.m - 15)) / 30; return hgRing('rh', {nm:'Ruhepuls', zahl:String(Math.round(rh.v)), einh:'/min', skala:{a:q(rh.m - 5), b:q(rh.m + 4), p:q(rh.v)}, auf:auf('rh'), zus:auf('rh') ? 'auffällig' : ''}); }
+  if (k === 'bb') { const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', zahl:'–'} : {nm:'Body Battery*', zahl:String(Math.round(bw)), f:bw / 100}); }
+  return '';
 }
+/* Body Battery gibt es auf dem Gerät: Garmin hat sie in den letzten 14 Tagen geliefert */
+function hgBbDa(tag){ const d = hgSt().d; for (let i = 0; i < 14; i++) if (hgV('bw', (d[addD(tag, -i)] || {}).bw) != null) return true; return false; }
+/* F61: Die Ringe stehen nicht mehr in dieser Karte, sondern in der eigenen Werte-Reihe (hsWidgets, 20a); die Karte ist die Einschätzung */
 function hgKarte(){
   try {
     const p = S.p; if (!p || !hasStarted(p) || !hgOk()) return ''; const r = hgHeute(); if (!r || !hgHat2(hgSt().d, r.tag)) return '';
-    const gegen = hgGegen(), v = hgVorschlag(r), frei = hgKnopfFrei(), act = hgActHeute(), kfOffen = hgKfOffen(r), ev = r.z === 2;
+    const gegen = hgGegen(), v = hgVorschlag(r), frei = hgKnopfFrei(), act = hgActHeute(), kfOffen = hgKfOffen(r);
     /* Solange die Krankheitsfrage offen ist, steht nur sie da; die Vorschlagsknöpfe kommen erst nach „Nein“ */
     const kn = v && v.kn && frei && !kfOffen ? `<div class="hg-kn mt-3 flex gap-2"><button class="btn lbl !w-auto !px-3 !py-2" style="min-height:44px" onclick="hgTake('${ja(v.kn)}')">${HG_KN[v.kn]}</button><button class="ghost lbl !px-3 !py-2" style="min-height:44px" onclick="hgTake('keep')">Plan so lassen</button></div>` : '';
     const zus = v && v.txt ? `<p class="mt-1 text-sm">${v.txt}</p>` : '';
     const fertig = act && act.k !== 'keep' ? hgOkZeile('Übernommen. Rückgängig geht über die Leiste unten.') : '';
     const kf = kfOffen ? `<div class="hg-kf mt-3 p-3" role="group" aria-label="Krankheitsfrage"><p class="text-sm font-semibold">Deine Werte weichen heute deutlich ab: Fühlst du dich krank?</p><div class="mt-2 flex gap-2"><button class="ghost lbl !px-3 !py-2" style="min-height:44px" onclick="hgKf(true)">Ja, Befinden eintragen</button><button class="ghost lbl !px-3 !py-2" style="min-height:44px" onclick="hgKf(false)">Nein</button></div></div>` : '';
-    /* Wettkampftag: nur Werte, ohne Warnzeichen */
-    /* F57: wichtigste Werte kompakt (höchstens 4: Body Battery beim Aufwachen, Schlaf, HFV, Ruhepuls nur als echter); Tippen öffnet die Seite */
-    /* Reihenfolge Schlaf, HFV, Ruhepuls, Body Battery morgens. Name für Vorleseprogramme: die Werte und „Gesundheitsdaten öffnen“ (unsichtbarer Text
-       im Knopf statt aria-label, weil das Wörterbuch ein zusammengesetztes aria-label nicht übersetzen kann) */
-    /* F58: Ringe statt Wertezeile; ganzer Bereich ist ein Knopf zur Seite (unsichtbarer Text „Gesundheitsdaten öffnen“) */
-    /* F58: Ringe zeichnen sich nur einmal je App-Start auf (nicht bei jeder Rückkehr auf „Heute“) */
-    const rg = hgRinge(r, ev), werte = rg.html, zei = werte && !hgWzAnim ? hgZeich('hg-wz') : ''; if (werte) hgWzAnim = true;
     return `<section class="panel hgk hg-${hgNeutral(r, gegen) ? 'none' : r.st || 'none'} p-4" id="fx-hgk"><button class="hg-kopf" onclick="goPg('shg')" aria-label="Gesundheitsdaten: ${hgTitel(r, gegen)}. Öffnen">${hgKopf(r, gegen)}<span aria-hidden="true" class="text-xl" style="color:var(--mute)">›</span></button>
-      ${werte ? `<button class="hg-wz hg-wzb hg-rgr${rg.bb ? ' mit-bb' : ''}${zei}" id="hg-wz" onclick="goPg('shg')">${werte}<span class="sr-only">Gesundheitsdaten öffnen</span></button>${rg.bb ? '<p class="hg-fn text-xs">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p>' : ''}` : ''}<p class="mt-3 text-sm" id="hg-satz">${hgText(r, gegen)}</p>${zus}${kf}${kn}${fertig}${hgNote ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(hgNote)}</p>` : ''}</section>`;
+      <p class="mt-3 text-sm" id="hg-satz">${hgText(r, gegen)}</p>${zus}${kf}${kn}${fertig}${hgNote ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(hgNote)}</p>` : ''}</section>`;
   } catch (e) { elog(e); return ''; }
 }
 
