@@ -5,7 +5,8 @@
    a) Kumpel: lockere Grundlage passt  b) Antreiber: Sweet Spot zu hart, mit Vorschlag  c) Sachlich: Intervalle abgebrochen
    d) Antreiber ohne Pro-Code: Sätze der App mit festem Schlusssatz  e) wie d auf Englisch (Lage b, echte Bewertungstexte)
    f) Kumpel mit KI auf Englisch  g) Zustimmungsfrage in der Karte  h) Auswertung unter „Mehr“ (zweites Ansehen)  i) g auf Englisch  j) h auf Englisch
-   k) Coach-Karte minimiert mit Kurzhinweis „Neue Auswertung deiner Fahrt“ (F60)  l) k auf Englisch */
+   k) Coach-Karte minimiert mit Kurzhinweis „Fahrt ausgewertet“ (F60)  l) k auf Englisch
+   Korrekturrunde 1: Bei Lage b zusätzlich der erste Bildschirm (375 × 667, hell) als f60-erster-hell.png; heroTop = Beginn der Einheit des Tages. */
 const NUR = 'bhjk';
 const out = [];
 const dat = {goal:'event', eventName:'Radmarathon Nord', eventDate:'2027-04-25', dist:150, hm:2000, fmt:'mara', ftp:260, weight:75, hours:7, commuter:false, commute:[false, false, false, false, false, false, false]};
@@ -58,8 +59,10 @@ for (const [k, s] of Object.entries(L).filter(([q]) => !NUR || NUR.includes(q)))
   const con = JSON.parse(a.$(`(()=>{const rgb=s=>s.match(/[\\d.]+/g).map(Number),lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};const bg=e=>{for(;e;e=e.parentElement){const b=rgb(getComputedStyle(e).backgroundColor);if(b.length<4||b[3]>0)return b}return[255,255,255]};const c=document.getElementById('fx-cocard'),o=[];if(!c)return '[]';c.querySelectorAll('*').forEach(e=>{if(!e.offsetWidth||![...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))return;const f=lum(rgb(getComputedStyle(e).color)),g=lum(bg(e));o.push([+((Math.max(f,g)+.05)/(Math.min(f,g)+.05)).toFixed(2),e.textContent.trim().slice(0,30)])});return JSON.stringify(o.sort((x,y)=>x[0]-y[0]).slice(0,2))})()`));
   const tap = a.$("JSON.stringify([...document.querySelectorAll('#fx-cocard button, #fx-cocard summary')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height)).filter(h => h < 44))");
   const r = JSON.parse(a.$("(()=>{const c=document.getElementById('fx-cocard');if(!c)return 'null';const r=c.getBoundingClientRect();return JSON.stringify([Math.round(r.top+scrollY),Math.round(r.height)])})()"));
+  const heroTop = a.$("(()=>{const h=document.querySelector('section.hero');return h?Math.round(h.getBoundingClientRect().top+scrollY):null})()");
   let p = null; try { p = await shot(a, `f60-${k}-${th === 'light' ? 'hell' : 'dunkel'}`); } catch (e) { p = 'Bild: ' + e.message; }
-  out.push({lage:k, th, ton:s.ton, pruef:!s.ki ? 'ohne KI' : JSON.parse(pr) && JSON.parse(pr).spr ? 'besteht mit Spruch' : JSON.parse(pr) ? 'besteht OHNE Spruch' : 'FAELLT DURCH', worte:s.ki ? [s.ki.was, s.ki.einordnung, s.ki.spruch].join(' ').trim().split(/\s+/).length : 0, karte:r, kontrastMin:con, tippUnter44:JSON.parse(tap), bild:p,
+  if (k === 'b' && th === 'light') { try { await shot(a, 'f60-erster-hell', {height:667}); } catch (e) { p += ' | erster: ' + e.message; } }
+  out.push({lage:k, th, ton:s.ton, pruef:!s.ki ? 'ohne KI' : JSON.parse(pr) && JSON.parse(pr).spr ? 'besteht mit Spruch' : JSON.parse(pr) ? 'besteht OHNE Spruch' : 'FAELLT DURCH', worte:s.ki ? [s.ki.was, s.ki.einordnung, s.ki.spruch].join(' ').trim().split(/\s+/).length : 0, karte:r, heroTop, kontrastMin:con, tippUnter44:JSON.parse(tap), bild:p,
     text:th === 'light' ? a.$("(document.getElementById('fx-cocard') || {innerText:''}).innerText").replace(/\n+/g, ' | ') : undefined, coach:a.$('JSON.stringify([S.coach.min, !!document.getElementById(\'fx-dfx\'), !!document.querySelector(\'#fx-comehr #fx-dfx\')])'), fehler:a.errs().filter(x => !/gesperrt/.test(x))});
 }
 return JSON.stringify(out, null, 1);
