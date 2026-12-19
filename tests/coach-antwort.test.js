@@ -9,6 +9,9 @@ async function caApp(o){
   o = o || {}; const a = await boot({now:o.start || caThu}); makePlan(a, caDat);
   if (o.start) { a.setNow(caThu); a.page(null); }
   a.$(`S.coach = {on:true, name:'Alex', ton:'kumpel'}; S.plan[3] = ${o.unit || CA_SST}; S.plan[4] = ${o.morgen || CA_BASE}; S.hlthOk = true; save()`); a.$('coDataDays = () => 160');
+  /* F60: Diese Tests prüfen die Fahrt-Rückmeldung der Karte (coFahrtRm/coFahrtUi). Sie steht nur, wenn keine Auswertung „Deine Fahrt“
+     da ist (z. B. Fahrt unter 20 Minuten); die Auswertung in der Karte prüft fahrt-auswertung.test.js. */
+  if (!o.dfx) a.$('dfxAkt = () => null');
   a.page(null); return a;
 }
 /* Bewertung einer Fahrt von heute (wie nach dem Hochladen), getroffen */
@@ -539,6 +542,7 @@ test('Krankheits-Frage bei Erkältung: ohne fieberfrei-Zeile, „Noch krank“ �
 async function caFriApp(unit, morgen){
   const a = await boot({now:caThu}); makePlan(a, caDat);
   a.$(`S.coach = {on:true, name:'Alex', ton:'kumpel'}; S.plan[4] = ${unit}; S.plan[5] = ${morgen || CA_BASE}; S.done[3] = true; S.hlthOk = true; save()`); a.$('coDataDays = () => 160');
+  a.$('dfxAkt = () => null'); /* F60: Rückmeldung ohne Auswertung „Deine Fahrt“ (siehe caApp) */
   a.setNow(caFri); a.page(null); return a;
 }
 const CA_IN3 = "iv:[{st:'in'}, {st:'in'}, {st:'in'}]";
@@ -644,7 +648,7 @@ test('1.6: Vorrang der Sicherheit: bei Pause, Überlastung, Puls-Hinweis und nac
     eq(caRm(a).lob, 0); eq(a.$("document.querySelectorAll('#fx-cocard .cokach').length"), 1, 'eine Kachelgruppe'); a.noErrors();
   }
   /* Puls-Hinweis: Pflichtsatz, Knopf und Rang bleiben; die auffällige Fahrt selbst bekommt U8 */
-  const p = await fpApp({unit:fpBase(90)}); p.$(fpVo2(9)); p.$('S.hlthOk = true; save()'); p.$(caExe('{}')); p.$("S.p.exe[S.wk + '-3'].rid = 'cur'; save()"); p.page(null);
+  const p = await fpApp({unit:fpBase(90)}); p.$(fpVo2(9)); p.$('S.hlthOk = true; dfxAkt = () => null; save()'); p.$(caExe('{}')); p.$("S.p.exe[S.wk + '-3'].rid = 'cur'; save()"); p.page(null);
   eq(p.$('coRule(coPack()).id'), 'R4p'); let c = caCard(p); ok(/^Dein Puls war zuletzt höher als üblich\./.test(caKern(p)), caKern(p)); ok(/Kein Ersatz für ärztlichen Rat\. Bei Brustschmerz, Atemnot, Herzstolpern oder Schwindel: aufhören und ärztlich abklären lassen\./.test(c), 'Pflichtsatz: ' + c);
   eq(caRm(p).u, 'U8'); ok(/Die Leistung hat gepasst, dein Puls lag höher als üblich\./.test(c) && !LOB.test(c) && !/Morgen: „/.test(c), c); ok(/Verstanden/.test(c), 'Knopf der Regel'); p.noErrors();
   /* Tag +1 nach Krankheit: Frage bleibt, Fahrt nur gespeichert */

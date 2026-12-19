@@ -8,6 +8,8 @@
    5 Erinnerung nach wichtigen Änderungen (neuer oder angepasster Plan, 5 neue Bewertungen) oder spätestens nach 14 Tagen.
    F59: Karte „Deine Fahrt“ (S.coach.df, höchstens 14 Fahrtage mit KI-Text, gesehen, Daumen, Entscheidung) und lokale Kennzahlen
    (S.coach.kz) stehen in S.coach und damit in der Sicherung; ältere Sicherungen ohne diese Felder laden wie bisher (dfxSt, dfxKzSt bereinigen).
+   F60: Coach-Karte minimiert (S.coach.min = 1 bzw. 0) und die Kennungen der Fälle, bei denen sie sich schon geöffnet hat (S.coach.minAuf),
+   stehen ebenfalls in S.coach; ältere Sicherungen ohne diese Felder laden mit offener Karte (coMinSt bereinigt).
    F42: Die automatischen Entlastungen (S.ae, mit vorheriger Einheit für „Rückgängig“) und der Schalter S.coach.auto stehen im
    Zustand und damit in der Sicherungsdatei; Sicherungen ohne S.ae laden unverändert (aeSt legt den Speicher bei Bedarf an).
    F43: Zustimmung zum Fitness-Steckbrief (S.coach.fitOk = {at, v:1}) und Ablehnung (S.coach.fitNo) stehen ebenfalls in S.coach;
