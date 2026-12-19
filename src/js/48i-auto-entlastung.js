@@ -97,7 +97,7 @@ function aeRunKern(){
   } catch (er) { elog(er); return false; }
 }
 /* nach Morgenwerten, Befinden und Import: prüfen und bei Änderung neu aufbauen */
-function aeAfter(){ try { if (aeRun()) render(); } catch (e) { elog(e); } }
+function aeAfter(){ try { if (aeRun()) render(); } catch (e) { elog(e); } try { dfxRun(); } catch (e) { elog(e); } } /* F59: Karte „Deine Fahrt“ anlegen, KI höchstens einmal je Fahrtag */
 /* A-E8: Kürzen nach einer schweren Fahrt (exeAdapt „under“, exeFeel „heavy“, Mehrfach-Upload). Ergebnis: Tag oder -1.
    keep: Rückmeldung der Bewertung beim Vorschlag nicht überschreiben (Neubewertung im Mehrfach-Upload) */
 /* Text zur tatsächlichen Änderung: Intervalle weniger, ohne Intervalle auf dem Rückweg oder ein Viertel kürzer */

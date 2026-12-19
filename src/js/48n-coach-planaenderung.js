@@ -329,7 +329,7 @@ function coPuConfUi(r){
 function coPuKa(r, g){
   const zu = r.conf && !coPuConf, l = r.typ === 'reise' ? 'Reise eintragen' : 'Übernehmen';
   const take = zu ? {l, h:`<button class="btn coaw" aria-disabled="true" style="opacity:.55">${esc(l)}</button>`} : coKaBtn(`coWuTake(${g ? 1 : 0})`, l, true);
-  return coKa([take, coKaBtn('coWuDrop()', 'Plan so lassen', false)], {id:g ? 'fx-cowuka-g' : 'fx-cowuka'}).replace('class="cokach', 'style="--cokn:2" class="cokach');
+  return coKa([take, coKaBtn('dfxWuLass()', 'Plan so lassen', false)], {id:g ? 'fx-cowuka-g' : 'fx-cowuka'}).replace('class="cokach', 'style="--cokn:2" class="cokach');
 }
 /* D3: Quellen der Event-Warnungen aufklappbar */
 function coPuMehrUi(r){

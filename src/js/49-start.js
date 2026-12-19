@@ -26,6 +26,7 @@ function render(){
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { elog(e); } })();
 render();
 try { if (aeRun()) render(); } catch (e) { elog(e); } /* F42: kleine Entlastungen beim Start, nie in render */
+try { dfxRun(); } catch (e) { elog(e); } /* F59: Auswertung der letzten Fahrt beim Öffnen */
 try { document.addEventListener('visibilitychange', () => { if (!document.hidden) aeAfter(); }); } catch (e) { elog(e); }
 gmAuto();
 hgAuto(); /* F55: Gesundheitswerte, nur mit Zustimmung */

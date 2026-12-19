@@ -465,6 +465,7 @@ function xrCard(){
 /* Startseite: neue Zusatzfahrt melden */
 function xrHome(){
   if (!S.p || !hasStarted(S.p)) return ''; const e = xrAll().find(q => q.w === S.wk && q.prop && paLive(q.prop)) || xrAll().find(q => !q.seen && q.w === S.wk); if (!e) return '';
+  try { if (dfxZeigt(e.id)) return ''; } catch (er) { elog(er); } /* F59: dieselbe Fahrt steht schon in „Deine Fahrt“ (mit Vorschlag) */
   const c = XR_CLS[e.cls] || XR_CLS.z2;
   return `<section class="panel p-4" style="border-left:4px solid ${esc(c[1])}"><p class="eyebrow">Zusatzfahrt erkannt</p><p class="mt-1 font-semibold"><span data-noi18n>${esc(e.n)}</span> · ${mm(Math.round(e.sec / 60))}, ${XR_CLS[e.cls][0]}</p>${e.prop && paLive(e.prop) ? `<div class="mt-2">${paUi(e)}</div>` : `<p class="mt-1 text-sm">${e.adj ? e.adj : (e.msgs || []).slice(-1)[0] || ''}</p>`}
     <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 !py-1.5 text-sm" onclick="xrOpen='${ja(e.id)}';xrSeen('${ja(e.id)}');goPg('rides')">Auswertung ansehen</button>${e.adj ? `<button class="ghost !px-3 !py-1.5 text-sm" onclick="xrSeen('${ja(e.id)}');xrUndo('${ja(e.id)}')">Zurücknehmen</button>` : ''}${e.prop && paLive(e.prop) ? '' : `<button class="ghost !px-3 !py-1.5 text-sm" onclick="xrSeen('${ja(e.id)}');render()">Ok</button>`}</div></section>`;

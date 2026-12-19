@@ -45,7 +45,10 @@ function coCard(){
   if (illQ) btns = [];
   if (r.hs) try { coHrSeen(r.hs); } catch (e) { elog(e); } /* F50: auch wenn der Fahrt-Satz an R4b oder eine automatische Entlastung angehängt ist */
   const p = (t, st) => t ? `<p class="mt-2 text-sm" style="${st || ''}">${esc(t)}</p>` : '';
-  try { coKiStart(coMemo); } catch (e) { elog(e); } /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
+  /* F59 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, steht im Spruch-Platz nur ein Verweis darauf, ohne KI-Aufruf */
+  let dfV = ''; try { dfV = dfxVerweis(pk, r); } catch (e) { elog(e); }
+  if (dfV) dfxVerweisMerk();
+  if (!dfV && !dfxSpruchAus()) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* F59 (FA-21 neu, Nutzerentscheid Budget): an einem Tag mit Auswertung kein KI-Tagesspruch */ /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   /* F51 (D2): Nennt der Kernsatz die automatische Anpassung von heute schon („Plan angepasst: heute …“), steht sie nicht noch
      einmal als Kasten darüber: Grund, „Rückgängig“ und „Warum?“ folgen als Kachelgruppe unter dem Kernsatz (aeKarte, 48i) */
   let aeH = null; try { aeH = r.auto && !rep.calm && rep.kern ? aeHeute() : null; } catch (e) { elog(e); }
@@ -65,7 +68,7 @@ function coCard(){
   const oK = t => coMehrOhne(t, kern), mE = oK(rep.mehrE != null ? rep.mehrE : rep.einheit);
   /* D6: Die Erklärung zum Puls-Hinweis steht unter „Mehr“ (ein Aufklapper je Karte), der Pflichtsatz bleibt sichtbar */
   const hrE = r.hs && kern && !(aeK + aeT).includes('aeWhy') ? coHrErkl(L) : '';
-  const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE;
+  const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(dfV || rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE;
   const kernH = kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
   const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : ''; coW5HrKarte = !!zus; /* F54 C4: Pflichtsatz nicht doppelt */
   const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
@@ -105,6 +108,7 @@ function coSetPage(){
     <p class="mt-1 text-xs" style="color:var(--mute)">Z. B. locker statt hart bei auffälligem Ruhepuls und Schlaf. Rückgängig bis Tagesende. Mehr oder härter nur als Vorschlag.</p>` : ''}
     <div class="mt-3">${field('Vorname (optional)', `<input id="coName" class="inp" maxlength="30" autocomplete="given-name" value="${esc(c.name || '')}" placeholder="z. B. Alex" onchange="coSet('name', this.value)">`)}</div>
     <p class="mt-4 text-sm font-semibold">Ton</p><div class="mt-2 grid gap-2">${CO_TON.map(k => `<button class="feelo${esc(ton === k ? ' on' : '')}" style="min-height:44px" aria-pressed="${ton === k}" onclick="coSet('ton', '${ja(k)}')"><b>${CO_TONL[k][0]}</b><span>${CO_TONL[k][1]}</span></button>`).join('')}</div>
+    ${dfxKzUi()}
     <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet auf deinem Gerät. Daten gehen nur mit Pro-Code oder Morgen-Benachrichtigung raus.</p></section>${coTeamSec()}${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();

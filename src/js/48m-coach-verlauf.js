@@ -195,7 +195,7 @@ function coFwBlock(f){
   const ft = coVlFtp(d), npR = +(e.np || a.np || 0), np = npR > 0 ? coFwIn(coVlR(npR, 5), 30, 800) : null, ifv = npR > 0 && ft ? coFwIn(Math.round(npR / ftpAt(d).ftp * 100) / 100, .2, 1.6) : null;
   const hm0 = hrMaxOf(); let pmx = null; try { pmx = e.hr && typeof e.hr === 'object' ? hrStat(e.hr).max || null : null; } catch (er) { elog(er); }
   const ah = e.ah || {}, dec = e.hrc && e.hrc.dec != null ? e.hrc.dec : ah.dec, steady = !!x && EXST.includes(x.t), tAvg = (e.a && e.a.tAvg != null ? e.a.tAvg : ah.tAvg);
-  const drift = dec != null && isFinite(dec) && sec >= 3600 && (e.hasP || npR > 0) && steady ? {pct:Math.max(-50, Math.min(100, Math.round(dec))), wort:dec > 10 ? 'deutlich' : dec > 5 ? 'gestiegen' : 'stabil'} : null;
+  const drift = dec != null && isFinite(dec) && sec >= 3600 && (e.hasP || npR > 0) && steady ? {pct:Math.max(-50, Math.min(100, Math.round(dec))), wort:dec > 10 ? 'deutlich' : dec >= 5 ? 'gestiegen' : 'stabil'} : null;
   let an = null; if (Array.isArray(e.zp) && e.zp.length >= 7) { const t = e.zp.reduce((s, v) => s + (+v || 0), 0); if (t > 0) { const p = v => coVlR(100 * v / t, 5); an = {locker:p(e.zp[0] + e.zp[1]), mittel:p(e.zp[2]), hart:p(e.zp[3] + e.zp[4] + e.zp[5] + e.zp[6]), q:'watt'}; } }
   let f50 = null; try { const L = coHrRides(), cur = L.find(o => o.id === (e.rid || a.id)), ev = cur ? coHrEval(L, cur) : null; if (ev) f50 = {bpm:Math.max(-60, Math.min(80, Math.round(ev.bpm))), pct:Math.max(-50, Math.min(80, Math.round(ev.pct))), hit:!!ev.hit}; } catch (er) { elog(er); }
   /* Form als Wort nur für heute oder gestern (sonst beschreibt sie nicht den Fahrtag; F3) */
@@ -207,7 +207,7 @@ function coFwBlock(f){
   const G = [];
   if (ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) G.push('haerter'); /* nur nach Leistung (F2) */
   if ((temp != null && temp >= 25) || (tempMax != null && tempMax >= 25) || rolle) G.push('hitze');
-  if (drift && dec > 5) G.push('drift');
+  if (drift && dec >= 5) G.push('drift'); /* F59 (FA-10): ab 5 % wie exeHrCheck */
   if (vortage === 'hoch' || ['müde', 'sehr müde'].includes(form)) G.push('ermuedung');
   if (hm0 && pmx && pmx > hm0 + 5) G.push('messfehler');
   if (!G.length) G.push('keiner');

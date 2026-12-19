@@ -314,12 +314,13 @@ function coTeamSec(){
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() : ''}${on ? hgKiSchalter('fx-cohgki') : ''}
+    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() + dfxOkSchalter() : ''}${on ? hgKiSchalter('fx-cohgki') : ''}
     ${infoK('Was verlässt bei Pro das Gerät?', `
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag den Coach“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
       ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen mit Puls (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
+      ${x('Nur mit „Fahrten automatisch auswerten lassen“: nach jeder eingelesenen Fahrt automatisch, höchstens einmal je Fahrtag, deren Kennzahlen mit Puls für die Karte „Deine Fahrt“, ohne FTP, Trittfrequenz und Anstrengung als Zahl.')}
       ${x('Nur mit „Einschätzung aus Gesundheitsdaten an den KI-Coach geben“ zusätzlich beim Bericht: die Einschätzung aus deinen Gesundheitsdaten von Garmin als Wort (Bereit, Eher ruhig, Erholung zuerst) und welche der drei Werte auffällig sind. „Frag den Coach“ bekommt davon nichts.')}
       ${x('Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl, Befinden, Gewicht, Ort, Datum. Ohne die Zustimmung oben auch keine Einschätzung daraus. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}`, {id:'coKiWas', cls:'mt-2'})}</section>`;

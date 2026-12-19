@@ -45,7 +45,7 @@ function privSettings(){
   return fold('priv', 'Datenschutz', `<p class="text-sm">Deine Pläne, Fahrten und Werte speichert die App nur auf diesem Gerät.</p>${infoK('Welche Funktionen schicken Daten weiter?', 'Sie hat kein Konto und keinen Server, der deine Daten aufbewahrt. Nur einzelne Funktionen schicken Daten zur Verarbeitung weiter: das Wetter deinen Ort an Open-Meteo, Garmin Connect deinen Schlüssel über den Vermittler dieser App an Garmin.')}
     <p class="mt-2 text-sm">Wenn du es erlaubst, zählt die App anonym einige Ereignisse mit <a class="underline" target="_blank" rel="noopener" href="https://www.goatcounter.com">GoatCounter</a>, etwa „App geöffnet“, „Plan erstellt“ oder „Fahrt bewertet“. Gezählt werden nur diese Namen, ohne Cookies und ohne Trainingsdaten, Zahlen oder Namen. Dabei sieht GoatCounter wie jede Website deine IP-Adresse und den Browsertyp. Ohne Zustimmung baut die App keine Verbindung zu GoatCounter auf.</p>
     <div id="trChips" class="mt-3 flex flex-wrap gap-2">${chip('Statistik erlauben', on, 'trSet(true)')}${chip('Nicht zählen', c === 'nein', 'trSet(false)')}</div>
-    ${!c ? '<p class="mt-2 text-xs" style="color:var(--mute)">Noch nicht entschieden: Bis dahin zählt die App nichts.</p>' : ''}
+    ${!c ? '<p class="mt-2 text-xs" style="color:var(--mute)">Noch nicht entschieden: Bis dahin zählt die App nichts.</p>' : ''}${dfxKzVerweis()}
     ${RL_LEGAL_ON ? `<button class="ghost mt-3 !w-auto text-sm" style="min-height:44px" onclick="lglOpen()">Impressum und Datenschutzerklärung</button>` : ''}`, false, [on ? 'anonyme Statistik an' : c === 'nein' ? 'Statistik aus' : 'noch nicht entschieden']);
 }
 
@@ -57,8 +57,8 @@ function privSettings(){
    gesetzt (Datum in der Zukunft); alle folgenden IDs müssen darüber liegen, sonst sähen Geräte mit dieser ID keine Updates.
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
-const APP_BUILD = '20261218190742';
-const APP_BUILT = '20261218190742';
+const APP_BUILD = '20261218233107';
+const APP_BUILT = '20261218233107';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
