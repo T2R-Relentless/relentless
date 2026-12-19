@@ -9552,5 +9552,22 @@
 "FTP pro kg rechnet mit dem Gewicht aus den Einstellungen.": "FTP per kg uses the weight from the settings.",
 "Ordne {0} nach deinem Geschmack: Unten auf der Startseite verschiebst du unter {1} die Karten mit Pfeilen, blendest welche aus und wählst, welche Werte in der Reihe stehen.": "Arrange {0} the way you like: at the bottom of the home screen, under {1}, you move cards with arrows, hide some and choose which values sit in the row.",
 "Tsd.": "k",
-"Tage": "days"
+"Tage": "days",
+"Wichtiger Hinweis": "Important notice",
+"Wichtige Hinweise erscheinen trotzdem.": "Important notices still appear.",
+"Befinden und Erledigt bleiben oben.": "Wellbeing and Done stay at the top.",
+"Coach ist ausgeschaltet": "Coach is switched off",
+"erscheint mit Gesundheitsdaten": "appears with health data",
+"erscheint ab Planstart": "appears from plan start",
+"erscheint nach Abschluss einer Woche": "appears after a week is complete",
+"Woche (erledigt)": "Week (done)",
+"Form (Frische)": "Form (freshness)",
+"Tage bis Event/Planende": "Days to event/plan end",
+"HFV ({0} Tage)": "HRV ({0} days)",
+"Body Battery (morgens)*": "Body Battery (morning)*",
+"Dein Ziel": "Your goal",
+"Radfrei": "No riding",
+", Schätzung": ", estimate",
+"Woche: erledigt von geplant. Form: Frische aus Fitness minus Ermüdung. Fitness: mit Änderung in {0} Wochen. VO{1}max in ml/kg/min aus Test, Labor oder Garmin.": "Week: done out of planned. Form: freshness from fitness minus fatigue. Fitness: with change over {0} weeks. VO{1}max in ml/kg/min from a test, lab or Garmin.",
+"Eingetragen: {0}.": "Logged: {0}."
 }

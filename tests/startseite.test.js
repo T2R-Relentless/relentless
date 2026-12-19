@@ -194,7 +194,7 @@ test('Tage bis Event: nächstes Event der Saison, auch ein Plan mit nur dem Haup
   const days = a.$("Math.round((dOnly('2027-03-20') - dOnly(iso(0))) / 864e5)"); eq(days, 129);
   let r = hsTR(a, 'ev'); eq([r.nm, r.zahl], ['bis Event', '129 Tage'], 'Plan nur mit Hauptevent (ohne Strecke): Tage bis zum Event wie die Ziel-Karte');
   const b = await boot({now:NOW0}); makePlan(b, {goal:'event', eventName:'Hauptrennen', eventDate:'2027-07-10', season:true, ftp:280, hours:10, dist:180, hm:2500, weight:70}, [{name:'Frühjahrsklassiker', date:'2027-04-18', prio:'A', dist:150, hm:1800}]);
-  b.$("hsSave({wg:['ev', 'wo']})"); r = hsTR(b, 'ev'); eq([r.zahl, r.zus], ['158 Tage', 'Frühjahrs…'], 'nächstes Event der Saison, Name gekürzt');
+  b.$("hsSave({wg:['ev', 'wo']})"); r = hsTR(b, 'ev'); eq([r.zahl, r.zus], ['158 Tage', 'Frühjahrskl…'], 'nächstes Event der Saison, Name auf 12 Zeichen gekürzt');
   const c = await boot({now:NOW0}); makePlan(c, {goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-02-28', hours:7}); r = hsTR(c, 'ev'); eq([r.nm, r.zahl], ['bis Planende', '109 Tage']);
   [a, b, c].forEach(x => x.noErrors());
 });
@@ -247,4 +247,31 @@ test('„Wusstest du schon?“ und Neuigkeiten führen zum Knopf „Startseite a
   eq(a.$("document.activeElement && document.activeElement.id"), 'fx-hs', 'Anker auf dem Knopf');
   ok(a.$("Object.keys(WN_DATA).some(v => +v >= 254 && WN_DATA[v].some(x => x.go === 'fn:hsDyk' && x.en))"), 'Neuigkeiten mit Sprungziel');
   a.noErrors();
+});
+
+/* ---------- Korrekturrunde 1: Pflichtteile bei ausgeblendetem Coach und ausgeblendeter Einheit des Tages ---------- */
+test('Coach ausgeblendet: Überlastungskarte erscheint wieder (coHide), Krankheit zeigt die Sicherheitszeile oben', async () => {
+  const a = await aeApp(), D = a.w.document;
+  a.$("ovlSignals = () => ['Deine Form lag an mindestens 10 der letzten 14 Tage unter −25.', 'Du warst in den letzten 10 Tagen an 4 oder mehr Tagen müde oder platt.']; save()");
+  a.$('navGo(null)'); const rid = a.$('(() => { coPrep(); const id = coMemo && coMemo.r && coMemo.r.id; coMemo = null; return id; })()');
+  if (rid === 'R2') ok(!/Viel Belastung, wenig Erholung/.test(a.text()), 'Coach sichtbar mit R2: Karte nur im Coach');
+  a.$("S.hs = {aus:['coach']}; save(); navGo(null)"); ok(/Viel Belastung, wenig Erholung/.test(a.text()), 'Coach aus: Überlastungskarte sichtbar (Regel ' + rid + ')');
+  ok(!D.getElementById('fx-cocard') || !D.querySelector('#fx-cocard .cokern'), 'keine volle Coach-Karte');
+  const b = await aeApp(); b.$("feelDay(3, 'sick'); S.hs = {aus:['coach']}; save(); navGo(null)");
+  const s = b.$('(() => { coPrep(); const r = coMemo ? [coMemo.r.id, coMemo.rep.kern || "", ...(coMemo.rep.sicher || [])] : []; coMemo = null; return r; })()');
+  eq(s[0], 'R0k', 'krank'); b.$('navGo(null)'); const z = b.w.document.getElementById('fx-cohs'); ok(z, 'Sicherheitszeile oben');
+  s.slice(1).filter(Boolean).forEach(t => ok(z.textContent.includes(t), 'Satz sichtbar: ' + t)); ok(!z.querySelector('#fx-comin'), 'ohne Aufklappen');
+  const c = await aeApp(); c.$("S.hs = {aus:['coach']}; save(); navGo(null)"); ok(!c.w.document.getElementById('fx-cohs'), 'gewöhnlicher Tag: keine Zeile');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('Einheit des Tages ausgeblendet: Pflichtzeile mit Befinden und Erledigt, Krankheitsfrage führt zu .feelb, t0Fix läuft', async () => {
+  const a = await aeApp(), D = a.w.document; a.$("S.hs = {aus:['heute']}; save(); navGo(null)");
+  ok(!D.querySelector('#app section.hero'), 'keine Heute-Karte'); const z = D.getElementById('fx-hshe'); ok(z, 'Pflichtzeile');
+  ok(/Als erledigt markieren/.test(z.textContent), 'Erledigt'); [...z.querySelectorAll('button')].forEach(b => ok(b.getBoundingClientRect().height >= 44, 'Tippfläche ' + b.textContent));
+  a.w.hgKf(true); await a.tick(120); ok(D.querySelector('#fx-hshe .feelb'), 'Befinden offen (Ziel der Sprünge)');
+  [...D.querySelectorAll('#fx-hshe button')].find(b => /Als erledigt markieren/.test(b.textContent)).click(); await a.tick(60); eq(a.$('!!S.done[3]'), true, 'Erledigt wirkt');
+  /* t0Fix: Ersttest im Plan, auch wenn die Einheit des Tages nicht gebaut wird */
+  const b = await boot({now:aeThu}); makePlan(b, aeDat({test0:true})); b.$("S.p.t0fix = 0; S.hs = {aus:['heute']}; save(); window.__t0 = 0; const f0 = t0Fix; t0Fix = p => { __t0++; return f0(p); }; navGo(null)");
+  ok(b.$('__t0') >= 1, 't0Fix läuft'); a.noErrors(); b.noErrors();
 });

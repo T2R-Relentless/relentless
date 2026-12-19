@@ -95,7 +95,8 @@ function coPrep(){ coMemo = null; if (!coOn() || !S.p || !hasStarted(S.p)) retur
   /* 18c: mit eingeschalteter KI dasselbe 18b-Ergebnis plus Paket v3; ein für diese Lage gespeicherter KI-Spruch ersetzt nur den Spruch (coKiZeigen) */
   const kiOn = r && coKiOn(), ki = kiOn && !r.calm ? coKiPrep(pk, r) : null, rep = ki ? ki.rep : r ? coReport(pk, r) : null;
   if (rep && (rep.insight || rep.einheit)) { coMemo = {pk, r, rep, ki:ki || (kiOn ? {st:'ruhig'} : null)}; if (ki) coKiZeigen(coMemo); } } catch (e) { elog(e); coMemo = null; } return coMemo; } /* nur mit fertigem Bericht blenden andere Karten sich aus */
-const coHide = id => { try { return !!(coMemo && coMemo.r && (coMemo.r.id === id || (id === 'R4' && /^R4/.test(coMemo.r.id)))); } catch (e) { elog(e); return false; } };
+/* F61: Ist der Coach auf „Heute“ ausgeblendet, blendet sich keine andere Karte seinetwegen aus */
+const coHide = id => { try { return !!(coMemo && coMemo.r && !hsAusL().includes('coach') && (coMemo.r.id === id || (id === 'R4' && /^R4/.test(coMemo.r.id)))); } catch (e) { elog(e); return false; } };
 /* Knopf beim Tipp: Regel neu prüfen (V2), Schnappschuss vorher (V1), Herkunft Coach markieren (B3) */
 function coTake(kn){
   const pk = coPack(), r = coRule(pk), t = todayIdx(), today = iso(0);

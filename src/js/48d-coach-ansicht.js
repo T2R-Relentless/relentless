@@ -25,7 +25,9 @@ function coCommit(pk, r, rep){
 }
 /* F51: Knöpfe der Regel als Kacheln im Raster der Karte (coKa, 48k); {kn, main}, der Knopf entsteht erst in coCard */
 function coBtn(kn, main, r){ return coKaBtn(`coTake('${ja(kn)}')`, esc(kn === 'plus' ? coFitPlusLbl(r) : CO_KN[kn]), main); }
-function coCard(){
+/* F61: zw = 1, wenn die Karte auf „Heute“ ausgeblendet ist: dann nur an Tagen mit Sicherheitsregel eine schmale Zeile oben (coMinZeile mit zw),
+   ohne KI-Spruch und ohne „Fälle“ (die Karte öffnet sich nicht von selbst) */
+function coCard(zw){
   if (!coOn() || !coMemo || !coMemo.r) return '';
   const {pk, r, rep} = coMemo; if (!rep) return '';
   try { coCommit(pk, r, rep); } catch (e) { elog(e); }
@@ -52,7 +54,7 @@ function coCard(){
   /* F59 (FA-21): Gibt es eine noch nicht bewertete Auswertung von heute oder gestern, kein KI-Tagesspruch (F60: ohne Verweis im Spruch-Platz) */
   let dfT = false; try { dfT = dfxSpruchTag(pk, r); } catch (e) { elog(e); }
   if (dfT) dfxVerweisMerk();
-  if (!dfT && !dfxSpruchAus()) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* F59 (FA-21 neu, Nutzerentscheid Budget): an einem Tag mit Auswertung kein KI-Tagesspruch */ /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
+  if (!zw && !dfT && !dfxSpruchAus()) { try { coKiStart(coMemo); } catch (e) { elog(e); } } /* F59 (FA-21 neu, Nutzerentscheid Budget): an einem Tag mit Auswertung kein KI-Tagesspruch */ /* 18c: KI-Spruch im Hintergrund holen, die Karte zeigt bis dahin 18b */
   /* F51 (D2): Nennt der Kernsatz die automatische Anpassung von heute schon („Plan angepasst: heute …“), steht sie nicht noch
      einmal als Kasten darüber: Grund, „Rückgängig“ und „Warum?“ folgen als Kachelgruppe unter dem Kernsatz (aeKarte, 48i) */
   let aeH = null; try { aeH = r.auto && !rep.calm && rep.kern ? aeHeute() : null; } catch (e) { elog(e); }
@@ -98,6 +100,10 @@ function coCard(){
   let fall = []; try { fall = [dfI.vor ? 'dv:' + dfI.d + ':' + dfI.vor : '', dfI.frag ? 'df:frag' : '', r.kn && CO_PLAN.includes(r.kn) && !done && btns.length ? 'rv:' + today + ':' + r.id + ':' + r.kn : '',
     ...(S.ae ? aeSt().L.filter(aeLive).map(e => 'ae:' + e.k) : []), aeAskNow() ? 'ae:ask:' + today : '', sich ? 'r:' + today + ':' + r.id + (r.hs && r.hs.id ? ':' + r.hs.id : '') : '']; } catch (e) { elog(e); }
   const vorW = !!dfI.vor || fall.some(k => /^rv:/.test(k));
+  /* F61 (Fachentscheid A): ausgeblendet erscheint die Karte nur bei Krankheit, Erkältung, Schmerzen (R0), erster Fahrt nach Krankheit (VL4), Gewitter (R3),
+     Puls-Hinweis oder eigenen Sicherheitssätzen: Kernsatz, Sicherheitssätze, Pflichtsatz zum Puls, bei Schmerzen der Knopf „Heute Ruhetag“ */
+  if (zw) { if (!(/^R0/.test(r.id) || r.id === 'VL4' || r.id === 'R3' || !!r.hs || !!sicher)) return '';
+    return coMinZeile('', `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${p(kern)}${sicher}</div>${zus}${r.id === 'R0v' ? knH : ''}</div>`, 1); }
   coMinFall(fall);
   /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
   if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');
@@ -142,8 +148,10 @@ function coMinKopf(){
   return `<div class="flex items-center gap-2" style="margin:-10px -8px -10px 0"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p><button id="fx-comin" aria-expanded="true" aria-label="Coach minimieren" title="Coach minimieren" onclick="coMinSet(true)" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute)"><span aria-hidden="true" style="display:flex">${svgI(CO_CHEV_AUF, 20)}</span></button></div>`;
 }
 /* minimierte Karte: eine Zeile (die ganze Zeile öffnet sie); h: 'neu' | 'vor' | ''; unten: Sicherheitssätze, die nie verborgen sind */
-function coMinZeile(h, unten){
+function coMinZeile(h, unten, zw){
   const t = h === 'vor' ? 'Vorschlag wartet' : h === 'neu' ? 'Fahrt ausgewertet' : '';
+  /* F61: Coach auf „Heute“ ausgeblendet: Kopfzeile ohne Aufklappen (es gibt keine Karte dahinter), eigene Kennung */
+  if (zw) return `<section class="panel cocard px-4" id="fx-cohs" style="--cokn:${coKaCols(coKaL)}"><div class="flex w-full items-center gap-2" style="min-height:52px"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b> <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">Wichtiger Hinweis</span></span></div>${unten || ''}</section>`;
   return `<section class="panel cocard px-4" id="fx-cocard"><button id="fx-comin" class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" onclick="coMinSet(false)"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b>${t ? ` <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">${t}</span>` : ''}</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(CO_CHEV_ZU, 20)}</span></button>${unten || ''}</section>`;
 }
 /* Hinweis „Wusstest du schon?“: zum Knopf „Minimieren“ der Coach-Karte */

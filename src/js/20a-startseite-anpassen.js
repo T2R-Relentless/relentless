@@ -7,15 +7,15 @@
    fallen unbekannte Kennungen weg, neue Karten erscheinen an ihrer Standardstelle (hsOrd). wg leer heißt: nie angepasst, die Vorbelegung
    folgt dann dem Zustand (mit Uhr die Ringe der Gesundheitsdaten, ohne Uhr Trainingswerte, hsWgStd). Ältere Stände ohne S.hs laden wie bisher. */
 const HS_ORD0 = ['coach', 'einsch', 'widgets', 'heute', 'woche', 'rueckblick', 'tipp', 'dyk', 'ziel', 'planlinks'];
-const HS_NAME = {coach:'Dein Coach', einsch:'Einschätzung aus Gesundheitsdaten', widgets:'Werte', heute:'Einheit des Tages', woche:'Diese Woche', rueckblick:'Wochenrückblick', tipp:'Tipp zu heute', dyk:'Wusstest du schon?', ziel:'Ziel', planlinks:'Plan-Check und Gesamtplan'};
+const HS_NAME = {coach:'Dein Coach', einsch:'Einschätzung aus Gesundheitsdaten', widgets:'Werte', heute:'Einheit des Tages', woche:'Diese Woche', rueckblick:'Wochenrückblick', tipp:'Tipp zu heute', dyk:'Wusstest du schon?', ziel:'Dein Ziel', planlinks:'Plan-Check und Gesamtplan'};
 const HS_WG_MIN = 2, HS_WG_MAX = 8;
 /* Werte: [Kurzname im Ring, Name in der Auswahl (ausgeschrieben, auch für Vorleseprogramme), Gruppe t Training / g Garmin-Uhr, 1 = Schätzung von Garmin (Stern)] */
 const HS_WG = {
-  wo:['Woche', 'Woche: erledigt von geplant', 't'], tsb:['Form', 'Form, Frische aus Fitness minus Ermüdung', 't'], ctl:['Fitness', 'Fitness, Änderung in 4 Wochen', 't'],
-  ev:['bis Event', 'Tage bis Event bzw. Planende', 't'], ftp:['FTP', 'FTP in Watt', 't'], wkg:['FTP pro kg', 'FTP pro kg (W/kg)', 't'], vo:['VO2max', 'VO2max in ml/kg/min', 't'],
-  sl:['Schlaf', 'Schlaf', 'g'], hv:['HFV · 7 Tage', 'HFV, 7-Tage-Schnitt', 'g'], rh:['Ruhepuls', 'Ruhepuls', 'g'], bb:['Body Battery*', 'Body Battery beim Aufwachen*', 'g', 1],
-  st:['Stress*', 'Stress im Tagesmittel*', 'g', 1], sp:['Schritte', 'Schritte', 'g'], it:['Intensität', 'Intensitätsminuten, 7 Tage', 'g'], ox:['SpO2*', 'SpO2, Sauerstoffsättigung*', 'g', 1],
-  re:['Atmung*', 'Atmung, Atemzüge pro Minute*', 'g', 1], kg:['Gewicht', 'Gewicht (Garmin)', 'g']
+  wo:['Woche', 'Woche (erledigt)', 't'], tsb:['Form', 'Form (Frische)', 't'], ctl:['Fitness', 'Fitness', 't'],
+  ev:['bis Event', 'Tage bis Event/Planende', 't'], ftp:['FTP', 'FTP', 't'], wkg:['FTP pro kg', 'FTP pro kg', 't'], vo:['VO2max', 'VO2max', 't'],
+  sl:['Schlaf', 'Schlaf', 'g'], hv:['HFV · 7 Tage', 'HFV (7 Tage)', 'g'], rh:['Ruhepuls', 'Ruhepuls', 'g'], bb:['Body Battery*', 'Body Battery (morgens)*', 'g', 1],
+  st:['Stress*', 'Stress*', 'g', 1], sp:['Schritte', 'Schritte', 'g'], it:['Intensität', 'Intensitätsminuten', 'g'], ox:['SpO2*', 'SpO2*', 'g', 1],
+  re:['Atmung*', 'Atmung*', 'g', 1], kg:['Gewicht', 'Gewicht (Garmin)', 'g']
 };
 const hsHat = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(HS_WG, k);
 const HS_IC = {up:'<path d="M6 15l6-6 6 6"/>', dn:'<path d="M6 9l6 6 6-6"/>', an:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -76,15 +76,16 @@ function hsWgRing(k, ctx){
       return hgRing(k, {nm, zahl:String(Math.round(c.ctl)), zus:bau || dv == null ? 'im Aufbau' : `${vzSgn(dv)} in 4 Wo.`}); }
     /* Form: Skala −40 bis +35, Teilstriche an den Grenzen der Formbereiche, kein Zielbereich */
     const q = x => (Math.max(-40, Math.min(35, x)) + 40) / 75, v = Math.round(c.tsb);
-    return hgRing(k, {nm, zahl:vzSgn(v), skala:{t:[-30, -10, 5, 25].map(q), p:q(c.tsb)}, zus:bau ? 'im Aufbau' : vzWord(c.tsb), zusNo:!bau});
+    return hgRing(k, {nm, zahl:vzSgn(v), skala:{t:[-30, -10, 5, 25].map(q), p:q(c.tsb)}, zus:bau ? 'im Aufbau' : vzWord(v), zusNo:!bau});
   }
   if (k === 'wo') { const z = wsZahl(); return !z.started ? leer('ab Planstart') : !z.n ? leer('nichts geplant') : hgRing(k, {nm, zahl:`${z.nd}/${z.n}`, f:z.nd / z.n}); }
   if (k === 'ev') {
     const t = iso(0), nx = p.goal === 'event' ? (() => { try { return efList(p).find(x => x.date >= t); } catch (e) { elog(e); return null; } })() : null;
-    const day = p.goal === 'event' ? nx && nx.date : endOf(p), nm2 = p.goal === 'event' ? nm : 'bis Planende';
+    /* wie goalCard: nächstes Event der Saison, ohne Liste das Hauptevent */
+    const day = p.goal === 'event' ? (nx ? nx.date : p.eventDate) : endOf(p), nm2 = p.goal === 'event' ? nm : 'bis Planende';
     if (!day || day < t) return hgRing(k, {nm:nm2, zahl:'–', zus:p.goal === 'event' ? 'kein Event mehr' : 'Plan beendet'});
-    const n = Math.max(0, Math.round((dOnly(day) - dOnly(t)) / 864e5)), name = nx ? String(nx.name || p.eventName || '').trim() : '';
-    return hgRing(k, {nm:nm2, zahl:String(n), einh:hsEn() ? (n === 1 ? 'day' : 'days') : n === 1 ? 'Tag' : 'Tage', zus:n === 0 ? 'heute' : name ? esc(name.length > 10 ? name.slice(0, 9) + '…' : name) : '', zusNo:n !== 0 && !!name});
+    const n = Math.max(0, Math.round((dOnly(day) - dOnly(t)) / 864e5)), name = p.goal === 'event' ? String((nx && !nx.main && nx.name) || p.eventName || '').trim() : '';
+    return hgRing(k, {nm:nm2, zahl:String(n), einh:hsEn() ? (n === 1 ? 'day' : 'days') : n === 1 ? 'Tag' : 'Tage', zus:n === 0 ? 'heute' : name ? esc(name.length > 12 ? name.slice(0, 11) + '…' : name) : '', zusNo:n !== 0 && !!name});
   }
   return '';
 }
@@ -92,7 +93,7 @@ function hsWgRing(k, ctx){
 function hsWgZiel(k){
   const p = S.p; if (HS_WG[k][2] === 'g') return "goPg('shg')";
   return k === 'vo' ? "goPg('svo2')" : k === 'ctl' || k === 'tsb' ? "goPg('sform')" : k === 'ftp' || k === 'wkg' ? "goPg('sperf')" : k === 'wo' ? "navGo('week')"
-    : `goPg('${p.goal === 'event' ? (efList(p).length > 1 ? 'ev-saison' : 'event') : 'check'}')`;
+    : `goPg('${p.goal === 'event' ? ((() => { try { return efList(p).length; } catch (e) { elog(e); return 0; } })() > 1 ? 'ev-saison' : 'event') : 'check'}')`;
 }
 /* Werte-Reihe auf „Heute“ (behält #hg-wz und die Ringe aus F58); erst ab Planstart, wie bisher die Ringe */
 function hsWidgets(){
@@ -136,11 +137,21 @@ function hsWgDel(i){
   w.splice(i, 1); hsMsg = ''; hsSave({wg:w}); hsFokus = 'hs-wg-' + Math.min(i, w.length - 1); render(); hsFok();
 }
 function hsReset(){ S.hs = {ord:[], aus:[], wg:[]}; save(); hsMsg = 'Standard wiederhergestellt.'; hsFokus = 'hs-reset'; render(); hsFok(); }
+/* Karten, die gerade nicht auf der Seite stehen: wann sie erscheinen (nur im Bearbeiten-Modus gerechnet) */
+function hsWann(){
+  const p = S.p, o = {}, st = !!(p && hasStarted(p));
+  try { if (!coOn()) o.coach = 'Coach ist ausgeschaltet'; } catch (e) { elog(e); }
+  try { if (!(st && hgOk() && hgHat2(hgSt().d, iso(0)))) o.einsch = 'erscheint mit Gesundheitsdaten'; } catch (e) { elog(e); }
+  if (!st) { o.widgets = 'erscheint ab Planstart'; o.tipp = 'erscheint ab Planstart'; }
+  try { if (!(reviewCard() + rcHome())) o.rueckblick = 'erscheint nach Abschluss einer Woche'; } catch (e) { elog(e); }
+  return o;
+}
 function hsEditUi(){
   const o = hsOrd(), aus = hsAusL(), w = hsWgL();
   const ib = (id, fn, ic, lbl, dis, extra) => `<button class="hs-ib" id="${id}" onclick="${fn}" aria-label="${lbl}"${dis ? ' disabled' : ''}${extra || ''}>${svgI(ic, 22)}</button>`;
-  const rows = o.map((id, i) => { const a = aus.includes(id), n = HS_NAME[id];
-    return `<li class="hs-z${a ? ' aus' : ''}"><span class="hs-zn min-w-0 flex-1"><span class="block font-semibold">${n}</span>${a ? '<span class="block text-xs">ausgeblendet</span>' : ''}</span>`
+  const wann = hsWann(), PF = {coach:'Wichtige Hinweise erscheinen trotzdem.', heute:'Befinden und Erledigt bleiben oben.'};
+  const rows = o.map((id, i) => { const a = aus.includes(id), n = HS_NAME[id], z2 = [a ? 'ausgeblendet' : '', a && PF[id] ? PF[id] : '', !a && wann[id] ? wann[id] : ''].filter(Boolean);
+    return `<li class="hs-z${a ? ' aus' : ''}"><span class="hs-zn min-w-0 flex-1"><span class="block font-semibold">${n}</span>${z2.map(t => `<span class="block text-xs">${t}</span>`).join('')}</span>`
       + ib('hs-up-' + id, `hsMove('${ja(id)}',-1)`, HS_IC.up, `„${n}“ nach oben`, i === 0) + ib('hs-dn-' + id, `hsMove('${ja(id)}',1)`, HS_IC.dn, `„${n}“ nach unten`, i === o.length - 1)
       + ib('hs-eye-' + id, `hsEye('${ja(id)}')`, a ? HS_IC.aus : HS_IC.an, `„${n}“ anzeigen`, false, ` aria-pressed="${!a}"`) + '</li>'; }).join('');
   const opt = (g, i) => Object.keys(HS_WG).filter(k => HS_WG[k][2] === g).map(k => `<option value="${k}"${w[i] === k ? ' selected' : ''}>${HS_WG[k][1]}</option>`).join('');
@@ -152,8 +163,22 @@ function hsEditUi(){
     <ul class="hs-l mt-3">${rows}</ul></section>
     <section class="panel p-4" id="fx-hswgw"><h3 class="font-semibold">Werte in der Reihe</h3><p class="mt-1 text-sm" style="color:var(--mute)">2 bis 8 Plätze, je Reihe 4. Ein Tipp auf einen Wert öffnet die passende Seite.</p>
     <ol class="hs-wl mt-3">${sl}</ol>${w.length < HS_WG_MAX ? `<button class="ghost mt-2 w-full text-sm font-semibold" id="hs-add" style="min-height:44px" onclick="hsWgAdd()"><span aria-hidden="true" style="display:inline-flex;vertical-align:-5px;margin-right:6px">${svgI(HS_IC.plus, 20)}</span>Platz hinzufügen</button>` : ''}
-    <p class="mt-3 text-xs" style="color:var(--mute)">FTP pro kg rechnet mit dem Gewicht aus den Einstellungen.</p><p class="mt-1 text-xs" style="color:var(--mute)">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p><p class="mt-1 text-xs" style="color:var(--mute)">Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${gm}</section>
+    <p class="mt-3 text-xs" style="color:var(--mute)">Woche: erledigt von geplant. Form: Frische aus Fitness minus Ermüdung. Fitness: mit Änderung in 4 Wochen. VO2max in ml/kg/min aus Test, Labor oder Garmin.</p><p class="mt-1 text-xs" style="color:var(--mute)">FTP pro kg rechnet mit dem Gewicht aus den Einstellungen.</p><p class="mt-1 text-xs" style="color:var(--mute)">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p><p class="mt-1 text-xs" style="color:var(--mute)">Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${gm}</section>
     <div class="flex gap-2"><button class="ghost flex-1" id="hs-reset" style="min-height:44px" onclick="hsReset()">Zurücksetzen</button><button class="btn flex-1" id="hs-fertig" style="min-height:44px" onclick="hsAuf(false)">Fertig</button></div>${hsMsg ? `<p class="text-sm" role="status" style="color:var(--ok)">${esc(hsMsg)}</p>` : ''}`;
 }
 /* Hinweis „Wusstest du schon?“ und „Was ist neu“: zum Knopf „Startseite anpassen“ */
 function hsDyk(){ hsEdit = false; navGo(null); dykFocus('fx-hs', '#fx-hs'); }
+/* Einheit des Tages ausgeblendet: schmale Pflichtzeile oben mit den Bausteinen der Heute-Karte (heroDay): Krankheitspause (sickHero,
+   sickRedLine), „Als erledigt markieren“ (tick) und Befinden (heroTab 'feel', feelBox mit .feelb – Ziel der Sprünge aus hgKf, Coach und 48g/48k).
+   Nach dem Planende steht wie dort seasonOver. */
+function hsHeuteZeile(p){
+  if (!p || !hasStarted(p) || !S.plan) return '';
+  if (endOf(p) && iso(0) > endOf(p)) return seasonOver(p);
+  const t = todayIdx(), x = S.plan[t]; if (!x) return '';
+  const dn = !!(S.done[t] || (S.actual && S.actual[t])), sm = strMap[t];
+  const zH = x.feelNur && x.feel ? {l:`Eingetragen: ${FEELT[x.feel]}.`} : !(x.feel === 'inj' && x.n !== 'Ruhetag (Schmerzen)') && !dn ? sickHero(sickStrPause(iso(0)), !!x.m, x) : null;
+  const zL = [zH && zH.l, sickRedLine(sm)].filter(Boolean).map(l => `<p class="mt-1 text-sm">${esc(l)}</p>`).join('');
+  const offen = heroTab === 'feel' || heroTab === 'feel0';
+  return `<section class="panel p-4" id="fx-hshe"><p class="eyebrow">Heute</p><p class="mt-0.5 font-semibold${dn && x.m ? ' line-through' : ''}">${zH && zH.t ? esc(zH.t) : x.m ? `${esc(x.n)} · ${mm(x.m)}` : 'Radfrei'}</p>${zL}
+    <div class="mt-2 flex flex-wrap gap-2">${x.m ? `<button class="${dn ? 'ghost' : 'btn'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="tick(${ja(t)})">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : ''}<button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" aria-expanded="${offen}" onclick="heroOpen('feel')">Befinden</button></div>${offen ? `<div class="mt-3">${feelBox(t)}</div>` : ''}</section>`;
+}

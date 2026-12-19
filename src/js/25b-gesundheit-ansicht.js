@@ -63,7 +63,7 @@ function hgActHeute(){
 /* Darf die Karte heute einen Knopf zeigen? Höchstens ein Vorschlag pro Tag über alle Karten */
 function hgKnopfFrei(){
   try { if (hgActHeute()) return false; const c = S.coach && S.coach.act; if (c && c.d === iso(0) && c.k !== 'keep' && c.k !== 'ack') return false;
-    const m = typeof coMemo !== 'undefined' && coMemo, r = m && m.r; if (r && (r.calm || r.auto || CO_PLAN.includes(r.kn))) return false;
+    const m = typeof coMemo !== 'undefined' && coMemo, r = m && m.r; if (r && !hsAusL().includes('coach') && (r.calm || r.auto || CO_PLAN.includes(r.kn))) return false; /* F61: ausgeblendeter Coach zeigt keinen Vorschlag */
     if (typeof aeHeute === 'function' && aeHeute()) return false; return true; } catch (e) { elog(e); return false; }
 }
 function hgTake(kn){
@@ -145,7 +145,7 @@ function hgRing(k, o){
   /* F61: Teilstriche an festen Grenzen (Form), ohne hervorgehobenes Bogenstück */
   if (sk && sk.t) g += sk.t.map(x => { const w = (135 + 270 * c(x)) * Math.PI / 180, P = q => `${(32 + q * Math.cos(w)).toFixed(2)} ${(32 + q * Math.sin(w)).toFixed(2)}`; return `<path class="hg-rgtk" d="M${P(r - 6)}L${P(r + 6)}"/>`; }).join('');
   if (sk && sk.p != null) g += marke(sk.p);
-  return `<span class="hg-w hg-rg hg-k-${k}${o.auf ? ' auf' : ''}"><svg class="hg-rgs" viewBox="0 0 64 64" aria-hidden="true">${g}</svg><span class="hg-rgn">${o.nm}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}</span>`;
+  return `<span class="hg-w hg-rg hg-k-${k}${o.auf ? ' auf' : ''}"><svg class="hg-rgs" viewBox="0 0 64 64" aria-hidden="true">${g}</svg><span class="hg-rgn">${/\*$/.test(o.nm) ? `${o.nm.slice(0, -1)}<span aria-hidden="true">*</span><span class="sr-only">, Schätzung</span>` : o.nm}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}</span>`;
 }
 /* Glatte Linie durch Punkte [{x, y}] (x aufsteigend) ohne Überschwingen: monotone kubische Interpolation (Fritsch-Carlson mit
    harmonischem Mittel); zwischen zwei Punkten liegt die Kurve immer zwischen deren y-Werten. Ergebnis: Pfad-Daten. */

@@ -3,7 +3,7 @@ let pgFrom = null, wGrp = null, icsMsg = '';
 const TABS = [null, 'week', 'logbook', 'state', 'more'];
 const NAVI = {logbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>', home:'<path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z"/>', week:'<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>', state:'<path d="M3 12h4l3-7 4 14 3-7h4"/>', more:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'};
 const svgI = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${d}</svg>`;
-function navGo(k){ mrTlOpen = false; PGP = {}; vw = null; pgFrom = null; pg = k || null; open = null; render(); scrollTop0(); }
+function navGo(k){ mrTlOpen = false; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ PGP = {}; vw = null; pgFrom = null; pg = k || null; open = null; render(); scrollTop0(); }
 function goBack(){ mrTlOpen = false; const par = PGP[pg] || (typeof PG_PAR !== 'undefined' && PG_PAR[pg]) || (typeof IA_PAR !== 'undefined' && IA_PAR[pg]); if (par) { pg = par; open = null; render(); scrollTop0(); return; } if (false) { pg = PG_PAR[pg]; open = null; render(); scrollTop0(); return; } const k = pgFrom; pgFrom = null; pg = k; open = null; render(); scrollTop0(); }
 const tabOf = page => TABS.includes(page) ? page : TABS.includes(pgFrom) ? pgFrom : 'more';
 const TABL = {null:'Heute', week:'Woche', logbook:'Logbuch', state:'Fortschritt', more:'Mehr'};
@@ -14,8 +14,11 @@ function navBar(page){
 
 /* ---------- Startseite ---------- */
 /* F61: Startseite in Karten zerlegt. Warnkarten (nur bei Anlass) stehen immer oben in fester Reihenfolge, die festen Karten
-   (HS_KARTEN) folgen in der Reihenfolge der Nutzerin bzw. des Nutzers (hsOrd, 20a), ausgeblendete fehlen. Alle Karten entstehen in der
-   Standardreihenfolge (gleiche Nebenwirkungen wie vorher), erst danach wird sortiert. Ganz unten der Knopf „Startseite anpassen“. */
+   (HS_KARTEN) folgen in der Reihenfolge der Nutzerin bzw. des Nutzers (hsOrd, 20a), ausgeblendete fehlen. Sichtbare Karten entstehen in der
+   Standardreihenfolge, erst danach wird sortiert. Ausgeblendete werden nicht gebaut (kein KI-Spruch, kein „gesehener“ Tipp); was die Einheit
+   des Tages nebenbei erledigt (t0Fix, tdFix mit tdSperreHeil und owedSince), läuft trotzdem an ihrer Stelle. Pflichtteile oben:
+   Coach-Sicherheitshinweise, automatische Entlastung und Fahrt-Auswertung (F42), offene Krankheitsfrage, bei ausgeblendeter Einheit
+   des Tages Befinden, Krankheitspause und „Als erledigt markieren“ (hsHeuteZeile). Ganz unten der Knopf „Startseite anpassen“. */
 const HS_KARTEN = {
   coach:() => coCard() || aeBox() + dfxSolo(),
   einsch:() => hgKarte(),
@@ -37,9 +40,14 @@ function homePage(){
     if (hsEdit) return hsEditUi() + mvModal() + vaModal();
     const top = `${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${rzHome()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
     const K = {}, aus = hsAusL(); let pflicht = '';
-    HS_ORD0.forEach(id => { if (aus.includes(id)) return; try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } });
-    /* F42: Ist der Coach ausgeblendet, bleiben automatische Entlastung mit „Rückgängig“ und die Fahrt-Auswertung oben sichtbar */
-    if (aus.includes('coach')) { try { if (coMemo && coMemo.rep) coCommit(coMemo.pk, coMemo.r, coMemo.rep); } catch (e) { elog(e); } pflicht += aeBox() + dfxSolo(); }
+    HS_ORD0.forEach(id => {
+      if (!aus.includes(id)) { try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } return; }
+      try {
+        /* F42 und Fachentscheid A: ausgeblendeter Coach – Sicherheitshinweise als Zeile, automatische Entlastung mit „Rückgängig“ und Fahrt-Auswertung bleiben oben */
+        if (id === 'coach') pflicht += coCard(1) + aeBox() + dfxSolo();
+        else if (id === 'heute') { t0Fix(p); tdFix(p); pflicht += hsHeuteZeile(p); }
+      } catch (e) { elog(e); }
+    });
     /* Offene Krankheitsfrage: Die Einschätzung erscheint oben, auch wenn sie ausgeblendet ist */
     if (aus.includes('einsch')) { try { if (hgKfOffen(hgHeute())) pflicht += hgKarte(); } catch (e) { elog(e); } }
     return `${top}${pflicht}${hsOrd().map(id => K[id] || '').join('')}${mvModal()}${vaModal()}${startCard()}${hsKnopf()}`;
