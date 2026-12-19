@@ -563,3 +563,31 @@ test('K2: Zustimmung kurz mit „Was wird gesendet?“, Paket ohne vortage/form/
   e.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, st:'netz', seen:1, th:1}; save()"); e.w.dfxRun(); await e.tick(30); eq(g.n(), 0, 'gesehen und bewertet: kein f1 mehr');
   [a, b, c, d, e].forEach(x => x.noErrors());
 });
+
+/* ---------- Korrekturrunde 3: Rückgängig nach Kürzen nur bei unveränderter Einheit; kein Tagesspruch während f1 ---------- */
+test('K3: sundo mit Signatur (pid, Woche, Tag, aeSig), Neuprüfung, Logbuch, Neuladen; Tagesspruch während f1 aus', async () => {
+  const take = a => a.w.dfxTake(a.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))'));
+  const a = await dfApp({}, {exe:DFZ_OVER}); a.page(null); const p0 = dfJ(a, 'S.plan[5]'); take(a);
+  const vs = dfJ(a, 'S.coach.df[iso(-1)].vs'); eq([vs.t, vs.j, vs.w, vs.day], ['soft', 5, a.$('S.wk'), a.$('dstr(5)')]); ok(vs.sig && vs.sig === a.$('aeSig(S.plan[5])'), 'Signatur gespeichert');
+  ok(!a.$('S.ae && S.ae.L && S.ae.L.length'), 'S.ae.L unberührt');
+  /* Neuladen: Signatur bleibt gleich, Knopf bleibt */
+  const b = await boot({now:dfNow, store:a.store()}); b.page(null); eq(b.$('dfxVor(dfxAkt(), dfxRegel()).t'), 'sundo', 'nach Neuladen'); eq(b.$('aeSig(S.plan[5])'), vs.sig);
+  /* Rückgängig mit Logbuch */
+  take(b); eq(dfJ(b, 'S.plan[5]').n, p0.n, 'zurückgenommen'); eq(b.$('S.log[0].title'), 'Bewertung: Reduzierung zurückgenommen'); eq(b.$('S.log[0].day'), 5);
+  /* zweite Anpassung am gleichen Tag: Signatur passt nicht mehr → kein Knopf */
+  const c = await dfApp({}, {exe:DFZ_OVER}); c.page(null); take(c); c.$('S.plan[5] = {...S.plan[5], m:S.plan[5].m - 5}; save()'); c.page(null);
+  ok(c.$('(dfxVor(dfxAkt(), dfxRegel()) || {}).t') !== 'sundo', 'zweite Anpassung: kein Knopf'); ok(!/Rückgängig/.test(dfCard(c)), 'kein Rückgängig in der Karte');
+  /* Neuprüfung beim Tipp: Signatur zwischen Anzeige und Tipp geändert */
+  const c2 = await dfApp({}, {exe:DFZ_OVER}); c2.page(null); take(c2); const sig = c2.$('dfxVorSig(dfxVor(dfxAkt(), dfxRegel()))');
+  c2.$('S.plan[5] = {...S.plan[5], n:"anders"}; save()'); c2.w.dfxTake(sig); eq(c2.$('S.plan[5].n'), 'anders', 'nichts zurückgenommen'); ok(c2.$("!(S.log[0] || {}).title || S.log[0].title !== 'Bewertung: Reduzierung zurückgenommen'"));
+  /* Wochenwechsel bzw. fremde Anpassung an einem anderen Tag (etwa Sonntag): kein Knopf */
+  const d = await dfApp({}, {exe:DFZ_OVER}); d.page(null); take(d);
+  d.$('S.coach.df[iso(-1)].vs.w = S.wk - 1; save()'); ok(d.$('(dfxVor(dfxAkt(), dfxRegel()) || {}).t') !== 'sundo', 'andere Woche');
+  d.$('S.coach.df[iso(-1)].vs.w = S.wk; S.coach.df[iso(-1)].vs.day = dstr(6); save()'); ok(d.$('(dfxVor(dfxAkt(), dfxRegel()) || {}).t') !== 'sundo', 'anderer Tag (Sonntag)');
+  d.$('S.coach.df[iso(-1)].vs.day = dstr(5); delete S.coach.df[iso(-1)].vs.sig; save()'); ok(d.$('(dfxVor(dfxAkt(), dfxRegel()) || {}).t') !== 'sundo', 'ohne Signatur kein Knopf');
+  d.$('S.coach.df[iso(-1)].vs.sig = aeSig(S.plan[5]); S.coach.df[iso(-1)].vs.pid = "fremd"; save()'); ok(d.$('(dfxVor(dfxAkt(), dfxRegel()) || {}).t') !== 'sundo', 'anderer Plan');
+  /* kein Tagesspruch, solange f1 läuft oder schon versucht wurde */
+  const e = await dfApp({team:'Rot-Weiss-2027', fitOk:{at:1, v:2}}); ok(!e.$('dfxSpruchAus()'), 'ohne Zustimmung: Spruch frei');
+  e.$('dfxBusy = true'); ok(e.$('dfxSpruchAus()'), 'f1 läuft'); e.$('dfxBusy = false; dfxTried.add(iso(-1) + "|" + S.wk + "-2")'); ok(e.$('dfxSpruchAus()'), 'f1 schon versucht');
+  [a, b, c, c2, d, e].forEach(x => x.noErrors());
+});

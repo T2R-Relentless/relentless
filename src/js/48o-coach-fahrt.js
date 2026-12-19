@@ -132,15 +132,23 @@ function dfxSperre(){
     const t = iso(0), near = d => d && d >= t && d <= addD(t, 2);
     return (p.goal === 'event' && near(p.eventDate)) || (p.subs || []).some(s => (s.prio === 'A' || s.prio === 'B') && near(s.date)); } catch (e) { elog(e); return true; }
 }
-/* {t: 'undo'|'soft'|'prop'|'recw'|'ftp', l: Text, …} oder null */
+/* Rückgängig für ein in der Karte übernommenes Kürzen: nur derselbe Plan, dieselbe Woche, derselbe Tag und unveränderte Einheit
+   (Signatur aeSig beim Übernehmen); ohne Signatur (ältere Einträge) kein Knopf. S.ae bleibt unberührt (aeCapOk). */
+function dfxSundoOk(vs){
+  try {
+    if (!vs || vs.t !== 'soft' || vs.st !== 'ok' || vs.j == null || !vs.sig || !S.plan) return false;
+    const j = vs.j, x = S.plan[j];
+    return (vs.pid || null) === (S.pid || null) && vs.w === S.wk && vs.day === dstr(j) && !!(x && x.adapted && x.orig) && aeSig(x) === vs.sig && j >= todayIdx() && !(S.done || {})[j];
+  } catch (e) { elog(e); return false; }
+}
+/* {t: 'undo'|'soft'|'sundo'|'prop'|'xundo'|'recw'|'ftp', l: Text, …} oder null */
 function dfxVor(f, r){
   try {
     if (!f || !S.plan) return null; const e = f.e;
     /* FA-15: schon automatisch geändert (A-E8) → nur „Rückgängig“, keine zweite Änderung */
     if (!f.extra && e.aeK) { const a = aeSt().L.find(z => z.k === e.aeK); if (a && aeLive(a)) return {t:'undo', k:a.k, l:aeWas(a)}; }
     /* in der Karte übernommenes Kürzen: „Rückgängig“, solange der Tag offen ist */
-    const vs0 = (dfxSt()[f.d] || {}).vs; if (!f.extra && vs0 && vs0.t === 'soft' && vs0.st === 'ok' && vs0.j != null) { const x = S.plan[vs0.j];
-      if (x && x.adapted && x.orig && vs0.j >= todayIdx() && !(S.done || {})[vs0.j]) return {t:'sundo', j:vs0.j, l:`„${x.orig.n}“ am ${DAYS[vs0.j]} reduziert.`}; }
+    const vs0 = (dfxSt()[f.d] || {}).vs; if (!f.extra && dfxSundoOk(vs0)) { const x = S.plan[vs0.j]; return {t:'sundo', j:vs0.j, l:`„${x.orig.n}“ am ${DAYS[vs0.j]} reduziert.`}; }
     if (f.vt > 1 || f.nodata || f.fest || dfxR0(r) || dfxSperre()) return null; /* FA-6, FA-5, FA-12, FA-16 */
     const ruhig = dfxRuhig(r);
     if (f.extra) { const pr = e.prop, a = pr && pr.alts && pr.alts[pr.sel || 0];
@@ -174,9 +182,14 @@ function dfxTake(sig){
   dfxMsg = '';
   if (v.t === 'undo') { ent.vs = {t:'undo', st:'ok'}; aeUndo(v.k); return; } /* Rückgängig zählt weder als übernommen noch als „Plan so gelassen“ */
   if (v.t === 'xundo') { ent.vs = {t:'xundo', st:'ok'}; xrUndo(v.id); return; }
-  if (v.t === 'sundo') { const x = S.plan[v.j]; if (x && x.orig) { bkPre('Vor dem Zurücknehmen einer Reduzierung'); S.plan[v.j] = x.orig; } ent.vs = {t:'sundo', st:'ok'}; save(); render(); return; }
-  ent.vs = {t:v.t, st:'ok', ...(v.t === 'soft' ? {j:v.j} : {})}; dfxKz('ja');
-  if (v.t === 'soft') mfSoften(v.j);
+  if (v.t === 'sundo') {
+    if (!dfxSundoOk(ent.vs) || ent.vs.j !== v.j) { dfxMsg = 'Der Vorschlag ist nicht mehr aktuell.'; return render(); } /* vor dem Ausführen erneut prüfen */
+    bkPre('Vor dem Zurücknehmen einer Reduzierung'); S.plan[v.j] = S.plan[v.j].orig;
+    S.log.unshift({title:'Bewertung: Reduzierung zurückgenommen', day:v.j, text:'Die Einheit läuft wieder wie geplant.'}); if (S.log.length > 20) S.log.length = 20;
+    ent.vs = {t:'sundo', st:'ok'}; save(); render(); return; }
+  ent.vs = {t:v.t, st:'ok'}; dfxKz('ja');
+  if (v.t === 'soft') { mfSoften(v.j); const x = S.plan[v.j];
+    if (x && x.adapted) ent.vs = {t:'soft', st:'ok', j:v.j, w:S.wk, pid:S.pid || null, day:dstr(v.j), sig:aeSig(x)}; }
   else if (v.t === 'prop') paAccept(v.id);
   else if (v.t === 'recw') addRecW();
   else if (v.t === 'ftp') setFtpNow(v.v);
@@ -443,7 +456,7 @@ function dfxVerweis(pk, r){
    KI-Tagesspruch; es bleibt der Spruch aus Bausteinen (oder ein schon geholter). */
 function dfxSpruchAus(){
   try { const t = iso(0); if (S.coach && S.coach.dfV === t) return true; if (Object.values(dfxSt()).some(e => e && e.kiTag === t)) return true;
-    const f = dfxAkt(), ent = f ? dfxSt()[f.d] || {n:0} : null; return !!(f && dfxKiDarf(f, ent)); /* f1 läuft gleich: kein Tagesspruch dazu */ } catch (e) { elog(e); return false; }
+    if (dfxBusy) return true; const f = dfxAkt(), ent = f ? dfxSt()[f.d] || {n:0} : null; if (f && dfxTried.has(f.d + '|' + f.k)) return true; return !!(f && dfxKiDarf(f, ent)); /* f1 läuft gleich: kein Tagesspruch dazu */ } catch (e) { elog(e); return false; }
 }
 function dfxVerweisMerk(){ try { const t = iso(0); if (S.coach && S.coach.dfV !== t) { S.coach.dfV = t; setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0); } } catch (e) { elog(e); } }
 /* ---------- FA-22: Morgen-Push „Deine Auswertung wartet“ nur bei ungesehener Karte (fester Satz, keine Fahrdaten) ---------- */

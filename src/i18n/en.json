@@ -9481,5 +9481,7 @@
 "Was wird gesendet?": "What is sent?",
 "Plane ihn an einem ausgeruhten Tag neu ein.": "Schedule it again on a rested day.",
 "{0} am {1} reduziert.": "{0} on {1} reduced.",
-"Dann geht nach jeder Fahrt höchstens einmal am Tag eine Zusammenfassung ohne Name, Datum und Ort an die KI (Anthropic, USA), jederzeit widerrufbar in den Coach-Einstellungen.": "Then, after each ride, a summary without name, date or place goes to the AI (Anthropic, USA), at most once a day; you can withdraw at any time in the coach settings."
+"Dann geht nach jeder Fahrt höchstens einmal am Tag eine Zusammenfassung ohne Name, Datum und Ort an die KI (Anthropic, USA), jederzeit widerrufbar in den Coach-Einstellungen.": "Then, after each ride, a summary without name, date or place goes to the AI (Anthropic, USA), at most once a day; you can withdraw at any time in the coach settings.",
+"Bewertung: Reduzierung zurückgenommen": "Rating: reduction undone",
+"Die Einheit läuft wieder wie geplant.": "The session is back as planned."
 }
