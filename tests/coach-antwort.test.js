@@ -713,7 +713,9 @@ test('Ort: Die Rückmeldung bleibt im Logbuch an der Fahrt (Urteil ohne Folge), 
   eq(caJ(a, 'S.lb.car.rm'), {u:'U13', v:3, lob:1}, 'Schlüssel im Logbuch-Eintrag, kein Text');
   await a.en(); await a.tick(30); eq(zeile(a), 'Coach: You kept it easy, exactly as planned.'); a.noErrors();
   /* Folgetag, Neustart: derselbe Satz, auch wenn inzwischen „müde“ eingetragen ist und die Bewertung im Plan fehlt */
-  const b = await boot({now:caFri, store:a.store()}); b.$("S.lang = 'de'; S.hlthOk = true; save()"); b.page(null); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Coach: Locker geblieben, genau wie geplant.', 'am Folgetag');
+  /* Der Speicherstand ist englisch: bis die Übersetzung geladen ist, steht #app auf visibility:hidden (i18nwait) und innerText ist leer.
+     Darauf warten, statt auf die Zeit zu setzen (in der CI dauerte das Entpacken länger als tick(30)) */
+  const b = await boot({now:caFri, store:a.store()}); await b.w.i18nLoad(); b.$("S.lang = 'de'; S.hlthOk = true; save()"); b.page(null); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Coach: Locker geblieben, genau wie geplant.', 'am Folgetag');
   b.$("delete S.p.exe[S.wk + '-3']; save()"); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Coach: Locker geblieben, genau wie geplant.', 'aus dem Logbuch-Eintrag');
   b.$('S.coach.on = false; save()'); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), '', 'Coach aus: keine Zeile'); b.noErrors();
   /* Zusatzfahrt: Schlüssel Z1v bleibt, auch wenn die Woche später nicht mehr „voller als geplant“ ist */
