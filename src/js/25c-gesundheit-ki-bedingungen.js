@@ -9,8 +9,8 @@
    Garmin-Einstellungen. Trennen löscht die Bestätigung. Sie steht im Zustand und damit in der Sicherungsdatei. */
 const HG_KI_STUFE = {bereit:'Bereit', ruhig:'Eher ruhig', erholung:'Erholung zuerst'}, HG_KI_WERT = {sl:'Schlaf', hv:'HFV', rh:'Ruhepuls'};
 const HG_KI_G = ['ok', 'schlafLeicht', 'hfvLeicht', 'fitWert', 'wert', 'mehrere']; /* nur Stufen, die allein aus den Nachtwerten kommen */
-const hgKiOk = () => { try { return hgOk() && coKiOn() && !!(S.hgKi && typeof S.hgKi === 'object' && S.hgKi.v === 1); } catch (e) { elog(e); return false; } };
-function hgKiSet(v){ if (v && hgOk()) S.hgKi = {at:Date.now(), v:1}; else delete S.hgKi; save(); render(); }
+const hgKiOk = () => { try { return hgOk() && coKiOn() && !coDaU16() && !!(S.hgKi && typeof S.hgKi === 'object' && S.hgKi.v === 1); } catch (e) { elog(e); return false; } };
+function hgKiSet(v){ if (v && hgOk() && !coDaU16()) S.hgKi = {at:Date.now(), v:1}; else delete S.hgKi; save(); render(); }
 /* Feld nacht für das Spruch-Paket oder null */
 function hgKiWort(){
   try { if (!hgKiOk()) return null; const r = hgHeute(); if (!r || !r.ausw || !HG_KI_STUFE[r.st] || !HG_KI_G.includes(r.g)) return null;
@@ -18,7 +18,7 @@ function hgKiWort(){
 }
 /* Schalter: auf der Seite „Gesundheitsdaten“ und in der Pro-Karte der Coach-Einstellungen. Nur mit Zustimmung zu den Nachtwerten und Pro-Code. */
 function hgKiSchalter(id){
-  try { if (!hgOk() || !coKiOn()) return '';
+  try { if (!hgOk() || !coKiOn() || coDaU16()) return '';
     return `<div class="mt-3" id="${esc(id || 'fx-hgki')}"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input class="hgKiOk" type="checkbox" style="width:22px;height:22px;flex:none" ${hgKiOk() ? 'checked' : ''} onchange="hgKiSet(this.checked)"> Einschätzung aus Gesundheitsdaten an den KI-Coach geben</label>
       <p class="mt-1 text-xs" style="color:var(--mute)">Dann bekommt der tägliche Spruch deines Coachs die Einschätzung als Wort (Bereit, Eher ruhig oder Erholung zuerst) und welche der drei Werte auffällig sind. Nie Zahlen. „Frag den Coach“ bekommt davon nichts. Netlify und Anthropic verarbeiten das in den USA. Ohne Haken bleibt alles im Gerät.</p></div>`; } catch (e) { elog(e); return ''; }
 }

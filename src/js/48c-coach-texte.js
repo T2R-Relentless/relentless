@@ -352,7 +352,7 @@ function coReport(pk, r, o){
   else if (r.id === 'R7p') add(g(T.r7p));
   else if (r.id === 'R8') { add(wxS = coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
-  else if (r.id === 'R10a') add(g(T.r10a));
+  else if (r.id === 'R10a') add(coDaAuR10a(pk, r) ? '' : g(T.r10a)); /* F63 (AU-10): die Meldung „verpasst“ ersetzt den Satz */
   else if (r.id === 'R10b') add(coFill(g(T.r10b), {titelG:qq(tn(coTr(I.yd.titel, Lc))), lf:g(T.r10lf[r.frei ? 'f' : 'l'])}));
   else if (r.id === 'VL4') add(g(r.auto ? T.vl4S : T.vl4));
   else if (r.id === 'R4p') coR4pTxt(pk, r, {add, g, L, Lc, qq, tn, titel0, T});

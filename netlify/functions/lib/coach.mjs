@@ -7,6 +7,7 @@
    Spruchs läuft in der App; hier wird nur die Form der Antwort geprüft. Ältere Pakete (v2) werden abgelehnt. */
 import {gmJson, gmErr, gmSameOrigin, gmTeamOk, gmHash, gmIdOk, gmLies, gmText, gmRate, gmIp, GmFehler} from './gemeinsam.mjs';
 import {KI_PROMPT} from './coach-prompt.mjs';
+import {kiDaNotizen, kiDaHat, KI_DA_PROMPT} from './coach-daten.mjs';
 
 export const KI_URL = 'https://api.anthropic.com/v1/messages';
 export const KI_MODELL = 'claude-opus-5-5';
@@ -73,13 +74,15 @@ export function kiPaket(o){
   if (!sprache || !ton || !wt || !ta || !lage) return undefined;
   const ei = obj(o.einheit), st = obj(o.stil), fit = kiFitSpruch(o.fit); if (fit === false) return undefined;
   const nacht = kiNacht(o.nacht); if (nacht === false) return undefined;
+  /* F63 (AU-20): Notizen von heute und gestern, nur mit eigener Zustimmung in der App; ungültig weist das Paket ab */
+  let notizen; if ('notizen' in o) { notizen = kiDaNotizen(o.notizen, 2, 1); if (!notizen) return undefined; }
   return {v:3, sprache, ton, wochentag:wt, tagesart:ta,
     spruch:{lage, anrede:en(sp.anrede, E.anrede), erf7:typeof sp.erf7 === 'string' && /^\d{1,2} (von|of) \d{1,2}$/.test(sp.erf7) ? sp.erf7 : null, datentag:lage === 'NEU' ? zahl(sp.datentag, 0, 9999, true) : null},
     einheit:ei ? {titel:txt(ei.titel, 60), art:en(ei.art, E.art)} : null,
     wetter:lage === 'WETTER' ? en(o.wetter, E.wetter) : null,
     ruhig:o.ruhig === true,
     stil:st ? {spruch:txt(st.spruch, 160)} : null,
-    verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean), ...(fit ? {fit} : {}), ...(nacht ? {nacht} : {})};
+    verlauf:(Array.isArray(o.verlauf) ? o.verlauf : []).slice(-7).map(x => txt(x, 120)).filter(Boolean), ...(fit ? {fit} : {}), ...(nacht ? {nacht} : {}), ...(notizen ? {notizen} : {})};
 }
 
 /* ---------- Aufruf der KI (reine Funktion, fetch austauschbar) ---------- */
@@ -143,7 +146,9 @@ export function kiBudget(v){ const n = Math.floor(+v); return isFinite(n) && n >
    Datum und nicht als gleitende 24 Stunden), 20 je IP und Stunde. Harte Grenze: Monatsbudget. */
 const kiIpRate = gmRate(20, 36e5), kiGerRate = gmRate(2, 864e5);
 /* Einstellungen eines Wegs: Spruch (F40) oder Wunsch (F41, lib/coach-wunsch.mjs). Budget und Zähler sind gemeinsam. */
-const KI_SPRUCH = {paket:kiPaket, ipRate:kiIpRate, gerRate:kiGerRate, tag:'coach-ki'};
+/* F63: mit Notizen der Zusatzblock KI_DA_PROMPT (eigener Cache-Haltepunkt); ohne bleibt der Prompt wie bisher */
+export const kiSpruchPrompt = p => kiDaHat(p) ? [KI_PROMPT, KI_DA_PROMPT] : KI_PROMPT;
+const KI_SPRUCH = {paket:kiPaket, ipRate:kiIpRate, gerRate:kiGerRate, tag:'coach-ki', prompt:kiSpruchPrompt};
 export async function kiAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_SPRUCH); }
 /* cfg: {paket (Whitelist), ipRate, gerRate, tag (Schlüssel der Gerätegrenze), ipCode? (Fehlercode der IP-Grenze, Standard 'rate'), prompt?, schema?, antwort? (Formprüfung),
    max? (F54: höchste Größe der Anfrage in Byte, Standard GM_MAX = 8 KB)} */

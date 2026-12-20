@@ -30,7 +30,10 @@
    ersten Lesen prüft und kürzt hgNorm (25a) sie; ältere Sicherungen ohne diese Felder laden ohne Werte und ohne Zustimmung.
    Die Sicherungsdatei enthält sie (mit Hinweis beim Sichern), Schnappschüsse im Gerät fassen sie nie an: Wiederherstellen nimmt sie vom Stand von jetzt (hgSnapFuer, hgSnapWeg).
    F61: Anordnung der Startseite (S.hs = {ord, aus, wg}: Reihenfolge, ausgeblendete Karten, Werte der Reihe) steht im Zustand, gilt für alle
-   Pläne und kommt mit in die Sicherung. hsSt (20a) prüft beim Lesen: unbekannte Kennungen fallen weg; ältere Sicherungen ohne S.hs zeigen die Standardanordnung. */
+   Pläne und kommt mit in die Sicherung. hsSt (20a) prüft beim Lesen: unbekannte Kennungen fallen weg; ältere Sicherungen ohne S.hs zeigen die Standardanordnung.
+   F63: Zustimmungen je Datenart für den KI-Coach (S.coDa = {sl, hv, rh, fv, no}, je {at, v:1}) und Notizen (S.nz = {Tag: {t, at}}) stehen im
+   Zustand und damit in der Sicherung; Schnappschüsse im Gerät nehmen sie wie die Gesundheitswerte vom Stand von jetzt (HG_SNAP).
+   Ältere Sicherungen ohne diese Felder laden ohne Zustimmung und ohne Notizen (coDaGilt, coDaNzSt prüfen beim Lesen). */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */
@@ -123,7 +126,7 @@ async function exportPlans(cloud){
   /* F25 (v4): Streckendaten aus IndexedDB, abschaltbar (S.bkTrk === false). Ältere Sicherungen (v1–v3) haben kein trk und laden wie bisher. */
   if (S.bkTrk !== false && typeof trkAll === 'function') { try { const t = await trkAll(); if (Object.keys(t).length) body.trk = t; } catch (e) { elog(e); } }
   const data = new TextEncoder().encode(JSON.stringify(body));
-  try { await bkSave('relentless-sicherung-' + iso(0) + '.json', data, cloud); track('sicherung-gespeichert'); impMsg = 'Sicherung gespeichert: Pläne, Einstellungen und Fahrten' + (S.bkKey ? ', mit Garmin-Schlüssel' : '') + '.' + (bkHgHat() ? ' Die Datei enthält deine Gesundheitswerte aus Garmin.' : ''); S.bkAt = Date.parse(body.exported) || Date.now(); /* gleich dem Zeitstempel der Datei, damit bkAgeNote sie nicht als älter einstuft */ S.bkChg = 0; S.bkEx = bkExeN(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { elog(e); } }
+  try { await bkSave('relentless-sicherung-' + iso(0) + '.json', data, cloud); track('sicherung-gespeichert'); impMsg = 'Sicherung gespeichert: Pläne, Einstellungen und Fahrten' + (S.bkKey ? ', mit Garmin-Schlüssel' : '') + '.' + (bkHgHat() ? ' Die Datei enthält deine Gesundheitswerte aus Garmin.' : '') + (S.nz && typeof S.nz === 'object' && Object.keys(S.nz).length ? ' Sie enthält auch deine Notizen aus dem Logbuch.' : ''); S.bkAt = Date.parse(body.exported) || Date.now(); /* gleich dem Zeitstempel der Datei, damit bkAgeNote sie nicht als älter einstuft */ S.bkChg = 0; S.bkEx = bkExeN(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { elog(e); } }
   catch (e) { impMsg = e && e.code === 'declined' ? '' : 'Sicherung nicht möglich.'; }
   render();
 }

@@ -60,7 +60,7 @@ export const KI_WU_FN = [
 ];
 export const KI_WU_FN_IDS = KI_WU_FN.map(f => f.id);
 /* K2: bewusst nicht im Katalog (Begründung in einem Wort); rzwp ist das Ersatzziel von rz bei eingeschaltetem Reisemodus */
-export const KI_WU_FN_AUS = {hg:'Gesundheitswerte (F55: „Frag den Coach“ bleibt ohne Bezug zu Nachtwerten)', hgab:'Gesundheitswerte (F57: nur Ansicht, ohne Bezug zum Coach)', dark:'Darstellung', en:'Sprache', gloss:'Bedienung', inst:'Installation', team:'extern', priv:'Datenschutz', gmdel:'destruktiv', f37:'Umzugshinweis',
+export const KI_WU_FN_AUS = {coda:'Einwilligung (F63: Haken für Daten an die KI setzt nur die Person selbst)', hg:'Gesundheitswerte (F55: „Frag den Coach“ bleibt ohne Bezug zu Nachtwerten)', hgab:'Gesundheitswerte (F57: nur Ansicht, ohne Bezug zum Coach)', dark:'Darstellung', en:'Sprache', gloss:'Bedienung', inst:'Installation', team:'extern', priv:'Datenschutz', gmdel:'destruktiv', f37:'Umzugshinweis',
   coki:'Verkauf', coach:'selbstverständlich', cowu:'selbstbezüglich', cowumehr:'selbstbezüglich', cowunach:'selbstbezüglich', cowurf:'selbstbezüglich', coantw:'selbstbezüglich', cofn:'selbstbezüglich',
   cofahrt:'Dublette', v2r:'Dublette', vo2g:'Dublette', vo2h:'Spezialfall', pcp:'Dublette', seasonchk:'Dublette', rzday:'kontextabhängig', sqk:'Feinheit', sqt:'Feinheit', wkprof:'Einheitenansicht',
   rpe:'ohne Sprungziel', fitmeld:'Gesundheit', pulshin:'Gesundheit', cofit:'Pro-Einstellung', covl:'Pro-Einstellung', rzwp:'Ersatzziel', copla:'selbstbezüglich', dfx:'kontextabhängig (F59: Karte nur nach einer Fahrt)', comin:'Bedienung (F60: Coach-Karte minimieren)', hs:'Bedienung (F61: Startseite anpassen)', hsl:'Bedienung (F62: Werte-Reihe mit 7-Tage-Linien)',
