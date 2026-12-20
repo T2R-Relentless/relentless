@@ -1,9 +1,9 @@
 # F65 – Spracheingabe und -steuerung · Version 258
 
-**Ergebnis:** Neben „Frag den Coach“, im Befinden, in den Fahrtnotizen und in der Logbuch-Suche gibt es ein Mikrofon, auf „Heute“ zusätzlich ein großes. Antippen, sprechen, nach 1,5 s Pause stoppt die Aufnahme. Der erkannte Text steht im Feld, du kannst ihn korrigieren und schickst ihn selbst ab. Wenn du gesprochen hast, liest die App die Antwort des Coaches vor. Das lässt sich abschalten.
+**Ergebnis:** Neben „Frag den Coach“, im Befinden, in den Fahrtnotizen und in der Logbuch-Suche gibt es ein Mikrofon. Auf „Heute“ ersetzt eine große lila Schallwelle den Kasten „Frag den Coach“, Schreiben geht über das Tastatur-Symbol unten rechts. Antippen, sprechen: die Welle schwingt, der Rand der App leuchtet; nach 1,5 s Pause stoppt die Aufnahme. Der erkannte Text steht im Feld, du kannst ihn korrigieren und schickst ihn selbst ab. Wenn du gesprochen hast, liest die App die Antwort des Coaches vor. Das lässt sich abschalten.
 
 **Ansehen:** Bilder `claude/bilder/f65/` (375 pt, hell/dunkel, DE/EN) · Branch `feature/f65-spracheingabe`, noch nicht hochgeladen
-**Prüfungen:** check.py ✓ · 1071 Tests ✓ · Code ✓ · Datenschutz ✓ · Design ✓ · Fachlich ✓ (2 Korrekturrunden, alle wichtigen Befunde eingearbeitet)
+**Prüfungen:** check.py ✓ · 1071 Tests ✓ (Endstand) · Code ✓ · Datenschutz ✓ · Design ✓ · Fachlich ✓ (2 Korrekturrunden, alle wichtigen Befunde eingearbeitet)
 
 ## So funktioniert es
 - **Erkennung:** Die App schickt die Aufnahme über den Netlify-Vermittler an Groq (`whisper-large-v3-turbo`, USA). Zurück kommt nur Text. Die Aufnahme wird nirgends gespeichert. Claude nimmt kein Audio an, deshalb braucht es diesen Zwischenschritt.
@@ -15,7 +15,7 @@
   - FTP und Gewicht öffnen nur die Seite mit vorausgefülltem Wert. Bei einer Abweichung über 20 % wird nichts vorausgefüllt.
 - **Verneinungen** („kein Stress“, „nicht schlecht geschlafen“) ändern nichts. Warnzeichen erkennt die App trotz Verneinung.
 - **Kopfverletzung** („Kopf gestoßen“, „gestürzt, Kopf tut weh“): Warnhinweis mit ärztlicher Abklärung und den Notruf-Zeichen.
-- **Grenzen:** höchstens 60 s je Aufnahme, 15 min am Tag (die App zeigt „x von 15 Min.“), dazu ein Monatsbudget am Server. Unter 16 gibt es kein Mikrofon.
+- **Grenzen:** höchstens 60 s je Aufnahme, 15 min am Tag (Anzeige „x von 15 Min.“ in den Einstellungen), dazu ein Monatsbudget am Server. Unter 16 gibt es kein Mikrofon.
 - **Einwilligung:** einmalig und eigens für die Sprache (Art. 9 DSGVO), widerrufbar in den Einstellungen. Die Datenschutzerklärung nennt Groq (USA) und Google (EU).
 - **Pflichtteile:** „Wusstest du schon?“ mit Sprung zum Mikrofon, „Neu in dieser Version“, Englisch.
 
@@ -54,4 +54,4 @@
 - **Sätze aus echter Umschrift:** Die Wortlisten sind mit getippten Testsätzen geprüft, noch nicht mit echten Aufnahmen. Das sollten die ersten Tage in der Vorschau zeigen.
 - **Ungewollte Müdigkeit:** „Mach weniger“ zählt, wie schon vor F65, als „müde“ im 7-Tage-Zähler. Das korrigiere ich besser in einer eigenen Fehlerkorrektur.
 
-**Freigeben:** „Ja, hochladen“ (ein Pull Request, ein Push) · **Ändern:** Rückmeldung hier
+**Freigegeben:** „Ja hochladen“ am 20.12.2026 (ein Pull Request, ein Push)
