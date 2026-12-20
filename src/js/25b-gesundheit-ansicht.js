@@ -142,11 +142,14 @@ function hgRingBogen(f){
 /* Ein Wert der Reihe (Farbe je Messgröße k). o: zahl, einh, nm Beschriftung (kurz: sichtbare Kurzform bei 4 je Reihe, voll für Vorleseprogramme),
    srE Einheit nur für Vorleseprogramme (Schlaf), zus Zusatz („normal“, „im Aufbau“ …), f Füllung 0–1 (nur Ring), spark fertige Linie (hgSpark), sr Vorlesetext zum Verlauf (hgSparkSr), auf
    (hohler Punkt, Wort im Zusatz). Reihenfolge im Text: Beschriftung, Zahl, Zusatz, Verlauf (für Vorleseprogramme); die Grafik ist aria-hidden. */
+/* F66: Darstellung je Platz der Werte-Reihe (hsWgKlein, 20b): hsFoAkt = {k, f, sp} ersetzt für diesen Wert die Form aus HG_RF; sp() liefert
+   die 7-Tage-Linie für Werte, die sonst keine haben (Schlaf, Body Battery, Fitness …). Ohne hsFoAkt bleibt alles wie in F62. */
 function hgRing(k, o){
-  const leer = o.zahl === '–', fo = HG_RF[k] || 'z', c = n => Math.max(0, Math.min(1, n));
+  const ov = typeof hsFoAkt !== 'undefined' && hsFoAkt && hsFoAkt.k === k ? hsFoAkt : null;
+  const leer = o.zahl === '–', fo = (ov && ov.f) || HG_RF[k] || 'z', c = n => Math.max(0, Math.min(1, n));
   let g = '';
   if (fo === 'r') g = `<svg class="hg-rgs" viewBox="0 0 56 56" aria-hidden="true"><circle class="hg-rgt${leer ? ' hg-rgl' : ''}" cx="28" cy="28" r="24"/>${!leer && o.f > 0 ? `<path class="hg-rgf" pathLength="1" d="${hgRingBogen(Math.max(.01, c(o.f)))}"/>` : ''}</svg>`;
-  else if (fo === 's') g = !leer && o.spark ? o.spark : '<svg class="hg-rgs hg-sps" viewBox="0 0 64 18" aria-hidden="true"><path class="hg-spl0" d="M3 9H61"/></svg>';
+  else if (fo === 's') { const sp = !leer && (o.spark || (ov && ov.sp ? ov.sp() : '')); g = sp || '<svg class="hg-rgs hg-sps" viewBox="0 0 64 18" aria-hidden="true"><path class="hg-spl0" d="M3 9H61"/></svg>'; }
   const st = x => /\*$/.test(x) ? `${x.slice(0, -1)}<span aria-hidden="true">*</span>` : x, sch = /\*$/.test(o.nm) ? '<span class="sr-only">, Schätzung</span>' : '';
   const nm = o.kurz ? `<span class="hg-nml" aria-hidden="true">${st(o.nm)}</span><span class="hg-nmk" aria-hidden="true">${st(o.kurz)}</span><span class="sr-only">${o.nm.replace(/\*$/, '')}</span>` : st(o.nm);
   return `<span class="hg-w hg-rg hg-k-${k} hg-f${fo}${o.auf ? ' auf' : ''}${leer ? ' leer' : ''}">${g}<span class="hg-rgn">${nm}${sch}</span> <b class="hg-rgz" data-noi18n>${o.zahl}${o.einh ? `<small> ${o.einh}</small>` : ''}</b>${o.srE ? `<span class="sr-only"> ${o.srE}</span>` : ''}${o.zus ? ` <span class="hg-rgx"${o.zusNo ? ' data-noi18n' : ''}>${o.zus}</span>` : ''}${leer ? '' : o.sr || ''}</span>`;
@@ -171,11 +174,12 @@ function hgSpark(pts, o){
 function hgSparkSr(pts, fm){ const q = pts.find(p => p.i < 6); if (!q) return ''; const n = 6 - q.i; return `<span class="sr-only">, <span>${n === 1 ? 'gestern' : `vor ${n} Tagen`}</span> <span data-noi18n>${fm(q.v)}</span></span>`; }
 /* F62: Werte der 7-Tage-Linie bis tag (i 6 = tag). HFV: 7-Tage-Schnitt je Tag aus hgStufe (der Tag selbst hat einen Wert, mindestens 4 Nächte),
    Ruhepuls: nur echte Tageswerte (hgWert, nie das Tagesminimum), Form: tsb der Formkurve (ohne Prognose). Fehlt ein Tag, fehlt der Punkt. */
-function hgReihe7(k, d, tag){
-  const P = [];
-  if (k === 'tsb') { const R = hsVz(), j = R ? R.rows.findIndex(x => x.day === tag) : -1; if (j < 0) return P;
-    for (let q = Math.max(0, j - 6); q <= j; q++) { const x = R.rows[q], i = 6 - (j - q); if (x && !x.f && x.day === addD(tag, i - 6)) P.push({i, v:x.tsb}); } return P; }
-  for (let i = 0; i <= 6; i++) { const day = addD(tag, i - 6);
+/* F66: n Tage (Standard 7, i n − 1 = tag) für den Verlauf 28 T; Fitness (ctl) wie Form aus der Formkurve; bw Body Battery beim Aufwachen */
+function hgReihe7(k, d, tag, n){
+  const P = [], L = (n || 7) - 1;
+  if (k === 'tsb' || k === 'ctl') { const R = hsVz(), j = R ? R.rows.findIndex(x => x.day === tag) : -1; if (j < 0) return P;
+    for (let q = Math.max(0, j - L); q <= j; q++) { const x = R.rows[q], i = L - (j - q); if (x && !x.f && x.day === addD(tag, i - L)) P.push({i, v:x[k]}); } return P; }
+  for (let i = 0; i <= L; i++) { const day = addD(tag, i - L);
     if (k === 'hv') { const w = hgStufe(d, day).w.hv; if (w.v != null && w.ns >= 4 && w.s != null) P.push({i, v:w.s}); }
     else { const v = hgWert(d, day, k); if (v != null) P.push({i, v}); } }
   return P;
