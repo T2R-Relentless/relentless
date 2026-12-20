@@ -177,8 +177,16 @@ function hgVon(){
 /* Beim Öffnen neu holen? Bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist (höchstens stündlich, nach wiederholt leeren
    Versuchen am selben Tag 2 und dann 4 Std.), und mit Uhr auch danach im Abstand HG_TAG_MS (Tageswerte wie Schritte, Stress, Body Battery,
    Intensitätsminuten und die Kurve der Body Battery, die nur im Arbeitsspeicher liegt und nach einem Neustart fehlt) */
+/* Letzter Punkt der Body-Battery-Kurve, wenn er von heute und höchstens 3 Std. alt ist: {ms, v}; sonst null */
+function hgKurveFrisch(){
+  const k = hgKurve, z = k && Array.isArray(k.p) && k.p.length ? k.p[k.p.length - 1] : null, n = Date.now();
+  return z && typeof z[0] === 'number' && typeof z[1] === 'number' && lstr(new Date(z[0])) === iso(0) && n - z[0] <= 3 * 36e5 && z[0] - n <= 6e5 ? {ms:z[0], v:z[1]} : null;
+}
+let hgKurveVers = false; /* in diesem App-Lauf schon abgerufen: der Sonderabruf für die fehlende Kurve kommt höchstens einmal (keine Schleife ohne Kurve) */
 function hgFaellig(){
   const h = hgSt(), n = Date.now(), lz = h.lz && h.lz.d === iso(0) ? h.lz.n : 0, seit = h.tryAt && n >= h.tryAt ? n - h.tryAt : Infinity;
+  /* Nach einem Neustart fehlt die Kurve (nur im Arbeitsspeicher): mit Uhr einmal sofort holen, auch innerhalb des Abstands */
+  if (!hgKurveVers && !hgKurveFrisch() && hgTagOffen(h)) return true;
   if (hgOffen(h)) return seit >= HG_STD * Math.min(4, 2 ** Math.max(0, lz - 1));
   return hgTagOffen(h) && seit >= HG_TAG_MS;
 }
@@ -200,7 +208,7 @@ function hgOffen(h){
    'voll': Speicher voll, der alte Stand bleibt). null: kein Abruf (keine Zustimmung, nicht verbunden, läuft schon, inzwischen gelöscht) */
 async function hgSync(){
   if (hgBusy || !hgKann()) return null;
-  hgBusy = true; hgMsg = null; const g = hgGen, von = hgVon(), bis = iso(0), t0 = Date.now(), gilt = () => g === hgGen && hgKann();
+  hgBusy = true; hgKurveVers = true; hgMsg = null; const g = hgGen, von = hgVon(), bis = iso(0), t0 = Date.now(), gilt = () => g === hgGen && hgKann();
   try {
     let j = null, err = null; try { j = await gmWeb('health', {von, bis}); } catch (e) { err = e; }
     if (!gilt()) return null;

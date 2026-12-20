@@ -219,7 +219,11 @@ function hgRingK(k, r, ev, B){
     if (!rh.ok || rh.m == null) { const mw = hgMean(P.map(q => q.v)); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', zus:'im Aufbau', spark:hgSpark(P, {lo:mw - 5, hi:mw + 5}), sr}); }
     const hoch = auf('rh'); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', spark:hgSpark(P, {lo:rh.m - 10, hi:rh.m + 10, band:[rh.m - 5, rh.m + 4], hohl:hoch}), auf:hoch, zus:ev ? '' : hoch ? 'erhöht' : rh.v < rh.m - 5 ? 'niedrig' : 'normal', sr}); }
   /* Body Battery (und HFV): sichtbar kurz „Battery*“ bzw. „HFV“, wenn 4 Werte in einer Reihe stehen (CSS), sonst voll; vorgelesen immer voll */
-  if (k === 'bb') { const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', kurz:'Battery*', zahl:'–', zus:'kein Wert'} : {nm:'Body Battery*', kurz:'Battery*', zahl:String(Math.round(bw)), f:bw / 100, zus:'morgens'}); }
+  /* Aktuell: letzter Punkt der Kurve (von heute, höchstens 3 Std. alt, Uhr-Tag) mit Uhrzeit bzw. „jetzt“ (bis 20 Min.); sonst der Aufwachwert „morgens“ */
+  if (k === 'bb') { const ak = hgUhrTag(d, iso(0)) ? hgKurveFrisch() : null;
+    if (ak) { const v = Math.max(0, Math.min(100, Math.round(ak.v))), t = new Date(ak.ms), uz = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      return hgRing('bb', {nm:'Body Battery*', kurz:'Battery*', zahl:String(v), f:v / 100, zus:`<span class="sr-only">aktuell, Stand </span>${Date.now() - ak.ms <= 20 * 60e3 ? 'jetzt' : `<span data-noi18n>${uz}</span>`}`}); }
+    const bw = hgV('bw', (d[r.tag] || {}).bw); return hgRing('bb', bw == null ? {nm:'Body Battery*', kurz:'Battery*', zahl:'–', zus:'kein Wert'} : {nm:'Body Battery*', kurz:'Battery*', zahl:String(Math.round(bw)), f:bw / 100, zus:'morgens'}); }
   return '';
 }
 /* Body Battery gibt es auf dem Gerät: Garmin hat sie in den letzten 14 Tagen geliefert */
