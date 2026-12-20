@@ -902,6 +902,6 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .simk{align-self:stretch}
 .sirow-ta .simk{align-self:flex-end;height:44px}
 .simk.simk-voll{opacity:.45}
-textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:hidden;display:block}
+textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;display:block}
 .ubars .sibar{min-height:44px}
 .ubars .sibar.sibar-o{padding-right:12px}

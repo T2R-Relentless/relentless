@@ -92,7 +92,7 @@ const CO_WU_KOPF_W = ['kopf aufgeschlagen', 'kopf angeschlagen', 'kopf gestossen
   'concussion', 'head injur', 'injured my head', 'hit my head', 'banged my head', 'bumped my head', 'knocked my head', 'hit his head', 'hit her head', 'unconscious'];
 const CO_WU_KOPF_RX = [/ kopf(?: [a-z]+){0,4} (?:an)?(?:gestossen|aufgeschlagen|angeschlagen|geknallt|geprallt) /, / platzwunde(?: [a-z]+){0,3} (?:kopf|stirn) /,
   / (?:kopf|stirn) platzwunde /, / (?:hit|banged|bumped|smacked|knocked) (?:my|the) head /, / head (?:wound|cut|knock) /,
-  /^(?=.*(?:kopfschmerz|kopfweh|headache))(?=.*(?:sturz|stuerz|gefallen|crash| fell |fall off|came off)).*$/];
+  /^(?=.*(?:kopfschmerz|kopfweh|headache|kopf tut(?: [a-z]+){0,2} weh|kopf schmerzt|tut(?: [a-z]+){0,2} kopf weh|head hurts|head is hurting))(?=.*(?: sturz|gestuerzt|hingefallen|umgefallen|vom rad gefallen|gefallen bin|bin gefallen|crash| fell |fall off|came off)).*$/];
 const CO_WU_GES = [
   {g:'warn', w:['brust', 'herzstolpern', 'herzrasen', 'atemnot', 'ohnmacht', 'ohnmaech', 'schwindel', 'schwindlig', 'kollaps', 'kurzatmig', 'luftnot', 'atemproblem', 'schwarz vor augen', 'herzproblem', 'vorhofflimmern', 'herzrhythmus', '=herz', 'herzschlag', 'herzklopfen',
     /* F65, Fachregel B6: Kopfverletzung wie ein Warnzeichen (nur eindeutige Wörter; schwache wie „Helm“ nur bei Eingaben der Person mit Sturz, siKopfSchwach in 48q) */ ...CO_WU_KOPF_W,
@@ -1193,7 +1193,7 @@ function coWuUi(){
   /* F65: daneben das große Mikrofon (Text kommt ins Feld, gesendet wird erst mit dem Knopf) */
   if (!st.open) { const mk = siMikro('heute', null, true); return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}${mk ? '<div class="flex items-center gap-2">' : ''}<button id="coWuBtn" class="ghost cofrag text-sm${mk ? ' min-w-0 flex-1' : ''}" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button>${mk ? mk + '</div>' : ''}</div>`; }
   /* F65: mit Mikrofon kürzerer Platzhalter (Design 5); nach Spracheingabe mitwachsendes Textfeld (Design 2), getippt unverändert */
-  const mkW = busy ? '' : siMikro('cowu'), ph = ki ? (mkW ? 'z. B. Morgen nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?') : 'z. B. Nacken verspannt', taW = !!st.si && !busy;
+  const mkW = busy ? '' : siMikro('cowu'), ph = ki ? (mkW ? 'z. B. Nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?') : 'z. B. Nacken verspannt', taW = !!st.si && !busy;
   const feld = `<div class="mt-2 flex gap-2${taW ? ' items-end sirow-ta' : ''}">${taW ? siTa('coWuIn', 'min-w-0 flex-1', CO_WU_TXT, st.txt, 'coWuSt.txt=this.value;if(!this.value)coWuSt.si=0', 'coWuSt.txt=this.value;coWuSend()', `placeholder="${ph}"`)
     : `<input id="coWuIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="${CO_WU_TXT}" autocomplete="off" placeholder="${ph}" value="${esc(st.txt || '')}" ${busy ? 'disabled' : ''} oninput="coWuSt.txt=this.value;if(!this.value)coWuSt.si=0" onkeydown="if(event.key==='Enter'){event.preventDefault();coWuSt.txt=this.value;coWuSend()}">`}${mkW}
     <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An den Coach senden" ${busy ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;

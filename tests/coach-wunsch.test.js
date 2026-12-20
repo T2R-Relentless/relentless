@@ -457,7 +457,7 @@ test('Übungsfolge U5: die sechs Probesätze', async () => {
 /* ---------- Schritt 4: Schalter, Englisch, Datenschutz, Hinweise ---------- */
 test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Pro-Code; alte Schalter zählen nicht; Weg zum Pro-Code', async () => {
   let a = await cwApp({wuKi:undefined, kiOn:undefined}), f = cwFake(a); a.page(null); ok(a.$('coWuKi() && coWuOn()'), 'mit Pro-Code an, ohne Schalter'); ok(a.w.document.getElementById('coWuBtn'), 'Knopf da');
-  a.w.coWuAuf(); eq(a.w.document.getElementById('coWuIn').placeholder, a.$('siAn()') ? 'z. B. Morgen nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?'); /* F65: mit Mikrofon kürzer */
+  a.w.coWuAuf(); eq(a.w.document.getElementById('coWuIn').placeholder, a.$('siAn()') ? 'z. B. Nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?'); /* F65: mit Mikrofon kürzer */
   a = await cwApp({wuKi:false, kiOn:false}); ok(a.$('coWuKi() && coWuOn()'), 'alte Schalter (wuKi, kiOn) zählen nicht');
   a = await cwApp({team:''}); f = cwFake(a); a.page(null); ok(!a.w.document.getElementById('fx-cowu') && !a.$('coWuOn()'), 'ohne Pro-Code kein Knopf'); eq(f.n(), 0);
   const c = await cwApp({on:false}); c.page(null); ok(!c.w.document.getElementById('fx-cowu'), 'Coach aus: kein Knopf');
@@ -675,7 +675,7 @@ test('F14: Beispiele im Prompt als Vorschlag, keine Ich-Sätze', async () => {
 });
 test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalter, Kontrast des Platzhalters, „Persönlicher Coach“ in Anführungszeichen', async () => {
   const a = await cwApp(); cwFake(a); await a.en(); a.page(null); await cwSend(a, 'My neck is stiff'); a.w.coFoStart(); eq(a.$('sq.se.n'), 'Exercise sequence: Neck', 'D1'); a.w.sqClose();
-  a.page(null); a.w.coWuAuf(); eq(a.$('document.getElementById("coWuIn").placeholder'), 'e.g. Only 45 min tomorrow?', 'D2');
+  a.page(null); a.w.coWuAuf(); eq(a.$('document.getElementById("coWuIn").placeholder'), (a.$('siAn()') ? 'e.g. Only 45 min?' : 'e.g. Only 45 min tomorrow?'), 'D2');
   const b = await cwApp({}, "S.theme = 'light'"); b.page(null); b.w.coWuAuf();
   const col = b.$('getComputedStyle(document.getElementById("coWuIn"), "::placeholder").color'), rgb = col.match(/\d+/g).slice(0, 3).map(Number);
   const bgc = b.$('getComputedStyle(document.getElementById("coWuIn")).backgroundColor'), bg = bgc.match(/\d+/g).slice(0, 3).map(Number); /* Feld liegt in der Coach-Karte, im hellen Design weiß */

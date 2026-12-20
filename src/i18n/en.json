@@ -9827,6 +9827,8 @@
 "Ich öffne {0}.": "I'll open {0}.",
 "Trag dein Gewicht dort selbst ein.": "Enter your weight there yourself.",
 "z. B. Morgen nur {0} Min.?": "e.g. Only {0} min tomorrow?",
+"z. B. Nur {0} Min.?": "e.g. Only {0} min?",
+"Für heute ist die Spracheingabe aufgebraucht. Morgen geht es wieder.": "You've used up today's voice input. It works again tomorrow.",
 "Name oder Datum": "Name or date",
 "Frag den Coach per Sprache": "Ask your coach by voice",
 "Spracheingabe für heute aufgebraucht": "Voice input used up for today",

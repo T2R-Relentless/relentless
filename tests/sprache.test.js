@@ -131,7 +131,7 @@ test('15 Minuten am Tag: bei 900 s und bei weniger als 3 s Rest kein Mikrofon-Zu
     const {a, L} = await siApp({extra:`S.si.d = iso(0); S.si.s = ${s}`});
     ok(a.w.document.getElementById('si-heute').classList.contains('simk-voll'), 'gedämpft (Design 8)'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Spracheingabe für heute aufgebraucht');
     siKlick(a, 'si-heute'); await a.tick(30);
-    eq([L.gum, L.sp()], [0, 0], s + ' s: kein Mikrofon, kein Netz'); ok(/aufgebraucht \(15 von 15 Min\.\)/.test(a.text()), 'Hinweis'); eq(a.$('siRec'), null);
+    eq([L.gum, L.sp()], [0, 0], s + ' s: kein Mikrofon, kein Netz'); ok(/aufgebraucht\. Morgen/.test(a.text()), 'Hinweis'); eq(a.$('siRec'), null);
     a.page('settings'); a.page('set-coach'); ok(/Heute 15 von 15 Min\. genutzt/.test(a.text()), 'Einstellungen zeigen 15 von 15'); a.noErrors();
   }
   const {a, L} = await siApp({extra:"S.si.d = iso(0); S.si.s = 897"}); siKlick(a, 'si-heute'); await a.tick(30); eq(L.gum, 1, '3 s Rest: geht'); eq(a.$('siRec.max'), 3000); a.$('siStop()'); await a.tick(60);
@@ -303,9 +303,9 @@ test('Kopf (B6): Helm ohne Sturz kein Alarm, auch nicht in Notizen und KI-Texten
   const {a, L} = await siApp(); const G = t => siJ(a, `coWuGesund(${JSON.stringify(t)})`);
   for (const t of ['Welchen Helm soll ich kaufen?', 'Neuer Helm ist da', 'Mit dem Kopf durch die Wand', 'Got knocked out of the race early', 'My helmet is too warm'])
     eq(G(t), null, 'allgemein kein Alarm: ' + t);
-  for (const t of ['Ich habe mir den Kopf gestoßen', 'Kopf angestoßen am Türrahmen', 'Kopfverletzung vom Wochenende', 'Schädel brummt nach dem Aufprall', 'Platzwunde am Kopf', 'Head injury last week', 'I bumped my head', 'I hit my head on a branch', 'Seit dem Sturz habe ich Kopfschmerzen', 'Headache since I fell off'])
+  for (const t of ['Ich habe mir den Kopf gestoßen', 'Kopf angestoßen am Türrahmen', 'Kopfverletzung vom Wochenende', 'Schädel brummt nach dem Aufprall', 'Platzwunde am Kopf', 'Head injury last week', 'I bumped my head', 'I hit my head on a branch', 'Seit dem Sturz habe ich Kopfschmerzen', 'Headache since I fell off', 'Bin gestürzt, Kopf tut weh', 'Kopf schmerzt nach dem Sturz', 'My head hurts after the crash'])
     eq((G(t) || {}).g, 'warn', 'Alarm: ' + t);
-  eq(a.$("siKopf('Kopf angestoßen')"), true); eq(a.$("siKopfSchwach('Helm kaputt')"), true); eq(a.$("siKopfSchwach('Neuer Helm')"), false);
+  eq(a.$("siKopf('Kopf angestoßen')"), true); eq(a.$("siKopfSchwach('Helm kaputt')"), true); eq(a.$("siKopfSchwach('Neuer Helm')"), false); eq(a.$("siKopfSchwach('I fell and hit the ground with my head')"), true); eq((G('Kopfweh, die Tour hat mir gefallen') || {}).g === 'warn', false, 'gefallen = mochte');
   /* Frag den Coach: Helm ohne Sturz geht normal weiter, Helm mit Sturz ist ein Warnzeichen mit Kopf-Satz */
   a.$("coWuSt = {st:'leer', txt:'Welcher Helm ist im Winter gut', open:true}"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 1, 'Helm-Frage geht an den Coach'); ok(a.$("coWuSt.st !== 'gesund'"));
   a.$("coWuDrop(1); coWuSt.txt = 'Bin gestürzt, der Helm ist kaputt'"); await a.w.coWuSend(); await a.tick(40);
@@ -391,7 +391,7 @@ test('Englisch: Einwilligung, Leiste, Hinweise übersetzt; Umschrift und Stimme 
   eq(siJ(a, "siWfErk('My FTP is now 240 watts')"), {ftp:240}); eq(siJ(a, "siWfErk('I weigh 70.5 kg')"), {kg:70.5});
   a.$("coWuSt = {st:'leer', txt:'Note: new tyres', open:true}"); await a.w.coWuSend(); await a.tick(30); ok(/Note for today saved/.test(a.text()) && !/Notiz für heute/.test(a.text()));
   a.page('settings'); a.page('set-coach'); ok(/Voice input/.test(a.text()) && /Read answers aloud/.test(a.text()) && !/Antworten vorlesen/.test(a.text()), 'Einstellungen englisch');
-  a.$("siMeld('x', SI_T.tag, 1)"); ok(/You've used up today's voice input \(15 of 15 min\)/.test(a.text()), 'Tageshinweis englisch');
+  a.$("siMeld('x', SI_T.tag, 1)"); ok(/You've used up today's voice input\. It works/.test(a.text()), 'Tageshinweis englisch');
   a.noErrors();
 });
 

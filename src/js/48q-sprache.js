@@ -31,7 +31,7 @@ const SI_T = {
   mikro:'Das Mikrofon ließ sich nicht starten.',
   lang:'Die Aufnahme ist zu groß. Sprich bitte kürzer.',
   offline:'Du bist offline. Die Spracheingabe geht nur mit Internet.',
-  tag:'Für heute ist die Spracheingabe aufgebraucht (15 von 15 Min.). Morgen geht es wieder.',
+  tag:'Für heute ist die Spracheingabe aufgebraucht. Morgen geht es wieder.',
   ip:'Gerade zu viele Anfragen, versuch es in einer Stunde wieder.',
   budget:'Die Spracheingabe ist gerade nicht verfügbar. Versuch es später noch einmal.',
   team:'Der Pro-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Persönlicher Coach“ ändern.',
@@ -175,7 +175,7 @@ function siWachs(el){
     const max = Math.round(lh * 4 + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + rand), h = el.scrollHeight + rand;
     el.style.height = Math.max(44, Math.min(h, max)) + 'px'; el.style.overflowY = h > max ? 'auto' : 'hidden'; } catch (e) { elog(e); }
 }
-const siZeilen = t => Math.max(2, Math.min(4, Math.ceil(String(t || '').length / 32)));
+const siZeilen = t => Math.max(2, Math.min(4, Math.ceil(String(t || '').length / 24)));
 /* Textfeld nach Spracheingabe: gleiche id und Handler wie das einzeilige Feld (oin: oninput, sende: Ausdruck bei Enter) */
 const siTa = (id, cls, max, val, oin, sende, extra) => `<textarea id="${id}" class="inp sita ${cls}" rows="${siZeilen(val)}" maxlength="${max}" autocomplete="off" ${extra || ''} oninput="${oin};siWachs(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();${sende}}">${esc(val || '')}</textarea>`;
 function siEin(z, a, t){
@@ -286,7 +286,7 @@ const SI_KOPF_T = 'Nach einem Sturz auf den Kopf fahr erst wieder, wenn es ärzt
 const SI_112_KOPF = 'Bei Bewusstlosigkeit, Krampfanfall, wiederholtem Erbrechen, stärker werdenden Kopfschmerzen oder Verwirrtheit: Notruf 112.';
 /* B6: Eindeutige Wörter (CO_WU_KOPF_W/RX in 48g) gelten überall. Schwache Wörter (Helm, auf/mit dem Kopf, knocked out) lösen nur in
    eigenen Sätzen der Person aus (Frag den Coach, Befinden) und nur zusammen mit einem Sturz; sonst Fehlalarme in Notizen und KI-Texten. */
-const SI_KOPF_SCHWACH = ['=helm', 'helmet', 'auf den kopf', 'aufs kopf', 'mit dem kopf', 'knocked out', 'on my head', 'on the head'];
+const SI_KOPF_SCHWACH = ['=helm', 'helmet', 'auf den kopf', 'aufs kopf', 'mit dem kopf', 'knocked out', 'on my head', 'on the head', 'with my head'];
 const SI_KOPF_STURZ = ['sturz', 'stuerz', 'gefallen', 'aufgeschlagen', 'kaputt', 'crash', '=fell', 'fall off', 'came off'];
 const siWortIn = (n, L) => L.some(w0 => { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); return ganz ? n.includes(' ' + w + ' ') : n.includes(w); });
 const siKopfSchwach = t => { const n = coWuNorm(t); return siWortIn(n, SI_KOPF_SCHWACH) && siWortIn(n, SI_KOPF_STURZ); };
