@@ -108,12 +108,14 @@ function coCard(zw){
   coMinFall(fall);
   /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
   if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');
+  /* F63 (AU-13 bis AU-16): höchstens eine Auffälligkeit als ein Satz unter der Auswertung, mit offenem Planvorschlag ohne Knopf (nur in der offenen Karte) */
+  let auH = ''; try { auH = coDaAuUi(pk, r, !vorW && !eigen); } catch (e) { elog(e); }
   const dfIn = dfH && !dfI.zu ? dfH : '', dfMehr = dfH ? (dfI.zu ? dfH : dfI.mehr || '') : '';
   /* Korrekturrunde 1: Mit Auswertung steht „Frag den Coach“ unter „Mehr“, solange das Feld zu ist und kein „Rückgängig“ daran hängt */
   const wuH = coWuKarte(); let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}">${coMinKopf()}${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${kern || dfMehr || wuMehr ? coMehrUi(kern ? mehr : '', L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
+    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${auH}${kern || dfMehr || wuMehr ? coMehrUi(kern ? mehr : '', L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
 }
 /* Teile eines Textes weglassen, die wörtlich im Kernsatz stehen (ganze Sätze ab 12 Zeichen) */
 function coMehrOhne(txt, kern){

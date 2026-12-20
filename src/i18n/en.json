@@ -9629,5 +9629,18 @@
 "Ohne Pro-Code, mit ausgeschaltetem Coach und bei Krankheit, Schmerzen oder einer Pause geht nichts davon mit.": "Without a Pro code, with the coach switched off and when you are ill, in pain or taking a break, none of this is sent.",
 "Empfänger, Speicherung und Speicherdauer wie in Abschnitt {0}.": "Recipients, storage and retention as in section {0}.",
 "Nicht im Paket stehen: Datum, dein Name, Befinden, Morgenwerte und andere Gesundheitsangaben, Gewicht, Alter, Ort und deine Fahrten, außer mit deiner Zustimmung nach Abschnitt {0}a, {1}b oder {2}a.": "Not in the package: date, your name, how you feel, morning values and other health information, weight, age, location and your rides, except with your consent under section {0}a, {1}b or {2}a.",
-"Einzelne Nächte, Tageswerte und Daten gehen nie mit.": "Individual nights, daily values and dates are never sent."
+"Einzelne Nächte, Tageswerte und Daten gehen nie mit.": "Individual nights, daily values and dates are never sent.",
+"Notiz zu diesem Tag": "Note for this day",
+"Deine Notiz bleibt im Gerät.": "Your note stays on your device.",
+"Nur für dich.": "Just for you.",
+"Der Coach liest sie mit, weil du {0} freigegeben hast.": "The coach reads it because you allowed {0}.",
+"An den Coach geht sie nur, wenn du unter Einstellungen → Coach {0} freigibst.": "It only goes to the coach if you allow {0} under Settings → Coach.",
+"Höchstens {0} Zeichen.": "Up to {0} characters.",
+"Notiz gespeichert.": "Note saved.",
+"Notiz gelöscht.": "Note deleted.",
+"Zu den Haken": "To the ticks",
+"Unter Einstellungen → Coach legst du je Datenart fest, was der Coach sehen darf: Schlaf, HRV, Ruhepuls, Fahrtverläufe und Notizen.": "Under Settings → Coach you decide for each type of data what the coach may see: sleep, HRV, resting HR, ride histories and notes.",
+"Alle starten aus, und du kannst jeden Haken jederzeit wieder entfernen.": "All start off, and you can remove any tick at any time.",
+"Notizen schreibst du im Logbuch zu jeder Fahrt.": "You write notes in the logbook for every ride.",
+"Notizen": "Notes"
 }

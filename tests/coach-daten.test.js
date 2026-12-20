@@ -173,3 +173,104 @@ test('Datenschutz: Abschnitte 6a, 7, 8 und 8b nennen die neuen Daten, die ausdr�
   ok(/8b\. Fahrtverläufe und Notizen/.test(ds) && /bis zu acht Fahrten der letzten vier Wochen/.test(ds) && /Notizen aus dem Logbuch/.test(ds), 'Abschnitt 8b');
   ok(/außer mit deiner Zustimmung nach Abschnitt 8a, 8b oder 6a/.test(ds), 'Verweis in Abschnitt 8');
 });
+
+/* ---------- Teil B: Notizfeld im Logbuch, Auffälligkeiten in der Coach-Karte (AU-7 bis AU-16, AU-21 Nr. 2, AU-25) ---------- */
+const cdOhneNz = a => a.$(`coDaNzSet(iso(0), ''); coDaNzSet(iso(-1), ''); S.coach.au = {}; save()`);
+const cdWahl = (a, id) => cdJ(a, `coDaAuWahl(coPack(), {id:'${id || 'OK'}', calm:false})`);
+
+test('Notizfeld im Logbuch: eine Notiz je Tag, höchstens 300 Zeichen, speichern und löschen, Englisch (AU-20)', async () => {
+  const a = await cdApp({pro:false});
+  a.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`);
+  ok(a.$(`!!document.getElementById('lbNz')`), 'Feld da');
+  eq(a.$(`document.getElementById('lbNz').getAttribute('maxlength')`), '300');
+  ok(a.$(`document.getElementById('lbNz').offsetHeight`) >= 44, 'Tippfläche');
+  a.$(`coDaNzSpeichern(iso(-2), 'Wind von vorn, ' + 'x'.repeat(400))`);
+  eq(a.$(`coDaNz(iso(-2)).length`), 300, 'gekürzt');
+  ok(/Notiz gespeichert/.test(a.$(`document.getElementById('fx-lbnz').innerText`)), 'Rückmeldung');
+  eq(a.$(`document.getElementById('lbNz').value.slice(0, 14)`), 'Wind von vorn,');
+  a.$(`coDaNzSpeichern(iso(-2), '  ')`); eq(a.$(`coDaNz(iso(-2))`), '', 'gelöscht'); ok(/Notiz gelöscht/.test(a.$(`document.getElementById('fx-lbnz').innerText`)));
+  ok(/Coach „Notizen“ freigibst|weil du „Notizen“ freigegeben/.test(a.$(`document.getElementById('lbNzH').innerText`)), 'Hinweis zur Freigabe');
+  ok(a.$(`JSON.stringify(bkRaw(false))`).includes('Halskratzen'), 'Notizen in der Sicherung');
+  await a.en(); a.page('lb-ride');
+  ok(/Note for this day/.test(a.$(`document.getElementById('fx-lbnz').textContent`)), 'Englisch'); a.noErrors();
+});
+
+test('AU-7, AU-8: Ruhepuls an 3 von 5 Tagen erhöht → ein Satz mit Befindens-Knopf; nicht ab +10, nicht in R0 bis R4, nicht am Event-Vortag', async () => {
+  const a = await cdApp({pro:false, w:i => i <= 2 ? {rh:56} : {}}); cdOhneNz(a);
+  eq(cdWahl(a).k, 'rh', 'drei Tage erhöht');
+  ['R0k', 'R0v', 'VL4', 'R1', 'R2', 'R3', 'R4a', 'R4b', 'R4p'].forEach(id => eq(cdWahl(a, id), null, 'ruhig/Vorrang ' + id));
+  eq(cdJ(a, `coDaAuWahl(coPack(), {id:'OK', calm:true})`), null, 'calm');
+  /* AU-14: höchstens alle 7 Tage, danach erst nach 2 unauffälligen Tagen */
+  a.$(`S.coach.au = {rh:iso(-3)}`); eq(cdWahl(a), null, 'vor 3 Tagen gemeldet');
+  a.$(`S.coach.au = {rh:iso(-8)}`); eq(cdWahl(a).k, 'rh', 'nach 8 Tagen mit unauffälligen Tagen');
+  /* AU-16: Event morgen */
+  a.$(`S.coach.au = {}; S.p.goal = 'event'; S.p.eventDate = iso(1)`); eq(cdWahl(a), null, 'Vortag des Events'); a.$(`S.p.eventDate = '2027-04-25'`);
+  /* Karte: ein Satz, ein Knopf (Befinden), nichts davon an die KI */
+  const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
+  ok(/seit einigen Tagen über deinem Normalbereich/.test(html) && /Befinden eintragen/.test(html), 'Text AU-8 mit Knopf');
+  eq((html.match(/<button/g) || []).length, 1, 'höchstens ein Knopf');
+  eq(a.$(`S.coach.au.k`), 'rh'); eq(a.$(`S.coach.au.d`), a.$('iso(0)'), 'Anzeige gemerkt');
+  a.$(`coDaAuFeel()`); eq(a.$('heroTab'), 'feel', 'Knopf öffnet die Befindensabfrage');
+  ok(!JSON.stringify(cdJ(a, `coKiPrep(coPack(), {id:'OK', calm:false})`) || {}).includes('Normalbereich'), 'nicht im KI-Paket');
+  a.noErrors();
+  const b = await cdApp({pro:false, w:i => i === 0 || i === 3 ? {rh:56} : {}}); cdOhneNz(b); eq(cdWahl(b), null, 'nur zwei Tage');
+  const c = await cdApp({pro:false, w:i => i <= 2 ? {rh:i === 0 ? 61 : 56} : {}}); cdOhneNz(c); eq(cdWahl(c), null, 'ab +10 gilt die Krankheitsfrage');
+  const d = await cdApp({pro:false, w:i => i >= 2 && i <= 4 ? {rh:56} : {}}); cdOhneNz(d); eq(cdWahl(d), null, 'weder heute noch gestern');
+});
+
+test('AU-9, AU-10: verpasste Einheiten ohne Vorwurf, einmal je Woche, ersetzt den R10a-Satz; im Tapering nicht', async () => {
+  const a = await cdApp({pro:false}); cdOhneNz(a); a.$(`S.p.start = iso(-60)`);
+  a.$(`window.__cdAt = coAt; coAt = d => (d === iso(-3) || d === iso(-4)) ? {x:{}, o:{m:60, t:'base', n:'Grundlage'}, done:false, blk:false, w:S.wk, i:0} : null`);
+  const m = cdWahl(a); eq(m.k, 'miss'); eq(m.n, 2);
+  const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
+  ok(/In den letzten Tagen sind 2 Einheiten ausgefallen\. Das passiert, wenn Beruf und Familie mitreden\. Nachholen musst du nichts/.test(html), 'Text AU-10');
+  ok(!/<button/.test(html), 'kein Knopf'); ok(!/versäumt|geschwänzt|Disziplin|nachholen solltest/i.test(html), 'ohne Vorwurf');
+  eq(a.$(`coDaAuR10a(coPack(), {id:'R10a', calm:false})`), true, 'ersetzt den R10a-Satz');
+  a.$(`S.coach.au.d = iso(-1)`); eq(cdWahl(a), null, 'einmal je Kalenderwoche');
+  a.$(`S.coach.au = {}; S.p.start = iso(-3)`); eq(cdWahl(a), null, 'nicht in den ersten 7 Plantagen');
+  a.$(`S.p.start = iso(-60); coAt = d => d === iso(-3) ? {x:{}, o:{m:60, t:'base'}, done:false, blk:false, w:S.wk, i:0} : null`); eq(cdWahl(a), null, 'eine reicht nicht');
+  a.$(`coAt = d => (d === iso(-3) || d === iso(-4)) ? {x:{feel:'sick'}, o:{m:60, t:'base'}, done:false, blk:false, w:S.wk, i:0} : null`); eq(cdWahl(a), null, 'Krank-Tage zählen nicht');
+  a.$(`coAt = window.__cdAt`); a.noErrors();
+});
+
+test('AU-11, AU-12, AU-25: FTP-Anstieg nur aus Fitness-Check oder exeAdapt, Knopf mit Schnappschuss, beim Tipp neu geprüft, nicht bei U18 oder erhöhtem Ruhepuls', async () => {
+  const a = await cdApp({pro:false}); cdOhneNz(a);
+  eq(cdWahl(a), null, 'ohne Quelle nichts');
+  a.$(`S.p.res = {...(S.p.res || {}), [S.wk]:{ftp:280, st:'ahead', lo:255, hi:270}}`);
+  const f = cdWahl(a); eq([f.k, f.src, f.v], ['ftp', 'a', 280]);
+  a.$(`S.p.res[S.wk].ftp = 266`); eq(cdWahl(a), null, 'unter +3 %'); a.$(`S.p.res[S.wk].ftp = 280`);
+  const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
+  ok(/Dein Fitness-Check ergibt etwa 280 W, im Plan stehen 260 W\./.test(html) && /FTP auf 280 W setzen/.test(html), 'Satz und Knopf');
+  ok(!/<button/.test(a.$(`S.coach.au = {}; coDaAuUi(coPack(), {id:'OK', calm:false}, false)`)), 'mit offenem Planvorschlag nur Text');
+  eq(a.$(`S.coach.au = {d:iso(-1), k:'ftp'}; S.coach.au.ft = {v:280, src:'a', d:iso(-1)}; JSON.stringify(coDaAuWahl(coPack(), {id:'OK', calm:false}))`), 'null', 'einmal je neuem Wert');
+  a.$(`S.coach.au = {}`);
+  a.$(`coDaAuFtp(285)`); eq(a.$('S.p.ftp'), 260, 'falscher Wert: nichts geändert'); ok(/nicht mehr aktuell/.test(a.$('coMsg')));
+  a.$(`coMsg = ''; bkUndo = null; coDaAuFtp(280)`); eq(a.$('S.p.ftp'), 280, 'übernommen nach Tipp'); ok(a.$('!!bkUndo'), 'Schnappschuss für Rückgängig'); eq(cdWahl(a), null, 'danach keine Meldung');
+  /* Quelle b: exeAdapt hat „FTP auf … W setzen“ als Hauptknopf hinterlegt */
+  const b = await cdApp({pro:false}); cdOhneNz(b);
+  b.$(`S.p.exe[S.wk + '-1'].acts = [['FTP auf 270 W setzen', 'setFtpNow(270)', 1], ['Lieber einen Fitness-Check einplanen', 'retest(1)', 0]]; S.p.exe[S.wk + '-1'].at = Date.now() - 864e5`);
+  eq(cdJ(b, `coDaAuWahl(coPack(), {id:'OK', calm:false})`).src, 'b');
+  b.$(`S.p.exe[S.wk + '-1'].acts[0][2] = 0`); eq(cdWahl(b), null, 'nur Hauptknopf aus exeAdapt'); b.$(`S.p.exe[S.wk + '-1'].acts[0][2] = 1`);
+  /* AU-12 */
+  b.$(`S.p.birthDate = S.d.birthDate = '2010-03-01'`); eq(cdWahl(b), null, 'U18'); b.$(`delete S.p.birthDate; delete S.d.birthDate`);
+  b.$(`S.coach.r01 = iso(-5)`); eq(cdWahl(b), null, '14 Tage nach R0/R1'); b.$(`delete S.coach.r01`);
+  b.$(`S.p.subs = [{id:'s1', name:'Kriterium', date:iso(2), prio:'B'}]`); eq(cdWahl(b), null, '2 Tage vor B-Event'); b.$(`S.p.subs = []`);
+  b.$(`S.p.eventDate = iso(10)`); eq(cdWahl(b), null, '14 Tage vor A-Event'); b.$(`S.p.eventDate = '2027-04-25'`);
+  eq(cdJ(b, `coDaAuWahl(coPack(), {id:'OK', calm:false})`).k, 'ftp', 'wieder frei');
+  const c = await cdApp({pro:false, w:i => i <= 2 ? {rh:56} : {}}); cdOhneNz(c);
+  c.$(`S.p.res = {...(S.p.res || {}), [S.wk]:{ftp:280, st:'ahead'}}`); eq(cdWahl(c).k, 'rh', 'Ruhepuls geht vor, kein FTP');
+  a.noErrors(); b.noErrors();
+});
+
+test('AU-21 Nr. 2: Gesundheitswort in der Notiz → einmal lokal nach dem Befinden fragen, Plan bleibt; nur wenn Notizen an den Coach gehen', async () => {
+  const a = await cdApp();
+  a.$(`S.coach.au = {}`);
+  const plan0 = a.$('JSON.stringify(S.plan)');
+  eq(cdWahl(a).k, 'nzf', 'Halskratzen in der Notiz von heute');
+  const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
+  ok(/Du hast etwas zu deinem Befinden notiert\. Wie fühlst du dich heute\?/.test(html), 'Frage');
+  eq(a.$('JSON.stringify(S.plan)'), plan0, 'Plan unverändert'); ok(!/^R0/.test(a.$(`coRule(coPack()).id`)), 'setzt nie selbst R0');
+  a.$(`S.coach.au.nz.d = iso(-1)`); eq(cdWahl(a), null, 'nur einmal');
+  a.$(`S.coach.au = {}; S.coDa.no = undefined; delete S.coDa.no`); eq(cdWahl(a), null, 'ohne Notizen-Schalter nicht');
+  a.noErrors();
+});

@@ -204,3 +204,151 @@ function dykCoDa(){ coDaAuf = true; dykSet('settings', 'coda'); }
 DYK_AT.coda = ['set-coach', 'fx-codaw', '#fx-codaw input'];
 DYK_FN.dykCoDa = () => dykCoDa();
 WN_IC.coda = CO_DA_IC;
+
+/* ---------- F63 Teil B: Notizfeld im Logbuch (AU-20) ---------- */
+/* Eine Notiz je Kalendertag, höchstens 300 Zeichen, nur im Gerät. Gespeichert wird beim Verlassen des Felds (onchange). */
+let coDaNzMsg = '';
+function coDaNzFeld(d){
+  try {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+    const v = coDaNz(d), an = coDaOk('no');
+    const hin = coDaU16() ? 'Deine Notiz bleibt im Gerät.' : an ? 'Nur für dich. Der Coach liest sie mit, weil du „Notizen“ freigegeben hast.' : 'Nur für dich. An den Coach geht sie nur, wenn du unter Einstellungen → Coach „Notizen“ freigibst.';
+    return `<div class="mt-3" id="fx-lbnz"><label for="lbNz" class="eyebrow">Notiz zu diesem Tag</label>
+      <textarea id="lbNz" class="inp mt-1" rows="3" maxlength="${CO_DA_NZ_MAX}" style="min-height:88px" onchange="coDaNzSpeichern('${ja(d)}', this.value)" aria-describedby="lbNzH">${esc(v)}</textarea>
+      <p id="lbNzH" class="mt-1 text-xs" style="color:var(--mute)">${hin} <span>Höchstens 300 Zeichen.</span></p>${coDaNzMsg ? `<p class="mt-1 text-xs" role="status" style="color:var(--teal)">${esc(coDaNzMsg)}</p>` : ''}</div>`;
+  } catch (e) { elog(e); return ''; }
+}
+function coDaNzSpeichern(d, t){
+  const alt = coDaNz(d); if (!coDaNzSet(d, t)) return;
+  const neu = coDaNz(d); coDaNzMsg = neu === alt ? '' : neu ? 'Notiz gespeichert.' : 'Notiz gelöscht.';
+  try { track('notiz-gespeichert'); } catch (e) { elog(e); }
+  render();
+}
+
+/* ---------- F63 Teil B: Auffälligkeiten im Gerät (AU-7 bis AU-16) ----------
+   Ein Satz in der Coach-Karte, höchstens ein Knopf, höchstens eine Auffälligkeit pro Tag (Reihenfolge Ruhepuls > verpasst > FTP).
+   Nichts davon geht an die KI oder in eine Push-Nachricht. Planänderung nur über den bestehenden FTP-Weg mit Zustimmung (AU-25). */
+const CO_DA_AU_TXT = {
+  rh:['Dein Ruhepuls liegt seit einigen Tagen über deinem Normalbereich. Häufige Gründe sind viel Training, wenig Schlaf, Stress, Hitze oder ein Infekt. Wie fühlst du dich heute?',
+    'Your resting heart rate has been above your normal range for a few days. Common reasons are a lot of training, little sleep, stress, heat or an infection. How do you feel today?'],
+  nzf:['Du hast etwas zu deinem Befinden notiert. Wie fühlst du dich heute?', 'You noted something about how you feel. How do you feel today?'],
+  miss:['In den letzten Tagen sind {n} Einheiten ausgefallen. Das passiert, wenn Beruf und Familie mitreden. Nachholen musst du nichts, der Plan läuft normal weiter.',
+    'In the last few days {n} sessions were missed. That happens when work and family have a say. You don’t need to make anything up, the plan carries on as normal.'],
+  ftpA:['Dein Fitness-Check ergibt etwa {v} W, im Plan stehen {ftp} W.', 'Your fitness check shows about {v} W, your plan uses {ftp} W.'],
+  ftpB:['Deine letzten harten Einheiten sprechen für einen FTP von etwa {v} W, im Plan stehen {ftp} W.', 'Your recent hard sessions point to an FTP of about {v} W, your plan uses {ftp} W.'],
+  feel:['Befinden eintragen', 'Log how you feel'], ftpK:['FTP auf {v} W setzen', 'Set FTP to {v} W']
+};
+const coDaAuT = (k, L, o) => { let s = CO_DA_AU_TXT[k][L === 'en' ? 1 : 0]; Object.entries(o || {}).forEach(([a, b]) => { s = s.split('{' + a + '}').join(String(b)); }); return s; };
+const coDaAuSt = () => { const c = S.coach || (S.coach = {}); if (!c.au || typeof c.au !== 'object' || Array.isArray(c.au)) c.au = {}; return c.au; };
+/* AU-7: Ruhepuls an mindestens 3 der letzten 5 Tage auffällig (AU-4), darunter heute oder gestern; ab üblich + 10 gilt die Krankheitsfrage */
+function coDaAuRh(){
+  try {
+    if (!hgOk()) return null;
+    const d = hgSt().d, t = iso(0), B = hgBase(d, t); if (!B.rh.ok || B.rh.m == null) return null;
+    const v = i => hgWert(d, addD(t, -i), 'rh'), hoch = i => { const x = v(i); return x != null && x >= B.rh.m + 5; };
+    const r0 = v(0); if (r0 != null && r0 >= B.rh.m + 10) return null;
+    let n = 0; for (let i = 0; i <= 4; i++) if (hoch(i)) n++;
+    return n >= 3 && (hoch(0) || hoch(1)) ? {k:'rh', m:B.rh.m} : null;
+  } catch (e) { elog(e); return null; }
+}
+/* AU-14: Ruhepuls höchstens alle 7 Tage, neu erst nach mindestens 2 unauffälligen Tagen seit der letzten Meldung */
+function coDaAuRhFrei(au, m){
+  const l = au.rh, t = iso(0); if (!l || l === t) return true; if (ddiff(l, t) < 7) return false;
+  try { const d = hgSt().d; let ok = 0; for (let x = addD(l, 1); x < t; x = addD(x, 1)) { const v = hgWert(d, x, 'rh'); if (v != null && v < m + 5) ok++; } return ok >= 2; } catch (e) { elog(e); return false; }
+}
+/* AU-9: ausgefallene Einheiten wie yd.miss (coYesterday): geplant, kein Ruhetag, kein Pendeln, nicht erledigt, nicht gesperrt, keine Fahrt, kein Urlaub,
+   kein Krank-/Verletzt-Tag, nicht in der Schonzeit. Gezählt wird, was coAt kennt (laufende und vorige Planwoche). */
+function coDaAuMiss(){
+  try {
+    const p = S.p; if (!p || !p.start || ddiff(p.start, iso(0)) < 7) return null;
+    const ill = f => f === 'sick' || f === 'neck' || f === 'inj';
+    const schon = d => { const z = typeof sickStrPause === 'function' ? sickStrPause(d) : null; return !!(z && z.lv === 'sick'); };
+    const ex = Object.values(p.exe || {});
+    let n7 = 0, n14 = 0;
+    for (let k = 1; k <= 14; k++) { const d = iso(-k), a = coAt(d); if (!a || !a.o || !(a.o.m > 0) || a.o.t === 'rest' || a.o.t === 'com') continue;
+      if (a.done || a.blk || ex.some(e => e && e.day === d) || vacOn(p, d) || ill(a.x && a.x.feel) || schon(d)) continue;
+      n14++; if (k <= 7) n7++; }
+    return n7 >= 2 || n14 >= 3 ? {k:'miss', n:n14} : null;
+  } catch (e) { elog(e); return null; }
+}
+/* AU-11: FTP-Anstieg nur aus (a) Fitness-Check ≥ +3 % (laufende oder vorige Woche, nicht übernommen) oder (b) exeAdapt (zwei harte Einheiten
+   deutlich über Soll, Median ≥ +3 %; dort als Hauptknopf „FTP auf … W setzen“ hinterlegt, höchstens 21 Tage alt) */
+function coDaAuFtpQ(){
+  try {
+    const p = S.p, f = p && p.ftp; if (!(f > 0)) return null;
+    for (const w of [S.wk, S.wk - 1]) { const r = (p.res || {})[w]; if (r && r.ftp > 0 && !r.adopted && r.ftp >= f * 1.03) return {k:'ftp', src:'a', v:Math.round(r.ftp), w}; }
+    const L = Object.values(p.exe || {}).filter(e => e && e.at && Date.now() - e.at < 21 * 864e5).sort((a, b) => b.at - a.at);
+    for (const e of L) for (const a of e.acts || []) { const m = /^setFtpNow\((\d+)\)$/.exec((a && a[1]) || ''); if (m && a[2] === 1 && +m[1] >= f * 1.03) return {k:'ftp', src:'b', v:+m[1], w:null}; }
+  } catch (e) { elog(e); }
+  return null;
+}
+/* AU-12: nie im Tapering, 14 Tage vor A-Event, 2 Tage vor B-Event, 14 Tage nach R0/R1, Einschätzung nicht „Bereit“, U18 */
+function coDaAuFtpSperre(pk){
+  try {
+    const p = S.p, t = iso(0), I = pk._i, bis = (d, n) => !!d && d >= t && ddiff(t, d) <= n;
+    if (I.taper || coTpJung()) return true;
+    if ((p.goal === 'event' && bis(p.eventDate, 14)) || (p.subs || []).some(s => s && ((s.prio === 'A' && bis(s.date, 14)) || (s.prio === 'B' && bis(s.date, 2))))) return true;
+    if (S.coach && S.coach.r01 && ddiff(S.coach.r01, t) <= 14) return true;
+    const h = hgHeute(); if (h && h.st && h.st !== 'bereit') return true;
+    try { const f = dfxAkt(), v = f ? dfxVor(f, dfxRegel()) : null; if (v && v.t === 'ftp') return true; } catch (e) { elog(e); }
+    return false;
+  } catch (e) { elog(e); return true; }
+}
+/* AU-21 Nr. 2: Gesundheitswort in der Notiz von heute oder gestern (nur wenn Notizen an den Coach gehen), Befinden heute noch offen */
+function coDaAuNz(){
+  try {
+    if (!coDaOk('no') || coFeelAt(iso(0))) return null;
+    for (const v of [0, 1]) { const d = iso(-v), x = coDaNzSt()[d], t = coDaNz(d); if (t && coWuGesund(t)) return {k:'nzf', key:d + ':' + ((x && x.at) || 0)}; }
+  } catch (e) { elog(e); }
+  return null;
+}
+/* Ereignistag oder Tag davor (AU-16) */
+function coDaAuEvent(pk){
+  const p = S.p, t = iso(0), t1 = iso(1), ev = d => !!d && (d === t || d === t1);
+  return !!(pk._i.evDay || (p.goal === 'event' && ev(p.eventDate)) || (p.subs || []).some(s => s && ev(s.date)));
+}
+/* Auswahl des Tages (AU-13 bis AU-16). Ergebnis {k, …} oder null. Merkt nichts; coDaAuMerk hält die Anzeige fest. */
+function coDaAuWahl(pk, r){
+  try {
+    if (!pk || !r || !S.p || r.calm || /^R0/.test(r.id) || ['VL4', 'R1', 'R2', 'R3'].includes(r.id) || /^R4/.test(r.id)) return null;
+    if (coDaAuEvent(pk)) return null;
+    const au = coDaAuSt(), t = iso(0), heute = au.d === t ? au.k : null, tp = !!pk._i.taper;
+    const rh = coDaAuRh();
+    if (rh && (heute === 'rh' || (!heute && coDaAuRhFrei(au, rh.m)))) return rh;
+    const nz = coDaAuNz(); if (nz && (!au.nz || au.nz.key !== nz.key || au.nz.d === t)) return nz;
+    if (tp || (heute && heute !== 'miss' && heute !== 'ftp')) return null;
+    const ms = coDaAuMiss(); if (ms && (heute === 'miss' || (!heute && au.ms !== lbMon(t)))) return ms;
+    if (heute && heute !== 'ftp') return null;
+    const f = coDaAuFtpQ(); if (!f || rh || coDaAuFtpSperre(pk)) return null;
+    if (heute === 'ftp' || !au.ft || au.ft.v !== f.v) return f;
+  } catch (e) { elog(e); }
+  return null;
+}
+function coDaAuMerk(a){
+  const au = coDaAuSt(), t = iso(0), vor = JSON.stringify(au);
+  if (a.k === 'nzf') au.nz = {key:a.key, d:au.nz && au.nz.key === a.key ? au.nz.d : t};
+  else { au.d = t; au.k = a.k; if (a.k === 'rh') au.rh = t; if (a.k === 'miss') au.ms = lbMon(t); if (a.k === 'ftp') au.ft = {v:a.v, src:a.src, d:t}; }
+  if (JSON.stringify(au) !== vor) { try { save(); } catch (e) { elog(e); } }
+}
+/* R10a: steht heute die Meldung „verpasst“, ersetzt sie den R10a-Satz (AU-10) */
+function coDaAuR10a(pk, r){ try { const a = coDaAuWahl(pk, r); return !!a && a.k === 'miss'; } catch (e) { elog(e); return false; } }
+/* Satz für die Coach-Karte; knopf: false, wenn heute schon ein Planvorschlag offen ist (AU-16) */
+function coDaAuUi(pk, r, knopf){
+  try {
+    const a = coDaAuWahl(pk, r); if (!a) return '';
+    coDaAuMerk(a);
+    const L = pk.sprache, b = (on, l) => `<button class="btn !w-auto lbl mt-2 !py-2" style="min-height:44px" onclick="${on}">${esc(l)}</button>`;
+    let s = '', k = '';
+    if (a.k === 'rh' || a.k === 'nzf') { s = coDaAuT(a.k, L); k = b('coDaAuFeel()', coDaAuT('feel', L)); }
+    else if (a.k === 'miss') s = coDaAuT('miss', L, {n:a.n});
+    else { s = coDaAuT(a.src === 'a' ? 'ftpA' : 'ftpB', L, {v:a.v, ftp:S.p.ftp}); k = knopf ? b(`coDaAuFtp(${ja(a.v)})`, coDaAuT('ftpK', L, {v:a.v})) : ''; }
+    return `<div class="mt-3" id="fx-coau" data-noi18n lang="${esc(L)}"><p class="text-sm">${esc(s)}</p>${k}</div>`;
+  } catch (e) { elog(e); return ''; }
+}
+function coDaAuFeel(){ heroTab = 'feel'; render(); try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } }
+/* FTP übernehmen: beim Tipp neu prüfen (FA-15), Schnappschuss und „Rückgängig“ über coRun, nie automatisch */
+function coDaAuFtp(v){
+  let ok = false; try { const pk = coPack(), r = coRule(pk), a = coDaAuWahl(pk, r); ok = !!a && a.k === 'ftp' && a.v === v; if (ok) coRun('Vom Coach vorgeschlagen: FTP auf ' + v + ' W setzen', () => setFtpNow(v, a.w)); } catch (e) { elog(e); ok = false; }
+  if (!ok) coMsg = 'Der Vorschlag ist nicht mehr aktuell.';
+  try { save(); } catch (e) { elog(e); } render();
+}
