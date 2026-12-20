@@ -161,6 +161,46 @@ test('Nachholtest schiebt den nächsten Check auf mindestens 5 Wochen Abstand, o
   a.$(`S.wk = ${t3 + 1}`); eq(a.$('testWeeks(S.p)'), tw2, 'nach der ursprünglichen Woche unverändert'); a.noErrors();
 });
 
+/* Fehler „Fitness-Check verschoben, nächste Woche schon wieder einer“: Testwoche t2 ausgelassen (owedSince), Test in Woche t3−1
+   nachgeholt. Der nächste reguläre Check t3 rückt auf mindestens 5 Wochen Abstand, auch wenn die flüchtigen Merker weg sind. */
+for (const [nm, mk] of [['nur Ergebnis', d => `S.p.res = {${d}:{ftp:305, st:'ok'}}`], ['nur als erledigt markiert', d => `S.p.testDone = [${d}]`],
+  ['Nachholtermin gelöscht', d => `S.p.testDue = {w:${d - 1}, from:addD(S.p.start, ${(d - 2) * 7})}; S.p.res = {${d}:{ftp:305, st:'ok'}}; delete S.p.testDue`]])
+  test(`Nachgeholter Check (${nm}): kein regulärer Check in der Woche danach`, async () => {
+    const a = await boot({now:at(2026, 11, 12)}); makePlan(a, pDat({commute:[false, false, false, false, false, false, false]}));
+    const T = a.$('testWeeks0(S.p)').filter(w => w > 2), t2 = T[0], t3 = T[1], d = t3 - 1; ok(d > t2, `Wochen ${t2} ${t3}`);
+    a.$(`S.p.owedSince = ${t2}; S.wk = ${d}; ${mk(d)}`);
+    for (const cw of [d, t3]) {
+      a.$(`S.wk = ${cw}`); const tw = a.$('testWeeks(S.p)');
+      ok(!tw.includes(t3), `Woche ${cw}: Woche ${t3} kein Check mehr (${tw})`);
+      ok(tw.filter(w => w > d).every(w => w >= d + 5), `Woche ${cw}: Abstand mindestens 5 Wochen nach ${d} (${tw})`);
+      ok(!a.$(`genWeek(S.p, ${t3}).some(x => x && x.t === 'test')`), `Woche ${cw}: Wochenplan ${t3} ohne Check`);
+      ok(!a.$(`testDueWeek(S.p, ${t3})`), `Woche ${cw}: kein offener Nachholtest in ${t3}`);
+    }
+    a.noErrors();
+  });
+
+/* Gemachte Checks als Anker (Fachregel 22.11.2026, Variante A): nur reguläre Wochen → unverändert; früher Check → Folgecheck ≥ d+5,
+   nie in Erholung, Taper oder Woche davor; Starttest und Abschlusstest beim FTP-Ziel bleiben fest */
+for (const [nm, dat] of [['Rhythmus 3:1', pDat({commute:[false, false, false, false, false, false, false]})],
+  ['Rhythmus 2:1', pDat({commute:[false, false, false, false, false, false, false], birthDate:'1990-01-01', rhythm:'2:1'})],
+  ['FTP-Ziel', {goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-03-28', hours:7, startDate:'2026-11-03', commute:[false, false, false, false, false, false, false]}]])
+  test(`Gemachter Check als Anker (${nm})`, async () => {
+    const a = await boot({now:at(2026, 11, 12)}); makePlan(a, dat);
+    const base = a.$('testWeeks0(S.p)'), tot = a.$('phases(S.p).pop().to'), tS = a.$('testTaper(phases(S.p))'), w0 = a.$('t0W(S.p)');
+    if (nm === 'Rhythmus 2:1') eq(a.$('rhyN(S.p)'), 3); else if (nm === 'Rhythmus 3:1') eq(a.$('rhyN(S.p)'), 4);
+    const T = base.filter(w => w > 2); ok(T.length >= 2, 'Testwochen ' + base);
+    a.$(`S.p.res = {${T.slice(0, 2).map(w => `${w}:{ftp:240, st:'ok'}`).join(', ')}}; S.p.testDone = [${T[0]}]; S.wk = ${T[1] + 1}`);
+    eq(a.$('testWeeks(S.p)'), base, 'nur reguläre Wochen gemacht: unverändert');
+    const d = T[1] - 2; a.$(`S.p.res = {${T[0]}:{ftp:240, st:'ok'}, ${d}:{ftp:245, st:'ok'}}; delete S.p.testDone; S.wk = ${d + 1}`);
+    const tw = a.$('testWeeks(S.p)'), after = tw.filter(w => w > d && !(nm === 'FTP-Ziel' && w === tot));
+    ok(tw.includes(T[0]), `gemachter regulärer Check ${T[0]} bleibt (${tw})`);
+    ok(!after.length || after[0] >= d + 5, `Folgecheck mindestens 5 Wochen nach ${d} (${tw})`);
+    ok(after.every(w => w < tS - 1 && !a.$(`testBad(phases(S.p), ${w})`)), 'nie in Erholung, Taper oder der Woche davor: ' + after);
+    if (w0) ok(tw.includes(w0), 'Starttest bleibt');
+    if (nm === 'FTP-Ziel') ok(tw.includes(tot), `Abschlusstest Woche ${tot} bleibt (${tw})`);
+    a.$(`S.wk = ${d + 3}`); eq(a.$('testWeeks(S.p)'), tw, 'später unverändert'); a.noErrors();
+  });
+
 /* Befinden und „Locker statt hart“: Schnappschuss vor der Änderung, „Rückgängig“ stellt den Plan exakt wieder her */
 async function weUndoBack(a){
   const v = await a.$('bkGet(bkUndo.k)'); ok(v && v.state, 'Schnappschuss im Gerät'); a.w.bkWriteRaw(v);
