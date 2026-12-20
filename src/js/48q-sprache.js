@@ -63,7 +63,7 @@ const siK = (z, a) => String(z || '') + (a != null && a !== '' ? '-' + String(a)
 /* gross: das große Mikrofon auf der Coach-Karte (Heute) */
 function siMikro(z, a, gross){
   try { if (!siAn()) return '';
-    const k = siK(z, a), on = !!siRec && siRec.k === k, bz = !!siBusy && siBusy.k === k, n = gross ? 34 : 20;
+    const k = siK(z, a), on = !!siRec && siRec.k === k, bz = !!siBusy && siBusy.k === k, n = gross ? 56 : 20;
     /* Design: Tagesgrenze erreicht → gedämpft mit eigener Beschriftung (Antippen zeigt den Hinweis); der Name wechselt, daher kein aria-pressed */
     const voll = !on && !bz && SI_TAG - siHeute() < 3;
     const lbl = on ? 'Aufnahme beenden' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
