@@ -1,0 +1,434 @@
+/* F65: Spracheingabe und -steuerung. App (src/js/48q-sprache.js) mit nachgebautem Mikrofon (getUserMedia), MediaRecorder,
+   Pegel (AnalyserNode im Audio-Kontext sqAC), Systemstimme und fetch: Text landet korrigierbar im Feld und wird nie von selbst
+   gesendet; Stopp nach Pause und nach 1 Minute; 15 Minuten je Tag; unter 16 kein Mikrofon; ohne Einwilligung kein Serveraufruf;
+   Widerruf; Vorlesen mit Schalter und Rückfall auf die Systemstimme; Notiz-Aktion mit Rückgängig; Befinden per Sprache
+   (müde mit Ursache direkt, platt und müde ohne Ursache über die Ursachenfrage, krank und Warnzeichen nur per Tipp, Verneinung
+   setzt nichts); FTP und Gewicht nur vorausgefüllt. Server-Kern netlify/functions/lib/sprache.mjs im Browser mit austauschbarem
+   fetch (Grenzen, Budget, nichts gespeichert); Kopfzeile microphone=(self) in netlify.toml. */
+R.file = 'sprache';
+const siLib = n => import(`../netlify/functions/lib/${n}.mjs`);
+const siMon = at(2026, 11, 9), siDie = at(2026, 11, 10);
+const siDat = {goal:'event', eventName:'Testrennen Nord', eventDate:'2027-04-25', dist:150, hm:2000, fmt:'mara', ftp:231, weight:71, hours:7, commuter:false, commute:[false, false, false, false, false, false, false]};
+const SI_WOCHE = `S.plan = [{...REST}, {...D('vo2', 'VO2max 5×4', 70, 106, 118, '95–105 U/min', 'x', 'y'), iv:{wu:15, reps:5, work:4, rest:4, lo:106, hi:118, cd:10}}, D('base', 'Grundlage Z2', 60, 56, 72, '90 U/min', 'x', 'y'),
+  {...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}, {...REST}, D('base', 'Grundlage Z2', 90, 56, 72, '90 U/min', 'x', 'y'), D('long', 'Long Ride', 180, 56, 75, '85–95 U/min', 'x', 'y')]`;
+
+/* Nachgebautes Mikrofon, Aufnahme, Pegel, Systemstimme und Netz. lvl: Pegel, den der Analyser liefert (0 = still). */
+function siFake(a, o){
+  o = o || {}; const w = a.w;
+  const L = {gum:0, stops:0, recs:[], lvl:0, src:[], sys:[], speak:[], net:[], disc:0};
+  const track = {stop(){ L.stops++; }};
+  Object.defineProperty(w.navigator, 'mediaDevices', {configurable:true, value:{getUserMedia:async c => { L.gum++; L.c = c; if (L.deny) throw new w.DOMException('verweigert', L.deny); return {getTracks:() => [track]}; }}});
+  class MR {
+    constructor(st, op){ this.stream = st; this.op = op; this.mimeType = (op && op.mimeType) || ''; this.state = 'inactive'; L.recs.push(this); }
+    static isTypeSupported(t){ return (L.typen || ['audio/webm;codecs=opus', 'audio/webm']).includes(t); }
+    start(ms){ this.state = 'recording'; this.ts = ms; }
+    stop(){ if (this.state === 'inactive') return; this.state = 'inactive'; setTimeout(() => { if (this.ondataavailable) this.ondataavailable({data:new w.Blob([new Uint8Array(L.groesse || 4000)], {type:'audio/webm'})}); if (this.onstop) this.onstop(); }, 0); }
+  }
+  w.MediaRecorder = MR;
+  const ctx = {state:'running', sampleRate:48000, currentTime:0, destination:{},
+    createBuffer:() => ({stumm:true}), createBufferSource:() => { const s = {buffer:null, connect(){}, start(){ s.an = true; }, stop(){ s.aus = true; }}; L.src.push(s); return s; },
+    createMediaStreamSource:() => ({connect(){}, disconnect(){ L.disc++; }}),
+    createAnalyser:() => ({fftSize:2048, getFloatTimeDomainData(buf){ buf.fill(L.lvl); }}),
+    decodeAudioData:(ab, res) => { L.dec = ab.byteLength; res({stimme:true, duration:1}); }, resume:() => Promise.resolve()};
+  w.__siCtx = ctx; a.$('sqAC = window.__siCtx');
+  try { Object.defineProperty(w, 'speechSynthesis', {configurable:true, value:{speak:u => L.speak.push(u.text), cancel(){}, getVoices:() => []}}); } catch (e) { /* bleibt echt */ }
+  w.__siSys = L.sys; a.$('sqSpeak = s => { window.__siSys.push(s[0]); }');
+  /* Netz: /api/sprache/text, /api/sprache/stimme, /api/coach-wunsch */
+  L.text = o.text || (() => ({status:200, body:{text:'Morgen nur 45 Minuten', sek:3, heute:3}}));
+  L.stimme = o.stimme || (() => ({status:200, mp3:true}));
+  L.wunsch = o.wunsch || (() => ({status:200, body:{aktion:'keine', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Dafür passt nichts.'}}));
+  w.fetch = async (u, op) => { const e = {u:String(u), h:(op && op.headers) || {}, body:op && op.body}; L.net.push(e);
+    const r = e.u === '/api/sprache/text' ? await L.text(e) : e.u === '/api/sprache/stimme' ? await L.stimme(e) : e.u === '/api/coach-wunsch' ? await L.wunsch(e) : {status:200, body:{}};
+    if (r === 'netz') throw new TypeError('offline');
+    if (r.mp3) return new Response(new Uint8Array([73, 68, 51, 1, 2, 3]), {status:200, headers:{'content-type':'audio/mpeg'}});
+    return new Response(JSON.stringify(r.body || {}), {status:r.status}); };
+  L.n = u => L.net.filter(x => x.u === u).length;
+  /* Aufrufe der Spracheingabe und von „Frag den Coach“ (der Tagesspruch /api/coach zählt nicht) */
+  L.sp = () => L.net.filter(x => /^\/api\/(sprache\/|coach-wunsch)/.test(x.u)).length;
+  L.stimmen = () => L.src.filter(s => s.buffer && s.buffer.stimme && s.an).length;
+  return L;
+}
+async function siApp(o){
+  o = o || {}; const a = await boot({now:o.now || siDie}); makePlan(a, siDat);
+  a.$(`S.coach = ${JSON.stringify({on:true, name:'Alex', ton:'kumpel', kiOn:true, wuKi:true, ...(o.pro === false ? {} : {team:'Rot-Weiss-2027'})})}; ${SI_WOCHE}; ${o.zu === false ? '' : 'S.si = {ok:{at:Date.now(), v:1}};'} ${o.extra || ''}; save()`);
+  a.$('coDataDays = () => 160');
+  if (o.en) await a.en();
+  const L = siFake(a, o); a.page(null); return {a, L};
+}
+const siJ = (a, code) => JSON.parse(a.$(`JSON.stringify(${code})`) || 'null');
+const siKlick = (a, id) => { const el = a.w.document.getElementById(id); if (!el) throw new Fail('Knopf fehlt: #' + id); el.click(); };
+const siKnopf = (a, txt) => { const b = [...a.w.document.querySelectorAll('#app button')].find(x => x.textContent.trim() === txt); if (!b) throw new Fail('Knopf fehlt: ' + txt); b.click(); };
+/* Eine Aufnahme sprechen: Pegel hoch, nach spMs still, nach weiteren 1,6 s endet sie von selbst (Pause) */
+async function siSprechen(a, L, id, spMs){
+  const t0 = Date.now(); siKlick(a, id); await a.tick(30); ok(a.$('!!siRec && siRec.t0 > 0'), 'Aufnahme läuft');
+  const t = a.$('siRec.t0'); L.lvl = .1; a.setNow(t + (spMs || 800)); await a.tick(150);
+  L.lvl = 0; a.setNow(t + (spMs || 800) + 1600); await a.tick(150); await a.tick(60);
+  return t0;
+}
+
+/* ---------- Text ins Feld, nichts gesendet ---------- */
+test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrigierbar im Feld, nichts gesendet; erst der Knopf sendet', async () => {
+  const {a, L} = await siApp();
+  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-pressed')"), 'false');
+  siKlick(a, 'si-heute'); await a.tick(30);
+  eq(L.gum, 1, 'Mikrofon angefragt'); eq(L.c.audio.echoCancellation, true); eq(L.recs.length, 1); eq(L.recs[0].mimeType, 'audio/webm;codecs=opus', 'WebM/Opus');
+  ok(/Ich höre zu/.test(a.text()) && /heute 0 von 15 Min\./.test(a.text()), 'Leiste mit Tageszähler'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-pressed')"), 'true');
+  const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 900); await a.tick(150);
+  L.lvl = 0; a.setNow(t0 + 900 + 1400); await a.tick(150); ok(a.$('!!siRec'), 'nach 1,4 s Pause noch aktiv');
+  a.setNow(t0 + 900 + 1600); await a.tick(150); await a.tick(60);
+  eq(a.$('siRec'), null, 'nach mehr als 1,5 s Pause beendet'); ok(L.stops >= 1, 'Spuren gestoppt'); ok(L.disc >= 1, 'Pegel getrennt');
+  eq(L.n('/api/sprache/text'), 1, 'eine Umschrift'); const r = L.net.find(x => x.u === '/api/sprache/text');
+  eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2500']); ok(r.body instanceof a.w.Blob && r.body.size === 4000, 'Aufnahme als Körper');
+  eq(L.n('/api/coach-wunsch'), 0, 'nichts an den Coach gesendet'); eq(siJ(a, 'coWuSt'), {st:'leer', txt:'Morgen nur 45 Minuten', si:1, open:true});
+  await a.tick(10); eq(a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten', 'Text im Feld'); eq(a.$("document.activeElement && document.activeElement.id"), 'coWuIn', 'Fokus im Feld');
+  eq(a.$('S.si.s'), 3, 'Sekunden des Tages gezählt'); eq(a.$('S.si.d'), a.$('iso(0)'));
+  /* korrigieren und selbst senden */
+  a.$("document.getElementById('coWuIn').value = 'Morgen nur 40 Minuten'"); a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(40);
+  eq(L.n('/api/coach-wunsch'), 1, 'erst der Knopf sendet'); eq(JSON.parse(L.net.find(x => x.u === '/api/coach-wunsch').body).wunsch, 'Morgen nur 40 Minuten', 'korrigierter Text');
+  eq(Object.keys(siJ(a, 'S.si')).sort(), ['d', 'ok', 's'], 'im Speicher nur Zustimmung und Sekunden, keine Aufnahme');
+  a.noErrors();
+});
+
+test('Zweite Aufnahme hängt an vorhandenen Text an; Mikrofon in „Frag den Coach“, Logbuch-Suche und Notiz', async () => {
+  const {a, L} = await siApp(); a.$("coWuSt = {st:'leer', txt:'Am Donnerstag', open:true}; render()");
+  ok(a.w.document.getElementById('si-cowu'), 'Mikrofon neben dem Feld'); L.text = () => ({status:200, body:{text:'  nur  eine Stunde. ', sek:2}});
+  await siSprechen(a, L, 'si-cowu'); eq(a.$('coWuSt.txt'), 'Am Donnerstag nur eine Stunde.', 'angehängt, Leerraum bereinigt'); eq(L.n('/api/coach-wunsch'), 0);
+  /* Logbuch-Suche: Satzzeichen am Ende fallen weg, nichts gespeichert */
+  a.$("siEin('lbfq', null, 'November.')"); eq(a.$('lbfQ'), 'November'); ok(!JSON.stringify(a.store()).includes('November'), 'Suchbegriff nicht gespeichert');
+  /* Notiz im Logbuch: angehängt und gespeichert (bleibt im Gerät) */
+  a.$("coDaNzSet(iso(-1), 'Beine schwer'); siEin('lbnz', iso(-1), 'Wind von vorn')"); eq(a.$('coDaNz(iso(-1))'), 'Beine schwer Wind von vorn'); eq(L.n('/api/coach-wunsch'), 0);
+  a.noErrors();
+});
+
+test('Ohne Sprache endet die Aufnahme nach 8 s ohne Umschrift; Tippen beendet sie; kurze Aufnahme wird nicht gesendet', async () => {
+  const {a, L} = await siApp(); siKlick(a, 'si-heute'); await a.tick(30); const t0 = a.$('siRec.t0');
+  L.lvl = .005; a.setNow(t0 + 7900); await a.tick(150); ok(a.$('!!siRec'), 'bis 8 s läuft sie'); a.setNow(t0 + 8100); await a.tick(150); await a.tick(60);
+  eq(a.$('siRec'), null); eq(L.n('/api/sprache/text'), 0, 'nur Rauschen: kein Serveraufruf'); ok(/nichts verstanden/.test(a.text()), 'Hinweis');
+  /* erneut tippen beendet; unter 0,6 s wird nichts gesendet */
+  siKlick(a, 'si-heute'); await a.tick(30); const t1 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t1 + 400); await a.tick(150); siKlick(a, 'si-heute'); await a.tick(60);
+  eq(a.$('siRec'), null, 'Tippen beendet'); eq(L.n('/api/sprache/text'), 0, 'zu kurz: nicht gesendet');
+  siKlick(a, 'si-heute'); await a.tick(30); const t2 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t2 + 3000); await a.tick(150); siKlick(a, 'si-heute'); await a.tick(60);
+  eq(L.n('/api/sprache/text'), 1, 'Tippen nach 3 s: gesendet'); eq(L.net[L.net.length - 1].h['x-sprache-dauer'], '3000');
+  a.noErrors();
+});
+
+/* ---------- Grenzen ---------- */
+test('Höchstens 60 s je Aufnahme, auch bei Dauersprechen; Rest des Tages begrenzt die Aufnahme', async () => {
+  const {a, L} = await siApp(); siKlick(a, 'si-heute'); await a.tick(30); const t0 = a.$('siRec.t0'); L.lvl = .2;
+  a.setNow(t0 + 59900); await a.tick(150); ok(a.$('!!siRec'), 'bei 59,9 s noch aktiv'); a.setNow(t0 + 60000); await a.tick(150); await a.tick(60);
+  eq(a.$('siRec'), null, 'bei 60 s beendet'); eq(L.net.find(x => x.u === '/api/sprache/text').h['x-sprache-dauer'], '60000');
+  eq(a.$('S.si.s'), 60, 'gebucht: die längere aus Aufnahme und Server');
+  /* 880 s verbraucht: noch 20 s */
+  const b = await siApp({extra:"S.si.d = iso(0); S.si.s = 880"}); siKlick(b.a, 'si-heute'); await b.a.tick(30); const t1 = b.a.$('siRec.t0'); b.L.lvl = .2;
+  eq(b.a.$('siRec.max'), 20000, 'Höchstdauer = Rest'); b.a.setNow(t1 + 19900); await b.a.tick(150); ok(b.a.$('!!siRec')); b.a.setNow(t1 + 20000); await b.a.tick(150); await b.a.tick(60); eq(b.a.$('siRec'), null);
+  a.noErrors(); b.a.noErrors();
+});
+
+test('15 Minuten am Tag: bei 900 s und bei weniger als 3 s Rest kein Mikrofon-Zugriff; Server 429 sperrt den Tag; am nächsten Tag wieder frei', async () => {
+  for (const s of [900, 898]) {
+    const {a, L} = await siApp({extra:`S.si.d = iso(0); S.si.s = ${s}`}); siKlick(a, 'si-heute'); await a.tick(30);
+    eq([L.gum, L.sp()], [0, 0], s + ' s: kein Mikrofon, kein Netz'); ok(/aufgebraucht \(15 von 15 Min\.\)/.test(a.text()), 'Hinweis'); eq(a.$('siRec'), null);
+    a.page('settings'); a.page('set-coach'); ok(/Heute 15 von 15 Min\. genutzt/.test(a.text()), 'Einstellungen zeigen 15 von 15'); a.noErrors();
+  }
+  const {a, L} = await siApp({extra:"S.si.d = iso(0); S.si.s = 897"}); siKlick(a, 'si-heute'); await a.tick(30); eq(L.gum, 1, '3 s Rest: geht'); eq(a.$('siRec.max'), 3000); a.$('siStop()'); await a.tick(60);
+  /* Server meldet den Tag voll */
+  const b = await siApp({text:() => ({status:429, body:{error:'rate'}})}); await siSprechen(b.a, b.L, 'si-heute');
+  eq(b.a.$('S.si.s'), 900, 'Tag gesperrt'); ok(/aufgebraucht/.test(b.a.text())); eq(b.a.$('coWuSt.txt || ""'), '', 'kein Text ins Feld');
+  siKlick(b.a, 'si-heute'); await b.a.tick(30); eq(b.L.gum, 1, 'danach kein neuer Zugriff');
+  /* gestern verbraucht: heute frei */
+  const c = await siApp({extra:"S.si.d = iso(-1); S.si.s = 900"}); eq(c.a.$('siHeute()'), 0); siKlick(c.a, 'si-heute'); await c.a.tick(30); eq(c.L.gum, 1, 'neuer Tag'); c.a.$('siStop()'); await c.a.tick(60);
+  a.noErrors(); b.a.noErrors(); c.a.noErrors();
+});
+
+test('Fehler: Mikrofon verweigert, offline, Netz weg, Pro-Code falsch: Hinweis, kein Text, keine Buchung', async () => {
+  const {a, L} = await siApp(); L.deny = 'NotAllowedError'; siKlick(a, 'si-heute'); await a.tick(30);
+  eq(a.$('siRec'), null); ok(/darf das Mikrofon nicht nutzen/.test(a.text()), 'Erlaubnis-Hinweis'); eq(L.n('/api/sprache/text'), 0);
+  L.deny = null; Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); siKlick(a, 'si-heute'); await a.tick(30);
+  eq(L.gum, 1, 'offline: kein Mikrofon'); ok(/offline/.test(a.text()));
+  const b = await siApp({text:() => 'netz'}); await siSprechen(b.a, b.L, 'si-heute'); ok(/nicht geklappt/.test(b.a.text())); eq(b.a.$('(S.si.s || 0)'), 0, 'nichts gebucht'); eq(b.a.$('coWuSt.txt || ""'), '');
+  const c = await siApp({text:() => ({status:403, body:{error:'team'}})}); await siSprechen(c.a, c.L, 'si-heute'); ok(/Pro-Code stimmt nicht/.test(c.a.text()));
+  const d = await siApp({text:() => ({status:200, body:{text:'   ', sek:2}})}); await siSprechen(d.a, d.L, 'si-heute'); ok(/nichts verstanden/.test(d.a.text())); eq(d.a.$('S.si.s'), 2, 'leere Umschrift zählt trotzdem');
+  a.noErrors(); b.a.noErrors(); c.a.noErrors(); d.a.noErrors();
+});
+
+/* ---------- Zustimmung, unter 16, Widerruf ---------- */
+test('Ohne Einwilligung: Tippen fragt erst, kein Mikrofon und kein Serveraufruf; „Nicht jetzt“ ändert nichts; Zustimmen startet die Aufnahme', async () => {
+  const {a, L} = await siApp({zu:false}); eq(a.$('siOk()'), false);
+  ok(a.w.document.getElementById('si-heute'), 'Mikrofon sichtbar'); siKlick(a, 'si-heute'); await a.tick(30);
+  eq([L.gum, L.sp()], [0, 0], 'kein Mikrofon, kein Netz'); ok(/Sprechen statt tippen\?/.test(a.text()) && /Groq \(USA\)/.test(a.text()) && /Art\. 9 Abs\. 2 lit\. a DSGVO/.test(a.text()), 'Einwilligung mit Empfänger und Rechtsgrundlage');
+  siKnopf(a, 'Nicht jetzt'); eq(a.$('siAsk'), null); eq(a.$('S.si'), undefined, 'nichts gespeichert'); eq(L.gum, 0);
+  /* Vorlesen ohne Einwilligung: nur Systemstimme, kein Aufruf */
+  await a.w.siSprich('Hallo'); eq(L.n('/api/sprache/stimme'), 0, 'kein Stimmen-Aufruf ohne Einwilligung'); eq(L.sys, ['Hallo']);
+  siKlick(a, 'si-heute'); await a.tick(30); siKnopf(a, 'Zustimmen und aufnehmen'); await a.tick(30);
+  eq(a.$('S.si.ok.v'), 1); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
+  /* Einschalten in den Einstellungen ohne Aufnahme */
+  const b = await siApp({zu:false}); b.a.page('settings'); b.a.page('set-coach'); ok(b.a.w.document.getElementById('siEinB'), 'Knopf einschalten'); siKlick(b.a, 'siEinB');
+  ok(/Zustimmen/.test(b.a.text())); siKnopf(b.a, 'Zustimmen'); eq(b.a.$('siOk()'), true); eq(b.L.gum, 0, 'Zustimmen in den Einstellungen nimmt nicht auf');
+  a.noErrors(); b.a.noErrors();
+});
+
+test('Ohne Pro-Code und unter 16: kein Mikrofon, kein Zugriff, kein Aufruf; Grenze am 16. Geburtstag', async () => {
+  const {a, L} = await siApp({pro:false}); ok(!a.w.document.querySelector('.simk'), 'ohne Pro-Code kein Mikrofon'); a.$("siTipp('heute', '')"); await a.tick(30); eq([L.gum, L.sp()], [0, 0]);
+  /* heute Montag, 9.11.2026: 16. Geburtstag am 9.11. → ab 16, am 10.11. → noch 15 */
+  const u = await siApp({now:siMon, extra:"S.p.birthDate = '2010-11-10'; S.d.birthDate = '2010-11-10'"});
+  eq(u.a.$('coDaU16()'), true); ok(!u.a.w.document.querySelector('.simk'), 'unter 16: kein Mikrofon'); eq(u.a.$('siAn()'), false);
+  u.a.$("heroTab = 'feel'; render()"); ok(!u.a.w.document.querySelector('.simk'), 'auch nicht im Befinden');
+  u.a.$("siTipp('heute', ''); siTipp('cowu', '')"); await u.a.tick(30); eq([u.L.gum, u.L.sp(), u.a.$('siAsk')], [0, 0, null], 'Zustimmung allein reicht nicht');
+  u.a.page('settings'); u.a.page('set-coach'); ok(/Die Spracheingabe gibt es ab 16 Jahren/.test(u.a.text())); ok(!u.a.w.document.getElementById('siVorT') && !u.a.w.document.getElementById('siEinB'));
+  const s = await siApp({now:siMon, extra:"S.p.birthDate = '2010-11-09'; S.d.birthDate = '2010-11-09'"}); eq(s.a.$('siAn()'), true, 'am 16. Geburtstag'); ok(s.a.w.document.getElementById('si-heute'));
+  a.noErrors(); u.a.noErrors(); s.a.noErrors();
+});
+
+test('Widerruf: laufende Aufnahme endet ohne Umschrift, Spuren gestoppt, Vorlesen still; danach fragt das Mikrofon wieder', async () => {
+  const {a, L} = await siApp(); siKlick(a, 'si-heute'); await a.tick(30); const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 3000); await a.tick(150);
+  a.page('settings'); a.page('set-coach'); ok(/Eingeschaltet\. Heute 0 von 15 Min\. genutzt/.test(a.text())); siKnopf(a, 'Zustimmung widerrufen'); await a.tick(60);
+  eq(a.$('siRec'), null); ok(L.stops >= 1, 'Spuren gestoppt'); eq(L.n('/api/sprache/text'), 0, 'keine Umschrift nach Widerruf'); eq(a.$('siOk()'), false); eq(a.$('S.si && S.si.ok'), undefined);
+  ok(/Spracheingabe einschalten/.test(a.text()), 'wieder aus');
+  a.page(null); siKlick(a, 'si-heute'); await a.tick(30); ok(/Sprechen statt tippen\?/.test(a.text()), 'fragt erneut'); eq(L.gum, 1);
+  /* Widerruf behält Vorlesen-Einstellung und Tageszähler, aber ohne Zustimmung keine Stimme vom Server */
+  a.$('siNein()'); a.$("S.si = {ok:{at:1, v:1}, vor:0, d:iso(0), s:120}; save(); siWeg()"); eq(siJ(a, 'S.si'), {vor:0, d:a.$('iso(0)'), s:120});
+  a.noErrors();
+});
+
+/* ---------- Vorlesen ---------- */
+test('Vorlesen: Antwort auf eine Frage per Sprache mit der Google-Stimme; getippt nichts; Schalter aus; Rückfall auf die Systemstimme', async () => {
+  const {a, L} = await siApp(); await siSprechen(a, L, 'si-heute');
+  a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(60);
+  eq(L.n('/api/coach-wunsch'), 1); eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); const st = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body);
+  eq(st.sprache, 'de'); ok(/Das ändere ich so nicht/.test(st.text) && /Dafür passt nichts/.test(st.text), 'Text der Antwort: ' + st.text); eq(L.stimmen(), 1, 'abgespielt'); eq(L.sys, []);
+  /* getippt: nichts vorgelesen */
+  a.$("coWuDrop(1)"); a.$("coWuSt.txt = 'Morgen nur 30 Minuten'"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 2); eq(L.n('/api/sprache/stimme'), 1, 'getippte Frage: still');
+  /* Schalter aus */
+  a.page('settings'); a.page('set-coach'); ok(a.$("document.getElementById('siVorT').checked")); a.$("const x = document.getElementById('siVorT'); x.checked = false; x.dispatchEvent(new Event('change'))");
+  eq(a.$('S.si.vor'), 0); a.page(null); a.$("coWuDrop(1)"); await siSprechen(a, L, 'si-cowu'); a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(60);
+  eq(L.n('/api/coach-wunsch'), 3); eq(L.n('/api/sprache/stimme'), 1, 'aus: keine Stimme'); eq(L.sys, [], 'auch keine Systemstimme');
+  a.$('siVorSet(true)'); eq(a.$("'vor' in S.si"), false, 'an = Standard');
+  /* Rückfall: Server-Fehler, Netz weg, offline */
+  const b = await siApp({stimme:() => ({status:503, body:{error:'budget'}})}); await b.a.w.siSprich('Eins'); await b.a.tick(20); eq(b.L.sys, ['Eins'], 'Fehler: Systemstimme'); eq(b.L.stimmen(), 0);
+  b.L.stimme = () => 'netz'; await b.a.w.siSprich('Zwei'); await b.a.tick(20); eq(b.L.sys, ['Eins', 'Zwei'], 'Netz weg: Systemstimme');
+  Object.defineProperty(b.a.w.navigator, 'onLine', {configurable:true, get:() => false}); const n = b.L.n('/api/sprache/stimme'); await b.a.w.siSprich('Drei'); eq(b.L.n('/api/sprache/stimme'), n, 'offline: kein Aufruf'); eq(b.L.sys.slice(-1), ['Drei']);
+  /* lange Texte gekürzt */
+  const c = await siApp(); await c.a.w.siSprich('x'.repeat(1500)); eq(JSON.parse(c.L.net.find(x => x.u === '/api/sprache/stimme').body).text.length, 1000);
+  a.noErrors(); b.a.noErrors(); c.a.noErrors();
+});
+
+test('Warnzeichen per Sprache: nichts an den Coach, vorgelesen wird nur der feste Warntext mit Notruf; Sturz auf den Kopf mit eigenem Satz', async () => {
+  const {a, L} = await siApp(); a.$("coWuSt = {st:'leer', txt:'Ich hatte Brustschmerzen am Berg', si:1, open:true}; render()");
+  await a.w.coWuSend(); await a.tick(40);
+  eq(L.n('/api/coach-wunsch'), 0, 'nicht gesendet'); eq(a.$('coWuSt.st'), 'gesund'); const t = a.text();
+  ok(/Dein Satz ging nicht an den Coach/.test(t) && !/Dein Satz wurde nicht gesendet/.test(t), 'Text A3 bei Sprache'); ok(/Notruf 112/.test(t)); ok(/Heute Ruhetag/.test(t));
+  eq(L.n('/api/sprache/stimme'), 1); const v = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text;
+  ok(v.includes(a.$('HLTH_T[2]')) && /Notruf 112/.test(v), 'fester Warntext: ' + v); ok(!/Brustschmerzen am Berg/.test(v), 'nie der eigene Satz');
+  const S0 = a.$('JSON.stringify(S.plan)'); eq(a.$('JSON.stringify(S.plan)'), S0, 'Plan unverändert bis zum Tipp');
+  const b = await siApp(); b.a.$("coWuSt = {st:'leer', txt:'Bin gestürzt und mit dem Kopf aufgeschlagen', si:1, open:true}; render()"); await b.a.w.coWuSend(); await b.a.tick(40);
+  eq(b.L.n('/api/coach-wunsch'), 0); ok(/Nach einem Sturz auf den Kopf heute nicht fahren/.test(b.a.text()), 'Kopf-Satz (B6)');
+  /* getippt: alter Text bleibt */
+  const c = await siApp(); c.a.$("coWuSt = {st:'leer', txt:'Herzrasen beim Fahren', open:true}; render()"); await c.a.w.coWuSend(); await c.a.tick(40); ok(/Dein Satz wurde nicht gesendet/.test(c.a.text())); eq(c.L.n('/api/sprache/stimme'), 0);
+  a.noErrors(); b.a.noErrors(); c.a.noErrors();
+});
+
+/* ---------- Notiz-Aktion ---------- */
+test('„Notiz: …“ speichert den eigenen Satz als Notiz von heute, nichts geht an den Coach; Rückgängig stellt den Stand davor her', async () => {
+  const {a, L} = await siApp(); const nz = () => a.$('coDaNz(iso(0))');
+  a.$("coWuSt = {st:'leer', txt:'Notiz: Sattel zwei Millimeter höher', si:1, open:true}"); await a.w.coWuSend(); await a.tick(30);
+  eq(L.n('/api/coach-wunsch'), 0, 'nicht gesendet'); eq(nz(), 'Sattel zwei Millimeter höher', 'ohne Auslösewort'); eq(a.$('coWuSt.st'), 'notiz');
+  ok(/Notiz für heute gespeichert/.test(a.text()) && /An den Coach ging dafür nichts/.test(a.text())); eq(a.$('coWuTag().n || 0'), 0, 'zählt nicht als Frage');
+  siKnopf(a, 'Rückgängig'); eq(nz(), '', 'zurückgenommen'); ok(/Notiz zurückgenommen/.test(a.text()));
+  /* an vorhandene Notiz angehängt, Rückgängig nur bis zum Stand davor */
+  a.$("coDaNzSet(iso(0), 'Beine schwer'); coWuSt = {st:'leer', txt:'Merk dir, Wind von vorn', open:true}"); await a.w.coWuSend(); await a.tick(30);
+  eq(nz(), 'Beine schwer Wind von vorn'); siKnopf(a, 'Rückgängig'); eq(nz(), 'Beine schwer');
+  [['Notiere bitte Kette geölt', 'Kette geölt'], ['Schreib auf: neuer Reifen', 'Neuer Reifen']].forEach(([s, x]) => eq(a.$(`siNzErk(${JSON.stringify(s)})`), x, s));
+  eq(a.$("siNzErk('Was steht in meiner Notiz?')"), null, 'Frage nach Notizen ist keine Notiz'); eq(a.$("siNzErk('Notiz')"), null);
+  /* Notiz mit Gesundheitswort: gespeichert, nichts gesendet, eigener Rückgängig-Knopf */
+  a.$("coDaNzSet(iso(0), ''); coWuSt = {st:'leer', txt:'Notiz: Knie tut weh seit gestern', open:true}"); await a.w.coWuSend(); await a.tick(30);
+  eq(L.n('/api/coach-wunsch'), 0); eq(a.$('coWuSt.st'), 'gesund'); eq(nz(), 'Knie tut weh seit gestern'); ok(/Deine Notiz für heute ist gespeichert/.test(a.text()));
+  siKnopf(a, 'Notiz zurücknehmen'); eq(nz(), '');
+  a.noErrors();
+});
+
+/* ---------- Befinden per Sprache ---------- */
+const siFeel = async (a, txt) => { const i = a.$('todayIdx()'); a.$(`heroTab = 'feel'; siEin('feel', '${i}', ${JSON.stringify(txt)})`); await a.tick(10); a.$(`siBefGo(${i})`); await a.tick(10); return i; };
+test('Befinden: müde mit Ursache Schlaf oder Stress direkt mit Rückgängig; platt und müde ohne Ursache über die Ursachenfrage', async () => {
+  const {a, L} = await siApp(); const i = a.$('todayIdx()'); eq(i, 1, 'Dienstag'); const p0 = a.$('JSON.stringify(S.plan[1])');
+  a.$("heroTab = 'feel'; render()"); ok(a.w.document.getElementById('si-feel-1'), 'Mikrofon im Befinden'); ok(/Oder sag einfach, wie es dir geht/.test(a.text()));
+  a.$("siEin('feel', '1', 'Ich bin müde, habe schlecht geschlafen')"); await a.tick(10);
+  eq(a.$("document.getElementById('siBefIn').value"), 'Ich bin müde, habe schlecht geschlafen', 'korrigierbar im Feld'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'noch nichts gesetzt');
+  siKnopf(a, 'Übernehmen'); await a.tick(10);
+  eq([a.$('S.plan[1].feel'), a.$('S.plan[1].feelWhy')], ['tired', 'sleep'], 'direkt gesetzt'); ok(a.$('S.plan[1].adapted'), 'Einheit angepasst'); eq(L.sp(), 0, 'nichts gesendet');
+  a.$("heroTab = 'feel'; render()"); siKnopf(a, 'Anpassung zurücknehmen'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'Rückgängig exakt');
+  await siFeel(a, 'Viel Stress, langer Tag gehabt'); eq([a.$('S.plan[1].feel'), a.$('S.plan[1].feelWhy')], ['tired', 'stress']); a.$('undo(1)');
+  /* platt: Ursachenfrage, nichts gesetzt bis zum Tipp */
+  await siFeel(a, 'Ich bin richtig platt'); eq(siJ(a, 'feelAsk'), {i:1, lv:'heavy'}, 'Ursachenfrage'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'noch nichts geändert');
+  a.$("feelDayWhy(1, 'heavy', 'load')"); eq(a.$('S.plan[1].feel'), 'heavy', 'nach dem Tipp'); a.$('undo(1)'); eq(a.$('JSON.stringify(S.plan[1])'), p0);
+  await siFeel(a, 'Bin heute irgendwie müde'); eq(siJ(a, 'feelAsk'), {i:1, lv:'tired'}, 'müde ohne Ursache: Ursachenfrage'); eq(a.$('JSON.stringify(S.plan[1])'), p0);
+  a.$('feelAsk = null'); await siFeel(a, 'Ich will heute Intervalle'); eq(a.$('siBef.res.g'), 'nix', 'nicht erkannt'); ok(/nicht sicher erkannt/.test(a.text())); eq(a.$('JSON.stringify(S.plan[1])'), p0);
+  a.noErrors();
+});
+
+test('Befinden: krank, Schmerzen und Warnzeichen setzt die Sprache nie selbst, nur per Tipp; Verneinung („kein Fieber“) setzt nichts', async () => {
+  const {a, L} = await siApp(); const p0 = a.$('JSON.stringify(S.plan[1])');
+  await siFeel(a, 'Ich habe Fieber und Halsschmerzen'); eq(a.$('siBef.res.g'), 'infekt'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'krank nicht gesetzt'); ok(/Krank eintragen/.test(a.text()) && /Leicht erkältet eintragen/.test(a.text()));
+  siKnopf(a, 'Krank eintragen'); eq(a.$('S.plan[1].feel'), 'sick', 'erst per Tipp'); a.$('undo(1)'); eq(a.$('JSON.stringify(S.plan[1])'), p0);
+  await siFeel(a, 'Mein Knie tut weh'); eq(a.$('siBef.res.g'), 'schmerz'); eq(a.$('JSON.stringify(S.plan[1])'), p0); siKnopf(a, 'Schmerzen oder verletzt eintragen'); eq(a.$('S.plan[1].feel'), 'inj'); a.$('undo(1)');
+  await siFeel(a, 'Mir ist schwindelig'); eq(a.$('siBef.res.g'), 'warn'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'Warnzeichen nicht gesetzt'); ok(/Notruf 112/.test(a.text()));
+  eq(L.n('/api/sprache/stimme'), 1, 'Warntext vorgelesen'); const v = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text; ok(!/schwindelig/.test(v), 'nur fester Text');
+  siKnopf(a, 'Heute Ruhetag'); eq(a.$('S.plan[1].feel'), 'inj'); a.$('undo(1)');
+  /* Verneinung */
+  for (const s of ['Ich habe kein Fieber', 'Kein Fieber, keine Schmerzen', 'Nicht krank, nur keine Lust']) {
+    a.$('siBef = null; feelAsk = null'); await siFeel(a, s);
+    ok(!['sick', 'neck', 'inj'].includes(a.$('S.plan[1].feel')), s + ': nichts Krankes gesetzt'); eq(a.$('JSON.stringify(S.plan[1])'), p0, s + ': Plan unverändert');
+  }
+  eq(L.n('/api/coach-wunsch'), 0, 'Befinden geht nie an den Coach');
+  a.noErrors();
+});
+
+test('Befinden: verneinte Ursache („nicht schlecht geschlafen“, „kein Stress“) setzt nichts direkt', async () => {
+  const {a} = await siApp(); const p0 = a.$('JSON.stringify(S.plan[1])');
+  for (const s of ['Ich habe nicht schlecht geschlafen', 'Kein Stress heute, alles gut', 'Ich bin nicht müde']) {
+    a.$('siBef = null; feelAsk = null'); await siFeel(a, s);
+    eq(a.$('JSON.stringify(S.plan[1])'), p0, s + ': Plan unverändert'); eq(a.$('S.plan[1].feel || null'), null, s + ': kein Befinden gesetzt');
+  }
+  a.noErrors();
+});
+
+/* ---------- FTP und Gewicht ---------- */
+test('FTP und Gewicht per Satz: nur vorausgefüllt in „Gewicht und FTP“, nie gespeichert; großer Sprung nicht vorausgefüllt; Fragen bleiben Fragen; unter 18 kein Gewicht', async () => {
+  const {a, L} = await siApp(); const ftp0 = a.$('S.p.ftp'), kg0 = a.$('S.p.weight');
+  a.$("coWuSt = {st:'leer', txt:'Meine FTP ist jetzt 240 Watt', si:1, open:true}"); await a.w.coWuSend(); await a.tick(30);
+  eq(L.n('/api/coach-wunsch'), 0, 'nichts gesendet'); eq(a.$('coWuSt.st'), 'wf'); eq(a.$('coWuSt.wf.ftp'), 240); ok(/FTP 231 W → 240 W/.test(a.text()), 'Vorher → Nachher');
+  siKnopf(a, 'Zu Gewicht und FTP'); await a.tick(250);
+  eq(a.$("document.getElementById('wfFtp').value"), '240', 'vorausgefüllt'); eq([a.$('S.p.ftp'), a.$('S.p.weight')], [ftp0, kg0], 'nicht gespeichert');
+  /* Gewicht */
+  a.page(null); a.$("coWuSt = {st:'leer', txt:'Ich wiege 70,5 Kilo', open:true}"); await a.w.coWuSend(); await a.tick(30); eq(a.$('coWuSt.wf.kg'), 70.5); siKnopf(a, 'Zu Gewicht und FTP'); await a.tick(250);
+  eq(a.$("document.getElementById('wfKg').value"), '70,5'); eq(a.$('S.p.weight'), kg0, 'Gewicht nicht gespeichert');
+  /* Sprung über 20 %: nicht vorausgefüllt; 10–20 %: mit Hinweis */
+  eq(siJ(a, "siWfPruef({ftp:280}).ftp"), null); ok(a.$("siWfPruef({ftp:280}).hin[0]").includes('Ich trage deshalb nichts vor'));
+  eq(a.$("siWfPruef({ftp:256}).ftp"), 256); eq(a.$("siWfPruef({ftp:256}).hin.length"), 1); eq(a.$("siWfPruef({ftp:250}).hin.length"), 0, 'unter 10 % ohne Hinweis');
+  eq(siJ(a, "siWfPruef({ftp:700}).ftp"), null, 'über 600 W'); eq(siJ(a, "siWfPruef({kg:250}).kg"), null, 'über 200 kg'); eq(a.$("siWfPruef({kg:75}).hin[0]"), 'Stimmt die Zahl beim Gewicht?', 'über 3 kg Abstand');
+  /* Fragen bleiben Fragen an den Coach */
+  eq(a.$("siWfErk('Ist meine FTP 240 Watt?')"), null); a.page(null); a.$("coWuDrop(1); coWuSt.txt = 'Ist meine FTP von 231 Watt gut?'"); await a.w.coWuSend(); await a.tick(30); eq(L.n('/api/coach-wunsch'), 1, 'Frage geht an den Coach');
+  /* unter 18: Gewicht nicht vorausgefüllt */
+  const b = await siApp({extra:"S.p.birthDate = '2009-06-01'; S.d.birthDate = '2009-06-01'"}); eq(b.a.$('coTpJung()'), true); eq(siJ(b.a, 'siWfPruef({kg:70}).kg'), null, 'unter 18 kein Gewicht'); eq(b.a.$('siWfPruef({ftp:235}).ftp'), 235);
+  a.noErrors(); b.a.noErrors();
+});
+
+/* ---------- Englisch ---------- */
+test('Englisch: Einwilligung, Leiste, Hinweise übersetzt; Umschrift und Stimme in Englisch; Notiz und FTP-Satz auf Englisch', async () => {
+  const {a, L} = await siApp({en:true, zu:false}); siKlick(a, 'si-heute'); await a.tick(30); const t = a.text();
+  ok(/Speak instead of typing\?/.test(t) && /Agree and record/.test(t) && /Not now/.test(t), 'Einwilligung englisch'); ok(!/Sprechen statt|Zustimmen|Aufnahme geht/.test(t), 'kein Deutsch: ' + t.slice(-600));
+  siKnopf(a, 'Agree and record'); await a.tick(30); ok(/I'm listening/.test(a.text()) && /today 0 of 15 min/.test(a.text()), 'Leiste englisch');
+  const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 900); await a.tick(150); L.lvl = 0; a.setNow(t0 + 2600); await a.tick(150); await a.tick(60);
+  eq(L.net.find(x => x.u === '/api/sprache/text').h['x-sprache-sprache'], 'en');
+  await a.w.siSprich('Hello'); eq(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).sprache, 'en');
+  eq(a.$("siNzErk('Note: saddle up two millimetres')"), 'Saddle up two millimetres'); eq(a.$("siNzErk('Take a note, chain oiled')"), 'Chain oiled');
+  eq(siJ(a, "siWfErk('My FTP is now 240 watts')"), {ftp:240}); eq(siJ(a, "siWfErk('I weigh 70.5 kg')"), {kg:70.5});
+  a.$("coWuSt = {st:'leer', txt:'Note: new tyres', open:true}"); await a.w.coWuSend(); await a.tick(30); ok(/Note for today saved/.test(a.text()) && !/Notiz für heute/.test(a.text()));
+  a.page('settings'); a.page('set-coach'); ok(/Voice input/.test(a.text()) && /Read answers aloud/.test(a.text()) && !/Antworten vorlesen/.test(a.text()), 'Einstellungen englisch');
+  a.$("siMeld('x', SI_T.tag, 1)"); ok(/You've used up today's voice input \(15 of 15 min\)/.test(a.text()), 'Tageshinweis englisch');
+  a.noErrors();
+});
+
+/* ---------- Altdaten, Sicherung ---------- */
+test('Altdaten und Sicherungsdatei: S.si kommt mit; alte Sicherung ohne S.si und kaputte Werte laden ohne Zustimmung; keine Aufnahme im Speicher', async () => {
+  const until = async (x, cond, ms = 3000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Fail('Zeitüberschreitung beim Warten'); await x.tick(20); } };
+  const {a, L} = await siApp(); await siSprechen(a, L, 'si-heute'); a.$('siVorSet(false)');
+  const si0 = siJ(a, 'S.si'); eq(Object.keys(si0).sort(), ['d', 'ok', 's', 'vor']);
+  const st = JSON.stringify(a.store()); ok(st.length < 400000 && !/audio\/webm|blob:/.test(st), 'keine Aufnahme im Speicher');
+  await a.w.exportPlans(); await a.tick(20); const d = a.w.__downloads.find(x => /\.json$/.test(x.name)); ok(d, 'Sicherungsdatei'); const txt = await d.blob.text(), o = JSON.parse(txt);
+  eq(o.state.si, si0, 'S.si in der Datei');
+  const laden = async (text) => { const b = await boot({now:siDie}); b.w.importPlans({files:[new b.w.File([text], d.name, {type:'application/json'})], value:''}); await until(b, () => !!b.$('bkImp'));
+    b.$('(() => { const o = bkImp.o; bkWriteRaw({state:JSON.stringify(o.state), lib:JSON.stringify(o.lib), side:o.side || {}}); })()'); b.noErrors(); return boot({now:siDie, store:b.store()}); };
+  const c = await laden(txt); eq(siJ(c, 'S.si'), si0, 'wiederhergestellt'); eq(c.$('siOk()'), true); eq(c.$('siVor()'), false);
+  const alt = JSON.parse(txt); delete alt.state.si; const e = await laden(JSON.stringify(alt)); eq(e.$('siOk()'), false, 'alte Sicherung: ohne Zustimmung'); eq(e.$('siVor()'), true, 'Vorlesen Standard an'); eq(e.$('siHeute()'), 0);
+  /* kaputte Werte */
+  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:2}}', '{ok:{at:0, v:1}}', '{ok:{v:1}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
+  e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:'viel'}"); eq(e.$('siHeute()'), 0); e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:5000}"); eq(e.$('siHeute()'), 900, 'höchstens 900');
+  e.$('render()'); a.noErrors(); c.noErrors(); e.noErrors();
+});
+
+/* ---------- Server: lib/sprache.mjs ---------- */
+let spDev = 0, spIp = 0;
+function spReq(o){
+  o = o || {}; const h = new Headers({origin:o.origin || 'https://app.example'});
+  if (o.ct !== null) h.set('content-type', o.ct || (o.weg === 'stimme' ? 'application/json' : 'audio/webm;codecs=opus'));
+  if (o.team !== null) h.set('x-coach-team', o.team || 'Rot-Weiss-2027'); h.set('x-coach-geraet', o.id || 'sprache-' + String(++spDev).padStart(16, '0'));
+  if (o.sprache !== null && o.weg !== 'stimme') h.set('x-sprache-sprache', o.sprache || 'de'); if (o.len) h.set('content-length', String(o.len)); if (o.dauer) h.set('x-sprache-dauer', String(o.dauer));
+  const body = o.body || new Uint8Array(4000).fill(7).buffer, json = JSON.stringify(o.json || {text:'Heute locker fahren.', sprache:'de'});
+  return {method:o.method || 'POST', url:'https://app.example/api/sprache/' + (o.weg || 'text'), headers:h, arrayBuffer:async () => body, text:async () => json};
+}
+function spStore(){ const m = new Map(); return {m, get:async k => m.has(k) ? JSON.parse(m.get(k)) : null, set:async (k, v) => { m.set(k, JSON.stringify(v)); }}; }
+const spGroq = (j, status) => new Response(JSON.stringify(j), {status:status || 200});
+async function spCall(P, deps, o){ const r = await P.spAnfrage(spReq(o), {ip:'10.9.' + (++spIp % 250) + '.' + (1 + (spIp >> 8) % 250)}, deps); const ct = r.headers.get('content-type') || ''; return {s:r.status, ct, j:/json/.test(ct) ? await r.json() : null, b:/json/.test(ct) ? null : new Uint8Array(await r.arrayBuffer())}; }
+function spDeps(o){ const sent = []; const deps = {store:spStore(), env:{team:'Rot-Weiss-2027', groq:'gsk-test', google:'g-test', budget:''}, now:Date.parse('2026-11-10T08:00:00Z'),
+  fetch:async (u, op) => { sent.push({u, op}); return o && o.f ? o.f(u, op, sent.length) : /groq/.test(u) ? spGroq({text:' Morgen nur 45 Minuten. ', duration:4.2}) : spGroq({audioContent:btoa('ID3abc')}); }, ...(o && o.deps || {})}; return {deps, sent}; }
+
+test('lib/sprache.mjs /api/sprache/text: Anfrage an Groq mit austauschbarem fetch, Antwort {text, sek, heute}, Füllsätze und Stille-Abschnitte fallen weg', async () => {
+  const P = await siLib('sprache'), {deps, sent} = spDeps();
+  const r = await spCall(P, deps); eq(r.s, 200); eq(r.j, {text:'Morgen nur 45 Minuten.', sek:5, heute:5}, 'Text gesäubert, Sekunden aufgerundet');
+  eq(sent.length, 1); eq(sent[0].u, P.SP_STT_URL); ok(/^https:\/\/api\.groq\.com\//.test(sent[0].u)); eq(sent[0].op.headers.authorization, 'Bearer gsk-test');
+  const fd = sent[0].op.body; eq([fd.get('model'), fd.get('language'), fd.get('response_format'), fd.get('temperature')], ['whisper-large-v3-turbo', 'de', 'verbose_json', '0']);
+  eq([fd.get('file').name, fd.get('file').type, fd.get('file').size], ['aufnahme.webm', 'audio/webm', 4000]); ok(!JSON.stringify([...fd.keys()]).includes('team'), 'kein Pro-Code an Groq');
+  eq((await spCall(P, deps, {ct:'audio/mp4', sprache:'en'})).s, 200); eq([sent[1].op.body.get('file').name, sent[1].op.body.get('language')], ['aufnahme.m4a', 'en'], 'MP4 vom iPhone, Englisch');
+  /* Füllsätze und Abschnitte, die Whisper selbst für Stille hält */
+  const f = j => spDeps({f:() => spGroq(j)}).deps;
+  eq((await spCall(P, f({text:'Vielen Dank.', duration:2}))).j.text, ''); eq((await spCall(P, f({text:'Untertitel der Amara.org-Community', duration:2}))).j.text, '');
+  eq((await spCall(P, f({text:'Hallo Untertitel', duration:3, segments:[{text:'Hallo', no_speech_prob:.1, avg_logprob:-.2}, {text:'Untertitel', no_speech_prob:.9, avg_logprob:-1.2}]}))).j.text, 'Hallo');
+  /* Fehler beim Anbieter */
+  eq((await spCall(P, spDeps({f:() => spGroq({error:'x'}, 500)}).deps)).j, {error:'sprache', grund:'stt-server'}); eq((await spCall(P, spDeps({f:() => spGroq({}, 200)}).deps)).j.grund, 'format');
+  eq((await spCall(P, spDeps({f:() => { throw new TypeError('netz'); }}).deps)).j.grund, 'netz');
+  const z = spDeps({f:(u, op) => new Promise((res, rej) => op.signal.addEventListener('abort', () => rej(new DOMException('ab', 'AbortError')))), deps:{frist:30}});
+  eq((await spCall(P, z.deps)).j, {error:'sprache', grund:'zeit'}, 'Frist');
+});
+
+test('lib/sprache.mjs: Herkunft, Methode, Weg, Einrichtung, Pro-Code, Kennung, Sprache, Format, Größe – ohne Anbieter-Aufruf abgewiesen', async () => {
+  const P = await siLib('sprache'), {deps, sent} = spDeps();
+  const fall = async (o, s, code, d) => { const r = await spCall(P, d || deps, o); eq([r.s, r.j && r.j.error], [s, code], JSON.stringify(o).slice(0, 80)); };
+  await fall({origin:'https://fremd.example'}, 403, 'origin'); await fall({method:'GET'}, 405, 'method'); await fall({weg:'anders'}, 404, 'input');
+  await fall({}, 503, 'config', {...deps, env:{...deps.env, groq:''}}); await fall({weg:'stimme'}, 503, 'config', {...deps, env:{...deps.env, google:''}}); await fall({}, 503, 'config', {...deps, store:null});
+  await fall({team:'falsch'}, 403, 'team'); await fall({team:null}, 403, 'team'); await fall({id:'kurz'}, 400, 'input');
+  await fall({sprache:'fr'}, 400, 'input'); await fall({sprache:null}, 400, 'input'); await fall({ct:'audio/wav'}, 415, 'input'); await fall({ct:null}, 415, 'input');
+  await fall({len:P.SP_AUDIO_MAX + 1}, 413, 'size'); await fall({body:new Uint8Array(P.SP_AUDIO_MAX + 1).buffer}, 413, 'size'); await fall({body:new Uint8Array(199).buffer}, 400, 'input');
+  eq(sent.length, 0, 'kein Aufruf beim Anbieter'); eq(P.SP_AUDIO_MAX, 2 * 1024 * 1024); eq(P.SP_SEK_MAX, 60); eq(P.SP_TAG_SEK, 900);
+  eq((await spCall(P, deps, {body:new Uint8Array(200).buffer})).s, 200, '200 Byte reichen');
+});
+
+test('lib/sprache.mjs: 15 Minuten je Gerät und UTC-Tag, 60 s je Aufnahme abgerechnet, Monatsbudget, nichts außer dem Zähler gespeichert', async () => {
+  const P = await siLib('sprache'), {deps, sent} = spDeps({f:() => spGroq({text:'Eine Minute', duration:75})}), id = 'sprache-tag-0000000000001';
+  for (let k = 1; k <= 15; k++) { const r = await spCall(P, deps, {id}); eq([r.s, r.j.sek, r.j.heute], [200, 60, 60 * k], 'Aufnahme ' + k + ' (75 s gemeldet, 60 abgerechnet)'); }
+  const n = sent.length; const v = await spCall(P, deps, {id}); eq([v.s, v.j.error], [429, 'rate'], '16. Minute'); eq(sent.length, n, 'kein Groq-Aufruf');
+  eq((await spCall(P, deps, {id:'sprache-tag-0000000000002'})).s, 200, 'anderes Gerät frei');
+  eq((await spCall(P, {...deps, now:deps.now + 864e5}, {id})).s, 200, 'nächster UTC-Tag frei');
+  /* Dauer der App, wenn Groq keine liefert */
+  const d = spDeps({f:() => spGroq({text:'kurz'})}).deps; eq((await spCall(P, d, {dauer:4200})).j.sek, 4, 'Dauer aus x-sprache-dauer');
+  /* Budget: Zähler je Monat, voll → 503 ohne Aufruf */
+  const keys = [...deps.store.m.keys()]; eq(keys, ['sprache-cent-2026-11'], 'nur der Monatszähler gespeichert'); ok(JSON.parse(deps.store.m.get('sprache-cent-2026-11')).cent > 0);
+  ok(!/Eine Minute|sprache-tag|Rot-Weiss|gsk-test/.test(JSON.stringify([...deps.store.m])), 'kein Text, keine Kennung, kein Schlüssel im Speicher');
+  const b = spDeps(); b.deps.store.m.set('sprache-cent-2026-11', JSON.stringify({cent:500})); eq((await spCall(P, b.deps)).j.error, 'budget'); eq((await spCall(P, b.deps, {weg:'stimme'})).j.error, 'budget'); eq(b.sent.length, 0, 'Budget erreicht: kein Aufruf');
+  b.deps.env.budget = '800'; eq((await spCall(P, b.deps)).s, 200, 'eigenes Budget'); eq(P.spBudget(''), 500); eq(P.spBudget('-3'), 500);
+  near(P.spCentText(3600), 4, 1e-9, '0,04 $ je Stunde'); near(P.spCentText(2), P.spCentText(10), 1e-12, 'mindestens 10 s');
+});
+
+test('lib/sprache.mjs /api/sprache/stimme: Google EU, Schlüssel nur als Kopfzeile, MP3 zurück, höchstens 1000 Zeichen und 40 je Tag', async () => {
+  const P = await siLib('sprache'), {deps, sent} = spDeps();
+  const r = await spCall(P, deps, {weg:'stimme', json:{text:'Heute  locker   fahren.', sprache:'en'}});
+  eq([r.s, r.ct], [200, 'audio/mpeg']); eq(String.fromCharCode(...r.b), 'ID3abc', 'MP3 aus audioContent');
+  eq(sent[0].u, P.SP_TTS_URL); ok(/^https:\/\/eu-texttospeech\.googleapis\.com\//.test(sent[0].u) && !/key=|g-test/.test(sent[0].u), 'EU-Endpunkt, Schlüssel nicht in der Adresse'); eq(sent[0].op.headers['x-goog-api-key'], 'g-test');
+  eq(JSON.parse(sent[0].op.body), {input:{text:'Heute locker fahren.'}, voice:{languageCode:'en-US', name:'en-US-Chirp3-HD-Charon'}, audioConfig:{audioEncoding:'MP3'}});
+  const fall = async (json, s) => eq((await spCall(P, deps, {weg:'stimme', json})).s, s, JSON.stringify(json).slice(0, 60));
+  await fall({text:'x'.repeat(1001), sprache:'de'}, 400); await fall({text:'   ', sprache:'de'}, 400); await fall({text:'Hallo', sprache:'fr'}, 400); await fall({text:5, sprache:'de'}, 400);
+  await fall({text:'x'.repeat(1000), sprache:'de'}, 200);
+  const id = 'sprache-stimme-00000000001'; for (let k = 0; k < 40; k++) eq((await spCall(P, deps, {weg:'stimme', id})).s, 200); const n = sent.length;
+  eq((await spCall(P, deps, {weg:'stimme', id})).j.error, 'rate', '41. Vorlesung'); eq(sent.length, n);
+  eq((await spCall(P, spDeps({f:() => spGroq({}, 500)}).deps, {weg:'stimme'})).j, {error:'sprache', grund:'tts-server'}); eq((await spCall(P, spDeps({f:() => spGroq({audioContent:''})}).deps, {weg:'stimme'})).j.grund, 'format');
+  ok([...deps.store.m.keys()].every(k => /^sprache-cent-/.test(k)), 'nur Zähler gespeichert');
+});
+
+test('Statisch: kein Speichern oder Loggen von Audio am Server, Funktion mit Pfaden, Kopfzeile microphone=(self) in netlify.toml', async () => {
+  const lib = await (await fetch('../netlify/functions/lib/sprache.mjs', {cache:'no-store'})).text(), fn = await (await fetch('../netlify/functions/sprache.mjs', {cache:'no-store'})).text();
+  [lib, fn].forEach((s, i) => { ok(!/console\.|process\.stdout|Deno\.|writeFile|getStore|blobs/.test(s.replace(/\/\*[\s\S]*?\*\//g, '')), (i ? 'sprache.mjs' : 'lib/sprache.mjs') + ': keine Ausgabe, kein Dateispeicher'); });
+  const sets = lib.replace(/\/\*[\s\S]*?\*\//g, '').match(/\bst\.set\(/g) || []; eq(sets.length, 1, 'genau ein Schreibzugriff (Monatszähler)'); ok(/st\.set\(k, \{cent:/.test(lib), 'geschrieben wird nur {cent}');
+  ok(/path:\['\/api\/sprache\/text', '\/api\/sprache\/stimme'\]/.test(fn) && /kiSpeicher\(\)/.test(fn) && /GROQ_API_KEY/.test(fn) && /GOOGLE_TTS_API_KEY/.test(fn), 'Funktion mit beiden Pfaden und Umgebung');
+  const toml = await (await fetch('../netlify.toml', {cache:'no-store'})).text(); const pp = (toml.match(/Permissions-Policy\s*=\s*"([^"]*)"/) || [])[1] || '';
+  ok(/(^|,\s*)microphone=\(self\)/.test(pp), 'microphone=(self): ' + pp); ok(/camera=\(\)/.test(pp) && /geolocation=\(self\)/.test(pp), 'übrige Rechte unverändert');
+  const cl = await (await fetch('../src/js/48q-sprache.js', {cache:'no-store'})).text(); ok(!/localStorage|indexedDB|caches\./.test(cl.replace(/\/\*[\s\S]*?\*\//g, '')), 'App legt Aufnahmen nirgends ab');
+});
