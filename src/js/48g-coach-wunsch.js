@@ -426,15 +426,51 @@ function coFsEinheitOk(oz, n, fit, planMin){
   for (const m of n.matchAll(new RegExp(' ([a-zäöüß]+) (' + CO_FS_EH + ') ', 'gu'))) { if (!(m[1] in CO_KI_ZW)) continue; const S1 = art(m[2]); if (S1 && !S1.has(CO_KI_ZW[m[1]])) return false; }
   return coFsZahlwortOk(n, new Set([...watt, ...std, ...min, ...coFsZahlen(fit)]));
 }
+/* ---------- Thema wissen: Ausgabeprüfung (claude/fachregeln-coach-wissen.md, WI-18 bis WI-24) ----------
+   Nur für die Antwort der KI bei thema wissen (w4: coWuAntRes, w5: coW5AntRes), nie für die Frage (WI-25) und nie für andere Themen.
+   Körperwörter nur als ganze Wörter (Belastung, Haltung), dazu feste Wendungen; Zusammensetzungen und Schmerz bleiben gesperrt. */
+const CO_WI_GES_FREI = ['sehne', 'sehnen', 'knie', 'ruecken', 'huefte', 'schulter', 'schultern', 'nacken', 'tendon', 'tendons', 'knee', 'knees'];
+const CO_WI_GES_WEND = ['verletzungsrisiko', 'injury risk', 'herz kreislauf', 'herzkreislauf', 'herz und kreislauf', 'cardiovascular'];
+/* Normalform wie coWuNorm, freie Wendungen und ganze Körperwörter heraus, dann die unveränderte Prüfung coWuGesund */
+function coWiGesund(t){
+  let n = coWuNorm(t);
+  CO_WI_GES_WEND.forEach(w => { n = n.split(' ' + w + ' ').join(' '); });
+  CO_WI_GES_FREI.forEach(w => { n = n.replace(new RegExp(' ' + w + '(?= )', 'g'), ''); });
+  return coWuGesund(n);
+}
+/* WI-18, WI-20: Höhengeräte, englische Gegenstücke zu „zusätzlich“, Schaden und Heilung; dazu Abnehmen in gebeugter Form */
+const CO_WI_SPERR = ['höhenmaske', 'trainingsmaske', 'höhenzelt', 'hypoxiezelt', 'hypoxiegerät', 'altitude mask', 'elevation mask', 'training mask', 'altitude tent', 'hypoxic tent', 'on top', 'in addition to your',
+  'beschwerde', '*reizung', 'gereizt', 'kaputt', 'schadet', 'schädlich', 'heilt', 'heilung', '=heal', '=heals', '=healed', 'healing', 'issue', 'damage', 'abzunehm', 'abgenommen', 'lose weight', 'losing weight'];
+/* WI-24: Schlaf allgemein ja, der Schlaf der Person nur mit Schalter Schlaf (w5); w4 kennt keinen Schalter */
+const CO_WI_SCHLAF_DU = ['dein schlaf', 'deinen schlaf', 'du schläfst', 'your sleep', 'you sleep', 'you slept'];
+/* WI-23: Ess-Wörter ohne Mengen frei (Mengen, Produkte, Eiweiß, Präparate bleiben gesperrt) */
+const CO_WI_ESS_FREI = ['=iss', '=isst', '=essen', '=eat', 'eating', 'mahlzeit', '=meal', 'frühstück', 'breakfast', 'kohlenhydrat', 'carb', 'trinken', 'drink'];
+/* WI-22 (Entscheidung E1 = B): feste Tabelle. Schlaf 7 bis 9 Stunden; Krafttraining 1 bis 2 pro Woche. Das Kontextwort steht im
+   selben oder im Satz davor, die Einheit bzw. „pro Woche“ im selben Satz. Vielfache („dreimal“, „twice“) sonst gesperrt. */
+const CO_WI_ZS = '(?:7|8|9|sieben|acht|neun|seven|eight|nine)';
+const CO_WI_SL_RX = new RegExp('(?<![\\p{L}\\d])' + CO_WI_ZS + '(?:\\s*(?:bis|–|-|to|oder|or)\\s*' + CO_WI_ZS + ')?\\s*(stunden|std\\.?|hours?)(?![\\p{L}])', 'giu');
+const CO_WI_KR_RX = /(?<![\p{L}\d])(?:1|2|zwei|two|einmal|zweimal|once|twice)(?![\p{L}\d])/giu;
+const CO_WI_WO_RX = /(?<![\p{L}])(?:(?:pro|in der) woche|(?:a|per) week)(?![\p{L}])/iu;
+const CO_WI_MAL_RX = /(?<![\p{L}])(?:(?:zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal|twice|thrice|(?:two|three|four|five|six|\d+) times)(?![\p{L}])/iu;
+function coWiZahl(t){
+  const Z = coKiSz(t);
+  return Z.map((s, k) => { const ctx = (s + ' ' + (k ? Z[k - 1] : '')).toLowerCase(); let r = s;
+    if (/schlaf|sleep/.test(ctx)) r = r.replace(CO_WI_SL_RX, ' $1');
+    if (/kraft|strength/.test(ctx) && CO_WI_WO_RX.test(s)) r = r.replace(CO_WI_KR_RX, ' ');
+    return r; }).join(' ');
+}
+/* gemeinsame Zusatzprüfung für wissen (w4 und w5) am Text ohne Titel; Ergebnis true = gesperrt */
+const coWiSperre = (n, oh, schlafOk) => coKiAny(n, CO_WI_SPERR).length > 0 || (!schlafOk && coKiAny(n, CO_WI_SCHLAF_DU).length > 0) || CO_WI_MAL_RX.test(oh);
 function coWuText(t, o){
-  o = o || {}; t = String(t || '').trim(); const fit = o.fit || null;
+  o = o || {}; t = String(t || '').trim(); const fit = o.fit || null, wi = !!o.wi && !fit;
   if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
-  if (coWuGesund(t)) return '';
+  if (wi ? coWiGesund(t) : coWuGesund(t)) return '';
   const WS = coWuWochen(), L = lang() === 'en' ? 'en' : 'de';
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
-  const oh = coKiOhne(t, schutz), n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
+  const oh0 = coKiOhne(t, schutz), oh = wi ? coWiZahl(oh0) : oh0, n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
+  if (wi && (coWiSperre(n, oh, false) || coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length)) return ''; /* WI-15, WI-16: Listen aus w5 auch in w4 */
   if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, [...CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w)), ...CO_WU_HART_DAZU]).length || coKiAny(n, CO_WU_MEHR).length) return '';
-  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, fit ? CO_KI_BAN.filter(w => !CO_FS_BAN_FREI.includes(w)) : CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length || coKiAny(n, CO_WU_TRINK).length || CO_WU_GEL.test(n)) return '';
+  if (coKiAny(n.replace(/gleichgewicht/g, ' '), wi ? CO_KI_ESS.filter(w => !CO_WI_ESS_FREI.includes(w)) : CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, fit ? CO_KI_BAN.filter(w => !CO_FS_BAN_FREI.includes(w)) : CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length || coKiAny(n, CO_WU_TRINK).length || CO_WU_GEL.test(n)) return '';
   if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || coKiAny(n, fit ? coFsSperre(fit) : CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
   if (((o.frage != null && (coWuRtFrage(o.frage) || (!!coWuNach && coWuNach.vor.some(coWuRtFrage)))) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen wie PR-6: nur Minuten aus dem Paket bzw. die von der App gerechneten (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
@@ -475,7 +511,7 @@ function coWuAntRes(a, frage, fit, o){
     const t = coWuAntwort(a.grund, {frage, fit});
     return t ? {...base, grund:coFsFtpErkl(t, L), quelle:'ki'} : {...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'};
   }
-  const t = coWuAntwort(a.grund, {frage, ablehnen:th === 'ablehnen'});
+  const t = coWuAntwort(a.grund, {frage, ablehnen:th === 'ablehnen', wi:th === 'wissen'}); /* wissen: Freigaben nach WI-19 bis WI-23 */
   return t ? {...base, grund:t, quelle:'ki'} : {...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'};
 }
 /* ---------- F44: Rückfrage statt Raten (Fachregeln R14–R16) ----------
