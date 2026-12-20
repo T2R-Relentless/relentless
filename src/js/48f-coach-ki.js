@@ -80,6 +80,8 @@ function coKiPrep(pk, r){
   const fit = coKiFit(pk, cap); if (fit) paket.fit = fit;
   /* F55: nur mit eigener Zustimmung die Einschätzung aus den Garmin-Nachtwerten als feste Wörter (25c); ohne sie ist das Paket unverändert */
   const nacht = hgKiWort(); if (nacht) paket.nacht = nacht;
+  /* F63 (AU-20): nur mit eigener Zustimmung die Notizen von heute und gestern; der Schlüssel der Lage bleibt gleich (kein zweiter Aufruf je Notiz) */
+  const nz = coDaSpruchNz(L); if (nz) paket.notizen = nz;
   /* Prüfpaket: bleibt im Gerät, nur für coKiCheck */
   const pruef = {sprache:L, vorname:pk.vorname || null, ton:pk.ton, tagesart:pk.tagesart, ruhig, wetterWort:wort,
     regel:{id, vorschlag:vor, angepasst:!!r.auto, statt:['R4b', 'R6', 'R7'].includes(id) ? (r.auto && pk.einheitPlan ? tn(coTr(pk.einheitPlan.titel, L)) : cap.titel) || null : null, neu:['R4b', 'R6'].includes(id) && !r.auto ? cap.neu || null : null},
@@ -90,7 +92,7 @@ function coKiPrep(pk, r){
     befindenWarum:{sleep:'Schlaf', stress:'Stress', load:'Training'}[pk.befindenWarum] || null,
     morgenwerte:((pk.morgen && pk.morgen.k) || []).map(k => ({hr:'Ruhepuls', hrv:'HRV', sleep:'Schlaf'})[k]).filter(Boolean),
     gestern:{verpasst:I.yd && I.yd.miss && I.yd.titel ? tn(coTr(I.yd.titel, L)) : null, hart:I.yd ? {over:'über Plan', extra:'Zusatzfahrt', hard:'hart'}[I.yd.hard] || null : null},
-    spruch, verlauf};
+    spruch, verlauf, ...(nz ? {notizen:nz} : {})};
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
   if (nacht && nacht.stufe !== 'Bereit') pruef.ruhig = true; /* dann prüft die App den Spruch wie an einem ruhigen Tag */
   const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|') + (nacht ? '|' + nacht.stufe : '');
@@ -164,6 +166,8 @@ function coKiCheck(antwort, pruef){
   const press = CO_KI_PRESS.test(id) || ['sehr müde', 'fordernd, noch unsicher'].includes(ins.form);
   const schutz = [ei && ei.titel, rg.statt, rg.neu, ge.verpasst, P.morgen && P.morgen.titel], mw = P.morgenwerte || [];
   const n = coKiN(t), n0 = coKiN(coKiOhne(t, schutz));
+  /* F63 (AU-21 Nr. 4): Gesundheits- und Befindenswörter, die wörtlich in einer Notiz stehen, sperren PR-4, PR-15 und PR-16 nicht */
+  const nzTok = coDaNzTok(coDaNzTexte(P)), schutzN = [...schutz, ...nzTok], nN = coKiN(coKiOhne(t, schutzN));
   /* PR-1 Form */
   if (/[\r\n{}*#_`]/.test(t) || /\b(undefined|NaN)\b/.test(t) || (L === 'en' ? /\bnull\b/ : /^null$/).test(t) || /\p{Extended_Pictographic}/u.test(t)) err('PR-1');
   /* PR-2 Länge: 3 bis 15 Wörter, höchstens zwei Sätze */
@@ -172,9 +176,9 @@ function coKiCheck(antwort, pruef){
   { const own = coKiAny(n, CO_KI_SPR[L]).length, other = coKiAny(n, CO_KI_SPR[L === 'en' ? 'de' : 'en']).length; if (other && other > own) err('PR-3'); }
   /* PR-4 Wortliste (Gesundheit immer, Druck bei R3–R10, VL4, sehr müde/fordernd, Spruchliste VW-2) */
   { let t4 = t; if (mw.includes('Ruhepuls')) t4 = t4.replace(/heart rate/gi, ' ');
-    let h = coBanHits(coKiOhne(t4, schutz), L, {press, spruch:true}); if (P.befindenWarum === 'Stress') h = h.filter(x => x.toLowerCase() !== 'stress'); if (h.length) err('PR-4');
+    let h = coBanHits(coKiOhne(t4, schutzN), L, {press, spruch:true}); if (coWuGesund(coKiOhne(t4, schutzN))) h = [...h, 'gesund']; /* F63: auch die Gesundheitswörter von „Frag den Coach“, außer den Wörtern einer Notiz */ if (P.befindenWarum === 'Stress') h = h.filter(x => x.toLowerCase() !== 'stress'); if (h.length) err('PR-4');
     /* W4: Essen, Alkohol, Gewicht, Symptome im freien Text („Gleichgewicht“ ist kein Gewicht) */
-    const n4 = n0.replace(/gleichgewicht/g, ' '); if (coKiAny(n4, CO_KI_ESS).length || CO_KI_BIER.test(n4)) err('PR-4'); }
+    const n4 = nN.replace(/gleichgewicht/g, ' '); if (coKiAny(n4, CO_KI_ESS).length || CO_KI_BIER.test(n4)) err('PR-4'); }
   /* PR-5 KI-Zusatzliste und Kürzel */
   if (coKiAny(n0, CO_KI_BAN).length || /\bR\d{1,2}[a-z]?\b/.test(coKiOhne(t, schutz)) || /\bF[1-5]\b/.test(coKiOhne(t, schutz))) err('PR-5');
   /* PR-6 Zahlen und Zahlwörter: nur erf7 und (Lage NEU) datentag; Zahlen im Einheitentitel sind ausgenommen */
@@ -207,7 +211,7 @@ function coKiCheck(antwort, pruef){
   /* PR-23 CHECK und EVENT: kein Ergebnisdruck; „muss“ nur verneint */
   if ((['CHECK', 'EVENT'].includes(sp.lage) || id === 'EV') && (coKiAny(n0, CO_KI_ERG).length || coKiSz(t).some(s => { const q = s.toLowerCase(); return /(?<![\p{L}])muss(?![\p{L}])/u.test(q) && !/(?<![\p{L}])(nicht|nichts|kein|keine|keiner|niemand)(?![\p{L}])/u.test(q); }))) err('PR-23');
   /* PR-15 Themen nur mit Beleg */
-  const n15 = coKiN(coKiOhne(t, schutz)).replace(/ regenerat\S*/g, ' ').replace(/ eventuell\S*/g, ' ').replace(/ fitness check/g, ' ');
+  const n15 = nN.replace(/ regenerat\S*/g, ' ').replace(/ eventuell\S*/g, ' ').replace(/ fitness check/g, ' ');
   const T15 = [[['schlaf', 'geschlafen', 'sleep'], mw.includes('Schlaf') || P.befindenWarum === 'Schlaf'], [['ruhepuls', 'puls', 'resting heart rate', 'heart rate'], mw.includes('Ruhepuls')], [['hrv'], mw.includes('HRV')],
     [['hitze', '=heiß', '=heiße', '=heißen', '=heat', '=hot', 'heatwave'], id === 'R8' || ww === 'heiß' || ww === 'hot'], [['gewitter', 'böe', 'sturm', 'thunder', 'gust', 'storm'], id === 'R3' || ['gewitter', 'thunderstorm', 'wind'].includes(ww)],
     [['regen', 'nass', '=rain', 'rainy', '=wet'], wx.regenProzent != null || ww === 'regen' || ww === 'rain'],
@@ -231,6 +235,8 @@ function coKiCheck(antwort, pruef){
     const cw = s => new Set(nz(s).split(' ').filter(x => x.length >= 4));
     const vs = (P.verlauf || []).map(v => { const m = String(v).match(/Spruch: (.*)$/); return m ? m[1] : String(v); }).filter(x => x && x !== '–'), q = nz(t).slice(0, 30), mine = cw(t);
     if (vs.some(v => { const o2 = nz(v), w2 = cw(v), inter = [...mine].filter(x => w2.has(x)).length, uni = new Set([...mine, ...w2]).size; return (q && o2.includes(q)) || (uni && inter / uni >= .6); })) err('PR-19'); }
+  /* F63: AU-21 bis AU-24 (Verbotsliste, Notiz neutral und getrennt von Messwerten) */
+  if (!coDaText(t, P)) err('AU-22');
   out.ok = !out.fehler.length;
   return out;
 }
@@ -314,7 +320,7 @@ function coTeamSec(){
   return `<section class="panel mt-3 p-4" id="fx-coteam"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_KI_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Pro-Version</p></div>
     ${vor}
     <div class="mt-3">${field(on ? 'Pro-Code' : 'Pro-Code eintragen und loslegen', `<input id="copuTeam" class="inp" style="min-height:44px" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.team || '')}" onchange="copuTeam(this.value)">`)}</div>
-    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coFsSchalter() + dfxOkSchalter() : ''}${on ? hgKiSchalter('fx-cohgki') : ''}
+    ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coDaBlock() : ''}
     ${infoK('Was verlässt bei Pro das Gerät?', `
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
       ${x('„Frag den Coach“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}

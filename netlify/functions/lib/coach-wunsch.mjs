@@ -11,6 +11,7 @@ import {gmText, gmRate, GmFehler, GM_MAX} from './gemeinsam.mjs';
 import {kiAnfrageMit, KI_FS_TREND, KI_FS_FORM, KI_FS_PHASE} from './coach.mjs';
 import {KI_WU_PROMPT, KI_WU_PROMPT_W5, KI_WU_PROMPT_A2, KI_F1_PROMPT} from './coach-wunsch-prompt.mjs';
 import {KI_WU_FN_IDS} from './coach-funktionen.mjs';
+import {kiDaWerte, kiDaFahrten, kiDaNotizen, kiDaText, kiDaHat, KI_DA_PROMPT, KI_DA_NOTIZEN_N} from './coach-daten.mjs';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 export const KI_WU_AKTIONEN = ['kuerzen', 'tauschen', 'verschieben', 'locker', 'leichter', 'tag_frei', 'reise', 'check_verschieben', 'erholungswoche', 'verlaengern', 'zusatz', 'nicht_pendeln', 'doch_pendeln', 'tag_wieder', 'rueckfrage', 'antwort', 'keine'];
@@ -173,7 +174,8 @@ function w5Frueher(a, akt2){
       && (r.aktion === null || (akt2 ? KI_WU_AKTIONEN2 : KI_WU_AKTIONEN).includes(r.aktion)) && istBool(r.uebernommen); });
 }
 /* u18: nur true (Fachregel LF3, Person unter 18: keine Mengen, keine Gewichtsthemen); fehlt sonst */
-const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher', 'u18', 'akt2', 'events'];
+/* F63: werte, fahrten, notizen nur mit eigener Zustimmung je Datenart (lib/coach-daten.mjs) */
+const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher', 'u18', 'akt2', 'events', 'werte', 'fahrten', 'notizen'];
 /* F54 Teil 2: events (nur mit akt2): kommende Events ohne Namen und ohne Datum, je {id (haupt, z1 … z6), prio, inTagen} */
 const kiWuEvents = e => Array.isArray(e) && e.length <= 7 && e.every(x => obj(x) && genau(x, ['id', 'prio', 'inTagen']) && KI_WU_EV.includes(x.id) && x.id !== 'keins' && ['A', 'B', 'C'].includes(x.prio) && ganz(x.inTagen, 0, 730))
   && new Set(e.map(x => x.id)).size === e.length;
@@ -196,12 +198,15 @@ export function kiF1Paket(o){
   o = obj(o); if (!o || o.v !== 'f1') return undefined;
   let n = 0; try { n = new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { return undefined; }
   if (n > GM_MAX) throw new GmFehler(413, 'size');
-  if (!(genau(o, KI_F1_KEYS) || (genau(o, [...KI_F1_KEYS, 'u18']) && o.u18 === true))) return undefined;
+  /* F63 (AU-20): notiz (Notiz zum Fahrtag, nur mit eigener Zustimmung in der App) ist optional, u18 nur als true */
+  const extra = Object.keys(o).filter(k => !KI_F1_KEYS.includes(k));
+  if (!KI_F1_KEYS.every(k => k in o) || extra.some(k => !['u18', 'notiz'].includes(k)) || ('u18' in o && o.u18 !== true)) return undefined;
+  const notiz = 'notiz' in o ? kiDaText(o.notiz) : null; if (notiz === undefined) return undefined;
   const f = obj(o.fahrt);
   if (!['de', 'en'].includes(o.sprache) || !['kumpel', 'antreiber', 'sachlich'].includes(o.ton) || !f || !w5Fahrt(f) || !('iv' in f)) return undefined;
   if ([f.ftp, f.if, f.pulsMax, f.pulsMaxPct, f.kadenz, f.rpe, f.anteile, f.f50, f.vortage, f.form, f.tempMax].some(v => v !== null) || (f.geplant && f.geplant.ifMax !== null)) return undefined;
   if (!(o.dauer === null || KI_F1_DAUER.includes(o.dauer)) || !(o.ungeplant === null || KI_F1_UNGEPLANT.includes(o.ungeplant)) || !ganz(o.zusatz, 0, 5) || !(o.rpe === null || ['passt', 'haerter'].includes(o.rpe))) return undefined;
-  return {v:'f1', sprache:o.sprache, ton:o.ton, fahrt:JSON.parse(JSON.stringify(f)), dauer:o.dauer, ungeplant:o.ungeplant, zusatz:o.zusatz, rpe:o.rpe, ...(o.u18 === true ? {u18:true} : {})};
+  return {v:'f1', sprache:o.sprache, ton:o.ton, fahrt:JSON.parse(JSON.stringify(f)), dauer:o.dauer, ungeplant:o.ungeplant, zusatz:o.zusatz, rpe:o.rpe, ...(o.u18 === true ? {u18:true} : {}), ...(notiz ? {notiz} : {})};
 }
 export function kiF1Antwort(a){
   a = obj(a); if (!a || !genau(a, ['was', 'einordnung', 'spruch']) || ['was', 'einordnung', 'spruch'].some(k => typeof a[k] !== 'string')) return undefined;
@@ -218,6 +223,8 @@ export function kiWuPaket(o){
   let fit, verlauf; if (o.v !== 'w1') { if (Object.keys(o).some(k => !K.includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
     if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit, w5, akt2); if (!verlauf) return undefined; } }
   if (w5 && (('hist' in o && !w5Hist(o.hist)) || ('vergleich' in o && !w5Vj(o.vergleich)) || ('fahrt' in o && !w5Fahrt(o.fahrt)) || ('frueher' in o && !w5Frueher(o.frueher, akt2)) || ('u18' in o && o.u18 !== true))) return undefined;
+  const da = {}; if (w5) { if ('werte' in o && !(da.werte = kiDaWerte(o.werte))) return undefined; if ('fahrten' in o && !(da.fahrten = kiDaFahrten(o.fahrten))) return undefined;
+    if ('notizen' in o && !(da.notizen = kiDaNotizen(o.notizen, KI_DA_NOTIZEN_N, 13))) return undefined; }
   const sprache = o.sprache === 'en' ? 'en' : o.sprache === 'de' ? 'de' : null, heute = WD.includes(o.heute) ? o.heute : null, wunsch = gmText(o.wunsch, KI_WU_MAX);
   if (!sprache || !heute || !wunsch || !Array.isArray(o.tage) || !o.tage.length || o.tage.length > 14) return undefined;
   const tage = [];
@@ -232,6 +239,7 @@ export function kiWuPaket(o){
     ['hist', 'vergleich', 'fahrt'].forEach(k => { if (k in o) out[k] = JSON.parse(JSON.stringify(o[k])); });
     if (o.u18 === true) out.u18 = true;
     if ('frueher' in o) out.frueher = o.frueher.map(e => ({vorTagen:e.vorTagen, thema:e.thema, frage:gmText(e.frage, KI_WU_MAX), ergebnis:{aktion:e.ergebnis.aktion, uebernommen:e.ergebnis.uebernommen}}));
+    Object.assign(out, da); /* F63: geprüfte und neu aufgebaute Blöcke */
     return out; }
   return o.v !== 'w1' ? {v:o.v, sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {}), ...a2} : {v:'w1', sprache, heute, wunsch, tage};
 }
@@ -285,7 +293,9 @@ const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 864e5);
 /* F54 Teil 2: mit akt2 ein weiterer Prompt-Block (eigener Cache-Haltepunkt, höchstens 3 von 4) und das erweiterte Schema */
 const kiWuA2 = p => !!p && p.akt2 === true && (p.v === 'w4' || p.v === 'w5');
 export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiWuSchema2(KI_WU_SCHEMA5);
-export const kiWuPrompt = p => { if (p && p.v === 'f1') return KI_F1_PROMPT; const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
+/* F63: mit werte, fahrten oder notizen (w5) bzw. notiz (f1) der Zusatzblock KI_DA_PROMPT (höchstens 4 Haltepunkte: w5 + A2 + Daten) */
+const kiWuPrompt0 = p => { if (p && p.v === 'f1') return KI_F1_PROMPT; const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
+export const kiWuPrompt = p => { const b = kiWuPrompt0(p); return kiDaHat(p) && p && (p.v === 'w5' || p.v === 'f1') ? [...(Array.isArray(b) ? b : [b]), KI_DA_PROMPT] : b; };
 export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
 export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }

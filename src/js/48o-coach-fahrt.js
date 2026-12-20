@@ -229,6 +229,7 @@ function dfxPaket(f){
     const pk = {v:'f1', sprache:L, ton:CO_TON.includes((S.coach || {}).ton) ? S.coach.ton : 'kumpel', fahrt:x, dauer:f.extra ? null : DFX_DAUER(e.dr),
       ungeplant:f.extra ? DFX_UNGEPLANT[e.cls] || 'locker' : null, zusatz:Math.max(0, Math.min(5, f.zus || 0)), rpe:rp};
     if (coTpJung()) pk.u18 = true; /* FA-17 */
+    const nz = coDaFahrtNz(f.d, L); if (nz) pk.notiz = nz; /* F63 (AU-20): Notiz des Fahrtags, nur mit eigener Zustimmung */
     return pk;
   });
 }
@@ -289,11 +290,14 @@ const DFX_HITZE = ['hitze', '=heiß', '=heißen', '=heat', '=hot', '=warm', '=w�
 const dfxZahlen = pk => coW5Zahlen({fahrt:pk.fahrt});
 function dfxText(t, pk, Z){
   const L = pk.sprache === 'en' ? 'en' : 'de';
-  if (!coTpText(t, {prof:'fahrt', mehr:true, pk:{fahrt:pk.fahrt}, Z})) return false;
-  const n = coKiN(t);
+  if (!coTpText(t, {prof:'fahrt', mehr:true, pk:{fahrt:pk.fahrt, ...(pk.notiz ? {notiz:pk.notiz} : {})}, Z})) return false;
+  /* F63 (AU-21 Nr. 4): Gesundheitswörter, die wörtlich in der Notiz stehen, sperren FA-20 nicht; AU-21 bis AU-24 prüft coDaText */
+  const nzTok = coDaNzTok(coDaNzTexte(pk)), tN = coKiOhne(t, nzTok);
+  if (!coDaText(t, pk)) return false;
+  const n = coKiN(tN);
   if (coKiAny(n, DFX_BAN).length || /\bR\d{1,2}[a-z]?\b/.test(t)) return false;
   if (!(pk.fahrt.gruende || []).includes('hitze') && coKiAny(n, DFX_HITZE).length) return false;
-  if (coBanHits(t.replace(/gewichtet\p{L}*/giu, 'gw').replace(/normalized power/gi, 'np-wert').replace(/(?:average |mean )?heart rate/gi, 'puls'), L, {}).length) return false; /* „heart rate“ ist ein Messwert, kein Warnzeichen (wie 48g) */ /* „gewichtete Leistung“ ist kein Körpergewicht (wie coTpText) */
+  if (coBanHits(tN.replace(/gewichtet\p{L}*/giu, 'gw').replace(/normalized power/gi, 'np-wert').replace(/(?:average |mean )?heart rate/gi, 'puls'), L, {}).length) return false; /* „heart rate“ ist ein Messwert, kein Warnzeichen (wie 48g) */ /* „gewichtete Leistung“ ist kein Körpergewicht (wie coTpText) */
   const own = coKiAny(n, CO_KI_SPR[L]).length, other = coKiAny(n, CO_KI_SPR[L === 'en' ? 'de' : 'en']).length; if (other && other > own) return false;
   if ((t.match(/!/g) || []).length > (pk.ton === 'sachlich' ? 0 : 1)) return false;
   return true;

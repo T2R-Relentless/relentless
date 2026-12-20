@@ -149,7 +149,7 @@ function coWuTitel(x, L){
 const coFsBytes = o => { try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { elog(e); return 1e9; } };
 /* F43: Paket w2 = w1 und, nur mit Zustimmung und außerhalb des ruhigen Modus, der Fitness-Steckbrief fit (coFsPaket, 48a) */
 function coWuPaket(txt, faden){
-  if (coVlOk() && !coWuPakRein) { coWuPakRein = true; try { return coW5Rein(() => coWuPaket(txt, faden)); } finally { coWuPakRein = false; } } /* F54: Paketbau mit w5 ohne Nebenwirkung auf S.wf */
+  if ((coVlOk() || coDaIrgend()) && !coWuPakRein) { coWuPakRein = true; try { return coW5Rein(() => coWuPaket(txt, faden)); } finally { coWuPakRein = false; } } /* F54: Paketbau mit w5 ohne Nebenwirkung auf S.wf */
   const L = lang() === 'en' ? 'en' : 'de', tage = [];
   coWuWochen().forEach(W => W.P.forEach((x, i) => { tage.push({wd:CO_WD[i], woche:W.woche, art:coWuFrei(W, i) ? 'frei' : coWuArt(x), min:Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0))), titel:coWuTitel(x, L), erledigt:coWuDone(W, i), gesperrt:coWuFix0(W, i)}); }));
   const out = {v:'w4', sprache:L, heute:CO_WD[todayIdx()], wunsch:coWuOhneNamen(String(txt || '').trim(), L).slice(0, 140), tage};
@@ -157,7 +157,7 @@ function coWuPaket(txt, faden){
   const vl = coWuVerlauf(faden, !!out.fit, L); if (vl.length) out.verlauf = vl;
   /* F54 Teil 2: Planänderungen angekündigt (akt2), kommende Events ohne Namen und Datum */
   out.akt2 = true; { let ev = []; try { ev = coPuEvFrage(txt, faden) ? coPuEvs() : []; } catch (e) { elog(e); } if (ev.length) out.events = ev.map(e => ({id:e.id, prio:e.prio, inTagen:Math.max(0, Math.min(730, ddiff(iso(0), e.date)))})); }
-  if (coVlOk()) { try { return coW5Paket(out, txt, faden); } catch (e) { elog(e); } } /* F54: w5 nur mit der erweiterten Zustimmung */
+  if (coVlOk() || coDaIrgend()) { try { return coW5Paket(out, txt, faden); } catch (e) { elog(e); } } /* F54: w5 nur mit der erweiterten Zustimmung; F63: oder mit einem der Schalter „Was der Coach sehen darf“ */
   return out;
 }
 /* F43: angezeigter Text einer Runde in der Sprache der App (Antwort der KI, sonst Titel und Grund bzw. Absage und Gegenvorschlag) */
