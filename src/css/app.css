@@ -885,3 +885,15 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-ib{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);color:var(--ink);padding:0}
 .hs-ib:disabled{opacity:.35;cursor:default}.hs-ib[aria-pressed=false]{color:var(--mute)}
 .hs-wlb{flex:none;width:22px;font-variant-numeric:tabular-nums}.hs-sel{flex:1;min-width:0;min-height:44px}
+/* F65: Mikrofon der Spracheingabe. Ruhig wie die Umriss-Knöpfe, während der Aufnahme rot mit Stopp-Quadrat (Form und Farbe,
+   nicht nur Farbe). Tippfläche mindestens 44 pt, das große Mikrofon auf der Coach-Karte 56 pt. */
+:root{--siRec:#c62828;--siRecFg:#fff}
+:root[data-theme=dark]{--siRec:#f87171;--siRecFg:#0a1324}
+.simk{flex:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:transparent;color:var(--teal);border-radius:0;cursor:pointer}
+.simk:hover{background:var(--tint)}
+.simk:disabled{opacity:.6;cursor:default}
+.simk.simk-g{min-width:56px;min-height:56px;border-color:var(--coach);color:var(--coach)}
+.simk.on{background:var(--siRec);border-color:var(--siRec);color:var(--siRecFg);animation:siPuls 1.4s ease-out infinite}
+@keyframes siPuls{0%{box-shadow:0 0 0 0 rgba(198,40,40,.45)}100%{box-shadow:0 0 0 12px rgba(198,40,40,0)}}
+.sibar .sipkt{flex:none;width:10px;height:10px;border-radius:50%;background:var(--siRec);margin-right:2px}
+@media (prefers-reduced-motion:reduce){.simk.on{animation:none}}

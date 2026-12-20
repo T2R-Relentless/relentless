@@ -47,7 +47,7 @@ const kiWuSchema2 = b => ({...b, properties:{...b.properties, aktion:{type:'stri
   required:[...b.required, 'schritte', 'event', 'datum', 'richtung']});
 export const KI_WU_FELDER = ['aktion', 'tag', 'nach', 'minuten', 'thema', 'grund'];
 export const KI_WU_ART = ['ruhetag', 'locker', 'hart', 'lang', 'check', 'event', 'pendeln', 'frei']; /* pendeln: Pendeltag; frei: selbst gesperrter Tag (Korrektur 30.11.2026) */
-export const KI_WU_MAX = 140;
+export const KI_WU_MAX = 300; /* F65: vorher 140; gesprochene Sätze sind länger (gleich CO_WU_TXT in der App) */
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 /* ---------- F43: Fitness-Steckbrief fit (nur in w2, nur mit Zustimmung in der App), Fachregeln FS1–FS14 ----------

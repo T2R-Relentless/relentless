@@ -33,7 +33,10 @@
    Pläne und kommt mit in die Sicherung. hsSt (20a) prüft beim Lesen: unbekannte Kennungen fallen weg; ältere Sicherungen ohne S.hs zeigen die Standardanordnung.
    F63: Zustimmungen je Datenart für den KI-Coach (S.coDa = {sl, hv, rh, fv, no}, je {at, v:1}) und Notizen (S.nz = {Tag: {t, at}}) stehen im
    Zustand und damit in der Sicherung; Schnappschüsse im Gerät nehmen sie wie die Gesundheitswerte vom Stand von jetzt (HG_SNAP).
-   Ältere Sicherungen ohne diese Felder laden ohne Zustimmung und ohne Notizen (coDaGilt, coDaNzSt prüfen beim Lesen). */
+   Ältere Sicherungen ohne diese Felder laden ohne Zustimmung und ohne Notizen (coDaGilt, coDaNzSt prüfen beim Lesen).
+   F65: Spracheingabe (S.si = {ok:{at, v:1}, vor, d, s}: Zustimmung, Vorlesen aus, Sekunden des Tages) steht im Zustand und damit in der
+   Sicherung; Schnappschüsse im Gerät nehmen S.si vom Stand von jetzt (HG_SNAP), ein Widerruf bleibt also bestehen. Ältere Sicherungen
+   ohne S.si laden ohne Zustimmung (siOk prüft beim Lesen). Aufnahmen speichert die App nie. */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */

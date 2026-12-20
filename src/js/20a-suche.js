@@ -25,7 +25,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Persönlicher Coach', coki:'Pro-Version', cowu:'Frag den Coach', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute',
-  lbf:'Fahrten im Logbuch finden', coda:'Was der Coach sehen darf'
+  lbf:'Fahrten im Logbuch finden', coda:'Was der Coach sehen darf', si:'Spracheingabe'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
@@ -72,6 +72,7 @@ const SR_SYN = [
   [['commute'], 'arbeitsweg commute arbeit'],
   [['hs', 'hsl'], 'startseite home heute karten widgets'],
   [['inst'], 'installieren install homescreen'],
+  [['si'], 'sprache mikrofon diktieren sprechen voice microphone speech dictate'],
   [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice']
 ];
 /* Hinweise, die bewusst nicht in der Suche stehen (Test suche.test.js: jeder Hinweis mit Knopf ist im Katalog, in SR_T oder hier) */
