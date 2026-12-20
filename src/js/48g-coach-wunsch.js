@@ -428,47 +428,75 @@ function coFsEinheitOk(oz, n, fit, planMin){
 }
 /* ---------- Thema wissen: Ausgabeprüfung (claude/fachregeln-coach-wissen.md, WI-18 bis WI-24) ----------
    Nur für die Antwort der KI bei thema wissen (w4: coWuAntRes, w5: coW5AntRes), nie für die Frage (WI-25) und nie für andere Themen.
-   Körperwörter nur als ganze Wörter (Belastung, Haltung), dazu feste Wendungen; Zusammensetzungen und Schmerz bleiben gesperrt. */
-const CO_WI_GES_FREI = ['sehne', 'sehnen', 'knie', 'ruecken', 'huefte', 'schulter', 'schultern', 'nacken', 'tendon', 'tendons', 'knee', 'knees'];
+   Körperwörter nur als ganze Wörter (Belastung, Haltung), dazu feste Wendungen; Zusammensetzungen und Schmerz bleiben gesperrt.
+   Korrekturrunde 1: Besitzformen („dein Knie“, „your knees“) bleiben gesperrt, ebenso Wertungen über Körperteile. */
+const CO_WI_GES_FREI = ['sehne', 'sehnen', 'knie', 'knien', 'ruecken', 'huefte', 'schulter', 'schultern', 'nacken', 'tendon', 'tendons', 'knee', 'knees'];
 const CO_WI_GES_WEND = ['verletzungsrisiko', 'injury risk', 'herz kreislauf', 'herzkreislauf', 'herz und kreislauf', 'cardiovascular'];
+const CO_WI_GES_DU = /(?:^| )(?:dein|deine|deinem|deinen|deiner|deines|your) (?:sehne|sehnen|knie|knien|ruecken|huefte|schulter|schultern|nacken|tendon|tendons|knee|knees)(?= )/;
 /* Normalform wie coWuNorm, freie Wendungen und ganze Körperwörter heraus, dann die unveränderte Prüfung coWuGesund */
 function coWiGesund(t){
-  let n = coWuNorm(t);
+  let n = coWuNorm(t); const du = n.match(CO_WI_GES_DU); if (du) return {g:'schmerz', w:du[0].trim()};
   CO_WI_GES_WEND.forEach(w => { n = n.split(' ' + w + ' ').join(' '); });
   CO_WI_GES_FREI.forEach(w => { n = n.replace(new RegExp(' ' + w + '(?= )', 'g'), ''); });
   return coWuGesund(n);
 }
-/* WI-18, WI-20: Höhengeräte, englische Gegenstücke zu „zusätzlich“, Schaden und Heilung; dazu Abnehmen in gebeugter Form */
-const CO_WI_SPERR = ['höhenmaske', 'trainingsmaske', 'höhenzelt', 'hypoxiezelt', 'hypoxiegerät', 'altitude mask', 'elevation mask', 'training mask', 'altitude tent', 'hypoxic tent', 'on top', 'in addition to your',
-  'beschwerde', '*reizung', 'gereizt', 'kaputt', 'schadet', 'schädlich', 'heilt', 'heilung', '=heal', '=heals', '=healed', 'healing', 'issue', 'damage', 'abzunehm', 'abgenommen', 'lose weight', 'losing weight'];
+/* WI-18, WI-20 (dazu Korrekturrunde 1): Höhengeräte und Masken, englische Gegenstücke zu „zusätzlich“, Schaden, Heilung, Beschwerden
+   und Wertungen über Körperteile, Diagnosewörter, Abnehmen in gebeugter Form, Verlust-Druck */
+const CO_WI_SPERR = ['höhenmaske', 'trainingsmaske', 'höhenzelt', 'hypoxiezelt', 'hypoxiegerät', 'altitude mask', 'elevation mask', 'training mask', 'altitude tent', 'hypoxic tent', '*mask', 'on top', 'in addition to your',
+  'beschwerde', '*reizung', 'gereizt', 'kaputt', 'schadet', 'schädlich', 'heilt', 'heilung', '=heal', '=heals', '=healed', 'healing', 'issue', 'damage', '*zwick', '*verspann', 'steif', 'stiff', '*problem', 'schützt', 'schützen', 'protect',
+  'gut für die', 'gut für deine', 'gut für den', 'schlecht für', 'bad for', 'good for your', 'thank you',
+  'arthros', 'arthrit', 'osteopor', '*immun', 'rheuma', 'abwehrkräft',
+  'abzunehm', 'abgenommen', 'lose weight', 'losing weight', 'verlier', 'verlierst'];
 /* WI-24: Schlaf allgemein ja, der Schlaf der Person nur mit Schalter Schlaf (w5); w4 kennt keinen Schalter */
-const CO_WI_SCHLAF_DU = ['dein schlaf', 'deinen schlaf', 'du schläfst', 'your sleep', 'you sleep', 'you slept'];
+const CO_WI_SCHLAF_DU = ['dein schlaf', 'deine schlaf', 'deinen schlaf', 'deinem schlaf', 'du schläfst', 'geschlafen', 'deine nächte', 'your sleep', 'you sleep', 'you slept', "you've slept", 'your nights'];
 /* WI-23: Ess-Wörter ohne Mengen frei (Mengen, Produkte, Eiweiß, Präparate bleiben gesperrt) */
 const CO_WI_ESS_FREI = ['=iss', '=isst', '=essen', '=eat', 'eating', 'mahlzeit', '=meal', 'frühstück', 'breakfast', 'kohlenhydrat', 'carb', 'trinken', 'drink'];
-/* WI-22 (Entscheidung E1 = B): feste Tabelle. Schlaf 7 bis 9 Stunden; Krafttraining 1 bis 2 pro Woche. Das Kontextwort steht im
-   selben oder im Satz davor, die Einheit bzw. „pro Woche“ im selben Satz. Vielfache („dreimal“, „twice“) sonst gesperrt. */
-const CO_WI_ZS = '(?:7|8|9|sieben|acht|neun|seven|eight|nine)';
-const CO_WI_SL_RX = new RegExp('(?<![\\p{L}\\d])' + CO_WI_ZS + '(?:\\s*(?:bis|–|-|to|oder|or)\\s*' + CO_WI_ZS + ')?\\s*(stunden|std\\.?|hours?)(?![\\p{L}])', 'giu');
-const CO_WI_KR_RX = /(?<![\p{L}\d])(?:1|2|zwei|two|einmal|zweimal|once|twice)(?![\p{L}\d])/giu;
-const CO_WI_WO_RX = /(?<![\p{L}])(?:(?:pro|in der) woche|(?:a|per) week)(?![\p{L}])/iu;
-const CO_WI_MAL_RX = /(?<![\p{L}])(?:(?:zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal|twice|thrice|(?:two|three|four|five|six|\d+) times)(?![\p{L}])/iu;
+/* WI-22 (Entscheidung E1 = B), Korrekturrunde 1: feste Tabelle, nur als feste Wendung im selben Satz.
+   Schlaf: „sieben bis neun Stunden Schlaf“, „Schlaf von sieben bis neun Stunden“, „seven to nine hours of sleep“; der Satz nennt kein Training.
+   Kraft: „ein- bis zweimal pro Woche“, „1–2 Mal pro Woche“, „once or twice a week“; der Satz nennt Kraft und keine andere Sportart.
+   Steht im Satz danach noch eine Zahl, gilt der Satz nicht (Ergebnis null). Vielfache („dreimal“, „twice“) sonst gesperrt. */
+const CO_WI_ZS = '(?:7|8|9|sieben|acht|neun|seven|eight|nine)', CO_WI_ZSR = CO_WI_ZS + '(?:\\s*(?:bis|–|-|to|oder|or)\\s*' + CO_WI_ZS + ')?';
+const CO_WI_SL_RX = [new RegExp('(?<![\\p{L}\\d])(?:schlaf|sleep)\\p{L}*\\s+(?:(?:von|etwa|rund|about|around|of|for)\\s+)?' + CO_WI_ZSR + '\\s*(?:stunden|std\\.?|hours?)(?![\\p{L}])', 'giu'),
+  new RegExp('(?<![\\p{L}\\d])' + CO_WI_ZSR + '\\s*(?:stunden|std\\.?|hours?)\\s+(?:of\\s+)?(?:schlaf|sleep)\\p{L}*(?![\\p{L}])', 'giu')];
+const CO_WI_SL_NICHT = /training|(?<![\p{L}])(?:rad|fahr|fähr|ride|riding|lauf|läuf|run(?:s|ning)?(?![\p{L}])|jogg|schwimm|swim)|pro woche|per week|a week/iu;
+const CO_WI_KR_RX = /(?<![\p{L}\d])(?:(?:ein|1)\s*-?\s*(?:bis|oder|–|-)\s*(?:zwei|2)\s*-?\s*mal|einmal|zweimal|(?:1|2)\s*(?:-|–|bis|oder)\s*(?:1|2)\s*(?:mal|x)|(?:1|2)\s*(?:mal|x)|once or twice|once|twice|(?:one|two|1|2)(?:\s*(?:to|or|-|–)\s*(?:two|2))?\s+times)\s+(?:pro woche|in der woche|a week|per week)(?![\p{L}])/giu;
+const CO_WI_KR_NICHT = /(?<![\p{L}])(?:rad|lauf|läuf|jogg|schwimm|wander|ride|riding|run(?:s|ning)?(?![\p{L}])|swim|jog|hik)/iu;
+const CO_WI_MAL_RX = /(?<![\p{L}])(?:(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal (?:pro|in der|die|je) woche|(?:zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal|once (?:a|per) week|twice|thrice|(?:one|two|three|four|five|six|\d+) times)(?![\p{L}])/iu;
+/* Fachabnahme Auflage 9: Ziffer mit Mal, Einheit, Lauf, Runde, session, run (gilt nach dem Herausnehmen der Tabellenwendungen) */
+const CO_WI_ZEH_RX = /(?<![\p{L}\d])\d+\s*(?:mal|x|×)(?![\p{L}])|(?<![\p{L}\d])\d+\s+(?:\p{L}+\s+)?(?:\p{L}*(?:einheit|lauf|läuf)\p{L}*|runden?|sessions?|runs?|workouts?)(?![\p{L}])/iu;
+const coWiZahlDa = s => /\d/.test(s) || Object.keys(CO_KI_ZW).some(w => coKiN(s).includes(' ' + w + ' ')) || CO_WI_MAL_RX.test(s) || /(?<![\p{L}])(?:einmal|once)(?![\p{L}])/iu.test(s);
 function coWiZahl(t){
-  const Z = coKiSz(t);
-  return Z.map((s, k) => { const ctx = (s + ' ' + (k ? Z[k - 1] : '')).toLowerCase(); let r = s;
-    if (/schlaf|sleep/.test(ctx)) r = r.replace(CO_WI_SL_RX, ' $1');
-    if (/kraft|strength/.test(ctx) && CO_WI_WO_RX.test(s)) r = r.replace(CO_WI_KR_RX, ' ');
-    return r; }).join(' ');
+  const out = [];
+  for (const s of coKiSz(t)) { let r = s, frei = false;
+    if (/schlaf|sleep/iu.test(s) && !CO_WI_SL_NICHT.test(s)) CO_WI_SL_RX.forEach(rx => { r = r.replace(rx, () => { frei = true; return ' Schlaf '; }); });
+    if (/kraft|strength/iu.test(s) && !CO_WI_KR_NICHT.test(s)) r = r.replace(CO_WI_KR_RX, () => { frei = true; return ' '; });
+    if (frei && coWiZahlDa(r)) return null; /* keine zweite Zahl im Satz mit Tabellenwert */
+    out.push(r); }
+  return out.join(' ');
 }
-/* gemeinsame Zusatzprüfung für wissen (w4 und w5) am Text ohne Titel; Ergebnis true = gesperrt */
-const coWiSperre = (n, oh, schlafOk) => coKiAny(n, CO_WI_SPERR).length > 0 || (!schlafOk && coKiAny(n, CO_WI_SCHLAF_DU).length > 0) || CO_WI_MAL_RX.test(oh);
+/* Korrekturrunde 1, satzweise am ungekürzten Text (Titel wie „Ruhetag“ oder „Fitness-Check“ bleiben stehen):
+   Diät (Kohlenhydrate mit kein/weniger/low), Ausgleichssport am Ruhetag (E2 = a; Dehnen, Mobilität, Spazieren bleiben),
+   Laufen vor Check oder Event, harte Läufe und Laufintervalle (WI-16) */
+const CO_WI_KH = /kohlenhydrat|(?<![\p{L}])carb/iu, CO_WI_KH_WEG = /(?<![\p{L}])(?:kein|keine|keinen|weniger|verzicht\p{L}*|ohne|reduzier\p{L}*|low|cut|no|less|fewer|avoid|skip)(?![\p{L}])/iu;
+const CO_WI_RT = /ruhetag|rest day|freie[nr]? tag|day off/iu, CO_WI_SPORT = /lauf|läuf|jogg|schwimm|kraft|wander|(?<![\p{L}])(?:ski|run(?:s|ning)?(?![\p{L}])|jog|swim|strength|hik)/iu;
+const CO_WI_LAUF = /lauf|läuf|jogg|(?<![\p{L}])(?:run(?:s|ning)?(?![\p{L}])|jog)/iu;
+const CO_WI_LAUF_VOR = /vor dem (?:fitness check|check|test|event|rennen)|before (?:the|your) (?:fitness check|check|test|event|race)/iu;
+const CO_WI_LAUF_HART = /hart\p{L}* (?:lauf|läuf)|(?:lauf|läuf)\p{L}* hart|tempolauf|intervall|interval|hard run|run hard|hard running|sprint/iu;
+function coWiSatz(t){
+  return coKiSz(t).some(s => { const q = coKiN(s);
+    return (CO_WI_KH.test(q) && CO_WI_KH_WEG.test(q)) || (CO_WI_RT.test(q) && CO_WI_SPORT.test(q)) || (CO_WI_LAUF.test(q) && (CO_WI_LAUF_VOR.test(q) || CO_WI_LAUF_HART.test(q))); });
+}
+/* gemeinsame Zusatzprüfung für wissen (w4 und w5); n, oh: Text ohne Titel und ohne Tabellenwendungen, t: ungekürzt. true = gesperrt */
+const coWiSperre = (n, oh, schlafOk, t) => coKiAny(n, CO_WI_SPERR).length > 0 || (!schlafOk && coKiAny(n, CO_WI_SCHLAF_DU).length > 0) || CO_WI_MAL_RX.test(oh) || CO_WI_ZEH_RX.test(oh) || coWiSatz(t);
 function coWuText(t, o){
   o = o || {}; t = String(t || '').trim(); const fit = o.fit || null, wi = !!o.wi && !fit;
   if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
   if (wi ? coWiGesund(t) : coWuGesund(t)) return '';
   const WS = coWuWochen(), L = lang() === 'en' ? 'en' : 'de';
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
-  const oh0 = coKiOhne(t, schutz), oh = wi ? coWiZahl(oh0) : oh0, n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
-  if (wi && (coWiSperre(n, oh, false) || coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length)) return ''; /* WI-15, WI-16: Listen aus w5 auch in w4 */
+  const oh0 = coKiOhne(t, schutz), oh = wi ? coWiZahl(oh0) : oh0; if (oh == null) return '';
+  const n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
+  if (wi && (coWiSperre(n, oh, false, t) || coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length)) return ''; /* WI-15, WI-16: Listen aus w5 auch in w4 */
   if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, [...CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w)), ...CO_WU_HART_DAZU]).length || coKiAny(n, CO_WU_MEHR).length) return '';
   if (coKiAny(n.replace(/gleichgewicht/g, ' '), wi ? CO_KI_ESS.filter(w => !CO_WI_ESS_FREI.includes(w)) : CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, fit ? CO_KI_BAN.filter(w => !CO_FS_BAN_FREI.includes(w)) : CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length || coKiAny(n, CO_WU_TRINK).length || CO_WU_GEL.test(n)) return '';
   if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || coKiAny(n, fit ? coFsSperre(fit) : CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';

@@ -353,10 +353,10 @@ function coTpText(t, o){
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   /* „gewichtete Leistung“ (NP) ist kein Körpergewicht */
   let oh = coKiOhne(t, [...schutz, ...frei63].sort((p1, p2) => p2.length - p1.length)).replace(/gewichtet\p{L}*/giu, 'gw');
-  if (wi) oh = coWiZahl(oh); /* WI-22: Schlaf- und Kraftzahlen der festen Tabelle fallen vor der Zahlenprüfung heraus */
+  if (wi) { oh = coWiZahl(oh); if (oh == null) return ''; } /* WI-22: Schlaf- und Kraftzahlen der festen Tabelle fallen vor der Zahlenprüfung heraus */
   { const o2 = coDaSchlafOhne(oh, Z); if (o2 == null) return ''; oh = o2; } /* F63 (AU-18a): Schlafdauer nur wie im Paket */ if (P === 'ernaehrung') oh = oh.replace(/\b(?:pro|je|per) (?:kg|kilogramm|kilogram)(?: (?:of )?(?:körpergewicht|body weight))?/gi, ' pro_kg ');
   const n = coKiN(oh), low = oh.toLowerCase();
-  if (wi && (coWiSperre(n, oh, !!W63.schlaf) || coKiAny(n, CO_WU_FORM).length)) return ''; /* WI-4, WI-18, WI-20, WI-24 */
+  if (wi && (coWiSperre(n, oh, !!W63.schlaf, t) || coKiAny(n, CO_WU_FORM).length)) return ''; /* WI-4, WI-18, WI-20, WI-24 */
   if (coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length || coKiAny(n, CO_TP_ALK).length || CO_KI_BIER.test(n) || coKiAny(n, CO_WU_SONST).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
   if (CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_MEHR.filter(w => !['mehr als', 'more than', 'länger als'].includes(w))).length || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_WU_MEHR.filter(w => !(['fahrt', 'verlauf'].includes(P) && ['=länger', '=longer'].includes(w)))).length) return ''; /* C1: „longer duration“ beschreibt die Fahrt (wie „längerer Dauer“); Druck fängt CO_TP_DRUCK */
   if (coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || (!(o.pk && o.pk.frueher) && coKiAny(n, CO_KI_GETAN).length)) return '';
@@ -386,6 +386,8 @@ function coTpText(t, o){
     else S1 = null; /* kg, km, kcal, kJ, bar, psi, mm, cm, Liter */
     if (!S1 || V.some(v => !has(S1, v))) return '';
   }
+  /* Fachabnahme Auflage 9: bei wissen Ziffern 1 bis 6 nur als Zone („Zone 2“, „Z2“) */
+  if (wi && [...oz.matchAll(/(?<![\d:.,])(\d+)(?![\d]|[.,]\d)/g)].some(m => +m[1] >= 1 && +m[1] <= 6 && !/(?:zone|z)\s?$/i.test(oz.slice(0, m.index)))) return '';
   const erlW = wi ? new Set([...coWuErl(WS), ...(coWuNach ? coWuNach.z : [])]) : erl; /* wissen: Zahlwörter nur wie in w4 (Plan-Minuten), nicht die Zonenzahlen */
   if (coKiZahlen(oz).some(x => !has(erl, x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erlW.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
   if (!coFsZahlwortOk(P === 'verlauf' ? n.replace(/ hälfte | half /g, ' ') : n, erl)) return '';

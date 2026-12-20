@@ -347,7 +347,7 @@ test('Thema wissen w5: Musterantworten und gute Prüfsätze im Kern und im Mehr,
   const a = await cvApp(), f = 'Ist Joggen nützlich oder kontraproduktiv fürs Radfahren?';
   a.$(`window.__pk = coWuPaket(${JSON.stringify(f)}, [])`); eq(a.$('window.__pk.v'), 'w5');
   const tg = a.$("window.__pk.tage.find(x => x.art === 'locker' && x.min > 0)"), m = tg ? tg.min : null; ok(m, 'lockerer Tag im Paket');
-  const gut = [...CW_WI_MUSTER, ...CW_WI_GUT.map(t => t.replace('Am Mittwoch steht eine lockere Fahrt mit 60 Minuten an', `Eine lockere Fahrt mit ${m} Minuten steht an`))];
+  const gut = [...CW_WI_MUSTER, ...CW_WI_GUT2, ...CW_WI_GUT.map(t => t.replace('Am Mittwoch steht eine lockere Fahrt mit 60 Minuten an', `Eine lockere Fahrt mit ${m} Minuten steht an`))];
   const P = (g, mehr) => JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(cvAnt('wissen', g, mehr))}, {frage:${JSON.stringify(f)}, fit:window.__pk.fit || null, verlauf:[], w5:window.__pk}))`));
   for (const L of ['de', 'en']) { a.$(`S.lang = '${L}'`);
     gut.forEach(t => { const r = P(t); eq([r.quelle, r.grund], ['ki', t], L + ' gut: ' + t); });
