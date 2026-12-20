@@ -81,3 +81,106 @@ test('Filter Geplant/Zusätzlich wirkt auf Liste und Grafik', async () => {
   eq(a.$("(lbSums('w', {roll:true, all:false})['2027-03-29'] || {}).km"), all, 'eigene Optionen ohne Filter');
   a.$("lbF='all'"); a.noErrors();
 });
+
+/* ---------- F64: Logbuch-Filter (Suchfeld, Jahr, Monat, Zähler) ---------- */
+/* Liste ohne Filter: g, s1 (Kraft), f, e (März 2027), d, c (Januar 2027), b, a (Dezember 2026) = 8 Einträge */
+async function lbfApp(){
+  const a = await lbApp();
+  a.$(`S.man.find(x => x.id === 'c').n = 'Feierabendrunde Taunus'; S.man.find(x => x.id === 'e').n = 'Bergtour Feldberg'; delete S.man.find(x => x.id === 'b').tss; save();`);
+  a.page('logbook'); return a;
+}
+const lbfIds = a => a.$("lbfApply(lbfMemo.L0).map(x => x.id).join(',')");
+const lbfShown = a => a.$("[...document.querySelectorAll('#lbf-list button.panel, #lbf-list div.panel')].length");
+const lbfCntT = a => a.$("(document.getElementById('lbf-cnt') || {}).innerText || ''").replace(/\s+/g, ' ').trim();
+/* Eingabe wie auf dem Gerät: Wert ins Feld, input-Ereignis */
+const lbfType = (a, v) => a.$(`(() => { const q = document.getElementById('lbf-q'); q.focus(); q.value = ${JSON.stringify(v)}; q.dispatchEvent(new Event('input', {bubbles:true})); })()`);
+
+test('F64 Logbuch-Filter: Suche nach Name, Datum und Monat (DE), Zähler, leere Trefferliste', async () => {
+  const a = await lbfApp(); eq(a.$('lbfMemo.L0.length'), 8, 'ungefiltert'); eq(lbfCntT(a), '', 'ohne Filter kein Zähler');
+  lbfType(a, 'feierabend'); eq(lbfIds(a), 'c', 'Wortanfang im Namen'); eq(lbfCntT(a), '1 von 8 Fahrten · Filter zurücksetzen', 'Zähler'); eq(lbfShown(a), 1, 'eine Zeile in der Liste');
+  lbfType(a, 'TAUNUS'); eq(lbfIds(a), 'c', 'Groß-/Kleinschreibung egal, Wortmitte');
+  lbfType(a, 'bergtour feldberg'); eq(lbfIds(a), 'e', 'mehrere Wörter: alle müssen passen');
+  lbfType(a, 'bergtour taunus'); eq(lbfIds(a), '', 'mehrere Wörter, eines passt nicht');
+  lbfType(a, '28.03.'); eq(lbfIds(a), 'e', 'Datum TT.MM.'); lbfType(a, '28.03.2027'); eq(lbfIds(a), 'e', 'Datum TT.MM.JJJJ');
+  lbfType(a, '3.1.2027'); eq(lbfIds(a), 'c', 'Datum ohne führende Null'); lbfType(a, '2026-12-27'); eq(lbfIds(a), 'a', 'ISO-Datum');
+  lbfType(a, 'märz'); eq(lbfIds(a), 'g,s1,f,e', 'Monatsname mit Umlaut, auch Übungseinheit'); eq(lbfCntT(a), '4 von 8 Fahrten · Filter zurücksetzen');
+  lbfType(a, 'maerz'); eq(lbfIds(a), 'g,s1,f,e', 'Umschreibung ae'); lbfType(a, 'March'); eq(lbfIds(a), 'g,s1,f,e', 'englischer Monatsname auch in der deutschen App');
+  lbfType(a, 'dezember'); eq(lbfIds(a), 'b,a', 'Dezember 2026; Fahrt b ohne TSS (kein Leistungsmesser) wird gefunden');
+  lbfType(a, 'sonntag'); eq(lbfIds(a), 'e,c,a', 'Wochentag');
+  lbfType(a, 'rolle'); eq(lbfIds(a), 'g', 'Rollenfahrt');
+  lbfType(a, 'xyzgibtsnicht'); eq(lbfIds(a), ''); let t = a.text();
+  ok(/Keine Fahrten für diese Suche/.test(t) && a.$("!!document.querySelector('#lbf-list button[onclick=\"lbfReset()\"]')"), 'leere Trefferliste mit Knopf zum Zurücksetzen: ' + t.slice(-300));
+  eq(lbfCntT(a), '0 von 8 Fahrten · Filter zurücksetzen');
+  ok(a.$("document.querySelector('#lbf-list button').offsetHeight") >= 44, 'Knopf mindestens 44 pt');
+  lbfType(a, '   '); eq(lbfIds(a), 'g,s1,f,e,d,c,b,a', 'nur Leerzeichen filtert nicht'); eq(lbfCntT(a), '', 'und zeigt keinen Zähler');
+  ok(a.$("lbChart().length") > 0 && a.$("(lbSums('w', lbCh)['2027-03-22'] || {}).km") === 60, 'Grafik bleibt ungefiltert'); a.noErrors();
+});
+
+test('F64 Logbuch-Filter: Eingabe erneuert nur die Liste, Fokus bleibt im Feld (kein render)', async () => {
+  const a = await lbfApp(); a.$('window.__rn = 0; const __r0 = render; render = function(){ window.__rn++; return __r0.apply(this, arguments); }');
+  const q0 = a.$("window.__q0 = document.getElementById('lbf-q')");
+  for (const v of ['m', 'mä', 'mär', 'märz']) lbfType(a, v);
+  eq(a.$('window.__rn'), 0, 'kein render() beim Tippen'); ok(q0 && a.$("document.getElementById('lbf-q') === window.__q0 && window.__q0.isConnected"), 'dasselbe Eingabefeld');
+  ok(a.$("document.activeElement === window.__q0"), 'Fokus bleibt im Suchfeld'); eq(a.$("window.__q0.value"), 'märz'); eq(lbfShown(a), 4, 'Liste erneuert');
+  a.$("lbfSet('y', '2027')"); eq(a.$('window.__rn'), 0, 'auch die Auswahl von Jahr ohne render'); eq(a.$("document.getElementById('lbf-n').textContent"), ' (1)', 'Anzahl aktiver Filter am Titel');
+  a.$('render()'); eq(a.$("document.getElementById('lbf-q').value"), 'märz', 'Suchtext übersteht render()'); eq(a.$("document.getElementById('lbf-y').value"), '2027'); a.noErrors();
+});
+
+test('F64 Logbuch-Filter: Jahr und Monat, Kombination mit Suche, Zurücksetzen', async () => {
+  const a = await lbfApp();
+  eq(a.$("[...document.querySelectorAll('#lbf-y option')].map(o => o.value).join(',')"), ',2027,2026', 'Jahre aus den Fahrten, neueste zuerst');
+  eq(a.$("document.querySelectorAll('#lbf-m option').length"), 13, 'Alle Monate + 12');
+  ok(!a.$("document.getElementById('fx-lbf').open"), 'Filterbereich zunächst zu');
+  a.$("lbfSet('y', '2027')"); eq(lbfIds(a), 'g,s1,f,e,d,c'); eq(lbfCntT(a), '6 von 8 Fahrten · Filter zurücksetzen');
+  a.$("lbfSet('m', '01')"); eq(lbfIds(a), 'd,c', 'Januar 2027'); eq(a.$("document.getElementById('lbf-n').textContent"), ' (2)');
+  a.$("lbfSet('m', '12')"); eq(lbfIds(a), '', 'Dezember 2027 leer'); ok(/Keine Fahrten für diese Suche/.test(a.text()));
+  a.$("lbfSet('y', '2026')"); eq(lbfIds(a), 'b,a'); lbfType(a, 'sonntag'); eq(lbfIds(a), 'a', 'Suche und Monat zusammen');
+  a.$("lbfSet('y', 'abc'); lbfSet('m', '13x')"); eq([a.$('lbfY'), a.$('lbfM')], ['', ''], 'ungültige Werte werden verworfen'); eq(lbfIds(a), 'e,c,a');
+  a.$("lbfSet('y', '2027'); lbfSet('m', '03')"); a.$('render()'); ok(a.$("document.getElementById('fx-lbf').open"), 'mit aktivem Filter aufgeklappt');
+  /* Zurücksetzen über den Knopf im Zähler */
+  a.$("document.querySelector('#lbf-cnt button.lbf-rs').click()"); eq([a.$('lbfQ'), a.$('lbfY'), a.$('lbfM')], ['', '', '']);
+  eq(a.$("document.getElementById('lbf-q').value"), ''); eq(a.$("document.getElementById('lbf-y').value"), ''); eq(a.$("document.getElementById('lbf-m').value"), '');
+  eq(lbfShown(a), 8, 'ganze Liste wieder da'); eq(lbfCntT(a), ''); a.noErrors();
+});
+
+test('F64 Logbuch-Filter: Kombination mit den Art-Chips, Zurücksetzen lässt den Chip stehen', async () => {
+  const a = await lbfApp(); a.$(`S.lb = Object.assign(S.lb || {}, {f:{k:'p', day:'2027-03-29', n:'Sweet Spot 3x12'}, g:{k:'x', day:'2027-03-30', n:'Extra'}}); save(); render();`);
+  lbfType(a, 'sweet'); eq(lbfIds(a), 'f', 'Name der geplanten Einheit (S.lb) wird gefunden');
+  lbfType(a, 'märz'); a.$("lbF = 'x'; render()"); eq(a.$("document.getElementById('lbf-q').value"), 'märz', 'Suche bleibt beim Chip-Wechsel');
+  eq(lbfIds(a), 'g,e', 'zusätzlich + März'); eq(a.$('lbfMemo.L0.length'), 6, 'Zähler bezieht sich auf die Liste des Chips'); eq(lbfCntT(a), '2 von 6 Fahrten · Filter zurücksetzen');
+  lbfType(a, 'zusätzliche'); eq(lbfIds(a), 'g', 'Art „Zusätzliche Fahrt“ ist durchsuchbar');
+  a.$("lbF = 'plan'; render()"); lbfType(a, 'kraft'); eq(lbfIds(a), 's1'); lbfType(a, 'sweet'); eq(lbfIds(a), 'f');
+  a.$('lbfReset()'); eq(a.$('lbF'), 'plan', 'Chip bleibt nach „Filter zurücksetzen“'); eq(a.$("[...document.querySelectorAll('button[aria-pressed=\"true\"]')].filter(b => /lbF=/.test(b.getAttribute('onclick'))).map(b => b.textContent.trim()).join()"), 'Geplant');
+  a.$("lbF = 'all'"); a.noErrors();
+});
+
+test('F64 Logbuch-Filter: Englisch (Monat, Zähler, leere Liste), dunkel', async () => {
+  const a = await lbfApp(); a.$("S.theme = 'dark'"); await a.en(); a.page('logbook');
+  eq(a.$("document.getElementById('lbf-q').placeholder"), 'Name, date or month');
+  lbfType(a, 'march'); eq(lbfIds(a), 'g,s1,f,e'); eq(lbfCntT(a), '4 of 8 rides · Reset filters', 'Zähler englisch');
+  lbfType(a, 'märz'); eq(lbfIds(a), 'g,s1,f,e', 'deutscher Monatsname auch in der englischen App');
+  lbfType(a, 'sunday'); eq(lbfIds(a), 'e,c,a', 'englischer Wochentag');
+  lbfType(a, 'zzz'); const t = a.text(); ok(/No rides for this search/.test(t) && /Reset filters/.test(t) && !/Keine Fahrten/.test(t), 'leere Liste englisch: ' + t.slice(-200));
+  a.$("lbfSet('y', '2026')"); a.$('render()'); eq(a.$("[...document.querySelectorAll('#lbf-m option')].slice(1, 4).map(o => o.textContent).join(',')"), 'January,February,March', 'Monate englisch');
+  eq(a.$("document.querySelector('#lbf-y option').textContent"), 'All years'); a.noErrors();
+});
+
+test('F64 Logbuch-Filter: nichts gespeichert, Neustart ohne Filter, Altdaten und alte Sicherung', async () => {
+  const a = await lbfApp(); lbfType(a, 'feierabend'); a.$("lbfSet('y', '2027')"); a.$('save()'); await a.tick(20);
+  const st = JSON.stringify(a.store()); ok(!/feierabend/i.test(st.replace(/Feierabendrunde Taunus/g, '')) && !/lbf[QYM]|lbfOpen/.test(st), 'Suchtext und Filter nicht im Speicher');
+  const b = await boot({now:at(2027, 4, 7), store:a.store()}); b.page('logbook'); eq([b.$('lbfQ'), b.$('lbfY'), b.$('lbfM')], ['', '', ''], 'nach Neustart leer'); eq(b.$('lbfMemo.L0.length'), 8);
+  /* Altdaten: Fahrten ohne Name, ohne ts, mit kaputtem Datum; alte Sicherung ohne neue Felder */
+  b.$(`S.man.push({id:'alt1', day:'2025-06-15', km:30, sec:3600, hm:100}, {id:'alt2', n:null, day:'2025-07-01', km:10, sec:1200, hm:0}); save(); render();`);
+  lbfType(b, '2025'); eq(b.$("lbfApply(lbfMemo.L0).map(x => x.id).sort().join(',')"), 'alt1,alt2', 'Fahrten ohne Name über das Jahr');
+  lbfType(b, 'juni'); eq(lbfIds(b), 'alt1'); lbfType(b, 'fahrt'); eq(lbfIds(b), 'g,f,d,b,a', 'Suche „fahrt“: Fahrten ohne Namen stören nicht');
+  eq(b.$("[...document.querySelectorAll('#lbf-y option')].map(o => o.value).join(',')"), ',2027,2026,2025', 'Jahr der Altdaten in der Auswahl');
+  const bk = JSON.parse(b.$('JSON.stringify(S)')); const c = await boot({now:at(2027, 4, 7)}); makePlan(c, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'});
+  c.$(`S.man = ${JSON.stringify(bk.man)}; save();`); c.page('logbook'); lbfType(c, 'bergtour'); eq(lbfIds(c), 'e', 'nach Übernahme der Fahrten');
+  a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F64 Logbuch-Filter: Hinweis „Wusstest du schon?“ führt ins Suchfeld', async () => {
+  const a = await lbfApp(); ok(a.$("dykList().some(t => t[0] === 'lbf')"), 'Hinweis ab 5 Fahrten'); a.w.navGo(null);
+  a.$("dykGo(DYK.find(t => t[0] === 'lbf')[3])"); await a.tick(150); eq(a.$('pg'), 'logbook'); ok(a.$("document.activeElement && document.activeElement.id === 'lbf-q'"), 'Cursor im Suchfeld');
+  const b = await boot(); makePlan(b, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'}); ok(!b.$("dykList().some(t => t[0] === 'lbf')"), 'ohne Fahrten kein Hinweis'); a.noErrors();
+});
