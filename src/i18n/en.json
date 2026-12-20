@@ -9781,7 +9781,7 @@
 "{0} nach hinten": "Move {0} back",
 "Klein, mittel oder groß, je Wert in einer passenden Darstellung.": "Small, medium or large, each value in a suitable display.",
 "Ein Tipp auf einen Platz zeigt die Auswahl, ein Tipp auf einen Wert der Startseite öffnet die passende Seite.": "Tap a slot to see the options; tap a value on the home screen to open the matching page.",
-"Belegt: {0} von {1} Einheiten (klein {2}, mittel {3}, groß {4})": "Used: {0} of {1} units (small {2}, medium {3}, large {4})",
+"{0} von {1} Einheiten": "{0} of {1} units",
 "Verlauf: {0} oder {1} Tage.": "Trend: {0} or {1} days.",
 "Wochenbalken: {0} Tage, beim Schlaf mit deinem üblichen Wert als Linie, bei der Trainingszeit mit der geplanten Zeit als Umriss.": "Weekly bars: {0} days, for sleep with your usual value as a line, for training time with the planned time as an outline.",
 "Form-Kurve: {0} Wochen und {1} Wochen Prognose.": "Form curve: {0} weeks and {1} weeks of forecast.",
@@ -9805,5 +9805,5 @@
 "Größer geht nicht: frei sind {0} von {1} Einheiten, mittel braucht {2}, groß {3}.": "Larger doesn't fit: {0} of {1} units are free, medium needs {2}, large {3}.",
 "{0} Tage bis gestern": "{0} days up to yesterday",
 "{0} von {1} Tagen bis gestern": "{0} of {1} days up to yesterday",
-"Prognose in {0} Tagen": "Forecast in {0} days"
+"Prognose in {0} Tagen": "forecast in {0} days"
 }
