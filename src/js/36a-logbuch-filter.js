@@ -26,7 +26,7 @@ function lbfListH(L){
   return `<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Keine Fahrten für diese Suche. Ändere den Suchbegriff oder setze die Filter zurück.</p><button class="ghost mt-3 !w-auto text-sm" style="min-height:44px" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></section>`;
 }
 function lbfCnt(n0, n){
-  if (!lbfOn()) return '';
+  if (!lbfOn() || !n0) return ''; /* leere Liste schon vor der Suche: darunter steht „Keine Fahrten für diesen Filter.“ */
   return `<p class="lbf-cnt text-sm"><span>${n} von ${n0} ${n0 === 1 ? 'Eintrag' : 'Einträgen'}</span><span aria-hidden="true"> · </span><button class="lbf-rs" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></p>`;
 }
 const lbfNTxt = () => lbfN() ? ` (${lbfN()})` : '';
