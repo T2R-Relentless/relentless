@@ -1675,8 +1675,8 @@ test('Thema wissen (WI-19 bis WI-24): Musterantworten und gute Prüfsätze gehen
   /* Beispiele des Prompts zum Thema wissen bestehen die Prüfung der App */
   const {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), B = [...KI_WU_PROMPT.matchAll(/(\{"aktion":"antwort"[^\n]*"thema":"wissen"[^\n]*\})/g)].map(m => JSON.parse(m[1]));
   ok(B.length >= 5, 'Beispiele zu wissen: ' + B.length);
-  /* das ältere Beispiel zur Erholungswoche („wieder gut belasten“) trifft „wieder gut“ aus CO_KI_MEHR schon vor dieser Änderung: hier nur die neuen */
-  B.filter(b => !/wieder gut/.test(b.grund)).forEach(b => { a.$(`S.lang = '${/[äöüß]| der | die | und /.test(b.grund) ? 'de' : 'en'}'`); eq(cwP(a, b).quelle, 'ki', 'Prompt-Beispiel: ' + b.grund); });
+  /* alle Beispiele, auch die Erholungswoche (früher „wieder gut belasten“, traf „wieder gut“ aus CO_KI_MEHR) */
+  B.forEach(b => { a.$(`S.lang = '${/[äöüß]| der | die | und /.test(b.grund) ? 'de' : 'en'}'`); eq(cwP(a, b).quelle, 'ki', 'Prompt-Beispiel: ' + b.grund); });
   ok(/Fragen zu einer anderen Sportart im Verhältnis zum Radfahren sind wissen/.test(KI_WU_PROMPT) && !/ohne Bezug\s+zum Radtraining/.test(KI_WU_PROMPT), 'wissen breiter, ablehnen nur ohne Sportbezug');
   a.noErrors();
 });
