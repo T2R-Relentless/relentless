@@ -134,6 +134,11 @@ DYK_FN.coFnWissen = a => coFnWissen(a);
 function coWuFn(id){
   const z = coFnZiel(String(id || '')); if (!z) return;
   coWuSt = {st:'leer', txt:'', open:false};
+  coFnGo(z);
+}
+/* F64: Sprung zu einem geprüften Ziel aus coFnZiel (gemeinsam für Coach und App-Suche auf „Mehr“) */
+function coFnGo(z){
+  if (!z) return;
   try { String(z.a).split(';').map(x => x.trim()).filter(Boolean).forEach(dykRun); } catch (e) { elog(e); }
   if (z.tab) { vw = null; render(); dykFocus('fx-hp-' + z.tab); } /* Kleidung, Essen, Befinden: genau dieser Abschnitt der Heute-Karte (eigene ID) */
 }

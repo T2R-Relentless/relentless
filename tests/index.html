@@ -86,6 +86,7 @@
 <script src="garmin-gesundheit-grafik.test.js"></script>
 <script src="fahrt-auswertung.test.js"></script>
 <script src="startseite.test.js"></script>
+<script src="suche.test.js"></script>
 <script>
   const q = new URLSearchParams(location.search), only = q.get('nur') ? new RegExp(q.get('nur'), 'i') : null;
   document.getElementById('run').onclick = () => (window.__run = runAll({only}));
