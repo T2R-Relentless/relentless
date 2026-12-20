@@ -23,7 +23,8 @@
    Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:1} (Zustimmung), vor:0 (Vorlesen aus; fehlt = an),
    d (Tag), s (Sekunden Aufnahme an diesem Tag)}. Ältere Sicherungen ohne S.si laden ohne Zustimmung. */
 const SI_V = 1, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1500, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
-const SI_IC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>';
+/* Symbol: Schallwelle aus fünf Balken (Sprachassistent), runde Enden; beim Aufnehmen bewegen sich die Balken (.siw1–5 in app.css) */
+const SI_IC = [[4, 10, 14], [8, 7, 17], [12, 4, 20], [16, 7, 17], [20, 10, 14]].map((b, i) => `<path class="siw siw${i + 1}" stroke-linecap="round" stroke-width="2.2" d="M${b[0]} ${b[1]}V${b[2]}"/>`).join('');
 const SI_IC_STOP = '<rect x="7" y="7" width="10" height="10" fill="currentColor" stroke="none"/>';
 const SI_T = {
   nichts:'Ich habe nichts verstanden. Tippe noch einmal aufs Mikrofon und sprich etwas näher am Gerät.',
@@ -66,7 +67,7 @@ function siMikro(z, a, gross){
     /* Design: Tagesgrenze erreicht → gedämpft mit eigener Beschriftung (Antippen zeigt den Hinweis); der Name wechselt, daher kein aria-pressed */
     const voll = !on && !bz && SI_TAG - siHeute() < 3;
     const lbl = on ? 'Aufnahme beenden' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
-    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:56px;height:56px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : svgI(on ? SI_IC_STOP : SI_IC, n)}</button>`;
+    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:56px;height:56px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : (on ? `<span class="si-wv" style="display:flex">${svgI(SI_IC, n)}</span><span class="si-st" style="display:none">${svgI(SI_IC_STOP, n)}</span>` : svgI(SI_IC, n))}</button>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Antippen: läuft schon eine Aufnahme, beendet jedes Mikrofon sie (dasselbe Mikrofon startet dann keine neue) */
