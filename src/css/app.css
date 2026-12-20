@@ -892,7 +892,7 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .simk{flex:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:transparent;color:var(--teal);border-radius:0;cursor:pointer}
 .simk:hover{background:var(--tint)}
 .simk:disabled{opacity:.6;cursor:default}
-.simk.simk-g{min-width:56px;min-height:56px;border-color:var(--coach);background:var(--coach);color:var(--bg)}
+.simk.simk-g{min-width:76px;min-height:76px;border-color:var(--coach);background:var(--coach);color:var(--bg)}
 .simk.simk-g:not(.on):hover{background:var(--coach);filter:brightness(1.08)}
 .simk.on{background:var(--siRec);border-color:var(--siRec);color:var(--siRecFg);animation:siPuls 1.4s ease-out infinite}
 /* Wellen-Symbol: beim Aufnehmen schwingen die Balken versetzt (wie ein Pegel) */
@@ -910,3 +910,21 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;display:block}
 .ubars .sibar{min-height:44px}
 .ubars .sibar.sibar-o{padding-right:12px}
+
+/* F65 (Wunsch): großer Sprachknopf statt „Frag den Coach“, darunter „Lieber schreiben“ als Textlink */
+.sigross-w{display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:6px}
+.sigross-w .simk.simk-g{align-self:center}
+.sischreib{min-height:44px;padding:0 12px;background:none;border:0;color:var(--coach);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#fx-sigross .simk.simk-g{width:56px!important;height:56px!important;min-width:56px;min-height:56px}
+/* Leuchtender Rand beim Zuhören (wie ein Sprachassistent): drehender Farbverlauf nur am Rand, dazu weicher Schein nach innen */
+@property --siA{syntax:'<angle>';inherits:false;initial-value:0deg}
+.si-glow{position:fixed;inset:0;z-index:9999;pointer-events:none;animation:siEin .35s ease-out both}
+.si-ring{position:absolute;inset:0;padding:5px;background:conic-gradient(from var(--siA),#7e22ce,#ec4899,#f97316,#22d3ee,#6366f1,#7e22ce);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:siDreh 3s linear infinite}
+.si-schein{position:absolute;inset:0;box-shadow:inset 0 0 30px 8px rgba(168,85,247,.45),inset 0 0 70px 14px rgba(236,72,153,.2);animation:siAtmen 1.6s ease-in-out infinite}
+.si-glow-denkt .si-ring{animation-duration:1.2s}.si-glow-denkt{opacity:.75}
+@keyframes siDreh{to{--siA:360deg}}
+@keyframes siEin{from{opacity:0}to{opacity:1}}
+@keyframes siAtmen{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.si-glow,.si-ring,.si-schein{animation:none}}

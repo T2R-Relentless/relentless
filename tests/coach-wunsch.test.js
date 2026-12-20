@@ -189,7 +189,7 @@ test('Übernehmen (W11, W12): neu prüfen, Schnappschuss mit Herkunft, Rückgän
 test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offline, Netzfehler, Grenze, Budget, Pro-Code; Kopfzeilen; 44 pt', async () => {
   let a = await cwApp({on:false}); ok(!/Frag den Coach/.test(a.page(null)), 'Coach aus: kein Knopf');
   ok(a.$("typeof CO_WU_VAR === 'undefined'"), 'keine Umschaltung der Varianten mehr');
-  a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok(/Frag den Coach/.test(t) && a.w.document.getElementById('coWuBtn') && !a.w.document.getElementById('coWuIn'), 'zu: nur der Knopf');
+  a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok((a.$('siAn()') ? /Lieber schreiben/.test(t) : /Frag den Coach/.test(t)) && a.w.document.getElementById('coWuBtn') && !a.w.document.getElementById('coWuIn'), 'zu: nur der Knopf (F65: mit Spracheingabe Sprachknopf und „Lieber schreiben“)');
   let h = a.w.document.getElementById('fx-cowu').innerHTML; ok(!/<button(?![^>]*min-(height|width):44px)/.test(h) && /<svg/.test(h), 'Knopf 44 pt, SVG');
   a.w.coWuAuf(); ok(a.w.document.getElementById('coWuIn'), 'aufgeklappt');
   h = a.w.document.getElementById('fx-cowu').innerHTML; ok((h.match(/<button/g) || []).length >= 2 && !/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt (Senden, Schließen)'); ok(/<svg/.test(h), 'Symbol als SVG');

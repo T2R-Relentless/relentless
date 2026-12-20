@@ -63,11 +63,11 @@ const siK = (z, a) => String(z || '') + (a != null && a !== '' ? '-' + String(a)
 /* gross: das große Mikrofon auf der Coach-Karte (Heute) */
 function siMikro(z, a, gross){
   try { if (!siAn()) return '';
-    const k = siK(z, a), on = !!siRec && siRec.k === k, bz = !!siBusy && siBusy.k === k, n = gross ? 26 : 20;
+    const k = siK(z, a), on = !!siRec && siRec.k === k, bz = !!siBusy && siBusy.k === k, n = gross ? 34 : 20;
     /* Design: Tagesgrenze erreicht → gedämpft mit eigener Beschriftung (Antippen zeigt den Hinweis); der Name wechselt, daher kein aria-pressed */
     const voll = !on && !bz && SI_TAG - siHeute() < 3;
     const lbl = on ? 'Aufnahme beenden' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
-    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:56px;height:56px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : (on ? `<span class="si-wv" style="display:flex">${svgI(SI_IC, n)}</span><span class="si-st" style="display:none">${svgI(SI_IC_STOP, n)}</span>` : svgI(SI_IC, n))}</button>`;
+    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:76px;height:76px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : (on ? `<span class="si-wv" style="display:flex">${svgI(SI_IC, n)}</span><span class="si-st" style="display:none">${svgI(SI_IC_STOP, n)}</span>` : svgI(SI_IC, n))}</button>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Antippen: läuft schon eine Aufnahme, beendet jedes Mikrofon sie (dasselbe Mikrofon startet dann keine neue) */
@@ -199,8 +199,18 @@ function siEin(z, a, t){
 }
 
 /* ---------- Leiste unten: Aufnahme, Umschrift, Hinweise ---------- */
+/* Leuchtender App-Rand (wie ein Sprachassistent): solange zugehört bzw. umgeschrieben wird, liegt ein farbiger, sich drehender
+   Verlauf um den ganzen Bildschirm. Eigene Ebene über allem, nimmt keine Tipps an; bei weniger Bewegung steht er still (app.css). */
+function siGlowSet(){
+  try { const z = siRec ? 'hoert' : siBusy ? 'denkt' : '';
+    let el = document.getElementById('si-glow');
+    if (!z) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'si-glow'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="si-ring"></div><div class="si-schein"></div>'; document.body.appendChild(el); }
+    el.className = 'si-glow si-glow-' + z;
+  } catch (e) { elog(e); }
+}
 function siLeiste(){
-  try {
+  try { siGlowSet();
     if (siRec) return `<div class="wp-undo ubar sibar" role="status" id="fx-sibar"><span class="sipkt" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="ubar-t block">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</span><span class="ubar-w block text-xs"><span id="si-zeit" data-noi18n aria-hidden="true">${siUhr(siRec.t0 ? Date.now() - siRec.t0 : 0)}</span><span aria-hidden="true"> · </span><span>${siHeuteTxt()}</span></span></span><button onclick="siStop()">Fertig</button></div>`;
     if (siBusy) return `<div class="wp-undo ubar sibar sibar-o" role="status" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">Wird umgeschrieben …</span></div>`;
     if (siMsg) return `<div class="wp-undo ubar sibar" role="${siMsg.err ? 'alert' : 'status'}" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">${esc(siMsg.t)}</span><button class="ubar-x" aria-label="Hinweis schließen" onclick="siMsg=null;render()">${icX()}</button></div>`;
