@@ -123,7 +123,6 @@ const hgOkZeile = t => `<p class="hg-okz mt-2 text-sm" role="status"><span aria-
 /* ---------- F58: gemeinsame Bauteile der Grafiken (Ring, glatte Linie, einmaliges Aufzeichnen) ---------- */
 /* Einmal aufzeichnen: nur, wenn das Element beim letzten render() noch nicht auf dem Bildschirm war (der neue Inhalt entsteht,
    bevor der alte ersetzt wird). So zeichnet sich nichts bei jedem Tippen neu. Bei „Bewegung reduzieren“ aus (CSS). */
-let hgWzAnim = false; /* Ringe auf „Heute“ schon einmal aufgezeichnet (je App-Start) */
 const hgZeich = id => { try { return document.getElementById(id) ? '' : ' hg-zeich'; } catch (e) { return ''; } };
 /* Bogen von a bis b (Anteile 0–1) auf dem 270°-Ring um (32|32), Öffnung unten */
 function hgBogen(a, b, r){
@@ -181,7 +180,7 @@ function hgReihe7(k, d, tag, n){
     for (let q = Math.max(0, j - L); q <= j; q++) { const x = R.rows[q], i = L - (j - q); if (x && !x.f && x.day === addD(tag, i - L)) P.push({i, v:x[k]}); } return P; }
   for (let i = 0; i <= L; i++) { const day = addD(tag, i - L);
     if (k === 'hv') { const w = hgStufe(d, day).w.hv; if (w.v != null && w.ns >= 4 && w.s != null) P.push({i, v:w.s}); }
-    else { const v = hgWert(d, day, k); if (v != null) P.push({i, v}); } }
+    else { const v = hgWert(d, day, k === 'bb' ? 'bw' : k); if (v != null) P.push({i, v}); } } /* bb: Body Battery wie hgRingK (eine Stelle für alle Battery-Plätze) */
   return P;
 }
 /* Glatte Linie durch Punkte [{x, y}] (x aufsteigend) ohne Überschwingen: monotone kubische Interpolation (Fritsch-Carlson mit

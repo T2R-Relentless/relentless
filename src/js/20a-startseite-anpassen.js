@@ -132,11 +132,15 @@ function hsWidgets(){
     const p = S.p; if (!p || !hasStarted(p)) return '';
     let r0, B0; const ctx = {r:() => (r0 === undefined ? (r0 = hgHeute()) : r0), B:r => B0 || (B0 = hgBase(hgSt().d, r.tag))};
     /* F66: Plätze mit Darstellung und Größe; nur kleine Plätze: Reihen wie F61/F62 (2 bis 4 Spalten), sonst Raster mit 4 Spalten, Lücken füllt das Raster */
-    const O = hsWgO(), st = O.some(o => HS_WG[o.k][3] || o.k === 'be'), gx = O.some(o => o.g > 1), n = Math.min(O.length, 4), an = hsAnimHeute();
+    const O = hsWgO(), gx = O.some(o => o.g > 1), n = Math.min(O.length, 4), an = hsAnimHeute();
+    /* Fußnote nur, wenn ein Schätzwert mit Stern zu sehen ist (Bereitschaft nur mit Werten) */
+    const st = O.some(o => HS_WG[o.k][3] || (o.k === 'be' && hgOk() && !hgAus && (() => { try { const r = ctx.r(); return !!r && hgHat2(hgSt().d, r.tag); } catch (e) { return false; } })()));
     const W = O.map((o, i) => { let h = ''; try { h = hsWgEin(o, ctx); } catch (e) { elog(e); h = hgRing(o.k, {nm:HS_WG[o.k][0], zahl:'–'}); } finally { hsFoAkt = null; }
       return `<button class="hs-wb hs-g${o.g}" style="--d:${Math.min(i, 9) * 90}ms" onclick="${hsWgZiel(o.k)}">${h}</button>`; }).join('');
-    if (an) setTimeout(hsAnimZahl, 0);
-    return `<section class="panel hs-wgk p-4" id="fx-hswg" aria-label="Werte"><div class="hg-wz hg-rgr hs-wz ${gx ? 'hs-gx' : 'hs-n' + n}${an ? ' hs-anim' : ''}" id="hg-wz"${gx ? '' : ` style="--hsn:${n}"`}>${W}</div>${st ? '<p class="hg-fn text-xs">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p>' : ''}</section>`;
+    if (an >= 0) setTimeout(hsAnimZahl, 0);
+    /* Aufbau läuft schon (zweites render() innerhalb der 1,8 s): mit negativer Verzögerung an derselben Stelle weiter */
+    const sty = [gx ? '' : `--hsn:${n}`, an > 0 ? `--hsv:-${Math.round(an)}ms` : ''].filter(Boolean).join(';');
+    return `<section class="panel hs-wgk p-4" id="fx-hswg" aria-label="Werte"><div class="hg-wz hg-rgr hs-wz ${gx ? 'hs-gx' : 'hs-n' + n}${an >= 0 ? ' hs-anim' : ''}" id="hg-wz"${sty ? ` style="${sty}"` : ''}>${W}</div>${st ? '<p class="hg-fn text-xs">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p>' : ''}</section>`;
   } catch (e) { elog(e); return ''; }
 }
 
@@ -160,11 +164,14 @@ function hsEye(id){
    12 Einheiten, die kleinste Größe bzw. eine kleine Form). Hat ein anderer Platz denselben Wert in derselben Form, tauschen die Plätze. */
 function hsWgSet(i, k){
   const w = hsWgO(); if (!hsHat(k) || !(i >= 0 && i < w.length)) return;
-  const a = w[i], F = HS_WG_F[k], frei = HS_WG_MAX - hsWgSum(w) + a.g;
-  let o = hsWgN({k, f:F.includes(a.f) ? a.f : F[0], g:a.g, t:a.t});
-  const j = w.findIndex((q, x) => x !== i && q.k === o.k && q.f === o.f);
-  if (j < 0 && o.g > frei) { const f = F.find(x => HS_WG_G[x][0] <= frei); if (!f) { hsMsg = 'Passt nicht mehr: höchstens 12 Einheiten.'; hsFokus = 'hs-wg-' + i; render(); hsFok(); return; } o = hsWgN({k, f, g:HS_WG_G[f].find(g => g <= frei), t:a.t}); }
-  if (j >= 0) w[j] = a; /* schon belegt: die beiden Plätze tauschen */
+  const a = w[i], F = HS_WG_F[k], rest = hsWgSum(w) - a.g;
+  /* Kandidat c: Tauschplatz j (gleicher Wert in gleicher Form) und Summe danach; erst die Wunschform, sonst die kleinste passende Form */
+  const pr = c => { const j = w.findIndex((q, x) => x !== i && q.k === c.k && q.f === c.f); return {c, j, sum:j >= 0 ? rest - w[j].g + a.g + c.g : rest + c.g}; };
+  let v = pr(hsWgN({k, f:F.includes(a.f) ? a.f : F[0], g:a.g, t:a.t}));
+  if (v.sum > HS_WG_MAX) v = F.flatMap(f => HS_WG_G[f].map(g => pr(hsWgN({k, f, g, t:a.t})))).sort((p, q) => p.c.g - q.c.g).find(x => x.sum <= HS_WG_MAX);
+  if (!v) { hsMsg = 'Passt nicht mehr: höchstens 12 Einheiten.'; hsFokus = 'hs-wg-' + i; render(); hsFok(); return; }
+  const o = v.c;
+  if (v.j >= 0) w[v.j] = a; /* schon belegt: die beiden Plätze tauschen */
   w[i] = o; hsMsg = ''; hsWgOffen = i; hsWgPut(w); hsFokus = 'hs-wg-' + i; render(); hsFok();
 }
 /* Neuer Platz: der erste noch nicht gewählte Wert in einer Form, die noch in die 12 Einheiten passt (Standard zuerst) */
@@ -218,6 +225,7 @@ function hsEditUi(){
   const O = hsWgO(), sum = hsWgSum(O);
   const chip = (id, fn, t, on, dis) => `<button class="hs-chip" id="${id}" onclick="${fn}" aria-pressed="${on}"${dis ? ' disabled' : ''}>${t}</button>`;
   const sl = O.map((o, i) => { const auf = hsWgOffen === i, nm = HS_WG[o.k][0].replace(/\*$/, '');
+    const voll = HS_WG_F[o.k].some(f => HS_WG_G[f].some(g => sum - o.g + g > HS_WG_MAX));
     const dar = HS_WG_F[o.k].flatMap(f => HS_WG_G[f].map(g => { const on = o.f === f && o.g === g, dis = !on && (sum - o.g + g > HS_WG_MAX || O.some((q, x) => x !== i && q.k === o.k && q.f === f));
       return chip(`hs-wf-${i}-${f}${g}`, `hsWgDar(${i},'${f}',${g})`, `<span>${HS_WG_FN[f]} · ${HS_WG_GN[g]}</span>`, on, dis); })).join('');
     const zr = o.f === 'v' ? `<p class="hs-lab">Zeitraum</p><div class="hs-chips" role="group" aria-label="Zeitraum">${(o.k === 'ctl' ? [28] : [7, 28]).map(t => chip(`hs-wz-${i}-${t}`, `hsWgZr(${i},${t})`, `${t} Tage`, o.t === t, false)).join('')}</div>` : '';
@@ -225,13 +233,13 @@ function hsEditUi(){
       + ib('hs-wup-' + i, `hsWgMv(${i},-1)`, HS_IC.up, `„${nm}“ nach vorn`, i === 0) + ib('hs-wdn-' + i, `hsWgMv(${i},1)`, HS_IC.dn, `„${nm}“ nach hinten`, i === O.length - 1)
       + ib('hs-del-' + i, `hsWgDel(${i})`, HS_IC.x, `Platz ${i + 1} entfernen`, O.length <= HS_WG_MIN) + `</div>`
       + `<div class="hs-wd" id="hs-wd-${i}"${auf ? '' : ' hidden'}><label class="hs-lab block" for="hs-wg-${i}">Wert</label><select class="inp hs-sel w-full" id="hs-wg-${i}" onchange="hsWgSet(${i},this.value)"><optgroup label="${esc(wkL('Training und Leistung', 'Training and performance'))}">${opt('t', i)}</optgroup><optgroup label="${esc(wkL('Garmin-Uhr', 'Garmin watch'))}">${opt('g', i)}</optgroup></select>`
-      + `<p class="hs-lab">Darstellung</p><div class="hs-chips" role="group" aria-label="Darstellung" id="fx-hswgd${i ? '-' + i : ''}">${dar}</div>${zr}${HS_WG_WARUM[o.k] ? `<p class="hs-lab">${HS_WG_WARUM[o.k]}</p>` : ''}</div></li>`; }).join('');
+      + `<p class="hs-lab">Darstellung</p><div class="hs-chips" role="group" aria-label="Darstellung" id="fx-hswgd${i ? '-' + i : ''}">${dar}</div>${voll ? `<p class="hs-lab">Größer geht nicht: frei sind ${HS_WG_MAX - sum + o.g} von ${HS_WG_MAX} Einheiten, mittel braucht 2, groß 4.</p>` : ''}${zr}${HS_WG_WARUM[o.k] ? `<p class="hs-lab">${HS_WG_WARUM[o.k]}</p>` : ''}</div></li>`; }).join('');
   const gm = !hgOk() ? '<p class="mt-2 text-xs" style="color:var(--mute)">Werte der Garmin-Uhr brauchen die Freigabe der Gesundheitsdaten unter Fortschritt, sonst steht dort „–“.</p>' : '';
   return `<section class="panel p-4" id="fx-hsed"><p class="eyebrow">Heute</p><h2 class="hd text-2xl font-semibold" id="hs-t" tabindex="-1">Startseite anpassen</h2>
     <p class="mt-1 text-sm" style="color:var(--mute)">Die Pfeile ändern die Reihenfolge, das Auge blendet eine Karte aus. Hinweise wie Hitze, Krankheit oder eine offene Fahrt stehen immer oben.</p>
     <ul class="hs-l mt-3">${rows}</ul></section>
     <section class="panel p-4" id="fx-hswgw"><h3 class="font-semibold">Werte in der Reihe</h3><p class="mt-1 text-sm" style="color:var(--mute)">Klein, mittel oder groß, je Wert in einer passenden Darstellung. Ein Tipp auf einen Platz zeigt die Auswahl, ein Tipp auf einen Wert der Startseite öffnet die passende Seite.</p>
-    <p class="hs-meter mt-2 text-sm" id="hs-meter" aria-live="polite">Belegt: ${sum} von ${HS_WG_MAX} Einheiten (klein 1, mittel 2, groß 4)</p>
+    <p class="hs-meter mt-2 text-sm" id="hs-meter" aria-live="polite"><span>Belegt:</span> <b>${sum} von ${HS_WG_MAX}</b> <span>Einheiten</span><span class="block text-xs">klein 1 · mittel 2 · groß 4</span></p>
     <ol class="hs-wl mt-2">${sl}</ol>${sum < HS_WG_MAX ? `<button class="ghost mt-2 w-full text-sm font-semibold" id="hs-add" style="min-height:44px" onclick="hsWgAdd()"><span aria-hidden="true" style="display:inline-flex;vertical-align:-5px;margin-right:6px">${svgI(HS_IC.plus, 20)}</span>Platz hinzufügen</button>` : ''}
     <p class="mt-3 text-xs" style="color:var(--mute)">Woche: erledigt von geplant. Form: Frische aus Fitness minus Ermüdung. Fitness: mit Änderung in 4 Wochen. VO2max in ml/kg/min aus Test, Labor oder Garmin.</p><p class="mt-1 text-xs" style="color:var(--mute)">Linien zeigen die letzten 7 Tage. HFV: 7-Tage-Schnitt je Tag, Band = dein Normalbereich. Ruhepuls: Tageswerte, Band = dein Normalbereich. Form: Tageswerte, Strich = Form 0. Schlaf: voller Ring = 8 Std., kein Ziel.</p><p class="mt-1 text-xs" style="color:var(--mute)">Verlauf: 7 oder 28 Tage. Wochenbalken: 7 Tage, beim Schlaf mit deinem üblichen Wert als Linie, bei der Trainingszeit mit der geplanten Zeit als Umriss. Form-Kurve: 4 Wochen und 2 Wochen Prognose. Bereitschaft: das Wort deiner Einschätzung mit Schlaf, HFV, Ruhepuls und Body Battery.</p><p class="mt-1 text-xs" style="color:var(--mute)">FTP pro kg rechnet mit dem Gewicht aus den Einstellungen.</p><p class="mt-1 text-xs" style="color:var(--mute)">* Schätzung von Garmin, zählt nicht in die Einschätzung.</p><p class="mt-1 text-xs" style="color:var(--mute)">Atmung und SpO2: kein Medizinprodukt, keine Grenze, keine Entwarnung.</p>${gm}</section>
     <div class="flex gap-2"><button class="ghost flex-1" id="hs-reset" style="min-height:44px" onclick="hsReset()">Zurücksetzen</button><button class="btn flex-1" id="hs-fertig" style="min-height:44px" onclick="hsAuf(false)">Fertig</button></div>${hsMsg ? `<p class="text-sm" role="status" style="color:var(--ok)">${esc(hsMsg)}</p>` : ''}`;

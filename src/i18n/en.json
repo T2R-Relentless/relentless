@@ -9799,5 +9799,11 @@
 "Werte weichen deutlich ab – Einschätzung ansehen": "Values differ clearly – view assessment",
 "Zur Darstellung": "To the display",
 "Die Werte auf {0} gibt es jetzt auch mittel und groß: als Verlauf über {1} oder {2} Tage, als Wochenbalken, als Form-Kurve mit Prognose oder als Bereitschaft heute. Unter {3} wählst du je Wert Darstellung und Größe.": "The values on {0} now also come in medium and large: as a trend over {1} or {2} days, as weekly bars, as a form curve with forecast or as today’s readiness. Under {3} you choose the display and size for each value.",
-"Große Widgets und Darstellung": "Large widgets and display"
+"Große Widgets und Darstellung": "Large widgets and display",
+"Belegt:": "Used:",
+"klein {0} · mittel {1} · groß {2}": "small {0} · medium {1} · large {2}",
+"Größer geht nicht: frei sind {0} von {1} Einheiten, mittel braucht {2}, groß {3}.": "Larger doesn't fit: {0} of {1} units are free, medium needs {2}, large {3}.",
+"{0} Tage bis gestern": "{0} days up to yesterday",
+"{0} von {1} Tagen bis gestern": "{0} of {1} days up to yesterday",
+"Prognose in {0} Tagen": "Forecast in {0} days"
 }

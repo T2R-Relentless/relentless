@@ -543,10 +543,13 @@ test('F66: Bereitschaft heute: Wort der Einschätzung (hgTitel), vier Werte, kei
 test('F66: Aufbau-Effekt nur beim ersten Öffnen am Tag, nie bei „Bewegung reduzieren“; Zahlen stehen als Endwert im HTML', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$("hsSave({wg:[{k:'hv', f:'v', g:4, t:28}, 'rh', 'wo', {k:'sl', f:'b', g:2}]}); localStorage.removeItem('relentless.hs.anim')");
   a.$('navGo(null)'); const D = a.w.document, z = () => [...D.querySelectorAll('#hg-wz :is(.hg-rgz, .hs-gzl)')].map(hsTTx);
-  ok(D.getElementById('hg-wz').classList.contains('hs-anim'), 'erstes Öffnen am Tag'); eq(a.$("localStorage.getItem('relentless.hs.anim')"), a.$('iso(0)'), 'Merker im Gerät');
+  ok(D.getElementById('hg-wz').classList.contains('hs-anim'), 'erstes Öffnen am Tag'); eq(a.$("localStorage.getItem('relentless.hs.anim')"), null, 'Merker erst, wenn der Aufbau gelaufen ist');
   const z0 = z(); ok(z0.includes('60 ms') && z0.includes('50 /min'), 'Endwerte im HTML: ' + z0.join(' | ')); ok(D.querySelectorAll('#hg-wz .hs-wb')[1].style.getPropertyValue('--d'), 'Plätze gestaffelt');
   await a.tick(60); eq(z(), z0, 'während des Hochzählens bleibt der Text der Endwert'); ok(D.querySelector('#hg-wz .hs-zc[data-c]'), 'Hochzählen nur als Bild');
-  a.$('render()'); ok(!D.getElementById('hg-wz').classList.contains('hs-anim'), 'zweites Mal am selben Tag: nein'); eq(z(), z0);
+  /* zweites render() während des Aufbaus (z. B. nach dem Garmin-Abruf): der Aufbau läuft an derselben Stelle weiter, der Tag ist nicht verbraucht */
+  a.$('render()'); const g2 = D.getElementById('hg-wz'); ok(g2.classList.contains('hs-anim'), 'zweites render() bricht nicht ab'); ok(/--hsv:\s*-\d+ms/.test(g2.getAttribute('style') || ''), 'fortgesetzt: ' + g2.getAttribute('style')); eq(z(), z0);
+  await a.tick(1900); eq(a.$("localStorage.getItem('relentless.hs.anim')"), a.$('iso(0)'), 'Merker im Gerät nach dem Aufbau');
+  a.$('render()'); ok(!D.getElementById('hg-wz').classList.contains('hs-anim'), 'danach am selben Tag: nein'); eq(z(), z0);
   const b = await boot({now:aeThu, store:a.store()}); ok(!b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart am selben Tag: nein');
   const c = await boot({now:aeFri, store:a.store()}); ok(c.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'nächster Tag: wieder');
   /* „Bewegung reduzieren“: nie, und kein Merker */
@@ -588,5 +591,42 @@ test('F66: 375 pt, hell und dunkel, gemischte Größen: Raster mit 4 Spalten, ni
     B.filter(b => b.classList.contains('hs-g2')).forEach(b => ok(br(b).width > W0 * .4 && br(b).width < W0 * .6, 'mittel: halbe Breite'));
     ok(D.documentElement.scrollWidth <= 375, 'keine waagrechte Verschiebung: ' + D.documentElement.scrollWidth);
   }
+  a.noErrors();
+});
+
+/* ---------- F66 Korrekturrunde 1 ---------- */
+test('F66: Wertwechsel mit Tausch bleibt in 12 Einheiten, Rückstufung ohne Dubletten', async () => {
+  const a = await aeApp(); a.$("hsSave({wg:[{k:'hv', f:'v', g:4, t:28}, {k:'rh', f:'v', g:2, t:28}, 'wo', 'tsb', 'ctl', 'ev', 'ftp', 'vo']})"); eq(hsTSum(a), 12);
+  /* Platz 1 (HFV groß) wird Ruhepuls: Tausch mit Platz 2 wäre 14 Einheiten – rückgestuft auf eine passende Form, Summe bleibt 12, nichts verschwindet */
+  a.w.hsWgSet(0, 'rh'); const w = a.$('hsWgO()'); ok(hsTSum(a) <= 12, 'Summe: ' + hsTSum(a)); eq(w.length, 8, 'kein Platz abgeschnitten');
+  eq(new Set(w.map(o => o.k + o.f)).size, w.length, 'keine Dublette: ' + JSON.stringify(w)); eq(w[0].k, 'rh');
+  eq(a.$('JSON.stringify(hsSt().wg)'), a.$('JSON.stringify(S.hs.wg)'), 'gespeichert wie gelesen (hsSt schneidet nichts ab)');
+  /* Rückstufung erkennt die Dublette der kleineren Form: Trainingszeit · Zahl steht schon da, voller Platz wechselt zu Trainingszeit */
+  a.$("hsSave({wg:[{k:'fk', f:'k', g:4}, {k:'hv', f:'v', g:4, t:28}, {k:'tz', f:'z', g:1}, 'wo', 'tsb', 'ctl']})"); eq(hsTSum(a), 12);
+  a.w.hsWgSet(1, 'tz'); const v = a.$('hsWgO()'); ok(hsTSum(a) <= 12); eq(new Set(v.map(o => o.k + o.f)).size, v.length, 'keine Dublette: ' + JSON.stringify(v)); eq(v.length, 6);
+  /* passt gar nichts: abgelehnt mit Hinweis */
+  a.$("hsSave({wg:[{k:'fk', f:'k', g:4}, {k:'hv', f:'v', g:4, t:28}, {k:'rh', f:'v', g:4, t:28}]})"); const vor = a.$('JSON.stringify(S.hs.wg)'); hsTEdit(a);
+  a.w.hsWgSet(2, 'be'); ok(a.$('JSON.stringify(hsWgO().map(o => o.k))').includes('be'), 'groß gegen groß passt'); a.$(`S.hs.wg = ${vor}; save()`);
+  a.noErrors();
+});
+
+test('F66: Trainingszeit-Umriss ist der aktuelle Plan; erledigte Einheit an einem vorher freien Tag zählt mit ihrer Zeit', async () => {
+  const a = await aeApp(); const t = a.$('todayIdx()'); ok(t >= 2, 'Testtag');
+  /* Tag 0: ursprünglich 90 Min., jetzt entlastet auf 40 (orig); Tag 1: vorher frei, jetzt 50 Min. (verschoben) und erledigt */
+  a.$(`S.plan[0] = {...D('base', 'Grundlage Z2', 40, 56, 70, '90 U/min', 'x', 'y'), adapted:true, orig:{...D('base', 'Grundlage Z2', 90, 56, 70, '90 U/min', 'x', 'y')}}; S.plan[1] = {...D('base', 'Grundlage Z2', 50, 56, 70, '90 U/min', 'x', 'y')}; S.done = {1:true}; S.actual = {}; save()`);
+  const z = a.$('hsTz()'); eq(z.plan[0], 40, 'Umriss: aktuell geplante 40 Min., nicht die ursprünglichen 90'); eq(z.tage[1], 50, 'erledigt an vorher freiem Tag: 50, nicht 0'); eq(z.sum, 50);
+  const w = hsTGr(a, {k:'tz', f:'b', g:4}); eq(hsTZl(w), '0:50 Std.');
+  a.noErrors();
+});
+
+test('F66: Verlauf 28 Tage behält den genauen Grund (ohne Schlaf, zu wenige Werte); „heute kein Wert“ nur, wenn nur heute fehlt', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$('S.hg.d[iso(0)] = {sl:480, hv:60, rx:1}; save()');
+  let w = hsTGr(a, {k:'rh', f:'v', g:4, t:28}); eq(hsTZl(w), '–'); ok(/ohne Schlaf/.test(w.textContent) && !/heute kein Wert/.test(w.textContent), hsTTx(w));
+  a.$("hsSave({wg:['rh', 'wo']})"); eq(hsTR(a, 'rh').zus, 'ohne Schlaf', 'gleicher Grund wie klein');
+  /* HFV heute da, aber nur 3 Nächte in 7 Tagen: „zu wenige Werte“, nicht „heute kein Wert“ */
+  htSetz(a); a.$('[1, 2, 3, 4].forEach(i => delete S.hg.d[iso(-i)].hv); save()'); w = hsTGr(a, {k:'hv', f:'v', g:4, t:28}); ok(/zu wenige Werte/.test(w.textContent) && !/heute kein Wert/.test(w.textContent), hsTTx(w));
+  /* nur heute fehlt (Ruhepuls ohne Grund): „heute kein Wert“ */
+  htSetz(a); a.$('delete S.hg.d[iso(0)].rh; save()'); w = hsTGr(a, {k:'rh', f:'v', g:4, t:28}); ok(/heute kein Wert/.test(w.textContent), hsTTx(w)); ok(w.querySelector('path.hs-gl'), 'Linie bleibt');
+  ok(/vor 27 Tagen/.test(w.querySelector('.sr-only').textContent), 'Satz zum Verlauf für Vorleseprogramme');
   a.noErrors();
 });

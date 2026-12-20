@@ -7,10 +7,20 @@
      als Endwert im HTML; das Hochzählen zeigt nur ein darübergelegtes Bild (CSS ::after), Vorleseprogramme und Tests sehen den Endwert. */
 const HS_ANIM_LS = 'relentless.hs.anim';
 const HS_GN = {hv:'HFV', rh:'Ruhepuls', ctl:'Fitness', tsb:'Form', sl:'Schlaf', sp:'Schritte', it:'Intensität', tz:'Trainingszeit'};
-/* Heute schon einmal aufgebaut? Beim ersten Mal am Tag true (und Merker setzen) */
+/* Aufbau heute: −1 = nein; sonst die schon vergangenen ms (0 = beginnt jetzt). Ein weiteres render() in den ersten 1,8 s setzt den Aufbau
+   an derselben Stelle fort (negative Verzögerung --hsv). Der Tagesmerker kommt erst, wenn der Aufbau 1,8 s auf dem Bildschirm stand (hsAnimMerk);
+   war „Heute“ vorher weg oder die App im Hintergrund, beginnt er beim nächsten Öffnen neu. */
+const HS_ANIM_MS = 1800;
+let hsAnimT0 = 0;
 function hsAnimHeute(){
-  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-    const t = iso(0); if (localStorage.getItem(HS_ANIM_LS) === t) return false; localStorage.setItem(HS_ANIM_LS, t); return true; } catch (e) { return false; }
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return -1;
+    const now = performance.now(); if (hsAnimT0 && now - hsAnimT0 < HS_ANIM_MS) return now - hsAnimT0;
+    if (localStorage.getItem(HS_ANIM_LS) === iso(0)) return -1;
+    hsAnimT0 = now; setTimeout(hsAnimMerk, HS_ANIM_MS); return 0; } catch (e) { return -1; }
+}
+function hsAnimMerk(){
+  try { const g = document.getElementById('hg-wz'); if (g && g.classList.contains('hs-anim') && document.visibilityState !== 'hidden') localStorage.setItem(HS_ANIM_LS, iso(0)); } catch (e) { elog(e); }
+  hsAnimT0 = 0;
 }
 /* Ganze Zahlen zählen gestaffelt hoch (700 ms, Verzögerung des Platzes); der Text bleibt der Endwert */
 function hsAnimZahl(){
@@ -18,7 +28,7 @@ function hsAnimZahl(){
     g.querySelectorAll('.hg-rgz, .hs-gzl').forEach(el => {
       const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return; const m = /^([+−]?)(\d+)$/.exec(tn.nodeValue.trim()); if (!m || !(+m[2] > 0)) return;
       const z = +m[2], sp = document.createElement('span'); sp.className = 'hs-zc'; sp.textContent = tn.nodeValue; el.replaceChild(sp, tn);
-      const b = el.closest('.hs-wb'), d = b ? parseFloat(getComputedStyle(b).getPropertyValue('--d')) || 0 : 0, t0 = performance.now() + d + 150;
+      const b = el.closest('.hs-wb'), d = b ? parseFloat(getComputedStyle(b).getPropertyValue('--d')) || 0 : 0, t0 = (hsAnimT0 || performance.now()) + d + 150;
       const f = n => { if (!sp.isConnected) return; const k = Math.min(1, Math.max(0, (n - t0) / 700)), e = 1 - Math.pow(1 - k, 3); sp.setAttribute('data-c', m[1] + Math.round(z * e)); if (k < 1) requestAnimationFrame(f); else sp.className = ''; };
       sp.setAttribute('data-c', m[1] + '0'); requestAnimationFrame(f);
     }); } catch (e) { elog(e); }
@@ -32,7 +42,7 @@ function hsWgKlein(o, ctx){ hsFoAkt = {k:o.k, f:o.f, sp:o.f === 's' ? () => hsWg
 function hsWgSpark(k){
   let P = [];
   if (k === 'ctl') { const R = hsVz(); P = R ? hgReihe7('ctl', null, R.today) : []; }
-  else { let tag = iso(0); if (['st', 're', 'ox'].includes(k)) { const x = hgLetzt(k, 7, 1); if (!x) return ''; tag = x.day; } P = hgReihe7(k === 'bb' ? 'bw' : k, hgSt().d, tag); }
+  else { let tag = iso(0); if (['st', 're', 'ox'].includes(k)) { const x = hgLetzt(k, 7, 1); if (!x) return ''; tag = x.day; } P = hgReihe7(k, hgSt().d, tag); }
   if (!P.length) return '';
   const m = hgMean(P.map(q => q.v)), h = {sl:60, bb:15, st:10, re:2, ox:2, ctl:5}[k] || 5;
   return hgSpark(P, {lo:m - h, hi:m + h});
@@ -40,11 +50,15 @@ function hsWgSpark(k){
 /* Rahmen eines mittleren oder großen Platzes: Name, rechts Zeitraum; Zahl mit Zusatz; Grafik; Legende (nur groß) */
 function hsWgGross(x){
   return `<span class="hg-w hs-gw hg-k-${x.c}${x.leer ? ' leer' : ''}"><span class="hs-gh"><span class="hs-gn">${x.nm}</span>${x.rz ? `<span class="hs-gr">${x.rz}</span>` : ''}</span>`
-    + `<span class="hs-gh hs-gh2"><b class="hs-gzl" data-noi18n>${x.zahl}${x.einh ? `<small> ${x.einh}</small>` : ''}</b>${x.zus ? `<span class="hs-gx">${x.zus}</span>` : ''}</span>`
-    + `${x.svg || ''}${x.lg ? `<span class="hs-glg">${x.lg}</span>` : ''}</span>`;
+    + `<span class="hs-gh hs-gh2"><b class="hs-gzl" data-noi18n>${x.zahl}${x.einh ? `<small> ${x.einh}</small>` : ''}</b>${x.zus ? `<span class="hs-gzs">${x.zus}</span>` : ''}</span>`
+    + `${x.leer ? '' : x.sr || ''}${x.svg || ''}${x.lg ? `<span class="hs-glg">${x.lg}</span>` : ''}</span>`;
 }
 const hsWgWH = g => g === 4 ? [300, 84] : [146, 56];
-const hsWgLeerSvg = g => { const [W, H] = hsWgWH(g); return `<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="hg-spl0" d="M4 ${H / 2}H${W - 4}"/></svg>`; };
+/* leer: flacher Platzhalter (nicht die volle Höhe der Grafik) */
+const hsWgLeerSvg = g => { const W = hsWgWH(g)[0]; return `<svg class="hs-gsv hs-gsl" viewBox="0 0 ${W} 16" aria-hidden="true"><path class="hg-spl0" d="M4 8H${W - 4}"/></svg>`; };
+/* Vorlesetext zum Verlauf wie hgSparkSr: ältester Wert im Zeitraum mit Tag (n Tage, i n − 1 = letzter Tag, end Tag des letzten Punkts relativ zu heute) */
+function hsWgSr(P, n, fm, ab){ const q = P.find(p => p.i < n - 1); if (!q) return ''; const t = n - 1 - q.i + (ab || 0);
+  return `<span class="sr-only">, <span>${t === 1 ? 'gestern' : `vor ${t} Tagen`}</span> <span data-noi18n>${fm(q.v)}</span></span>`; }
 function hsWgLeerG(o, x, grund){ return hsWgGross({...x, zahl:'–', zus:grund, leer:true, svg:hsWgLeerSvg(o.g)}); }
 const hsWgLg = (cls, t) => `<span class="hs-le"><i class="${cls}" aria-hidden="true"></i><span>${t}</span></span>`;
 /* Linie über n Tage: P [{i, v}] (i n − 1 = heute), band[i] = [unten, oben] je Tag (Normalbereich des Tages), nul Nulllinie, end Punkt heute */
@@ -53,7 +67,9 @@ function hsWgSvgL(P, n, W, H, o){
   let lo = Math.min(...vs), hi = Math.max(...vs); const mid = (lo + hi) / 2, sp = Math.max(o.minSp || 1, hi - lo) * 1.12; lo = mid - sp / 2; hi = mid + sp / 2;
   const X = i => pd + i * (W - 2 * pd) / Math.max(1, n - 1), Y = v => pd + (H - 2 * pd) * (1 - (v - lo) / (hi - lo));
   let s = '';
-  if (o.band) { let run = []; const fl = () => { if (run.length > 1) s += `<path class="hg-spb hs-gb" d="M${run.map(i => `${f(X(i))} ${f(Y(o.band[i][1]))}`).join('L')}L${run.slice().reverse().map(i => `${f(X(i))} ${f(Y(o.band[i][0]))}`).join('L')}Z"/>`; run = []; };
+  /* Normalbereich je Tag, Ober- und Unterkante glatt wie die Linie (hgGlatt, ohne Überschwingen) */
+  if (o.band) { let run = []; const fl = () => { if (run.length > 1) { const ob = hgGlatt(run.map(i => ({x:X(i), y:Y(o.band[i][1])}))), un = hgGlatt(run.slice().reverse().map(i => ({x:X(i), y:Y(o.band[i][0])})));
+      s += `<path class="hg-spb hs-gb" d="${ob}L${un.slice(1)}Z"/>`; } run = []; };
     for (let i = 0; i < n; i++) { if (o.band[i]) run.push(i); else fl(); } fl(); }
   if (o.nul != null) s += `<path class="hg-sp0" d="M0 ${f(Y(o.nul))}H${W}"/>`;
   if (P.length >= (o.min || 3)) s += hgLinienGlatt(P, X, Y, f, () => {}, 1, false, 'hg-spl hs-gl');
@@ -88,24 +104,27 @@ function hsWgVerl(o, ctx){
   /* Mindestdaten: 7 Tage wie F62 (ohne heutigen Wert keine Linie), 28 Tage ab 10 Tagen (fehlt nur heute: Linie ohne Endpunkt) */
   const min = n === 7 ? 3 : 10, zuw = P.length < min || (n === 7 && !heute);
   if (zuw && !heute) return hsWgLeerG(o, x, zus || 'zu wenige Werte');
-  if (n === 28 && !heute && zus !== 'heute kein Wert') zus = 'heute kein Wert';
-  return hsWgGross({...x, zahl, einh, zus, svg:zuw ? hsWgLeerSvg(o.g) : hsWgSvgL(P, n, W, H, {band, nul, end:heute, minSp, min}), lg:zuw ? hsWgLg('hs-lgo', 'zu wenige Werte') : lg});
+  /* 28 Tage ohne heutigen Wert: der genaue Grund bleibt („ohne Schlaf“, „zu wenige Werte“); nur ein allgemeines „kein Wert“ heißt hier „heute kein Wert“ */
+  if (n === 28 && !heute && zus === 'kein Wert') zus = 'heute kein Wert';
+  const fm = k === 'hv' ? v => `${Math.round(v)} ms` : k === 'rh' ? v => `${Math.round(v)} /min` : k === 'tsb' ? v => vzSgn(Math.round(v)) : v => String(Math.round(v));
+  return hsWgGross({...x, zahl, einh, zus, sr:zuw ? '' : hsWgSr(P, n, fm), svg:zuw ? hsWgLeerSvg(o.g) : hsWgSvgL(P, n, W, H, {band, nul, end:heute, minSp, min}), lg:zuw ? hsWgLg('hs-lgo', 'zu wenige Werte') : lg});
 }
 
 /* ---------- Wochenbalken (Schlaf, Schritte, Intensität, Trainingszeit) ---------- */
 /* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (S.actual.sec), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
 function hsTz(){
   const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = todayIdx(), tage = [], pl = [];
-  plan.forEach((xc, i) => { const x = pOrig(plan, i), a = S.actual && S.actual[i]; pl.push(x && x.m > 0 ? x.m : 0);
-    tage.push(i > t ? null : a && a.sec > 0 ? Math.round(a.sec / 60) : S.done && S.done[i] && x && x.m > 0 ? (xc && xc.m) || x.m : 0); });
+  /* Bezug ist der aktuelle Plan (S.plan[i].m wie in weekStrip): nach Entlastung, Krankheit oder Verschieben die jetzt geplante Zeit */
+  plan.forEach((x, i) => { const a = S.actual && S.actual[i], m = x && x.m > 0 ? x.m : 0; pl.push(m);
+    tage.push(i > t ? null : a && a.sec > 0 ? Math.round(a.sec / 60) : S.done && S.done[i] ? m : 0); });
   return {sum:tage.reduce((s, v) => s + (v || 0), 0), tage, plan:pl, t};
 }
 const hsWgTagB = day => (hsEn() ? 'MTWTFSS' : 'MDMDFSS')[(dOnly(day).getDay() + 6) % 7];
 function hsWgBalk(o){
-  const k = o.k, [W, H0] = hsWgWH(o.g), H = H0 + 6, T = iso(0), x = {c:k, nm:HS_GN[k], rz:k === 'tz' ? '' : '7 Tage'};
+  const k = o.k, [W, H0] = hsWgWH(o.g), H = H0 + 6, T = iso(0), x = {c:k, nm:HS_GN[k], rz:k === 'tz' ? '' : k === 'sl' ? '7 Tage' : 'bis gestern'};
   let V, Pl = null, lab, hi, ref = null, zahl = '–', einh = '', zus = '', lg = '';
   if (k === 'tz') { const z = hsTz(); if (!z) return hsWgLeerG(o, x, 'ab Planstart');
-    V = z.tage; Pl = z.plan; hi = z.t; lab = (hsEn() ? 'MTWTFSS' : 'MDMDFSS').split(''); zahl = hgH(z.sum); einh = hsEn() ? 'h' : 'Std.'; zus = 'diese Woche';
+    V = z.tage; Pl = z.plan; hi = z.t; x.sr = `<span class="sr-only">, <span>geplant</span> <span data-noi18n>${hgH(Pl.reduce((s, m) => s + m, 0))}</span></span>`; lab = (hsEn() ? 'MTWTFSS' : 'MDMDFSS').split(''); zahl = hgH(z.sum); einh = hsEn() ? 'h' : 'Std.'; zus = 'diese Woche';
     if (o.g === 4) lg = hsWgLg('hs-lgbar', 'gefahren') + hsWgLg('hs-lgpl', 'geplant'); }
   else {
     if (!hgOk() || hgAus) return hsWgLeerG(o, x, 'nicht verbunden');
@@ -117,7 +136,8 @@ function hsWgBalk(o){
       if (V[6] != null) { zahl = hgH(V[6]); zus = 'letzte Nacht'; } else zus = 'kein Wert'; }
     else if (k === 'sp') { const j = V.map((v, i) => v != null ? i : -1).filter(i => i >= 0).pop(), v = V[j], gross = v >= 10000;
       zahl = gross ? hgZahl(v / 1000, 1) : hgZahl(v, 0); einh = gross ? (hsEn() ? 'k' : 'Tsd.') : ''; zus = hgTagT(days[j]); }
-    else { zahl = hgZahl(V.reduce((s, v) => s + (v || 0), 0), 0); einh = hgEinh('it'); zus = nv === 7 ? '7 Tage' : `${nv} von 7 Tagen`; }
+    else { zahl = hgZahl(V.reduce((s, v) => s + (v || 0), 0), 0); einh = hgEinh('it'); zus = nv === 7 ? '7 Tage bis gestern' : `${nv} von 7 Tagen bis gestern`; }
+    const fm = k === 'sl' ? v => hgH(v) : k === 'sp' ? v => hgZahl(v, 0) : v => `${hgZahl(v, 0)} ${hgEinh('it')}`; x.sr = hsWgSr(V.map((v, i) => ({i, v})).filter(q => q.v != null), 7, fm, ab);
   }
   /* Skala ab 0; Schlaf mindestens 10 Std., Trainingszeit mindestens die größte Planeinheit */
   const mx = Math.max(1, ...V.filter(v => v != null), ...(Pl || []), ref || 0, k === 'sl' ? 600 : 0), f = q => q.toFixed(1);
@@ -147,7 +167,8 @@ function hsWgFormK(){
   if (nx && nx.date <= b) { const ex = X(nx.date), nm = String(nx.name || 'Event').trim(), t = nm.length > 10 ? nm.slice(0, 9) + '…' : nm;
     s += `<path class="hs-fev${nx.prio === 'A' || nx.main ? ' hs-feva' : ''}" d="M${f(ex)} 14V${H}"/><text class="hs-gax hs-fevt" x="${f(ex - 3)}" y="${H - 4}" text-anchor="end">${esc(t)}</text>`; }
   else if (nx) { const n = ddiff(T, nx.date); x.rz = `Event in ${n} Tagen`; }
-  const bau = R.rows[0].day > addD(T, -28), v = Math.round(c.tsb);
+  const bau = R.rows[0].day > addD(T, -28), v = Math.round(c.tsb), z14 = R.rows.find(q => q.day === b);
+  x.sr = `<span class="sr-only">, <span>vor 28 Tagen</span> <span data-noi18n>${vzSgn(Math.round((V[0] || c).tsb))}</span>${z14 ? `, <span>Prognose in 14 Tagen</span> <span data-noi18n>${vzSgn(Math.round(z14.tsb))}</span>` : ''}</span>`;
   const lg = hsWgLg('hs-lgc', 'Fitness') + hsWgLg('hs-lga', 'Ermüdung') + hsWgLg('hs-lgt', 'Form') + hsWgLg('hs-lgp', 'Prognose');
   return hsWgGross({...x, zahl:vzSgn(v), zus:bau ? 'im Aufbau' : `<span>Form</span> · <span data-noi18n>${vzWord(v)}</span>`, svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
 }
