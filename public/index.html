@@ -8551,15 +8551,15 @@ function hgVon(){
   for (let k = 2; k <= 7; k++) if (!h.d[iso(-k)] || h.d[iso(-k)].sl == null) v = v < iso(-k) ? v : iso(-k);
   return v < ab ? ab : v;
 }
-/* Beim Öffnen neu holen? Bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist (höchstens stündlich, nach wiederholt leeren
-   Versuchen am selben Tag 2 und dann 4 Std.), und mit Uhr auch danach im Abstand HG_TAG_MS (Tageswerte wie Schritte, Stress, Body Battery,
-   Intensitätsminuten und die Kurve der Body Battery, die nur im Arbeitsspeicher liegt und nach einem Neustart fehlt) */
 /* Letzter Punkt der Body-Battery-Kurve, wenn er von heute und höchstens 3 Std. alt ist: {ms, v}; sonst null */
 function hgKurveFrisch(){
   const k = hgKurve, z = k && Array.isArray(k.p) && k.p.length ? k.p[k.p.length - 1] : null, n = Date.now();
   return z && typeof z[0] === 'number' && typeof z[1] === 'number' && lstr(new Date(z[0])) === iso(0) && n - z[0] <= 3 * 36e5 && z[0] - n <= 6e5 ? {ms:z[0], v:z[1]} : null;
 }
 let hgKurveVers = false; /* in diesem App-Lauf schon abgerufen: der Sonderabruf für die fehlende Kurve kommt höchstens einmal (keine Schleife ohne Kurve) */
+/* Beim Öffnen neu holen? Bis die Nachtwerte von heute da sind und der Ruhepuls unauffällig ist (höchstens stündlich, nach wiederholt leeren
+   Versuchen am selben Tag 2 und dann 4 Std.), und mit Uhr auch danach im Abstand HG_TAG_MS (Tageswerte wie Schritte, Stress, Body Battery,
+   Intensitätsminuten und die Kurve der Body Battery, die nur im Arbeitsspeicher liegt und nach einem Neustart fehlt) */
 function hgFaellig(){
   const h = hgSt(), n = Date.now(), lz = h.lz && h.lz.d === iso(0) ? h.lz.n : 0, seit = h.tryAt && n >= h.tryAt ? n - h.tryAt : Infinity;
   /* Nach einem Neustart fehlt die Kurve (nur im Arbeitsspeicher): mit Uhr einmal sofort holen, auch innerhalb des Abstands */
