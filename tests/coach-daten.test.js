@@ -274,3 +274,150 @@ test('AU-21 Nr. 2: Gesundheitswort in der Notiz → einmal lokal nach dem Befind
   a.$(`S.coach.au = {}; S.coDa.no = undefined; delete S.coDa.no`); eq(cdWahl(a), null, 'ohne Notizen-Schalter nicht');
   a.noErrors();
 });
+
+/* ---------- Tester-Ergänzungen: Widerruf, hgWeg, unter 16, verworfene KI-Texte, Notizlänge, alte Sicherung, Englisch ---------- */
+test('AU-17 Widerruf: Haken weg entfernt das Feld sofort aus dem nächsten Paket (Spruch, f1, w5); der Server nimmt das Paket ohne Zusatzblock', async () => {
+  const D = await cdLib('coach-daten'), W = await cdLib('coach-wunsch'), K = await cdLib('coach');
+  const a = await cdApp(); a.page('settings'); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
+  const w5 = () => cdJ(a, "coWuPaket('Wie war meine Woche?', [])");
+  const sp = () => cdJ(a, "(() => { const P = coPack(), x = coKiPrep(P, coRule(P)); return x && x.paket ? x.paket : null; })()");
+  const f1 = () => cdJ(a, "(() => { const f = dfxAkt(); return f ? dfxPaket(f) : null; })()");
+  /* vorher: alles drin, der Server nimmt das Paket der App an */
+  let w = w5(); ok(['werte', 'fahrten', 'notizen'].every(k => k in w), 'vorher alle drei');
+  const sv = W.kiWuPaket(w); ok(sv && sv.notizen && sv.werte && sv.fahrten, 'Server nimmt das echte w5-Paket der App'); ok(W.kiWuPrompt(sv).includes(D.KI_DA_PROMPT), 'mit Zusatzblock');
+  const s0 = sp(); if (s0) ok(Array.isArray(s0.notizen), 'Spruch vorher mit Notizen');
+  /* Notizen: Haken weg über den Schalter in den Einstellungen */
+  a.$("document.getElementById('coDa-no').click()"); eq(a.$("coDaOk('no')"), false);
+  w = w5(); ok(!('notizen' in w) && 'werte' in w && 'fahrten' in w, 'Notizen sofort weg, Rest bleibt');
+  const s1 = sp(); ok(!s1 || !('notizen' in s1), 'Spruch ohne Notizen'); const p1 = f1(); ok(!p1 || !('notiz' in p1), 'f1 ohne Notiz');
+  eq(a.$("coDaSpruchNz('de')"), null); eq(a.$("coDaFahrtNz(iso(-1), 'de')"), null); eq(a.$("coDaW5Nz('de')"), null);
+  /* Schlaf einzeln */
+  a.$("document.getElementById('coDa-sl').click()"); w = w5(); ok(!('schlaf' in w.werte) && 'hrv' in w.werte && 'ruhepuls' in w.werte, 'nur Schlaf fällt weg');
+  /* HRV und Ruhepuls: werte ganz weg; Fahrtverläufe zuletzt */
+  a.$("coDaSet('hv', false); coDaSet('rh', false)"); w = w5(); ok(!('werte' in w) && 'fahrten' in w, 'werte weg');
+  a.$("coDaSet('fv', false)"); w = w5(); eq(w.v, 'w4', 'alles aus: wieder w4'); ok(!['werte', 'fahrten', 'notizen'].some(k => k in w)); eq(a.$('S.coDa'), undefined, 'Speicher leer');
+  /* Server: Paket nach Widerruf gültig, ohne die Felder, Prompt ohne Zusatzblock (kostet wie bisher) */
+  const sv2 = W.kiWuPaket(w); ok(sv2 && !['werte', 'fahrten', 'notizen'].some(k => k in sv2), 'Server: ohne Felder'); ok(!JSON.stringify(W.kiWuPrompt(sv2)).includes('ZUSATZDATEN'), 'Server: ohne Zusatzblock');
+  const s2 = sp(); if (s2) { const k = K.kiPaket(s2); ok(k && !('notizen' in k), 'Server: Spruch ohne Notizen'); eq(typeof K.kiSpruchPrompt(k), 'string', 'Spruch-Prompt wie bisher'); }
+  /* nach Neustart bleibt der Widerruf */
+  const b = await boot({now:cdNow, store:a.store()}); eq(b.$('coDaIrgend()'), false, 'Widerruf übersteht den Neustart'); b.noErrors(); a.noErrors();
+});
+
+test('hgWeg (Widerruf Gesundheitsdaten, Garmin trennen): Schalter Schlaf, HRV, Ruhepuls weg, keine Werte mehr im Paket; Zurücksetzen löscht auch Notizen', async () => {
+  const a = await cdApp(); ok(cdJ(a, 'coDaWerte()'), 'vorher Werte');
+  a.w.hgWeg(); a.$('save()');
+  eq(Object.keys(a.$('S.coDa') || {}).sort(), ['fv', 'no'], 'Schlaf, HRV, Ruhepuls gelöscht');
+  ['sl', 'hv', 'rh'].forEach(k => eq(a.$(`coDaOk('${k}')`), false, k));
+  eq(a.$('coDaWerte()'), null, 'keine Werte'); const w = cdJ(a, "coWuPaket('Wie war meine Woche?', [])"); ok(!('werte' in w), 'w5 ohne werte');
+  /* erneute Zustimmung zu Gesundheitsdaten schaltet die KI-Haken nicht wieder ein (AU-17: Standard aus) */
+  a.$('S.hgOk = {at:Date.now(), v:1}; save()'); ['sl', 'hv', 'rh'].forEach(k => eq(a.$(`coDaOk('${k}')`), false, 'bleibt aus nach neuer Zustimmung: ' + k));
+  /* ohne Gesundheitszustimmung lässt sich der Haken nicht setzen */
+  a.w.hgWeg(); a.$("coDaSet('sl', true)"); eq(a.$("coDaGilt('sl')"), false, 'ohne S.hgOk kein Haken Schlaf');
+  /* kaputter Speicher: hgWeg wirft nicht */
+  a.$("S.coDa = 'x'"); a.w.hgWeg(); eq(a.$('S.coDa'), undefined); a.$("S.coDa = [1]"); a.w.hgWeg(); eq(a.$('S.coDa'), undefined);
+  /* Garmin trennen (gmOff) ruft hgWeg */
+  a.$(`S.hgOk = {at:1, v:1}; S.coDa = ${CD_ALLE}; save()`); a.w.gmOff(); eq(Object.keys(a.$('S.coDa') || {}).sort(), ['fv', 'no'], 'gmOff');
+  a.noErrors();
+  /* Zurücksetzen der App: Zustimmungen und Notizen weg */
+  const b = await cdApp(); ok(b.$('coDaNz(iso(0))').length > 0); b.w.doReset();
+  eq(b.$('S.coDa'), undefined, 'Reset: keine Zustimmung'); eq(b.$('S.nz'), undefined, 'Reset: keine Notizen'); eq(b.$('coDaNz(iso(0))'), '');
+  b.noErrors();
+});
+
+test('Unter 16: gespeicherte Haken wirken nicht (Spruch, f1, w5, Auffälligkeit), Haken lassen sich nicht setzen; Englisch', async () => {
+  const a = await cdApp(); a.$("S.p.birthDate = '2012-01-15'; S.d.birthDate = '2012-01-15'; save()");
+  eq(a.$('coDaU16()'), true);
+  eq(a.$('coDaWerte()'), null, 'keine Werte'); eq(a.$("coDaSpruchNz('de')"), null, 'Spruch ohne Notizen'); eq(a.$("coDaFahrtNz(iso(-1), 'de')"), null, 'f1 ohne Notiz'); eq(a.$("coDaW5Nz('de')"), null);
+  const sp = cdJ(a, "(() => { const P = coPack(), x = coKiPrep(P, coRule(P)); return x && x.paket ? Object.keys(x.paket) : null; })()"); ok(!(sp || []).includes('notizen'), 'Spruch-Paket ohne Notizen');
+  const f = cdJ(a, "(() => { const f = dfxAkt(); const p = f ? dfxPaket(f) : null; return p ? Object.keys(p) : null; })()"); ok(!(f || []).includes('notiz'), 'f1 ohne Notiz');
+  ok(!/"(werte|notizen)"/.test(a.$("JSON.stringify(coWuPaket('Wie war meine Woche?', []))")), 'w5 ohne Werte und Notizen');
+  a.$('S.coach.au = {}'); const au = cdJ(a, "coDaAuWahl(coPack(), {id:'OK', calm:false})"); ok(!au || au.k !== 'nzf', 'keine Befindensfrage aus Notizen');
+  /* Setzen über den Weg der Einstellungen bleibt wirkungslos */
+  a.$("S.coDa = undefined; delete S.coDa; save()"); ['sl', 'hv', 'rh', 'no'].forEach(k => a.$(`coDaSet('${k}', true)`));
+  eq(a.$("S.coDa"), undefined, 'kein Haken gespeichert'); a.$("coDaSet('fv', true)"); eq(a.$("coDaOk('fv')"), true, 'Fahrtverläufe gehen');
+  /* Logbuch: Notiz bleibt im Gerät */
+  a.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`); ok(/Deine Notiz bleibt im Gerät/.test(a.$(`document.getElementById('lbNzH').innerText`)), 'Hinweis im Logbuch');
+  /* Grenze: genau 16 → wieder angeboten */
+  a.$("S.p.birthDate = S.d.birthDate = '2010-11-12'; save()"); eq(a.$('coDaU16()'), false, 'am 16. Geburtstag');
+  a.$("S.p.birthDate = S.d.birthDate = '2010-11-13'; save()"); eq(a.$('coDaU16()'), true, 'einen Tag vor dem 16. Geburtstag');
+  /* Englisch */
+  a.$("S.p.birthDate = S.d.birthDate = '2012-01-15'; save()"); a.w.__iMiss = new Map(); await a.en(); a.page('settings'); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
+  ok(/Under 16, health values and notes are not sent to the AI/.test(a.$("document.getElementById('fx-coda').textContent")), 'englischer Hinweis'); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig');
+  a.noErrors();
+});
+
+test('Verworfene KI-Texte: Diagnose oder erfundene Zahl → die App zeigt ihren eigenen Text (Spruch, Frag den Coach, Deine Fahrt)', async () => {
+  /* Spruch über die Karte mit nachgebautem /api/coach */
+  const a = await cdApp(); a.$('coMehrAuf = true; dfxAkt = () => null'); const log = [];
+  a.w.fetch = async (u, o) => { log.push(String(u)); if (String(u) !== '/api/coach') return new Response('{}', {status:200}); return new Response(JSON.stringify({spruch:'Halskratzen klingt nach einem Infekt, Alex.'}), {status:200}); };
+  a.page(null); const s18 = a.$('coPrep().rep.spruch'); await a.tick(40);
+  ok(log.includes('/api/coach'), 'Anfrage gestellt'); const t = a.text();
+  ok(!/klingt nach einem Infekt/.test(t), 'KI-Text verworfen'); ok(t.includes(s18), 'Spruch der App steht'); ok(a.$('S.coach.kiErr && S.coach.kiErr["AU-22"]') >= 1, 'Code AU-22 gezählt');
+  eq(a.$('S.coach.kiTag.st'), 'pruef');
+  /* Gegenprobe: neutral aufgegriffene Notiz besteht die AU-Prüfung */
+  const ck = cdJ(a, "(() => { const P = coPack(), x = coKiPrep(P, coRule(P)); return x && x.pruef ? coKiCheck({spruch:'Du hast Halskratzen notiert, trag dein Befinden ein.'}, x.pruef).codes : null; })()");
+  ok(ck === null || !ck.includes('AU-22'), 'neutrale Notiz ohne AU-22: ' + JSON.stringify(ck));
+  /* Frag den Coach (w5): erfundene Schlafzahl im Kern → Ersatztext der App; Diagnose im „Ausführlicher“ → nur dieser Satz fällt weg */
+  const pk = 'coWuPaket(\'Wie habe ich geschlafen?\', [])', ant = (g, m) => cdJ(a, `(() => { const pk = ${pk}; const r = coW5AntRes({aktion:'antwort', thema:'verlauf', grund:${JSON.stringify(g)}, mehr:${JSON.stringify(m || '')}}, {w5:pk, frage:'Wie habe ich geschlafen?', fit:pk.fit}); return {q:r.quelle, g:r.grund, m:r.mehr}; })()`);
+  const ws = cdJ(a, `${pk}.werte.schlaf`); const hm = `${ws.mittel7.h} Std. ${ws.mittel7.m ? ws.mittel7.m + ' Min.' : ''}`.trim();
+  const gut = ant(`Du hast im Mittel ${hm} geschlafen.`); eq(gut.q, 'ki', 'Zahl aus dem Paket besteht: ' + JSON.stringify(gut));
+  const r1 = ant('Du hast im Mittel 5 Std. 10 Min. geschlafen.'); eq(r1.q, 'ersatz', 'erfundene Zahl'); eq(r1.g, a.$('CO_WU_ERSATZ.de'), 'Text der App');
+  const r2 = ant('Dein Schlaf klingt nach Übertraining.'); eq(r2.q, 'ersatz', 'Diagnose im Kern');
+  const r3 = ant(`Du hast im Mittel ${hm} geschlafen.`, 'Das deutet auf eine Erkältung hin. Ruhig weiterfahren.'); eq(r3.q, 'ki'); ok(!r3.m.some(s => /Erkältung/.test(s)), 'Diagnose-Satz im Ausführlicher fällt weg: ' + JSON.stringify(r3.m));
+  /* Deine Fahrt (f1): Zahl aus der Notiz, die nicht im Paket steht, und Prognose werden verworfen */
+  const f1 = (s, nz) => a.$(`dfxText(${JSON.stringify(s)}, {sprache:'de', ton:'kumpel', fahrt:{gruende:['keiner']}, notiz:${JSON.stringify(nz)}}, coW5Zahlen({fahrt:{gruende:['keiner']}}))`);
+  eq(f1('Du hast notiert, dass die Beine nach 37 Minuten schwer waren.', 'Beine nach 37 Minuten schwer'), false, 'Zahl aus der Notiz');
+  eq(f1('Die Beine sind bald wieder fit.', 'Beine schwer'), false, 'Prognose');
+  ok(f1('Du hast notiert, dass die Beine schwer waren.', 'Beine schwer'), 'Gegenprobe ohne Zahl');
+  a.noErrors();
+});
+
+test('Notiz über 300 Zeichen: Feld begrenzt, Speicher kürzt (Grenze 300/301), Paket bleibt ≤ 300, Server lehnt 301 ab', async () => {
+  const a = await cdApp(), D = await cdLib('coach-daten'), W = await cdLib('coach-wunsch');
+  a.$(`coDaNzSet(iso(-3), 'a'.repeat(300))`); eq(a.$('coDaNz(iso(-3)).length'), 300, 'genau 300 bleibt');
+  a.$(`coDaNzSet(iso(-3), 'b'.repeat(301))`); eq(a.$('coDaNz(iso(-3))'), 'b'.repeat(300), '301 wird auf 300 gekürzt');
+  /* zu langer Altbestand im Speicher (von Hand): Lesen kürzt */
+  a.$(`S.nz[iso(-4)] = {t:'c'.repeat(500), at:1}; save()`); eq(a.$('coDaNz(iso(-4)).length'), 300, 'Lesen kürzt');
+  const w = cdJ(a, "coWuPaket('Wie war meine Woche?', [])"); ok(w.notizen.every(x => x.text.length <= 300), 'im Paket höchstens 300'); ok(W.kiWuPaket(w), 'Server nimmt es an');
+  eq(D.kiDaText('x'.repeat(300)), 'x'.repeat(300)); eq(D.kiDaText('x'.repeat(301)), undefined, 'Server: 301 abgelehnt, nicht gekürzt');
+  /* Feld im Logbuch: maxlength und Speichern über onchange */
+  a.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`); const el = 'document.getElementById(\'lbNz\')';
+  a.$(`${el}.value = 'Gegenwind ' + 'y'.repeat(350); ${el}.dispatchEvent(new Event('change'))`);
+  ok(a.$('coDaNz(iso(-2)).length') <= 300, 'über das Feld höchstens 300');
+  a.noErrors();
+});
+
+test('Alte Sicherungsdatei und alter Speicherstand ohne coDa und nz laden: alles aus, keine Notizen, Logbuch und Coach laufen; kaputte Felder', async () => {
+  const a = await cdApp(); await a.w.exportPlans(); const o = JSON.parse(await a.$('__downloads[0].blob').text());
+  ok(o.state.coDa && o.state.nz, 'neue Sicherung enthält beide Felder');
+  delete o.state.coDa; delete o.state.nz; const alt = a.w.bkParse(JSON.stringify(o)); ok(alt && alt.state && !alt.state.coDa && !alt.state.nz, 'alte Sicherung ist gültig');
+  for (const [nm, coDa, nz] of [['ohne', undefined, undefined], ['kaputt', 'x', [1, 2]], ['falsche Version', {no:{at:1, v:9}, sl:{at:0, v:1}}, {'2026-11-12':'nur Text', kaputt:{t:5}}]]) {
+    const raw = JSON.parse(a.store()[a.$('K')]); delete raw.coDa; delete raw.nz; if (coDa !== undefined) raw.coDa = coDa; if (nz !== undefined) raw.nz = nz;
+    const b = await boot({now:cdNow, store:{...a.store(), [a.$('K')]:JSON.stringify(raw)}});
+    eq(b.$('coDaIrgend()'), false, nm + ': keine Zustimmung'); eq(b.$('coDaNz(iso(0))'), '', nm + ': keine Notiz');
+    const w = cdJ(b, "coWuPaket('Wie war meine Woche?', [])"); ok(!['werte', 'fahrten', 'notizen'].some(k => k in w), nm + ': Paket ohne neue Felder');
+    b.page(null); b.page('settings'); b.page('set-coach');
+    eq(b.$("[...document.querySelectorAll('#fx-codaw input[type=checkbox]')].map(i => i.checked).filter(Boolean).length"), 0, nm + ': alle Haken aus');
+    b.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`); ok(b.$(`!!document.getElementById('lbNz')`), nm + ': Notizfeld da');
+    b.$(`coDaNzSet(iso(0), 'neu')`); eq(b.$('coDaNz(iso(0))'), 'neu', nm + ': neue Notiz speicherbar');
+    b.noErrors(nm);
+  }
+});
+
+test('Englisch: w5-Paket mit festen Trendwörtern, Eventname ersetzt, Server nimmt es an; englische Diagnose- und Prognosewörter werden verworfen', async () => {
+  const W = await cdLib('coach-wunsch'), D = await cdLib('coach-daten');
+  const a = await cdApp(); a.$(`coDaNzSet(iso(0), 'Scratchy throat since this morning, Radmarathon Nord is soon')`); await a.en();
+  const w = cdJ(a, "coWuPaket('How was my week?', [])"); eq(w.sprache, 'en'); eq(w.v, 'w5');
+  ok(D.KI_DA_SL_TREND.includes(w.werte.schlaf.trend) && D.KI_DA_RH_TREND.includes(w.werte.ruhepuls.trend), 'Trendwörter bleiben die festen Werte');
+  ok(!/Radmarathon Nord/.test(JSON.stringify(w)), 'Eventname ersetzt: ' + w.notizen[0].text); ok(W.kiWuPaket(w), 'Server nimmt das englische Paket an');
+  const nz = {notizen:[{vorTagen:0, text:'Scratchy throat since this morning'}]}, t = s => a.$(`coDaText(${JSON.stringify(s)}, ${JSON.stringify(nz)})`);
+  eq(t('That sounds like an infection.'), false, 'sounds like / infection'); eq(t('Take some ibuprofen.'), false, 'Medikament'); eq(t('It will go away in a few days.'), false, 'Prognose');
+  eq(t('Your body battery is low.'), false, 'Garmin-Wertung'); eq(t('This is nothing serious.'), false, 'Entwarnung');
+  eq(t('Easy spin today, the plan stays.'), true, 'neutral');
+  /* Logbuch und Einstellungen englisch vollständig */
+  a.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`); const lb = a.$(`document.getElementById('fx-lbnz').textContent`);
+  ok(/Note for this day/.test(lb) && !/Notiz|Nur für dich|Einstellungen/.test(lb), 'Notizfeld im Logbuch englisch: ' + lb);
+  a.page('settings'); a.w.__iMiss = new Map(); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
+  ok(/What the coach may see/.test(a.$("document.getElementById('fx-coda').textContent")), 'Block englisch'); eq([...a.w.__iMiss.keys()], [], 'keine fehlenden Übersetzungen');
+  a.noErrors();
+});
