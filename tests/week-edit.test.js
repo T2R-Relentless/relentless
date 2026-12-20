@@ -198,7 +198,10 @@ for (const [nm, dat] of [['Rhythmus 3:1', pDat({commute:[false, false, false, fa
     ok(after.every(w => w < tS - 1 && !a.$(`testBad(phases(S.p), ${w})`)), 'nie in Erholung, Taper oder der Woche davor: ' + after);
     if (w0) ok(tw.includes(w0), 'Starttest bleibt');
     if (nm === 'FTP-Ziel') ok(tw.includes(tot), `Abschlusstest Woche ${tot} bleibt (${tw})`);
-    a.$(`S.wk = ${d + 3}`); eq(a.$('testWeeks(S.p)'), tw, 'später unverändert'); a.noErrors();
+    a.$(`S.wk = ${d + 3}`); eq(a.$('testWeeks(S.p)'), tw, 'später unverändert');
+    /* Code-Prüfung: Ein gefahrenes Zwischenevent mit „Test“ im Namen ist kein Check und verschiebt nichts */
+    a.$(`S.p.res = {${T[0]}:{ftp:240, st:'ok'}}; S.p.exe = {'${T[1] - 2}-5':{plan:'C-Event: Testrennen', min:90}}; S.wk = ${T[1] - 1}`);
+    eq(a.$('testWeeks(S.p)'), base, 'C-Event „Testrennen“ ist kein Anker'); a.noErrors();
   });
 
 /* Befinden und „Locker statt hart“: Schnappschuss vor der Änderung, „Rückgängig“ stellt den Plan exakt wieder her */

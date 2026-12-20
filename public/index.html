@@ -2465,7 +2465,7 @@ function testDoneSince(p, w){
 /* Wochen, in denen ein Check gemacht wurde: Ergebnis, als erledigt markiert oder gefahrene Test-Einheit (wie testDoneSince, ohne Eventtag) */
 function testDoneWks(p){
   const o = new Set([...Object.keys(p.res || {}).map(Number), ...(p.testDone || []).map(Number)]);
-  Object.entries(p.exe || {}).forEach(([k, e]) => { if (e && /Fitness-Check|Test/.test(e.plan || '') && !/^Eventtag/.test(e.plan || '')) o.add(+k.split('-')[0]); });
+  Object.entries(p.exe || {}).forEach(([k, e]) => { if (e && (/^Fitness-Check/.test(e.plan || '') || (e.x && e.x.t === 'test'))) o.add(+k.split('-')[0]); }); /* nur echte Checks, kein „C-Event: Testrennen“ */
   return new Set([...o].filter(x => Number.isFinite(x) && x >= 1));
 }
 const testWkOf = (p, ds) => Math.floor((new Date(ds + 'T12:00:00') - new Date(p.start + 'T12:00:00')) / 6048e5) + 1;
