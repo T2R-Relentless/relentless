@@ -213,8 +213,8 @@ function hgRingK(k, r, ev, B){
   /* Ruhepuls (F62): Linie = echte Tageswerte, Band Mittel − 5 bis + 4, Grundfenster Mittel ± 10/min; ohne Basis Mittel der Punkte ± 5/min */
   if (k === 'rh') { const rh = w.rh;
     /* F62: Grund des leeren Platzes. „ohne Schlaf“: Tageswert da, aber nicht gültig, oder heute Werte von der Uhr, aber kein gültiger Schlaf
-       (gespeichert bleibt ein ungültiger Ruhepuls nicht, hgGruppe); sonst „kein Wert“ (auch: nur das Tagesminimum, schon beim Abruf entfernt) */
-    if (rh.v == null) { const x = d[r.tag]; return hgRing('rh', {nm:'Ruhepuls', zahl:'–', zus:x && (hgV('rh', x.rh) != null || hgV('sl', x.sl) == null) ? 'ohne Schlaf' : 'kein Wert'}); }
+       (gespeichert bleibt ein ungültiger Ruhepuls nicht, nur der Merker rx aus hgGruppe, auch beim Tagesminimum); sonst „kein Wert“ */
+    if (rh.v == null) { const x = d[r.tag]; return hgRing('rh', {nm:'Ruhepuls', zahl:'–', zus:x && (x.rx === 1 || hgV('rh', x.rh) != null || hgV('sl', x.sl) == null) ? 'ohne Schlaf' : 'kein Wert'}); }
     const P = hgReihe7('rh', d, r.tag), sr = hgSparkSr(P, v => `${Math.round(v)} /min`), z = String(Math.round(rh.v));
     if (!rh.ok || rh.m == null) { const mw = hgMean(P.map(q => q.v)); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', zus:'im Aufbau', spark:hgSpark(P, {lo:mw - 5, hi:mw + 5}), sr}); }
     const hoch = auf('rh'); return hgRing('rh', {nm:'Ruhepuls', zahl:z, einh:'/min', spark:hgSpark(P, {lo:rh.m - 10, hi:rh.m + 10, band:[rh.m - 5, rh.m + 4], hohl:hoch}), auf:hoch, zus:ev ? '' : hoch ? 'erhöht' : rh.v < rh.m - 5 ? 'niedrig' : 'normal', sr}); }
