@@ -118,8 +118,11 @@ async function spHandle(req, context, deps){
     const dc = Math.min(SP_SEK_MAX, Math.max(1, Math.round((+req.headers.get('x-sprache-dauer') || 0) / 1e3) || SP_SEK_MAX));
     const r = await spUmschrift(audio, typ, sprache, {key:env.groq, fetch:deps.fetch, frist:deps.frist, dauer:dc});
     audio = null; /* nur im Arbeitsspeicher, sofort freigeben */
-    const sek = Math.min(SP_SEK_MAX, Math.ceil(r.sek || 0)), heute = sek > 0 ? spSekBuch(hk, sek) : spSekLies(hk);
+    /* Die echte Dauer zählt auf den Tageszähler (abgerechnet wird sie ohnehin). Länger als 1 Minute (mit 5 s Spielraum für das
+       Ende der Aufnahme): Die App hätte vorher beenden müssen, der Text wird verworfen. */
+    const sek = Math.ceil(r.sek || 0), heute = sek > 0 ? spSekBuch(hk, sek) : spSekLies(hk);
     if (r.sek > 0) await spCentBuch(st, mk, spCentText(r.sek));
+    if (r.ok && r.sek > SP_SEK_MAX + 5) return gmJson(413, {error:'size', sek, heute:Math.min(SP_TAG_SEK, heute)});
     if (!r.ok) return gmJson(502, {error:'sprache', grund:r.code});
     return gmJson(200, {text:r.text, sek, heute:Math.min(SP_TAG_SEK, heute)});
   }

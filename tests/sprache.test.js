@@ -69,10 +69,12 @@ async function siSprechen(a, L, id, spMs){
 /* ---------- Text ins Feld, nichts gesendet ---------- */
 test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrigierbar im Feld, nichts gesendet; erst der Knopf sendet', async () => {
   const {a, L} = await siApp();
-  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-pressed')"), 'false');
+  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Mit dem Coach sprechen');
+  eq(a.$("document.getElementById('si-heute').hasAttribute('aria-pressed')"), false, 'kein aria-pressed, der Name wechselt (Design 11)');
   siKlick(a, 'si-heute'); await a.tick(30);
   eq(L.gum, 1, 'Mikrofon angefragt'); eq(L.c.audio.echoCancellation, true); eq(L.recs.length, 1); eq(L.recs[0].mimeType, 'audio/webm;codecs=opus', 'WebM/Opus');
-  ok(/Ich höre zu/.test(a.text()) && /heute 0 von 15 Min\./.test(a.text()), 'Leiste mit Tageszähler'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-pressed')"), 'true');
+  ok(/Ich höre zu/.test(a.text()) && /heute 0 von 15 Min\./.test(a.text()), 'Leiste mit Tageszähler'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Aufnahme beenden');
+  eq(a.$("document.getElementById('si-zeit').getAttribute('aria-hidden')"), 'true', 'Uhr wird nicht jede Sekunde angesagt (Design 3)');
   const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 900); await a.tick(150);
   L.lvl = 0; a.setNow(t0 + 900 + 1400); await a.tick(150); ok(a.$('!!siRec'), 'nach 1,4 s Pause noch aktiv');
   a.setNow(t0 + 900 + 1600); await a.tick(150); await a.tick(60);
@@ -80,7 +82,7 @@ test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrig
   eq(L.n('/api/sprache/text'), 1, 'eine Umschrift'); const r = L.net.find(x => x.u === '/api/sprache/text');
   eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2500']); ok(r.body instanceof a.w.Blob && r.body.size === 4000, 'Aufnahme als Körper');
   eq(L.n('/api/coach-wunsch'), 0, 'nichts an den Coach gesendet'); eq(siJ(a, 'coWuSt'), {st:'leer', txt:'Morgen nur 45 Minuten', si:1, open:true});
-  await a.tick(10); eq(a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten', 'Text im Feld'); eq(a.$("document.activeElement && document.activeElement.id"), 'coWuIn', 'Fokus im Feld');
+  await a.tick(10); eq(a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten', 'Text im Feld'); eq(a.$("document.getElementById('coWuIn').tagName"), 'TEXTAREA', 'nach Sprache mitwachsendes Textfeld (Design 2)'); eq(a.$("document.activeElement && document.activeElement.id"), 'coWuIn', 'Fokus im Feld');
   eq(a.$('S.si.s'), 3, 'Sekunden des Tages gezählt'); eq(a.$('S.si.d'), a.$('iso(0)'));
   /* korrigieren und selbst senden */
   a.$("document.getElementById('coWuIn').value = 'Morgen nur 40 Minuten'"); a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(40);
@@ -124,17 +126,19 @@ test('Höchstens 60 s je Aufnahme, auch bei Dauersprechen; Rest des Tages begren
   a.noErrors(); b.a.noErrors();
 });
 
-test('15 Minuten am Tag: bei 900 s und bei weniger als 3 s Rest kein Mikrofon-Zugriff; Server 429 sperrt den Tag; am nächsten Tag wieder frei', async () => {
+test('15 Minuten am Tag: bei 900 s und bei weniger als 3 s Rest kein Mikrofon-Zugriff; Server 429 nur Hinweis; am nächsten Tag wieder frei', async () => {
   for (const s of [900, 898]) {
-    const {a, L} = await siApp({extra:`S.si.d = iso(0); S.si.s = ${s}`}); siKlick(a, 'si-heute'); await a.tick(30);
+    const {a, L} = await siApp({extra:`S.si.d = iso(0); S.si.s = ${s}`});
+    ok(a.w.document.getElementById('si-heute').classList.contains('simk-voll'), 'gedämpft (Design 8)'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Spracheingabe für heute aufgebraucht');
+    siKlick(a, 'si-heute'); await a.tick(30);
     eq([L.gum, L.sp()], [0, 0], s + ' s: kein Mikrofon, kein Netz'); ok(/aufgebraucht \(15 von 15 Min\.\)/.test(a.text()), 'Hinweis'); eq(a.$('siRec'), null);
     a.page('settings'); a.page('set-coach'); ok(/Heute 15 von 15 Min\. genutzt/.test(a.text()), 'Einstellungen zeigen 15 von 15'); a.noErrors();
   }
   const {a, L} = await siApp({extra:"S.si.d = iso(0); S.si.s = 897"}); siKlick(a, 'si-heute'); await a.tick(30); eq(L.gum, 1, '3 s Rest: geht'); eq(a.$('siRec.max'), 3000); a.$('siStop()'); await a.tick(60);
   /* Server meldet den Tag voll */
   const b = await siApp({text:() => ({status:429, body:{error:'rate'}})}); await siSprechen(b.a, b.L, 'si-heute');
-  eq(b.a.$('S.si.s'), 900, 'Tag gesperrt'); ok(/aufgebraucht/.test(b.a.text())); eq(b.a.$('coWuSt.txt || ""'), '', 'kein Text ins Feld');
-  siKlick(b.a, 'si-heute'); await b.a.tick(30); eq(b.L.gum, 1, 'danach kein neuer Zugriff');
+  eq(b.a.$('S.si.s || 0'), 0, 'kein lokaler Tagesstopp (Server zählt nach UTC)'); ok(/aufgebraucht/.test(b.a.text()), 'Hinweis'); eq(b.a.$('coWuSt.txt || ""'), '', 'kein Text ins Feld');
+  siKlick(b.a, 'si-heute'); await b.a.tick(30); eq(b.L.gum, 2, 'neuer Versuch möglich'); b.a.$('siStop()'); await b.a.tick(60);
   /* gestern verbraucht: heute frei */
   const c = await siApp({extra:"S.si.d = iso(-1); S.si.s = 900"}); eq(c.a.$('siHeute()'), 0); siKlick(c.a, 'si-heute'); await c.a.tick(30); eq(c.L.gum, 1, 'neuer Tag'); c.a.$('siStop()'); await c.a.tick(60);
   a.noErrors(); b.a.noErrors(); c.a.noErrors();
@@ -221,7 +225,8 @@ test('Warnzeichen per Sprache: nichts an den Coach, vorgelesen wird nur der fest
   ok(v.includes(a.$('HLTH_T[2]')) && /Notruf 112/.test(v), 'fester Warntext: ' + v); ok(!/Brustschmerzen am Berg/.test(v), 'nie der eigene Satz');
   const S0 = a.$('JSON.stringify(S.plan)'); eq(a.$('JSON.stringify(S.plan)'), S0, 'Plan unverändert bis zum Tipp');
   const b = await siApp(); b.a.$("coWuSt = {st:'leer', txt:'Bin gestürzt und mit dem Kopf aufgeschlagen', si:1, open:true}; render()"); await b.a.w.coWuSend(); await b.a.tick(40);
-  eq(b.L.n('/api/coach-wunsch'), 0); ok(/Nach einem Sturz auf den Kopf heute nicht fahren/.test(b.a.text()), 'Kopf-Satz (B6)');
+  eq(b.L.n('/api/coach-wunsch'), 0); ok(/Nach einem Sturz auf den Kopf fahr erst wieder, wenn es ärztlich abgeklärt ist/.test(b.a.text()), 'Kopf-Satz (B6)');
+  ok(/Krampfanfall, wiederholtem Erbrechen, stärker werdenden Kopfschmerzen oder Verwirrtheit: Notruf 112/.test(b.a.text()), 'Notruf-Zeile für den Kopf'); ok(!/Brustschmerzen, schwerer Atemnot/.test(b.a.text()), 'nicht die Brust-Zeile');
   /* getippt: alter Text bleibt */
   const c = await siApp(); c.a.$("coWuSt = {st:'leer', txt:'Herzrasen beim Fahren', open:true}; render()"); await c.a.w.coWuSend(); await c.a.tick(40); ok(/Dein Satz wurde nicht gesendet/.test(c.a.text())); eq(c.L.n('/api/sprache/stimme'), 0);
   a.noErrors(); b.a.noErrors(); c.a.noErrors();
@@ -284,11 +289,72 @@ test('Befinden: krank, Schmerzen und Warnzeichen setzt die Sprache nie selbst, n
 
 test('Befinden: verneinte Ursache („nicht schlecht geschlafen“, „kein Stress“) setzt nichts direkt', async () => {
   const {a} = await siApp(); const p0 = a.$('JSON.stringify(S.plan[1])');
-  for (const s of ['Ich habe nicht schlecht geschlafen', 'Kein Stress heute, alles gut', 'Ich bin nicht müde']) {
+  for (const s of ['Ich habe nicht schlecht geschlafen', 'Kein Stress heute, alles gut', 'Ich bin nicht müde', 'Ich bin gar nicht platt', 'I am not tired', 'No stress today']) {
     a.$('siBef = null; feelAsk = null'); await siFeel(a, s);
-    eq(a.$('JSON.stringify(S.plan[1])'), p0, s + ': Plan unverändert'); eq(a.$('S.plan[1].feel || null'), null, s + ': kein Befinden gesetzt');
+    eq(a.$('JSON.stringify(S.plan[1])'), p0, s + ': Plan unverändert'); eq(a.$('S.plan[1].feel || null'), null, s + ': kein Befinden gesetzt'); eq(a.$('feelAsk'), null, s + ': keine Ursachenfrage');
   }
+  /* „aber“ beendet die Verneinung; Fundstelle ohne Verneinung zählt */
+  eq(siJ(a, "siBefErk('Nicht schlecht geschlafen, aber müde')"), {lv:'tired'}); eq(siJ(a, "siBefErk('Kein Stress, aber kaum geschlafen')"), {lv:'tired', why:'sleep'});
   a.noErrors();
+});
+
+/* ---------- Korrekturrunde 1: Kopf, Platt-Liste, gestern, FTP-Sätze, Nachfragen, Bedienung ---------- */
+test('Kopf (B6): Helm ohne Sturz kein Alarm, auch nicht in Notizen und KI-Texten; Helm mit Sturz und eindeutige Wörter schon', async () => {
+  const {a, L} = await siApp(); const G = t => siJ(a, `coWuGesund(${JSON.stringify(t)})`);
+  for (const t of ['Welchen Helm soll ich kaufen?', 'Neuer Helm ist da', 'Mit dem Kopf durch die Wand', 'Got knocked out of the race early', 'My helmet is too warm'])
+    eq(G(t), null, 'allgemein kein Alarm: ' + t);
+  for (const t of ['Ich habe mir den Kopf gestoßen', 'Kopf angestoßen am Türrahmen', 'Kopfverletzung vom Wochenende', 'Schädel brummt nach dem Aufprall', 'Platzwunde am Kopf', 'Head injury last week', 'I bumped my head', 'I hit my head on a branch', 'Seit dem Sturz habe ich Kopfschmerzen', 'Headache since I fell off'])
+    eq((G(t) || {}).g, 'warn', 'Alarm: ' + t);
+  eq(a.$("siKopf('Kopf angestoßen')"), true); eq(a.$("siKopfSchwach('Helm kaputt')"), true); eq(a.$("siKopfSchwach('Neuer Helm')"), false);
+  /* Frag den Coach: Helm ohne Sturz geht normal weiter, Helm mit Sturz ist ein Warnzeichen mit Kopf-Satz */
+  a.$("coWuSt = {st:'leer', txt:'Welcher Helm ist im Winter gut', open:true}"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 1, 'Helm-Frage geht an den Coach'); ok(a.$("coWuSt.st !== 'gesund'"));
+  a.$("coWuDrop(1); coWuSt.txt = 'Bin gestürzt, der Helm ist kaputt'"); await a.w.coWuSend(); await a.tick(40);
+  eq(L.n('/api/coach-wunsch'), 1, 'nicht gesendet'); eq([a.$('coWuSt.st'), a.$('coWuSt.g'), a.$('coWuSt.kopf')], ['gesund', 'warn', 1]); ok(/Nach einem Sturz auf den Kopf fahr erst wieder/.test(a.text()));
+  /* Befinden: Helm mit Sturz → Warnzeichen mit Kopf-Satz */
+  const i = a.$('todayIdx()'); a.$(`heroTab = 'feel'; siEin('feel', '${i}', 'Bin auf den Kopf gefallen')`); await a.tick(10); a.$(`siBefGo(${i})`); await a.tick(10);
+  eq([a.$('siBef.res.g'), a.$('siBef.res.kopf')], ['warn', true]); ok(/Krampfanfall/.test(a.text()));
+  /* Ruhetag nach Warnzeichen: Kopf im Text */
+  ok(a.$('CO_WU_WARN_ST').includes('nach einem Sturz auf den Kopf'));
+  a.noErrors();
+});
+
+test('Befinden: „kaputt“ und „am Ende“ nur mit „ich bin“; Ruhepuls höher; gestern krank nur als Hinweis', async () => {
+  const {a} = await siApp(); const E = t => siJ(a, `siBefErk(${JSON.stringify(t)})`);
+  eq(E('Meine Kette ist kaputt'), null); eq(E('Am Ende der Woche fahre ich lang'), null);
+  eq(E('Ich bin total kaputt'), {lv:'heavy'}); eq(E('Ich bin am Ende'), {lv:'heavy'}); eq(E('Ruhepuls ist höher als sonst'), {lv:'heavy'});
+  eq(E('Ich war gestern krank'), {g:'infekt', kopf:false, frueher:1}); eq(E('Seit gestern Halsschmerzen').frueher, undefined, '„seit gestern“ gilt für heute');
+  const p0 = a.$('JSON.stringify(S.plan[1])'); await siFeel(a, 'Ich war gestern krank');
+  ok(/Das klingt nach einem früheren Tag/.test(a.text()), 'Hinweis'); ok(!/Krank eintragen/.test(a.text()), 'kein Angebot für heute'); eq(a.$('JSON.stringify(S.plan[1])'), p0);
+  ok(!/Prüf den Text und tippe/.test(a.text()), 'Hilfetext nach dem Ergebnis ausgeblendet (Design 9)'); eq(a.$("document.getElementById('siBefIn').tagName"), 'TEXTAREA');
+  a.noErrors();
+});
+
+test('FTP-Sätze: FTP-Test und Ziele gehen an den Coach; Jahreszahlen zählen nicht; „von … auf …“ nimmt die letzte Zahl; nicht bei Nachfragen', async () => {
+  const {a, L} = await siApp(); const F = t => siJ(a, `siWfErk(${JSON.stringify(t)})`);
+  eq(F('Verschieb den FTP-Test auf den 15.'), null); eq(F('FTP Check am Samstag 200 Minuten nach dem Frühstück'), null); eq(F('Mein FTP-Test hat 254 ergeben'), null);
+  eq(F('Meine FTP soll bis 2027 auf 280'), null, 'Ziel'); eq(F('Ich will meine FTP auf 300 bringen'), null); eq(F('My FTP goal is 300'), null); eq(F('I want my FTP at 280'), null);
+  eq(F('Meine FTP ist von 245 auf 254 gestiegen'), {ftp:254}); eq(F('My FTP went from 245 to 252 watts'), {ftp:252});
+  eq(F('FTP seit 2025 bei 240 Watt'), {ftp:240}, 'Jahreszahl übergangen'); eq(F('FTP 2027'), null); eq(F('FTP liegt bei 30'), null, 'unter 50');
+  a.$("coWuSt = {st:'leer', txt:'Verschieb den FTP-Test auf den 15.', open:true}"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 1, 'FTP-Test-Satz geht an den Coach');
+  /* Nachfrage: keine Notiz- und FTP-Erkennung, der Satz gehört zum Gespräch */
+  ok(a.$('coWuNfKann(coWuSt)'), 'Nachfrage möglich'); const nz0 = a.$('coDaNz(iso(0))');
+  a.$("coWuSt.txt = 'Meine FTP ist jetzt 240 Watt'"); await a.w.coWuSend(1); await a.tick(40); eq(L.n('/api/coach-wunsch'), 2, 'Nachfrage mit FTP geht an den Coach');
+  a.$("coWuSt.txt = 'Notiz: neue Kette'"); await a.w.coWuSend(1); await a.tick(40); eq(L.n('/api/coach-wunsch'), 3, 'Nachfrage mit „Notiz:“ geht an den Coach'); eq(a.$('coDaNz(iso(0))'), nz0, 'keine Notiz gespeichert');
+  a.noErrors();
+});
+
+test('Bedienung: Einwilligung als Dialog mit Fokus und Rückkehr aufs Mikrofon; großes Mikrofon nach einer Fahrt außerhalb von „Mehr“; 413 vom Server', async () => {
+  const {a, L} = await siApp({zu:false}); siKlick(a, 'si-heute'); await a.tick(30);
+  const box = a.w.document.getElementById('siAskBox'); ok(box, 'Dialog'); eq([box.getAttribute('role'), box.getAttribute('aria-modal')], ['dialog', 'true']); eq(a.$('document.activeElement && document.activeElement.id'), 'siAskBox', 'Fokus im Dialog');
+  siKnopf(a, 'Nicht jetzt'); await a.tick(10); eq(a.$('document.activeElement && document.activeElement.id'), 'si-heute', 'Fokus zurück aufs Mikrofon');
+  /* Mikrofon im zugeklappten „Mehr“ würde fehlen: es steht davor (fx-sigross), nur einmal */
+  const b = await siApp(); b.a.$("dfxAkt = () => ({}); dfxTeil = () => '<p>Auswertung der Fahrt</p>'; coWuSt = {st:'leer', txt:'', open:false}; render()");
+  ok(b.a.w.document.getElementById('fx-comehr'), '„Frag den Coach“ unter „Mehr“'); ok(b.a.w.document.getElementById('fx-sigross'), 'Mikrofon-Zeile davor');
+  eq(b.a.$("document.querySelectorAll('#si-heute').length"), 1, 'nur ein großes Mikrofon'); ok(!b.a.w.document.querySelector('#fx-comehr #si-heute'), 'nicht im zugeklappten „Mehr“');
+  b.a.$('siDyk()'); await b.a.tick(120); eq(b.a.$('document.activeElement && document.activeElement.id'), 'si-heute', 'Hinweis führt zum Mikrofon');
+  const c = await siApp({text:() => ({status:413, body:{error:'size', sek:75, heute:75}})}); await siSprechen(c.a, c.L, 'si-heute');
+  ok(/Die Aufnahme ist zu groß/.test(c.a.text()), 'Hinweis zu lang'); eq(c.a.$('S.si.s'), 75, 'gebuchte Sekunden vom Server'); eq(c.a.$('coWuSt.txt || ""'), '');
+  a.noErrors(); b.a.noErrors(); c.a.noErrors();
 });
 
 /* ---------- FTP und Gewicht ---------- */
@@ -302,13 +368,14 @@ test('FTP und Gewicht per Satz: nur vorausgefüllt in „Gewicht und FTP“, nie
   a.page(null); a.$("coWuSt = {st:'leer', txt:'Ich wiege 70,5 Kilo', open:true}"); await a.w.coWuSend(); await a.tick(30); eq(a.$('coWuSt.wf.kg'), 70.5); siKnopf(a, 'Zu Gewicht und FTP'); await a.tick(250);
   eq(a.$("document.getElementById('wfKg').value"), '70,5'); eq(a.$('S.p.weight'), kg0, 'Gewicht nicht gespeichert');
   /* Sprung über 20 %: nicht vorausgefüllt; 10–20 %: mit Hinweis */
-  eq(siJ(a, "siWfPruef({ftp:280}).ftp"), null); ok(a.$("siWfPruef({ftp:280}).hin[0]").includes('Ich trage deshalb nichts vor'));
+  eq(siJ(a, "siWfPruef({ftp:280}).ftp"), null); ok(a.$("siWfPruef({ftp:280}).hin[0]").includes('Ich fülle deshalb nichts aus'));
   eq(a.$("siWfPruef({ftp:256}).ftp"), 256); eq(a.$("siWfPruef({ftp:256}).hin.length"), 1); eq(a.$("siWfPruef({ftp:250}).hin.length"), 0, 'unter 10 % ohne Hinweis');
   eq(siJ(a, "siWfPruef({ftp:700}).ftp"), null, 'über 600 W'); eq(siJ(a, "siWfPruef({kg:250}).kg"), null, 'über 200 kg'); eq(a.$("siWfPruef({kg:75}).hin[0]"), 'Stimmt die Zahl beim Gewicht?', 'über 3 kg Abstand');
   /* Fragen bleiben Fragen an den Coach */
   eq(a.$("siWfErk('Ist meine FTP 240 Watt?')"), null); a.page(null); a.$("coWuDrop(1); coWuSt.txt = 'Ist meine FTP von 231 Watt gut?'"); await a.w.coWuSend(); await a.tick(30); eq(L.n('/api/coach-wunsch'), 1, 'Frage geht an den Coach');
   /* unter 18: Gewicht nicht vorausgefüllt */
   const b = await siApp({extra:"S.p.birthDate = '2009-06-01'; S.d.birthDate = '2009-06-01'"}); eq(b.a.$('coTpJung()'), true); eq(siJ(b.a, 'siWfPruef({kg:70}).kg'), null, 'unter 18 kein Gewicht'); eq(b.a.$('siWfPruef({ftp:235}).ftp'), 235);
+  b.a.$("coWuSt = {st:'leer', txt:'Ich wiege 70 Kilo', open:true}"); await b.a.w.coWuSend(); await b.a.tick(30); ok(/Trag dein Gewicht dort selbst ein/.test(b.a.text()), 'unter 18: Hinweis');
   a.noErrors(); b.a.noErrors();
 });
 
@@ -393,11 +460,15 @@ test('lib/sprache.mjs: Herkunft, Methode, Weg, Einrichtung, Pro-Code, Kennung, S
 });
 
 test('lib/sprache.mjs: 15 Minuten je Gerät und UTC-Tag, 60 s je Aufnahme abgerechnet, Monatsbudget, nichts außer dem Zähler gespeichert', async () => {
-  const P = await siLib('sprache'), {deps, sent} = spDeps({f:() => spGroq({text:'Eine Minute', duration:75})}), id = 'sprache-tag-0000000000001';
-  for (let k = 1; k <= 15; k++) { const r = await spCall(P, deps, {id}); eq([r.s, r.j.sek, r.j.heute], [200, 60, 60 * k], 'Aufnahme ' + k + ' (75 s gemeldet, 60 abgerechnet)'); }
+  const P = await siLib('sprache'), {deps, sent} = spDeps({f:() => spGroq({text:'Eine Minute', duration:60})}), id = 'sprache-tag-0000000000001';
+  for (let k = 1; k <= 15; k++) { const r = await spCall(P, deps, {id}); eq([r.s, r.j.sek, r.j.heute], [200, 60, 60 * k], 'Aufnahme ' + k); }
   const n = sent.length; const v = await spCall(P, deps, {id}); eq([v.s, v.j.error], [429, 'rate'], '16. Minute'); eq(sent.length, n, 'kein Groq-Aufruf');
   eq((await spCall(P, deps, {id:'sprache-tag-0000000000002'})).s, 200, 'anderes Gerät frei');
   eq((await spCall(P, {...deps, now:deps.now + 864e5}, {id})).s, 200, 'nächster UTC-Tag frei');
+  /* Länger als 65 s: Text verworfen (413), die echte Dauer zählt auf den Tag */
+  const lg = spDeps({f:() => spGroq({text:'Viel zu lang', duration:75})}), idl = 'sprache-tag-0000000000009';
+  const r75 = await spCall(P, lg.deps, {id:idl}); eq([r75.s, r75.j.error, r75.j.sek, r75.j.heute], [413, 'size', 75, 75]); ok(!JSON.stringify(r75.j).includes('Viel zu lang'), 'kein Text');
+  eq((await spCall(P, spDeps({f:() => spGroq({text:'Grenze', duration:65})}).deps)).s, 200, '65 s gehen noch');
   /* Dauer der App, wenn Groq keine liefert */
   const d = spDeps({f:() => spGroq({text:'kurz'})}).deps; eq((await spCall(P, d, {dauer:4200})).j.sek, 4, 'Dauer aus x-sprache-dauer');
   /* Budget: Zähler je Monat, voll → 503 ohne Aufruf */

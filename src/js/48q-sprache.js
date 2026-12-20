@@ -6,7 +6,8 @@
    damit über die vorhandenen Bestätigungsknöpfe (A4, V1); einen eigenen Sprach-Sonderweg an den Prüfungen vorbei gibt es nicht.
    Mikrofon (siMikro): Antippen startet, erneut Antippen beendet; sonst beendet eine Pause von 1,5 s (SI_STILLE) bzw. 1 Minute die
    Aufnahme. Format per MediaRecorder.isTypeSupported: WebM/Opus, sonst MP4 (ältere iPhones). Danach werden die Spuren gestoppt.
-   Die Aufnahme geht nur im Arbeitsspeicher an /api/sprache/text (Groq, USA) und wird nirgends gespeichert; in der App bleibt der Text.
+   Die Aufnahme geht nur im Arbeitsspeicher an /api/sprache/text (Groq, USA); der Vermittler speichert sie nicht, Groq ist ohne
+   Aufbewahrung eingerichtet (Zero Data Retention). In der App bleibt nur der Text.
    Orte: „Frag den Coach“ (cowu) und „Nachfragen“ (cownf), großes Mikrofon auf der Coach-Karte von Heute (heute: Text ins Feld,
    nicht senden), Befinden heute (feel), Notiz im Logbuch (lbnz), Logbuch-Suche (lbfq).
    Zustimmung: eigene, einmalige ausdrückliche Einwilligung (Art. 9: Audio kann Gesundheitsangaben enthalten), nur mit Pro-Code
@@ -62,8 +63,10 @@ const siK = (z, a) => String(z || '') + (a != null && a !== '' ? '-' + String(a)
 function siMikro(z, a, gross){
   try { if (!siAn()) return '';
     const k = siK(z, a), on = !!siRec && siRec.k === k, bz = !!siBusy && siBusy.k === k, n = gross ? 26 : 20;
-    const lbl = on ? 'Aufnahme beenden' : bz ? 'Aufnahme wird umgeschrieben' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
-    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:56px;height:56px" : ""}" aria-label="${lbl}" aria-pressed="${on ? 'true' : 'false'}"${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : svgI(on ? SI_IC_STOP : SI_IC, n)}</button>`;
+    /* Design: Tagesgrenze erreicht → gedämpft mit eigener Beschriftung (Antippen zeigt den Hinweis); der Name wechselt, daher kein aria-pressed */
+    const voll = !on && !bz && SI_TAG - siHeute() < 3;
+    const lbl = on ? 'Aufnahme beenden' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
+    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:56px;height:56px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : svgI(on ? SI_IC_STOP : SI_IC, n)}</button>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Antippen: läuft schon eine Aufnahme, beendet jedes Mikrofon sie (dasselbe Mikrofon startet dann keine neue) */
@@ -74,7 +77,7 @@ function siTipp(z, a){
     if (siBusy) return;
     siHush();
     if (!siAn()) return;
-    if (!siOk()) { siAsk = {z, a}; return render(); }
+    if (!siOk()) return siAskAuf(z, a);
     siStart(z, a);
   } catch (e) { elog(e); }
 }
@@ -157,12 +160,24 @@ async function siFertig(tok){
     return siEin(tok.z, tok.a, t);
   }
   const e = j && typeof j.error === 'string' ? j.error : '';
-  if (s === 429 && e === 'rate') { siBuch(SI_TAG); try { save(); } catch (er) { elog(er); } }
+  /* 429 „rate“: nur Hinweis, der eigene Zähler bleibt (der Server zählt nach UTC-Tag, die App nach dem Tag im Gerät).
+     413 „size“: zu lange Aufnahme, verworfen; die vom Server gebuchten Sekunden zählen auch hier */
+  if (s === 413 && j && isFinite(+j.sek) && +j.sek > 0) { siBuch(+j.sek); try { save(); } catch (er) { elog(er); } }
   try { coKiErr(e ? 'si-' + e : 'si-http-' + s); } catch (er) { elog(er); }
-  siMeld(k, s === 0 ? SI_T.netz : e === 'rate' ? SI_T.tag : e === 'rate-ip' ? SI_T.ip : e === 'budget' ? SI_T.budget : e === 'team' ? SI_T.team : e === 'config' ? SI_T.config : SI_T.fehler, 1);
+  siMeld(k, s === 0 ? SI_T.netz : e === 'rate' ? SI_T.tag : e === 'rate-ip' ? SI_T.ip : e === 'budget' ? SI_T.budget : e === 'team' ? SI_T.team : e === 'config' ? SI_T.config : e === 'size' || s === 413 ? SI_T.lang : SI_T.fehler, 1);
 }
 /* Erkannten Text in das Feld des Mikrofons setzen (an vorhandenen Text angehängt). Nichts wird gesendet oder ausgeführt (A1). */
-function siFokus(id){ setTimeout(() => { try { const el = document.getElementById(id); if (el && !el.disabled) { el.focus({preventScroll:false}); const n = (el.value || '').length; if (typeof el.setSelectionRange === 'function') el.setSelectionRange(n, n); } } catch (e) { elog(e); } }, 0); }
+function siFokus(id){ setTimeout(() => { try { const el = document.getElementById(id); if (el && !el.disabled) { if (el.tagName === 'TEXTAREA') siWachs(el); el.focus({preventScroll:false}); const n = (el.value || '').length; if (typeof el.setSelectionRange === 'function') el.setSelectionRange(n, n); } } catch (e) { elog(e); } }, 0); }
+/* Design: nach einer Spracheingabe ist das Feld ein mitwachsendes Textfeld (2–4 Zeilen), damit die Umschrift ganz prüfbar ist.
+   Getippt bleibt es das einzeilige Feld. Enter sendet wie bisher, Umschalt+Enter macht eine neue Zeile. */
+function siWachs(el){
+  try { if (!el) return; el.style.height = 'auto'; const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || 22, rand = el.offsetHeight - el.clientHeight;
+    const max = Math.round(lh * 4 + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + rand), h = el.scrollHeight + rand;
+    el.style.height = Math.max(44, Math.min(h, max)) + 'px'; el.style.overflowY = h > max ? 'auto' : 'hidden'; } catch (e) { elog(e); }
+}
+const siZeilen = t => Math.max(2, Math.min(4, Math.ceil(String(t || '').length / 32)));
+/* Textfeld nach Spracheingabe: gleiche id und Handler wie das einzeilige Feld (oin: oninput, sende: Ausdruck bei Enter) */
+const siTa = (id, cls, max, val, oin, sende, extra) => `<textarea id="${id}" class="inp sita ${cls}" rows="${siZeilen(val)}" maxlength="${max}" autocomplete="off" ${extra || ''} oninput="${oin};siWachs(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();${sende}}">${esc(val || '')}</textarea>`;
 function siEin(z, a, t){
   const dazu = (alt, max) => { alt = String(alt || '').trim(); return (alt ? alt + ' ' + t : t).slice(0, max); };
   try {
@@ -185,16 +200,19 @@ function siEin(z, a, t){
 /* ---------- Leiste unten: Aufnahme, Umschrift, Hinweise ---------- */
 function siLeiste(){
   try {
-    if (siRec) return `<div class="wp-undo ubar sibar" role="status" id="fx-sibar"><span class="sipkt" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="ubar-t block">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</span><span class="ubar-w block text-xs"><span id="si-zeit" data-noi18n>${siUhr(siRec.t0 ? Date.now() - siRec.t0 : 0)}</span> · <span>${siHeuteTxt()}</span></span></span><button onclick="siStop()">Fertig</button></div>`;
-    if (siBusy) return `<div class="wp-undo ubar sibar" role="status" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">Wird umgeschrieben …</span></div>`;
+    if (siRec) return `<div class="wp-undo ubar sibar" role="status" id="fx-sibar"><span class="sipkt" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="ubar-t block">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</span><span class="ubar-w block text-xs"><span id="si-zeit" data-noi18n aria-hidden="true">${siUhr(siRec.t0 ? Date.now() - siRec.t0 : 0)}</span><span aria-hidden="true"> · </span><span>${siHeuteTxt()}</span></span></span><button onclick="siStop()">Fertig</button></div>`;
+    if (siBusy) return `<div class="wp-undo ubar sibar sibar-o" role="status" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">Wird umgeschrieben …</span></div>`;
     if (siMsg) return `<div class="wp-undo ubar sibar" role="${siMsg.err ? 'alert' : 'status'}" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">${esc(siMsg.t)}</span><button class="ubar-x" aria-label="Hinweis schließen" onclick="siMsg=null;render()">${icX()}</button></div>`;
   } catch (e) { elog(e); }
   return '';
 }
 
 /* ---------- Zustimmung (einmalig, Art. 9) ---------- */
-function siJa(){ siSet('ok', {at:Date.now(), v:SI_V}); try { save(); } catch (e) { elog(e); } const a = siAsk; siAsk = null; if (a && a.z) siStart(a.z, a.a); else render(); }
-function siNein(){ siAsk = null; render(); }
+/* Einwilligung öffnen: Fokus in den Dialog; danach zurück auf das Mikrofon bzw. den Knopf in den Einstellungen (Design 4) */
+function siAskAuf(z, a){ siAsk = {z:z || '', a:a == null ? null : a}; render(); setTimeout(() => { try { const el = document.getElementById('siAskBox'); if (el) el.focus(); } catch (e) { elog(e); } }, 0); }
+function siAskZurueck(a){ setTimeout(() => { try { const el = document.getElementById(a && a.z ? 'si-' + siK(a.z, a.a) : 'siVorT') || document.getElementById('siEinB'); if (el) el.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0); }
+function siJa(){ siSet('ok', {at:Date.now(), v:SI_V}); try { save(); } catch (e) { elog(e); } const a = siAsk; siAsk = null; if (a && a.z) siStart(a.z, a.a); else render(); siAskZurueck(a); }
+function siNein(){ const a = siAsk; siAsk = null; render(); siAskZurueck(a); }
 function siWeg(){ if (siRec) { const t = siRec; siRec = null; clearInterval(t.tm); t.fertig = true; try { if (t.mr && t.mr.state !== 'inactive') t.mr.stop(); } catch (e) { elog(e); } siAufraeumen(t); }
   siHush(); siSet('ok', undefined); siBef = null; try { save(); } catch (e) { elog(e); } render(); }
 function siVorSet(v){ siSet('vor', v ? undefined : 0); if (!v) siHush(); try { save(); } catch (e) { elog(e); } render(); }
@@ -203,10 +221,10 @@ function siModal(){
     if (!siAsk) return '';
     if (!siAn()) { siAsk = null; return ''; }
     const p = t => `<p class="mt-2 text-sm">${t}</p>`;
-    return `<div class="exov" onclick="if(event.target===this)siNein()" role="dialog" aria-modal="true" aria-labelledby="siAskH"><div class="exbox" style="max-width:460px">
+    return `<div class="exov" onclick="if(event.target===this)siNein()" onkeydown="if(event.key==='Escape')siNein()"><div class="exbox" id="siAskBox" role="dialog" aria-modal="true" aria-labelledby="siAskH" tabindex="-1" style="max-width:460px;outline:none">
       <p class="eyebrow mb-2">Spracheingabe</p><h3 id="siAskH" class="hd text-2xl font-semibold">Sprechen statt tippen?</h3>
       ${p('Tippe aufs Mikrofon und sprich. Bei einer kurzen Pause hört die App auf, nach höchstens 1 Minute, zusammen höchstens 15 Minuten am Tag. Der erkannte Text steht dann im Feld. Du kannst ihn korrigieren, gesendet wird erst, wenn du tippst.')}
-      ${p('Dafür geht die Aufnahme über den Vermittler dieser App (Netlify, USA) an Groq (USA), das sie in Text umschreibt. Danach wird sie sofort verworfen und nirgends gespeichert. In der App bleibt nur der Text.')}
+      ${p('Dafür geht die Aufnahme über den Vermittler dieser App (Netlify, USA) an Groq (USA), das sie in Text umschreibt. Der Vermittler speichert sie nicht, und Groq ist so eingerichtet, dass es Aufnahme und Text nicht aufbewahrt. In der App bleibt nur der Text.')}
       ${p('Was du sagst, kann Gesundheitsangaben enthalten, etwa wenn du von Schmerzen erzählst. Sie gehen dann mit der Aufnahme an Groq. An den Coach schickt die App sie weiterhin nicht.')}
       ${p('Fragst du per Sprache, liest eine KI-Stimme die Antwort des Coachs vor. Dafür geht der Text der Antwort an Google Cloud (Verarbeitung in der EU). Das kannst du abschalten.')}
       <p class="mt-2 text-xs" style="color:var(--mute)">Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a in Verbindung mit Art. 9 Abs. 2 lit. a DSGVO). Du widerrufst sie jederzeit unter Einstellungen → Persönlicher Coach → Spracheingabe. Auf dem iPhone fragt das System bei jedem Start der App neu, ob sie das Mikrofon nutzen darf.</p>
@@ -225,7 +243,7 @@ function siBlock(){
       <label class="mt-2 flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="siVorT" type="checkbox" style="width:22px;height:22px" ${siVor() ? 'checked' : ''} onchange="siVorSet(this.checked)"> Antworten vorlesen</label>
       ${x('Fragst du per Sprache, liest eine KI-Stimme von Google die Antwort des Coachs vor. Ohne Internet oder bei einer Störung spricht die Stimme deines Geräts.')}
       <button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siWeg()">Zustimmung widerrufen</button>`;
-    else inner = `<p class="mt-1 text-sm">Sprich statt zu tippen: Das Mikrofon steht bei „Frag den Coach“, im Befinden, bei der Notiz und in der Suche im Logbuch.</p><button id="siEinB" class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siAsk={z:'',a:null};render()">Spracheingabe einschalten</button>`;
+    else inner = `<p class="mt-1 text-sm">Sprich statt zu tippen: Das Mikrofon steht bei „Frag den Coach“, im Befinden, bei der Notiz und in der Suche im Logbuch.</p><button id="siEinB" class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siAskAuf('', null)">Spracheingabe einschalten</button>`;
     return `<div class="mt-3" id="fx-si" style="border-top:1px solid var(--line);padding-top:12px"><p class="flex items-center gap-2 font-semibold"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(SI_IC, 18)}</span><span>Spracheingabe</span></p>${inner}${!u16 && tech ? x('Auf dem iPhone fragt das System bei jedem Start der App neu, ob sie das Mikrofon nutzen darf.') : ''}</div>`;
   } catch (e) { elog(e); return ''; }
 }
@@ -263,17 +281,23 @@ function siNachGesund(){
 
 /* ---------- Gesundheitskasten: Sätze für Spracheingabe (A3) und Warnzeichen (B1, B6) ---------- */
 const SI_112 = 'Bei starken oder anhaltenden Brustschmerzen, schwerer Atemnot oder Bewusstlosigkeit: Notruf 112.';
-const SI_KOPF_T = 'Nach einem Sturz auf den Kopf heute nicht fahren und ärztlich abklären lassen, auch wenn es dir gut geht.';
-/* B6: Kopfverletzung (die Wörter stehen auch in der Gruppe warn von CO_WU_GES); Fehlalarme sind hier hinnehmbar, Lücken nicht */
-const SI_KOPF_W = ['kopf aufgeschlagen', 'auf den kopf', 'mit dem kopf', 'kopf angeschlagen', 'helm', 'bewusstlos', 'gehirnerschuetterung', 'concussion', 'hit my head', 'banged my head', 'knocked out', 'unconscious'];
-const siKopf = t => { const n = coWuNorm(t); return SI_KOPF_W.some(w => n.includes(coWuNorm(w).trim())); };
+/* B6 (Fachabnahme F65): eigener Satz und eigene Notruf-Zeile bei einer Kopfverletzung */
+const SI_KOPF_T = 'Nach einem Sturz auf den Kopf fahr erst wieder, wenn es ärztlich abgeklärt ist, auch wenn es dir gut geht.';
+const SI_112_KOPF = 'Bei Bewusstlosigkeit, Krampfanfall, wiederholtem Erbrechen, stärker werdenden Kopfschmerzen oder Verwirrtheit: Notruf 112.';
+/* B6: Eindeutige Wörter (CO_WU_KOPF_W/RX in 48g) gelten überall. Schwache Wörter (Helm, auf/mit dem Kopf, knocked out) lösen nur in
+   eigenen Sätzen der Person aus (Frag den Coach, Befinden) und nur zusammen mit einem Sturz; sonst Fehlalarme in Notizen und KI-Texten. */
+const SI_KOPF_SCHWACH = ['=helm', 'helmet', 'auf den kopf', 'aufs kopf', 'mit dem kopf', 'knocked out', 'on my head', 'on the head'];
+const SI_KOPF_STURZ = ['sturz', 'stuerz', 'gefallen', 'aufgeschlagen', 'kaputt', 'crash', '=fell', 'fall off', 'came off'];
+const siWortIn = (n, L) => L.some(w0 => { const ganz = w0[0] === '=', w = coWuNorm(ganz ? w0.slice(1) : w0).trim(); return ganz ? n.includes(' ' + w + ' ') : n.includes(w); });
+const siKopfSchwach = t => { const n = coWuNorm(t); return siWortIn(n, SI_KOPF_SCHWACH) && siWortIn(n, SI_KOPF_STURZ); };
+const siKopf = t => { const n = coWuNorm(t); return siWortIn(n, CO_WU_KOPF_W) || CO_WU_KOPF_RX.some(r => r.test(n)) || siKopfSchwach(t); };
 /* A3: Bei Sprache ging die Aufnahme schon an den Umschrift-Dienst, also nur „nicht an den Coach“ */
 const siA3 = t => String(t || '').replace('Dein Satz wurde nicht gesendet.', 'Dein Satz ging nicht an den Coach.').replace('und dein Satz wurde nicht gesendet.', 'und dein Satz ging nicht an den Coach.');
 /* Zusätze im Kasten: Notruf (B1), Kopf (B6), gespeicherte Notiz (Notiz und Gesundheitswort in einem Satz) */
 function siGesZusatz(st){
   try {
     const z = [];
-    if (st.g === 'warn') { if (st.kopf) z.push(`<p class="mt-2 text-sm font-semibold" data-sige>${esc(SI_KOPF_T)}</p>`); z.push(`<p class="mt-2 text-sm font-semibold" data-sige>${esc(SI_112)}</p>`); }
+    if (st.g === 'warn') { if (st.kopf) z.push(`<p class="mt-2 text-sm font-semibold" data-sige>${esc(SI_KOPF_T)}</p>`); z.push(`<p class="mt-2 text-sm font-semibold" data-sige>${esc(st.kopf ? SI_112_KOPF : SI_112)}</p>`); }
     if (st.nz) z.push(`<p class="mt-2 text-sm">Deine Notiz für heute ist gespeichert.</p>`);
     return z.join('');
   } catch (e) { elog(e); return ''; }
@@ -309,24 +333,35 @@ function siNzUi(st){
    Ein Satz wie „Meine FTP ist jetzt 254 Watt“ oder „Ich wiege 71,5 Kilo“ ändert nie selbst etwas: Die App zeigt Vorher → Nachher als
    Ziffer mit Einheit und öffnet auf Tipp „FTP und Gewicht“ mit vorausgefülltem Wert; gespeichert wird dort über wfSave (Grenzen,
    Schnappschuss, Rückgängig). FTP: Sprung über 10 % mit Hinweis, über 20 % ohne Vorausfüllen (Z3). Gewicht: kein Kommentar, unter 18
-   nicht vorausgefüllt, über 3 kg Abstand „Stimmt die Zahl?“ (Z4). Fragen (Satz mit „?“) bleiben Fragen an den Coach. Nichts gesendet. */
+   nicht vorausgefüllt, über 3 kg Abstand „Stimmt die Zahl?“ (Z4). Fragen (Satz mit „?“) bleiben Fragen an den Coach. Nichts gesendet.
+   Fachabnahme/Code-Prüfung 4: Ziele und Wünsche (will, soll, möchte, Ziel, bringen, bis, want, goal, target) gehen an den Coach;
+   „FTP-Test“ bzw. „FTP-Check“ ist kein Wert; nur ganze Zahlen 50–600 nach „FTP“ (Jahreszahlen und Datumsteile zählen nicht);
+   bei „von … auf …“ gilt die letzte Zahl. */
+const SI_WF_ZIEL = / (?:will|willst|wollen|soll|sollte|sollen|moechte|moechten|ziel\w*|\w+ziel|bringen|bis|want|wants|wanna|goal|target|aim|aiming|hope|plan to|would like) /;
 function siWfErk(t){
   const s = String(t || '').replace(/\s+/g, ' ').trim(); if (!s || /\?\s*$/.test(s)) return null;
+  if (SI_WF_ZIEL.test(coWuNorm(s))) return null;
   const z = v => { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
-  const f = /\bftp\b[^0-9?]{0,30}?(\d{2,3})(?![\d.,]*\s*(?:kg|kilo))\s*(?:w\b|watt\b)?/i.exec(s);
-  const k = /\b(?:ich wiege|wiege ich|gewicht|i weigh|weight)\b[^0-9?]{0,25}?(\d{2,3}(?:[.,]\d)?)\s*(?:kg\b|kilo)/i.exec(s) || /\b(?:ich wiege|wiege ich|i weigh)\b[^0-9?]{0,25}?(\d{2,3}(?:[.,]\d)?)/i.exec(s);
-  const o = {}; if (f) o.ftp = Math.round(z(f[1])); if (k) o.kg = Math.round(z(k[1]) * 10) / 10;
+  const o = {};
+  if (!/\bftp[\s-]*(?:test|check)|\bftptest/i.test(s)) {
+    const m = /\bftp\b([^?]{0,45})/i.exec(s);
+    if (m) { const zahlen = [...m[1].matchAll(/(?<![\d.,])(\d{2,3})(?!\d|[.,]\d)(?!\s*(?:kg|kilo|%|prozent|percent|min|km|tag|tage|woche|week|day|\.\s*\d))/gi)].map(x => +x[1]).filter(v => v >= 50 && v <= 600);
+      if (zahlen.length) o.ftp = /\b(?:von|from)\b/i.test(m[1]) && /\b(?:auf|to)\b/i.test(m[1]) ? zahlen[zahlen.length - 1] : zahlen[0]; }
+  }
+  const k = /\b(?:ich wiege|wiege ich|gewicht|i weigh|weight)\b[^0-9?]{0,25}?(?<!\d)(\d{2,3}(?:[.,]\d)?)(?!\d)\s*(?:kg\b|kilo)/i.exec(s) || /\b(?:ich wiege|wiege ich|i weigh)\b[^0-9?]{0,25}?(?<!\d)(\d{2,3}(?:[.,]\d)?)(?!\d)/i.exec(s);
+  if (k) o.kg = Math.round(z(k[1]) * 10) / 10;
   return o.ftp || o.kg ? o : null;
 }
 function siWfPruef(o){
   const c = wfCur(), r = {ftp:null, kg:null, hin:[], alt:{ftp:Math.round(c.ftp || 0), kg:Math.round((c.kg || 0) * 10) / 10}};
   if (o.ftp) { const ok = o.ftp >= 50 && o.ftp <= 600, d = c.ftp > 0 ? Math.abs(o.ftp - c.ftp) / c.ftp : 0;
     if (!ok) r.hin.push('Die FTP muss zwischen 50 und 600 W liegen. Stimmt die Zahl?');
-    else if (d > .2) r.hin.push('Ungewöhnlich großer Sprung. Stimmt die Zahl? Sicherer ist ein Fitness-Check. Ich trage deshalb nichts vor.');
+    else if (d > .2) r.hin.push('Ungewöhnlich großer Sprung. Stimmt die Zahl? Sicherer ist ein Fitness-Check. Ich fülle deshalb nichts aus.');
     else { r.ftp = o.ftp; if (d > .1) r.hin.push('Ungewöhnlich großer Sprung. Stimmt die Zahl? Sicherer ist ein Fitness-Check.'); } }
   if (o.kg) { const ok = o.kg >= 30 && o.kg <= 200;
     if (!ok) r.hin.push('Das Gewicht muss zwischen 30 und 200 kg liegen. Stimmt die Zahl?');
-    else if (!coTpJung()) { r.kg = o.kg; if (c.kg > 0 && Math.abs(o.kg - c.kg) > 3) r.hin.push('Stimmt die Zahl beim Gewicht?'); } }
+    else if (!coTpJung()) { r.kg = o.kg; if (c.kg > 0 && Math.abs(o.kg - c.kg) > 3) r.hin.push('Stimmt die Zahl beim Gewicht?'); }
+    else r.jung = 1; /* unter 18: nicht vorausgefüllt, ohne Kommentar zur Zahl */ }
   r.o = o; return r;
 }
 function siWfUi(st){
@@ -337,7 +372,7 @@ function siWfUi(st){
   const voll = r.ftp || r.kg;
   return coWuBox(`<p class="text-sm font-semibold">FTP und Gewicht ändern?</p><ul class="mt-1 list-disc pl-5 text-sm" data-noi18n>${z.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${r.hin.map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span>${esc(h)}</span></p>`).join('')}
-    ${coWuP(voll ? 'Ich öffne „Gewicht und FTP“ mit dem Wert. Gespeichert wird erst, wenn du dort auf „Speichern“ tippst.' : 'Ich öffne „Gewicht und FTP“. Trag den Wert dort selbst ein.', 'color:var(--mute)')}
+    ${coWuP(voll ? 'Ich öffne „Gewicht und FTP“ mit dem Wert. Gespeichert wird erst, wenn du dort auf „Speichern“ tippst.' : r.jung && !o.ftp ? 'Ich öffne „Gewicht und FTP“.' : 'Ich öffne „Gewicht und FTP“. Trag den Wert dort selbst ein.', 'color:var(--mute)')}${r.jung ? coWuP('Trag dein Gewicht dort selbst ein.', 'color:var(--mute)') : ''}
     <div class="mt-3 flex flex-wrap gap-2">${coWuB('siWfAuf()', 'Zu Gewicht und FTP', true)}${coWuB('coWuDrop()', 'Schließen', false)}</div>`, r.hin.length > 0);
 }
 function siWfAuf(){
@@ -350,19 +385,38 @@ function siWfAuf(){
 }
 
 /* ---------- Befinden per Sprache (nur heute, A6; E1 b, B8–B12) ---------- */
-const SI_PLATT = ['platt', 'erschoepft', 'kaputt', 'ausgelaugt', 'am ende', 'total fertig', 'voellig fertig', 'beine wie blei', 'bleischwer', 'schwere beine',
+/* Fachabnahme 8: „kaputt“ und „am Ende“ nur mit „ich bin“ (SI_PLATT_RX), sonst zu breit („Kette kaputt“, „am Ende der Woche“) */
+const SI_PLATT = ['platt', 'erschoepft', 'ausgelaugt', 'total fertig', 'voellig fertig', 'beine wie blei', 'bleischwer', 'schwere beine',
   'exhausted', 'wiped out', 'knackered', 'shattered', 'dead legs', 'heavy legs', 'drained', 'wrecked'];
 const SI_SCHLAF = ['schlecht geschlafen', 'wenig geschlafen', 'kaum geschlafen', 'nicht geschlafen', 'kurz geschlafen', 'wenig schlaf', 'kaum schlaf', 'stunden schlaf', 'schlaflos', 'kurze nacht',
   'slept badly', 'slept poorly', 'bad sleep', 'poor sleep', 'little sleep', 'hardly slept', 'barely slept', "didn't sleep", 'didnt sleep', 'hours of sleep', 'not much sleep', 'short night'];
 const SI_STRESS = ['stress', 'langer tag', 'anstrengender tag', 'viel arbeit', 'hektisch', 'long day', 'busy day', 'hectic'];
+const SI_PLATT_RX = / (?:ich bin|bin ich|i am|i'm)(?: [a-z]+){0,2} (?:kaputt|am ende) /;
+/* Tester-Befund: Verneinung bis drei Wörter davor („nicht schlecht geschlafen“, „kein Stress“, „gar nicht platt“) setzt nichts;
+   „aber“ bzw. „but“ beendet die Verneinung („nicht schlecht, aber müde“) */
+const SI_NEIN = ['nicht', 'kein', 'keine', 'keinen', 'keiner', 'nie', 'niemals', 'not', 'no', 'never', "don't", 'dont', "isn't", "wasn't", "haven't"];
+const SI_NEIN_STOP = ['aber', 'doch', 'jedoch', 'sondern', 'but', 'though', 'however'];
+function siTrifft(n, w){
+  let i = n.indexOf(w);
+  while (i >= 0) {
+    let vor = n.slice(0, i).trim().split(' ').filter(Boolean); const st = Math.max(...SI_NEIN_STOP.map(x => vor.lastIndexOf(x)));
+    if (st >= 0) vor = vor.slice(st + 1);
+    if (!vor.slice(-3).some(x => SI_NEIN.includes(x))) return true; /* eine nicht verneinte Fundstelle reicht */
+    i = n.indexOf(w, i + 1);
+  }
+  return false;
+}
 const SI_MUEDE = ['muede', 'schlapp', ' k o ', ' ko ', 'nicht fit', 'keine energie', 'energielos', 'tired', 'sleepy', 'fatigued', 'no energy', 'low energy'];
 /* Ergebnis: {g, kopf} (Gesundheitsgruppe: nur Knöpfe), {lv, why} (müde/platt) oder null (nicht erkannt) */
 function siBefErk(t){
-  const n = coWuNorm(t), g = coWuGesund(t), hat = L => L.some(w => n.includes(w.startsWith(' ') ? w : coWuNorm(w).trim()));
-  if (g && g.g !== 'sonst') return {g:g.g, kopf:g.g === 'warn' && siKopf(t)};
+  const n = coWuNorm(t), hat = L => L.some(w => siTrifft(n, w.startsWith(' ') ? w : coWuNorm(w).trim()));
+  let g = coWuGesund(t); if ((!g || g.g !== 'warn') && siKopfSchwach(t)) g = {g:'warn', w:'kopf'}; /* B6: eigener Satz mit Sturz */
+  /* gestern/vorgestern (nicht „seit gestern“): kein Eintrag für heute anbieten */
+  const frueher = / (?:gestern|vorgestern|yesterday)/.test(n) && !/ (?:seit|since) (?:gestern|vorgestern|yesterday)/.test(n);
+  if (g && g.g !== 'sonst') return {g:g.g, kopf:g.g === 'warn' && siKopf(t), ...(frueher ? {frueher:1} : {})};
   /* B10: „Ruhepuls erhöht“ ohne weiteres Gesundheitswort → „Richtig platt“ anbieten; sonst kein Rat (B7) */
-  if (g) return / ruhepuls/.test(n) && /(hoch|erhoeht|high|raised|elevated)/.test(n) && !coWuGesund(n.replace(/ruhepuls\w*/g, ' ')) ? {lv:'heavy'} : {g:'sonst'};
-  if (hat(SI_PLATT)) return {lv:'heavy'};
+  if (g) return / ruhepuls/.test(n) && /(hoch|hoeher|erhoeht|high|raised|elevated)/.test(n) && !coWuGesund(n.replace(/ruhepuls\w*/g, ' ')) ? {lv:'heavy'} : {g:'sonst'};
+  if (hat(SI_PLATT) || SI_PLATT_RX.test(n)) return {lv:'heavy'};
   if (hat(SI_SCHLAF)) return {lv:'tired', why:'sleep'};
   if (hat(SI_STRESS)) return {lv:'tired', why:'stress'};
   if (hat(SI_MUEDE)) return {lv:'tired'};
@@ -385,7 +439,9 @@ function siBefRes(i, r){
   const B = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
   const box = (txt, kn, warn) => `<div class="mt-2 p-3" role="status" style="background:var(--tint);border:1px solid ${warn ? 'var(--coWarnLine)' : 'var(--line)'}">${txt}${kn ? `<div class="mt-3 flex flex-wrap gap-2">${kn}</div>` : ''}</div>`;
   const wp = (t, a) => `<p class="flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span${a ? ' data-sige' : ''}>${esc(t)}</span></p>`;
-  if (r.g === 'warn') return box(wp(HLTH_T[2], 1) + (r.kopf ? `<p class="mt-2 text-sm font-semibold" data-sige>${esc(SI_KOPF_T)}</p>` : '') + `<p class="mt-2 text-sm font-semibold" data-sige>${esc(SI_112)}</p>`, B('siBefWarn()', 'Heute Ruhetag', true), true);
+  if (r.g === 'warn') return box(wp(HLTH_T[2], 1) + (r.kopf ? `<p class="mt-2 text-sm font-semibold" data-sige>${esc(SI_KOPF_T)}</p>` : '') + `<p class="mt-2 text-sm font-semibold" data-sige>${esc(r.kopf ? SI_112_KOPF : SI_112)}</p>`, B('siBefWarn()', 'Heute Ruhetag', true), true);
+  /* Code-Prüfung 7: Satz über gestern oder vorgestern („gestern krank“): nur Hinweis, kein Eintrag für heute anbieten */
+  if (r.frueher && (r.g === 'schmerz' || r.g === 'infekt')) return box(wp('Das klingt nach einem früheren Tag. Hier trägst du nur ein, wie es dir heute geht. Geht es dir heute noch so, wähle unten die passende Stufe.'), '', true);
   if (r.g === 'schmerz') return box(wp('Das klingt nach Schmerzen oder einer Verletzung. Stimmt das, trag es mit einem Tipp ein.'), B(`siBefSetze(${ja(i)}, 'inj')`, 'Schmerzen oder verletzt eintragen', true), true);
   if (r.g === 'infekt') return box(wp('Das klingt nach einem Infekt. Bei Fieber oder Beschwerden unterhalb des Halses: „Krank“. Nur Schnupfen oder Halskratzen ohne Fieber: „Leicht erkältet“.'), B(`siBefSetze(${ja(i)}, 'sick')`, 'Krank eintragen', true) + B(`siBefSetze(${ja(i)}, 'neck')`, 'Leicht erkältet eintragen', false), true);
   if (r.g === 'sonst') return box(wp('Zu Medikamenten, Arztbesuchen und anderen Gesundheitsthemen gibt die App keinen Rat. Am Plan ändert sich nichts.'), '', true);
@@ -395,9 +451,12 @@ function siBefRes(i, r){
 function siBefUi(i){
   try { if (i !== todayIdx() || !siAn()) return '';
     const b = siBef && siBef.i === i ? siBef : null;
-    const kopf = `<div class="mt-2 flex items-center gap-2">${siMikro('feel', String(i))}<span class="min-w-0 flex-1 text-sm" style="color:var(--mute)">${b ? 'Prüf den Text und tippe auf „Übernehmen“.' : 'Oder sag einfach, wie es dir geht.'}</span></div>`;
+    /* Design 9: Hilfetext nur vor dem Ergebnis */
+    const hilfe = b ? (b.res ? '' : 'Prüf den Text und tippe auf „Übernehmen“.') : 'Oder sag einfach, wie es dir geht.';
+    const kopf = `<div class="mt-2 flex items-center gap-2">${siMikro('feel', String(i))}${hilfe ? `<span class="min-w-0 flex-1 text-sm" style="color:var(--mute)">${hilfe}</span>` : ''}</div>`;
     if (!b) return kopf;
-    return `<div id="fx-sibef">${kopf}<div class="mt-2 flex gap-2"><input id="siBefIn" class="inp min-w-0 flex-1" style="min-height:44px" maxlength="300" autocomplete="off" aria-label="Was du gesagt hast" value="${esc(b.txt)}" oninput="if(siBef)siBef.txt=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();siBefGo(${ja(i)})}"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="siBefGo(${ja(i)})">Übernehmen</button></div>${b.res ? siBefRes(i, b.res) : ''}</div>`;
+    /* Design 2: mitwachsendes Textfeld (2–4 Zeilen), „Übernehmen“ darunter */
+    return `<div id="fx-sibef">${kopf}<div class="mt-2">${siTa('siBefIn', 'w-full', 300, b.txt, 'if(siBef)siBef.txt=this.value', `siBefGo(${ja(i)})`, 'aria-label="Was du gesagt hast"')}<button class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siBefGo(${ja(i)})">Übernehmen</button></div>${b.res ? siBefRes(i, b.res) : ''}</div>`;
   } catch (e) { elog(e); return ''; }
 }
 
@@ -406,7 +465,9 @@ function siDyk(){
   if (!coWuOn() || !siAn()) return dykSet('settings', coKiOn() ? 'si' : 'coki');
   try { if (coMinAn()) { S.coach.min = 0; save(); } } catch (e) { elog(e); }
   coWuFdTag(); if (!coWuNfKann(coWuSt)) coWuSt = {st:'leer', txt:'', open:false};
-  navGo(null); dykFocus('fx-cowu', ['#si-heute', '#si-cowu', '#coWuBtn']);
+  navGo(null); /* nach einer Fahrt steht das große Mikrofon außerhalb von „Mehr“ (fx-sigross) */
+  let id = 'fx-cowu'; try { if (document.getElementById('fx-sigross')) id = 'fx-sigross'; } catch (e) { elog(e); }
+  dykFocus(id, ['#si-heute', '#si-cowu', '#coWuBtn']);
 }
 DYK_FN.siDyk = () => siDyk();
 WN_IC.si = SI_IC;

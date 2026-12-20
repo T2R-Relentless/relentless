@@ -328,7 +328,7 @@ function coTeamSec(){
       ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen mit Puls (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
       ${x('Nur mit „Fahrten automatisch auswerten lassen“: nach jeder eingelesenen Fahrt automatisch, höchstens einmal je Fahrtag, deren Kennzahlen mit Puls für die Karte „Deine Fahrt“, ohne FTP, Trittfrequenz und Anstrengung als Zahl.')}
       ${x('Nur mit „Einschätzung aus Gesundheitsdaten an den KI-Coach geben“ zusätzlich beim Bericht: die Einschätzung aus deinen Gesundheitsdaten von Garmin als Wort (Bereit, Eher ruhig, Erholung zuerst) und welche der drei Werte auffällig sind. „Frag den Coach“ bekommt davon nichts.')}
-      ${x('Nur mit Zustimmung zur Spracheingabe: deine Aufnahme an Groq (USA) zum Umschreiben, danach verworfen, und beim Vorlesen der Text der Antwort an Google (EU).')}
+      ${x('Nur mit Zustimmung zur Spracheingabe: deine Aufnahme an Groq (USA) zum Umschreiben, ohne Aufbewahrung, und beim Vorlesen der Text der Antwort an Google (EU).')}
       ${x('Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl, Befinden, Gewicht, Ort, Datum. Ohne die Zustimmung oben auch keine Einschätzung daraus. Bei Krankheit oder Schmerzen geht nichts raus.')}
       ${x('Dazu der Pro-Code und eine zufällige Gerätekennung zur Prüfung. Netlify und Anthropic verarbeiten das in den USA, der Server der App speichert nichts davon. Code löschen beendet das sofort.')}`, {id:'coKiWas', cls:'mt-2'})}</section>`;
 }
