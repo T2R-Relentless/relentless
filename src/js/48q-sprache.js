@@ -25,6 +25,8 @@
 const SI_V = 1, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1500, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
 /* Symbol: Schallwelle aus fünf Balken (Sprachassistent), runde Enden; beim Aufnehmen bewegen sich die Balken (.siw1–5 in app.css) */
 const SI_IC = [[4, 10, 14], [8, 7, 17], [12, 4, 20], [16, 7, 17], [20, 10, 14]].map((b, i) => `<path class="siw siw${i + 1}" stroke-linecap="round" stroke-width="2.2" d="M${b[0]} ${b[1]}V${b[2]}"/>`).join('');
+/* Tastatur: „Lieber schreiben“ neben dem großen Sprachknopf */
+const SI_IC_TAST = '<rect x="2.5" y="6.5" width="19" height="11" rx="1.5"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13.5h1M16.5 13.5h1M9 14h6"/>';
 const SI_IC_STOP = '<rect x="7" y="7" width="10" height="10" fill="currentColor" stroke="none"/>';
 const SI_T = {
   nichts:'Ich habe nichts verstanden. Tippe noch einmal aufs Mikrofon und sprich etwas näher am Gerät.',
@@ -211,8 +213,10 @@ function siGlowSet(){
 }
 function siLeiste(){
   try { siGlowSet();
-    if (siRec) return `<div class="wp-undo ubar sibar" role="status" id="fx-sibar"><span class="sipkt" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="ubar-t block">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</span><span class="ubar-w block text-xs"><span id="si-zeit" data-noi18n aria-hidden="true">${siUhr(siRec.t0 ? Date.now() - siRec.t0 : 0)}</span><span aria-hidden="true"> · </span><span>${siHeuteTxt()}</span></span></span><button onclick="siStop()">Fertig</button></div>`;
-    if (siBusy) return `<div class="wp-undo ubar sibar sibar-o" role="status" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">Wird umgeschrieben …</span></div>`;
+    /* F65 (Wunsch): keine sichtbare Leiste beim Zuhören und Umschreiben, das zeigen die schwingende Welle und der leuchtende Rand.
+       Für Screenreader bleibt eine unsichtbare Statuszeile. Beenden: Welle erneut antippen oder nach 1,5 s Pause. */
+    if (siRec) return `<div class="sr-only" role="status" id="fx-sibar">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</div>`;
+    if (siBusy) return `<div class="sr-only" role="status" id="fx-sibar">Wird umgeschrieben …</div>`;
     if (siMsg) return `<div class="wp-undo ubar sibar" role="${siMsg.err ? 'alert' : 'status'}" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">${esc(siMsg.t)}</span><button class="ubar-x" aria-label="Hinweis schließen" onclick="siMsg=null;render()">${icX()}</button></div>`;
   } catch (e) { elog(e); }
   return '';

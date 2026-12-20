@@ -916,9 +916,9 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .ubars .sibar.sibar-o{padding-right:12px}
 
 /* F65 (Wunsch): großer Sprachknopf statt „Frag den Coach“, darunter „Lieber schreiben“ als Textlink */
-.sigross-w{display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:6px}
+.sigross-w{position:relative;display:flex;justify-content:center;align-items:center;padding-top:6px}
 .sigross-w .simk.simk-g{align-self:center}
-.sischreib{min-height:44px;padding:0 12px;background:none;border:0;color:var(--coach);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sischreib{position:absolute;right:-6px;bottom:0;display:inline-flex;align-items:center;justify-content:center;padding:0;background:none;border:0;color:var(--mute);cursor:pointer}.sischreib:hover{color:var(--coach)}.sischreib:focus-visible{outline:2px solid var(--coach)}
 #fx-sigross .simk.simk-g{width:56px!important;height:56px!important;min-width:56px;min-height:56px}
 /* Leuchtender Rand beim Zuhören (wie ein Sprachassistent): drehender Farbverlauf nur am Rand, dazu weicher Schein nach innen */
 @property --siA{syntax:'<angle>';inherits:false;initial-value:0deg}

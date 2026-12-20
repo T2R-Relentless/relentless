@@ -73,8 +73,8 @@ test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrig
   eq(a.$("document.getElementById('si-heute').hasAttribute('aria-pressed')"), false, 'kein aria-pressed, der Name wechselt (Design 11)');
   siKlick(a, 'si-heute'); await a.tick(30);
   eq(L.gum, 1, 'Mikrofon angefragt'); eq(L.c.audio.echoCancellation, true); eq(L.recs.length, 1); eq(L.recs[0].mimeType, 'audio/webm;codecs=opus', 'WebM/Opus');
-  ok(/Ich höre zu/.test(a.text()) && /heute 0 von 15 Min\./.test(a.text()), 'Leiste mit Tageszähler'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Aufnahme beenden');
-  eq(a.$("document.getElementById('si-zeit').getAttribute('aria-hidden')"), 'true', 'Uhr wird nicht jede Sekunde angesagt (Design 3)');
+  eq(a.$("(()=>{const e=document.getElementById('fx-sibar');return e&&e.className+'|'+e.getAttribute('role')+'|'+e.textContent})()"), 'sr-only|status|Ich höre zu …', 'keine sichtbare Leiste, nur Statuszeile für Screenreader'); ok(a.w.document.getElementById('si-glow'), 'leuchtender Rand'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Aufnahme beenden');
+  eq(a.w.document.getElementById('si-zeit'), null, 'keine Uhr, nichts wird jede Sekunde angesagt (Design 3)');
   const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 900); await a.tick(150);
   L.lvl = 0; a.setNow(t0 + 900 + 1400); await a.tick(150); ok(a.$('!!siRec'), 'nach 1,4 s Pause noch aktiv');
   a.setNow(t0 + 900 + 1600); await a.tick(150); await a.tick(60);
@@ -383,7 +383,7 @@ test('FTP und Gewicht per Satz: nur vorausgefüllt in „Gewicht und FTP“, nie
 test('Englisch: Einwilligung, Leiste, Hinweise übersetzt; Umschrift und Stimme in Englisch; Notiz und FTP-Satz auf Englisch', async () => {
   const {a, L} = await siApp({en:true, zu:false}); siKlick(a, 'si-heute'); await a.tick(30); const t = a.text();
   ok(/Speak instead of typing\?/.test(t) && /Agree and record/.test(t) && /Not now/.test(t), 'Einwilligung englisch'); ok(!/Sprechen statt|Zustimmen|Aufnahme geht/.test(t), 'kein Deutsch: ' + t.slice(-600));
-  siKnopf(a, 'Agree and record'); await a.tick(30); ok(/I'm listening/.test(a.text()) && /today 0 of 15 min/.test(a.text()), 'Leiste englisch');
+  siKnopf(a, 'Agree and record'); await a.tick(30); eq(a.$("document.getElementById('fx-sibar').textContent"), "I'm listening …", 'Statuszeile englisch');
   const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 900); await a.tick(150); L.lvl = 0; a.setNow(t0 + 2600); await a.tick(150); await a.tick(60);
   eq(L.net.find(x => x.u === '/api/sprache/text').h['x-sprache-sprache'], 'en');
   await a.w.siSprich('Hello'); eq(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).sprache, 'en');
