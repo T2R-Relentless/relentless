@@ -23,15 +23,15 @@ function lbfApply(L){
 }
 function lbfListH(L){
   if (L.length) return lbfMemo ? lbfMemo.list(L) : '';
-  return `<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Keine Fahrten für diese Suche. Ändere den Suchbegriff oder setze die Filter zurück.</p><button class="ghost mt-3 !w-auto text-sm" style="min-height:44px" onclick="lbfReset()">Filter zurücksetzen</button></section>`;
+  return `<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Keine Fahrten für diese Suche. Ändere den Suchbegriff oder setze die Filter zurück.</p><button class="ghost mt-3 !w-auto text-sm" style="min-height:44px" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></section>`;
 }
 function lbfCnt(n0, n){
   if (!lbfOn()) return '';
-  return `<p class="lbf-cnt text-sm"><span>${n} von ${n0} ${n0 === 1 ? 'Fahrt' : 'Fahrten'}</span><span aria-hidden="true"> · </span><button class="lbf-rs" onclick="lbfReset()">Filter zurücksetzen</button></p>`;
+  return `<p class="lbf-cnt text-sm"><span>${n} von ${n0} ${n0 === 1 ? 'Eintrag' : 'Einträgen'}</span><span aria-hidden="true"> · </span><button class="lbf-rs" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></p>`;
 }
 const lbfNTxt = () => lbfN() ? ` (${lbfN()})` : '';
-function lbfUi(L0, L){
-  const ys = [...new Set(L0.map(a => String(a.day || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)).concat(lbfY ? [lbfY] : []))].sort().reverse();
+function lbfUi(L0, L, Y){
+  const ys = [...new Set((Y || L0).map(a => String(a.day || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)).concat(lbfY ? [lbfY] : []))].sort().reverse();
   const mn = lang() === 'en' ? I_MONEN : I_MON, o = (v, t, s, ni) => `<option value="${esc(v)}"${s ? ' selected' : ''}${ni ? ' data-noi18n' : ''}>${esc(t)}</option>`;
   const yS = `<select id="lbf-y" class="inp lbf-sel" aria-label="Jahr" onchange="lbfSet('y',this.value)"><option value="">Alle Jahre</option>${ys.map(y => o(y, y, y === lbfY)).join('')}</select>`;
   const mS = `<select id="lbf-m" class="inp lbf-sel" aria-label="Monat" onchange="lbfSet('m',this.value)"><option value="">Alle Monate</option>${mn.map((t, i) => o(String(i + 1).padStart(2, '0'), t, String(i + 1).padStart(2, '0') === lbfM, 1)).join('')}</select>`;

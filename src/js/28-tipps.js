@@ -128,7 +128,7 @@ const DYK = [
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
 const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', null, '#gmWipeB'], wx:['set-wx', 'fx-wx', '#wxQ'], hr:['set-hr', 'fx-hr', '#hrMaxI'], wf:['set-wf', null, '#wfKg'], shift:['set-ali', 'fx-shift'], ali:['set-ali', 'fx-ali'],
-  tb:['set-ali', 'fx-tb', '#fx-tb input'], vac:['set-ali', 'fx-vac', '#fx-vac input[type=date]'], age:['set-age', 'fx-age', '#bdD'], sq:['set-sq', null], sqh:['set-sq', null, ['#sqT-hints', '#sqT-voice']], sqk:['set-sq', null, ['#sqT-takt']], theme:['set-lang', 'fx-theme'], lang:['set-lang', 'fx-lang']};
+  tb:['set-ali', 'fx-tb', '#fx-tb input'], vac:['set-ali', 'fx-vac', '#fx-vac input[type=date]'], age:['set-age', 'fx-age', '#bdD'], sq:['set-sq', null], sqh:['set-sq', null, ['#sqT-hints', '#sqT-voice']], sqk:['set-sq', null, ['#sqT-takt']], gmc:['set-gm', 'fx-gmc', '[data-gmbed]'] /* F64: Suche → Anfang der Garmin-Karte bzw. „Verbinden“, nie Trennen oder Löschen */, theme:['set-lang', 'fx-theme'], lang:['set-lang', 'fx-lang']};
 /* Unterseiten, die über ihre Hauptseite geöffnet werden (dann führt „Zurück“ dorthin) */
 const DYK_UP = {svo2:'state', shg:'state'};
 function dykSet(p, k){ const at = p === 'settings' && DYK_AT[k]; if (at) { goPg('settings'); goPg(at[0]); dykFocus(at[1], at[2]); return; } if (DYK_UP[p]) goPg(DYK_UP[p]); goPg(p); dykFocus('fx-' + k); }

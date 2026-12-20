@@ -131,16 +131,9 @@ test('Unter 18: keine Gewichts- und Mengenthemen in der Suche, Gegenprobe Erwach
   a.noErrors(); b.noErrors();
 });
 
-/* DYK-Einträge, die bewusst nicht in der Suche stehen. Es gibt dafür in src/ keine Liste (Befund F64): Wer einen neuen Hinweis
-   ohne SR_T-Titel anlegt, fällt hier auf und muss ihn entweder in SR_T aufnehmen oder hier begründet eintragen. */
-const SR_OHNE = {
-  pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
-  team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
-  cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
-  cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
-};
+/* Bewusst ausgenommene Hinweise stehen in src/js/20a-suche.js (SR_OHNE) */
 test('Vollständigkeit: jeder Hinweis aus „Wusstest du schon?“ ist im Katalog, in SR_T oder bewusst ausgenommen', async () => {
-  const a = await srApp();
+  const a = await srApp(), SR_OHNE = a.$('SR_OHNE');
   const r = a.$(`(() => { const co = Object.keys(CO_FN), sr = Object.keys(SR_T);
     return {dyk:DYK.map(t => [t[0], !!t[3], String(t[3] || '')]), setA:Object.values(SR_SET).map(x => x[0]).filter(Boolean), co, sr, coOhneT:co.filter(k => !SR_T[k]), tOhne:sr.filter(k => !CO_FN[k] && !DYK.some(t => t[0] === k)),
       syn:[].concat(...SR_SYN.map(x => x[0])), set:Object.keys(SR_SET), w:Object.keys(SR_W)}; })()`);

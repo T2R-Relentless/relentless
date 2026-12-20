@@ -97,20 +97,20 @@ const lbfType = (a, v) => a.$(`(() => { const q = document.getElementById('lbf-q
 
 test('F64 Logbuch-Filter: Suche nach Name, Datum und Monat (DE), Zähler, leere Trefferliste', async () => {
   const a = await lbfApp(); eq(a.$('lbfMemo.L0.length'), 8, 'ungefiltert'); eq(lbfCntT(a), '', 'ohne Filter kein Zähler');
-  lbfType(a, 'feierabend'); eq(lbfIds(a), 'c', 'Wortanfang im Namen'); eq(lbfCntT(a), '1 von 8 Fahrten · Filter zurücksetzen', 'Zähler'); eq(lbfShown(a), 1, 'eine Zeile in der Liste');
+  lbfType(a, 'feierabend'); eq(lbfIds(a), 'c', 'Wortanfang im Namen'); eq(lbfCntT(a), '1 von 8 Einträgen · Zurücksetzen', 'Zähler'); eq(lbfShown(a), 1, 'eine Zeile in der Liste');
   lbfType(a, 'TAUNUS'); eq(lbfIds(a), 'c', 'Groß-/Kleinschreibung egal, Wortmitte');
   lbfType(a, 'bergtour feldberg'); eq(lbfIds(a), 'e', 'mehrere Wörter: alle müssen passen');
   lbfType(a, 'bergtour taunus'); eq(lbfIds(a), '', 'mehrere Wörter, eines passt nicht');
   lbfType(a, '28.03.'); eq(lbfIds(a), 'e', 'Datum TT.MM.'); lbfType(a, '28.03.2027'); eq(lbfIds(a), 'e', 'Datum TT.MM.JJJJ');
   lbfType(a, '3.1.2027'); eq(lbfIds(a), 'c', 'Datum ohne führende Null'); lbfType(a, '2026-12-27'); eq(lbfIds(a), 'a', 'ISO-Datum');
-  lbfType(a, 'märz'); eq(lbfIds(a), 'g,s1,f,e', 'Monatsname mit Umlaut, auch Übungseinheit'); eq(lbfCntT(a), '4 von 8 Fahrten · Filter zurücksetzen');
+  lbfType(a, 'märz'); eq(lbfIds(a), 'g,s1,f,e', 'Monatsname mit Umlaut, auch Übungseinheit'); eq(lbfCntT(a), '4 von 8 Einträgen · Zurücksetzen');
   lbfType(a, 'maerz'); eq(lbfIds(a), 'g,s1,f,e', 'Umschreibung ae'); lbfType(a, 'March'); eq(lbfIds(a), 'g,s1,f,e', 'englischer Monatsname auch in der deutschen App');
   lbfType(a, 'dezember'); eq(lbfIds(a), 'b,a', 'Dezember 2026; Fahrt b ohne TSS (kein Leistungsmesser) wird gefunden');
   lbfType(a, 'sonntag'); eq(lbfIds(a), 'e,c,a', 'Wochentag');
   lbfType(a, 'rolle'); eq(lbfIds(a), 'g', 'Rollenfahrt');
   lbfType(a, 'xyzgibtsnicht'); eq(lbfIds(a), ''); let t = a.text();
   ok(/Keine Fahrten für diese Suche/.test(t) && a.$("!!document.querySelector('#lbf-list button[onclick=\"lbfReset()\"]')"), 'leere Trefferliste mit Knopf zum Zurücksetzen: ' + t.slice(-300));
-  eq(lbfCntT(a), '0 von 8 Fahrten · Filter zurücksetzen');
+  eq(lbfCntT(a), '0 von 8 Einträgen · Zurücksetzen');
   ok(a.$("document.querySelector('#lbf-list button').offsetHeight") >= 44, 'Knopf mindestens 44 pt');
   lbfType(a, '   '); eq(lbfIds(a), 'g,s1,f,e,d,c,b,a', 'nur Leerzeichen filtert nicht'); eq(lbfCntT(a), '', 'und zeigt keinen Zähler');
   ok(a.$("lbChart().length") > 0 && a.$("(lbSums('w', lbCh)['2027-03-22'] || {}).km") === 60, 'Grafik bleibt ungefiltert'); a.noErrors();
@@ -131,7 +131,7 @@ test('F64 Logbuch-Filter: Jahr und Monat, Kombination mit Suche, Zurücksetzen',
   eq(a.$("[...document.querySelectorAll('#lbf-y option')].map(o => o.value).join(',')"), ',2027,2026', 'Jahre aus den Fahrten, neueste zuerst');
   eq(a.$("document.querySelectorAll('#lbf-m option').length"), 13, 'Alle Monate + 12');
   ok(!a.$("document.getElementById('fx-lbf').open"), 'Filterbereich zunächst zu');
-  a.$("lbfSet('y', '2027')"); eq(lbfIds(a), 'g,s1,f,e,d,c'); eq(lbfCntT(a), '6 von 8 Fahrten · Filter zurücksetzen');
+  a.$("lbfSet('y', '2027')"); eq(lbfIds(a), 'g,s1,f,e,d,c'); eq(lbfCntT(a), '6 von 8 Einträgen · Zurücksetzen');
   a.$("lbfSet('m', '01')"); eq(lbfIds(a), 'd,c', 'Januar 2027'); eq(a.$("document.getElementById('lbf-n').textContent"), ' (2)');
   a.$("lbfSet('m', '12')"); eq(lbfIds(a), '', 'Dezember 2027 leer'); ok(/Keine Fahrten für diese Suche/.test(a.text()));
   a.$("lbfSet('y', '2026')"); eq(lbfIds(a), 'b,a'); lbfType(a, 'sonntag'); eq(lbfIds(a), 'a', 'Suche und Monat zusammen');
@@ -147,7 +147,7 @@ test('F64 Logbuch-Filter: Kombination mit den Art-Chips, Zurücksetzen lässt de
   const a = await lbfApp(); a.$(`S.lb = Object.assign(S.lb || {}, {f:{k:'p', day:'2027-03-29', n:'Sweet Spot 3x12'}, g:{k:'x', day:'2027-03-30', n:'Extra'}}); save(); render();`);
   lbfType(a, 'sweet'); eq(lbfIds(a), 'f', 'Name der geplanten Einheit (S.lb) wird gefunden');
   lbfType(a, 'märz'); a.$("lbF = 'x'; render()"); eq(a.$("document.getElementById('lbf-q').value"), 'märz', 'Suche bleibt beim Chip-Wechsel');
-  eq(lbfIds(a), 'g,e', 'zusätzlich + März'); eq(a.$('lbfMemo.L0.length'), 6, 'Zähler bezieht sich auf die Liste des Chips'); eq(lbfCntT(a), '2 von 6 Fahrten · Filter zurücksetzen');
+  eq(lbfIds(a), 'g,e', 'zusätzlich + März'); eq(a.$('lbfMemo.L0.length'), 6, 'Zähler bezieht sich auf die Liste des Chips'); eq(lbfCntT(a), '2 von 6 Einträgen · Zurücksetzen');
   lbfType(a, 'zusätzliche'); eq(lbfIds(a), 'g', 'Art „Zusätzliche Fahrt“ ist durchsuchbar');
   a.$("lbF = 'plan'; render()"); lbfType(a, 'kraft'); eq(lbfIds(a), 's1'); lbfType(a, 'sweet'); eq(lbfIds(a), 'f');
   a.$('lbfReset()'); eq(a.$('lbF'), 'plan', 'Chip bleibt nach „Filter zurücksetzen“'); eq(a.$("[...document.querySelectorAll('button[aria-pressed=\"true\"]')].filter(b => /lbF=/.test(b.getAttribute('onclick'))).map(b => b.textContent.trim()).join()"), 'Geplant');
@@ -157,10 +157,10 @@ test('F64 Logbuch-Filter: Kombination mit den Art-Chips, Zurücksetzen lässt de
 test('F64 Logbuch-Filter: Englisch (Monat, Zähler, leere Liste), dunkel', async () => {
   const a = await lbfApp(); a.$("S.theme = 'dark'"); await a.en(); a.page('logbook');
   eq(a.$("document.getElementById('lbf-q').placeholder"), 'Name, date or month');
-  lbfType(a, 'march'); eq(lbfIds(a), 'g,s1,f,e'); eq(lbfCntT(a), '4 of 8 rides · Reset filters', 'Zähler englisch');
+  lbfType(a, 'march'); eq(lbfIds(a), 'g,s1,f,e'); eq(lbfCntT(a), '4 of 8 entries · Reset', 'Zähler englisch');
   lbfType(a, 'märz'); eq(lbfIds(a), 'g,s1,f,e', 'deutscher Monatsname auch in der englischen App');
   lbfType(a, 'sunday'); eq(lbfIds(a), 'e,c,a', 'englischer Wochentag');
-  lbfType(a, 'zzz'); const t = a.text(); ok(/No rides for this search/.test(t) && /Reset filters/.test(t) && !/Keine Fahrten/.test(t), 'leere Liste englisch: ' + t.slice(-200));
+  lbfType(a, 'zzz'); const t = a.text(); ok(/No rides for this search/.test(t) && /Reset/.test(t) && !/Keine Fahrten/.test(t), 'leere Liste englisch: ' + t.slice(-200));
   a.$("lbfSet('y', '2026')"); a.$('render()'); eq(a.$("[...document.querySelectorAll('#lbf-m option')].slice(1, 4).map(o => o.textContent).join(',')"), 'January,February,March', 'Monate englisch');
   eq(a.$("document.querySelector('#lbf-y option').textContent"), 'All years'); a.noErrors();
 });

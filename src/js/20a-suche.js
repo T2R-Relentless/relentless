@@ -32,7 +32,7 @@ const SR_SET = {
   'set-lang':['lang', 'Deutsch oder Englisch, hell oder dunkel, Tipps und Begriffe.'], 'set-ali':['ali', 'Trainingstage, Zeit pro Woche, Pendeln, Urlaub und Planstart.'],
   'set-hr':['hr', 'Maximale Herzfrequenz, Schwellenpuls und Wattmesser.'], 'set-wf':['wf', 'Körpergewicht und FTP, gemessen oder geschätzt.'], 'set-age':['age', 'Geburtsdatum für die Erholung nach Alter.'],
   'set-health':[null, 'Wichtiger Hinweis vor dem Training.'], 'set-sq':['sq', 'Töne, Ansagen und Übergänge der Übungen.'], 'set-wx':['wx', 'Ort für Wettervorhersage und Kleidungstipp.'],
-  'set-gm':['gm', 'Fahrten und Gesundheitsdaten von Garmin holen.'], 'set-priv':['priv', 'Anonyme Statistik ein- oder ausschalten.'], 'set-rz':[null, 'Plan für Reisen mit oder ohne Rad.'],
+  'set-gm':['gmc', 'Fahrten und Gesundheitsdaten von Garmin holen.'], 'set-priv':['priv', 'Anonyme Statistik ein- oder ausschalten.'], 'set-rz':[null, 'Plan für Reisen mit oder ohne Rad.'],
   'set-coach':[null, 'Tägliche Nachricht, Frag den Coach und Pro.']
 };
 /* Wissen: Abschnitt → [Titel, Untertitel] wie auf der Seite Wissen */
@@ -74,6 +74,13 @@ const SR_SYN = [
   [['inst'], 'installieren install homescreen'],
   [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice']
 ];
+/* Hinweise, die bewusst nicht in der Suche stehen (Test suche.test.js: jeder Hinweis mit Knopf ist im Katalog, in SR_T oder hier) */
+const SR_OHNE = {
+  pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
+  team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
+  cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
+  cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
+};
 const SR_JUNG = ['hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
 const SR_RANG = {fn:0, set:1, pg:1, w:2, ex:3};
 const SR_IC = {fn:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>'};
@@ -132,19 +139,21 @@ function srResH(){
   if (!hits.length) return `<p class="mt-2 px-1 text-sm" style="color:var(--mute)">Nichts gefunden. Versuche ein anderes Wort, etwa „Puls“, „Sicherung“ oder „Urlaub“.</p>`;
   return `<div class="sr-list mt-2">${hits.map((h, i) => `<button class="mrow" onclick="srGo(${ja(i)})"><span class="mi">${svgI(srIco(h))}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${esc(h.t)}</span>${h.s ? `<span class="sr-s text-xs" style="color:var(--mute)">${esc(h.s)}</span>` : ''}</span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`).join('')}</div>`;
 }
+/* Sichtbare Zeile „N Treffer“ über der Liste (trennt Treffer und Menü); ohne Treffer nur für Screenreader, darunter steht „Nichts gefunden“ */
+const srCls = () => srHits.length ? 'sr-cnt' : 'sr-only';
 const srCntTxt = () => { const n = srHits.length; return !srQ.trim() ? '' : n === 1 ? 'Ein Treffer' : n ? `${n} Treffer` : 'Keine Treffer'; };
 /* Suchfeld oben auf „Mehr“; der Index entsteht neu, sobald die Seite neu aufgebaut wird (Sprache, Plan, Verfügbarkeit) */
 function srUi(){
   srIdxC = null; const res = srResH();
   return `<div id="fx-srch" class="srb"><label class="srf"><span class="srf-i">${svgI(SR_LUPE, 20)}</span><input type="search" id="sr-q" class="inp" value="${esc(srQ)}" placeholder="Funktion oder Einstellung suchen" aria-label="Funktion oder Einstellung suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60" oninput="srIn(this.value)"></label>
-    <p id="sr-cnt" class="sr-only" aria-live="polite">${srCntTxt()}</p><div id="sr-res">${res}</div></div>`;
+    <p id="sr-cnt" class="${srCls()}" aria-live="polite">${srCntTxt()}</p><div id="sr-res">${res}</div></div>`;
 }
 /* Tippen: nur die Trefferliste erneuern (Fokus bleibt im Feld) */
 function srIn(v){
   srQ = String(v || '').slice(0, 60);
   const el = document.getElementById('sr-res'); if (!el) return;
   el.innerHTML = srResH(); try { postRender(el); darkFix(el); } catch (e) { elog(e); }
-  const c = document.getElementById('sr-cnt'); if (c) { c.textContent = srCntTxt(); try { i18nDom(c); } catch (e) { elog(e); } }
+  const c = document.getElementById('sr-cnt'); if (c) { c.className = srCls(); c.textContent = srCntTxt(); try { i18nDom(c); } catch (e) { elog(e); } }
 }
 function srGo(i){ const h = srHits[+i]; if (!h) return; try { h.go(); } catch (e) { elog(e); } }
 /* Hinweis „Wusstest du schon?“: zum Suchfeld auf „Mehr“, Cursor im Feld */
