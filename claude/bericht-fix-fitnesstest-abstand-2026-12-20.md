@@ -17,3 +17,26 @@ Fachabnahme: freigegeben (5 Wochen passen, Variante A).
 - FTP-Ziel: Der Abschlusstest bleibt fest, auch wenn kurz davor nachgeholt wurde (Empfehlung: später Hinweis „freiwillig“).
 - `retest()` legt einen Wiederholungscheck nach 2 Wochen an (bewusste Nutzerwahl, fachlich auch „nah“).
 - Die schon erzeugte Woche ändert sich erst nach dem Update; ggf. Woche zurücksetzen.
+
+---
+
+# Teil 2: Coach beantwortet allgemeine Trainingsfragen
+
+**Meldung:** „Ist Joggen nützlich oder kontraproduktiv fürs Radfahren?“ → nur Ersatztext.
+
+**Ursache:** Prompt erlaubte `wissen` nur zu Einheitentypen und lehnte Fragen „ohne Bezug zum Radtraining“ ab; die lokale
+Ausgabeprüfung verwarf natürliche Antworten (Körperwörter, „zusätzlich“, Zahlwörter, Ess-Wörter). Probe: 10 von 15 guten
+Antworten → Ersatztext.
+
+**Lösung:** Prompt `wissen` erweitert (Ausgleichssport, Kraft, Dehnen, Schlaf, Höhe, Rennvorbereitung, Essen ohne Mengen),
+ablehnen nur ohne Sportbezug. Ausgabeprüfung nur bei `wissen` gelockert (Körperwörter als ganze Wörter, feste Zahlentabelle
+Option B), dafür gezielte Sperren (Befund/Besitz „dein Knie“, Diagnose, Diät, Masken, Ausgleichssport am Ruhetag, Laufen hart
+oder vor dem Check, eigener Schlaf). Prüfung der Frage, Ersatztext, Medizin-/Präparatsperren unverändert. Regeln:
+`claude/fachregeln-coach-wissen.md`.
+
+**Prüfung:** Fachabnahme mit Auflagen (umgesetzt), Code-Prüfung 2 Nachrunden; alle bösen Prüfsätze → Ersatztext, gute gehen
+durch. Nicht mit der echten KI getestet (kein API-Schlüssel hier): `python3 tools/coach-probe.py --wunsch`.
+
+**Folgeaufgaben:** gleiche Sperren für `thema plan` (19 Altlücken, schon vor dieser Änderung); „ersetzt“ in CO_KI_GETAN
+kippt natürliche Joggen-Antworten (Prompt umgeht es mit „kein Ersatz“); Schlaf bei Gesundheitsdaten ohne Schlaf-Schalter
+(AU-24 vs. WI-24).
