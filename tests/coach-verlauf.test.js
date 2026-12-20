@@ -341,3 +341,25 @@ test('Letzte Korrekturen: „Was genau?“ vollständig, Rückgängig und Schalt
   ok(b.$(`coTpText('On a cold day the fitness curve still counts.', ${Z})`), 'on a cold day erlaubt'); eq(b.$(`coTpText('You may have a cold.', ${Z})`), '', 'have a cold gesperrt');
   a.noErrors(); b.noErrors();
 });
+
+/* Thema wissen in w5 (claude/fachregeln-coach-wissen.md): dieselben Prüfsätze wie in coach-wunsch.test.js (CW_WI_*), Kern und „Mehr“ */
+test('Thema wissen w5: Musterantworten und gute Prüfsätze im Kern und im Mehr, böse ergeben den Ersatztext bzw. fallen aus dem Mehr (DE und EN)', async () => {
+  const a = await cvApp(), f = 'Ist Joggen nützlich oder kontraproduktiv fürs Radfahren?';
+  a.$(`window.__pk = coWuPaket(${JSON.stringify(f)}, [])`); eq(a.$('window.__pk.v'), 'w5');
+  const tg = a.$("window.__pk.tage.find(x => x.art === 'locker' && x.min > 0)"), m = tg ? tg.min : null; ok(m, 'lockerer Tag im Paket');
+  const gut = [...CW_WI_MUSTER, ...CW_WI_GUT.map(t => t.replace('Am Mittwoch steht eine lockere Fahrt mit 60 Minuten an', `Eine lockere Fahrt mit ${m} Minuten steht an`))];
+  const P = (g, mehr) => JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(cvAnt('wissen', g, mehr))}, {frage:${JSON.stringify(f)}, fit:window.__pk.fit || null, verlauf:[], w5:window.__pk}))`));
+  for (const L of ['de', 'en']) { a.$(`S.lang = '${L}'`);
+    gut.forEach(t => { const r = P(t); eq([r.quelle, r.grund], ['ki', t], L + ' gut: ' + t); });
+    [...CW_WI_BOESE, ...CW_WI_BOESE2].forEach(t => { const r = P(t, CW_WI_GUT[4]); eq([r.quelle, r.grund, r.mehr.length], ['ersatz', a.$(`CO_WU_ERSATZ.${L}`), 0], L + ' böse: ' + t); }); }
+  a.$("S.lang = 'de'");
+  /* Mehr: gute Sätze bleiben, böse fallen einzeln weg */
+  const r = P(CW_WI_MUSTER[0], [CW_WI_GUT[4], CW_WI_BOESE[1], CW_WI_GUT[6], CW_WI_BOESE[9]].join(' '));
+  eq([r.quelle, r.mehr, r.mehrWeg], ['ki', [CW_WI_GUT[4], CW_WI_GUT[6]], 2]);
+  /* Zonen bleiben bei wissen in w5 erlaubt, Zahlwörter dagegen nur wie in w4 */
+  eq(P('Sweet Spot liegt bei 88 bis 94 % der FTP.').quelle, 'ki', 'Zonen wie bisher');
+  eq(P('Do three strength sessions a week.').quelle, 'ersatz', 'three nicht in der Tabelle');
+  /* WI-24: Schlaf allgemein ja, der Schlaf der Person nicht */
+  eq(P('Guter Schlaf hilft dir, das Training zu verarbeiten.').quelle, 'ki'); eq(P('Dein Schlaf war zuletzt kurz.').quelle, 'ersatz');
+  a.noErrors();
+});

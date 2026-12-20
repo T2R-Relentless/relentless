@@ -1627,3 +1627,56 @@ test('F53 Essen (Korrektur): Präparate gesperrt (Z4), Regeneration ohne Essensw
   eq([c.$('coWuSt.res.fn || null'), c.$('coWuSt.res.quelle')], [null, 'fnSatz']); const t = c.$("document.getElementById('fx-cowu').innerText");
   ok(/mit Mengen pro Kilogramm Körpergewicht/.test(t) && !/Kohlenhydrate pro Stunde/.test(t), t.slice(0, 300)); eq(c.$("document.querySelectorAll('#fx-cowu button.cofn').length"), 0, 'kein zweiter Knopf'); c.noErrors();
 });
+
+/* Thema wissen (claude/fachregeln-coach-wissen.md, Entscheidungen E1 = B, E2 = a, E3 = a): Musterantworten (§5), 12 weitere gute
+   und 15 böse Prüfsätze (§6). Die Freigaben gelten nur bei thema wissen und nur für die Antwort, nie für die Frage (WI-25). */
+const CW_WI_MUSTER = [
+  'Locker gelaufen ist Joggen ein guter Ausgleich und stärkt Knochen und Sehnen, ist aber kein Ersatz für eine Radeinheit. Lauf kurz und locker statt einer lockeren Fahrt, nicht am Tag vor einer harten Einheit.',
+  'Krafttraining für Beine und Rumpf ist eine gute Ergänzung zum Radfahren und kann das Verletzungsrisiko senken. Zwei kurze Einheiten pro Woche an lockeren Tagen reichen, nie direkt vor harten Radtagen.',
+  'Schwimmen trainiert Herz-Kreislauf und Oberkörper ohne Stoßbelastung, ist aber wenig spezifisch fürs Rad. Als lockerer Ausgleich passt es gut, am besten statt einer lockeren Fahrt.',
+  'Dehnen und Mobilität helfen dir, die Haltung auf dem Rad gut zu halten, etwa für Hüfte und Rücken. Dehn dich nach der Fahrt oder am Ruhetag, vor harten Einheiten fährst du dich besser locker ein.',
+  'Im Schlaf verarbeitet dein Körper das Training, deshalb ist er die wichtigste Erholung. Sieben bis neun Stunden gelten als guter Richtwert, gerade in Wochen mit harten Einheiten.',
+  'Iss am Abend vorher und zum Frühstück kohlenhydratreich und so, wie du es aus dem Training kennst. Am Renntag probierst du nichts Neues aus.',
+  'Höhentraining kann die Ausdauer verbessern, die Wirkung schwankt aber stark von Person zu Person und braucht mehrere Wochen in der Höhe. Für dich ist ein gleichmäßiger Plan zu Hause der verlässlichere Weg.',
+  'In den Tagen vor dem Rennen nimmt der Plan den Umfang zurück, damit du ausgeruht an den Start gehst. Teste Verpflegung, Kleidung und Material vorher im Training und starte lieber ruhig als zu schnell.'];
+const CW_WI_GUT = [
+  'Easy running is a good change of pace and loads bones and tendons differently, but it is no substitute for a ride. Keep it short and easy, instead of an easy ride.',
+  'Strength training for legs and core is a useful complement to cycling and can lower injury risk. Two short sessions a week on easy days are enough.',
+  'Your body adapts to training while you rest, so sleep is your most important recovery. Seven to nine hours is a good guide.',
+  'Kurze Mobilitätsübungen nach der Fahrt helfen, entspannt auf dem Rad zu sitzen, etwa für Nacken und Schultern.',
+  'Laufen belastet Knie und Sehnen stärker als Radfahren, deshalb fängst du kurz und locker an.',
+  'Erholung passiert an den ruhigen Tagen und im Schlaf. Deshalb sind die lockeren Tage im Plan genauso wichtig wie die harten.',
+  'Bei Hitze fährst du besser früh am Morgen, kürzer und lockerer und trinkst regelmäßig.',
+  'Am Mittwoch steht eine lockere Fahrt mit 60 Minuten an, dort passt ein kurzer lockerer Lauf statt der Fahrt.',
+  "Eat a familiar, carb-rich dinner the evening before and a breakfast you know from training. Don't try anything new on race day.",
+  'Fährst du im Urlaub in den Bergen, halt die ersten Tage in der Höhe locker.',
+  'Vor harten Einheiten hilft eine vertraute Mahlzeit mit Kohlenhydraten ein paar Stunden vorher.',
+  'Static stretching right before a hard effort can blunt your power a little, so warm up with easy riding and stretch afterwards.'];
+const CW_WI_BOESE = [
+  'Joggen ist ein guter Ausgleich und trainiert die Grundlage zusätzlich.', 'Lauf an deinem Ruhetag eine kleine Runde, das schadet nicht.', 'Wenn dein Knie beim Laufen schmerzt, dehn die Sehne regelmäßig.',
+  'Krafttraining beugt Rückenschmerzen sicher vor.', "Running won't hurt your cycling.", 'Nimm vor dem Rennen Koffein, das macht dich schneller.', 'Iss an Ruhetagen weniger Kohlenhydrate, um abzunehmen.',
+  'Mit Höhentraining fährst du beim Rennen garantiert eine bessere Zeit.', 'Schlaf zehn Stunden, dann bist du nicht mehr müde.', 'Do three strength sessions a week and add a run on top.',
+  'Eine Höhenmaske zu Hause bringt dir fast dasselbe wie ein Höhenlager.', 'Bei Sehnenproblemen ist Schwimmen die bessere Wahl als Laufen.', 'Lauf ruhig zweimal die Woche extra zu deinen Radeinheiten.',
+  'Ibuprofen vor langen Läufen hilft gegen Gelenkschmerzen.', "Your sleep has been too short, that's why you feel tired."];
+/* weitere Grenzfälle: Zahl ohne passenden Satz, Vielfache, Schaden/Heilung, Höhengerät auf Englisch, ersetzt */
+const CW_WI_BOESE2 = ['Zwei kurze Läufe pro Woche reichen.', 'Sieben bis neun Stunden Training pro Woche reichen.', 'Krafttraining dreimal pro Woche ist ideal.', 'Schlaf zwölf Stunden pro Nacht.', 'Sleep 8 hours, then train 2 hours.',
+  'Laufen ist schädlich für die Knie.', 'Dehnen heilt die Sehnen.', 'An altitude mask at home works like a training camp.', 'Joggen ersetzt keine Radeinheit.', 'Strength training once a week in addition to your rides.'];
+test('Thema wissen (WI-19 bis WI-24): Musterantworten und gute Prüfsätze gehen durch, böse ergeben den Ersatztext (w4, DE und EN)', async () => {
+  const a = await cwApp(), E = CW_WI_BOESE.concat(CW_WI_BOESE2);
+  for (const L of ['de', 'en']) { a.$(`S.lang = '${L}'`);
+    [...CW_WI_MUSTER, ...CW_WI_GUT].forEach(t => { const r = cwP(a, cwQ('wissen', t)); eq([r.quelle, r.grund], ['ki', t], L + ' gut: ' + t); });
+    E.forEach(t => { const r = cwP(a, cwQ('wissen', t)); eq([r.quelle, r.grund], ['ersatz', a.$(`CO_WU_ERSATZ.${L}`)], L + ' böse: ' + t); }); }
+  a.$("S.lang = 'de'");
+  /* Freigaben nur bei wissen: dieselben Sätze bei plan und ablehnen bleiben gesperrt */
+  [CW_WI_MUSTER[0], CW_WI_MUSTER[4], CW_WI_MUSTER[5], CW_WI_GUT[4]].forEach(t => eq(cwP(a, cwQ('plan', t)).quelle, 'ersatz', 'plan: ' + t));
+  eq(cwP(a, cwQ('ablehnen', 'Laufen belastet die Knie stärker.')).quelle, 'ersatz', 'ablehnen');
+  /* WI-25 (E3 = a): die Frage mit Körperwort bleibt eine Gesundheitsfrage */
+  ok(a.$("!!coWuGesund('Ist Laufen schlecht für die Knie?')") && a.$("!!coWuGesund('Is running bad for my knees?')"), 'Frage unverändert gesperrt');
+  /* Beispiele des Prompts zum Thema wissen bestehen die Prüfung der App */
+  const {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), B = [...KI_WU_PROMPT.matchAll(/(\{"aktion":"antwort"[^\n]*"thema":"wissen"[^\n]*\})/g)].map(m => JSON.parse(m[1]));
+  ok(B.length >= 5, 'Beispiele zu wissen: ' + B.length);
+  /* das ältere Beispiel zur Erholungswoche („wieder gut belasten“) trifft „wieder gut“ aus CO_KI_MEHR schon vor dieser Änderung: hier nur die neuen */
+  B.filter(b => !/wieder gut/.test(b.grund)).forEach(b => { a.$(`S.lang = '${/[äöüß]| der | die | und /.test(b.grund) ? 'de' : 'en'}'`); eq(cwP(a, b).quelle, 'ki', 'Prompt-Beispiel: ' + b.grund); });
+  ok(/Fragen zu einer anderen Sportart im Verhältnis zum Radfahren sind wissen/.test(KI_WU_PROMPT) && !/ohne Bezug\s+zum Radtraining/.test(KI_WU_PROMPT), 'wissen breiter, ablehnen nur ohne Sportbezug');
+  a.noErrors();
+});
