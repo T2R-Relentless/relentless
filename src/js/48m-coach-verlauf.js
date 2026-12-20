@@ -329,8 +329,10 @@ function coW5Zahlen(pk){
     add('temp', x.temp); add('temp', x.tempMax); add('temp', 25); ['pulsMittel', 'pulsMax', 'pulsGrenze'].forEach(k => add('bpm', x[k])); if (x.f50) { add('bpm', x.f50.bpm); add('pct', x.f50.pct); } add('min', 10); }
   (pk.frueher || []).forEach(e => { [Math.round(e.vorTagen / 7), Math.ceil(e.vorTagen / 7), Math.floor(e.vorTagen / 7)].forEach(w => Z.all.add(w)); });
   /* F63 (AU-18a): Zahlen der Messwerte nur mit ihrer Einheit (Schlaf: slp in Minuten, ±5 über coDaSchlafOhne; HRV: ms; Ruhepuls: bpm), Tage im Fenster, Fahrten: Minuten und Intervalle */
-  const W = pk.werte; if (W) { Z.slp = new Set(); Z.ms = new Set(); const ok = x => x && x.status === 'ok';
-    Object.values(W).forEach(x => { if (!x) return; if (x.status === 'ok') { Z.all.add(x.tage); Z.all.add(7); } if (x.status === 'aufbau') { Z.all.add(x.basis); Z.all.add(14); } });
+  const W = pk.werte; if (W) { Z.slp = new Set(); Z.ms = new Set(); Z.wert = {}; const ok = x => x && x.status === 'ok';
+    /* Korrekturrunde 1 (AU-18a): je Wert die eigene Menge (Tage im Fenster, Basis, Wert und Grenzen) für Sätze über genau diesen Wert */
+    Object.entries(W).forEach(([k, x]) => { if (!x) return; const M = Z.wert[k] = new Set(); if (x.status === 'ok') { Z.all.add(x.tage); Z.all.add(7); M.add(x.tage); M.add(7); } if (x.status === 'aufbau') { Z.all.add(x.basis); Z.all.add(14); M.add(x.basis); M.add(14); }
+      if (ok(x) && k === 'hrv') [x.mittel7, ...x.bereich].forEach(v => M.add(v)); if (ok(x) && k === 'ruhepuls') [x.mittel7, x.ueblich, x.auffaelligAb].forEach(v => M.add(v)); });
     if (ok(W.schlaf)) [W.schlaf.mittel7, W.schlaf.ueblich].forEach(x => Z.slp.add(x.h * 60 + x.m));
     if (ok(W.hrv)) [W.hrv.mittel7, ...W.hrv.bereich].forEach(v => { Z.ms.add(v); Z.all.add(v); });
     if (ok(W.ruhepuls)) [W.ruhepuls.mittel7, W.ruhepuls.ueblich, W.ruhepuls.auffaelligAb].forEach(v => add('bpm', v)); }
@@ -384,6 +386,7 @@ function coTpText(t, o){
   }
   if (coKiZahlen(oz).some(x => !has(erl, x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
   if (!coFsZahlwortOk(P === 'verlauf' ? n.replace(/ hälfte | half /g, ' ') : n, erl)) return '';
+  if (!coDaSatzZahlen(t, Z, schutz)) return ''; /* F63 (AU-18a): in Sätzen über Schlaf, HRV oder Ruhepuls nur die Zahlen dieses Werts */
   if (o.jung && /pro_kg/.test(n)) return '';
   if (vn.length >= 2 && new RegExp('(?<![\\p{L}])' + coKiRx(vn) + '(?![\\p{L}])', 'iu').test(t)) return '';
   return t;

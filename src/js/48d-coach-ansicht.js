@@ -84,7 +84,7 @@ function coCard(zw){
   const mehr = (rep.calm ? (mehrCalm ? p(rep.insight) + p(oK(rep.mehrE)) : '') : ers ? p(rep.insight) : p(rep.insight) + p(mE) + p(dfI.spr ? '' : rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE; /* F60: mit Schlusssatz der Auswertung kein zweiter Spruch */
   /* Korrekturrunde 1: Mit Auswertung entfällt die Begrüßung „Heute …, Wie geht es dir?“ (R5a), damit die Einheit des Tages im ersten Bildschirm beginnt */
   const grussAus = !!dfH && !dfI.zu && r.id === 'R5a'; /* steht die Auswertung unter „Mehr“, bleibt die Begrüßung */
-  const kernH = grussAus ? '' : kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
+  let kernH = grussAus ? '' : kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(rep.insight) + p(rep.einheit);
   const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : ''; coW5HrKarte = !!zus; /* F54 C4: Pflichtsatz nicht doppelt */
   const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
   /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
@@ -108,14 +108,20 @@ function coCard(zw){
   coMinFall(fall);
   /* minimiert: eine Zeile; Sicherheitssätze (R0/R1, Pflichtsatz beim Puls-Hinweis, Sicherheitssätze der Regel) bleiben darunter sichtbar */
   if (coMinAn()) return coMinZeile(vorW ? 'vor' : dfI.neu ? 'neu' : '', (sich || sicher) ? `<div class="pb-3"><div data-noi18n lang="${esc(L)}">${sich ? p(kern) : ''}${sicher}</div>${r.hs ? zus : ''}</div>` : '');
-  /* F63 (AU-13 bis AU-16): höchstens eine Auffälligkeit als ein Satz unter der Auswertung, mit offenem Planvorschlag ohne Knopf (nur in der offenen Karte) */
-  let auH = ''; try { auH = coDaAuUi(pk, r, !vorW && !eigen); } catch (e) { elog(e); }
+  /* F63 (AU-13 bis AU-16): höchstens eine Auffälligkeit (nur in der offenen Karte). Ruhepuls und Notiz: ein kurzer Satz über der Frage
+     „Wie geht es dir?“, die Gründe unter „Mehr“; verpasst und FTP: unter den Antworten, mit offenem Planvorschlag ohne Knopf */
+  const kFrage = !!kern && !grussAus && /\?\s*$/.test(kern), awFrage = /id="fx-coawz"/.test(awH);
+  let au = {vor:'', nach:'', mehr:''}; try { au = coDaAuTeile(pk, r, !vorW && !eigen, kFrage || awFrage); } catch (e) { elog(e); }
+  if (au.vor) { const sz = kFrage ? coKiSz(kern) : []; /* die Frage (letzter Satz) bleibt unter dem Satz der Auffälligkeit */
+    kernH = sz.length > 1 ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(sz.slice(0, -1).join(' '))}</p></div>${au.vor}<div data-noi18n lang="${esc(L)}"><p class="cokern mt-2 font-semibold">${esc(sz[sz.length - 1])}</p>`
+      : kFrage ? `</div>${au.vor}<div data-noi18n lang="${esc(L)}">${kernH}` : `${kernH}</div>${au.vor}<div data-noi18n lang="${esc(L)}">`; }
+  const auH = au.nach, auMehr = au.mehr || '';
   const dfIn = dfH && !dfI.zu ? dfH : '', dfMehr = dfH ? (dfI.zu ? dfH : dfI.mehr || '') : '';
   /* Korrekturrunde 1: Mit Auswertung steht „Frag den Coach“ unter „Mehr“, solange das Feld zu ist und kein „Rückgängig“ daran hängt */
   const wuH = coWuKarte(); let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}">${coMinKopf()}${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${auH}${kern || dfMehr || wuMehr ? coMehrUi(kern ? mehr : '', L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
+    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${auH}${kern || dfMehr || wuMehr || auMehr ? coMehrUi((kern ? mehr : '') + auMehr, L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
 }
 /* Teile eines Textes weglassen, die wörtlich im Kernsatz stehen (ganze Sätze ab 12 Zeichen) */
 function coMehrOhne(txt, kern){

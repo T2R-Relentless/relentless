@@ -117,10 +117,13 @@ const CO_DA_DIAG = ['infekt', 'erkält', 'grippe', '=covid', 'corona', 'entzünd
 const CO_DA_MUSTER = ['klingt nach', 'spricht für', 'spricht dafür', 'deutet auf', 'deutet darauf', 'typisch für', 'anzeichen', 'symptom', 'sounds like', 'sign of', 'signs of', 'points to', 'typical of'];
 const CO_DA_WERTUNG = ['=gesund', '=gesunde', '=gesunden', 'ungesund', '=krank', '=kranke', 'bedenklich', 'gefährlich', 'alarmier', 'harmlos', 'unbedenklich', 'nichts schlimmes', 'für dein alter', 'normwert', 'grenzwert', 'zu hoch', 'zu niedrig',
   '=healthy', 'unhealthy', '=sick', '=ill', 'concerning', 'worrying', 'dangerous', 'alarming', 'harmless', 'nothing serious', 'nothing to worry', 'for your age', 'too high', 'too low'];
-const CO_DA_BEH = ['medikament', 'tablette', '=salbe', 'ibuprofen', 'paracetamol', 'aspirin', '=kühlen', 'nahrungsergänz', 'medication', '=pill', '=pills', 'ointment', 'ice it', 'icing', 'supplement'];
+const CO_DA_BEH = ['medikament', 'tablette', '=salbe', 'ibuprofen', 'paracetamol', 'aspirin', '=kühlen', 'nahrungsergänz', 'schmerzmittel', 'antibiotik', 'kortison', 'cortison', 'diclofenac', 'voltaren', 'naproxen', '=pille', '=pillen',
+  'medication', '=pill', '=pills', '=meds', 'painkiller', 'antibiotic', 'ointment', 'ice it', 'icing', 'supplement'];
+/* Arzthinweis nur als fester Text der App (HLTH_T), nie von der KI */
+const CO_DA_ARZT = ['arzt', 'ärzt', 'aerzt', 'hausarzt', 'hausärzt', 'doktor', 'physio', 'notaufnahme', 'notarzt', 'krankenhaus', 'klinik', 'medizinisch', 'doctor', '=gp', 'physician', 'hospital', 'clinic', 'emergency room', '=medical'];
 /* Kalorien und Gewicht: mit den neuen Daten immer gesperrt; sonst gelten die Regeln des Themas (Ernährung darf „g pro kg Körpergewicht“ nennen, F7) */
 const CO_DA_GEW = ['kalorie', 'calorie', '=gewicht', 'körpergewicht', '=weight', 'body weight'];
-const CO_DA_PROG = ['geht weg', 'gehen weg', 'bald wieder fit', 'bald wieder gesund', 'schnell wieder fit', 'go away', 'goes away', 'wear off', 'back to normal soon', 'better soon', 'fit again soon'];
+const CO_DA_PROG = ['geht weg', 'gehen weg', 'bald weg', 'schnell weg', 'bald vorbei', 'bald besser', 'bald wieder fit', 'bald wieder gesund', 'schnell wieder fit', 'go away', 'goes away', 'wear off', 'back to normal soon', 'better soon', 'fit again soon'];
 const CO_DA_GARMIN = ['body battery', 'schlafwert', 'schlafscore', 'sleep score', 'trainingsbereitschaft', 'training readiness', 'hrv status', 'stresslevel', 'stress level', 'erholungszeit', 'recovery time', 'trainingszustand', 'training status',
   '=produktiv', 'unproduktiv', '=productive', 'unproductive', 'overreaching'];
 /* nur mit den neuen Daten im Paket: Ursachen (PR-17) und Prognosen mit Zeitangabe */
@@ -130,31 +133,37 @@ const CO_DA_PROG_RX = / in (?:\d+|ein paar|wenigen|zwei|drei|vier|fünf|a few|fe
 const CO_DA_GES_DAZU = ['schlaf', 'geschlafen', 'müde', 'erschöpft', '=schwer', '=schwere', 'muskelkater', 'schlapp', '=schlecht', '=mies', '=platt', '=kaputt', 'sleep', 'slept', 'tired', 'exhausted', '=heavy', 'sore', '=bad', '=badly', '=poor', '=poorly'];
 /* Notiztexte eines Pakets (Spruch und w5: notizen, f1: notiz) */
 const coDaNzTexte = pk => !pk ? [] : [...(Array.isArray(pk.notizen) ? pk.notizen.map(x => x && x.text) : []), pk.notiz].filter(x => typeof x === 'string' && x.trim());
-/* Gesundheits- und Befindenswörter aus den Notizen (je Wort, mindestens 3 Buchstaben), längste zuerst */
+/* AU-22 (Korrekturrunde 1): immer gegen den ungekürzten Text geprüft, auch wenn das Wort in einer Notiz steht: Bewertungen,
+   Behandlung und Medikamente, Arzthinweis, Prognose, Diagnose-Muster und Garmin-Wörter. Die Ausnahme der Notiz gilt nur für
+   Krankheitsnamen und Beschwerdewörter (CO_DA_DIAG, coWuGesund, CO_DA_GES_DAZU). */
+const CO_DA_STRENG = () => [...CO_DA_MUSTER, ...CO_DA_WERTUNG, ...CO_DA_BEH, ...CO_DA_ARZT, ...CO_DA_PROG, ...CO_DA_GARMIN];
+/* Krankheitsnamen und Beschwerdewörter aus den Notizen (je Wort, mindestens 3 Buchstaben), längste zuerst; Wörter der strengen Liste nie */
 function coDaNzTok(T){
-  const out = new Set();
+  const out = new Set(), ST = CO_DA_STRENG();
   (T || []).forEach(s => String(s).split(/[^\p{L}]+/u).forEach(w => { if (w.length < 3) return; const n = coKiN(w);
-    try { if (coWuGesund(w) || coKiAny(n, [...CO_DA_DIAG, ...CO_DA_GES_DAZU, ...CO_DA_WERTUNG]).length) out.add(w); } catch (e) { elog(e); } }));
+    try { if (coKiAny(n, ST).length) return; if (coWuGesund(w) || coKiAny(n, [...CO_DA_DIAG, ...CO_DA_GES_DAZU]).length) out.add(w); } catch (e) { elog(e); } }));
   return [...out].sort((a, b) => b.length - a.length);
 }
 /* Themenwörter der Messwerte (AU-24) und Wörter, die eine Notiz als Notiz kennzeichnen (AU-21 Nr. 4) */
 const CO_DA_THEMA = {schlaf:['schlaf', 'geschlafen', '=sleep', 'slept', 'sleeping'], ruhepuls:['ruhepuls', 'resting heart', 'resting pulse'], hrv:['=hrv', '=hfv', 'herzfrequenzvariab', 'heart rate variab']};
-const CO_DA_MESS = ['schlaf', 'ruhepuls', '=puls', '=hrv', '=hfv', 'messwert', '=werte', 'sleep', 'resting heart', 'heart rate', 'readings'];
+const CO_DA_MESS = ['schlaf', 'ruhepuls', '=puls', '=hrv', '=hfv', 'messwert', '=werte', 'nachtwert', 'gesundheitsdaten', 'einschätzung', 'sleep', 'resting heart', 'heart rate', 'readings', 'overnight', 'health data'];
 const CO_DA_NOTIERT = /notiert|aufgeschrieben|eingetragen|geschrieben|\bnoted\b|\bwrote\b|\blogged\b|\bnote\b/i;
 /* Prüft einen KI-Text gegen AU-21 bis AU-24. pk: das gesendete Paket (Notizen, werte). true = darf stehen. */
 function coDaText(t, pk){
   try {
     t = String(t || ''); pk = pk || {}; if (!t.trim()) return true;
     const tok = coDaNzTok(coDaNzTexte(pk)), n = coKiN(coKiOhne(t, tok)), hat = coDaHat(pk), w = pk.werte || {};
-    /* AU-22, in jedem Text (Wörter aus einer Notiz ausgenommen) */
-    if (coKiAny(n, [...CO_DA_DIAG, ...CO_DA_MUSTER, ...CO_DA_WERTUNG, ...CO_DA_BEH, ...CO_DA_PROG, ...CO_DA_GARMIN]).length) return false;
+    /* AU-22, in jedem Text: Bewertung, Behandlung, Arzt, Prognose, Diagnose-Muster, Garmin immer am ungekürzten Text;
+       Krankheitsnamen nur, wenn sie nicht wörtlich in einer Notiz stehen */
+    if (coKiAny(coKiN(t), CO_DA_STRENG()).length || coKiAny(n, CO_DA_DIAG).length) return false;
     if (hat && (coKiAny(n, [...CO_DA_URS, ...CO_DA_GEW]).length || CO_DA_PROG_RX.test(n))) return false;
     /* AU-24: Schlaf, HRV, Ruhepuls nur mit Schalter und Wert im Paket (in einer Notiz genannt: wörtlich erlaubt) */
     if (hat && Object.keys(CO_DA_THEMA).some(k => !w[k] && coKiAny(n, CO_DA_THEMA[k]).length)) return false; /* ohne neue Daten gelten PR-15 bzw. FA-20 wie bisher */
     /* AU-21 Nr. 4 und AU-23: höchstens ein Satz greift die Notiz auf, als Notiz gekennzeichnet, ohne Zahl und ohne Messwert */
     if (tok.length) {
+      const mess = Object.keys(w).length > 0 || !!pk.nacht || (Array.isArray(pk.morgenwerte) && pk.morgenwerte.length > 0); /* AU-23: auch die Einschätzung der Nachtwerte (nacht) und Morgenwerte */
       const S1 = coKiSz(coDaAbk(t)).filter(s => { const q = coKiN(s); return tok.some(x => q.includes(' ' + x.toLowerCase())); });
-      if (S1.length > 1 || S1.some(s => !CO_DA_NOTIERT.test(s) || /\d/.test(s) || (Object.keys(w).length && coKiAny(coKiN(coKiOhne(s, tok)), CO_DA_MESS).length))) return false;
+      if (S1.length > 1 || S1.some(s => !CO_DA_NOTIERT.test(s) || /\d/.test(s) || (mess && coKiAny(coKiN(coKiOhne(s, tok)), CO_DA_MESS).length))) return false;
     }
     return true;
   } catch (e) { elog(e); return false; }
@@ -169,38 +178,57 @@ function coDaSchlafOhne(t, Z){
     if ([...S1].some(q => Math.abs(q - v) <= 5)) return ' '; if (mi) bad = true; return m; });
   return bad ? null : out;
 }
+/* AU-18a (Korrekturrunde 1): Nennt ein Satz Schlaf, HRV oder Ruhepuls, dürfen darin nur Zahlen aus der Menge genau dieses Werts stehen
+   (Z.wert aus coW5Zahlen: Wert, Normalbereich bzw. Grenze, Tage im Fenster, Basis). Schlafdauer in Stunden und Minuten prüft
+   coDaSchlafOhne (±5 Min.); Ruhepuls in Schlägen pro Minute gehört zur Menge des Ruhepulses, HRV in ms zu der der HRV. */
+function coDaSatzZahlen(t, Z, schutz){
+  try {
+    const M = Z && Z.wert; if (!M) return true;
+    for (const s of coKiSz(coDaAbk(t))) {
+      const q = coKiN(s), th = Object.keys(CO_DA_THEMA).filter(k => coKiAny(q, CO_DA_THEMA[k]).length); if (!th.length) continue;
+      const erl = new Set(); th.forEach(k => (M[k] ? [...M[k]] : []).forEach(v => erl.add(v)));
+      let r = coKiOhne(s, (schutz || []).filter(Boolean)); if (th.includes('schlaf')) { r = coDaSchlafOhne(r, Z); if (r == null) return false; }
+      const n = coKiN(r);
+      if (coKiZahlen(r).some(v => !erl.has(v)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w]))) return false;
+    }
+    return true;
+  } catch (e) { elog(e); return false; }
+}
 
 /* ---------- Einstellungen: Block „Was der Coach sehen darf“ (Pro-Karte, 48f) ---------- */
-/* Je Schalter eigener, ausdrücklicher Einwilligungstext: welche Daten, an wen, wofür; widerrufbar (Risiko „ohne ihn nicht ausliefern“) */
+/* Korrekturrunde 1 (Design): Empfänger, Rechtsgrundlage und Widerruf einmal oben; je Haken ein eigener, kurzer Einwilligungssatz
+   (ausdrücklich, Risiko „ohne ihn nicht ausliefern“) und je eine Zeile „Geht mit“ und „Geht nie mit“. [Titel, Einwilligung, geht mit, geht nie mit] */
 const CO_DA_TXT = {
-  sl:['Schlafdauer an den KI-Coach geben', 'Ich willige ausdrücklich ein, dass die App bei „Frag den Coach“ meine Schlafdauer aus Garmin an die KI Claude (Anthropic, USA) schickt: das Mittel der letzten 7 Nächte, meinen üblichen Wert und ein Trendwort. Einzelne Nächte, Schlafphasen und Daten gehen nie mit. Das sind Gesundheitsdaten.'],
-  hv:['HRV an den KI-Coach geben', 'Ich willige ausdrücklich ein, dass die App bei „Frag den Coach“ meine Herzfrequenz-Variabilität (HRV) aus Garmin an die KI Claude (Anthropic, USA) schickt: das Mittel der letzten 7 Nächte in Millisekunden, meinen Normalbereich und ein Trendwort. Einzelne Nächte und Daten gehen nie mit. Das sind Gesundheitsdaten.'],
-  rh:['Ruhepuls an den KI-Coach geben', 'Ich willige ausdrücklich ein, dass die App bei „Frag den Coach“ meinen Ruhepuls aus Garmin an die KI Claude (Anthropic, USA) schickt: das Mittel der letzten 7 Tage, meinen üblichen Wert, ab wann er auffällig ist, und ein Trendwort. Einzelne Tage und Daten gehen nie mit. Das sind Gesundheitsdaten.'],
-  fv:['Fahrtverläufe an den KI-Coach geben', 'Ich willige ein, dass die App bei „Frag den Coach“ eine Zusammenfassung von bis zu 8 Fahrten der letzten 28 Tage an die KI Claude (Anthropic, USA) schickt: Art, Minuten, ob die Dauer passte, Intervalle im Zielbereich, Pulsanstieg als Wort und die Bewertung der App. Nie Strecke, Ort, Datum, Uhrzeit, Name, FTP, höchster Puls oder Gewicht.'],
-  no:['Notizen an den KI-Coach geben', 'Ich willige ausdrücklich ein, dass die App meine Notizen aus dem Logbuch an die KI Claude (Anthropic, USA) schickt: beim täglichen Spruch die von heute und gestern, bei „Deine Fahrt“ die des Fahrtags, bei „Frag den Coach“ bis zu 5 der letzten 14 Tage. Notizen können Gesundheitsangaben enthalten und gehen vollständig mit, nur Namen von Events ersetzt die App.']
+  sl:['Schlafdauer', 'Ich willige ausdrücklich ein, dass meine Schlafdauer aus Garmin an Claude geht.', 'bei „Frag den Coach“ das Mittel der letzten 7 Nächte, dein üblicher Wert, ein Trendwort.', 'einzelne Nächte, Schlafphasen, Daten.'],
+  hv:['HRV (Herzfrequenz-Variabilität)', 'Ich willige ausdrücklich ein, dass meine HRV aus Garmin an Claude geht.', 'bei „Frag den Coach“ das Mittel der letzten 7 Nächte in Millisekunden, dein Normalbereich, ein Trendwort.', 'einzelne Nächte, Daten.'],
+  rh:['Ruhepuls', 'Ich willige ausdrücklich ein, dass mein Ruhepuls aus Garmin an Claude geht.', 'bei „Frag den Coach“ das Mittel der letzten 7 Tage, dein üblicher Wert, ab wann er auffällig ist, ein Trendwort.', 'einzelne Tage, Daten.'],
+  fv:['Fahrtverläufe', 'Ich willige ein, dass Zusammenfassungen meiner Fahrten an Claude gehen.', 'bei „Frag den Coach“ bis zu 8 Fahrten der letzten 28 Tage: Art, Minuten, ob die Dauer passte, Intervalle im Zielbereich, Pulsanstieg als Wort, Bewertung der App.', 'Strecke, Ort, Datum, Uhrzeit, Name, FTP, höchster Puls, Gewicht.'],
+  no:['Notizen', 'Ich willige ausdrücklich ein, dass meine Notizen aus dem Logbuch an Claude gehen, auch mit Gesundheitsangaben.', 'beim Spruch die von heute und gestern, bei „Deine Fahrt“ die des Fahrtags, bei „Frag den Coach“ bis zu 5 der letzten 14 Tage, vollständig.', 'Namen deiner Events (die App ersetzt sie).']
 };
 const coDaZeit = at => { try { const d = new Date(at), en = lang() === 'en'; return d.toLocaleDateString(en ? 'en-GB' : 'de-DE', {day:'numeric', month:'long', year:'numeric'}) + ', ' + d.toLocaleTimeString(en ? 'en-GB' : 'de-DE', {hour:'2-digit', minute:'2-digit'}); } catch (e) { elog(e); return ''; } };
 let coDaAuf = false; /* Abschnitt „Gesundheitswerte, Fahrtverläufe und Notizen“ aufgeklappt (nur im Arbeitsspeicher) */
+/* Infozeile wie die übrigen Hinweise (türkis mit i) */
+const coDaInfo = s => `<p class="mt-2 flex items-start gap-2 text-xs" style="color:var(--teal)"><span aria-hidden="true" style="display:flex;flex:none;margin-top:1px">${svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 16)}</span><span>${s}</span></p>`;
 function coDaSchalter(k){
-  const on = coDaOk(k), x = S.coDa && S.coDa[k], T = CO_DA_TXT[k];
-  return `<div class="mt-3" id="fx-coda-${k}"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="coDa-${k}" type="checkbox" style="width:22px;height:22px;flex:none" ${on ? 'checked' : ''} onchange="coDaSet('${k}', this.checked)"> ${T[0]}</label>
-    <p class="mt-1 text-xs" style="color:var(--mute)">${T[1]}</p>${on && x && x.at ? `<p class="mt-1 text-xs" style="color:var(--mute)"><span>Zugestimmt am</span> <span data-noi18n>${esc(coDaZeit(x.at))}</span></p>` : ''}</div>`;
+  const on = coDaOk(k), x = S.coDa && S.coDa[k], T = CO_DA_TXT[k], z = (b, t) => `<p class="mt-1 text-xs" style="color:var(--mute)"><b>${b}</b> ${t}</p>`;
+  return `<div class="mt-3" id="fx-coda-${k}" style="border-top:1px solid var(--line);padding-top:8px"><label class="flex items-start gap-3 text-sm" style="min-height:44px;padding-top:2px"><input id="coDa-${k}" type="checkbox" style="width:22px;height:22px;flex:none;margin-top:1px" ${on ? 'checked' : ''} onchange="coDaSet('${k}', this.checked)"> <span><span class="block font-semibold">${T[0]}</span> <span class="block">${T[1]}</span></span></label>
+    ${z('Geht mit:', T[2])}${z('Geht nie mit:', T[3])}${on && x && x.at ? `<p class="mt-1 text-xs" style="color:var(--mute)"><span>Zugestimmt am</span> <span data-noi18n>${esc(coDaZeit(x.at))}</span></p>` : ''}</div>`;
 }
 function coDaBlock(){
   try {
     const u16 = coDaU16(), hg = hgOk(), n = CO_DA_K.filter(coDaOk).length;
     const ks = CO_DA_K.filter(coDaAngebot);
-    const hin = [u16 ? 'Unter 16 Jahren gehen Gesundheitswerte und Notizen nicht an die KI.' : '', !u16 && !hg ? 'Schlaf, HRV und Ruhepuls kannst du freigeben, sobald du unter Fortschritt → Gesundheitsdaten zugestimmt hast.' : ''].filter(Boolean)
-      .map(s => `<p class="mt-2 text-xs" style="color:var(--mute)">${s}</p>`).join('');
+    const hin = [u16 ? 'Unter 16 Jahren gehen Gesundheitswerte und Notizen nicht an die KI.' : '', !u16 && !hg ? 'Schlaf, HRV und Ruhepuls kannst du freigeben, sobald du unter Fortschritt → Gesundheitsdaten zugestimmt hast.' : ''].filter(Boolean).map(coDaInfo).join('');
     return `<div class="mt-4" id="fx-coda"><p class="flex items-center gap-2 font-semibold"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_DA_IC, 20)}</span><span>Was der Coach sehen darf</span></p>
-      ${coFsSchalter()}${dfxOkSchalter()}${hgKiSchalter('fx-cohgki')}
-      <details class="wsec mt-3" id="fx-codaw"${coDaAuf ? ' open' : ''} ontoggle="coDaAuf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>Gesundheitswerte, Fahrtverläufe und Notizen</span> <span class="text-xs" style="color:var(--mute);font-weight:400"><span data-noi18n>${n}</span> <span>an</span></span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>
-        <p class="mt-1 text-xs" style="color:var(--mute)">Jede Datenart hat einen eigenen Haken, alle starten aus. Netlify und Anthropic verarbeiten die Daten in den USA, der Vermittler der App speichert nichts. Haken weg widerruft sofort für alle künftigen Anfragen. Bei Krankheit, Schmerzen oder einer Pause geht nichts davon mit. Das ist keine Diagnose und kein Medizinprodukt.</p>
-        ${ks.map(coDaSchalter).join('')}${hin}</details></div>`;
+      ${coFsSchalter(true)}${dfxOkSchalter()}${hgKiSchalter('fx-cohgki')}
+      <details class="wsec mt-3" id="fx-codaw"${coDaAuf ? ' open' : ''} ontoggle="coDaAuf=this.open"><summary class="text-sm" style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>Gesundheitswerte, Fahrtverläufe und Notizen</span> <span class="text-xs" style="color:var(--mute);font-weight:400"><span data-noi18n>${n}</span> <span>an</span></span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>
+        <p class="mt-1 text-xs" style="color:var(--mute)">Für jeden Haken gilt: Empfänger ist Claude, die KI von Anthropic (USA), über Netlify (USA); der Vermittler der App speichert nichts. Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a in Verbindung mit Art. 9 Abs. 2 lit. a DSGVO). Alle starten aus. Haken weg widerruft sofort für alle künftigen Anfragen. Bei Krankheit, Schmerzen oder einer Pause geht nichts davon mit. Schlaf, HRV, Ruhepuls und Notizen sind Gesundheitsdaten. Das ist keine Diagnose und kein Medizinprodukt.</p>
+        ${ks.map(coDaSchalter).join('')}${hin}</details></div>${coGdUi()}`;
   } catch (e) { elog(e); return ''; }
 }
 /* Anker für den Hinweis: Abschnitt aufklappen, zum ersten Haken */
-function dykCoDa(){ coDaAuf = true; dykSet('settings', 'coda'); }
+/* Ohne Pro-Code oder mit Coach aus gibt es den Block nicht (auch beim Weg aus „Neu in dieser Version“): dann zum Pro-Code-Feld */
+function dykCoDa(){ if (!coKiOn()) { dykSet('settings', 'coki'); return; } coDaAuf = true; dykSet('settings', 'coda'); }
 DYK_AT.coda = ['set-coach', 'fx-codaw', '#fx-codaw input'];
 DYK_FN.dykCoDa = () => dykCoDa();
 WN_IC.coda = CO_DA_IC;
@@ -214,13 +242,24 @@ function coDaNzFeld(d){
     const v = coDaNz(d), an = coDaOk('no');
     const hin = coDaU16() ? 'Deine Notiz bleibt im Gerät.' : an ? 'Nur für dich. Der Coach liest sie mit, weil du „Notizen“ freigegeben hast.' : 'Nur für dich. An den Coach geht sie nur, wenn du unter Einstellungen → Coach „Notizen“ freigibst.';
     return `<div class="mt-3" id="fx-lbnz"><label for="lbNz" class="eyebrow">Notiz zu diesem Tag</label>
-      <textarea id="lbNz" class="inp mt-1" rows="3" maxlength="${CO_DA_NZ_MAX}" style="min-height:88px" onchange="coDaNzSpeichern('${ja(d)}', this.value)" aria-describedby="lbNzH">${esc(v)}</textarea>
-      <p id="lbNzH" class="mt-1 text-xs" style="color:var(--mute)">${hin} <span>Höchstens 300 Zeichen.</span></p>${coDaNzMsg ? `<p class="mt-1 text-xs" role="status" style="color:var(--teal)">${esc(coDaNzMsg)}</p>` : ''}</div>`;
+      <textarea id="lbNz" class="inp mt-1" rows="5" maxlength="${CO_DA_NZ_MAX}" style="min-height:120px" oninput="coDaNzZ(this)" onpaste="coDaNzPaste(event, this)" onchange="coDaNzSpeichern('${ja(d)}', this.value)" aria-describedby="lbNzH lbNzZ">${esc(v)}</textarea>
+      <div class="mt-1 flex items-start gap-3"><p id="lbNzH" class="min-w-0 flex-1 text-xs" style="color:var(--mute)">${hin}</p><p id="lbNzZ" class="text-xs" data-noi18n aria-live="polite" style="flex:none;${coDaNzZSt(v.length)}">${coDaNzZT(v.length)}</p></div>
+      <p id="lbNzK" class="mt-1 text-xs" role="status" data-noi18n style="color:var(--coWarn)">${coDaNzKurz ? esc(coDaNzKurz) : ''}</p>${coDaNzMsg ? `<p class="mt-1 text-xs" role="status" style="color:var(--teal)">${esc(coDaNzMsg)}</p>` : ''}</div>`;
   } catch (e) { elog(e); return ''; }
+}
+/* Zähler unter dem Feld („123/300“, ab 280 hervorgehoben) und Hinweis, wenn beim Einfügen gekürzt wurde; ohne Neuaufbau, damit der Fokus bleibt */
+let coDaNzKurz = '';
+const coDaNzZT = n => `${n}/${CO_DA_NZ_MAX}`;
+const coDaNzZSt = n => n >= CO_DA_NZ_MAX - 20 ? 'color:var(--coWarn);font-weight:600' : 'color:var(--mute)';
+function coDaNzZ(el){ try { const z = document.getElementById('lbNzZ'), n = (el && el.value || '').length; if (z) { z.textContent = coDaNzZT(n); z.setAttribute('style', 'flex:none;' + coDaNzZSt(n)); } } catch (e) { elog(e); } }
+function coDaNzPaste(ev, el){
+  try { const t = ((ev && ev.clipboardData) || window.clipboardData).getData('text') || '', frei = CO_DA_NZ_MAX - (el.value.length - Math.abs((el.selectionEnd || 0) - (el.selectionStart || 0)));
+    coDaNzKurz = t.length > frei ? (lang() === 'en' ? `The pasted text was shortened to ${CO_DA_NZ_MAX} characters.` : `Der eingefügte Text wurde auf ${CO_DA_NZ_MAX} Zeichen gekürzt.`) : '';
+    const k = document.getElementById('lbNzK'); if (k) k.textContent = coDaNzKurz; } catch (e) { elog(e); }
 }
 function coDaNzSpeichern(d, t){
   const alt = coDaNz(d); if (!coDaNzSet(d, t)) return;
-  const neu = coDaNz(d); coDaNzMsg = neu === alt ? '' : neu ? 'Notiz gespeichert.' : 'Notiz gelöscht.';
+  const neu = coDaNz(d); coDaNzMsg = neu === alt ? '' : neu ? 'Notiz gespeichert.' : 'Notiz gelöscht.'; if (neu.length < CO_DA_NZ_MAX) coDaNzKurz = '';
   try { track('notiz-gespeichert'); } catch (e) { elog(e); }
   render();
 }
@@ -228,15 +267,20 @@ function coDaNzSpeichern(d, t){
 /* ---------- F63 Teil B: Auffälligkeiten im Gerät (AU-7 bis AU-16) ----------
    Ein Satz in der Coach-Karte, höchstens ein Knopf, höchstens eine Auffälligkeit pro Tag (Reihenfolge Ruhepuls > verpasst > FTP).
    Nichts davon geht an die KI oder in eine Push-Nachricht. Planänderung nur über den bestehenden FTP-Weg mit Zustimmung (AU-25). */
+/* Korrekturrunde 1 (Design): Ruhepuls und Notiz als ein kurzer Satz über der vorhandenen Frage „Wie geht es dir?“ (kein eigener Knopf,
+   keine zweite Frage), die Gründe unter „Mehr“. FTP: Satz und Umriss-Knopf in einer Zeile, darunter „Ohne Übernahme bleibt der Plan, wie er ist.“ */
 const CO_DA_AU_TXT = {
-  rh:['Dein Ruhepuls liegt seit einigen Tagen über deinem Normalbereich. Häufige Gründe sind viel Training, wenig Schlaf, Stress, Hitze oder ein Infekt. Wie fühlst du dich heute?',
-    'Your resting heart rate has been above your normal range for a few days. Common reasons are a lot of training, little sleep, stress, heat or an infection. How do you feel today?'],
-  nzf:['Du hast etwas zu deinem Befinden notiert. Wie fühlst du dich heute?', 'You noted something about how you feel. How do you feel today?'],
+  rh:['Dein Ruhepuls liegt seit einigen Tagen über deinem Normalbereich.', 'Your resting heart rate has been above your normal range for a few days.'],
+  rhM:['Häufige Gründe für einen erhöhten Ruhepuls sind viel Training, wenig Schlaf, Stress, Hitze oder ein Infekt. Das ist keine Diagnose und kein Medizinprodukt.',
+    'Common reasons for a raised resting heart rate are a lot of training, little sleep, stress, heat or an infection. This is not a diagnosis and not a medical device.'],
+  nzf:['Du hast etwas zu deinem Befinden notiert.', 'You noted something about how you feel.'],
+  frage:['Wie fühlst du dich heute?', 'How do you feel today?'],
   miss:['In den letzten Tagen sind {n} Einheiten ausgefallen. Das passiert, wenn Beruf und Familie mitreden. Nachholen musst du nichts, der Plan läuft normal weiter.',
-    'In the last few days {n} sessions were missed. That happens when work and family have a say. You don’t need to make anything up, the plan carries on as normal.'],
-  ftpA:['Dein Fitness-Check ergibt etwa {v} W, im Plan stehen {ftp} W.', 'Your fitness check shows about {v} W, your plan uses {ftp} W.'],
-  ftpB:['Deine letzten harten Einheiten sprechen für einen FTP von etwa {v} W, im Plan stehen {ftp} W.', 'Your recent hard sessions point to an FTP of about {v} W, your plan uses {ftp} W.'],
-  feel:['Befinden eintragen', 'Log how you feel'], ftpK:['FTP auf {v} W setzen', 'Set FTP to {v} W']
+    'In the last few days {n} sessions were missed. That happens when work and family have a say. You don’t need to catch up on anything, the plan carries on as normal.'],
+  ftpA:['Dein Fitness-Check ergibt eine Schwellenleistung (FTP) von etwa {v} W, im Plan stehen {ftp} W.', 'Your fitness check shows a threshold power (FTP) of about {v} W, your plan uses {ftp} W.'],
+  ftpB:['Deine letzten harten Einheiten sprechen für eine Schwellenleistung (FTP) von etwa {v} W, im Plan stehen {ftp} W.', 'Your recent hard sessions point to a threshold power (FTP) of about {v} W, your plan uses {ftp} W.'],
+  ftpO:['Ohne Übernahme bleibt der Plan, wie er ist.', 'If you don’t adopt it, the plan stays as it is.'],
+  feel:['Befinden eintragen', 'Log how you feel'], ftpK:['Übernehmen', 'Adopt'], ftpL:['FTP auf {v} W setzen', 'Set FTP to {v} W']
 };
 const coDaAuT = (k, L, o) => { let s = CO_DA_AU_TXT[k][L === 'en' ? 1 : 0]; Object.entries(o || {}).forEach(([a, b]) => { s = s.split('{' + a + '}').join(String(b)); }); return s; };
 const coDaAuSt = () => { const c = S.coach || (S.coach = {}); if (!c.au || typeof c.au !== 'object' || Array.isArray(c.au)) c.au = {}; return c.au; };
@@ -276,7 +320,7 @@ function coDaAuMiss(){
 function coDaAuFtpQ(){
   try {
     const p = S.p, f = p && p.ftp; if (!(f > 0)) return null;
-    for (const w of [S.wk, S.wk - 1]) { const r = (p.res || {})[w]; if (r && r.ftp > 0 && !r.adopted && r.ftp >= f * 1.03) return {k:'ftp', src:'a', v:Math.round(r.ftp), w}; }
+    for (const w of [S.wk, S.wk - 1]) { const r = (p.res || {})[w]; if (r && r.ftp > 0 && !r.adopted && r.ftp >= f * 1.03 && !snOdd(r, p)) return {k:'ftp', src:'a', v:Math.round(r.ftp), w}; } /* Fachregel 2.9: unplausible Checks nie (snOdd, 06) */
     const L = Object.values(p.exe || {}).filter(e => e && e.at && Date.now() - e.at < 21 * 864e5).sort((a, b) => b.at - a.at);
     for (const e of L) for (const a of e.acts || []) { const m = /^setFtpNow\((\d+)\)$/.exec((a && a[1]) || ''); if (m && a[2] === 1 && +m[1] >= f * 1.03) return {k:'ftp', src:'b', v:+m[1], w:null}; }
   } catch (e) { elog(e); }
@@ -320,31 +364,55 @@ function coDaAuWahl(pk, r){
     const ms = coDaAuMiss(); if (ms && (heute === 'miss' || (!heute && au.ms !== lbMon(t)))) return ms;
     if (heute && heute !== 'ftp') return null;
     const f = coDaAuFtpQ(); if (!f || rh || coDaAuFtpSperre(pk)) return null;
-    if (heute === 'ftp' || !au.ft || au.ft.v !== f.v) return f;
+    if (heute === 'ftp' || coDaAuFtpFrei(au, f)) return f;
   } catch (e) { elog(e); }
   return null;
+}
+/* AU-14 (Korrekturrunde 1): FTP höchstens einmal in 21 Tagen je Quelle, bei Quelle a einmal je Fitness-Check-Woche.
+   au.fq = {a:{w, d}, b:{d}}; ältere Stände mit au.ft = {v, src, d} zählen als Meldung dieser Quelle. */
+function coDaAuFtpFrei(au, f){
+  const t = iso(0), q = au.fq && typeof au.fq === 'object' ? au.fq[f.src] : null, alt = au.ft && au.ft.src === f.src && au.ft.d ? au.ft : null;
+  const d = (q && q.d) || (alt && alt.d) || null;
+  if (f.src === 'a') { const wk = (S.p && S.p.start ? S.p.start : '') + '|' + f.w; return !(q && q.w === wk) && !(alt && !q && alt.v === f.v); }
+  return !d || ddiff(d, t) >= 21;
 }
 function coDaAuMerk(a){
   const au = coDaAuSt(), t = iso(0), vor = JSON.stringify(au);
   if (a.k === 'nzf') au.nz = {key:a.key, d:au.nz && au.nz.key === a.key ? au.nz.d : t};
-  else { au.d = t; au.k = a.k; if (a.k === 'rh') au.rh = t; if (a.k === 'miss') au.ms = lbMon(t); if (a.k === 'ftp') au.ft = {v:a.v, src:a.src, d:t}; }
+  else { au.d = t; au.k = a.k; if (a.k === 'rh') au.rh = t; if (a.k === 'miss') au.ms = lbMon(t); if (a.k === 'ftp') { au.ft = {v:a.v, src:a.src, d:t}; const q = au.fq && typeof au.fq === 'object' && !Array.isArray(au.fq) ? au.fq : (au.fq = {});
+    if (!q[a.src] || q[a.src].d !== t) q[a.src] = a.src === 'a' ? {w:(S.p && S.p.start ? S.p.start : '') + '|' + a.w, d:t} : {d:t}; } }
   if (JSON.stringify(au) !== vor) { try { save(); } catch (e) { elog(e); } }
 }
-/* R10a: steht heute die Meldung „verpasst“, ersetzt sie den R10a-Satz (AU-10) */
-function coDaAuR10a(pk, r){ try { const a = coDaAuWahl(pk, r); return !!a && a.k === 'miss'; } catch (e) { elog(e); return false; } }
-/* Satz für die Coach-Karte; knopf: false, wenn heute schon ein Planvorschlag offen ist (AU-16) */
-function coDaAuUi(pk, r, knopf){
+/* Steht die Karte heute offen auf „Heute“? (minimiert oder ausgeblendet: keine Auffälligkeit, R10a bleibt) */
+const coDaAuSicht = () => { try { return !coMinAn() && !(typeof hsAusL === 'function' && hsAusL().includes('coach')); } catch (e) { elog(e); return false; } };
+/* R10a: steht heute die Meldung „verpasst“ in der offenen Karte, ersetzt sie den R10a-Satz (AU-10); sonst bleibt R10a */
+function coDaAuR10a(pk, r){ try { if (!coDaAuSicht()) return false; const a = coDaAuWahl(pk, r); return !!a && a.k === 'miss'; } catch (e) { elog(e); return false; } }
+/* Zeigt die Ermutigung (07) gerade einen FTP-Knopf (Fitness-Check, Einzelfahrt)? Dann bleibt die Meldung ohne Knopf */
+const coDaAuCheerFtp = () => { try { return [cheerShow, ...(cheerQ || [])].some(c => c && (c.kind === 'test' || c.kind === 'ftpup')); } catch (e) { elog(e); return false; } };
+/* Teile für die Coach-Karte: vor (Satz über der Frage „Wie geht es dir?“), nach (Satz bzw. Zeile unter den Antworten), mehr (unter „Mehr“).
+   knopf: false, wenn heute schon ein Planvorschlag offen ist (AU-16). frage: Die Karte stellt die Frage nach dem Befinden schon selbst. */
+function coDaAuTeile(pk, r, knopf, frage){
+  const o = {vor:'', nach:'', mehr:'', k:''};
   try {
-    const a = coDaAuWahl(pk, r); if (!a) return '';
-    coDaAuMerk(a);
-    const L = pk.sprache, b = (on, l) => `<button class="btn !w-auto lbl mt-2 !py-2" style="min-height:44px" onclick="${on}">${esc(l)}</button>`;
-    let s = '', k = '';
-    if (a.k === 'rh' || a.k === 'nzf') { s = coDaAuT(a.k, L); k = b('coDaAuFeel()', coDaAuT('feel', L)); }
-    else if (a.k === 'miss') s = coDaAuT('miss', L, {n:a.n});
-    else { s = coDaAuT(a.src === 'a' ? 'ftpA' : 'ftpB', L, {v:a.v, ftp:S.p.ftp}); k = knopf ? b(`coDaAuFtp(${ja(a.v)})`, coDaAuT('ftpK', L, {v:a.v})) : ''; }
-    return `<div class="mt-3" id="fx-coau" data-noi18n lang="${esc(L)}"><p class="text-sm">${esc(s)}</p>${k}</div>`;
-  } catch (e) { elog(e); return ''; }
+    const a = coDaAuWahl(pk, r); if (!a) return o;
+    coDaAuMerk(a); o.k = a.k;
+    const L = pk.sprache, p = (s, st) => `<p class="${st || 'mt-2 text-sm'}">${esc(s)}</p>`, box = (h, id) => `<div class="mt-2" id="${id}" data-noi18n lang="${esc(L)}">${h}</div>`;
+    if (a.k === 'rh' || a.k === 'nzf') {
+      /* ohne eigene Frage der Karte (Befinden schon eingetragen oder andere Knöpfe): die Frage und der Weg zur Befindensabfrage als Umriss */
+      const offen = !frage && !coFeelAt(iso(0)), b = offen ? `<button class="ghost !w-auto lbl mt-2 !px-3 !py-2 text-sm" style="min-height:44px" onclick="coDaAuFeel()">${esc(coDaAuT('feel', L))}</button>` : '';
+      o.vor = box(p(coDaAuT(a.k, L), 'text-sm') + (offen ? p(coDaAuT('frage', L), 'mt-1 text-sm') + b : ''), 'fx-coau');
+      if (a.k === 'rh') o.mehr = p(coDaAuT('rhM', L));
+    } else if (a.k === 'miss') o.nach = box(p(coDaAuT('miss', L, {n:a.n}), 'text-sm'), 'fx-coau');
+    else {
+      const s = coDaAuT(a.src === 'a' ? 'ftpA' : 'ftpB', L, {v:a.v, ftp:S.p.ftp}), mit = knopf && !coDaAuCheerFtp();
+      const b = mit ? `<button class="ghost !w-auto lbl !px-3 !py-2 text-sm" style="min-height:44px;flex:none" aria-label="${esc(coDaAuT('ftpL', L, {v:a.v}))}" onclick="coDaAuFtp(${ja(a.v)})">${esc(coDaAuT('ftpK', L))}</button>` : '';
+      o.nach = box(`<div class="flex items-center gap-3"><p class="min-w-0 flex-1 text-sm">${esc(s)}</p>${b}</div>${mit ? `<p class="mt-1 text-xs" style="color:var(--mute)">${esc(coDaAuT('ftpO', L))}</p>` : ''}`, 'fx-coau');
+    }
+  } catch (e) { elog(e); }
+  return o;
 }
+/* bisheriger Aufruf: alles in einem Block (Tests, ältere Stellen) */
+function coDaAuUi(pk, r, knopf){ const o = coDaAuTeile(pk, r, knopf, false); return o.vor + o.nach; }
 function coDaAuFeel(){ heroTab = 'feel'; render(); try { dykFocus(null, '.feelb'); } catch (e) { elog(e); } }
 /* FTP übernehmen: beim Tipp neu prüfen (FA-15), Schnappschuss und „Rückgängig“ über coRun, nie automatisch */
 function coDaAuFtp(v){

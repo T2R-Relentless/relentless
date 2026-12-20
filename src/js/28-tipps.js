@@ -122,7 +122,7 @@ const DYK = [
   /* F62: 7-Tage-Linien in der Werte-Reihe; der Knopf führt zur Werte-Reihe auf „Heute“ */
   ['hsl', 'Die Werte auf „Heute“ zeigen dir mehr als eine Zahl: HFV, Ruhepuls und Form haben eine feine Linie der letzten 7 Tage, HFV und Ruhepuls mit deinem Normalbereich als Band. Ein hohler Punkt heißt: heute auffällig.', 'Zu den Werten', "hsDykWz()", () => !!S.p && hasStarted(S.p) && !hsAusL().includes('widgets')],
   /* F63: Was der Coach sehen darf (je Datenart ein Haken), Notiz im Logbuch, Auffälligkeiten in der Coach-Karte; der Knopf öffnet den Abschnitt und führt zum ersten Haken */
-  ['coda', 'Unter Einstellungen → Coach legst du je Datenart fest, was der Coach sehen darf: Schlaf, HRV, Ruhepuls, Fahrtverläufe und Notizen. Alle starten aus, und du kannst jeden Haken jederzeit wieder entfernen. Notizen schreibst du im Logbuch zu jeder Fahrt.', 'Zu den Haken', "dykCoDa()", () => !!S.p && coOn()],
+  ['coda', 'Unter Einstellungen → Coach legst du je Datenart fest, was der Coach sehen darf: Schlaf, HRV, Ruhepuls, Fahrtverläufe und Notizen. Alle starten aus, und du kannst jeden Haken jederzeit wieder entfernen. Notizen schreibst du im Logbuch zu jeder Fahrt.', 'Zu den Haken', "dykCoDa()", () => !!S.p && coKiOn()],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
 const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', null, '#gmWipeB'], wx:['set-wx', 'fx-wx', '#wxQ'], hr:['set-hr', 'fx-hr', '#hrMaxI'], wf:['set-wf', null, '#wfKg'], shift:['set-ali', 'fx-shift'], ali:['set-ali', 'fx-ali'],

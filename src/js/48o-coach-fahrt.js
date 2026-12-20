@@ -67,7 +67,7 @@ const dfxOkWas = id => `<details class="wsec mt-1 text-xs" id="${id}"><summary s
 /* Schalter in den Coach-Einstellungen (Pro-Bereich): Widerruf und spätere Zustimmung */
 function dfxOkSchalter(){
   return `<div class="mt-3" id="fx-dfxok"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="dfxOkI" type="checkbox" style="width:22px;height:22px" ${dfxOk() ? 'checked' : ''} onchange="dfxOkSet(this.checked)"> Fahrten automatisch auswerten lassen</label>
-    <p class="mt-1 text-xs" style="color:var(--mute)">${DFX_OK_KURZ} Die KI schreibt daraus deine Auswertung im gewählten Ton.</p>${dfxOkWas('dfxOkWasS')}</div>`;
+    <p class="mt-1 text-xs" style="color:var(--mute)">${DFX_OK_KURZ} Die KI schreibt daraus deine Auswertung im gewählten Ton.</p>${infoK('Was wird gesendet?', `<p>${DFX_OK_LISTE}</p><p>${DFX_OK_NICHT}</p>`, {id:'dfxOkWasS', cls:'mt-1'})}</div>`; /* F63: Infozeile wie die übrigen (türkis mit i) */
 }
 
 /* ---------- Welche Fahrt, welche Karte (FA-1 bis FA-6, FA-12) ---------- */

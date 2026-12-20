@@ -205,9 +205,13 @@ test('AU-7, AU-8: Ruhepuls an 3 von 5 Tagen erhöht → ein Satz mit Befindens-K
   a.$(`S.coach.au = {rh:iso(-8)}`); eq(cdWahl(a).k, 'rh', 'nach 8 Tagen mit unauffälligen Tagen');
   /* AU-16: Event morgen */
   a.$(`S.coach.au = {}; S.p.goal = 'event'; S.p.eventDate = iso(1)`); eq(cdWahl(a), null, 'Vortag des Events'); a.$(`S.p.eventDate = '2027-04-25'`);
-  /* Karte: ein Satz, ein Knopf (Befinden), nichts davon an die KI */
+  /* Karte (Korrekturrunde 1): ein kurzer Satz über der Frage der Karte, kein eigener Knopf, die Gründe unter „Mehr“; nichts davon an die KI */
+  const tl = cdJ(a, `coDaAuTeile(coPack(), {id:'OK', calm:false}, true, true)`);
+  eq(tl.vor.replace(/<[^>]+>/g, ''), 'Dein Ruhepuls liegt seit einigen Tagen über deinem Normalbereich.', 'nur der kurze Satz');
+  ok(!/<button/.test(tl.vor) && !/Wie fühlst du dich/.test(tl.vor), 'kein Knopf, keine zweite Frage'); ok(/Häufige Gründe/.test(tl.mehr) && /keine Diagnose/.test(tl.mehr), 'Gründe unter „Mehr“');
+  /* ohne Frage der Karte (Befinden offen): Frage und Umriss-Knopf zur Befindensabfrage */
   const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
-  ok(/seit einigen Tagen über deinem Normalbereich/.test(html) && /Befinden eintragen/.test(html), 'Text AU-8 mit Knopf');
+  ok(/seit einigen Tagen über deinem Normalbereich/.test(html) && /Befinden eintragen/.test(html) && /class="ghost/.test(html), 'ohne Frage der Karte: Weg zur Befindensabfrage');
   eq((html.match(/<button/g) || []).length, 1, 'höchstens ein Knopf');
   eq(a.$(`S.coach.au.k`), 'rh'); eq(a.$(`S.coach.au.d`), a.$('iso(0)'), 'Anzeige gemerkt');
   a.$(`coDaAuFeel()`); eq(a.$('heroTab'), 'feel', 'Knopf öffnet die Befindensabfrage');
@@ -240,7 +244,9 @@ test('AU-11, AU-12, AU-25: FTP-Anstieg nur aus Fitness-Check oder exeAdapt, Knop
   const f = cdWahl(a); eq([f.k, f.src, f.v], ['ftp', 'a', 280]);
   a.$(`S.p.res[S.wk].ftp = 266`); eq(cdWahl(a), null, 'unter +3 %'); a.$(`S.p.res[S.wk].ftp = 280`);
   const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
-  ok(/Dein Fitness-Check ergibt etwa 280 W, im Plan stehen 260 W\./.test(html) && /FTP auf 280 W setzen/.test(html), 'Satz und Knopf');
+  ok(/Dein Fitness-Check ergibt eine Schwellenleistung \(FTP\) von etwa 280 W, im Plan stehen 260 W\./.test(html) && /aria-label="FTP auf 280 W setzen"/.test(html), 'Satz und Knopf');
+  ok(/<button class="ghost/.test(html) && /Ohne Übernahme bleibt der Plan, wie er ist\./.test(html), 'Umriss-Knopf, Hinweis aus der Fachabnahme');
+  a.$(`cheerShow = {kind:'test', key:'x'}`); ok(!/<button/.test(a.$(`S.coach.au = {}; coDaAuUi(coPack(), {id:'OK', calm:false}, true)`)), 'Ermutigung zeigt schon einen FTP-Knopf: nur Text'); a.$(`cheerShow = null`);
   ok(!/<button/.test(a.$(`S.coach.au = {}; coDaAuUi(coPack(), {id:'OK', calm:false}, false)`)), 'mit offenem Planvorschlag nur Text');
   eq(a.$(`S.coach.au = {d:iso(-1), k:'ftp'}; S.coach.au.ft = {v:280, src:'a', d:iso(-1)}; JSON.stringify(coDaAuWahl(coPack(), {id:'OK', calm:false}))`), 'null', 'einmal je neuem Wert');
   a.$(`S.coach.au = {}`);
@@ -268,7 +274,8 @@ test('AU-21 Nr. 2: Gesundheitswort in der Notiz → einmal lokal nach dem Befind
   const plan0 = a.$('JSON.stringify(S.plan)');
   eq(cdWahl(a).k, 'nzf', 'Halskratzen in der Notiz von heute');
   const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
-  ok(/Du hast etwas zu deinem Befinden notiert\. Wie fühlst du dich heute\?/.test(html), 'Frage');
+  ok(/Du hast etwas zu deinem Befinden notiert\./.test(html) && /Wie fühlst du dich heute\?/.test(html), 'ohne Frage der Karte: Frage');
+  const tl = cdJ(a, `(S.coach.au = {}, coDaAuTeile(coPack(), {id:'OK', calm:false}, true, true))`); ok(/Du hast etwas zu deinem Befinden notiert\./.test(tl.vor) && !/Wie fühlst|<button/.test(tl.vor), 'mit Frage der Karte: nur der Satz');
   eq(a.$('JSON.stringify(S.plan)'), plan0, 'Plan unverändert'); ok(!/^R0/.test(a.$(`coRule(coPack()).id`)), 'setzt nie selbst R0');
   a.$(`S.coach.au.nz.d = iso(-1)`); eq(cdWahl(a), null, 'nur einmal');
   a.$(`S.coach.au = {}; S.coDa.no = undefined; delete S.coDa.no`); eq(cdWahl(a), null, 'ohne Notizen-Schalter nicht');
@@ -341,7 +348,7 @@ test('Unter 16: gespeicherte Haken wirken nicht (Spruch, f1, w5, Auffälligkeit)
   a.$("S.p.birthDate = S.d.birthDate = '2010-11-12'; save()"); eq(a.$('coDaU16()'), false, 'am 16. Geburtstag');
   a.$("S.p.birthDate = S.d.birthDate = '2010-11-13'; save()"); eq(a.$('coDaU16()'), true, 'einen Tag vor dem 16. Geburtstag');
   /* Englisch */
-  a.$("S.p.birthDate = S.d.birthDate = '2012-01-15'; save()"); a.w.__iMiss = new Map(); await a.en(); a.page('settings'); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
+  a.$("S.p.birthDate = S.d.birthDate = '2012-01-15'; save()"); await a.en(); a.w.__iMiss = new Map(); a.page('settings'); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
   ok(/Under 16, health values and notes are not sent to the AI/.test(a.$("document.getElementById('fx-coda').textContent")), 'englischer Hinweis'); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig');
   a.noErrors();
 });
@@ -419,5 +426,119 @@ test('Englisch: w5-Paket mit festen Trendwörtern, Eventname ersetzt, Server nim
   ok(/Note for this day/.test(lb) && !/Notiz|Nur für dich|Einstellungen/.test(lb), 'Notizfeld im Logbuch englisch: ' + lb);
   a.page('settings'); a.w.__iMiss = new Map(); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
   ok(/What the coach may see/.test(a.$("document.getElementById('fx-coda').textContent")), 'Block englisch'); eq([...a.w.__iMiss.keys()], [], 'keine fehlenden Übersetzungen');
+  a.noErrors();
+});
+
+/* ---------- Korrekturrunde 1: Alter bei hgKi, AU-22 am ungekürzten Text, snOdd, AU-14 je Quelle, AU-18a je Satz, Begründungen, Hinweis, Notizfeld ---------- */
+test('Korrektur 1: unter 16 geht auch die Einschätzung der Nachtwerte (S.hgKi) nicht an die KI', async () => {
+  const a = await cdApp(); a.$("S.hgKi = {at:1, v:1}; save()");
+  eq(a.$('hgKiOk()'), true, 'erwachsen: Schalter wirkt');
+  a.$("S.p.birthDate = S.d.birthDate = '2012-01-15'; save()");
+  eq(a.$('hgKiOk()'), false, 'unter 16 wirkungslos'); eq(a.$('hgKiWort()'), null, 'kein Feld nacht'); eq(a.$("hgKiSchalter('x')"), '', 'kein Schalter');
+  ok(!('nacht' in (cdJ(a, "(() => { const P = coPack(), x = coKiPrep(P, coRule(P)); return x ? x.paket : {}; })()") || {})), 'Spruch-Paket ohne nacht');
+  a.$("delete S.hgKi; hgKiSet(true)"); eq(a.$('S.hgKi'), undefined, 'Haken lässt sich nicht setzen');
+  a.page('settings'); a.page('set-coach'); ok(!a.$("!!document.querySelector('.hgKiOk')"), 'Schalter nicht angezeigt'); a.noErrors();
+});
+
+test('Korrektur 1 (AU-22): Bewertung, Medikament, Arzt, Prognose, Diagnose-Muster und Garmin-Wörter sperren auch, wenn sie in der Notiz stehen', async () => {
+  const a = await cdApp();
+  const nz = {notizen:[{vorTagen:0, text:'Ibuprofen genommen, Halskratzen, war beim Arzt, Body Battery leer, klingt nach Grippe, harmlos'}]}, t = s => a.$(`coDaText(${JSON.stringify(s)}, ${JSON.stringify(nz)})`);
+  eq(t('Du hast Ibuprofen notiert, nimm weiter Ibuprofen.'), false, 'Medikament aus der Notiz');
+  eq(t('Du hast Halskratzen notiert, geh zum Arzt.'), false, 'Arzthinweis');
+  eq(t('Du hast Halskratzen notiert, das klingt nach Grippe.'), false, 'Diagnose-Muster und Krankheitsname');
+  eq(t('Du hast notiert, dass deine Body Battery leer war.'), false, 'Garmin-Wort');
+  eq(t('Du hast Halskratzen notiert, das ist harmlos.'), false, 'Bewertung');
+  eq(t('Du hast Halskratzen notiert, das geht bald weg.'), false, 'Prognose'); eq(t('Du hast Halskratzen notiert. Das geht in zwei Tagen weg.'), false, 'Prognose mit Zeitangabe');
+  eq(t('Du hast Halskratzen notiert. Trag dein Befinden ein, dann passt die App den Tag an.'), true, 'Beschwerdewort aus der Notiz bleibt erlaubt');
+  eq(t('Du hast Grippe notiert. Trag dein Befinden ein.'), true, 'Krankheitsname wörtlich aus der Notiz');
+  /* dieselben Sätze an den Stellen, die vorher die Notizwörter herausgenommen haben: f1 (48o), w5 (48m), Spruch (48f) */
+  const f1 = s => a.$(`dfxText(${JSON.stringify(s)}, {sprache:'de', ton:'kumpel', fahrt:{gruende:['keiner']}, notiz:'Ibuprofen genommen, war beim Arzt'}, coW5Zahlen({fahrt:{gruende:['keiner']}}))`);
+  eq(f1('Du hast Ibuprofen notiert, nimm weiter Ibuprofen.'), false, 'f1: Medikament'); eq(f1('Du hast notiert, dass du beim Arzt warst. Geh wieder zum Arzt.'), false, 'f1: Arzt');
+  const w5 = s => a.$(`coTpText(${JSON.stringify(s)}, {prof:'verlauf', pk:{notizen:[{vorTagen:0, text:'Ibuprofen genommen, war beim Arzt'}]}})`);
+  eq(w5('Du hast Ibuprofen notiert, nimm weiter Ibuprofen.'), '', 'w5: Medikament'); eq(w5('Du hast notiert, dass du beim Arzt warst.'), '', 'w5: Arzt');
+  const sp = s => cdJ(a, `(() => { const P = coPack(), x = coKiPrep(P, coRule(P)); if (!x) return null; return coKiCheck({spruch:${JSON.stringify(s)}}, {...x.pruef, notizen:[{vorTagen:0, text:'Ibuprofen genommen, Halskratzen'}]}).ok; })()`);
+  const r = sp('Du hast Ibuprofen notiert, nimm weiter Ibuprofen.'); ok(r === null || r === false, 'Spruch: Medikament verworfen');
+  a.noErrors();
+});
+
+test('Korrektur 1 (AU-23): Notiz und Einschätzung der Nachtwerte nicht im selben Satz', async () => {
+  const a = await cdApp(), nz = [{vorTagen:0, text:'Halskratzen'}];
+  const t = (s, x) => a.$(`coDaText(${JSON.stringify(s)}, ${JSON.stringify({notizen:nz, ...x})})`);
+  eq(t('Du hast Halskratzen notiert, das passt zu deiner Einschätzung.', {nacht:{stufe:'Eher ruhig', auffaellig:[]}}), false, 'mit nacht: Verknüpfung verworfen');
+  eq(t('Du hast Halskratzen notiert. Trag dein Befinden ein.', {nacht:{stufe:'Eher ruhig', auffaellig:[]}}), true, 'Gegenprobe');
+});
+
+test('Korrektur 1 (AU-11a, AU-14): unplausibler Fitness-Check nie; FTP höchstens einmal je Check-Woche bzw. in 21 Tagen je Quelle', async () => {
+  const a = await cdApp({pro:false}); cdOhneNz(a);
+  a.$(`S.p.res = {...(S.p.res || {}), [S.wk]:{ftp:520, st:'ahead', lo:255, hi:270}}`); eq(a.$('snOdd(S.p.res[S.wk], S.p)'), true); eq(cdWahl(a), null, 'snOdd: nicht melden');
+  a.$(`S.p.res[S.wk].ftp = 280; S.coach.au = {}`); eq(cdWahl(a).src, 'a', 'plausibel: melden');
+  a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`); ok(a.$(`S.coach.au.fq.a.w === S.p.start + '|' + S.wk`), 'Check-Woche gemerkt');
+  a.$(`S.coach.au.d = iso(-1)`); eq(cdWahl(a), null, 'dieselbe Check-Woche: nicht noch einmal');
+  a.$(`S.p.res[S.wk].ftp = 290`); eq(cdWahl(a), null, 'auch nicht mit anderem Wert derselben Woche');
+  a.$(`S.coach.au = {fq:{a:{w:S.p.start + '|' + (S.wk - 3), d:iso(-25)}}}`); eq(cdWahl(a).src, 'a', 'neue Check-Woche: wieder');
+  a.$(`S.coach.au = {ft:{v:290, src:'a', d:iso(-2)}}`); eq(cdWahl(a), null, 'alter Stand (au.ft) zählt mit');
+  /* Quelle b: 21 Tage Ruhe, auch wenn sich der Median verschiebt */
+  const b = await cdApp({pro:false}); cdOhneNz(b);
+  b.$(`S.p.exe[S.wk + '-1'].acts = [['FTP auf 270 W setzen', 'setFtpNow(270)', 1]]; S.p.exe[S.wk + '-1'].at = Date.now() - 864e5`);
+  b.$(`S.coach.au = {fq:{b:{d:iso(-10)}}}`); eq(cdWahl(b), null, 'vor 10 Tagen gemeldet');
+  b.$(`S.p.exe[S.wk + '-1'].acts = [['FTP auf 275 W setzen', 'setFtpNow(275)', 1]]`); eq(cdWahl(b), null, 'neuer Median nach 10 Tagen: weiter Ruhe');
+  b.$(`S.coach.au = {fq:{b:{d:iso(-21)}}}`); eq(cdWahl(b).src, 'b', 'nach 21 Tagen wieder');
+  a.noErrors(); b.noErrors();
+});
+
+test('Korrektur 1 (AU-18a): In Sätzen über Ruhepuls, HRV oder Schlaf nur die Zahlen genau dieses Werts', async () => {
+  const a = await cdApp();
+  const pk = 'coWuPaket(\'Wie ist mein Ruhepuls?\', [])', W = cdJ(a, `${pk}.werte`), rh = W.ruhepuls, hv = W.hrv;
+  ok(rh.status === 'ok' && hv.status === 'ok' && rh.mittel7 !== hv.mittel7, 'Ausgangslage: ' + JSON.stringify([rh, hv]));
+  const ant = g => cdJ(a, `(() => { const pk = ${pk}; const r = coW5AntRes({aktion:'antwort', thema:'verlauf', grund:${JSON.stringify(g)}, mehr:''}, {w5:pk, frage:'Wie ist mein Ruhepuls?', fit:pk.fit}); return r.quelle; })()`);
+  eq(ant(`Dein Ruhepuls lag im Mittel bei ${rh.mittel7} Schlägen pro Minute.`), 'ki', 'eigener Wert mit Einheit');
+  eq(ant(`Dein Ruhepuls lag im Mittel bei ${rh.mittel7}, üblich sind ${rh.ueblich}.`), 'ki', 'eigene Werte ohne Einheit');
+  eq(ant(`Dein Ruhepuls lag im Mittel bei ${hv.mittel7}.`), 'ersatz', 'Zahl der HRV im Ruhepuls-Satz');
+  eq(ant(`Dein Ruhepuls lag im Mittel bei ${hv.mittel7} Schlägen pro Minute.`), 'ersatz', 'HRV-Zahl mit Schlägen');
+  eq(ant(`Deine HRV lag im Mittel bei ${hv.mittel7} ms.`), 'ki', 'HRV mit ms');
+  eq(ant(`Deine HRV lag im Mittel bei ${rh.ueblich}.`), 'ersatz', 'Ruhepuls-Zahl im HRV-Satz');
+  a.noErrors();
+});
+
+test('Korrektur 1 (AU-22): Begründungen der KI (coWuGrund) bestehen mit neuen Daten auch coDaText', async () => {
+  const a = await cdApp();
+  const g = (s, mit) => a.$(`(() => { const pk = coWuPaket('Kann ich heute fahren?', []); coDaGrundPk = ${mit ? 'pk' : 'null'}; try { return coWuGrund(${JSON.stringify(s)}); } finally { coDaGrundPk = null; } })()`);
+  const s = 'Das ist harmlos, der Tag bleibt locker.';
+  eq(g(s, true), '', 'mit Werten, Fahrten, Notizen: Bewertung verworfen');
+  eq(g('Der Tag bleibt locker.', true), 'Der Tag bleibt locker.', 'Gegenprobe');
+  a.noErrors();
+});
+
+test('Korrektur 1: Hinweis nur mit Pro (coKiOn), Weg aus den Neuigkeiten ohne Pro zum Pro-Code; R10a bleibt bei minimierter Karte', async () => {
+  const a = await cdApp(); const dyk = () => a.$("DYK.find(x => x[0] === 'coda')[4]()");
+  eq(dyk(), true, 'mit Pro');
+  a.$("S.coach.team = ''; save()"); eq(dyk(), false, 'ohne Pro-Code kein Hinweis'); eq(a.$('coOn()'), true);
+  a.$('coDaAuf = false; dykCoDa()'); eq(a.$('coDaAuf'), false, 'ohne Pro: Abschnitt bleibt zu'); await a.tick(120); ok(a.$("!!document.getElementById('copuTeam')"), 'Pro-Code-Feld da');
+  /* minimiert: die Meldung „verpasst“ ersetzt R10a nicht */
+  const b = await cdApp({pro:false}); cdOhneNz(b); b.$(`S.p.start = iso(-60); coAt = d => (d === iso(-3) || d === iso(-4)) ? {x:{}, o:{m:60, t:'base', n:'Grundlage'}, done:false, blk:false, w:S.wk, i:0} : null`);
+  eq(b.$(`coDaAuR10a(coPack(), {id:'R10a', calm:false})`), true, 'offen: ersetzt');
+  b.$('S.coach.min = 1'); eq(b.$(`coDaAuR10a(coPack(), {id:'R10a', calm:false})`), false, 'minimiert: R10a bleibt');
+  a.noErrors(); b.noErrors();
+});
+
+test('Korrektur 1 (Design): Block mit Empfänger und Rechtsgrundlage einmal oben, je Haken Einwilligung, „Geht mit“, „Geht nie mit“; Gedächtnis außerhalb', async () => {
+  const a = await cdApp(); a.page('settings'); a.page('set-coach'); a.$("document.getElementById('fx-codaw').open = true");
+  const t = a.$("document.getElementById('fx-codaw').textContent");
+  eq((t.match(/Rechtsgrundlage/g) || []).length, 1, 'Rechtsgrundlage einmal'); eq((t.match(/Anthropic/g) || []).length, 1, 'Empfänger einmal');
+  eq(a.$("[...document.querySelectorAll('#fx-codaw label')].filter(l => /Ich willige (ausdrücklich )?ein/.test(l.textContent)).length"), 5, 'je Haken ein Einwilligungssatz am Haken');
+  eq((t.match(/Geht mit:/g) || []).length, 5); eq((t.match(/Geht nie mit:/g) || []).length, 5);
+  ok(a.$("!document.querySelector('#fx-coda #fx-cogd') && !!document.getElementById('fx-cogd')"), 'Coach-Gedächtnis außerhalb des Blocks');
+  ok(a.$("parseFloat(getComputedStyle(document.querySelector('#fx-codaw > summary')).fontSize) < parseFloat(getComputedStyle(document.querySelector('#fx-coda > p')).fontSize)"), 'Abschnittstitel kleiner als die Blocküberschrift');
+  a.noErrors();
+});
+
+test('Korrektur 1 (Design): Notizfeld mit Zähler (aria-live, ab 280 hervorgehoben), Hinweis beim gekürzten Einfügen, 5 Zeilen', async () => {
+  const a = await cdApp(); a.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`); const el = "document.getElementById('lbNz')";
+  eq(a.$(`${el}.rows`), 5); eq(a.$("document.getElementById('lbNzZ').getAttribute('aria-live')"), 'polite');
+  const n0 = a.$('coDaNz(iso(-2)).length'); eq(a.$("document.getElementById('lbNzZ').textContent"), n0 + '/300');
+  a.$(`${el}.value = 'x'.repeat(285); coDaNzZ(${el})`); eq(a.$("document.getElementById('lbNzZ').textContent"), '285/300'); ok(/coWarn/.test(a.$("document.getElementById('lbNzZ').getAttribute('style')")), 'ab 280 hervorgehoben');
+  a.$(`${el}.value = 'x'.repeat(100); coDaNzZ(${el})`); ok(!/coWarn/.test(a.$("document.getElementById('lbNzZ').getAttribute('style')")), 'darunter nicht');
+  a.$(`${el}.value = ''; ${el}.setSelectionRange(0, 0); coDaNzPaste({clipboardData:{getData:() => 'y'.repeat(400)}}, ${el})`); ok(/gekürzt/.test(a.$("document.getElementById('lbNzK').textContent")), 'Hinweis beim Einfügen');
+  a.$(`coDaNzPaste({clipboardData:{getData:() => 'kurz'}}, ${el})`); eq(a.$("document.getElementById('lbNzK').textContent"), '', 'kurzer Text: kein Hinweis');
   a.noErrors();
 });

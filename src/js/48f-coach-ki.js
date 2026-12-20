@@ -92,7 +92,7 @@ function coKiPrep(pk, r){
     befindenWarum:{sleep:'Schlaf', stress:'Stress', load:'Training'}[pk.befindenWarum] || null,
     morgenwerte:((pk.morgen && pk.morgen.k) || []).map(k => ({hr:'Ruhepuls', hrv:'HRV', sleep:'Schlaf'})[k]).filter(Boolean),
     gestern:{verpasst:I.yd && I.yd.miss && I.yd.titel ? tn(coTr(I.yd.titel, L)) : null, hart:I.yd ? {over:'über Plan', extra:'Zusatzfahrt', hard:'hart'}[I.yd.hard] || null : null},
-    spruch, verlauf, ...(nz ? {notizen:nz} : {})};
+    spruch, verlauf, ...(nz ? {notizen:nz} : {}), ...(nacht ? {nacht} : {})}; /* F63 (AU-23): nacht zählt als Messwert */
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
   if (nacht && nacht.stufe !== 'Bereit') pruef.ruhig = true; /* dann prüft die App den Spruch wie an einem ruhigen Tag */
   const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|') + (nacht ? '|' + nacht.stufe : '');
@@ -355,14 +355,14 @@ function coFsKarte(){
 }
 /* F54: Schalter „Fitness und Verlauf einordnen lassen“; mit der bisherigen Zustimmung (v:1) bleibt er an, darunter die Frage nach dem Verlauf.
    Darunter das Coach-Gedächtnis (ansehen und löschen, 48m) */
-function coFsSchalter(){
+function coFsSchalter(ohneGd){ /* F63: ohneGd – das Coach-Gedächtnis steht dann außerhalb des Blocks „Was der Coach sehen darf“ */
   /* Korrektur D1: angehakt nur mit der erweiterten Zustimmung (v:2); Einschalten zeigt erst den vollständigen Text (coVlSetUi).
      Mit der bisherigen Zustimmung (v:1) steht darunter, dass nur der Fitness-Steckbrief geht, mit Widerruf. C7: Beschriftung text-sm. */
   const v1 = coFitOk() && !coVlOk();
   return `<div class="mt-3" id="fx-cofit"><label class="flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="coFitOk" type="checkbox" style="width:22px;height:22px" ${coVlOk() ? 'checked' : ''} onchange="coVlSetTog(this.checked)"> Fitness und Verlauf einordnen lassen</label>
     <p class="mt-1 text-xs" style="color:var(--mute)">Der Coach erklärt dir Trend, Form, FTP und Bestwerte und vergleicht mit früher.</p>
     ${coVlSetAsk && !coVlOk() ? coVlSetUi() : ''}
-    ${v1 && !coVlSetAsk ? `<p class="mt-2 text-sm">Bisher hast du nur „Fitness einordnen lassen“ zugestimmt: Der Fitness-Steckbrief geht mit, Verlauf und Fahrten nicht.</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetTog(true)">Auch dem Verlauf zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Zustimmung widerrufen</button></div>` : ''}</div>${coGdUi()}`;
+    ${v1 && !coVlSetAsk ? `<p class="mt-2 text-sm">Bisher hast du nur „Fitness einordnen lassen“ zugestimmt: Der Fitness-Steckbrief geht mit, Verlauf und Fahrten nicht.</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 text-sm" style="min-height:44px" onclick="coVlSetTog(true)">Auch dem Verlauf zustimmen</button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="coFsSet(false)">Zustimmung widerrufen</button></div>` : ''}</div>${ohneGd ? '' : coGdUi()}`;
 }
 /* „Was genau?“: zum Aufklapper der Pro-Karte und aufklappen (dort steht die vollständige Liste) */
 function coFsWas(){ dykSet('settings', 'cokiwas'); try { const d = document.getElementById('coKiWas'); if (d) d.open = true; } catch (e) { elog(e); } }
