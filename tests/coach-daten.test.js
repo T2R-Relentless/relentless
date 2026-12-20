@@ -244,7 +244,7 @@ test('AU-11, AU-12, AU-25: FTP-Anstieg nur aus Fitness-Check oder exeAdapt, Knop
   const f = cdWahl(a); eq([f.k, f.src, f.v], ['ftp', 'a', 280]);
   a.$(`S.p.res[S.wk].ftp = 266`); eq(cdWahl(a), null, 'unter +3 %'); a.$(`S.p.res[S.wk].ftp = 280`);
   const html = a.$(`coDaAuUi(coPack(), {id:'OK', calm:false}, true)`);
-  ok(/Dein Fitness-Check ergibt eine Schwellenleistung \(FTP\) von etwa 280 W, im Plan stehen 260 W\./.test(html) && /aria-label="FTP auf 280 W setzen"/.test(html), 'Satz und Knopf');
+  ok(/Dein Fitness-Check ergibt eine Schwellenleistung \(FTP\) von etwa 280\u00a0W, im Plan stehen 260\u00a0W\./.test(html) && /aria-label="FTP auf 280 W setzen"/.test(html), 'Satz und Knopf');
   ok(/<button class="ghost/.test(html) && /Ohne Übernahme bleibt der Plan, wie er ist\./.test(html), 'Umriss-Knopf, Hinweis aus der Fachabnahme');
   a.$(`cheerShow = {kind:'test', key:'x'}`); ok(!/<button/.test(a.$(`S.coach.au = {}; coDaAuUi(coPack(), {id:'OK', calm:false}, true)`)), 'Ermutigung zeigt schon einen FTP-Knopf: nur Text'); a.$(`cheerShow = null`);
   ok(!/<button/.test(a.$(`S.coach.au = {}; coDaAuUi(coPack(), {id:'OK', calm:false}, false)`)), 'mit offenem Planvorschlag nur Text');
@@ -540,5 +540,33 @@ test('Korrektur 1 (Design): Notizfeld mit Zähler (aria-live, ab 280 hervorgehob
   a.$(`${el}.value = 'x'.repeat(100); coDaNzZ(${el})`); ok(!/coWarn/.test(a.$("document.getElementById('lbNzZ').getAttribute('style')")), 'darunter nicht');
   a.$(`${el}.value = ''; ${el}.setSelectionRange(0, 0); coDaNzPaste({clipboardData:{getData:() => 'y'.repeat(400)}}, ${el})`); ok(/gekürzt/.test(a.$("document.getElementById('lbNzK').textContent")), 'Hinweis beim Einfügen');
   a.$(`coDaNzPaste({clipboardData:{getData:() => 'kurz'}}, ${el})`); eq(a.$("document.getElementById('lbNzK').textContent"), '', 'kurzer Text: kein Hinweis');
+  a.noErrors();
+});
+
+test('Korrektur 2: Notiz „Krankheit“ erlaubt keine Entwarnung („Du bist wieder gesund“); „physiologisch“ ist kein Arztwort', async () => {
+  const a = await cdApp(), t = (s, nz) => a.$(`coDaText(${JSON.stringify(s)}, ${JSON.stringify({notizen:[{vorTagen:0, text:nz}]})})`);
+  eq(t('Du bist wieder gesund.', 'Krankheit'), false, 'Bewertung trotz Notiz verworfen');
+  eq(t('Du hast Krankheit notiert. Trag dein Befinden ein.', 'Krankheit'), true, 'Gegenprobe: Wort aus der Notiz neutral');
+  eq(t('Das ist eine physiologische Anpassung an das Training.', 'Beine schwer'), true, '„physiologisch“ schlägt nicht an');
+  eq(t('Frag deine Physiotherapeutin.', 'Beine schwer'), false, 'Physiotherapeutin'); eq(t('Geh zum Physio.', 'Beine schwer'), false, 'Physio');
+  a.noErrors();
+});
+
+test('Korrektur 2: „Frag den Coach“ mit „Knieschmerzen“ → nichts an die KI, fester Text der App; ein Arztsatz der KI fällt weg', async () => {
+  const a = await cdApp(), log = []; a.w.fetch = async (u) => { log.push(String(u)); return new Response('{}', {status:200}); };
+  a.page(null); await a.tick(40); const n0 = log.length; a.$(`coWuSt.txt = 'Knieschmerzen'`); await a.w.coWuSend(); await a.tick(20);
+  eq([a.$('coWuSt.st'), a.$('coWuSt.g')], ['gesund', 'schmerz']); eq(log.slice(n0), [], 'Frage nicht gesendet');
+  ok(/Schmerzen oder verletzt eintragen/.test(a.text()), 'fester Text der App mit Befindens-Knopf');
+  const w5 = s => a.$(`coTpText(${JSON.stringify(s)}, {prof:'verlauf', pk:{notizen:[{vorTagen:0, text:'Knieschmerzen'}]}})`);
+  eq(w5('Mit Knieschmerzen geh zum Arzt.'), '', 'Arzthinweis nie von der KI');
+  a.noErrors();
+});
+
+test('Korrektur 2: Hinweis „gekürzt“ und „Notiz gespeichert“ gelten nur für ihren Tag; FTP-Satz mit geschütztem Leerzeichen vor „W“', async () => {
+  const a = await cdApp(); a.$(`lbSync(false); lbSel = 'g2'; goPg('lb-ride')`); const el = "document.getElementById('lbNz')";
+  a.$(`${el}.value = ''; ${el}.setSelectionRange(0, 0); coDaNzPaste({clipboardData:{getData:() => 'y'.repeat(400)}}, ${el}); coDaNzMsg = 'Notiz gespeichert.'`);
+  ok(/gekürzt/.test(a.$("document.getElementById('lbNzK').textContent")), 'Hinweis am selben Tag');
+  a.$(`lbSel = 'g1'; render()`); eq(a.$("document.getElementById('lbNzK').textContent"), '', 'anderer Tag: kein Hinweis'); ok(!/Notiz gespeichert/.test(a.text()), 'anderer Tag: keine Meldung');
+  ['de', 'en'].forEach(L => ['ftpA', 'ftpB'].forEach(k => { const s = a.$(`coDaAuT('${k}', '${L}', {v:270, ftp:250})`); ok(s.includes('270 W') && s.includes('250 W') && !/\d W/.test(s), `${k} ${L}: ${s}`); }));
   a.noErrors();
 });

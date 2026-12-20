@@ -120,7 +120,7 @@ const CO_DA_WERTUNG = ['=gesund', '=gesunde', '=gesunden', 'ungesund', '=krank',
 const CO_DA_BEH = ['medikament', 'tablette', '=salbe', 'ibuprofen', 'paracetamol', 'aspirin', '=kühlen', 'nahrungsergänz', 'schmerzmittel', 'antibiotik', 'kortison', 'cortison', 'diclofenac', 'voltaren', 'naproxen', '=pille', '=pillen',
   'medication', '=pill', '=pills', '=meds', 'painkiller', 'antibiotic', 'ointment', 'ice it', 'icing', 'supplement'];
 /* Arzthinweis nur als fester Text der App (HLTH_T), nie von der KI */
-const CO_DA_ARZT = ['arzt', 'ärzt', 'aerzt', 'hausarzt', 'hausärzt', 'doktor', 'physio', 'notaufnahme', 'notarzt', 'krankenhaus', 'klinik', 'medizinisch', 'doctor', '=gp', 'physician', 'hospital', 'clinic', 'emergency room', '=medical'];
+const CO_DA_ARZT = ['arzt', 'ärzt', 'aerzt', 'hausarzt', 'hausärzt', 'doktor', '=physio', 'physiotherap', 'notaufnahme', 'notarzt', 'krankenhaus', 'klinik', 'medizinisch', 'doctor', '=gp', 'physician', 'hospital', 'clinic', 'emergency room', '=medical'];
 /* Kalorien und Gewicht: mit den neuen Daten immer gesperrt; sonst gelten die Regeln des Themas (Ernährung darf „g pro kg Körpergewicht“ nennen, F7) */
 const CO_DA_GEW = ['kalorie', 'calorie', '=gewicht', 'körpergewicht', '=weight', 'body weight'];
 const CO_DA_PROG = ['geht weg', 'gehen weg', 'bald weg', 'schnell weg', 'bald vorbei', 'bald besser', 'bald wieder fit', 'bald wieder gesund', 'schnell wieder fit', 'go away', 'goes away', 'wear off', 'back to normal soon', 'better soon', 'fit again soon'];
@@ -236,10 +236,13 @@ WN_IC.coda = CO_DA_IC;
 /* ---------- F63 Teil B: Notizfeld im Logbuch (AU-20) ---------- */
 /* Eine Notiz je Kalendertag, höchstens 300 Zeichen, nur im Gerät. Gespeichert wird beim Verlassen des Felds (onchange). */
 let coDaNzMsg = '';
+/* Meldungen gelten nur für den Tag, an dem sie entstanden sind (beim Tageswechsel im Logbuch nicht mehr zeigen) */
+let coDaNzTag = '';
 function coDaNzFeld(d){
   try {
     if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
     const v = coDaNz(d), an = coDaOk('no');
+    if (coDaNzTag !== d) { coDaNzKurz = ''; coDaNzMsg = ''; coDaNzTag = d; }
     const hin = coDaU16() ? 'Deine Notiz bleibt im Gerät.' : an ? 'Nur für dich. Der Coach liest sie mit, weil du „Notizen“ freigegeben hast.' : 'Nur für dich. An den Coach geht sie nur, wenn du unter Einstellungen → Coach „Notizen“ freigibst.';
     return `<div class="mt-3" id="fx-lbnz"><label for="lbNz" class="eyebrow">Notiz zu diesem Tag</label>
       <textarea id="lbNz" class="inp mt-1" rows="5" maxlength="${CO_DA_NZ_MAX}" style="min-height:120px" oninput="coDaNzZ(this)" onpaste="coDaNzPaste(event, this)" onchange="coDaNzSpeichern('${ja(d)}', this.value)" aria-describedby="lbNzH lbNzZ">${esc(v)}</textarea>
@@ -277,8 +280,8 @@ const CO_DA_AU_TXT = {
   frage:['Wie fühlst du dich heute?', 'How do you feel today?'],
   miss:['In den letzten Tagen sind {n} Einheiten ausgefallen. Das passiert, wenn Beruf und Familie mitreden. Nachholen musst du nichts, der Plan läuft normal weiter.',
     'In the last few days {n} sessions were missed. That happens when work and family have a say. You don’t need to catch up on anything, the plan carries on as normal.'],
-  ftpA:['Dein Fitness-Check ergibt eine Schwellenleistung (FTP) von etwa {v} W, im Plan stehen {ftp} W.', 'Your fitness check shows a threshold power (FTP) of about {v} W, your plan uses {ftp} W.'],
-  ftpB:['Deine letzten harten Einheiten sprechen für eine Schwellenleistung (FTP) von etwa {v} W, im Plan stehen {ftp} W.', 'Your recent hard sessions point to a threshold power (FTP) of about {v} W, your plan uses {ftp} W.'],
+  ftpA:['Dein Fitness-Check ergibt eine Schwellenleistung (FTP) von etwa {v}\u00a0W, im Plan stehen {ftp}\u00a0W.', 'Your fitness check shows a threshold power (FTP) of about {v}\u00a0W, your plan uses {ftp}\u00a0W.'],
+  ftpB:['Deine letzten harten Einheiten sprechen für eine Schwellenleistung (FTP) von etwa {v}\u00a0W, im Plan stehen {ftp}\u00a0W.', 'Your recent hard sessions point to a threshold power (FTP) of about {v}\u00a0W, your plan uses {ftp}\u00a0W.'],
   ftpO:['Ohne Übernahme bleibt der Plan, wie er ist.', 'If you don’t adopt it, the plan stays as it is.'],
   feel:['Befinden eintragen', 'Log how you feel'], ftpK:['Übernehmen', 'Adopt'], ftpL:['FTP auf {v} W setzen', 'Set FTP to {v} W']
 };
