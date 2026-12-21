@@ -25,7 +25,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Persönlicher Coach', coki:'Pro-Version', cowu:'Frag den Coach', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung',
-  lbf:'Fahrten im Logbuch finden', coda:'Was der Coach sehen darf'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
@@ -65,7 +65,7 @@ const SR_SYN = [
   [['form', 'tsslb'], 'ctl atl tsb fitness ermuedung fatigue'],
   [['vo2', 'v2r', 'vo2g'], 'vo2max sauerstoff oxygen'],
   [['up', 'rides', 'trace'], 'upload hochladen fit gpx tcx datei file'],
-  [['logbook', 'lbf', 'route'], 'logbuch logbook fahrten rides history verlauf'],
+  [['logbook', 'lbf', 'lbfx', 'route'], 'logbuch logbook fahrten rides history verlauf filter sortieren sort'],
   [['set-priv'], 'datenschutz privacy statistik tracking'],
   [['wvor', 'wnach', 'fuel', 'w-calc', 'w-waehrend'], 'essen ernaehrung food nutrition kohlenhydrate carbs riegel gel trinken'],
   [['hg', 'hgab'], 'schlaf sleep hfv hrv ruhepuls body battery stress'],
