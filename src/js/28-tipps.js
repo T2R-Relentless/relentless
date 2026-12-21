@@ -131,6 +131,8 @@ const DYK = [
   ['srch', 'Du suchst eine Funktion oder Einstellung? Oben auf „Mehr“ findest du sie über das Suchfeld, etwa mit Puls, Sicherung oder Urlaub. Ein Tipp auf den Treffer führt direkt hin.', 'Zur Suche', "srDyk()", () => !!S.p],
   /* F63: Was der Coach sehen darf (je Datenart ein Haken), Notiz im Logbuch, Auffälligkeiten in der Coach-Karte; der Knopf öffnet den Abschnitt und führt zum ersten Haken */
   ['coda', 'Unter Einstellungen → Coach legst du je Datenart fest, was der Coach sehen darf: Schlaf, HRV, Ruhepuls, Fahrtverläufe und Notizen. Alle starten aus, und du kannst jeden Haken jederzeit wieder entfernen. Notizen schreibst du im Logbuch zu jeder Fahrt.', 'Zu den Haken', "dykCoDa()", () => !!S.p && coKiOn()],
+  /* F65: Spracheingabe; der Knopf öffnet die Coach-Karte auf „Heute“ und führt zum großen Mikrofon (ohne Pro-Code zum Pro-Code-Feld) */
+  ['si', 'Sprich statt zu tippen: Tippe auf Heute auf das Wellen-Symbol in der Coach-Karte und sag deine Frage. Der Text steht dann im Feld, du kannst ihn korrigieren und schickst ihn selbst ab. Das Mikrofon gibt es auch im Befinden, bei der Notiz und in der Suche im Logbuch.', 'Zum Mikrofon', "siDyk()", () => !!S.p && siAn()],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
 const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', null, '#gmWipeB'], wx:['set-wx', 'fx-wx', '#wxQ'], hr:['set-hr', 'fx-hr', '#hrMaxI'], wf:['set-wf', null, '#wfKg'], shift:['set-ali', 'fx-shift'], ali:['set-ali', 'fx-ali'],

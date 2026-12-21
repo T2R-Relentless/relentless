@@ -989,3 +989,50 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-anim .hs-gbar,.hs-anim .hs-gpl{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--b,0ms) + var(--hsv,0ms))}
 .hs-zc{position:relative;color:transparent!important}.hs-zc::after{content:attr(data-c);position:absolute;right:0;top:0;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.hs-anim > .hs-wb,.hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl,.hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref,.hs-anim .hs-gbar,.hs-anim .hs-gpl{animation:none;stroke-dasharray:none;transform:none;opacity:1}.hs-zc{color:inherit!important}.hs-zc::after{content:none}}
+/* F65: Mikrofon der Spracheingabe. Ruhig wie die Umriss-Knöpfe, während der Aufnahme rot mit Stopp-Quadrat (Form und Farbe,
+   nicht nur Farbe). Tippfläche mindestens 44 pt, das große Mikrofon auf der Coach-Karte 56 pt. */
+:root{--siRec:#c62828;--siRecFg:#fff}
+:root[data-theme=dark]{--siRec:#f87171;--siRecFg:#0a1324}
+.simk{flex:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:transparent;color:var(--teal);border-radius:0;cursor:pointer}
+.simk:hover{background:var(--tint)}
+.simk:disabled{opacity:.6;cursor:default}
+.simk.simk-g{min-width:76px;min-height:76px;border:0;background:transparent;color:var(--coach)}
+/* F65 (Wunsch): großer Sprachknopf ohne Kasten, nur die Wellen-Striche; beim Zuhören bleibt er lila (kein roter Aufnahmeknopf),
+   die Striche schwingen und der App-Rand leuchtet */
+.simk.simk-g.on{background:transparent;border:0;color:var(--coach);animation:none}
+.simk.simk-g:focus-visible{outline:2px solid var(--coach);outline-offset:2px}
+.simk.simk-g:not(.on):hover{background:transparent;filter:brightness(1.15)}
+.simk.on{background:var(--siRec);border-color:var(--siRec);color:var(--siRecFg);animation:siPuls 1.4s ease-out infinite}
+/* Wellen-Symbol: beim Aufnehmen schwingen die Balken versetzt (wie ein Pegel) */
+.simk.on .siw{transform-box:fill-box;transform-origin:center;animation:siWelle .9s ease-in-out infinite}
+.simk.on .siw2,.simk.on .siw4{animation-delay:-.3s}.simk.on .siw3{animation-delay:-.6s}
+@keyframes siWelle{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.35)}}
+@keyframes siPuls{0%{box-shadow:0 0 0 0 rgba(198,40,40,.45)}100%{box-shadow:0 0 0 12px rgba(198,40,40,0)}}
+.sibar .sipkt{flex:none;width:10px;height:10px;border-radius:50%;background:var(--siRec);margin-right:2px}
+@media (prefers-reduced-motion:reduce){.simk.on,.simk.on .siw{animation:none}.simk:not(.simk-g).on .si-wv{display:none!important}.simk:not(.simk-g).on .si-st{display:flex!important}}
+/* F65 Korrektur (Design): Mikrofon so hoch wie das Feld daneben; neben dem mitwachsenden Textfeld unten bündig wie der Senden-Knopf;
+   bei erreichter Tagesgrenze gedämpft; Leisten gleich hoch und gleich gepolstert */
+.simk{align-self:stretch}
+.sirow-ta .simk{align-self:flex-end;height:44px}
+.simk.simk-voll{opacity:.45}
+textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;display:block}
+.ubars .sibar{min-height:44px}
+.ubars .sibar.sibar-o{padding-right:12px}
+
+/* F65 (Wunsch): großer Sprachknopf statt „Frag den Coach“, darunter „Lieber schreiben“ als Textlink */
+.sigross-w{display:flex;justify-content:center;align-items:center;padding-top:6px}
+.sigross-w .simk.simk-g{align-self:center}
+.panel.cocard:has(.sischreib){position:relative}.sischreib{position:absolute;right:2px;bottom:2px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:none;border:0;color:var(--mute);cursor:pointer}.sischreib:hover{color:var(--coach)}.sischreib:focus-visible{outline:2px solid var(--coach)}
+#fx-sigross .simk.simk-g{width:56px!important;height:56px!important;min-width:56px;min-height:56px}
+/* Leuchtender Rand beim Zuhören (wie ein Sprachassistent): drehender Farbverlauf nur am Rand, dazu weicher Schein nach innen */
+@property --siA{syntax:'<angle>';inherits:false;initial-value:0deg}
+.si-glow{position:fixed;inset:0;z-index:9999;pointer-events:none;animation:siEin .35s ease-out both}
+.si-ring{position:absolute;inset:0;padding:5px;background:conic-gradient(from var(--siA),#7e22ce,#ec4899,#f97316,#22d3ee,#6366f1,#7e22ce);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:siDreh 3s linear infinite}
+.si-schein{position:absolute;inset:0;box-shadow:inset 0 0 30px 8px rgba(168,85,247,.45),inset 0 0 70px 14px rgba(236,72,153,.2);animation:siAtmen 1.6s ease-in-out infinite}
+.si-glow-denkt .si-ring{animation-duration:1.2s}.si-glow-denkt{opacity:.75}
+@keyframes siDreh{to{--siA:360deg}}
+@keyframes siEin{from{opacity:0}to{opacity:1}}
+@keyframes siAtmen{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.si-glow,.si-ring,.si-schein{animation:none}}

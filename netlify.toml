@@ -17,6 +17,8 @@
 # Beides erfordert script-src 'unsafe-inline'. Die CSP schützt deshalb vor allem durch die engen Quellen:
 # Skripte nur von dieser Adresse, Verbindungen nur zur eigenen Funktion und zu Open-Meteo, Bilder zusätzlich nur vom
 # GoatCounter-Zählpixel, keine Einbettung in fremde Seiten (Clickjacking), keine Formular-Ziele, keine Plugins.
+# F65: Mikrofon nur für diese Adresse (Spracheingabe). Die Antwortstimme spielt die App über den AudioContext ab
+# (fetch + decodeAudioData), deshalb braucht die CSP kein media-src blob:.
 [[headers]]
   for = "/*"
   [headers.values]
@@ -24,7 +26,7 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=(self), payment=(), usb=()"
     Cross-Origin-Opener-Policy = "same-origin"
     Strict-Transport-Security = "max-age=31536000"
 
