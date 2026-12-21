@@ -474,3 +474,19 @@ test('Ruhetag: Trend „0“ ohne Lob, Morgen-Satz nur bei spürbarem Anstieg un
     ok(!/frischer|Ermüdung leicht zurück/.test(t2), ton + ' Morgen-Satz trotz Anstieg unter 2: ' + t2);
   }
 });
+
+/* Fix 21.12.2026: Trend „0“ über 4 Wochen, aber Rückgang über 8 Wochen (CTL 38 → 26) wird genannt, nicht in Erholungs-/Taperwochen */
+test('Fitness-Trend: deutlicher Rückgang über zwei Monate wird bei „0“ genannt', async () => {
+  const a = await coApp({ton:'kumpel'});
+  const run = (v56, ton, quiet) => coRun(a, `pk => { pk.datentage = 160; pk.form = {fitness:26, fitnessVor28Tagen:28, fitnessVor56Tagen:${v56}, ermuedung:24, frische:2, frischeMorgen:2, formAmEvent:5}; pk.plan.formAmEvent = 5; pk.plan.eventInTagen = 286; pk._i.rec = ${quiet}; pk._i.taper = false; pk._i.noData = false; S.coach.ton = '${ton}'; S.coach.r01 = null; }`).rep.insight;
+  for (const ton of ['kumpel', 'antreiber', 'sachlich']) {
+    const t = run(38, ton, false);
+    ok(/zwei Monate/.test(t) && /wieder auf|zurück/.test(t), ton + ' Rückgang fehlt: ' + t);
+    ok(!/etwa auf dem Stand|etwa da, wo|etwa gleich|etwa wie vor vier/.test(t), ton + ' widersprüchlich: ' + t);
+    ok(!/zwei Monate/.test(run(38, ton, true)), ton + ': in der Erholungswoche kein Rückgangssatz');
+    ok(!/zwei Monate/.test(run(31, ton, false)), ton + ': −5 löst nicht aus');
+    ok(!/zwei Monate/.test(run(33, ton, false)), ton + ': −7 (21 %) löst nicht aus');
+  }
+  /* kleine Zahlen: 18 → 10 (−44 %) unter der Mindest-CTL 20 */
+  ok(!/zwei Monate/.test(coRun(a, `pk => { pk.datentage = 160; pk.form = {fitness:10, fitnessVor28Tagen:11, fitnessVor56Tagen:18, ermuedung:10, frische:1, frischeMorgen:1, formAmEvent:5}; pk._i.rec = false; pk._i.taper = false; }`).rep.insight), 'Mindest-CTL');
+});

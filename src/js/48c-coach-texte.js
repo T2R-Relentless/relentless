@@ -47,6 +47,10 @@ const CO_TXT = {
     m:{k:[['{name}, die Grundfitness ist in den letzten Wochen etwas zurückgegangen. Kein Drama, das kommt mit dem Plan wieder.', '{name}, your base fitness has dipped a little lately. No drama, the plan brings it back.'], ['{name}, du bist etwas weniger fit als vor einem Monat. Ein paar regelmäßige Wochen, und das ist wieder drin.', "{name}, you're a bit less fit than a month ago. A few steady weeks and it's back."]],
       a:[['{name}, die Grundfitness ist etwas gesunken. Der Plan bringt sie zurück, Schritt für Schritt.', '{name}, your base fitness has dropped a little. The plan brings it back, step by step.'], ['Etwas weniger fit als vor vier Wochen, {name}. Kein Grund zur Sorge, ein Grund für die nächste Einheit.', 'A bit less fit than four weeks ago, {name}. No reason to worry, a reason for the next session.']],
       s:[['Deine Grundfitness ist gegenüber vor vier Wochen leicht gesunken. Regelmäßiges Training nach Plan baut sie wieder auf.', 'Your base fitness has dropped slightly compared with four weeks ago. Regular training to plan rebuilds it.'], ['Dein Trainingsstand liegt etwas unter dem von vor vier Wochen. Der Plan gleicht das aus.', 'Your training level is a little below four weeks ago. The plan makes up for it.']]},
+    /* Fix 21.12.2026: Trend '0' über 4 Wochen, aber deutlicher Rückgang über 8 Wochen (coFT56) */
+    m56:{k:[['{name}, in den letzten zwei Monaten ist deine Grundfitness etwas gesunken. Kein Drama, der Plan baut sie jetzt Woche für Woche wieder auf.', "{name}, your base fitness has dipped a bit over the last two months. No drama, the plan is building it back week by week."]],
+      a:[['{name}, über die letzten zwei Monate hast du Grundfitness verloren. Jetzt zählt jede Einheit, hol sie dir zurück.', "{name}, you've lost some base fitness over the last two months. Every session counts now, go win it back."]],
+      s:[['Die Grundfitness ist in den letzten zwei Monaten gesunken und zuletzt stabil. Der Plan baut sie schrittweise wieder auf.', 'Base fitness has declined over the last two months and is now stable. The plan rebuilds it step by step.']]},
     mg:[['{name}, deine Grundfitness liegt etwas unter dem Stand von vor vier Wochen. Im Moment ist das gewollt: Du sammelst Frische.', "{name}, your base fitness is a little below four weeks ago. Right now that's intended: you're building freshness."], ['{name}, weniger Training, etwas weniger Grundfitness, dafür frischere Beine. Genau so ist diese Phase gedacht.', "{name}, less training, a little less base fitness, fresher legs. That's exactly how this phase is meant to work."]],
     mp:[['{name}, nach der Pause ist deine Grundfitness etwas zurückgegangen. Das ist normal, der Plan baut sie in Ruhe wieder auf.', "{name}, after the break your base fitness has dipped a little. That's normal; the plan rebuilds it calmly."], ['{name}, die Pause sieht man ein wenig an der Grundfitness. Kein Grund zur Eile, sie kommt mit regelmäßigem Training zurück.', '{name}, the break shows a little in your base fitness. No need to rush, it returns with regular training.']]},
   rtStay:[', und die bleibt auch heute.', ', and it stays today.'],
@@ -230,6 +234,8 @@ function coNameFirst(list, name, L){
 /* Stufen nach der App (14-ftp-wattmesser.js, „>“ wie dort; F5 aus VZ_BANDS) */
 const coFS = v => v > 25 ? 5 : v > 10 ? 4 : v > -10 ? 3 : v > -25 ? 2 : 1;
 const coFT = d => d >= 6 ? 'pp' : d >= 3 ? 'p' : d > -3 ? '0' : 'm';
+/* Rückgang über 8 Wochen (Fachabnahme 21.12.2026): CTL vor 56 Tagen ≥ 20, Differenz ≤ −8 und ≤ −20 % */
+const coFT56 = (now, v56) => v56 != null && now != null && v56 >= 20 && now - v56 <= -8 && (now - v56) / v56 <= -.2;
 const coKw = (lo, hi) => { const m = (lo + hi) / 2; return CO_TXT.kw.find(r => m < r[0]); };
 function coNum(v, L){ if (v == null) return null; const r = Math.round(v * 2) / 2; return L === 'en' ? String(r) : String(r).replace('.', ','); }
 function coTr(s, L){ try { return L === 'en' && s && typeof trS === 'function' ? trS(s) : s; } catch (e) { elog(e); return s; } }
@@ -290,9 +296,9 @@ function coReport(pk, r, o){
   else if (dt < 7) s1 = g(T.neu);
   else if (dt >= 126 && f && f.fitnessVor28Tagen != null) {
     const d = f.fitness - f.fitnessVor28Tagen; let k = coFT(d); if (k === 'pp' && I.noData) k = 'p';
-    const r01 = c.r01 && ddiff(c.r01, today) <= 21;
-    const arr = k === 'm' && quiet ? T.ft.mg : k === 'm' && r01 ? T.ft.mp : gt(T.ft[k], tk);
-    if (o.cap) o.cap.trend = {pp:'steigt deutlich', p:'steigt leicht', 0:'hält'}[k] || (quiet ? 'sinkt gewollt' : r01 ? 'sinkt nach Pause' : 'sinkt');
+    const r01 = c.r01 && ddiff(c.r01, today) <= 21, m56 = k === '0' && !quiet && !I.noData && coFT56(f.fitness, f.fitnessVor56Tagen);
+    const arr = m56 ? (r01 ? T.ft.mp : gt(T.ft.m56, tk)) : k === 'm' && quiet ? T.ft.mg : k === 'm' && r01 ? T.ft.mp : gt(T.ft[k], tk);
+    if (o.cap) o.cap.trend = m56 ? (r01 ? 'sinkt nach Pause' : 'sinkt') : {pp:'steigt deutlich', p:'steigt leicht', 0:'hält'}[k] || (quiet ? 'sinkt gewollt' : r01 ? 'sinkt nach Pause' : 'sinkt');
     s1 = g(vv('ft', arr)); if (rest && tk === 'k' && (k === 'pp' || k === 'p')) s1 = s1.replace(/\.$/, g(T.rtStay));
   } else if (dt >= 14 && pk.zeit && pk.zeit.stdLetzteWoche != null) { if (o.cap) o.cap.stunden = {diese:coR(pk.zeit.stdDieseWoche, 2), letzte:coR(pk.zeit.stdLetzteWoche, 2)}; s1 = coFill(g(gt(T.zeit, tk)), {std:coNum(pk.zeit.stdDieseWoche, Lc), stdVor:coNum(pk.zeit.stdLetzteWoche, Lc)}); }
   if (!I.lucke && dt >= 7) {
