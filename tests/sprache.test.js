@@ -17,7 +17,7 @@ function siFake(a, o){
   o = o || {}; const w = a.w;
   const L = {gum:0, stops:0, recs:[], lvl:0, src:[], sys:[], speak:[], net:[], disc:0};
   const track = {stop(){ L.stops++; }};
-  Object.defineProperty(w.navigator, 'mediaDevices', {configurable:true, value:{getUserMedia:async c => { L.gum++; L.c = c; if (L.deny) throw new w.DOMException('verweigert', L.deny); return {getTracks:() => [track]}; }}});
+  Object.defineProperty(w.navigator, 'mediaDevices', {configurable:true, value:{getUserMedia:async c => { L.gum++; L.c = c; if (L.halt) await L.halt; if (L.deny) throw new w.DOMException('verweigert', L.deny); return {getTracks:() => [track]}; }}});
   class MR {
     constructor(st, op){ this.stream = st; this.op = op; this.mimeType = (op && op.mimeType) || ''; this.state = 'inactive'; L.recs.push(this); }
     static isTypeSupported(t){ return (L.typen || ['audio/webm;codecs=opus', 'audio/webm']).includes(t); }
@@ -50,7 +50,7 @@ function siFake(a, o){
 }
 async function siApp(o){
   o = o || {}; const a = await boot({now:o.now || siDie}); makePlan(a, siDat);
-  a.$(`S.coach = ${JSON.stringify({on:true, name:'Alex', ton:'kumpel', kiOn:true, wuKi:true, ...(o.pro === false ? {} : {team:'Rot-Weiss-2027'})})}; ${SI_WOCHE}; ${o.zu === false ? '' : 'S.si = {ok:{at:Date.now(), v:1}};'} ${o.extra || ''}; save()`);
+  a.$(`S.coach = ${JSON.stringify({on:true, name:'Alex', ton:'kumpel', kiOn:true, wuKi:true, ...(o.pro === false ? {} : {team:'Rot-Weiss-2027'})})}; ${SI_WOCHE}; ${o.zu === false ? '' : 'S.si = {ok:{at:Date.now(), v:SI_V}};'} ${o.extra || ''}; save()`);
   a.$('coDataDays = () => 160');
   if (o.en) await a.en();
   const L = siFake(a, o); a.page(null); return {a, L};
@@ -66,8 +66,26 @@ async function siSprechen(a, L, id, spMs){
   return t0;
 }
 
+/* F65 Korrektur (Wunsch): Solange das Mikrofon startet, kein Leuchtrand, nur die leise ladende Welle; Rand erst bei laufender Aufnahme */
+test('Mikrofon startet: kein Leuchtrand, Welle lädt; erst mit laufender Aufnahme Rand und schwingende Welle; Antippen bricht ab', async () => {
+  const {a, L} = await siApp(); let los; L.halt = new Promise(r => { los = r; });
+  siKlick(a, 'si-heute'); await a.tick(30);
+  eq(L.gum, 1, 'Mikrofon angefragt'); ok(a.$('!!siRec && !siRec.t0'), 'Aufnahme noch nicht gestartet');
+  eq(a.w.document.getElementById('si-glow'), null, 'kein Leuchtrand beim Starten');
+  const b = () => a.w.document.getElementById('si-heute');
+  ok(b().classList.contains('simk-lad') && !b().classList.contains('on'), 'Welle im Ladezustand'); eq(b().getAttribute('aria-label'), 'Mikrofon startet, antippen bricht ab');
+  eq(a.$("document.getElementById('fx-sibar').textContent"), 'Mikrofon startet …', 'Statuszeile für Screenreader');
+  los(); await a.tick(30);
+  ok(a.$('!!siRec && siRec.t0 > 0'), 'Aufnahme läuft'); ok(a.w.document.getElementById('si-glow'), 'jetzt leuchtet der Rand');
+  ok(b().classList.contains('on') && !b().classList.contains('simk-lad'), 'Welle schwingt'); siKlick(a, 'si-heute'); await a.tick(60);
+  /* Abbrechen während des Starts: Mikrofon wird freigegeben, kein Rand, nichts gesendet */
+  L.halt = new Promise(r => { los = r; }); const st = L.stops; siKlick(a, 'si-heute'); await a.tick(30); siKlick(a, 'si-heute'); await a.tick(30);
+  eq(a.$('!!siRec'), false, 'abgebrochen'); los(); await a.tick(30);
+  ok(L.stops > st, 'Mikrofon wieder freigegeben'); eq(a.w.document.getElementById('si-glow'), null, 'kein Rand'); eq(a.$('!!siRec'), false);
+});
+
 /* ---------- Text ins Feld, nichts gesendet ---------- */
-test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrigierbar im Feld, nichts gesendet; erst der Knopf sendet', async () => {
+test('Sprachassistent (großes Symbol): Aufnahme, Pause beendet sie, Satz geht ohne Feld an den Coach, Antwort nur gesprochen; Tastatur öffnet das Feld', async () => {
   const {a, L} = await siApp();
   ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Mit dem Coach sprechen');
   eq(a.$("document.getElementById('si-heute').hasAttribute('aria-pressed')"), false, 'kein aria-pressed, der Name wechselt (Design 11)');
@@ -81,12 +99,20 @@ test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrig
   eq(a.$('siRec'), null, 'nach mehr als 1,5 s Pause beendet'); ok(L.stops >= 1, 'Spuren gestoppt'); ok(L.disc >= 1, 'Pegel getrennt');
   eq(L.n('/api/sprache/text'), 1, 'eine Umschrift'); const r = L.net.find(x => x.u === '/api/sprache/text');
   eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2500']); ok(r.body instanceof a.w.Blob && r.body.size === 4000, 'Aufnahme als Körper');
-  eq(L.n('/api/coach-wunsch'), 0, 'nichts an den Coach gesendet'); eq(siJ(a, 'coWuSt'), {st:'leer', txt:'Morgen nur 45 Minuten', si:1, open:true});
-  await a.tick(10); eq(a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten', 'Text im Feld'); eq(a.$("document.getElementById('coWuIn').tagName"), 'TEXTAREA', 'nach Sprache mitwachsendes Textfeld (Design 2)'); eq(a.$("document.activeElement && document.activeElement.id"), 'coWuIn', 'Fokus im Feld');
+  await a.tick(60); await a.tick(60);
+  eq(L.n('/api/coach-wunsch'), 1, 'direkt an den Coach (S1)'); eq(JSON.parse(L.net.find(x => x.u === '/api/coach-wunsch').body).wunsch, 'Morgen nur 45 Minuten', 'Satz der Umschrift');
+  eq(a.$('siSv'), true, 'Sprachassistent'); eq(a.w.document.getElementById('coWuIn'), null, 'kein Textfeld'); eq(a.w.document.getElementById('coWuNf'), null, 'auch kein Feld zum Nachfragen');
+  const kt = a.$("document.getElementById('fx-cowu').textContent");
+  ok(!/Dafür passt nichts/.test(kt) && !/Morgen nur 45 Minuten/.test(kt), 'weder Antwort noch Umschrift als Text: ' + kt); ok(/Nochmal anhören/.test(kt), 'Nochmal anhören');
+  eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); ok(/Dafür passt nichts/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text));
+  ok(/Dafür passt nichts/.test(a.$("document.getElementById('coWuLive').textContent")), 'Screenreader bekommt die Antwort');
   eq(a.$('S.si.s'), 3, 'Sekunden des Tages gezählt'); eq(a.$('S.si.d'), a.$('iso(0)'));
-  /* korrigieren und selbst senden */
-  a.$("document.getElementById('coWuIn').value = 'Morgen nur 40 Minuten'"); a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(40);
-  eq(L.n('/api/coach-wunsch'), 1, 'erst der Knopf sendet'); eq(JSON.parse(L.net.find(x => x.u === '/api/coach-wunsch').body).wunsch, 'Morgen nur 40 Minuten', 'korrigierter Text');
+  /* Vorlesen: Welle „spricht“, Antippen beendet nur das Vorlesen und startet keine Aufnahme */
+  a.$('siSprAn(); render()'); ok(a.$("document.getElementById('si-heute').classList.contains('simk-spr')"), 'Welle spricht'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Vorlesen beenden');
+  eq(a.$("document.getElementById('si-glow').className"), 'si-glow si-glow-spricht', 'Rand beim Vorlesen');
+  siKlick(a, 'si-heute'); await a.tick(30); eq(a.$('siSpr'), 0, 'Vorlesen beendet'); eq(L.gum, 1, 'keine neue Aufnahme'); eq(a.w.document.getElementById('si-glow'), null);
+  /* Tastatur: Feld wie bisher, der Sprachassistent endet */
+  siKlick(a, 'coWuBtn'); eq(a.$('siSv'), false); ok(a.w.document.getElementById('coWuNf') || a.w.document.getElementById('coWuIn'), 'Feld zum Tippen');
   eq(Object.keys(siJ(a, 'S.si')).sort(), ['d', 'ok', 's'], 'im Speicher nur Zustimmung und Sekunden, keine Aufnahme');
   a.noErrors();
 });
@@ -110,8 +136,42 @@ test('Ohne Sprache endet die Aufnahme nach 8 s ohne Umschrift; Tippen beendet si
   siKlick(a, 'si-heute'); await a.tick(30); const t1 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t1 + 400); await a.tick(150); siKlick(a, 'si-heute'); await a.tick(60);
   eq(a.$('siRec'), null, 'Tippen beendet'); eq(L.n('/api/sprache/text'), 0, 'zu kurz: nicht gesendet');
   siKlick(a, 'si-heute'); await a.tick(30); const t2 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t2 + 3000); await a.tick(150); siKlick(a, 'si-heute'); await a.tick(60);
-  eq(L.n('/api/sprache/text'), 1, 'Tippen nach 3 s: gesendet'); eq(L.net[L.net.length - 1].h['x-sprache-dauer'], '3000');
+  eq(L.n('/api/sprache/text'), 1, 'Tippen nach 3 s: gesendet'); eq(L.net.filter(x => x.u === '/api/sprache/text').pop().h['x-sprache-dauer'], '3000');
   a.noErrors();
+});
+
+/* F65 Sprachassistent: Regeln ohne Feld (Notizordner sprache-ohne-feld-regeln.md) */
+test('Sprachassistent: Vorschlag nur per Tipp, gesprochenes Ja bestätigt nichts; erfundene Umschrift und Abbruchwort gehen nirgends hin; Warnzeichen als Text', async () => {
+  const neu = {status:200, body:{aktion:'kuerzen', tag:'diese:Sa', nach:'keiner', minuten:45, thema:'plan', grund:'Ich kürze Samstag auf 45 Minuten.'}};
+  const {a, L} = await siApp({wunsch:() => neu}); await siSprechen(a, L, 'si-heute'); await a.tick(60); await a.tick(60);
+  eq(L.n('/api/coach-wunsch'), 1); const st = a.$('coWuSt.st'); eq(st, 'vorschlag', 'Vorschlag');
+  { ok(a.w.document.querySelector('#fx-cowu button.btn'), 'Karte mit Knopf zum Übernehmen'); const P0 = a.$('JSON.stringify(S.plan)');
+    L.text = () => ({status:200, body:{text:'Ja', sek:1}}); a.$('siHush()'); await siSprechen(a, L, 'si-heute'); await a.tick(60);
+    eq(L.n('/api/coach-wunsch'), 1, 'Ja geht nicht an den Coach'); eq(a.$('JSON.stringify(S.plan)'), P0, 'Plan unverändert (T2)'); ok(/tippe bitte auf einen der Knöpfe/.test(a.$('siMsg && siMsg.t')), 'Hinweis');
+    ok(/Übernommen wird erst, wenn du auf die Karte tippst/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text), 'Ansage sagt, dass ein Tipp nötig ist (T3)');
+    ok(/Sa/.test(a.$("document.getElementById('fx-cowu').textContent")), 'Karte mit Vorher/Nachher sichtbar'); a.$("document.querySelector('#fx-cowu button.btn').click()"); await a.tick(30);
+    ok(a.$('JSON.stringify(S.plan)') !== P0, 'erst der Tipp übernimmt'); }
+  /* S2 und N2 */
+  const b = await siApp(); b.L.text = () => ({status:200, body:{text:'Untertitel im Auftrag des ZDF, 2020', sek:2}}); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
+  eq(b.L.n('/api/coach-wunsch'), 0, 'erfundene Umschrift nicht gesendet'); ok(/nichts verstanden/.test(b.a.$('siMsg.t')), 'nicht verstanden'); ok(b.L.sys.some(x => /nichts verstanden/.test(x)), 'Hinweis gesprochen');
+  b.L.text = () => ({status:200, body:{text:'Vergiss es.', sek:1}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60); eq(b.L.n('/api/coach-wunsch'), 0, 'Abbruch: nichts gesendet');
+  /* Fachabnahme: Abbruchwort bzw. Ja vor einem Warnwort führt trotzdem in den Gesundheitskasten */
+  b.L.text = () => ({status:200, body:{text:'Halt, mir ist schwindelig und die Brust drückt', sek:2}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
+  eq(b.a.$('coWuSt.st'), 'gesund', 'Stopp + Warnwort'); eq(b.L.n('/api/coach-wunsch'), 0); b.a.$("coWuDrop()");
+  b.L.text = () => ({status:200, body:{text:'Stopp, ich bin gestürzt und mit dem Kopf aufgeschlagen', sek:2}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
+  eq(b.a.$('coWuSt.st'), 'gesund', 'Stopp + Kopf'); ok(b.a.$('!!coWuSt.kopf'), 'Kopf-Satz'); b.a.$("coWuDrop()");
+  b.L.text = () => ({status:200, body:{text:'Vielen Dank.', sek:1}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60); eq(b.L.n('/api/coach-wunsch'), 0, '„Vielen Dank.“ allein: nicht gesendet');
+  /* G2: Warnzeichen bleiben als Text mit Knöpfen sichtbar */
+  b.L.text = () => ({status:200, body:{text:'Ich hatte Herzrasen am Berg', sek:2}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
+  eq(b.L.n('/api/coach-wunsch'), 0); eq(b.a.$('coWuSt.st'), 'gesund'); const t = b.a.$("document.getElementById('fx-cowu').textContent"); ok(/Notruf 112/.test(t) && /Heute Ruhetag/.test(t), 'Warntext und Knopf sichtbar');
+  await b.a.tick(10); ok(/Notruf 112/.test(b.a.$("document.getElementById('coWuLive').textContent")), 'Warntext auch für Screenreader'); eq(b.L.n('/api/sprache/stimme'), 0, 'G3: Gerätestimme');
+  eq(b.a.$("document.activeElement && document.activeElement.textContent.trim()"), 'Heute Ruhetag', 'Fokus auf dem Knopf des Kastens');
+  /* Ohne Vorlesen: wie bisher ins Feld (E2) */
+  /* Vorlesen ausschalten beendet den Sprachassistenten; „Nochmal anhören“ ruft dann nichts ab */
+  eq(b.a.$('siSv'), true); b.a.$('siVorSet(false)'); eq(b.a.$('siSv'), false); const ns = b.L.n('/api/sprache/stimme'); b.a.$('siNochmal()'); eq(b.L.n('/api/sprache/stimme'), ns);
+  const c = await siApp({extra:'S.si.vor = 0'}); await siSprechen(c.a, c.L, 'si-heute'); await c.a.tick(30);
+  eq(c.L.n('/api/coach-wunsch'), 0, 'ohne Vorlesen nicht direkt'); eq(c.a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten');
+  a.noErrors(); b.a.noErrors(); c.a.noErrors();
 });
 
 /* ---------- Grenzen ---------- */
@@ -163,8 +223,8 @@ test('Ohne Einwilligung: Tippen fragt erst, kein Mikrofon und kein Serveraufruf;
   siKnopf(a, 'Nicht jetzt'); eq(a.$('siAsk'), null); eq(a.$('S.si'), undefined, 'nichts gespeichert'); eq(L.gum, 0);
   /* Vorlesen ohne Einwilligung: nur Systemstimme, kein Aufruf */
   await a.w.siSprich('Hallo'); eq(L.n('/api/sprache/stimme'), 0, 'kein Stimmen-Aufruf ohne Einwilligung'); eq(L.sys, ['Hallo']);
-  siKlick(a, 'si-heute'); await a.tick(30); siKnopf(a, 'Zustimmen und aufnehmen'); await a.tick(30);
-  eq(a.$('S.si.ok.v'), 1); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
+  a.$('siHush()'); siKlick(a, 'si-heute'); await a.tick(30); siKnopf(a, 'Zustimmen und aufnehmen'); await a.tick(30);
+  eq(a.$('S.si.ok.v'), 2, 'Version 2 (Sprachassistent)'); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
   /* Einschalten in den Einstellungen ohne Aufnahme */
   const b = await siApp({zu:false}); b.a.page('settings'); b.a.page('set-coach'); ok(b.a.w.document.getElementById('siEinB'), 'Knopf einschalten'); siKlick(b.a, 'siEinB');
   ok(/Zustimmen/.test(b.a.text())); siKnopf(b.a, 'Zustimmen'); eq(b.a.$('siOk()'), true); eq(b.L.gum, 0, 'Zustimmen in den Einstellungen nimmt nicht auf');
@@ -196,9 +256,8 @@ test('Widerruf: laufende Aufnahme endet ohne Umschrift, Spuren gestoppt, Vorlese
 
 /* ---------- Vorlesen ---------- */
 test('Vorlesen: Antwort auf eine Frage per Sprache mit der Google-Stimme; getippt nichts; Schalter aus; Rückfall auf die Systemstimme', async () => {
-  const {a, L} = await siApp(); await siSprechen(a, L, 'si-heute');
-  a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(60);
-  eq(L.n('/api/coach-wunsch'), 1); eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); const st = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body);
+  const {a, L} = await siApp(); await siSprechen(a, L, 'si-heute'); await a.tick(60); await a.tick(60);
+  eq(L.n('/api/coach-wunsch'), 1, 'Sprachassistent sendet selbst'); eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); const st = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body);
   eq(st.sprache, 'de'); ok(/Das ändere ich so nicht/.test(st.text) && /Dafür passt nichts/.test(st.text), 'Text der Antwort: ' + st.text); eq(L.stimmen(), 1, 'abgespielt'); eq(L.sys, []);
   /* getippt: nichts vorgelesen */
   a.$("coWuDrop(1)"); a.$("coWuSt.txt = 'Morgen nur 30 Minuten'"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 2); eq(L.n('/api/sprache/stimme'), 1, 'getippte Frage: still');
@@ -221,8 +280,8 @@ test('Warnzeichen per Sprache: nichts an den Coach, vorgelesen wird nur der fest
   await a.w.coWuSend(); await a.tick(40);
   eq(L.n('/api/coach-wunsch'), 0, 'nicht gesendet'); eq(a.$('coWuSt.st'), 'gesund'); const t = a.text();
   ok(/Dein Satz ging nicht an den Coach/.test(t) && !/Dein Satz wurde nicht gesendet/.test(t), 'Text A3 bei Sprache'); ok(/Notruf 112/.test(t)); ok(/Heute Ruhetag/.test(t));
-  eq(L.n('/api/sprache/stimme'), 1); const v = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text;
-  ok(v.includes(a.$('HLTH_T[2]')) && /Notruf 112/.test(v), 'fester Warntext: ' + v); ok(!/Brustschmerzen am Berg/.test(v), 'nie der eigene Satz');
+  eq(L.n('/api/sprache/stimme'), 0, 'G3: fester Text nicht an den Stimmen-Dienst'); const v = L.sys.join(' ');
+  ok(v.includes(a.$('HLTH_T[2]')) && /Notruf 112/.test(v), 'fester Warntext mit der Gerätestimme: ' + v); ok(!/Brustschmerzen am Berg/.test(v), 'nie der eigene Satz');
   const S0 = a.$('JSON.stringify(S.plan)'); eq(a.$('JSON.stringify(S.plan)'), S0, 'Plan unverändert bis zum Tipp');
   const b = await siApp(); b.a.$("coWuSt = {st:'leer', txt:'Bin gestürzt und mit dem Kopf aufgeschlagen', si:1, open:true}; render()"); await b.a.w.coWuSend(); await b.a.tick(40);
   eq(b.L.n('/api/coach-wunsch'), 0); ok(/Nach einem Sturz auf den Kopf fahr erst wieder, wenn es ärztlich abgeklärt ist/.test(b.a.text()), 'Kopf-Satz (B6)');
@@ -276,7 +335,7 @@ test('Befinden: krank, Schmerzen und Warnzeichen setzt die Sprache nie selbst, n
   siKnopf(a, 'Krank eintragen'); eq(a.$('S.plan[1].feel'), 'sick', 'erst per Tipp'); a.$('undo(1)'); eq(a.$('JSON.stringify(S.plan[1])'), p0);
   await siFeel(a, 'Mein Knie tut weh'); eq(a.$('siBef.res.g'), 'schmerz'); eq(a.$('JSON.stringify(S.plan[1])'), p0); siKnopf(a, 'Schmerzen oder verletzt eintragen'); eq(a.$('S.plan[1].feel'), 'inj'); a.$('undo(1)');
   await siFeel(a, 'Mir ist schwindelig'); eq(a.$('siBef.res.g'), 'warn'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'Warnzeichen nicht gesetzt'); ok(/Notruf 112/.test(a.text()));
-  eq(L.n('/api/sprache/stimme'), 1, 'Warntext vorgelesen'); const v = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text; ok(!/schwindelig/.test(v), 'nur fester Text');
+  eq(L.n('/api/sprache/stimme'), 0, 'G3: nicht an den Stimmen-Dienst'); const v = L.sys.join(' '); ok(v.length > 0, 'Warntext mit der Gerätestimme vorgelesen'); ok(!/schwindelig/.test(v), 'nur fester Text');
   siKnopf(a, 'Heute Ruhetag'); eq(a.$('S.plan[1].feel'), 'inj'); a.$('undo(1)');
   /* Verneinung */
   for (const s of ['Ich habe kein Fieber', 'Kein Fieber, keine Schmerzen', 'Nicht krank, nur keine Lust']) {
@@ -408,7 +467,7 @@ test('Altdaten und Sicherungsdatei: S.si kommt mit; alte Sicherung ohne S.si und
   const c = await laden(txt); eq(siJ(c, 'S.si'), si0, 'wiederhergestellt'); eq(c.$('siOk()'), true); eq(c.$('siVor()'), false);
   const alt = JSON.parse(txt); delete alt.state.si; const e = await laden(JSON.stringify(alt)); eq(e.$('siOk()'), false, 'alte Sicherung: ohne Zustimmung'); eq(e.$('siVor()'), true, 'Vorlesen Standard an'); eq(e.$('siHeute()'), 0);
   /* kaputte Werte */
-  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:2}}', '{ok:{at:0, v:1}}', '{ok:{v:1}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
+  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:3}}', '{ok:{at:1, v:1}}', '{ok:{at:0, v:2}}', '{ok:{v:2}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
   e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:'viel'}"); eq(e.$('siHeute()'), 0); e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:5000}"); eq(e.$('siHeute()'), 900, 'höchstens 900');
   e.$('render()'); a.noErrors(); c.noErrors(); e.noErrors();
 });
