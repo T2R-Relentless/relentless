@@ -573,7 +573,7 @@ test('F66: Englisch: große Plätze, leere Plätze und Auswahl „Darstellung“
   ok(!/Darstellung|Zeitraum|Belegt|Einheiten|klein|mittel|groß|Zahl|Kein Ring/.test(hsTTx(D.getElementById('fx-hswgw'))), 'Editor englisch: ' + hsTTx(D.getElementById('fx-hswgw')).slice(0, 300));
   eq([...a.w.__iMiss.keys()], [], 'englisch vollständig');
   const t = a.$("DYK.find(x => x[0] === 'hswg')"); ok(t && t[3] === 'hsDykDar()', 'Hinweis „Wusstest du schon?“'); ok(a.w.trText(t[1]) !== t[1] && a.w.trText(t[2]) !== t[2] && !/[äöüß„]/.test(a.w.trText(t[1])), 'Hinweis englisch');
-  ok(a.$("WN_DATA['258'] && WN_DATA['258'].some(x => x.go === 'fn:hsDykDar' && x.en)"), 'Neuigkeiten mit Sprungziel und Englisch');
+  ok(a.$("WN_DATA['260'] && WN_DATA['260'].some(x => x.go === 'fn:hsDykDar' && x.en)"), 'Neuigkeiten mit Sprungziel und Englisch');
   a.w.setLang('de'); a.page('settings'); a.w.hsDykDar(); await a.tick(150); eq(a.$('pg'), null, 'auf Heute'); eq(a.$('hsEdit'), true, 'Startseite anpassen offen');
   ok(a.$("!!document.activeElement && document.activeElement.classList.contains('hs-chip') && !!document.activeElement.closest('#fx-hswgd') && document.activeElement.getAttribute('aria-pressed') === 'true'"), 'Fokus auf der gewählten Darstellung des ersten Platzes');
   a.noErrors();
