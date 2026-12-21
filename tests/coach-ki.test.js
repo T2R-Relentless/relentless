@@ -260,6 +260,20 @@ test('lib/coach.mjs: kiPaket nimmt nur v3 an, verwirft fremde Felder, Wetter nur
   eq(K.kiPaket({...pk, ruhig:'ja'}).ruhig, false, 'ruhig nur als true');
 });
 const ckResp = (j, status) => new Response(JSON.stringify(j), {status:status || 200});
+test('lib/coach.mjs: Fast Mode nur mit schnell (gleiches Modell und gleiche Denktiefe), zählt doppelt; ausgelastet (429/529) → sofort normal', async () => {
+  const K = await ckLib('coach'), W = await ckLib('coach-wunsch'), pk = ckPk(), bodies = [];
+  const ok200 = (sp) => ({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:1000, output_tokens:100, ...(sp ? {speed:sp} : {})}});
+  let r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { bodies.push(JSON.parse(o.body)); return ckResp(ok200('fast')); }});
+  eq(bodies[0].speed, 'fast'); eq([bodies[0].model, bodies[0].output_config.effort], [K.KI_MODELL, K.KI_EFFORT], 'gleiches Modell, gleiche Denktiefe'); eq(r.tokens, 2200, 'doppelt gezählt');
+  bodies.length = 0; r = await K.kiAufruf(pk, {key:'k', fetch:async (u, o) => { bodies.push(JSON.parse(o.body)); return ckResp(ok200()); }});
+  ok(!('speed' in bodies[0]), 'ohne schnell kein Fast Mode'); eq(r.tokens, 1100);
+  for (const st of [429, 529]) { bodies.length = 0;
+    r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { const b = JSON.parse(o.body); bodies.push(b); return b.speed ? ckResp({type:'error'}, st) : ckResp(ok200('standard')); }});
+    eq(bodies.map(b => b.speed || 'normal'), ['fast', 'normal'], st + ': einmal normal'); ok(r.ok, st + ': Antwort kommt'); eq(r.tokens, 1100); }
+  bodies.length = 0; r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { bodies.push(1); return ckResp({type:'error'}, 500); }});
+  eq([bodies.length, r.code], [1, 'ki-server'], 'andere Fehler ohne zweiten Aufruf');
+  eq(W.KI_WU_CFG.schnell, true, '„Frag den Coach“ nutzt den Fast Mode');
+});
 test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort medium, 4000 Tokens, Schema nur spruch), Antwort, refusal, max_tokens, Denk-Block, Zeitlimit', async () => {
   const K = await ckLib('coach'), {KI_PROMPT} = await ckLib('coach-prompt'), pk = ckPk(); let got = null;
   const ok200 = {stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:1200, output_tokens:60}};
