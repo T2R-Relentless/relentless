@@ -283,9 +283,9 @@ function siSvUi(st, body, puU){
   else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>${noch}`;
   else if (st.st === 'funktion') b = coFnUi(st.fn);
   else if (st.st !== 'leer') b = body;
-  /* Tastatur im Fluss unter dem Inhalt (Design: absolut rechts unten verdeckte sie Knöpfe der Karte) */
+  /* Tastatur im Fluss rechts neben der Welle (Design: absolut in der Kartenecke verdeckten sie Knöpfe und Hinweise) */
   const kb = `<button id="coWuBtn" class="sischreib sischreib-f" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button>`;
-  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}</div>${b}<div class="flex justify-end">${kb}</div></div>`;
+  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}${kb}</div>${b}</div>`;
 }
 function siNochmal(){ if (!siVor()) return; try { const t = coWuLiveTxt(coWuSt); if (t) siSprich(t); } catch (e) { elog(e); } }
 

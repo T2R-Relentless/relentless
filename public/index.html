@@ -1045,7 +1045,9 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 /* F65 (Wunsch): großer Sprachknopf statt „Frag den Coach“, darunter „Lieber schreiben“ als Textlink */
 .sigross-w{display:flex;justify-content:center;align-items:center;padding-top:6px}
 .sigross-w .simk.simk-g{align-self:center}
-.panel.cocard:has(.sischreib){position:relative}.sischreib.sischreib-f{position:static}.sischreib{position:absolute;right:2px;bottom:2px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:none;border:0;color:var(--mute);cursor:pointer}.sischreib:hover{color:var(--coach)}.sischreib:focus-visible{outline:2px solid var(--coach)}
+.panel.cocard:has(.sischreib){position:relative}.sischreib.sischreib-f{position:static}
+/* Welle mittig, Tastatur rechts unten in derselben Zeile (Raster statt absolut, nichts kann sie überdecken) */
+.sigross-w:has(.sischreib-f){display:grid;grid-template-columns:1fr auto 1fr;align-items:end}.sigross-w:has(.sischreib-f) > .simk-g{grid-column:2}.sigross-w > .sischreib-f{grid-column:3;justify-self:end}.sischreib{position:absolute;right:2px;bottom:2px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:none;border:0;color:var(--mute);cursor:pointer}.sischreib:hover{color:var(--coach)}.sischreib:focus-visible{outline:2px solid var(--coach)}
 #fx-sigross .simk.simk-g{width:56px!important;height:56px!important;min-width:56px;min-height:56px}
 /* Leuchtender Rand beim Zuhören (wie ein Sprachassistent): drehender Farbverlauf nur am Rand, dazu weicher Schein nach innen */
 @property --siA{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -21028,7 +21030,7 @@ function coWuUi(){
   const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_FRAGE_IC, 18)}</span>${nfa ? '<span class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</span>' : '<label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>'}${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
   /* Variante b (Entscheidung des Nutzers): zu ist nur der Knopf sichtbar */
   /* F65: daneben das große Mikrofon (Text kommt ins Feld, gesendet wird erst mit dem Knopf) */
-  if (!st.open && !(siSv && siAn() && siVor())) { const mk = siMikro('heute', null, true); return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}${mk ? `<div class="sigross-w">${mk}<button id="coWuBtn" class="sischreib" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button></div>` : `<button id="coWuBtn" class="ghost cofrag text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button>`}</div>`; }
+  if (!st.open && !(siSv && siAn() && siVor())) { const mk = siMikro('heute', null, true); return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}${mk ? `<div class="sigross-w">${mk}<button id="coWuBtn" class="sischreib sischreib-f" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button></div>` : `<button id="coWuBtn" class="ghost cofrag text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button>`}</div>`; }
   /* F65 (Wunsch): Mit Spracheingabe ersetzt der große Sprachknopf den Kasten „Frag den Coach“; Schreiben bleibt als kleines Tastatur-Symbol unten rechts */
   /* F65: mit Mikrofon kürzerer Platzhalter (Design 5); nach Spracheingabe mitwachsendes Textfeld (Design 2), getippt unverändert */
   const mkW = busy ? '' : siMikro('cowu'), ph = ki ? (mkW ? 'z. B. Nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?') : 'z. B. Nacken verspannt', taW = !!st.si && !busy;
@@ -25042,9 +25044,9 @@ function siSvUi(st, body, puU){
   else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>${noch}`;
   else if (st.st === 'funktion') b = coFnUi(st.fn);
   else if (st.st !== 'leer') b = body;
-  /* Tastatur im Fluss unter dem Inhalt (Design: absolut rechts unten verdeckte sie Knöpfe der Karte) */
+  /* Tastatur im Fluss rechts neben der Welle (Design: absolut in der Kartenecke verdeckten sie Knöpfe und Hinweise) */
   const kb = `<button id="coWuBtn" class="sischreib sischreib-f" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button>`;
-  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}</div>${b}<div class="flex justify-end">${kb}</div></div>`;
+  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}${kb}</div>${b}</div>`;
 }
 function siNochmal(){ if (!siVor()) return; try { const t = coWuLiveTxt(coWuSt); if (t) siSprich(t); } catch (e) { elog(e); } }
 
