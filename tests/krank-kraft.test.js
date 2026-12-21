@@ -238,8 +238,8 @@ test('Coach-Karte: weiß im hellen, dunkel-lila im dunklen Design, Rand in beide
     eq(R0.card, th === 'light' ? 'rgb(255, 255, 255)' : 'rgb(31, 16, 54)', th + ': Fläche'); eq(R0.line, 'rgb(147, 51, 234)', th + ': Rand #9333ea');
     ok(R0.n >= 3 && R0.min[0][0] >= 4.5, `${th} ${sz}: kleinster Kontrast ${JSON.stringify(R0.min)}`);
     eq(a.$("getComputedStyle(document.getElementById('fx-cocard')).borderLeftWidth"), '1px', 'kein Streifen links');
-    if (sz === 'normal') { const b = a.w.document.getElementById('coWuBtn'), c = a.w.document.getElementById('fx-cocard'); ok(b && b.offsetHeight >= 44, '44 pt'); ok(b.offsetWidth >= c.clientWidth - 40, 'volle Breite');
-      eq(a.$("getComputedStyle(document.getElementById('coWuBtn')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Schrift in Coach-Lila'); ok(b.innerHTML.includes('M9.8 8.9'), 'Sprechblase mit Fragezeichen');
+    if (sz === 'normal') { const b = a.w.document.getElementById('coWuBtn'), c = a.w.document.getElementById('fx-cocard'); ok(b && b.offsetHeight >= 44, '44 pt'); const mk = a.w.document.getElementById('si-heute'); if (mk) ok(mk.offsetWidth >= 76 && /^(Lieber schreiben|Type instead)$/.test(b.getAttribute('aria-label')) && b.offsetWidth >= 44, 'F65: großer Sprachknopf, Schreiben als Textlink'); else ok(b.offsetWidth >= c.clientWidth - 40, 'volle Breite');
+      if (!mk) eq(a.$("getComputedStyle(document.getElementById('coWuBtn')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Schrift in Coach-Lila'); else eq(a.$("getComputedStyle(document.getElementById('si-heute')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Welle in Coach-Lila'); ok(mk || b.innerHTML.includes('M9.8 8.9'), 'Sprechblase mit Fragezeichen');
       const z = a.w.document.querySelector('#fx-cofitask .btn'); ok(z && z.textContent === 'Zustimmen', 'Pro-Kasten mit Zustimmen'); eq(a.$("getComputedStyle(document.getElementById('fx-cofitask')).borderTopColor"), 'rgb(147, 51, 234)', 'Pro-Kasten lila Rand'); }
     a.noErrors();
   }

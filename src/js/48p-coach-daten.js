@@ -244,7 +244,8 @@ function coDaNzFeld(d){
     const v = coDaNz(d), an = coDaOk('no');
     if (coDaNzTag !== d) { coDaNzKurz = ''; coDaNzMsg = ''; coDaNzTag = d; }
     const hin = coDaU16() ? 'Deine Notiz bleibt im Gerät.' : an ? 'Nur für dich. Der Coach liest sie mit, weil du „Notizen“ freigegeben hast.' : 'Nur für dich. An den Coach geht sie nur, wenn du unter Einstellungen → Coach „Notizen“ freigibst.';
-    return `<div class="mt-3" id="fx-lbnz"><label for="lbNz" class="eyebrow">Notiz zu diesem Tag</label>
+    const mk = siMikro('lbnz', d); /* F65: gesprochener Text wird an die Notiz angehängt und gespeichert (bleibt im Gerät) */
+    return `<div class="mt-3" id="fx-lbnz">${mk ? `<div class="flex items-center gap-2"><label for="lbNz" class="eyebrow min-w-0 flex-1">Notiz zu diesem Tag</label>${mk}</div>` : '<label for="lbNz" class="eyebrow">Notiz zu diesem Tag</label>'}
       <textarea id="lbNz" class="inp mt-1" rows="5" maxlength="${CO_DA_NZ_MAX}" style="min-height:120px" oninput="coDaNzZ(this)" onpaste="coDaNzPaste(event, this)" onchange="coDaNzSpeichern('${ja(d)}', this.value)" aria-describedby="lbNzH lbNzZ">${esc(v)}</textarea>
       <div class="mt-1 flex items-start gap-3"><p id="lbNzH" class="min-w-0 flex-1 text-xs" style="color:var(--mute)">${hin}</p><p id="lbNzZ" class="text-xs" data-noi18n aria-live="polite" style="flex:none;${coDaNzZSt(v.length)}">${coDaNzZT(v.length)}</p></div>
       <p id="lbNzK" class="mt-1 text-xs" role="status" data-noi18n style="color:var(--coWarn)">${coDaNzKurz ? esc(coDaNzKurz) : ''}</p>${coDaNzMsg ? `<p class="mt-1 text-xs" role="status" style="color:var(--teal)">${esc(coDaNzMsg)}</p>` : ''}</div>`;

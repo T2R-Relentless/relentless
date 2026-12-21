@@ -233,6 +233,7 @@ function feelBox(i){
      Ist die Einheit nur abgehakt (kein „Wie war’s?“), bleiben alle Stufen; auch sie ändern dann nur die Folgetage (feelNur). */
   let rm = false; try { rm = gef && i === todayIdx() && coOn() && !!exeGet(S.wk, i) && !exeGet(S.wk, i).partial; } catch (e) { elog(e); }
   return `<div class="feelb"><p class="font-semibold">Wie geht es dir ${i === todayIdx() ? 'heute' : 'am ' + DAYS[i]}?</p><p class="mt-0.5 text-sm" style="color:var(--mute)">${gef ? 'Die Einheit von heute bleibt, wie sie ist. Der Eintrag wirkt nur auf die nächsten Tage.' : 'Die App passt die Einheit an. Du kannst das jederzeit zurücknehmen.'}</p>
+    ${rm || (feelAsk && feelAsk.i === i) ? '' : siBefUi(i) /* F65: Befinden per Sprache, nur heute */}
     ${i === todayIdx() && coFitHeute() ? coFitOkZeile() : ''}
     ${x && x.feel ? `<p class="mt-2 text-sm" style="color:var(--ok)">✓ ${nur ? 'Eingetragen' : 'Angepasst'}: ${FEELT[x.feel]}.</p><button class="ghost mt-2 !py-1.5 text-sm" onclick="undo(${ja(i)})">${nur ? 'Eintrag zurücknehmen' : x.feel === 'sick' ? 'Wieder gesund: Originaleinheit zurück' : x.feel === 'inj' ? 'Wieder schmerzfrei: Originaleinheit zurück' : 'Anpassung zurücknehmen'}</button>` : ''}
     ${feelMsg && feelMsg.i === i && feelMsg.t ? `<p class="mt-2 p-2.5 text-sm" style="background:var(--tint);border:1px solid var(--line)">${esc(feelMsg.t)}</p>` : ''}
