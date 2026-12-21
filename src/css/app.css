@@ -1007,9 +1007,13 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .simk.on .siw{transform-box:fill-box;transform-origin:center;animation:siWelle .9s ease-in-out infinite}
 .simk.on .siw2,.simk.on .siw4{animation-delay:-.3s}.simk.on .siw3{animation-delay:-.6s}
 @keyframes siWelle{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.35)}}
+/* F65 Korrektur: Mikrofon startet – Striche pulsieren nur leise nacheinander (kein Leuchtrand, kein Schwingen) */
+.simk.simk-lad .siw{animation:siLaden 1s ease-in-out infinite}
+.simk.simk-lad .siw2{animation-delay:.12s}.simk.simk-lad .siw3{animation-delay:.24s}.simk.simk-lad .siw4{animation-delay:.36s}.simk.simk-lad .siw5{animation-delay:.48s}
+@keyframes siLaden{0%,100%{opacity:1}50%{opacity:.3}}
 @keyframes siPuls{0%{box-shadow:0 0 0 0 rgba(198,40,40,.45)}100%{box-shadow:0 0 0 12px rgba(198,40,40,0)}}
 .sibar .sipkt{flex:none;width:10px;height:10px;border-radius:50%;background:var(--siRec);margin-right:2px}
-@media (prefers-reduced-motion:reduce){.simk.on,.simk.on .siw{animation:none}.simk:not(.simk-g).on .si-wv{display:none!important}.simk:not(.simk-g).on .si-st{display:flex!important}}
+@media (prefers-reduced-motion:reduce){.simk.on,.simk.on .siw{animation:none}.simk.simk-lad .siw{animation:none;opacity:.5}.simk:not(.simk-g).on .si-wv{display:none!important}.simk:not(.simk-g).on .si-st{display:flex!important}}
 /* F65 Korrektur (Design): Mikrofon so hoch wie das Feld daneben; neben dem mitwachsenden Textfeld unten bündig wie der Senden-Knopf;
    bei erreichter Tagesgrenze gedämpft; Leisten gleich hoch und gleich gepolstert */
 .simk{align-self:stretch}

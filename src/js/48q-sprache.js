@@ -65,11 +65,12 @@ const siK = (z, a) => String(z || '') + (a != null && a !== '' ? '-' + String(a)
 /* gross: das große Mikrofon auf der Coach-Karte (Heute) */
 function siMikro(z, a, gross){
   try { if (!siAn()) return '';
-    const k = siK(z, a), on = !!siRec && siRec.k === k, bz = !!siBusy && siBusy.k === k, n = gross ? 56 : 20;
+    /* F65 Korrektur (Wunsch): „on“ erst, wenn die Aufnahme wirklich läuft (t0); davor „lad“ = Mikrofon startet, dezent ohne Leuchtrand */
+    const k = siK(z, a), mein = !!siRec && siRec.k === k, on = mein && !!siRec.t0, lad = mein && !siRec.t0, bz = !!siBusy && siBusy.k === k, n = gross ? 56 : 20;
     /* Design: Tagesgrenze erreicht → gedämpft mit eigener Beschriftung (Antippen zeigt den Hinweis); der Name wechselt, daher kein aria-pressed */
-    const voll = !on && !bz && SI_TAG - siHeute() < 3;
-    const lbl = on ? 'Aufnahme beenden' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
-    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:76px;height:76px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : (on ? `<span class="si-wv" style="display:flex">${svgI(SI_IC, n)}</span><span class="si-st" style="display:none">${svgI(SI_IC_STOP, n)}</span>` : svgI(SI_IC, n))}</button>`;
+    const voll = !mein && !bz && SI_TAG - siHeute() < 3;
+    const lbl = on ? 'Aufnahme beenden' : lad ? 'Mikrofon startet, antippen bricht ab' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
+    return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${lad ? ' simk-lad' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:76px;height:76px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : (on ? `<span class="si-wv" style="display:flex">${svgI(SI_IC, n)}</span><span class="si-st" style="display:none">${svgI(SI_IC_STOP, n)}</span>` : svgI(SI_IC, n))}</button>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Antippen: läuft schon eine Aufnahme, beendet jedes Mikrofon sie (dasselbe Mikrofon startet dann keine neue) */
@@ -95,13 +96,17 @@ async function siStart(z, a){
   const k = siK(z, a), rest = SI_TAG - siHeute();
   if (rest < 3) return siMeld(k, SI_T.tag, 1);
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return siMeld(k, SI_T.offline, 1);
+  /* F65 Korrektur (Latenz): das Mikrofon zuerst anfragen; Freigabe des Audio-Kontexts, Systemstimme und Neuzeichnen laufen,
+     während das System das Mikrofon startet (vorher kam die Anfrage erst nach dem Neuzeichnen der ganzen App) */
+  siSession('play-and-record');
+  let gum;
+  try { gum = navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); } catch (e) { gum = Promise.reject(e); }
   try { const c = sqAudio(); if (c) { const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) { elog(e); }
   try { if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) { elog(e); }
-  siSession('play-and-record');
   const tok = {k, z, a, t0:0, chunks:[], sprach:false, maxRms:0};
   siRec = tok; siMsg = null; render();
   let stream = null;
-  try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
+  try { stream = await gum; }
   catch (e) { if (siRec === tok) siRec = null; siSession(); return siMeld(k, e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? SI_T.erlaubnis : SI_T.mikro, 1); }
   if (siRec !== tok) { siSpuren(stream); siSession(); return; } /* inzwischen beendet */
   tok.stream = stream;
@@ -204,7 +209,8 @@ function siEin(z, a, t){
 /* Leuchtender App-Rand (wie ein Sprachassistent): solange zugehört bzw. umgeschrieben wird, liegt ein farbiger, sich drehender
    Verlauf um den ganzen Bildschirm. Eigene Ebene über allem, nimmt keine Tipps an; bei weniger Bewegung steht er still (app.css). */
 function siGlowSet(){
-  try { const z = siRec ? 'hoert' : siBusy ? 'denkt' : '';
+  /* F65 Korrektur (Wunsch): der Rand leuchtet erst, wenn die Aufnahme läuft (t0), nicht schon beim Starten des Mikrofons */
+  try { const z = siRec && siRec.t0 ? 'hoert' : siBusy ? 'denkt' : '';
     let el = document.getElementById('si-glow');
     if (!z) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'si-glow'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="si-ring"></div><div class="si-schein"></div>'; document.body.appendChild(el); }

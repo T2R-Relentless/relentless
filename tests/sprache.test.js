@@ -17,7 +17,7 @@ function siFake(a, o){
   o = o || {}; const w = a.w;
   const L = {gum:0, stops:0, recs:[], lvl:0, src:[], sys:[], speak:[], net:[], disc:0};
   const track = {stop(){ L.stops++; }};
-  Object.defineProperty(w.navigator, 'mediaDevices', {configurable:true, value:{getUserMedia:async c => { L.gum++; L.c = c; if (L.deny) throw new w.DOMException('verweigert', L.deny); return {getTracks:() => [track]}; }}});
+  Object.defineProperty(w.navigator, 'mediaDevices', {configurable:true, value:{getUserMedia:async c => { L.gum++; L.c = c; if (L.halt) await L.halt; if (L.deny) throw new w.DOMException('verweigert', L.deny); return {getTracks:() => [track]}; }}});
   class MR {
     constructor(st, op){ this.stream = st; this.op = op; this.mimeType = (op && op.mimeType) || ''; this.state = 'inactive'; L.recs.push(this); }
     static isTypeSupported(t){ return (L.typen || ['audio/webm;codecs=opus', 'audio/webm']).includes(t); }
@@ -65,6 +65,24 @@ async function siSprechen(a, L, id, spMs){
   L.lvl = 0; a.setNow(t + (spMs || 800) + 1600); await a.tick(150); await a.tick(60);
   return t0;
 }
+
+/* F65 Korrektur (Wunsch): Solange das Mikrofon startet, kein Leuchtrand, nur die leise ladende Welle; Rand erst bei laufender Aufnahme */
+test('Mikrofon startet: kein Leuchtrand, Welle lädt; erst mit laufender Aufnahme Rand und schwingende Welle; Antippen bricht ab', async () => {
+  const {a, L} = await siApp(); let los; L.halt = new Promise(r => { los = r; });
+  siKlick(a, 'si-heute'); await a.tick(30);
+  eq(L.gum, 1, 'Mikrofon angefragt'); ok(a.$('!!siRec && !siRec.t0'), 'Aufnahme noch nicht gestartet');
+  eq(a.w.document.getElementById('si-glow'), null, 'kein Leuchtrand beim Starten');
+  const b = () => a.w.document.getElementById('si-heute');
+  ok(b().classList.contains('simk-lad') && !b().classList.contains('on'), 'Welle im Ladezustand'); eq(b().getAttribute('aria-label'), 'Mikrofon startet, antippen bricht ab');
+  eq(a.$("document.getElementById('fx-sibar').textContent"), 'Mikrofon startet …', 'Statuszeile für Screenreader');
+  los(); await a.tick(30);
+  ok(a.$('!!siRec && siRec.t0 > 0'), 'Aufnahme läuft'); ok(a.w.document.getElementById('si-glow'), 'jetzt leuchtet der Rand');
+  ok(b().classList.contains('on') && !b().classList.contains('simk-lad'), 'Welle schwingt'); siKlick(a, 'si-heute'); await a.tick(60);
+  /* Abbrechen während des Starts: Mikrofon wird freigegeben, kein Rand, nichts gesendet */
+  L.halt = new Promise(r => { los = r; }); const st = L.stops; siKlick(a, 'si-heute'); await a.tick(30); siKlick(a, 'si-heute'); await a.tick(30);
+  eq(a.$('!!siRec'), false, 'abgebrochen'); los(); await a.tick(30);
+  ok(L.stops > st, 'Mikrofon wieder freigegeben'); eq(a.w.document.getElementById('si-glow'), null, 'kein Rand'); eq(a.$('!!siRec'), false);
+});
 
 /* ---------- Text ins Feld, nichts gesendet ---------- */
 test('Großes Mikrofon auf Heute: Aufnahme, Pause beendet sie, Text steht korrigierbar im Feld, nichts gesendet; erst der Knopf sendet', async () => {
