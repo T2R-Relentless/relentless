@@ -1,9 +1,9 @@
 # F67 – Logbuch-Filter erweitert · Version 262
 
-**Ergebnis:** Im Logbuch filterst du jetzt zusätzlich nach Distanz, Dauer, Höhenmetern, Belastung (TSS), Trainingsart und Bewertung (auch „nur Bestwerte“). Mit „Sortieren“ stehen die längsten, dauerndsten oder steilsten Fahrten oben. Mehrere Chips in einer Gruppe heißen „oder“, mehrere Gruppen heißen „und“.
+**Ergebnis:** Im Logbuch filterst du jetzt zusätzlich nach Distanz, Dauer, Höhenmetern, Belastung (TSS), Trainingsart und Bewertung (auch „nur Bestwerte“). Kompakt als 8 Auswahllisten in 4 Zeilen (338 pt hoch, aktive mit türkisem Rahmen). Mit „Sortieren“ stehen die weitesten, längsten oder höhenmeterreichsten Fahrten oben. Mehrere Filter wirken zusammen („und“).
 **Ansehen:** Netlify-Vorschau nach dem Hochladen · **Prüfungen:** CI offen (erst nach Push) · 1092 Tests lokal ✓ · Code ✓ · Design ✓ · Fachlich ✓ (Trainingswissenschaftler)
 
-Bilder (375 pt, je hell/dunkel, DE/EN): `claude/bilder/f67-*.png`. Am wichtigsten sind `f67-a-filter-hell.png` (Filter offen, 3 Gruppen aktiv) und `f67-b-sortiert-hell.png` (nach Distanz sortiert).
+Bilder (375 pt, je hell/dunkel, DE/EN): `claude/bilder/f67-*.png`. Am wichtigsten sind `f67-a-filter-hell.png` (Filter offen, 4 Filter aktiv) und `f67-b-sortiert-hell.png` (nach Distanz sortiert).
 
 ## Deine Entscheidungen
 Alle vier sind schon so gebaut, wie empfohlen.
@@ -13,9 +13,9 @@ Alle vier sind schon so gebaut, wie empfohlen.
 4. **Übungseinheiten (Kraft/Mobilität):** Sobald ein Wertefilter oder eine Sortierung aktiv ist, werden sie ausgeblendet, weil sie weder km noch hm noch TSS haben. → **Empfehlung: so lassen.**
 
 ## Worauf du in der Vorschau achten kannst
-- Logbuch → „Filter“ öffnen und z. B. „60–100“ und „hügelig“ wählen. Der Zähler „x von y“ steht oben und ist beim Tippen sichtbar.
+- Logbuch → „Filter“ öffnen und z. B. „60–100 km“ und „hügelig“ wählen. Der Zähler „x von y“ steht oben und bleibt sichtbar.
 - „Sortieren: Distanz“ macht eine Liste ohne Wochenköpfe, mit Jahr an jeder Fahrt.
-- Das (i) bei Höhenmetern, TSS und Bewertung erklärt die Stufen.
+- Je Liste gibt es nur eine Auswahl (z. B. nicht „30–60 oder 60–100 km“ zugleich), dafür ist der Bereich halb so hoch.
 
 ## Risiken
 - Fahrten ohne einen Wert, z. B. Garmin-Importe ohne Leistung und Puls, fallen bei diesem Filter heraus. Die Liste sagt das dann.

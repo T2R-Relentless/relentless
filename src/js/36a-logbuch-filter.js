@@ -32,7 +32,7 @@ function lbfHay(a){
     a.imp ? 'importiert imported' : '', a.in ? 'Rolle indoor' : '', ...(a.grp || []).map(g => g && g.n),
     `${dd}.${m}.${y}`, `${+dd}.${+m}.${y}`, d, `${dd}/${m}/${y}`, `${+dd}/${+m}/${y}`, I_MON[mi], I_MONEN[mi], DAYS[wd], LBF_WD_EN[wd]].filter(Boolean).join(' | '));
 }
-const lbfAdv = () => LBF_G.some(g => lbfS[g].length) || lbfSo !== 'new'; /* F67: Chip-Gruppe oder andere Sortierung aktiv */
+const lbfAdv = () => LBF_G.some(g => lbfS[g].length) || lbfSo !== 'new'; /* F67: Auswahlliste oder andere Sortierung aktiv */
 const lbfN = () => (lbfY ? 1 : 0) + (lbfM ? 1 : 0) + LBF_G.filter(g => lbfS[g].length).length; /* aktive Filter im Bereich „Filter“ (Sortierung steht außerhalb und zählt nicht) */
 const lbfOn = () => !!(lbfQ.trim() || lbfY || lbfM || lbfAdv());
 /* Logbuch-Eintrag einer Zeile; zusammengeführte Fahrten: Eintrag der Gruppe, sonst der erste Abschnitt mit Eintrag */
@@ -78,7 +78,7 @@ function lbfBw(a){
   const dr = hasD ? l.am / l.sm : 1; return dr < .75 ? 'under' : dr > 1.3 ? 'over' : 'ok';
 }
 /* Bestwerte wie mmPr (nur gegenüber früheren Fahrten, gleicher Tag nach ID), aber einmal chronologisch mit laufendem Höchstwert:
-   O(N·D) statt O(N²·D). Nur wenn der Chip aktiv ist, gemerkt in lbfMemo (neu bei jedem Aufbau der Seite). */
+   O(N·D) statt O(N²·D). Nur wenn „Bestwert“ gewählt ist, gemerkt in lbfMemo (neu bei jedem Aufbau der Seite). */
 function lbfPrSet(){
   if (lbfMemo && lbfMemo.pr) return lbfMemo.pr; const out = new Set();
   try { const E = Object.entries(mmAll()).filter(([, q]) => q && q.d).sort(([i, p], [j, q]) => p.d < q.d ? -1 : p.d > q.d ? 1 : i < j ? -1 : i > j ? 1 : 0);
@@ -88,7 +88,7 @@ function lbfPrSet(){
   } catch (e) { elog(e); }
   if (lbfMemo) lbfMemo.pr = out; return out;
 }
-/* Passt die Zeile zu allen aktiven Chip-Gruppen? */
+/* Passt die Zeile zu allen aktiven Auswahllisten? */
 function lbfHit(a){
   for (const g of ['km', 'du', 'hm', 'ts']) { if (!lbfS[g].length) continue; const v = lbfVal(a, g); if (v == null || !lbfS[g].includes(lbfStufe(g, v))) return false; }
   if (lbfS.art.length && !lbfS.art.includes(lbfArt(a))) return false;
@@ -123,13 +123,13 @@ const lbfNTxt = () => lbfN() ? ` (${lbfN()})` : '';
 /* F67: eine Auswahlliste je Gruppe; gewählte Listen tragen lbf-on (Rahmen), Änderung ohne render() */
 function lbfSelH(g){
   const G = LBF_ST[g], v = lbfS[g][0] || '';
-  return `<select id="lbf-${g}" class="inp lbf-sel${v ? ' lbf-on' : ''}" aria-label="${esc(G.l)}"${G.d ? ` aria-describedby="lbf-d-${g}"` : ''} onchange="lbfSet('${g}',this.value)"><option value="">${esc(G.h)}</option>${G.s.map(x => `<option value="${x[0]}"${v === x[0] ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
+  return `<select id="lbf-${g}" class="inp lbf-sel${v ? ' lbf-on' : ''}" aria-label="${esc(G.l)}"${G.d ? ` aria-describedby="lbf-d-${g}"` : g === 'hm' || g === 'ts' ? ' aria-describedby="lbf-note"' : ''} onchange="lbfSet('${g}',this.value)"><option value="">${esc(G.h)}</option>${G.s.map(x => `<option value="${x[0]}"${v === x[0] ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
 }
 function lbfGridH(){
   return `<div class="lbf-row mt-2">${lbfSelH('km')}${lbfSelH('du')}${lbfSelH('hm')}${lbfSelH('ts')}${lbfSelH('art')}${lbfSelH('bw')}</div>
-    <p class="lbf-note">Höhenmeter je 10 km, ab 10 km · TSS 100 = 1 Stunde an deiner Schwellenleistung (FTP)</p><span class="sr-only" id="lbf-d-bw">${esc(LBF_ST.bw.d)}</span>`;
+    <p class="lbf-note" id="lbf-note">Höhenmeter je 10 km, ab 10 km · TSS 100 = 1 Stunde an deiner Schwellenleistung (FTP)</p><span class="sr-only" id="lbf-d-bw">${esc(LBF_ST.bw.d)}</span>`;
 }
-/* Zähler steht immer direkt unter der Zeile „Filter (n)“: offen im Bereich über den Chips, zugeklappt gleich darunter */
+/* Zähler steht immer direkt unter der Zeile „Filter (n)“: offen im Bereich über den Auswahllisten, zugeklappt gleich darunter */
 function lbfCntPos(){
   const d = document.getElementById('fx-lbf'), c = document.getElementById('lbf-cnt'); if (!d || !c) return; const sm = d.querySelector('summary');
   if (d.open && sm) { if (sm.nextElementSibling !== c) sm.after(c); } else if (d.nextElementSibling !== c) d.after(c);
