@@ -17,7 +17,8 @@ function foAnimMerk(){
   foAnimT0 = 0;
 }
 const foTage = (a, b) => Math.round((dOnly(a) - dOnly(b)) / 864e5);
-const foPhName = P => !P ? '' : P.prep ? 'Vorbereitung' : P.name;
+const foF1 = n => wkL(f1(n), String(Math.round(n * 10) / 10)); /* Zahl allein im Feld läuft nicht durch die Übersetzung: Dezimalzeichen nach Sprache */
+const foPhName = P => !P ? '' : P.prep ? 'Vorbereitung' : P.name === 'Tapering' ? 'Taper' : P.name; /* kurz wie in der Skizze */
 const foPhase = P => !P ? '' : /\s/.test(P.name) ? P.name : P.name + '-Phase';
 
 /* ---------- Wochen der Saison: vergangene aus den Wochenbilanzen, künftige aus dem Plan (planStats.wm, im Zwischenspeicher) ---------- */
@@ -44,7 +45,7 @@ function foSky(D, an){
   const lab = []; let lastX = -99;
   D.ph.forEach((P, k) => { const x0 = (P.from - 1) * bw, wd = (P.to - P.from + 1) * bw, nm = foPhName(P), cur = D.cw >= P.from && D.cw <= P.to, last = k === D.ph.length - 1;
     if (k) lab.push(`<line x1="${(x0 - .7).toFixed(1)}" x2="${(x0 - .7).toFixed(1)}" y1="${base + 2}" y2="${base + 14}" class="fo-sep"/>`);
-    const est = nm.length * 5.4 + 4, r = last && k, xs = r ? W - est : x0; if (est > wd || xs < lastX) return; lastX = xs + est;
+    const est = nm.length * 5.9 + 4, r = last && k, xs = r ? W - est : x0; if ((est > wd && !r) || xs < lastX) return; lastX = xs + est; /* die letzte Phase (Taper) rechtsbündig, darf über ihre Wochen hinaus */
     lab.push(`<text x="${(r ? W : x0 + (k ? 2 : 0)).toFixed(1)}" y="${base + 12}" text-anchor="${r ? 'end' : 'start'}" class="fo-ax${cur ? ' fo-axb' : ''}">${esc(nm)}</text>`); });
   const hx = D.cw ? Math.min(W - 14, Math.max(14, (D.cw - .5) * bw)) : 0;
   const say = D.live ? `Wochen der Saison als Balken, Höhe gleich geplante Stunden. Woche ${D.cw} von ${D.tot}.` : `Wochen der Saison als Balken, Höhe gleich geplante Stunden. Der Plan beginnt in Woche 1 von ${D.tot}.`;
@@ -56,16 +57,18 @@ function foSky(D, an){
 }
 function foLegende(D){
   const k = D.out.some(o => o.kurz && !o.tp), t = D.out.some(o => o.tp), s = D.out.some(o => o.sick && (o.past || o.cur)), sw = c => `<i class="${c}" aria-hidden="true"></i>`;
-  return `<div class="fo-lg">${D.live ? `<span>${sw('fo-lon')}gefahren</span>` : ''}<span>${sw('fo-ltrk')}geplant</span>${k || t ? `<span>${sw('fo-lkurz')}${k && t ? 'kürzer geplant: Entlastung, Formaufbau vor dem Event' : k ? 'kürzer geplant: Entlastung' : 'kürzer geplant: Formaufbau vor dem Event'}</span>` : ''}${s ? `<span>${sw('fo-lsick')}krank</span>` : ''}<span>Höhe = Stunden pro Woche</span></div>`;
+  return `<div class="fo-lg">${D.live ? `<span>${sw('fo-lon')}gefahren</span>` : ''}<span>${sw('fo-ltrk')}geplant</span>${k || t ? `<span>${sw('fo-lkurz')}${k && t ? 'kürzer: Entlastung, Tapering' : k ? 'kürzer: Entlastung' : 'kürzer: Tapering vor dem Event'}</span>` : ''}${s ? `<span>${sw('fo-lsick')}krank</span>` : ''}<span>Höhe = Stunden pro Woche</span></div>`;
 }
 
 /* ---------- Kacheln ---------- */
 const foK = (go, lbl, body, cls) => `<button class="fo-k${cls ? ' ' + cls : ''}" onclick="goPg('${ja(go)}')"><span class="fo-ks">${lbl}</span>${body}</button>`;
-/* Regel 3: Prognose Zielzeit mit Spanne; Veränderung zum Planstart nur nachgerechnet aus dem FTP zu Beginn (ftpH[0]), ab 5 Min. und 2 % */
+/* Regel 3: Prognose Zielzeit mit Spanne; Veränderung zum Planstart nur nachgerechnet aus dem FTP zu Beginn (ftpH[0], nach übernommenem
+   Eingangstest p.ftpStart), ab 5 Min. und 2 % */
 function foKZiel(p, sf){
   let rg = null; try { const c = planCheck(p, true); rg = c && c.rg; } catch (e) { elog(e); }
   const mid = rg && rg.mid ? rg.mid : sf.t; let dx = '';
-  try { const f0 = (p.ftpH && p.ftpH[0] && p.ftpH[0].v) || p.ftpStart || p.ftp;
+  try { const bs = Object.values(p.res || {}).some(x => x && x.st === 'base' && x.adopted); /* übernommener Eingangstest korrigiert nur die Schätzung: dann ftpStart */
+    const f0 = (bs && p.ftpStart > 0 ? p.ftpStart : 0) || (p.ftpH && p.ftpH[0] && p.ftpH[0].v) || p.ftpStart || p.ftp;
     if (hasStarted(p) && f0 > 0 && f0 !== p.ftp && sf.tRaw) { const s0 = seasonForecast(p, {cw:1, ftp:f0}).find(o => o.main), d = s0 && s0.tRaw ? s0.tRaw - sf.tRaw : 0, r = Math.round(Math.abs(d) / 5) * 5;
       if (Math.abs(d) >= 5 && Math.abs(d) >= .02 * sf.tRaw && r) dx = d > 0 ? `<span class="fo-kx fo-up">${r} Min. schneller als zum Planstart</span>` : `<span class="fo-kx">${r} Min. langsamer als zum Planstart${p.ftp < f0 ? ', niedrigerer Testwert' : ''}</span>`; } } catch (e) { elog(e); }
   return foK('check', `Prognose Zielzeit${fnMark()}`, `<span class="fo-kv">${hm2(mid)}<small>Std.</small></span>${dx}${rg && rg.lo && rg.hi ? `<span class="fo-kx">Spanne ${hm2(rg.lo)}–${hm2(rg.hi)} Std.</span>` : ''}`);
@@ -87,10 +90,10 @@ function foKFtp(p, sf){
    nötigen W/kg-Wert nur mit eigener Zielzeit (pcTgt); geschätzter FTP bzw. Standardgewicht gekennzeichnet. Kein Text zum Abnehmen. */
 function foKWkg(p, sf){
   const kg = kgOf(p), w = p.ftp / kg, tg = p.goal === 'event' && !(sf && sf.past) ? pcTgt(p) : 0, kgE = hkKgEst(p), fe = hkEst(p) || !!p.noPwr;
-  const r = tg > 0 ? evCheck({...p, targetTime:hm2(tg)}) : null, nd = r && r.wkgNeed > 0 ? r.wkgNeed : 0;
+  const r = tg > 0 && !p.noPwr ? evCheck({...p, targetTime:hm2(tg)}) : null, nd = r && r.wkgNeed > 0 ? r.wkgNeed : 0; /* ohne Leistungsmesser kein Bedarfsbalken (Fachabnahme) */
   const mx = Math.max(nd, w) * 1.1, a = Math.round(100 * w / mx), b = Math.round(100 * nd / mx);
-  const bar = nd ? `<span class="fo-mb" role="img" aria-label="${esc(`Heute ${f1(w)} W/kg, für ${hm2(tg)} Std. nötig: ${f1(nd)} W/kg.`)}"><i style="width:${a}%"></i><u style="left:${b}%"></u></span><span class="fo-kx">für ${hm2(tg)} Std. nötig: ${f1(nd)}</span>` : '';
-  return foK(nd ? 'check' : 'sperf', `Watt pro Kilo${fe ? ' (FTP geschätzt)' : ''}`, `<span class="fo-kv">${f1(w)}<small>W/kg</small></span>${bar}${kgE ? '<span class="fo-kx">Gewicht: Standardwert</span>' : ''}`);
+  const bar = nd ? `<span class="fo-mb" role="img" aria-label="${esc(`Heute ${f1(w)} W/kg, für ${hm2(tg)} Std. nötig: ${f1(nd)} W/kg.`)}"><i style="width:${a}%"></i><u style="left:${b}%"></u></span><span class="fo-kx">für ${hm2(tg)} Std. nötig: ${f1(nd)} W/kg</span>` : '';
+  return foK(nd ? 'check' : 'sperf', `Watt pro Kilo${fe ? ' (FTP geschätzt)' : ''}`, `<span class="fo-kv">${foF1(w)}<small>W/kg</small></span>${bar}${kgE ? '<span class="fo-kx">Gewicht: Standardwert</span>' : ''}`);
 }
 /* Regel 6: VO2max-Veränderung nur innerhalb derselben Methode, ab 8 Wochen, Garmin als Median aus 7 Tagen; Schwelle 2 (Garmin) bzw. 3 */
 function foVo2Delta(L, kind){
@@ -159,7 +162,7 @@ function foSaison(p){
   let sum = '', ms = '';
   if (D.live) {
     const W = rcWeeks(), nd = W.reduce((q, r) => q + (r.nd || 0), 0), R = rcRides(p.startDate || p.start, today), s = rcSum(R), sec = s.n ? s.sec : W.reduce((q, r) => q + (r.dm || 0) * 60, 0), km = s.n && R.filter(a => a.km > 0).length >= .8 * s.n;
-    if (nd || sec) sum = `<div class="fo-tw"><div><b>${nd}</b><span>Einheiten</span></div><div><b>${rcH(sec)}</b><span>${km ? 'Stunden' : 'Stunden seit Start'}</span></div>${km ? `<div><b>${rcKm(s.km)}</b><span>km seit Start</span></div>` : ''}</div>`;
+    if (nd || sec) sum = `<div class="fo-tw${km ? '' : ' fo-tw2'}"><div><b>${nd}</b><span>Einheiten</span></div><div><b>${rcH(sec)}</b><span>${km ? 'Stunden' : 'Stunden seit Start'}</span></div>${km ? `<div><b>${rcKm(s.km)}</b><span>km seit Start</span></div>` : ''}</div>`;
     try { ms = foMeilen(p, D); } catch (e) { elog(e); }
   }
   const z = T.length && /Prognose Zielzeit/.test(T[0]);
@@ -179,7 +182,7 @@ function foWoche(p){
   });
   for (let i = 0; i < 7; i++) { const x = pOrig(plan, i), xc = plan[i], ok = !!(dn[i] || ac[i]), gone = !(xc && xc.m);
     dy.push(!x || !x.m ? 'r' : ok ? 'd' : i < t || (gone && i <= t) ? (gone && xc && xc.feel === 'sick' ? 's' : 'm') : 'p'); }
-  const state = !n ? ['Kein Training geplant', 'var(--mute)'] : sk && miss === sk ? ['Krankheitspause', '#9a6a00'] : miss === 0 && dm >= ex * .9 ? ['Im Plan', 'var(--ok)'] : miss <= 1 ? ['Leicht im Rückstand', '#9a6a00'] : ['Im Rückstand', '#c0392b'];
+  const state = !n ? ['Kein Training geplant', 'var(--mute)'] : sk && miss === sk ? ['Krankheitspause', '#9a6a00'] : miss === 0 && dm >= ex * .9 ? ['Im Plan', 'var(--foOk)'] : miss <= 1 ? ['Leicht im Rückstand', '#9a6a00'] : ['Im Rückstand', '#c0392b'];
   const nx = nxt >= 0 ? plan[nxt] : null, st = rcStreak(), SW = {r:'Ruhetag', d:'erledigt', m:'nicht erledigt', s:'krank', p:'geplant'};
   const txt = (miss ? (sk ? sk + (sk === 1 ? ' Einheit ist wegen Krankheit entfallen.' : ' Einheiten sind wegen Krankheit entfallen.') : '') + (miss - sk ? ' ' + (miss - sk) + (miss - sk === 1 ? ' Einheit wurde nicht erledigt.' : ' Einheiten wurden nicht erledigt.') : '') + ' Nachholen musst du sie nicht.' : nd && !nx && nd === n ? 'Alle Einheiten dieser Woche sind erledigt.' : nd ? 'Alle bisherigen Einheiten dieser Woche sind erledigt.' : '')
     + (nx ? ' Als Nächstes: <b style="color:var(--ink)">' + (nxt === t ? 'Heute' : DAYS[nxt]) + ', ' + esc(nx.n) + '</b> (' + mm(nx.m) + ').' : (n && !(nd === n && !miss) ? ' Diese Woche steht keine Einheit mehr an.' : ''));
@@ -194,7 +197,7 @@ function foWoche(p){
 function foMonat(p){
   const today = iso(0), alt = +today.slice(8, 10) <= 7, mk = alt ? rcPrevMon(rcMonKey(today)) : rcMonKey(today), from = rcMonFrom(mk), to = rcMonTo(mk) < today ? rcMonTo(mk) : today, s = rcSum(rcRides(from, to));
   const A = S.arch || []; let fit = '';
-  if (A.length && A[0].d <= addD(today, -42)) { const d = rcCtl(to) - rcCtl(from);
+  if (A.length && A[0].d <= addD(from, -42)) { const d = rcCtl(to) - rcCtl(addD(from, -1)); /* Fachabnahme: 42 Tage Daten vor dem Monatsersten, Stand am Vortag */
     let pl = false; if (d < 0) try { const D = foWochen(p); pl = D.out.some(o => o.kurz && wkStart(p, o.w) <= to && addD(wkStart(p, o.w), 6) >= from); } catch (e) { elog(e); }
     fit = Math.abs(d) < 2 ? 'Fitness gleich' : d > 0 ? `Fitness +${d}` : `Fitness −${-d}${pl ? ' (geplant)' : ''}`; }
   const sub = [`<span>${s.n} ${s.n === 1 ? 'Fahrt' : 'Fahrten'}</span>`, s.n ? `<span>${rcH(s.sec)} Std.</span>` : '', fit ? `<span>${fit}${fnMark()}</span>` : ''].filter(Boolean).join(' · ');

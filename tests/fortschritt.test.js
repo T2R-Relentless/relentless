@@ -50,8 +50,12 @@ test('Skyline: ein Balken je Planwoche, Höhe aus den geplanten Minuten, Füllun
   ok(B.on.every(o => o.x < B.trk[5].x), 'künftige Wochen ohne Füllung');
   eq(B.cur.length, 1, 'genau eine aktuelle Woche'); near(B.cur[0].x, B.trk[4].x, .05, 'Markierung an Woche 5');
   ok(/Woche 5 von \d+/.test(B.sky.getAttribute('aria-label')), 'Vorlesetext: ' + B.sky.getAttribute('aria-label')); eq(B.sky.getAttribute('role'), 'img');
-  ok(/heute/.test(foTx(B.sky)), 'Beschriftung „heute“'); ok(/kürzer geplant: Entlastung/.test(foTx(D.querySelector('.fo-lg'))), 'Legende Entlastung');
-  ok(/Formaufbau vor dem Event/.test(foTx(D.querySelector('.fo-lg'))), 'Legende Tapering');
+  ok(/heute/.test(foTx(B.sky)), 'Beschriftung „heute“'); ok(/kürzer: Entlastung/.test(foTx(D.querySelector('.fo-lg'))), 'Legende Entlastung');
+  ok(/Tapering/.test(foTx(D.querySelector('.fo-lg'))), 'Legende Tapering'); ok(/Taper/.test(foTx(B.sky)), 'Taper beschriftet');
+  /* Korrektur 1: Minuten des Eventtags zählen nicht in die Skyline, die Taperwoche ist nicht der höchste Balken */
+  const evM = a.$(`genWeek(S.p, ${tot}, true).reduce((q, x) => q + (/^(Eventtag|Deine Zieltour)/.test(x.n || '') || x.sub ? x.m || 0 : 0), 0)`);
+  const all = a.$(`genWeek(S.p, ${tot}, true).reduce((q, x) => q + (x.m || 0), 0)`); ok(evM > 0, 'Eventtag in der letzten Woche: ' + evM); eq(wm[tot], all - evM, 'wm ohne Eventtag');
+  ok(B.trk[tot - 1].h < Math.max(...B.trk.map(t => t.h)), 'Eventwoche nicht der höchste Balken');
   /* Krankheitswoche schraffiert, nicht als unerfüllt */
   a.$('S.p.wh[3].sick = 2; save()'); const B2 = foBars(foPg(a).D); ok(/fo-sick/.test(B2.trk[2].c), 'Woche 3 krank'); ok(/krank/.test(foTx(a.w.document.querySelector('.fo-lg'))), 'Legende krank');
   a.noErrors();
@@ -105,7 +109,7 @@ test('Watt pro Kilo: Balken bis zum nötigen Wert nur mit eigener Zielzeit, Wert
   ok(foTx(wk()).startsWith('Watt pro Kilo 3,3 W/kg') || /3,3\s*W\/kg/.test(foTx(wk())), 'Wert 250/75: ' + foTx(wk())); ok(!/nötig/.test(foTx(wk())), 'keine Marke');
   a.$("S.p.targetTime = '4:15'; S.p.tgtMan = true; delete S.p.pcV; save()"); ({fos} = foPg(a));
   const r = a.$("evCheck({...S.p, targetTime:hm2(pcTgt(S.p))})"), k = wk(), mb = k.querySelector('.fo-mb'); ok(mb, 'mit eigener Zielzeit: Balken');
-  const nd = a.$('f1')(r.wkgNeed); ok(foTx(k).includes(`für 4:15 Std. nötig: ${nd}`), `nötiger Wert ${nd}: ` + foTx(k)); ok(/nötig/.test(mb.getAttribute('aria-label')), 'Vorlesetext');
+  const nd = a.$('f1')(r.wkgNeed); ok(foTx(k).includes(`für 4:15 Std. nötig: ${nd} W/kg`), `nötiger Wert ${nd}: ` + foTx(k)); ok(/nötig/.test(mb.getAttribute('aria-label')), 'Vorlesetext');
   eq(k.getAttribute('onclick'), "goPg('check')", 'führt zum Plan-Check');
   const L = parseFloat(mb.querySelector('i').style.width), M = parseFloat(mb.querySelector('u').style.left); ok(L > 0 && L <= 100 && M > 0 && M <= 100, 'Balken innerhalb 0–100 %');
   near(L / M, (250 / 75) / r.wkgNeed, .03, 'Balken und Marke im Verhältnis heute/nötig');
@@ -117,6 +121,9 @@ test('Ohne Leistungsmesser bzw. geschätzt: FTP und Watt pro Kilo als „geschä
   const a = await foApp(); a.$("S.p.noPwr = true; S.d.noPwr = true; save()"); eq(a.$('noPwr()'), true);
   const {fos} = foPg(a), K = [...fos.querySelectorAll('.fo-k')].map(k => foTx(k.querySelector('.fo-ks')));
   ok(K.some(k => /^FTP \(geschätzt\)/.test(k)), 'FTP geschätzt: ' + K.join(' | ')); ok(K.some(k => k === 'Watt pro Kilo (FTP geschätzt)'), 'W/kg geschätzt: ' + K.join(' | '));
+  /* Korrektur 4: ohne Leistungsmesser auch mit eigener Zielzeit kein Bedarfsbalken, nur die Zahl */
+  a.$("S.p.targetTime = '4:15'; S.p.tgtMan = true; delete S.p.pcV; save()"); const wk = [...foPg(a).fos.querySelectorAll('.fo-k')].find(k => /^Watt pro Kilo/.test(foTx(k.querySelector('.fo-ks'))));
+  ok(!wk.querySelector('.fo-mb') && !/nötig/.test(foTx(wk)), 'kein Balken ohne Leistungsmesser: ' + foTx(wk)); ok(/3,3\s*W\/kg/.test(foTx(wk)), 'Zahl bleibt');
   a.noErrors();
 });
 
@@ -153,6 +160,9 @@ test('Prognose Zielzeit: Veränderung zum Planstart nur ab 5 Min. und 2 %, Spann
   /* niedrigerer Testwert: neutral mit Grund */
   a.$("S.p.ftpH = [{d:S.p.start, v:250}, {d:iso(-3), v:225}]; S.p.ftp = 225; save()"); foPg(a); t = foTx(z());
   ok(/\d+ Min\. langsamer als zum Planstart, niedrigerer Testwert/.test(t), 'langsamer: ' + t);
+  /* Korrektur 3: übernommener Eingangstest (Woche 1) korrigiert nur die Schätzung, kein „langsamer“ */
+  a.$("S.p.ftpH = [{d:S.p.start, v:250}, {d:iso(-3), v:225}]; S.p.ftp = 225; S.p.ftpStart = 225; S.p.res = {1:{ftp:225, st:'base', base:250, adopted:true}}; save()"); foPg(a);
+  ok(!/als zum Planstart/.test(foTx(z())), 'Eingangstest: keine Veränderung: ' + foTx(z())); a.$('delete S.p.res; delete S.p.ftpStart; save()');
   /* kleine Änderung: nichts */
   a.$("S.p.ftpH = [{d:S.p.start, v:250}, {d:iso(-3), v:251}]; S.p.ftp = 251; save()"); foPg(a); ok(!/als zum Planstart/.test(foTx(z())), 'unter 5 Min./2 %: ' + foTx(z()));
   a.noErrors();
@@ -196,6 +206,10 @@ test('Monatszeile: Fahrten und Stunden des Monats, bis zum 7. der Vormonat, Fitn
   a.$("S.arch = [{id:'r0', d:'2026-09-01', n:'Runde', km:40, sec:3600, tss:60}, {id:'r1', d:'2026-11-03', n:'Runde', km:30, sec:5400, tss:70}, {id:'r2', d:'2026-11-08', n:'Runde', km:20, sec:1800, tss:30}]; save()");
   ({fom} = foPg(a)); const t = foTx(fom.querySelector('button')); ok(/2 Fahrten · 2:00 Std\./.test(t), 'Summe des Monats: ' + t);
   ok(/Fitness (gleich|\+\d+|−\d+)/.test(t), 'Fitness ab 42 Tagen: ' + t); ok(/kein Leistungsmaß/.test(fom.textContent), 'Erklärung zur Fitness');
+  /* Korrektur 2: 42 Tage müssen vor dem Monatsersten liegen, nicht nur vor heute */
+  a.$("S.arch = [{id:'q0', d:'2026-10-01', n:'Runde', km:40, sec:3600, tss:60}, {id:'q1', d:'2026-11-03', n:'Runde', km:30, sec:5400, tss:70}]; save()");
+  a.setNow(at(2026, 11, 25)); ({fom} = foPg(a)); ok(!/Fitness/.test(foTx(fom.querySelector('button'))), 'Daten erst ab 1.10.: keine Fitness im November: ' + foTx(fom.querySelector('button')));
+  a.$("S.arch = [{id:'r0', d:'2026-09-01', n:'Runde', km:40, sec:3600, tss:60}, {id:'r1', d:'2026-11-03', n:'Runde', km:30, sec:5400, tss:70}, {id:'r2', d:'2026-11-08', n:'Runde', km:20, sec:1800, tss:30}]; save()");
   a.setNow(at(2026, 12, 5)); ({fom} = foPg(a)); ok(/^November 2 Fahrten/.test(foTx(fom.querySelector('button'))), 'bis zum 7.: Vormonat ohne „bisher“: ' + foTx(fom.querySelector('button')));
   a.setNow(at(2026, 12, 8)); ({fom} = foPg(a)); ok(/^Dezember bisher 0 Fahrten/.test(foTx(fom.querySelector('button'))), 'ab dem 8.: laufender Monat: ' + foTx(fom.querySelector('button')));
   a.noErrors();
@@ -233,6 +247,8 @@ test('Englisch: Saison, Diese Woche und Monatszeile vollständig übersetzt, kei
     await b.en(); b.w.goPg(null); b.w.__iMiss = new Map(); b.w.goPg('state'); const D = b.w.document, fos = D.getElementById('fx-fos'), fow = D.getElementById('fx-fow'), fom = D.getElementById('fx-fom');
     [fos, fow, fom].filter(Boolean).forEach(e => { const t = e.innerText.replace(/\s+/g, ' ') + ' ' + [...e.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label')).join(' ');
       const m = t.match(de); ok(!m, `${lage}: deutscher Rest „${m && m[0]}“ in ${e.id}: ${t.slice(Math.max(0, (m && m.index || 0) - 60), (m && m.index || 0) + 60)}`); });
+    if (lage === 'normal') { const wk = [...fos.querySelectorAll('.fo-k')].find(k => /^Watts per kilo/.test(foTx(k.querySelector('.fo-ks')))), lb = fow && [...fow.querySelectorAll('.fo-k3k .fo-ks')].map(foTx);
+      ok(wk && /\b3\.3\s*W\/kg/.test(foTx(wk)) && !/\d,\d/.test(foTx(wk)), 'W/kg mit Punkt: ' + foTx(wk)); ok(lb && lb.includes('Streak'), 'kurzes Kachel-Label: ' + lb); }
     /* „Woche {0}: {1}/{2} · Jahr“ stammt aus rcSub (Menüzeile Rückblicke, vor F68) und ist als eigener Befund gemeldet */
     eq([...b.w.__iMiss.keys()].filter(k => k !== 'Woche {0}: {1}/{2} · Jahr'), [], lage + ': englisch vollständig');
     if (lage === 'normal') { const t = b.$("DYK.find(x => x[0] === 'fos')"); ok(t, 'Hinweis'); ok(b.w.trText(t[1]) !== t[1] && b.w.trText(t[2]) !== t[2] && !/[äöüß„]/.test(b.w.trText(t[1])), 'Hinweis englisch: ' + b.w.trText(t[1]) + ' / ' + b.w.trText(t[2])); } b.noErrors();
