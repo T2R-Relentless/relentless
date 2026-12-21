@@ -66,7 +66,7 @@ test('Logbuch-Grafik hell, dunkel und englisch ohne Fehler', async () => {
 test('Durchschnitt ab der ersten Periode mit Fahrten', async () => {
   const a = await lbApp(); a.page('logbook'); a.$("lbSet('mode', 'm')");
   /* Dez 70, Jan 70, Feb 0, Mär 120, Apr 0 → 260 / 5 = 52 km; die leeren Monate davor zählen nicht */
-  ok(/Durchschnitt: 52 km je Monat/.test(a.text()), a.text().match(/Durchschnitt[^\n]*/)[0]);
+  ok(/Ø 52 km je Monat/.test(a.text()), (a.text().match(/Ø [^\n]*je Monat/) || ['kein Schnitt'])[0]);
 });
 
 test('Filter Geplant/Zusätzlich wirkt auf Liste und Grafik', async () => {
