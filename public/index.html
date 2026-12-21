@@ -524,12 +524,22 @@
   /* F67 Vorschlag A: Logbuch-Kopf mit Kacheln, runde Umschalter */
   .lbc-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
   .lbc-per{font-size:1.0625rem;font-weight:800;color:var(--ink)}
-  .lbc-seg{margin:0;flex:none}.lbc-seg button{min-height:44px;padding:0 .75rem}
-  .lbf-art{display:flex;width:100%;margin:0}.lbf-art button{min-height:44px}.lbf-art button{flex:1 1 0;min-width:0;padding:0 .3rem}
+  /* Segmentleiste nach Vorschlag A, eckig: graue Schiene ohne Trennstriche, aktives Segment weiß abgesetzt (4 px eingerückt) */
+  .lbc-pill{display:flex;min-height:44px;background:#e8edf4}
+  :root[data-theme=dark] .lbc-pill{background:#0a1324}
+  .lbc-pill button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font-size:.8125rem;font-weight:600;color:#4f6273;white-space:nowrap}
+  :root[data-theme=dark] .lbc-pill button{color:var(--mute)}
+  :root[data-theme=dark] .lbc-pill button.on{color:#fff}
+  .lbc-pill button.on{color:var(--ink);font-weight:800}
+  .lbc-pill button.on::before{content:'';position:absolute;inset:4px;background:#fff;box-shadow:0 1px 2px rgba(11,28,73,.12);z-index:-1}
+  :root[data-theme=dark] .lbc-pill button.on::before{background:#1e2c47;box-shadow:none}
+  .lbc-pill button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+  .lbc-seg{flex:none}.lbc-seg button{min-width:52px;padding:0 .75rem}
+  .lbf-art{width:100%}.lbf-art button{flex:1 1 0;min-width:0;padding:0 .3rem}
   .lbf-art5 button{font-size:.72rem;padding:0 .1rem}
   .lbc-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:.625rem}
-  .lbc-k{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:44px;padding:.6rem .8rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left}
-  .lbc-k.on{border-color:#0b1c49}
+  .lbc-k{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:44px;padding:.6rem .8rem;border:0;background:#f4f6f9;color:var(--ink);text-align:left}
+  :root[data-theme=dark] .lbc-k{background:#1a2740}
   .lbc-kv{font-size:1.625rem;line-height:1.1;font-weight:800;white-space:nowrap}
   .lbc-kv small{margin-left:4px;font-size:.8125rem;font-weight:500;color:var(--mute)}
   .lbc-ks{margin-top:2px;font-size:.75rem;color:var(--mute);white-space:nowrap}
@@ -13728,7 +13738,7 @@ function lbPage(){
   const pl = lbPlans();
   const sel = pl.length > 1 ? `<select class="inp lbf-sel mt-2" aria-label="Nach Plan filtern" onchange="lbPid=this.value;render()"><option value="">Alle Pläne</option>${pl.map(([id, n]) => `<option value="${esc(id)}"${lbPid === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : '';
   const arts = [['all', 'Alle'], ['plan', 'Geplant'], ['x', 'Zusätzlich'], ...(mfLbAny() || lbF === 'c' ? [['c', 'Pendeln']] : []), ...((S.arch || []).some(a => a.imp) || lbF === 'imp' ? [['imp', 'Importiert']] : [])];
-  const artH = `<div class="dtabs lbf-art${arts.length > 4 ? ' lbf-art5' : ''}" role="group" aria-label="Art der Einträge">${arts.map(([k, l]) => chip(k, l)).join('')}</div>${sel}`;
+  const artH = `<div class="lbc-pill lbf-art${arts.length > 4 ? ' lbf-art5' : ''}" role="group" aria-label="Art der Einträge">${arts.map(([k, l]) => chip(k, l)).join('')}</div>${sel}`;
   if (!L.length) return lbHintUi() + (lbRides().length ? lbChart() : '') + `<section class="panel lbc-card p-4">${artH}${lbRides().length ? lbfUi([], [], lbRides()) : ''}<p class="mt-3 text-sm" style="color:var(--mute)">${lbF === 'all' && !lbPid ? 'Noch keine Fahrten. Lade Fahrten hoch oder verbinde Garmin, dann erscheinen sie hier mit ihrer Bewertung.' : 'Keine Fahrten für diesen Filter.'}</p></section>`;
   const head = g => { const R = g.l.filter(a => !a.sq), nS = g.l.length - R.length, s = R.reduce((o, a) => ({km:o.km + a.km, sec:o.sec + a.sec, hm:o.hm + a.hm, tss:o.tss + (a.tss || 0)}), {km:0, sec:0, hm:0, tss:0}), e = new Date(g.mo + 'T12:00:00'); e.setDate(e.getDate() + 6);
     return `<div class="flex items-baseline gap-2 px-1 pt-3 text-xs" style="color:var(--mute)"><span class="eyebrow">Woche ab ${fmt(g.mo)}</span><span class="flex-1 text-right">${R.length ? `<span>${R.length} ${R.length === 1 ? 'Fahrt' : 'Fahrten'} · ${Math.round(s.km).toLocaleString('de-DE')} km · ${mm(Math.round(s.sec / 60))} · ${Math.round(s.hm).toLocaleString('de-DE')} hm${s.tss ? ` · TSS ${Math.round(s.tss)}` : ''}</span>` : ''}${R.length && nS ? ' · ' : ''}${nS ? `<span>${nS} ${nS === 1 ? 'Übungseinheit' : 'Übungseinheiten'}</span>` : ''}</span></div>`; };
@@ -13853,7 +13863,7 @@ function lbChart(){
   const TL = [['km', Math.round(sv.km).toLocaleString(loc), 'km', wkL('Distanz', 'Distance')], ['h', hm2(Math.round(sv.sec / 60)), 'h', wkL('Zeit', 'Time')], ['hm', Math.round(sv.hm).toLocaleString(loc), wkL('hm', 'm'), wkL('Höhenmeter', 'Climbing')], ['tss', Math.round(sv.tss || 0).toLocaleString(loc), 'TSS', wkL('Belastung', 'Load')]];
   const tile = ([k, v, u, l]) => { const on = o.met === k, sub = on && dv != null ? `${dv >= 0 ? '+' : '−'}${Math.abs(dv)} % ${wkL('zum Schnitt', 'vs average')}` : l;
     return `<button type="button" class="lbc-k${on ? ' on' : ''}" aria-pressed="${on}" onclick="lbSet('met','${k}')"><span class="lbc-kv">${esc(v)}<small>${esc(u)}</small></span><span class="lbc-ks">${esc(sub)}</span></button>`; };
-  const pill = `<div class="dtabs lbc-seg" role="group" aria-label="${wkL('Zeitraum', 'Period')}">${[['w', wkL('Woche', 'Week')], ['m', wkL('Monat', 'Month')], ['a', wkL('Alles', 'All')]].map(([v, l]) => `<button type="button" class="${o.mode === v ? 'on' : ''}" aria-pressed="${o.mode === v}" onclick="lbSet('mode','${v}')">${l}</button>`).join('')}</div>`;
+  const pill = `<div class="lbc-pill lbc-seg" role="group" aria-label="${wkL('Zeitraum', 'Period')}">${[['w', wkL('Woche', 'Week')], ['m', wkL('Monat', 'Month')], ['a', wkL('Alles', 'All')]].map(([v, l]) => `<button type="button" class="${o.mode === v ? 'on' : ''}" aria-pressed="${o.mode === v}" onclick="lbSet('mode','${v}')">${l}</button>`).join('')}</div>`;
   const headH = `<div class="lbc-top" data-noi18n><p class="lbc-per">${esc(perT)}</p>${pill}</div><p class="sr-only" aria-live="polite" data-noi18n>${esc(head)}</p><div class="lbc-kpi" data-noi18n>${TL.map(tile).join('')}</div>`;
   const tInfo = isT ? `<p class="mt-1 text-sm" data-noi18n>${[PL && si >= 0 && PL[si] != null ? wkL(`geplant ${PL[si]} TSS`, `planned ${PL[si]} TSS`) : '', wkL(`${sv.n || 0} ${sv.n === 1 ? 'Fahrt' : 'Fahrten'}`, `${sv.n || 0} ${sv.n === 1 ? 'ride' : 'rides'}`), sv.est ? wkL(`${sv.est} davon geschätzt`, `${sv.est} of them estimated`) : ''].filter(Boolean).join(' · ')}${jump && si >= 0 && jump[si] ? `<br><span style="color:#9a6a00">${wkL(`Deutlich mehr als zuletzt: +${jump[si]} % zum Schnitt der 4 Wochen davor.`, `Clearly more than recently: +${jump[si]} % vs the average of the 4 weeks before.`)}</span>` : ''}</p>` : '';
   const lstep = o.mode === 'a' ? Math.max(1, Math.ceil(keys.length / 12)) : 1;

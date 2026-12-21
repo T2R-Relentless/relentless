@@ -508,12 +508,22 @@
   /* F67 Vorschlag A: Logbuch-Kopf mit Kacheln, runde Umschalter */
   .lbc-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
   .lbc-per{font-size:1.0625rem;font-weight:800;color:var(--ink)}
-  .lbc-seg{margin:0;flex:none}.lbc-seg button{min-height:44px;padding:0 .75rem}
-  .lbf-art{display:flex;width:100%;margin:0}.lbf-art button{min-height:44px}.lbf-art button{flex:1 1 0;min-width:0;padding:0 .3rem}
+  /* Segmentleiste nach Vorschlag A, eckig: graue Schiene ohne Trennstriche, aktives Segment weiß abgesetzt (4 px eingerückt) */
+  .lbc-pill{display:flex;min-height:44px;background:#e8edf4}
+  :root[data-theme=dark] .lbc-pill{background:#0a1324}
+  .lbc-pill button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font-size:.8125rem;font-weight:600;color:#4f6273;white-space:nowrap}
+  :root[data-theme=dark] .lbc-pill button{color:var(--mute)}
+  :root[data-theme=dark] .lbc-pill button.on{color:#fff}
+  .lbc-pill button.on{color:var(--ink);font-weight:800}
+  .lbc-pill button.on::before{content:'';position:absolute;inset:4px;background:#fff;box-shadow:0 1px 2px rgba(11,28,73,.12);z-index:-1}
+  :root[data-theme=dark] .lbc-pill button.on::before{background:#1e2c47;box-shadow:none}
+  .lbc-pill button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+  .lbc-seg{flex:none}.lbc-seg button{min-width:52px;padding:0 .75rem}
+  .lbf-art{width:100%}.lbf-art button{flex:1 1 0;min-width:0;padding:0 .3rem}
   .lbf-art5 button{font-size:.72rem;padding:0 .1rem}
   .lbc-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:.625rem}
-  .lbc-k{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:44px;padding:.6rem .8rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left}
-  .lbc-k.on{border-color:#0b1c49}
+  .lbc-k{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:44px;padding:.6rem .8rem;border:0;background:#f4f6f9;color:var(--ink);text-align:left}
+  :root[data-theme=dark] .lbc-k{background:#1a2740}
   .lbc-kv{font-size:1.625rem;line-height:1.1;font-weight:800;white-space:nowrap}
   .lbc-kv small{margin-left:4px;font-size:.8125rem;font-weight:500;color:var(--mute)}
   .lbc-ks{margin-top:2px;font-size:.75rem;color:var(--mute);white-space:nowrap}
