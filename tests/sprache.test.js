@@ -37,7 +37,9 @@ function siFake(a, o){
   L.text = o.text || (() => ({status:200, body:{text:'Morgen nur 45 Minuten', sek:3, heute:3}}));
   L.stimme = o.stimme || (() => ({status:200, mp3:true}));
   L.wunsch = o.wunsch || (() => ({status:200, body:{aktion:'keine', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Dafür passt nichts.'}}));
-  w.fetch = async (u, op) => { const e = {u:String(u), h:(op && op.headers) || {}, body:op && op.body}; L.net.push(e);
+  L.warm = [];
+  w.fetch = async (u, op) => { if (op && op.method === 'GET') { L.warm.push({u:String(u), op}); return new Response('{}', {status:405}); }
+    const e = {u:String(u), h:(op && op.headers) || {}, body:op && op.body}; L.net.push(e);
     const r = e.u === '/api/sprache/text' ? await L.text(e) : e.u === '/api/sprache/stimme' ? await L.stimme(e) : e.u === '/api/coach-wunsch' ? await L.wunsch(e) : {status:200, body:{}};
     if (r === 'netz') throw new TypeError('offline');
     if (r.mp3) return new Response(new Uint8Array([73, 68, 51, 1, 2, 3]), {status:200, headers:{'content-type':'audio/mpeg'}});
@@ -94,16 +96,16 @@ test('Sprachassistent (großes Symbol): Aufnahme, Pause beendet sie, Satz geht o
   eq(a.$("(()=>{const e=document.getElementById('fx-sibar');return e&&e.className+'|'+e.getAttribute('role')+'|'+e.textContent})()"), 'sr-only|status|Ich höre zu …', 'keine sichtbare Leiste, nur Statuszeile für Screenreader'); ok(a.w.document.getElementById('si-glow'), 'leuchtender Rand'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Aufnahme beenden');
   eq(a.w.document.getElementById('si-zeit'), null, 'keine Uhr, nichts wird jede Sekunde angesagt (Design 3)');
   const t0 = a.$('siRec.t0'); L.lvl = .1; a.setNow(t0 + 900); await a.tick(150);
-  L.lvl = 0; a.setNow(t0 + 900 + 1400); await a.tick(150); ok(a.$('!!siRec'), 'nach 1,4 s Pause noch aktiv');
-  a.setNow(t0 + 900 + 1600); await a.tick(150); await a.tick(60);
-  eq(a.$('siRec'), null, 'nach mehr als 1,5 s Pause beendet'); ok(L.stops >= 1, 'Spuren gestoppt'); ok(L.disc >= 1, 'Pegel getrennt');
+  L.lvl = 0; a.setNow(t0 + 900 + 1000); await a.tick(150); ok(a.$('!!siRec'), 'nach 1,0 s Pause noch aktiv');
+  a.setNow(t0 + 900 + 1200); await a.tick(150); await a.tick(60);
+  eq(a.$('siRec'), null, 'nach mehr als 1,1 s Pause beendet'); ok(L.stops >= 1, 'Spuren gestoppt'); ok(L.disc >= 1, 'Pegel getrennt');
   eq(L.n('/api/sprache/text'), 1, 'eine Umschrift'); const r = L.net.find(x => x.u === '/api/sprache/text');
-  eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2500']); ok(r.body instanceof a.w.Blob && r.body.size === 4000, 'Aufnahme als Körper');
+  eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2100']); ok(r.body instanceof a.w.Blob && r.body.size === 4000, 'Aufnahme als Körper');
   await a.tick(60); await a.tick(60);
   eq(L.n('/api/coach-wunsch'), 1, 'direkt an den Coach (S1)'); eq(JSON.parse(L.net.find(x => x.u === '/api/coach-wunsch').body).wunsch, 'Morgen nur 45 Minuten', 'Satz der Umschrift');
   eq(a.$('siSv'), true, 'Sprachassistent'); eq(a.w.document.getElementById('coWuIn'), null, 'kein Textfeld'); eq(a.w.document.getElementById('coWuNf'), null, 'auch kein Feld zum Nachfragen');
   const kt = a.$("document.getElementById('fx-cowu').textContent");
-  ok(!/Dafür passt nichts/.test(kt) && !/Morgen nur 45 Minuten/.test(kt), 'weder Antwort noch Umschrift als Text: ' + kt); ok(/Nochmal anhören/.test(kt), 'Nochmal anhören');
+  ok(!/Dafür passt nichts/.test(kt) && !/Morgen nur 45 Minuten/.test(kt), 'weder Antwort noch Umschrift als Text: ' + kt); ok(!/Nochmal anhören/.test(kt), 'kein „Nochmal anhören“ (Wunsch)');
   eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); ok(/Dafür passt nichts/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text));
   ok(/Dafür passt nichts/.test(a.$("document.getElementById('coWuLive').textContent")), 'Screenreader bekommt die Antwort');
   eq(a.$('S.si.s'), 3, 'Sekunden des Tages gezählt'); eq(a.$('S.si.d'), a.$('iso(0)'));
@@ -167,11 +169,36 @@ test('Sprachassistent: Vorschlag nur per Tipp, gesprochenes Ja bestätigt nichts
   await b.a.tick(10); ok(/Notruf 112/.test(b.a.$("document.getElementById('coWuLive').textContent")), 'Warntext auch für Screenreader'); eq(b.L.n('/api/sprache/stimme'), 0, 'G3: Gerätestimme');
   eq(b.a.$("document.activeElement && document.activeElement.textContent.trim()"), 'Heute Ruhetag', 'Fokus auf dem Knopf des Kastens');
   /* Ohne Vorlesen: wie bisher ins Feld (E2) */
-  /* Vorlesen ausschalten beendet den Sprachassistenten; „Nochmal anhören“ ruft dann nichts ab */
-  eq(b.a.$('siSv'), true); b.a.$('siVorSet(false)'); eq(b.a.$('siSv'), false); const ns = b.L.n('/api/sprache/stimme'); b.a.$('siNochmal()'); eq(b.L.n('/api/sprache/stimme'), ns);
+  /* Vorlesen ausschalten beendet den Sprachassistenten */
+  eq(b.a.$('siSv'), true); b.a.$('siVorSet(false)'); eq(b.a.$('siSv'), false);
   const c = await siApp({extra:'S.si.vor = 0'}); await siSprechen(c.a, c.L, 'si-heute'); await c.a.tick(30);
   eq(c.L.n('/api/coach-wunsch'), 0, 'ohne Vorlesen nicht direkt'); eq(c.a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten');
   a.noErrors(); b.a.noErrors(); c.a.noErrors();
+});
+
+/* Korrektur nach Test auf dem iPhone: kein Ton, „spricht“ hängt */
+test('Sprachassistent iPhone: Aufnahme in „play-and-record“ (nicht ambient); angehaltener Audio-Kontext → Systemstimme; ganz ohne Stimme Antwort als Text', async () => {
+  const {a, L} = await siApp(); const ses = []; Object.defineProperty(a.w.navigator, 'audioSession', {configurable:true, value:{set type(v){ ses.push(v); }, get type(){ return ses[ses.length - 1]; }}});
+  let los; L.halt = new Promise(r => { los = r; }); siKlick(a, 'si-heute'); await a.tick(10);
+  eq(a.w.navigator.audioSession.type, 'play-and-record', 'während der Aufnahme nicht „ambient“ (Stummschalter)'); los(); await a.tick(30); a.$('siStop()'); await a.tick(60); a.$('siHush()');
+  /* Kontext angehalten und lässt sich nicht fortsetzen: Systemstimme statt Stille, „spricht“ endet */
+  a.$("window.__siCtx.state = 'suspended'; window.__siCtx.resume = () => new Promise(() => {})"); const n0 = L.sys.length;
+  const p = a.w.siSprich('Antwort eins'); await a.tick(20); await new Promise(r => setTimeout(r, 1700)); await p; await a.tick(20);
+  eq(L.sys.slice(n0), ['Antwort eins'], 'Systemstimme'); eq(L.stimmen(), 0, 'nichts im angehaltenen Kontext gestartet'); eq(a.w.navigator.audioSession.type, 'playback');
+  /* ganz ohne Stimme: im Sprachassistenten steht die Antwort als Text */
+  const b = await siApp(); b.a.$("window.__siCtx.state = 'suspended'; window.__siCtx.resume = () => Promise.resolve()"); b.a.$("Object.defineProperty(window, 'speechSynthesis', {configurable:true, value:undefined})");
+  await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60); await b.a.tick(60); await b.a.tick(60);
+  eq(b.a.$('siStumm'), true, 'ohne Stimme erkannt'); ok(/Dafür passt nichts/.test(b.a.$("document.getElementById('fx-cowu').textContent")), 'Antwort als Text (E2 a)');
+  a.noErrors(); b.a.noErrors();
+});
+
+test('Schneller: Aufnahme weckt Umschrift und Coach vorab auf (leere GET-Anfrage ohne Daten), höchstens einmal pro Minute, nie ohne Einwilligung', async () => {
+  const {a, L} = await siApp(); await siSprechen(a, L, 'si-heute'); await a.tick(60);
+  eq(L.warm.map(x => x.u).sort(), ['/api/coach-wunsch', '/api/sprache/text']);
+  L.warm.forEach(x => { ok(!x.op.body && !x.op.headers, 'keine Daten, keine Kopfzeilen'); eq(x.op.credentials, 'omit'); });
+  a.$('siHush()'); await siSprechen(a, L, 'si-heute'); await a.tick(60); eq(L.warm.length, 2, 'nicht erneut innerhalb einer Minute');
+  const b = await siApp({zu:false}); siKlick(b.a, 'si-heute'); await b.a.tick(30); eq(b.L.warm.length, 0, 'ohne Einwilligung nichts');
+  a.noErrors(); b.a.noErrors();
 });
 
 /* ---------- Grenzen ---------- */
