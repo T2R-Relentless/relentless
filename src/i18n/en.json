@@ -9848,5 +9848,7 @@
 "Bewertung: alle": "Rating: any",
 "Bestwert": "Personal best",
 "Vergleich mit dem Plan": "Compared with the plan",
-"Höhenmeter je {0} km, ab {1} km · TSS {2} = {3} Stunde an deiner Schwellenleistung (FTP)": "Climbing per {0} km, from {1} km · TSS {2} = {3} hour at your threshold power (FTP)"
+"Höhenmeter je {0} km, ab {1} km · TSS {2} = {3} Stunde an deiner Schwellenleistung (FTP)": "Climbing per {0} km, from {1} km · TSS {2} = {3} hour at your threshold power (FTP)",
+"Dieser Monat": "This month",
+"Art der Einträge": "Type of entries"
 }
