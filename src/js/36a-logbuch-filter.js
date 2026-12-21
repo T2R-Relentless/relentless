@@ -117,7 +117,7 @@ function lbfListH(L){
 function lbfCnt(n0, n){
   if (!lbfOn() || !n0) return ''; /* leere Liste schon vor der Suche: darunter steht „Keine Fahrten für diesen Filter.“ */
   const so = lbfSo !== 'new' ? LBF_SO.find(x => x[0] === lbfSo) : null;
-  return `<p class="lbf-cnt text-sm"><span>${n} von ${n0} ${n0 === 1 ? 'Eintrag' : 'Einträgen'}</span>${so ? `<span aria-hidden="true"> · </span><span>${so[2]}</span>` : ''}<span aria-hidden="true"> · </span><button class="lbf-rs" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></p>`;
+  return `<p class="lbf-cnt text-sm"><span>${n} von ${n0} ${n0 === 1 ? 'Eintrag' : 'Einträgen'}</span>${so ? `<span aria-hidden="true"> · </span><span>${so[2]}</span>` : ''}<span style="white-space:nowrap"><span aria-hidden="true"> · </span><button class="lbf-rs" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></span></p>`;
 }
 const lbfNTxt = () => lbfN() ? ` (${lbfN()})` : '';
 /* F67: Chip-Gruppen im Bereich „Filter“. Erklärungen hinter einem Info-Knopf (aria-expanded), umgeschaltet ohne render().
@@ -126,7 +126,7 @@ const lbfTx = t => Array.isArray(t) ? `<span data-noi18n>${esc(wkL(t[0], t[1]))}
 const LBF_INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>';
 function lbfChipsH(){
   const ch = (g, k, t, on, al) => `<button type="button" class="lbf-ch ${on ? 'btn' : 'ghost'} !w-auto !px-3 !py-1 text-sm" data-g="${g}" data-k="${k}" aria-pressed="${on}"${al ? ` aria-label="${esc(al)}"` : ''} onclick="lbfTog('${g}','${k}')">${lbfTx(t)}</button>`;
-  const grp = (g, h, i, cs) => `<div class="lbf-g" role="group" aria-labelledby="lbf-h-${g}"><div class="lbf-hr"><p class="lbf-h" id="lbf-h-${g}">${lbfTx(h)}</p>${i ? `<button type="button" class="lbf-ib" aria-expanded="${!!lbfInf[g]}" aria-controls="lbf-i-${g}" aria-label="Erklärung" onclick="lbfInfo('${g}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">${LBF_INFO}</svg></button>` : ''}</div>${i ? `<p class="lbf-i" id="lbf-i-${g}"${lbfInf[g] ? '' : ' hidden'}>${esc(i)}</p>` : ''}<div class="lbf-cs">${cs}</div></div>`;
+  const grp = (g, h, i, cs) => `<div class="lbf-g" role="group" aria-labelledby="lbf-h-${g}"><div class="lbf-hr"><p class="lbf-h" id="lbf-h-${g}">${lbfTx(h)}</p>${i ? `<button type="button" class="lbf-ib" aria-expanded="${!!lbfInf[g]}" aria-controls="lbf-i-${g}" aria-labelledby="lbf-ibl-${g} lbf-h-${g}" onclick="lbfInfo('${g}')"><span class="sr-only" id="lbf-ibl-${g}">Erklärung</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">${LBF_INFO}</svg></button>` : ''}</div>${i ? `<p class="lbf-i" id="lbf-i-${g}"${lbfInf[g] ? '' : ' hidden'}>${esc(i)}</p>` : ''}<div class="lbf-cs">${cs}</div></div>`;
   return LBF_G.map(g => { const G = LBF_ST[g]; return grp(g, G.h, G.i, G.s.map(s => ch(g, s[0], s[1], lbfS[g].includes(s[0]), s[3])).join('')); }).join('');
 }
 /* Erklärung einer Gruppe auf- und zuklappen, Fokus bleibt auf dem Knopf */
