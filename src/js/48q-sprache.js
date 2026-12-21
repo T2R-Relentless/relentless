@@ -21,9 +21,9 @@
    Sprache nie selbst, sie zeigt die passenden Knöpfe. Nur für heute (A6).
    Notiz speichern (neue Coach-Aktion): „Notiz: …“, „Notiere …“, „Merk dir …“ im Feld „Frag den Coach“ speichert den eigenen Satz
    direkt als Notiz von heute (an eine vorhandene angehängt), mit Rückgängig; nichts geht dafür an die KI.
-   Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:1} (Zustimmung), vor:0 (Vorlesen aus; fehlt = an),
+   Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:2} (Zustimmung; v2 seit dem Sprachassistenten ohne Feld, ältere Zustimmungen fragen einmal neu), vor:0 (Vorlesen aus; fehlt = an),
    d (Tag), s (Sekunden Aufnahme an diesem Tag)}. Ältere Sicherungen ohne S.si laden ohne Zustimmung. */
-const SI_V = 1, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1500, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
+const SI_V = 2, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1500, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
 /* Symbol: Schallwelle aus fünf Balken (Sprachassistent), runde Enden; beim Aufnehmen bewegen sich die Balken (.siw1–5 in app.css) */
 const SI_IC = [[4, 10, 14], [8, 7, 17], [12, 4, 20], [16, 7, 17], [20, 10, 14]].map((b, i) => `<path class="siw siw${i + 1}" stroke-linecap="round" stroke-width="2.2" d="M${b[0]} ${b[1]}V${b[2]}"/>`).join('');
 /* Tastatur: „Lieber schreiben“ neben dem großen Sprachknopf */
@@ -46,7 +46,7 @@ const SI_T = {
 let siRec = null, siBusy = null, siMsg = null, siAsk = null, siLetzt = 0, siBef = null, siNzUndo = null, siPlaySrc = null, siPlayGen = 0;
 /* F65 Sprachassistent (Wunsch „alles direkt per Sprache“): siSv = Gespräch über das große Wellen-Symbol ohne Textfeld und ohne
    Antworttext (Regeln S/T/G/N/W, Notizordner sprache-ohne-feld-regeln.md); siSpr = Antwort wird gerade vorgelesen */
-let siSv = false, siSpr = 0, siSprTm = null, siSprT0 = 0;
+let siSv = false, siSpr = 0, siSprTm = null, siSprT0 = 0, siSprLad = -1;
 
 /* ---------- Speicher ---------- */
 function siSt(){ const s = S.si; return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; }
@@ -208,10 +208,15 @@ function siEin(z, a, t){
          erfundene Umschriften (S2) und Abbruchwörter (N2) gehen nirgends hin. Ohne Vorlesen wie bisher ins Feld (E2). */
       if (z === 'heute' && siVor()) {
         siSv = true;
-        /* T2: ein gesprochenes Ja oder Nein bestätigt nie etwas, übernommen wird nur per Tipp */
-        if (['vorschlag', 'rueckfrage'].includes(coWuSt.st) && /^(ja|jo|yes|yep|okay|ok|nein|no|nö)\b/i.test(t.trim())) return siMeld('heute', SI_T.tipp);
-        if (siHallu(t)) return siMeld('heute', SI_T.nichts);
-        if (siAbbruch(t)) return siMeld('heute', 'Gut, ich lasse alles, wie es ist.');
+        /* Fachabnahme (G1, G2, G5): Gesundheitswörter gehen vor allem anderen in die Kette (coWuSend → Gesundheitskasten),
+           auch mit „Stopp, …“ oder „Ja, aber …“ davor */
+        let ges = false; try { ges = !!coWuGesund(t, false) || siKopfSchwach(t); } catch (e) { elog(e); }
+        if (!ges) {
+          /* T2: ein gesprochenes Ja oder Nein bestätigt nie etwas, übernommen wird nur per Tipp */
+          if (['vorschlag', 'rueckfrage'].includes(coWuSt.st) && /^(ja|jo|yes|yep|okay|ok|nein|no|nö)(?![a-zäöüß])/i.test(t.trim())) return siMeld('heute', SI_T.tipp);
+          if (siHallu(t)) return siMeld('heute', SI_T.nichts);
+          if (siAbbruch(t)) return siMeld('heute', 'Gut, ich lasse alles, wie es ist.');
+        }
         const tx = t.slice(0, CO_WU_TXT);
         if (nf && coWuNfKann(coWuSt)) { coWuSt = {...coWuSt, txt:tx, si:1, nfErr:'', open:true}; return coWuSend(1); }
         coWuSt = {st:'leer', txt:tx, si:1, open:true}; return coWuSend();
@@ -254,16 +259,16 @@ function siLeiste(){
 /* ---------- Sprachassistent ohne Feld (F65 Wunsch) ---------- */
 /* Vorlesen läuft: Welle und Rand „spricht“, bis weder Stimme noch Systemstimme zu hören ist (mindestens 1,5 s, höchstens 2 Min.) */
 function siSprAn(){ siSpr = 1; siSprT0 = Date.now(); clearInterval(siSprTm); siSprTm = setInterval(siSprPruef, 300); siSprZeig(); }
-function siSprPruef(){ let an = !!siPlaySrc; try { an = an || !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { elog(e); }
+function siSprPruef(){ let an = !!siPlaySrc || siSprLad === siPlayGen; try { an = an || !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { elog(e); }
   const t = Date.now() - siSprT0; if ((an || t < 1500) && t < 120e3) return; siSprAus(); siSprZeig(); }
 function siSprAus(){ clearInterval(siSprTm); siSprTm = null; siSpr = 0; }
 function siSprZeig(){ try { if (document.getElementById('si-heute')) render(); else siGlowSet(); } catch (e) { elog(e); } }
 /* S2: Whisper erfindet bei Stille gern Abspann-Sätze; solche Umschriften und reine Füllwörter gelten als „nicht verstanden“ */
 const SI_HALLU = ['untertitel', 'vielen dank fürs zuschauen', 'vielen dank für ihre aufmerksamkeit', 'danke fürs zuschauen', 'bis zum nächsten mal', 'thanks for watching', 'thank you for watching', 'subtitles by', 'copyright', 'swr 20', 'amara.org'];
 function siHallu(t){ const x = String(t || '').toLowerCase().replace(/[.!?…,]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return x.replace(/[^a-zäöüß0-9]/g, '').length < 3 || SI_HALLU.some(h => x.includes(h)) || /^(äh+m?|ähm|hm+|mhm|ok(ay)?|ja|nein|danke|thank you|yes|no)$/.test(x); }
+  return x.replace(/[^a-zäöüß0-9]/g, '').length < 3 || SI_HALLU.some(h => x.includes(h)) || /^(äh+m?|ähm|hm+|mhm|ok(ay)?|ja|nein|danke|danke schön|vielen dank|thank you|thanks|yes|no)$/.test(x); }
 /* N2: Abbruchwörter führen zu nichts */
-const siAbbruch = t => /^(stopp?|stop|halt|abbrechen|vergiss es|egal|nichts|nevermind|never mind|cancel|forget it)\b/i.test(String(t || '').trim());
+const siAbbruch = t => /^(stopp?|stop|halt|abbrechen|vergiss es|nein,? lass (es|das|mal)|nein,? danke|doch nicht|nevermind|never mind|cancel|forget it)(?![a-zäöüß])/i.test(String(t || '').trim());
 /* Ansicht ohne Feld: großes Symbol und Tastatur, darunter nur, was getippt werden muss (W): Karte mit Vorher/Nachher, Knöpfe der
    Rückfrage, Gesundheitskasten mit festem Text (G2), Fehler. Reine Antworten stehen nicht da, nur „Nochmal anhören“.
    Für Screenreader liest #coWuLive die Antwort (coWuNachSend). */
@@ -272,15 +277,17 @@ function siSvUi(st, body, puU){
   const noch = `<div class="mt-2 flex flex-wrap justify-center gap-2">${coWuB('siNochmal()', 'Nochmal anhören', false)}</div>`;
   let b = '';
   if (busy) b = '';
-  else if (st.nfErr) b = `<p class="mt-2 text-center text-sm" role="status" style="color:var(--coWarn)">${esc(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>`;
+  else if (st.nfErr) b = `<p class="mt-2 text-center text-sm" role="status" style="color:var(--coWarn)">${esc(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>${st.st === 'vorschlag' ? body : ''}`;
   else if (st.st === 'antwort' && st.res) { const r = st.res; b = `${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap justify-center gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}${coFnUi(r.fn)}${noch}`; }
   else if (st.st === 'keine' && st.res) b = `${coFnUi(st.res.fn, st.res.fnZ)}${st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : ''}${noch}`;
   else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>${noch}`;
   else if (st.st === 'funktion') b = coFnUi(st.fn);
   else if (st.st !== 'leer') b = body;
-  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}<button id="coWuBtn" class="sischreib" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button></div>${b}</div>`;
+  /* Tastatur im Fluss unter dem Inhalt (Design: absolut rechts unten verdeckte sie Knöpfe der Karte) */
+  const kb = `<button id="coWuBtn" class="sischreib sischreib-f" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button>`;
+  return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}</div>${b}<div class="flex justify-end">${kb}</div></div>`;
 }
-function siNochmal(){ try { const t = coWuLiveTxt(coWuSt); if (t) siSprich(t); } catch (e) { elog(e); } }
+function siNochmal(){ if (!siVor()) return; try { const t = coWuLiveTxt(coWuSt); if (t) siSprich(t); } catch (e) { elog(e); } }
 
 /* ---------- Zustimmung (einmalig, Art. 9) ---------- */
 /* Einwilligung öffnen: Fokus in den Dialog; danach zurück auf das Mikrofon bzw. den Knopf in den Einstellungen (Design 4) */
@@ -290,7 +297,7 @@ function siJa(){ siSet('ok', {at:Date.now(), v:SI_V}); try { save(); } catch (e)
 function siNein(){ const a = siAsk; siAsk = null; render(); siAskZurueck(a); }
 function siWeg(){ if (siRec) { const t = siRec; siRec = null; clearInterval(t.tm); t.fertig = true; try { if (t.mr && t.mr.state !== 'inactive') t.mr.stop(); } catch (e) { elog(e); } siAufraeumen(t); }
   siHush(); siSet('ok', undefined); siBef = null; try { save(); } catch (e) { elog(e); } render(); }
-function siVorSet(v){ siSet('vor', v ? undefined : 0); if (!v) siHush(); try { save(); } catch (e) { elog(e); } render(); }
+function siVorSet(v){ siSet('vor', v ? undefined : 0); if (!v) { siHush(); siSv = false; } try { save(); } catch (e) { elog(e); } render(); }
 function siModal(){
   try {
     if (!siAsk) return '';
@@ -298,7 +305,7 @@ function siModal(){
     const p = t => `<p class="mt-2 text-sm">${t}</p>`;
     return `<div class="exov" onclick="if(event.target===this)siNein()" onkeydown="if(event.key==='Escape')siNein()"><div class="exbox" id="siAskBox" role="dialog" aria-modal="true" aria-labelledby="siAskH" tabindex="-1" style="max-width:460px;outline:none">
       <p class="eyebrow mb-2">Spracheingabe</p><h3 id="siAskH" class="hd text-2xl font-semibold">Sprechen statt tippen?</h3>
-      ${p('Tippe aufs Mikrofon und sprich. Bei einer kurzen Pause hört die App auf, nach höchstens 1 Minute, zusammen höchstens 15 Minuten am Tag. Über das große Wellen-Symbol auf Heute geht dein Satz direkt an den Coach, und du hörst die Antwort. Änderungen am Plan übernimmst du nur mit einem Tipp. An den anderen Mikrofonen steht der erkannte Text im Feld, du kannst ihn korrigieren und sendest ihn selbst.')}
+      ${p('Tippe aufs Mikrofon und sprich. Bei einer kurzen Pause hört die App auf, nach höchstens 1 Minute, zusammen höchstens 15 Minuten am Tag. Ist „Antworten vorlesen“ an, geht über das große Wellen-Symbol auf Heute dein Satz direkt an den Coach, und du hörst die Antwort. Änderungen am Plan übernimmst du nur mit einem Tipp. An den anderen Mikrofonen steht der erkannte Text im Feld, du kannst ihn korrigieren und sendest ihn selbst.')}
       ${p('Dafür geht die Aufnahme über den Vermittler dieser App (Netlify, USA) an Groq (USA), das sie in Text umschreibt. Der Vermittler speichert sie nicht, und Groq ist so eingerichtet, dass es Aufnahme und Text nicht aufbewahrt. In der App bleibt nur der Text.')}
       ${p('Was du sagst, kann Gesundheitsangaben enthalten, etwa wenn du von Schmerzen erzählst. Sie gehen dann mit der Aufnahme an Groq. An den Coach schickt die App sie weiterhin nicht.')}
       ${p('Fragst du per Sprache, liest eine KI-Stimme die Antwort des Coachs vor. Dafür geht der Text der Antwort an Google Cloud (Verarbeitung in der EU). Das kannst du abschalten.')}
@@ -330,6 +337,7 @@ async function siSprich(t, nurSys){
   t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, SI_STIMME_MAX); if (!t) return;
   siHush(); const gen = siPlayGen, en = lang() === 'en'; siSprAn();
   const sys = () => { if (gen === siPlayGen) { try { sqSpeak([t, t]); } catch (e) { elog(e); } } };
+  siSprLad = gen; /* Abruf und Dekodieren der Stimme zählen als „spricht“ (siSprPruef) */
   if (nurSys) return sys(); /* G3: feste Gesundheitstexte nur mit der Gerätestimme, nichts davon geht an den Stimmen-Dienst */
   if (!siOk() || !coKiOn() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return sys();
   const dev = copuDev(true); if (!dev) return sys();
@@ -345,16 +353,20 @@ async function siSprich(t, nurSys){
     siSession('playback'); /* Antwort auch hörbar, wenn der Stummschalter an ist: Die Person hat eben selbst gefragt */
     const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = () => { if (siPlaySrc === s) siPlaySrc = null; }; siPlaySrc = s; s.start(0);
   } catch (e) { elog(e); sys(); }
+  finally { if (siSprLad === gen) siSprLad = -1; }
 }
 /* Nach einer Frage per Sprache (coWuNachSend): Antwort vorlesen, wenn eingeschaltet. Gilt genau einmal je Senden. */
 const siFrisch = () => { const t = siLetzt; siLetzt = 0; return t > 0 && Date.now() - t < (siSv ? 90e3 : 45e3); }; /* gilt nur für die eben gesendete Frage */
-function siNachAntwort(t){ if (!siFrisch()) return; if (siVor() && t) siSprich(t); }
+function siNachAntwort(t){ if (!siFrisch()) return; if (siSv && coWuSt.st === 'vorschlag' && t) t += ' ' + trTxt('Übernommen wird erst, wenn du auf die Karte tippst.'); /* T3 */
+  if (siVor() && t) siSprich(t); }
 /* Gesundheitskasten nach einer Frage per Sprache: nur dessen fester Text, bei Warnzeichen also nur der Warntext (B13) */
 function siNachGesund(){
-  if (!siFrisch() || !siVor()) return;
-  setTimeout(() => { try { const t = [...document.querySelectorAll('#fx-cowu [data-sige]')].map(el => el.textContent.trim()).filter(Boolean).join(' '); if (t) siSprich(t, true); } catch (e) { elog(e); } }, 0);
+  const f = siFrisch();
+  setTimeout(() => { try { const t = [...document.querySelectorAll('#fx-cowu [data-sige]')].map(el => el.textContent.trim()).filter(Boolean).join(' '); if (!t) return;
+    /* Sprachassistent (Design): Warntext auch für Screenreader (#coWuLive), Fokus auf den ersten Knopf des Kastens */
+    if (siSv) { try { coWuSag(t); const b = document.querySelector('#fx-cowu .btn'); if (b) b.focus({preventScroll:true}); } catch (e) { elog(e); } }
+    if (f && siVor()) siSprich(t, true); } catch (e) { elog(e); } }, 0);
 }
-
 /* ---------- Gesundheitskasten: Sätze für Spracheingabe (A3) und Warnzeichen (B1, B6) ---------- */
 const SI_112 = 'Bei starken oder anhaltenden Brustschmerzen, schwerer Atemnot oder Bewusstlosigkeit: Notruf 112.';
 /* B6 (Fachabnahme F65): eigener Satz und eigene Notruf-Zeile bei einer Kopfverletzung */
@@ -507,7 +519,7 @@ function siBefGo(i){
   if (r && r.lv === 'tired' && r.why) { siBef = null; feelMsg = null; return feelDayWhy(i, 'tired', r.why); }
   if (r && r.lv) { siBef = null; feelMsg = null; return feelAskWhy(i, r.lv); }
   siBef = {...b, txt:t, res:r || {g:'nix'}}; render();
-  if (r && r.g === 'warn' && siVor()) { setTimeout(() => { try { const x = [...document.querySelectorAll('#fx-sibef [data-sige]')].map(el => el.textContent.trim()).join(' '); if (x) siSprich(x); } catch (e) { elog(e); } }, 0); } /* B13 */
+  if (r && r.g === 'warn' && siVor()) { setTimeout(() => { try { const x = [...document.querySelectorAll('#fx-sibef [data-sige]')].map(el => el.textContent.trim()).join(' '); if (x) siSprich(x, true); } catch (e) { elog(e); } }, 0); } /* B13, G3: nur Gerätestimme */
 }
 function siBefSetze(i, lv){ siBef = null; feelMsg = null; feelDay(i, lv); }
 function siBefWarn(){ siBef = null; coWuWarnRuhe(); }

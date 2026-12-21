@@ -1088,7 +1088,7 @@ function coWuNachSend(){
   try { coWuSag(coWuLiveTxt(coWuSt)); } catch (e) { elog(e); }
   try { siNachAntwort(coWuLiveTxt(coWuSt)); } catch (e) { elog(e); } /* F65: nach einer Frage per Sprache vorlesen */
   /* F44 (Design): nach einer Rückfrage auf den ersten Knopf */
-  setTimeout(() => { try { const el = (coWuSt.st === 'rueckfrage' && document.querySelector('#fx-cowurf button')) || document.getElementById('coWuNf') || document.getElementById('coWuIn'); if (el && !el.disabled) el.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0);
+  setTimeout(() => { try { const el = (siSv && coWuSt.st !== 'gesund' && (document.querySelector('#fx-cowu .btn') || document.getElementById('si-heute'))) || (coWuSt.st === 'rueckfrage' && document.querySelector('#fx-cowurf button')) || document.getElementById('coWuNf') || document.getElementById('coWuIn'); if (el && !el.disabled) el.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0);
 }
 const CO_WU_OFF = 'Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.';
 /* Vorgelesener Text in der Sprache der App: Titel bzw. Grund (wie im Faden, coWuNfG), sonst der Hinweis des Fehlers */
@@ -1255,7 +1255,7 @@ function coWuUi(){
   const head = `<div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_FRAGE_IC, 18)}</span>${nfa ? '<span class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</span>' : '<label for="coWuIn" class="min-w-0 flex-1 text-sm font-semibold">Frag den Coach</label>'}${busy ? '' : `<button style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:var(--mute)" aria-label="Feld schließen" onclick="coWuDrop()">${icX()}</button>`}</div>`;
   /* Variante b (Entscheidung des Nutzers): zu ist nur der Knopf sichtbar */
   /* F65: daneben das große Mikrofon (Text kommt ins Feld, gesendet wird erst mit dem Knopf) */
-  if (!st.open && !(siSv && siAn())) { const mk = siMikro('heute', null, true); return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}${mk ? `<div class="sigross-w">${mk}<button id="coWuBtn" class="sischreib" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button></div>` : `<button id="coWuBtn" class="ghost cofrag text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button>`}</div>`; }
+  if (!st.open && !(siSv && siAn() && siVor())) { const mk = siMikro('heute', null, true); return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}${mk ? `<div class="sigross-w">${mk}<button id="coWuBtn" class="sischreib" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button></div>` : `<button id="coWuBtn" class="ghost cofrag text-sm" style="min-height:44px" aria-expanded="false" onclick="coWuAuf()"><span aria-hidden="true" style="display:flex">${svgI(CO_FRAGE_IC, 18)}</span><span>Frag den Coach</span></button>`}</div>`; }
   /* F65 (Wunsch): Mit Spracheingabe ersetzt der große Sprachknopf den Kasten „Frag den Coach“; Schreiben bleibt als kleines Tastatur-Symbol unten rechts */
   /* F65: mit Mikrofon kürzerer Platzhalter (Design 5); nach Spracheingabe mitwachsendes Textfeld (Design 2), getippt unverändert */
   const mkW = busy ? '' : siMikro('cowu'), ph = ki ? (mkW ? 'z. B. Nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?') : 'z. B. Nacken verspannt', taW = !!st.si && !busy;
@@ -1292,7 +1292,7 @@ function coWuUi(){
     : `${infoK('Was kann ich fragen?', 'Frag nach einer Übungsfolge, etwa bei verspanntem Nacken. Fragen zum Plan beantwortet die KI, dafür brauchst du den Pro-Code.')}`;
   /* F54 C6: ab 4 Runden stehen die älteren Fragen eingeklappt unter „Frühere Fragen (n)“, sichtbar bleibt die vorige */
   const fd = faden.length >= 3 ? `<details class="wsec mt-3 text-sm" id="fx-cowufrueher"><summary style="min-height:44px;padding:0;gap:6px;color:var(--mute)"><span>Frühere Fragen (${faden.length - 1})</span><span class="wchev" aria-hidden="true" style="display:flex">${svgI('<path d="M6 9l6 6 6-6"/>', 16)}</span></summary>${faden.slice(0, -1).map(coWuNfAlt).join('')}</details>${coWuNfAlt(faden[faden.length - 1])}` : faden.map(coWuNfAlt).join('');
-  if (siSv && siAn()) return siSvUi(st, body, puU); /* F65 Sprachassistent: ohne Feld und ohne Antworttext */
+  if (siSv && siAn() && siVor()) return siSvUi(st, body, puU); /* F65 Sprachassistent: ohne Feld und ohne Antworttext */
   if (nfa) return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${fd}${body}${coWuNfUi(st, rest)}${puU}</div>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:12px">${head}${feld}${fuss}${body}${puU}</div>`;
 }

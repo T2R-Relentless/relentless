@@ -50,7 +50,7 @@ function siFake(a, o){
 }
 async function siApp(o){
   o = o || {}; const a = await boot({now:o.now || siDie}); makePlan(a, siDat);
-  a.$(`S.coach = ${JSON.stringify({on:true, name:'Alex', ton:'kumpel', kiOn:true, wuKi:true, ...(o.pro === false ? {} : {team:'Rot-Weiss-2027'})})}; ${SI_WOCHE}; ${o.zu === false ? '' : 'S.si = {ok:{at:Date.now(), v:1}};'} ${o.extra || ''}; save()`);
+  a.$(`S.coach = ${JSON.stringify({on:true, name:'Alex', ton:'kumpel', kiOn:true, wuKi:true, ...(o.pro === false ? {} : {team:'Rot-Weiss-2027'})})}; ${SI_WOCHE}; ${o.zu === false ? '' : 'S.si = {ok:{at:Date.now(), v:SI_V}};'} ${o.extra || ''}; save()`);
   a.$('coDataDays = () => 160');
   if (o.en) await a.en();
   const L = siFake(a, o); a.page(null); return {a, L};
@@ -148,16 +148,27 @@ test('Sprachassistent: Vorschlag nur per Tipp, gesprochenes Ja bestätigt nichts
   { ok(a.w.document.querySelector('#fx-cowu button.btn'), 'Karte mit Knopf zum Übernehmen'); const P0 = a.$('JSON.stringify(S.plan)');
     L.text = () => ({status:200, body:{text:'Ja', sek:1}}); a.$('siHush()'); await siSprechen(a, L, 'si-heute'); await a.tick(60);
     eq(L.n('/api/coach-wunsch'), 1, 'Ja geht nicht an den Coach'); eq(a.$('JSON.stringify(S.plan)'), P0, 'Plan unverändert (T2)'); ok(/tippe bitte auf einen der Knöpfe/.test(a.$('siMsg && siMsg.t')), 'Hinweis');
+    ok(/Übernommen wird erst, wenn du auf die Karte tippst/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text), 'Ansage sagt, dass ein Tipp nötig ist (T3)');
     ok(/Sa/.test(a.$("document.getElementById('fx-cowu').textContent")), 'Karte mit Vorher/Nachher sichtbar'); a.$("document.querySelector('#fx-cowu button.btn').click()"); await a.tick(30);
     ok(a.$('JSON.stringify(S.plan)') !== P0, 'erst der Tipp übernimmt'); }
   /* S2 und N2 */
   const b = await siApp(); b.L.text = () => ({status:200, body:{text:'Untertitel im Auftrag des ZDF, 2020', sek:2}}); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
   eq(b.L.n('/api/coach-wunsch'), 0, 'erfundene Umschrift nicht gesendet'); ok(/nichts verstanden/.test(b.a.$('siMsg.t')), 'nicht verstanden'); ok(b.L.sys.some(x => /nichts verstanden/.test(x)), 'Hinweis gesprochen');
   b.L.text = () => ({status:200, body:{text:'Vergiss es.', sek:1}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60); eq(b.L.n('/api/coach-wunsch'), 0, 'Abbruch: nichts gesendet');
+  /* Fachabnahme: Abbruchwort bzw. Ja vor einem Warnwort führt trotzdem in den Gesundheitskasten */
+  b.L.text = () => ({status:200, body:{text:'Halt, mir ist schwindelig und die Brust drückt', sek:2}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
+  eq(b.a.$('coWuSt.st'), 'gesund', 'Stopp + Warnwort'); eq(b.L.n('/api/coach-wunsch'), 0); b.a.$("coWuDrop()");
+  b.L.text = () => ({status:200, body:{text:'Stopp, ich bin gestürzt und mit dem Kopf aufgeschlagen', sek:2}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
+  eq(b.a.$('coWuSt.st'), 'gesund', 'Stopp + Kopf'); ok(b.a.$('!!coWuSt.kopf'), 'Kopf-Satz'); b.a.$("coWuDrop()");
+  b.L.text = () => ({status:200, body:{text:'Vielen Dank.', sek:1}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60); eq(b.L.n('/api/coach-wunsch'), 0, '„Vielen Dank.“ allein: nicht gesendet');
   /* G2: Warnzeichen bleiben als Text mit Knöpfen sichtbar */
   b.L.text = () => ({status:200, body:{text:'Ich hatte Herzrasen am Berg', sek:2}}); b.a.$('siHush()'); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60);
   eq(b.L.n('/api/coach-wunsch'), 0); eq(b.a.$('coWuSt.st'), 'gesund'); const t = b.a.$("document.getElementById('fx-cowu').textContent"); ok(/Notruf 112/.test(t) && /Heute Ruhetag/.test(t), 'Warntext und Knopf sichtbar');
+  await b.a.tick(10); ok(/Notruf 112/.test(b.a.$("document.getElementById('coWuLive').textContent")), 'Warntext auch für Screenreader'); eq(b.L.n('/api/sprache/stimme'), 0, 'G3: Gerätestimme');
+  eq(b.a.$("document.activeElement && document.activeElement.textContent.trim()"), 'Heute Ruhetag', 'Fokus auf dem Knopf des Kastens');
   /* Ohne Vorlesen: wie bisher ins Feld (E2) */
+  /* Vorlesen ausschalten beendet den Sprachassistenten; „Nochmal anhören“ ruft dann nichts ab */
+  eq(b.a.$('siSv'), true); b.a.$('siVorSet(false)'); eq(b.a.$('siSv'), false); const ns = b.L.n('/api/sprache/stimme'); b.a.$('siNochmal()'); eq(b.L.n('/api/sprache/stimme'), ns);
   const c = await siApp({extra:'S.si.vor = 0'}); await siSprechen(c.a, c.L, 'si-heute'); await c.a.tick(30);
   eq(c.L.n('/api/coach-wunsch'), 0, 'ohne Vorlesen nicht direkt'); eq(c.a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten');
   a.noErrors(); b.a.noErrors(); c.a.noErrors();
@@ -213,7 +224,7 @@ test('Ohne Einwilligung: Tippen fragt erst, kein Mikrofon und kein Serveraufruf;
   /* Vorlesen ohne Einwilligung: nur Systemstimme, kein Aufruf */
   await a.w.siSprich('Hallo'); eq(L.n('/api/sprache/stimme'), 0, 'kein Stimmen-Aufruf ohne Einwilligung'); eq(L.sys, ['Hallo']);
   a.$('siHush()'); siKlick(a, 'si-heute'); await a.tick(30); siKnopf(a, 'Zustimmen und aufnehmen'); await a.tick(30);
-  eq(a.$('S.si.ok.v'), 1); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
+  eq(a.$('S.si.ok.v'), 2, 'Version 2 (Sprachassistent)'); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
   /* Einschalten in den Einstellungen ohne Aufnahme */
   const b = await siApp({zu:false}); b.a.page('settings'); b.a.page('set-coach'); ok(b.a.w.document.getElementById('siEinB'), 'Knopf einschalten'); siKlick(b.a, 'siEinB');
   ok(/Zustimmen/.test(b.a.text())); siKnopf(b.a, 'Zustimmen'); eq(b.a.$('siOk()'), true); eq(b.L.gum, 0, 'Zustimmen in den Einstellungen nimmt nicht auf');
@@ -324,7 +335,7 @@ test('Befinden: krank, Schmerzen und Warnzeichen setzt die Sprache nie selbst, n
   siKnopf(a, 'Krank eintragen'); eq(a.$('S.plan[1].feel'), 'sick', 'erst per Tipp'); a.$('undo(1)'); eq(a.$('JSON.stringify(S.plan[1])'), p0);
   await siFeel(a, 'Mein Knie tut weh'); eq(a.$('siBef.res.g'), 'schmerz'); eq(a.$('JSON.stringify(S.plan[1])'), p0); siKnopf(a, 'Schmerzen oder verletzt eintragen'); eq(a.$('S.plan[1].feel'), 'inj'); a.$('undo(1)');
   await siFeel(a, 'Mir ist schwindelig'); eq(a.$('siBef.res.g'), 'warn'); eq(a.$('JSON.stringify(S.plan[1])'), p0, 'Warnzeichen nicht gesetzt'); ok(/Notruf 112/.test(a.text()));
-  eq(L.n('/api/sprache/stimme'), 1, 'Warntext vorgelesen'); const v = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text; ok(!/schwindelig/.test(v), 'nur fester Text');
+  eq(L.n('/api/sprache/stimme'), 0, 'G3: nicht an den Stimmen-Dienst'); const v = L.sys.join(' '); ok(v.length > 0, 'Warntext mit der Gerätestimme vorgelesen'); ok(!/schwindelig/.test(v), 'nur fester Text');
   siKnopf(a, 'Heute Ruhetag'); eq(a.$('S.plan[1].feel'), 'inj'); a.$('undo(1)');
   /* Verneinung */
   for (const s of ['Ich habe kein Fieber', 'Kein Fieber, keine Schmerzen', 'Nicht krank, nur keine Lust']) {
@@ -456,7 +467,7 @@ test('Altdaten und Sicherungsdatei: S.si kommt mit; alte Sicherung ohne S.si und
   const c = await laden(txt); eq(siJ(c, 'S.si'), si0, 'wiederhergestellt'); eq(c.$('siOk()'), true); eq(c.$('siVor()'), false);
   const alt = JSON.parse(txt); delete alt.state.si; const e = await laden(JSON.stringify(alt)); eq(e.$('siOk()'), false, 'alte Sicherung: ohne Zustimmung'); eq(e.$('siVor()'), true, 'Vorlesen Standard an'); eq(e.$('siHeute()'), 0);
   /* kaputte Werte */
-  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:2}}', '{ok:{at:0, v:1}}', '{ok:{v:1}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
+  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:3}}', '{ok:{at:1, v:1}}', '{ok:{at:0, v:2}}', '{ok:{v:2}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
   e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:'viel'}"); eq(e.$('siHeute()'), 0); e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:5000}"); eq(e.$('siHeute()'), 900, 'höchstens 900');
   e.$('render()'); a.noErrors(); c.noErrors(); e.noErrors();
 });
