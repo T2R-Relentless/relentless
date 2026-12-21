@@ -1,0 +1,376 @@
+{
+ "saisonprognose-woche1": [
+  {
+   "date": "2027-04-18",
+   "days": 158,
+   "dist": 150,
+   "form": {
+    "ctl": 64,
+    "tsb": 15
+   },
+   "ftp": 295,
+   "ftpHi": 301,
+   "ftpLo": 289,
+   "hm": 1800,
+   "id": "mwbuz4g0gx8el",
+   "kind": "race",
+   "kmh": 36.734693877551024,
+   "main": false,
+   "miss": "",
+   "name": "Frühjahrsklassiker",
+   "pace": {
+    "IF": 85,
+    "cl": 90,
+    "hi": 70,
+    "kind": "race",
+    "lo": 60,
+    "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
+    "rows": [
+     {
+      "hi": 70,
+      "l": "Im Feld (Ø)",
+      "lo": 60,
+      "wHi": 207,
+      "wLo": 177
+     },
+     {
+      "hi": 105,
+      "l": "Führung, Lücken schließen",
+      "lo": 95,
+      "wHi": 310,
+      "wLo": 280
+     },
+     {
+      "hi": 130,
+      "l": "Antritte, kurze Rampen (unter 1 Min.)",
+      "lo": 110,
+      "wHi": 384,
+      "wLo": 325
+     },
+     {
+      "hi": 90,
+      "l": "Lange Anstiege",
+      "lo": 75,
+      "wHi": 266,
+      "wLo": 221
+     }
+    ],
+    "src": "richtwert",
+    "wCl": 266,
+    "wHi": 207,
+    "wLo": 177
+   },
+   "past": false,
+   "prio": "A",
+   "t": 245,
+   "tAmb": 240,
+   "tRaw": 242.6,
+   "taper": "Tapering über 3 Tage, danach eine lockere Woche"
+  },
+  {
+   "date": "2027-05-30",
+   "days": 200,
+   "dist": 30,
+   "form": {
+    "ctl": 61,
+    "tsb": 6
+   },
+   "ftp": 296,
+   "ftpHi": 303,
+   "ftpLo": 290,
+   "hm": 900,
+   "id": "mwbuz4g0jmbor",
+   "kind": "tt",
+   "kmh": 27.692307692307693,
+   "main": false,
+   "miss": "",
+   "name": "Bergzeitfahren",
+   "pace": {
+    "IF": 99,
+    "cl": 104,
+    "hi": 99,
+    "kind": "tt",
+    "lo": 95,
+    "note": "Gleichmäßig fahren, an Anstiegen und bei Gegenwind etwa 5 % mehr, bergab und mit Rückenwind weniger.",
+    "rows": [
+     {
+      "hi": 99,
+      "l": "Gleichmäßig (Ø)",
+      "lo": 95,
+      "wHi": 293,
+      "wLo": 281
+     },
+     {
+      "hi": 104,
+      "l": "Anstiege, Gegenwind",
+      "lo": 99,
+      "wHi": 308,
+      "wLo": 293
+     }
+    ],
+    "src": "richtwert",
+    "wCl": 308,
+    "wHi": 293,
+    "wLo": 281
+   },
+   "past": false,
+   "prio": "B",
+   "t": 65,
+   "tRaw": 63.1,
+   "taper": "kurzes Tapering (3 Tage)"
+  },
+  {
+   "date": "2027-07-10",
+   "days": 241,
+   "dist": 180,
+   "form": {
+    "ctl": 65,
+    "tsb": 13
+   },
+   "ftp": 297,
+   "ftpHi": 304,
+   "ftpLo": 290,
+   "hm": 2500,
+   "id": "main",
+   "kind": "race",
+   "kmh": 32.72727272727273,
+   "main": true,
+   "miss": "",
+   "name": "Hauptrennen",
+   "pace": {
+    "IF": 81,
+    "cl": 86,
+    "hi": 66,
+    "kind": "race",
+    "lo": 56,
+    "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
+    "rows": [
+     {
+      "hi": 66,
+      "l": "Im Feld (Ø)",
+      "lo": 56,
+      "wHi": 196,
+      "wLo": 166
+     },
+     {
+      "hi": 105,
+      "l": "Führung, Lücken schließen",
+      "lo": 95,
+      "wHi": 312,
+      "wLo": 282
+     },
+     {
+      "hi": 130,
+      "l": "Antritte, kurze Rampen (unter 1 Min.)",
+      "lo": 110,
+      "wHi": 386,
+      "wLo": 327
+     },
+     {
+      "hi": 86,
+      "l": "Lange Anstiege",
+      "lo": 71,
+      "wHi": 255,
+      "wLo": 211
+     }
+    ],
+    "src": "richtwert",
+    "wCl": 255,
+    "wHi": 196,
+    "wLo": 166
+   },
+   "past": false,
+   "prio": "A",
+   "t": 330,
+   "tRaw": 329.7,
+   "taper": "volles Tapering (1 bis 2 Wochen weniger Umfang)"
+  }
+ ],
+ "saisonprognose-woche4": [
+  {
+   "date": "2027-04-18",
+   "days": 137,
+   "dist": 150,
+   "form": {
+    "ctl": 64,
+    "tsb": 15
+   },
+   "ftp": 305,
+   "ftpHi": 311,
+   "ftpLo": 299,
+   "hm": 1800,
+   "id": "mwbuz4g0gx8el",
+   "kind": "race",
+   "kmh": 37.5,
+   "main": false,
+   "miss": "",
+   "name": "Frühjahrsklassiker",
+   "pace": {
+    "IF": 85,
+    "cl": 90,
+    "hi": 70,
+    "kind": "race",
+    "lo": 60,
+    "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
+    "rows": [
+     {
+      "hi": 70,
+      "l": "Im Feld (Ø)",
+      "lo": 60,
+      "wHi": 214,
+      "wLo": 183
+     },
+     {
+      "hi": 105,
+      "l": "Führung, Lücken schließen",
+      "lo": 95,
+      "wHi": 320,
+      "wLo": 290
+     },
+     {
+      "hi": 130,
+      "l": "Antritte, kurze Rampen (unter 1 Min.)",
+      "lo": 110,
+      "wHi": 397,
+      "wLo": 336
+     },
+     {
+      "hi": 90,
+      "l": "Lange Anstiege",
+      "lo": 75,
+      "wHi": 275,
+      "wLo": 229
+     }
+    ],
+    "src": "richtwert",
+    "wCl": 275,
+    "wHi": 214,
+    "wLo": 183
+   },
+   "past": false,
+   "prio": "A",
+   "t": 240,
+   "tRaw": 237.9,
+   "taper": "Tapering über 3 Tage, danach eine lockere Woche"
+  },
+  {
+   "date": "2027-05-30",
+   "days": 179,
+   "dist": 30,
+   "form": {
+    "ctl": 61,
+    "tsb": 6
+   },
+   "ftp": 306,
+   "ftpHi": 313,
+   "ftpLo": 300,
+   "hm": 900,
+   "id": "mwbuz4g0jmbor",
+   "kind": "tt",
+   "kmh": 27.692307692307693,
+   "main": false,
+   "miss": "",
+   "name": "Bergzeitfahren",
+   "pace": {
+    "IF": 99,
+    "cl": 104,
+    "hi": 99,
+    "kind": "tt",
+    "lo": 95,
+    "note": "Gleichmäßig fahren, an Anstiegen und bei Gegenwind etwa 5 % mehr, bergab und mit Rückenwind weniger.",
+    "rows": [
+     {
+      "hi": 99,
+      "l": "Gleichmäßig (Ø)",
+      "lo": 95,
+      "wHi": 303,
+      "wLo": 291
+     },
+     {
+      "hi": 104,
+      "l": "Anstiege, Gegenwind",
+      "lo": 99,
+      "wHi": 318,
+      "wLo": 303
+     }
+    ],
+    "src": "richtwert",
+    "wCl": 318,
+    "wHi": 303,
+    "wLo": 291
+   },
+   "past": false,
+   "prio": "B",
+   "t": 65,
+   "tRaw": 61.7,
+   "taper": "kurzes Tapering (3 Tage)"
+  },
+  {
+   "date": "2027-07-10",
+   "days": 220,
+   "dist": 180,
+   "form": {
+    "ctl": 65,
+    "tsb": 13
+   },
+   "ftp": 307,
+   "ftpHi": 314,
+   "ftpLo": 300,
+   "hm": 2500,
+   "id": "main",
+   "kind": "race",
+   "kmh": 33.230769230769226,
+   "main": true,
+   "miss": "",
+   "name": "Hauptrennen",
+   "pace": {
+    "IF": 81,
+    "cl": 86,
+    "hi": 66,
+    "kind": "race",
+    "lo": 56,
+    "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
+    "rows": [
+     {
+      "hi": 66,
+      "l": "Im Feld (Ø)",
+      "lo": 56,
+      "wHi": 203,
+      "wLo": 172
+     },
+     {
+      "hi": 105,
+      "l": "Führung, Lücken schließen",
+      "lo": 95,
+      "wHi": 322,
+      "wLo": 292
+     },
+     {
+      "hi": 130,
+      "l": "Antritte, kurze Rampen (unter 1 Min.)",
+      "lo": 110,
+      "wHi": 399,
+      "wLo": 338
+     },
+     {
+      "hi": 86,
+      "l": "Lange Anstiege",
+      "lo": 71,
+      "wHi": 264,
+      "wLo": 218
+     }
+    ],
+    "src": "richtwert",
+    "wCl": 264,
+    "wHi": 203,
+    "wLo": 172
+   },
+   "past": false,
+   "prio": "A",
+   "t": 325,
+   "tAmb": 320,
+   "tRaw": 323.2,
+   "taper": "volles Tapering (1 bis 2 Wochen weniger Umfang)"
+  }
+ ]
+}
