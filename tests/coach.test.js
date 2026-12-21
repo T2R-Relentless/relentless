@@ -460,3 +460,17 @@ test('F60: Puls-Hinweis öffnet die minimierte Karte einmal; minimiert bleiben K
   const b = await coApp({min:1}); b.$(coF50Vo2(2, 0)); b.page(null); eq(exp(b), 'false', 'ohne Hinweis minimiert');
   a.noErrors(); b.noErrors();
 });
+
+/* Fix 21.12.2026: Ruhetag mit leicht sinkender Grundfitness (d ≈ −2) und Frische +2 → morgen +4,5 (Fall des Nutzers) */
+test('Ruhetag: Trend „0“ ohne Lob, Morgen-Satz nur bei spürbarem Anstieg und ohne Übertreibung', async () => {
+  const a = await coApp({ton:'kumpel'});
+  const rt = (mo, ton) => coRun(a, `pk => { pk.datentage = 160; pk.form = {fitness:26, fitnessVor28Tagen:28, fitnessVor56Tagen:30, ermuedung:24, frische:2, frischeMorgen:${mo}, formAmEvent:5}; pk.plan.formAmEvent = 5; pk.plan.eventInTagen = 286; pk.einheit = null; pk.tagesart = 'ruhetag'; S.coach.ton = '${ton}'; }`).rep.insight;
+  for (const ton of ['kumpel', 'antreiber', 'sachlich']) {
+    const t = rt(4.5, ton);
+    ok(!/Stabil ist auch|Leistung|gutes Stück|Fundament steht|\bGut\b/.test(t), ton + ': ' + t);
+    ok(/vier Wochen|vor einem Monat/.test(t), ton + ' Trend fehlt: ' + t);
+    ok(/etwas frischer|leicht zurück/.test(t), ton + ' Morgen-Satz fehlt: ' + t);
+    const t2 = rt(3, ton);
+    ok(!/frischer|Ermüdung leicht zurück/.test(t2), ton + ' Morgen-Satz trotz Anstieg unter 2: ' + t2);
+  }
+});
