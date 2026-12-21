@@ -251,7 +251,7 @@ test('Speicher: höchstens 365 Tage, voller Speicher ohne Datenverlust, beschäd
   eq(await c.w.hgSync(), {ok:false, code:'voll'}); eq([c.$('storeErr'), c.$('S.hg.tryAt')], [false, undefined]);
   /* beschädigt */
   const st = a.store(), z = JSON.parse(st[a.$('K')]); z.hg = {v:1, last:'x', tryAt:-5, lu:'<b>', fa:'31', fz:{d:HT, st:'<i>', g:'ok', z:8}, d:{[HT]:{sl:'480', hv:9999, rh:50, rm:'ja', fremd:'<script>'}, 'x"y':{sl:400}, '2026-02-31':{sl:400}, '2026-11-01':{sl:'abc'}, '2026-11-02':null}}; st[a.$('K')] = JSON.stringify(z);
-  const b = await boot({now:aeThu, store:st}); eq(stable(b.$('hgSt()')), stable({v:1, fa:31, d:{[HT]:{sl:480}}})); ['"kaputt"', '[]', '5', '{d:[]}', '{d:{}}'].forEach(x => { b.$('S.hg = ' + x); eq(b.$('hgSt()'), {v:1, d:{}}); b.$('hgHeute()'); }); a.noErrors(); b.noErrors();
+  const b = await boot({now:aeThu, store:st}); eq(stable(b.$('hgSt()')), stable({v:1, fa:31, d:{[HT]:{sl:480, rx:1}}})); /* rx: verworfener Ruhepuls (Tagesminimum), nur Merker */ ['"kaputt"', '[]', '5', '{d:[]}', '{d:{}}'].forEach(x => { b.$('S.hg = ' + x); eq(b.$('hgSt()'), {v:1, d:{}}); b.$('hgHeute()'); }); a.noErrors(); b.noErrors();
 });
 
 test('Sicherung: hin und zurück mit Werten und Zustimmung, alte Sicherung ohne Felder, nicht in den Plänen', async () => {
@@ -670,7 +670,7 @@ test('F57 Ruhepuls: Konto nur mit Fahrten (kein Schlaf, Ruhepuls = Fahrtminimum)
   /* Altdaten von vor F57: Ruhepuls ohne Schlaf oder als Tagesminimum */
   const alt = {v:1, last:Date.now(), d:{[htPlus(HT, -1)]:{rh:98}, [htPlus(HT, -2)]:{rh:44, rm:1, sl:480}, [htPlus(HT, -3)]:{rh:50, sl:480}, [htPlus(HT, -4)]:{rh:62, rr:1}}};
   a.$(`S.hg = ${JSON.stringify(alt)}; save()`); const b = await boot({now:aeThu, store:a.store()});
-  eq(stable(b.$('hgSt().d')), stable({[htPlus(HT, -2)]:{sl:480}, [htPlus(HT, -3)]:{rh:50, sl:480}}), 'nur Ruhepulse mit Schlaf bleiben, auch restingHeartRate ohne Schlaf fällt weg'); b.$('save()'); ok(!/"rh":98|"rm":/.test(b.store()[b.$('K')]), 'beim nächsten Speichern entfernt');
+  eq(stable(b.$('hgSt().d')), stable({[htPlus(HT, -2)]:{sl:480, rx:1}, [htPlus(HT, -3)]:{rh:50, sl:480}}), 'nur Ruhepulse mit Schlaf bleiben (verworfener mit Merker rx), auch restingHeartRate ohne Schlaf fällt weg'); b.$('save()'); ok(!/"rh":98|"rm":/.test(b.store()[b.$('K')]), 'beim nächsten Speichern entfernt');
   eq(b.$(`hgStufe(hgSt().d, '${htPlus(HT, -3)}').w.rh.v`), 50, 'mit Schlaf zählt er wie bisher'); [a, b].forEach(q => q.noErrors());
 });
 

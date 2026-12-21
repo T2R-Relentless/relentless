@@ -35,7 +35,9 @@ test('Werte-Reihe: Wörter normal/niedrig/hoch/erhöht, Hohlpunkt nur bei „auf
   htSetz(a, {heute:HT_RH}); h = ggR(a, 'rh'); eq([h.zus, h.hohl], ['erhöht', true], 'Ruhepuls ab Mittel + 5: erhöht, hohl');
   htSetz(a, {heute:{rh:44}}); h = ggR(a, 'rh'); eq([h.zus, h.hohl], ['niedrig', false], 'unter dem Band: niedrig, nicht hohl');
   a.$('window.__ph = phases; phases = p => window.__ph(p).map(q => ({...q, key:"taper"}))'); htSetz(a, {w:HT_HVD}); h = ggR(a, 'hv'); eq([h.zus, h.band, h.hohl, h.linie], ['Tapering', false, false, 1], 'Tapering: Linie ohne Band und ohne Wort'); a.$('phases = window.__ph');
-  htSetz(a); a.$('S.hg.d[iso(0)].rm = 1; save()'); h = ggR(a, 'rh'); eq([h.zahl, h.zus, h.leer, h.strich, h.linie, h.punkt, h.band], ['–', 'kein Wert', true, true, 0, 0, false], 'Tagesminimum (beim Speichern entfernt): nur gestrichelter Platzhalter, „kein Wert“');
+  htSetz(a); a.$('S.hg.d[iso(0)].rm = 1; save()'); h = ggR(a, 'rh'); eq([h.zahl, h.zus, h.leer, h.strich, h.linie, h.punkt, h.band], ['–', 'ohne Schlaf', true, true, 0, 0, false], 'Tagesminimum (beim Speichern entfernt, Merker rx bleibt): nur gestrichelter Platzhalter, „ohne Schlaf“');
+  eq(a.$('[S.hg.d[iso(0)].rx, S.hg.d[iso(0)].rh, hgNorm(S.hg).d[iso(0)].rx, (hgPutz({x:{sl:480, rh:52, rx:1}}).x || {}).rx, (hgPutz({x:{rh:40}}).x || {}).rx]'), [1, undefined, 1, undefined, undefined], 'Merker rx: gespeichert, übersteht hgNorm, fällt bei gültigem Ruhepuls weg, ohne Uhr-Wert kein Merker');
+  a.$('S.hg.d = hgMisch(S.hg.d, {[iso(0)]:{rh:50}}); S.hg.d = hgPutz(S.hg.d); save()'); eq([ggR(a, 'rh').zahl, a.$('S.hg.d[iso(0)].rx')], ['50 /min', undefined], 'gültiger Ruhepuls später: Merker weg, Wert da');
   htSetz(a); ggStand(a); a.$('S.hg.d[iso(0)].rm = 1'); eq(ggR(a, 'rh').zus, 'ohne Schlaf', 'ungültiger Tageswert noch da: ohne Schlaf');
   htSetz(a, {heute:{sl:null}}); eq(ggR(a, 'rh').zus, 'ohne Schlaf', 'Tageswert ohne gültigen Schlaf'); htSetz(a, {heute:{rh:null}}); h = ggR(a, 'rh'); eq([h.zahl, h.zus], ['–', 'kein Wert'], 'kein Tageswert'); ok(/Ruhepuls – kein Wert/.test(htVorl(h.e)), 'Grund vorgelesen');
   htSetz(a, {n:10}); eq([ggR(a, 'sl').zus, ggR(a, 'sl').fill, ggR(a, 'rh').zus, ggR(a, 'rh').band, ggR(a, 'rh').linie], ['im Aufbau', 1, 'im Aufbau', false, 1], 'unter 14 Nächten: Zahl, kein Band, Linie trotzdem');
@@ -81,17 +83,18 @@ test('Werte-Reihe: Farbe je Messgröße nur auf Ring, Linie und Punkt, nie nach 
   a.noErrors();
 });
 
-test('Einlaufen nur beim Öffnen (0,4 s); „Bewegung reduzieren“ schaltet es ab', async () => {
-  const a = await aeApp({on:false}); htSetz(a); a.$("hgWzAnim = false; navGo('state')"); a.$('navGo(null)');
-  const wz = a.w.document.getElementById('hg-wz'); ok(wz.classList.contains('hg-zeich'), 'beim ersten Öffnen');
-  eq(['.hg-rgf', '.hg-spl'].map(c => a.w.getComputedStyle(wz.querySelector(c)).animationDuration), ['0.4s', '0.4s'], 'Ring und Linie in 0,4 s');
-  a.$('render()'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hg-zeich'), 'beim nächsten render() nicht noch einmal');
-  a.$("navGo('state')"); a.$('navGo(null)'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hg-zeich'), 'Rückkehr auf „Heute“: nur einmal je App-Start');
+test('Einlaufen (F66: Aufbau-Effekt hs-anim) nur beim ersten Öffnen am Tag; „Bewegung reduzieren“ schaltet es ab', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("localStorage.removeItem('relentless.hs.anim'); navGo('state')"); a.$('navGo(null)');
+  const wz = a.w.document.getElementById('hg-wz'); ok(wz.classList.contains('hs-anim'), 'beim ersten Öffnen am Tag');
+  eq(['.hg-rgf', '.hg-spl'].map(c => a.w.getComputedStyle(wz.querySelector(c)).animationName), ['hgZ', 'hgZ'], 'Ring und Linie zeichnen sich');
+  a.$('render()'); ok(a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'render() während des Aufbaus: läuft weiter (F66, Korrektur)');
+  await a.tick(1900); a.$('render()'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'nach dem Aufbau beim nächsten render() nicht noch einmal');
+  a.$("navGo('state')"); a.$('navGo(null)'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Rückkehr auf „Heute“: nur einmal am Tag');
   a.$("hgRng = 30; navGo('state'); goPg('shg')"); ok(a.w.document.querySelector('svg.hg-ch.hg-zeich'), 'Verläufe zeichnen sich beim Öffnen der Seite auf');
   const regeln = [...a.w.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }), rm = regeln.filter(r => r.media && /prefers-reduced-motion/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
   ok(/\.hg-zeich \.hg-rgf/.test(rm) && /\.hg-zeich \.hg-ln/.test(rm) && /\.hg-zeich \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung: ' + rm.slice(0, 200));
-  ok(/\.hs-wz\.hg-zeich \.hg-spl[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung auch für die Linie');
-  a.noErrors();
+  ok(/\.hs-anim \.hg-spl[^{]*\{[^}]*animation[^;]*none/.test(rm) && /\.hs-anim \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung auch für Ring und Linie der Werte-Reihe');
+  a.noErrors(); const b = await boot({now:aeThu, store:a.store()}); ok(!b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart am selben Tag: kein zweites Mal'); b.noErrors();
 });
 
 test('Gesundheitsseite unverändert: keine Linien der Werte-Reihe, Verläufe wie bisher', async () => {
