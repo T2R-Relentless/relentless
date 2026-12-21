@@ -59,6 +59,16 @@ test('Rolle wird erkannt: Fahrt ohne GPS-Position', async () => {
   eq(a.w.summarize(a.w.parseTCX(x(mk(false))), 'zwift.tcx').in, 1, 'ohne Position: Rolle'); eq(a.w.summarize(a.w.parseTCX(x(mk(true))), 'draussen.tcx').in, undefined, 'mit Position: draußen');
 });
 
+test('Englisch: Vorlesetexte der Grafik (Live-Zeile, Tabelle) ohne deutsche Wörter, auch TSS mit Vorjahr und Plan', async () => {
+  const a = await lbApp(); await a.en(); const DE = /Woche|Monat|Vorjahr|Geplant|Diese|Dieser|deutlich|Distanz|Zeit|Höhen|Durchschnitt|Früher|Später|\bje\b|Std\.|\bHm\b|\bhm\b/;
+  for (const [met, mode] of [['tss', 'w'], ['tss', 'm'], ['km', 'w'], ['h', 'm'], ['hm', 'a']]) {
+    a.$(`lbCh.met = '${met}'; lbCh.mode = '${mode}'; lbCh.yoy = true; lbCh.off = 0; lbCh.sel = null`); a.page('logbook');
+    const t = [...a.w.document.querySelectorAll('#lb-chart .sr-only')].map(e => e.textContent).join(' | '); ok(a.w.document.querySelector('#lb-chart .sr-only table'), 'Tabelle');
+    ok(!DE.test(t), `${met}/${mode}: ` + (t.match(DE) || [''])[0] + ' in ' + t.slice(0, 200));
+  }
+  a.$("lbCh.met = 'tss'; lbCh.mode = 'w'"); a.page('logbook'); ok(/^This week: \d+ TSS$/.test(a.w.document.querySelector('#lb-chart [aria-live]').textContent)); a.noErrors();
+});
+
 test('Logbuch-Grafik hell, dunkel und englisch ohne Fehler', async () => {
   const a = await lbApp(); a.$("S.theme = 'dark'"); a.page('logbook'); await a.en(); a.page('logbook'); ok(/This week/.test(a.text()), 'englisch'); a.noErrors();
 });
