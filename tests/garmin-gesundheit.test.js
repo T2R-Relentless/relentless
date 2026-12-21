@@ -738,3 +738,30 @@ test('F57 Korrekturrunde 1: ohne Uhr weder Ruhepuls (auch nicht aus restingHeart
   /* K11: Widerruf löscht auch den Merker des Hinweises */
   b.w.hgWiderruf(); eq(b.$('[S.hg, S.hgOk, S.hgHw]'), [undefined, undefined, undefined]); [a, b].forEach(q => q.noErrors());
 });
+
+/* Fehlerkorrektur: Body Battery auf „Heute“ zeigt den aktuellen Wert aus der Kurve (von heute, höchstens 3 Std. alt), sonst den Aufwachwert */
+const htBb = a => { a.$('navGo(null)'); const e = a.w.document.querySelector('#hg-wz .hg-k-bb'); return e ? htVorl(e) : null; };
+test('Body Battery auf Heute: aktueller Wert mit Uhrzeit bzw. „jetzt“, alt oder ohne Kurve „morgens“', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$('S.hg.d[iso(0)].bw = 81; save()'); const n = a.$('Date.now()'), hm = ms => a.$(`(() => { const t = new Date(${ms}); return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); })()`);
+  eq(htBb(a), 'Body Battery, Schätzung 81 morgens', 'ohne Kurve: Aufwachwert');
+  a.$(`hgKurve = {at:${n}, p:[[${n} - 2 * 36e5, 60], [${n} - 30 * 60e3, 14]]}`); eq(htBb(a), `Body Battery, Schätzung 14 aktuell, Stand ${hm(n - 30 * 60e3)}`, 'aktuell mit Uhrzeit');
+  eq(a.$("document.querySelector('#hg-wz .hg-k-bb .hg-rgz').textContent"), '14'); ok(a.$("!!document.querySelector('#hg-wz .hg-k-bb .hg-rgf')"), 'Ring gefüllt');
+  a.$(`hgKurve = {at:${n}, p:[[${n} - 2 * 36e5, 60], [${n} - 10 * 60e3, 15]]}`); eq(htBb(a), 'Body Battery, Schätzung 15 aktuell, Stand jetzt', 'bis 20 Min.: „jetzt“');
+  a.$(`hgKurve = {at:${n}, p:[[${n} - 5 * 36e5, 60], [${n} - 3 * 36e5 - 60e3, 15]]}`); eq(htBb(a), 'Body Battery, Schätzung 81 morgens', 'älter als 3 Std.: Aufwachwert');
+  ok(/Schätzung von Garmin/.test(a.w.document.querySelector('#fx-hswg .hg-fn').textContent), 'Fußnote bleibt');
+  a.w.__iMiss = new Map(); await a.en(); a.$(`hgKurve = {at:${n}, p:[[${n} - 10 * 60e3, 15]]}`); a.$('navGo(null)'); await a.tick(60); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/now/.test(htBb(a)), 'EN: now');
+  a.noErrors();
+});
+test('Body Battery nach Neustart: einmal sofort holen trotz Abstand, nicht noch einmal im selben Lauf, keine Schleife ohne Kurve; Heute wird neu gezeichnet', async () => {
+  const kurve = `kurve:[[Date.now() - 36e5, 30], [Date.now() - 5 * 60e3, 22]]`, antw = k => `({schlaf:[{d:'${HT}', s:28800, e:'${HT}T06:30:00.0'}], hfv:[{d:'${HT}', v:60}], tage:[{d:'${HT}', rh:50, st:30}], ${k ? kurve + ', ' : ''}fehlt:[]})`;
+  const a = await htNetz(HT_OK); htSetz(a); a.$("S.hg.d[iso(0)].bw = 81; S.hg.last = Date.now(); S.hg.tryAt = Date.now() - 5 * 60e3; hgKurve = null; save(); navGo(null)");
+  eq(a.w.hgOffen(a.$('S.hg')), false, 'Nacht vollständig'); ok(a.w.hgFaellig(), 'Kurve fehlt nach Neustart: sofort fällig trotz Abstand');
+  a.$(`__antw = () => ${antw(true)}`); ok(a.w.hgAuto(0)); await until(a, () => a.$('__ruf.length') === 1 && !a.$('hgBusy'));
+  ok(/^Body Battery, Schätzung 22 aktuell, Stand jetzt$/.test(htVorl(a.w.document.querySelector('#hg-wz .hg-k-bb'))), 'Heute nach dem Abruf neu gezeichnet: ' + htVorl(a.w.document.querySelector('#hg-wz .hg-k-bb')));
+  eq(a.w.hgFaellig(), false, 'danach Tagesabstand');
+  a.$('hgKurve = null; S.hg.tryAt = Date.now() - 5 * 60e3'); eq(a.w.hgFaellig(), false, 'im selben Lauf nicht noch einmal');
+  /* Garmin liefert keine Kurve: ein Sonderabruf, dann nur noch im Tagesabstand */
+  const b = await htNetz(HT_OK); htSetz(b); b.$(`S.hg.last = Date.now(); S.hg.tryAt = Date.now() - 60e3; hgKurve = null; __antw = () => ${antw(false)}; save()`); ok(b.w.hgFaellig()); await b.w.hgSync(); eq(b.$('hgKurve'), null);
+  b.setNow(aeThu + b.$('HG_TAG_MS') - 60e3); eq(b.w.hgFaellig(), false, 'keine Schleife ohne Kurve'); b.setNow(aeThu + b.$('HG_TAG_MS')); eq(b.w.hgFaellig(), true, 'regulär im Tagesabstand');
+  a.noErrors(); b.noErrors();
+});
