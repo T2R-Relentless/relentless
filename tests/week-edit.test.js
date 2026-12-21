@@ -219,6 +219,7 @@ for (const [nm, dat] of [['Nachholung über Einheit, Ergebnis', `S.p.exe = {'3-3
     a.$(`${dat}; S.wk = 8; save()`);
     const tw = a.$('testWeeks(S.p)'), tS = a.$('testTaper(phases(S.p))'), nx = tw.filter(w => w > 7);
     ok(tw.includes(7), `Woche 7 ist Testwoche (${tw})`); ok(!tw.includes(8), `Woche 8 keine Testwoche (${tw})`);
+    eq(tw.filter(w => w > 3), [7, 13, 21, 29, 37, 45], 'Check in 7 ersetzt den regulären Check 5, ab 13 wie geplant (Fachregel 21.12.2026)');
     ok(nx[0] >= 12, `nächster Check ${nx[0]} mindestens 5 Wochen nach 7`);
     ok(nx.every(w => w < tS - 1 && !a.$(`testBad(phases(S.p), ${w})`)), 'nie in Erholung, Taper oder der Woche davor: ' + nx);
     ok(a.$('genWeek(S.p, 7).some(x => x && x.t === "test")'), 'Wochenplan 7 enthält den Check');
@@ -233,6 +234,22 @@ for (const [nm, dat] of [['Nachholung über Einheit, Ergebnis', `S.p.exe = {'3-3
     b.$('delete S.p.owedSince; tdFix(S.p)'); ok(!b.$('S.plan.some(x => x && x.t === "test")'), 'tdFix fügt keinen Check ein');
     a.noErrors(); b.noErrors();
   });
+
+/* Zuordnung gemachter Checks (Fachregel 21.12.2026): erst in Woche 10 gemacht → ersetzt 5, 13 rückt auf mindestens 15;
+   Nachholtest und vorgezogener Check in derselben Lücke → nur der erste ersetzt, der zweite ist Anker */
+test('Gemachter Check ersetzt höchstens einen regulären Check, Folgecheck mit 5 Wochen Abstand', async () => {
+  const a = await boot({now:at(2026, 11, 2)});
+  makePlan(a, {goal:'event', eventName:'X', eventDate:'2027-10-03', dist:150, hm:2000, fmt:'mara', ftp:305, weight:85.8, hours:7, commuter:true, commute:[false, true, true, false, false, false, false], commuteMin:55});
+  eq(a.$('testWeeks0(S.p)'), [5, 13, 21, 29, 37, 45], 'Basis-Testwochen');
+  a.$("S.p.exe = {'3-3':{plan:'Fitness-Check (nachgeholt): 20-Min-Test', min:60}}; S.p.res = {3:{ftp:300, st:'on'}, 10:{ftp:306, st:'on'}}; S.wk = 11");
+  let tw = a.$('testWeeks(S.p)'); ok(tw.includes(10) && !tw.includes(5) && !tw.includes(8), `10 ersetzt 5 (${tw})`);
+  const n13 = tw.filter(w => w > 10)[0]; ok(n13 >= 15 && !a.$(`testBad(phases(S.p), ${n13})`), `13 rückt auf ${n13} (mindestens 15, erlaubte Woche)`);
+  if (!a.$('testBad(phases(S.p), 15)')) eq(n13, 15, '13 → 15');
+  a.$("S.p.res = {6:{ftp:300, st:'on'}, 9:{ftp:306, st:'on'}}; S.p.exe = {}; S.wk = 10");
+  tw = a.$('testWeeks(S.p)'); ok(tw.includes(6) && tw.includes(9) && !tw.includes(5), `6 ersetzt 5, 9 bleibt sichtbar (${tw})`);
+  ok(!tw.includes(13) && tw.filter(w => w > 9)[0] >= 14, `9 ersetzt nicht zusätzlich 13, Abstand zu 9 (${tw})`);
+  a.noErrors();
+});
 
 /* Befinden und „Locker statt hart“: Schnappschuss vor der Änderung, „Rückgängig“ stellt den Plan exakt wieder her */
 async function weUndoBack(a){

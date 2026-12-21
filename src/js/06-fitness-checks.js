@@ -18,10 +18,15 @@ function testWeeksAt(p, M, base){
      auch nicht, wenn sie außerhalb der regulären Testwochen gemacht wurden (Fehler „Woche 7 zeigt den Test nicht mehr“) */
   const dn = testDoneWks(p), fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot) || dn.has(w), out = [], moved = [];
   /* Jeder nicht feste reguläre Check rückt hinter jeden früheren Anker bzw. schon verschobenen Check auf mindestens TEST_GAP Wochen,
-     dann auf die nächste erlaubte Woche – so oft, bis kein früherer Anker mehr zu nah liegt (auch hinter einer schon verschobenen Woche) */
+     dann auf die nächste erlaubte Woche – so oft, bis kein früherer Anker mehr zu nah liegt (auch hinter einer schon verschobenen Woche).
+     Liegt er nicht mehr vor der Woche vor dem Taper, entfällt er. */
   const near = q => [...M, ...moved].filter(x => x < q && q - x < TEST_GAP);
-  base.forEach(w => {
+  /* Zuordnung (Fachregel 21.12.2026): Der erste gemachte Check außerhalb der regulären Wochen in [w, nächste reguläre Woche) ist der
+     verspätet gemachte Check w und ersetzt ihn (höchstens einen); weitere gemachte Checks in derselben Lücke sind nur Anker */
+  const bs = new Set(base), dx = [...dn].filter(d => !bs.has(d)).sort((a, b) => a - b);
+  base.forEach((w, i) => {
     if (fixed(w)) { out.push(w); return; }
+    const nx = i + 1 < base.length ? base[i + 1] : Infinity; if (dx.some(d => d >= w && d < nx)) return;
     let q = w, n;
     while (q < tS - 1 && (n = near(q)).length) { q = Math.max(...n) + TEST_GAP; while (q < tS - 1 && testBad(ph, q)) q++; }
     if (q === w) { out.push(w); return; }
