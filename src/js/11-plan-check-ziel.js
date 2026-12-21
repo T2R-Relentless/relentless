@@ -10,15 +10,15 @@ const _psC = new Map();
 function planStats(p){
   const key = JSON.stringify({...p, course:p.course ? p.course.hm + ':' + p.course.seg.length + ':' + (p.course.laps || 1) : 0});
   if (_psC.has(key)) return _psC.get(key);
-  const ph = phases(p), tot = ph[ph.length - 1].to, tpS = (ph.find(x => x.key === 'taper') || {from:tot + 1}).from; let sum = 0, n = 0, maxL = 0, maxL10 = 0, wkT = 0, weT = 0, L2 = 0;
+  const ph = phases(p), tot = ph[ph.length - 1].to, tpS = (ph.find(x => x.key === 'taper') || {from:tot + 1}).from; let sum = 0, n = 0, maxL = 0, maxL10 = 0, wkT = 0, weT = 0, L2 = 0; const wm = []; /* F68: geplante Minuten je Woche für die Saison-Skyline (Fortschritt) */
   for (let w = 1; w <= tot; w++) {
     const pl = genWeek(p, w, true), k = (ph.find(x => w >= x.from && w <= x.to) || {}).key, ev = x => /^(Eventtag|Deine Zieltour)/.test(x.n || '');
-    if (k !== 'taper' && w > 1) { sum += pl.reduce((q, x) => q + (x.m || 0), 0); n++; }
+    wm[w] = pl.reduce((q, x) => q + (x.m || 0), 0); if (k !== 'taper' && w > 1) { sum += wm[w]; n++; }
     pl.forEach(x => { if (x.t === 'long' && !ev(x)) { maxL = Math.max(maxL, x.m); if (w < tpS && w >= tpS - 10) maxL10 = Math.max(maxL10, x.m); } });
     /* Paket C, Punkt 4: stärkste Woche und stärkstes Wochenende (Sa + So) vor dem Tapering */
     if (k !== 'taper' && w < tpS) { const T = pl.map(x => ev(x) || x.sub ? 0 : tss(x)); wkT = Math.max(wkT, T.reduce((q, v) => q + v, 0)); weT = Math.max(weT, T[5] + T[6]); if (w >= tpS - 10) for (let j = 0; j < 6; j++) { const a = pl[j], b = pl[j + 1]; if (a && b && a.m >= 120 && b.m >= 120 && !ev(a) && !ev(b)) L2 = Math.max(L2, a.m + b.m); } }
   }
-  const out = {tot, hAvg:n ? sum / n / 60 : p.hours, maxL, maxL10, wkT, weT, tpS, L2}; if (_psC.size > 30) _psC.clear(); _psC.set(key, out); return out;
+  const out = {tot, hAvg:n ? sum / n / 60 : p.hours, maxL, maxL10, wkT, weT, tpS, L2, wm}; if (_psC.size > 30) _psC.clear(); _psC.set(key, out); return out;
 }
 /* FTP-Prognose: Faustmodell. Möglicher Zuwachs G (in %) hängt von den Wochenstunden und vom Leistungsniveau ab und nähert sich mit der Zeit einem Plateau. */
 function ftpProj(p, h, weeks){
