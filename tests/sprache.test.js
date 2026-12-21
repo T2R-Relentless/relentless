@@ -103,7 +103,7 @@ test('Sprachassistent (großes Symbol): Aufnahme, Pause beendet sie, Satz geht o
   eq(L.n('/api/coach-wunsch'), 1, 'direkt an den Coach (S1)'); eq(JSON.parse(L.net.find(x => x.u === '/api/coach-wunsch').body).wunsch, 'Morgen nur 45 Minuten', 'Satz der Umschrift');
   eq(a.$('siSv'), true, 'Sprachassistent'); eq(a.w.document.getElementById('coWuIn'), null, 'kein Textfeld'); eq(a.w.document.getElementById('coWuNf'), null, 'auch kein Feld zum Nachfragen');
   const kt = a.$("document.getElementById('fx-cowu').textContent");
-  ok(!/Dafür passt nichts/.test(kt) && !/Morgen nur 45 Minuten/.test(kt), 'weder Antwort noch Umschrift als Text: ' + kt); ok(/Nochmal anhören/.test(kt), 'Nochmal anhören');
+  ok(!/Dafür passt nichts/.test(kt) && !/Morgen nur 45 Minuten/.test(kt), 'weder Antwort noch Umschrift als Text: ' + kt); ok(!/Nochmal anhören/.test(kt), 'kein „Nochmal anhören“ (Wunsch)');
   eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); ok(/Dafür passt nichts/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text));
   ok(/Dafür passt nichts/.test(a.$("document.getElementById('coWuLive').textContent")), 'Screenreader bekommt die Antwort');
   eq(a.$('S.si.s'), 3, 'Sekunden des Tages gezählt'); eq(a.$('S.si.d'), a.$('iso(0)'));
@@ -167,8 +167,8 @@ test('Sprachassistent: Vorschlag nur per Tipp, gesprochenes Ja bestätigt nichts
   await b.a.tick(10); ok(/Notruf 112/.test(b.a.$("document.getElementById('coWuLive').textContent")), 'Warntext auch für Screenreader'); eq(b.L.n('/api/sprache/stimme'), 0, 'G3: Gerätestimme');
   eq(b.a.$("document.activeElement && document.activeElement.textContent.trim()"), 'Heute Ruhetag', 'Fokus auf dem Knopf des Kastens');
   /* Ohne Vorlesen: wie bisher ins Feld (E2) */
-  /* Vorlesen ausschalten beendet den Sprachassistenten; „Nochmal anhören“ ruft dann nichts ab */
-  eq(b.a.$('siSv'), true); b.a.$('siVorSet(false)'); eq(b.a.$('siSv'), false); const ns = b.L.n('/api/sprache/stimme'); b.a.$('siNochmal()'); eq(b.L.n('/api/sprache/stimme'), ns);
+  /* Vorlesen ausschalten beendet den Sprachassistenten */
+  eq(b.a.$('siSv'), true); b.a.$('siVorSet(false)'); eq(b.a.$('siSv'), false);
   const c = await siApp({extra:'S.si.vor = 0'}); await siSprechen(c.a, c.L, 'si-heute'); await c.a.tick(30);
   eq(c.L.n('/api/coach-wunsch'), 0, 'ohne Vorlesen nicht direkt'); eq(c.a.$("document.getElementById('coWuIn').value"), 'Morgen nur 45 Minuten');
   a.noErrors(); b.a.noErrors(); c.a.noErrors();

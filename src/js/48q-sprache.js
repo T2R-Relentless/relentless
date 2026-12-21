@@ -270,24 +270,25 @@ function siHallu(t){ const x = String(t || '').toLowerCase().replace(/[.!?…,]+
 /* N2: Abbruchwörter führen zu nichts */
 const siAbbruch = t => /^(stopp?|stop|halt|abbrechen|vergiss es|nein,? lass (es|das|mal)|nein,? danke|doch nicht|nevermind|never mind|cancel|forget it)(?![a-zäöüß])/i.test(String(t || '').trim());
 /* Ansicht ohne Feld: großes Symbol und Tastatur, darunter nur, was getippt werden muss (W): Karte mit Vorher/Nachher, Knöpfe der
-   Rückfrage, Gesundheitskasten mit festem Text (G2), Fehler. Reine Antworten stehen nicht da, nur „Nochmal anhören“.
+   Rückfrage, Gesundheitskasten mit festem Text (G2), Fehler. Reine Antworten stehen nicht da (nur Verweis-Knöpfe).
    Für Screenreader liest #coWuLive die Antwort (coWuNachSend). */
 function siSvUi(st, body, puU){
   const mk = siMikro('heute', null, true), busy = st.st === 'sendet' || !!st.busy;
-  const noch = `<div class="mt-2 flex flex-wrap justify-center gap-2">${coWuB('siNochmal()', 'Nochmal anhören', false)}</div>`;
+  /* Knöpfe in einer mittigen Zeile, Verweise ohne Satz (der wird vorgelesen) */
+  const fnK = id => id ? coFnUi(id, '').replace('class="mt-3" id="fx-cofn"', 'id="fx-cofn"') : '';
+  const zeile = x => x ? `<div class="mt-3 sizeile">${x}</div>` : ''; /* Wunsch: kein „Nochmal anhören“; erneut fragen geht über die Welle */
   let b = '';
   if (busy) b = '';
   else if (st.nfErr) b = `<p class="mt-2 text-center text-sm" role="status" style="color:var(--coWarn)">${esc(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>${st.st === 'vorschlag' ? body : ''}`;
-  else if (st.st === 'antwort' && st.res) { const r = st.res; b = `${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap justify-center gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}${coFnUi(r.fn)}${noch}`; }
-  else if (st.st === 'keine' && st.res) b = `${coFnUi(st.res.fn, st.res.fnZ)}${st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : ''}${noch}`;
-  else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>${noch}`;
-  else if (st.st === 'funktion') b = coFnUi(st.fn);
+  else if (st.st === 'antwort' && st.res) { const r = st.res; b = zeile(`${r.quelle === 'fitOhne' ? coWuB('coFsEin()', 'Einschalten', true) : ''}${fnK(r.fn)}`); }
+  else if (st.st === 'keine' && st.res) b = `${st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : ''}${zeile(fnK(st.res.fn))}`;
+  else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>`;
+  else if (st.st === 'funktion') b = zeile(fnK(st.fn));
   else if (st.st !== 'leer') b = body;
   /* Tastatur im Fluss rechts neben der Welle (Design: absolut in der Kartenecke verdeckten sie Knöpfe und Hinweise) */
   const kb = `<button id="coWuBtn" class="sischreib sischreib-f" style="min-width:44px;min-height:44px" aria-label="Lieber schreiben" title="Lieber schreiben" aria-expanded="false" onclick="coWuAuf()">${svgI(SI_IC_TAST, 22)}</button>`;
   return `<div class="mt-3" id="fx-cowu" style="border-top:1px solid var(--line);padding-top:8px">${puU}<div class="sigross-w">${mk}${kb}</div>${b}</div>`;
 }
-function siNochmal(){ if (!siVor()) return; try { const t = coWuLiveTxt(coWuSt); if (t) siSprich(t); } catch (e) { elog(e); } }
 
 /* ---------- Zustimmung (einmalig, Art. 9) ---------- */
 /* Einwilligung öffnen: Fokus in den Dialog; danach zurück auf das Mikrofon bzw. den Knopf in den Einstellungen (Design 4) */
