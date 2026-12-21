@@ -96,9 +96,13 @@ export const KI_CACHE = {type:'ephemeral'};
 export function kiSystem(prompt){
   return (Array.isArray(prompt) ? prompt : [prompt || KI_PROMPT]).filter(t => typeof t === 'string' && t).map(t => ({type:'text', text:t, cache_control:KI_CACHE}));
 }
-export function kiBody(paket, prompt, schema){
-  return {model:KI_MODELL, max_tokens:KI_MAX_TOKENS, system:kiSystem(prompt), messages:[{role:'user', content:JSON.stringify(paket)}],
+export function kiBody(paket, prompt, schema, schnell){
+  const b = {model:KI_MODELL, max_tokens:KI_MAX_TOKENS, system:kiSystem(prompt), messages:[{role:'user', content:JSON.stringify(paket)}],
     output_config:{effort:KI_EFFORT, format:{type:'json_schema', schema:schema || KI_ANTWORT_SCHEMA}}};
+  /* Wunsch „Coach deutlich schneller ohne Qualitätseinbußen“ (21.12.2026): Fast Mode = dasselbe Modell mit derselben Denktiefe,
+     nur schnellere Ausgabe (bis 2,5×), doppelter Preis. Nur für „Frag den Coach“ (KI_WU_CFG.schnell). */
+  if (schnell) b.speed = 'fast';
+  return b;
 }
 /* Form der Antwort: genau das Feld spruch als Text, gekürzt. Inhalt prüft die App. */
 export function kiAntwort(a){
@@ -109,7 +113,8 @@ export function kiAntwort(a){
 /* F54: Mit Prompt-Caching zählt Anthropic den zwischengespeicherten Teil getrennt (input_tokens enthält ihn dann nicht). Damit das
    Monatsbudget nicht unbemerkt überzogen wird, zählen Schreiben in den Zwischenspeicher mit 1,25 und Lesen mit 0,1 (Preisfaktoren
    gegenüber normaler Eingabe), gerundet. */
-const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = Math.round((+u.input_tokens || 0) + (+u.output_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + .1 * (+u.cache_read_input_tokens || 0)); return isFinite(n) && n > 0 ? n : 0; };
+/* Fast Mode kostet das Doppelte: zählt doppelt, damit das Monatsbudget in Euro gleich bleibt */
+const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = Math.round(((+u.input_tokens || 0) + (+u.output_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + .1 * (+u.cache_read_input_tokens || 0)) * (u.speed === 'fast' ? 2 : 1)); return isFinite(n) && n > 0 ? n : 0; };
 /* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz.
    Bei zeit und netz ist tokens die Pauschale KI_PAUSCHAL. F41: o.schema und o.antwort (Formprüfung) als Parameter,
    ohne Angabe Spruch-Schema und kiAntwort. */
@@ -118,7 +123,10 @@ export async function kiAufruf(paket, o){
   try {
     /* F54: Prompt und Schema dürfen vom Paket abhängen (Wunsch-Weg: w5 mit Ergänzung und eigenem Schema) */
     const pr = typeof o.prompt === 'function' ? o.prompt(paket) : o.prompt, sc = typeof o.schema === 'function' ? o.schema(paket) : o.schema;
-    const r = await f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, pr, sc)), signal:ctl.signal});
+    const ruf = schnell => f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, pr, sc, schnell)), signal:ctl.signal});
+    let r = await ruf(!!o.schnell);
+    /* Fast Mode ausgelastet (429/529): sofort einmal in normaler Geschwindigkeit, statt zu warten oder zu scheitern */
+    if (o.schnell && (r.status === 429 || r.status === 529)) { try { await r.body?.cancel?.(); } catch (e) { /* egal */ } r = await ruf(false); }
     let j = null; try { j = await r.json(); } catch (e) { j = null; }
     const tokens = kiTokens(j);
     if (!r.ok) return {ok:false, code:r.status === 429 ? 'ki-rate' : r.status >= 500 ? 'ki-server' : 'http', tokens};
@@ -171,7 +179,7 @@ async function kiHandle(req, context, deps, cfg){
   const k = kiMonat(now), max = kiBudget(env.budget);
   let used = 0; try { const v = await st.get(k); used = v && isFinite(+v.tokens) ? +v.tokens : 0; } catch (e) { return gmErr(503, 'budget'); }
   if (used >= max) return gmErr(503, 'budget');
-  const r = await kiAufruf(paket, {key:env.key, fetch:deps.fetch, frist:deps.frist, prompt:cfg.prompt, schema:cfg.schema, antwort:cfg.antwort});
+  const r = await kiAufruf(paket, {key:env.key, fetch:deps.fetch, frist:deps.frist, prompt:cfg.prompt, schema:cfg.schema, antwort:cfg.antwort, schnell:!!cfg.schnell});
   if (r.tokens > 0) { try { const v = await st.get(k); await st.set(k, {tokens:(v && isFinite(+v.tokens) ? +v.tokens : used) + r.tokens}); } catch (e) { /* Zähler bestmöglich */ } }
   if (!r.ok) return gmJson(502, {error:'ki', grund:r.code});
   return gmJson(200, r.antwort);

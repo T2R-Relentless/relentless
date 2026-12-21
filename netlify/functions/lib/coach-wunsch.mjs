@@ -297,5 +297,5 @@ export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiW
 const kiWuPrompt0 = p => { if (p && p.v === 'f1') return KI_F1_PROMPT; const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
 export const kiWuPrompt = p => { const b = kiWuPrompt0(p); return kiDaHat(p) && p && (p.v === 'w5' || p.v === 'f1') ? [...(Array.isArray(b) ? b : [b]), KI_DA_PROMPT] : b; };
 export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
-export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX};
+export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }
