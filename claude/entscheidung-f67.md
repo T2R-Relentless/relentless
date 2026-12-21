@@ -1,4 +1,4 @@
-# F67 – Logbuch-Filter erweitert · Version 262
+# F67 – Logbuch-Filter erweitert · Version 263
 
 **Ergebnis:** Im Logbuch filterst du jetzt zusätzlich nach Distanz, Dauer, Höhenmetern, Belastung (TSS), Trainingsart und Bewertung (auch „nur Bestwerte“). Kompakt als 8 Auswahllisten in 4 Zeilen (338 pt hoch, aktive mit türkisem Rahmen). Mit „Sortieren“ stehen die weitesten, längsten oder höhenmeterreichsten Fahrten oben. Mehrere Filter wirken zusammen („und“). Dazu ist der Logbuch-Kopf neu (Vorschlag A, eckig wie die App): vier Kacheln km · Zeit · Höhenmeter · TSS steuern die Grafik, die gewählte zeigt „±x % zum Schnitt“; Woche/Monat/Alles als Segmentleiste, Blättern mit Datum unter der Grafik.
 **Ansehen:** Netlify-Vorschau nach dem Hochladen · **Prüfungen:** CI offen (erst nach Push) · 1095 Tests lokal ✓ · Code ✓ · Design ✓ (Kopf nachgeprüft) · Fachlich ✓ (Trainingswissenschaftler)
