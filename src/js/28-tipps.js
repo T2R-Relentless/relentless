@@ -125,6 +125,8 @@ const DYK = [
   ['hswg', 'Die Werte auf „Heute“ gibt es jetzt auch mittel und groß: als Verlauf über 7 oder 28 Tage, als Wochenbalken, als Form-Kurve mit Prognose oder als Bereitschaft heute. Unter „Startseite anpassen“ wählst du je Wert Darstellung und Größe.', 'Zur Darstellung', "hsDykDar()", () => !!S.p && hasStarted(S.p) && !hsAusL().includes('widgets')],
   /* F64: Logbuch-Filter; der Knopf öffnet das Logbuch mit dem Cursor im Suchfeld über der Liste */
   ['lbf', 'Eine ältere Fahrt gesucht? Im Logbuch tippst du über der Liste einen Namen, ein Datum wie 12.03. oder einen Monat wie März ein. Unter „Filter“ wählst du Jahr und Monat.', 'Zum Suchfeld', "lbfDyk()", () => !!S.p && ((S.arch || []).length + (S.man || []).length) >= 5],
+  /* F67: weitere Logbuch-Filter; der Knopf klappt „Filter“ im Logbuch auf, Fokus auf dem ersten Chip */
+  ['lbfx', 'Im Logbuch filterst du unter „Filter“ jetzt auch nach Distanz, Dauer, Höhenmetern je 10 km, Belastung, Trainingsart und Bewertung, etwa alle hügeligen Fahrten über 2 Stunden. Sortieren kannst du dort nach Distanz, Dauer oder Höhenmetern.', 'Zu den Filtern', "lbfxDyk()", () => !!S.p && ((S.arch || []).length + (S.man || []).length) >= 5],
   /* F64: Suche auf „Mehr“; der Knopf öffnet „Mehr“ mit dem Cursor im Suchfeld */
   ['srch', 'Du suchst eine Funktion oder Einstellung? Oben auf „Mehr“ findest du sie über das Suchfeld, etwa mit Puls, Sicherung oder Urlaub. Ein Tipp auf den Treffer führt direkt hin.', 'Zur Suche', "srDyk()", () => !!S.p],
   /* F63: Was der Coach sehen darf (je Datenart ein Haken), Notiz im Logbuch, Auffälligkeiten in der Coach-Karte; der Knopf öffnet den Abschnitt und führt zum ersten Haken */

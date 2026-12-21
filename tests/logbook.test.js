@@ -184,3 +184,120 @@ test('F64 Logbuch-Filter: Hinweis „Wusstest du schon?“ führt ins Suchfeld',
   a.$("dykGo(DYK.find(t => t[0] === 'lbf')[3])"); await a.tick(150); eq(a.$('pg'), 'logbook'); ok(a.$("document.activeElement && document.activeElement.id === 'lbf-q'"), 'Cursor im Suchfeld');
   const b = await boot(); makePlan(b, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'}); ok(!b.$("dykList().some(t => t[0] === 'lbf')"), 'ohne Fahrten kein Hinweis'); a.noErrors();
 });
+
+/* ---------- F67: weitere Filter (Distanz, Dauer, Höhenmeter je 10 km, Belastung, Trainingsart, Bewertung) und Sortieren ----------
+   Liste wie bei F64: g (Rolle 35 km, 75 min), s1 (Kraft), f (25 km, 50 min, 150 hm), e (60 km, 150 min, 900 hm, mit Leistung: TSS 212),
+   d (20 km, 45 min), c (50 km, 120 min, 600 hm), b (30 km, 60 min, ohne TSS), a (40 km, 90 min, 300 hm) */
+async function lbxApp(){
+  const a = await lbfApp(); a.$(`S.p.ftp = 250; S.man.find(x => x.id === 'e').np = 230; save(); render();`); return a;
+}
+const lbxSet = (a, o) => a.$(`lbfS = Object.assign({km:[], du:[], hm:[], ts:[], art:[], bw:[]}, ${JSON.stringify(o)}); lbfUpd(); lbfApply(lbfMemo.L0).map(x => x.id).join(',')`);
+
+test('F67 Logbuch-Filter: Stufen für Distanz, Dauer, Höhenmeter je 10 km und TSS, fehlende Werte, UND/ODER', async () => {
+  const a = await lbxApp();
+  eq(lbxSet(a, {km:['k1']}), 'f,d', 'unter 30 km; Rolle ohne km, Übungseinheit ausgeblendet'); eq(lbxSet(a, {km:['k2']}), 'c,b,a', '30 km gehört zu 30–60');
+  eq(lbxSet(a, {km:['k1', 'k3']}), 'f,e,d', 'in einer Gruppe ODER'); eq(lbxSet(a, {km:['k4']}), '');
+  eq(lbxSet(a, {du:['d1']}), 'f,d', 'unter 1 h'); eq(lbxSet(a, {du:['d2']}), 'g,b,a', '60 min gehört zu 1–2 h, Rolle hat eine Dauer'); eq(lbxSet(a, {du:['d3']}), 'e,c');
+  eq(lbxSet(a, {hm:['h2']}), 'f,d,b,a', 'wellig (50–99 hm je 10 km)'); eq(lbxSet(a, {hm:['h3']}), 'c'); eq(lbxSet(a, {hm:['h4']}), 'e', 'bergig ab 150'); eq(lbxSet(a, {hm:['h1']}), '');
+  eq(a.$("lbfVal({km:8, hm:200}, 'hm')"), null, 'unter 10 km keine Einordnung'); eq(a.$("lbfVal({km:40, hm:0}, 'hm')"), null, '0 hm ohne Wert'); eq(a.$("lbfVal({km:40, hm:300, in:1}, 'hm')"), null, 'Rolle ohne Wert');
+  eq(a.$("lbfVal({km:0, in:1, sec:3600}, 'km')"), null, 'Rolle mit 0 km'); eq(a.$("lbfVal({km:30, in:1, sec:3600}, 'km')"), null, 'Rolle mit virtuellen km');
+  eq(lbxSet(a, {ts:['t2']}), 'g,f,d,c,a', 'TSS 50 (geschätzt) zählt mit; Fahrt ohne TSS-Grundlage passt nicht'); eq(lbxSet(a, {ts:['t4']}), 'e', 'TSS aus Leistung (212)'); eq(lbxSet(a, {ts:['t1']}), '', 'ohne Wert nicht „gering“');
+  eq(a.$("lbfVal({sec:3600, tsr:{tss:0, src:'none'}}, 'ts')"), null); eq(a.$("lbfVal({sec:3600, tsr:{tss:40, src:'hr'}}, 'ts')"), 40);
+  eq(lbxSet(a, {km:['k2'], du:['d2']}), 'b,a', 'zwischen Gruppen UND'); eq(a.$("document.getElementById('lbf-n').textContent"), ' (2)', 'Zähler zählt aktive Gruppen');
+  ok(/Fahrten ohne den gewählten Wert passen zu keiner Stufe/.test(lbxSet(a, {hm:['h1']}) + a.text()), 'leere Liste erklärt fehlende Werte');
+  a.$("lbfTog('km', 'k9'); lbfTog('xx', 'k1'); lbfTog('so', 'zz')"); eq(a.$('lbfSo'), 'new', 'ungültige Werte werden verworfen'); eq(a.$('JSON.stringify(lbfS.km)'), '[]'); a.noErrors();
+});
+
+test('F67 Logbuch-Filter: Trainingsart (geplant, Zusatzfahrt mit Markierungen, Pendeln, ohne Eintrag nach IF)', async () => {
+  const a = await lbxApp();
+  a.$(`Object.assign(S.lb, {a:{k:'x', day:'2026-12-27', cls:'z2', cq:0}, b:{k:'x', day:'2026-12-28', cls:'hard', z5:1}, c:{k:'x', day:'2027-01-03', cls:'hard'},
+    d:{k:'p', day:'2027-01-04', n:'VO2max 5x4', t:'vo2', score:80, verdict:'ok', sm:45, am:45}, f:{k:'p', day:'2027-03-29', n:'Zwischenevent', t:'race', score:70}, g:{k:'c', day:'2027-03-30'}}); save(); render();`);
+  eq(lbxSet(a, {art:['thr']}), 'e,c', 'ohne Eintrag nach IF 0,92; alte harte Zusatzfahrt → Schwelle'); eq(lbxSet(a, {art:['iv']}), 'd,b', 'VO2max und hart mit ≥5 min Zone 5');
+  eq(lbxSet(a, {art:['rec']}), 'g', 'Pendeln → locker'); eq(lbxSet(a, {art:['race']}), 'f'); eq(lbxSet(a, {art:['base']}), '', 'Zusatzfahrt ohne Leistung/Puls: ohne Einordnung');
+  const art = o => a.$(`lbfArt(${JSON.stringify(o)})`);
+  eq([art({id:'q1', tsr:{IF:.55}}), art({id:'q1', tsr:{IF:.7}}), art({id:'q1', tsr:{IF:.8}}), art({id:'q1', tsr:{IF:.95}}), art({id:'q1', tsr:{tss:0, src:'none'}})], ['rec', 'base', 'thr', 'thr', null], 'ohne Eintrag wie xrClass');
+  a.$(`S.lb.q2 = {k:'x', cls:'z2'}; S.lb.q3 = {k:'p', t:'sst'}; S.lb.q4 = {k:'p', t:'long'}; S.lb.q5 = {k:'p', t:'test'}; S.lb.q6 = {k:'p', t:'com'}; S.lb.q7 = {k:'x', cls:'tempo'}; S.lb.q8 = {k:'x', cls:'rec'};`);
+  eq(['q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'].map(id => art({id})), ['base', 'thr', 'base', 'test', 'rec', 'thr', 'rec'], 'Tabelle der Trainingsarten');
+  eq(art({id:'s1', sq:1}), null, 'Übungseinheit ohne Art'); a.noErrors();
+});
+
+test('F67 Zusatzfahrt: Markierungen beim Entstehen, xrClass unverändert, alte Einträge', async () => {
+  const a = await lbxApp(), zp = h => `[600, 600, 600, 300, ${h}, 0, 0]`;
+  eq(a.$(`xrMarks({ifv:null, zh:null})`), {cq:0}, 'ohne Leistung und Puls'); eq(a.$(`xrMarks({ifv:null, zh:[100, 100, 100, 100, 100]})`), {}, 'mit Puls');
+  eq(a.$(`xrMarks({ifv:.9, zp:${zp(300)}})`), {z5:1}, '5 min in Zone 5'); eq(a.$(`xrMarks({ifv:.9, zp:${zp(299)}})`), {}, 'knapp darunter');
+  eq(a.$(`xrClass({ifv:null})`), 'z2', 'Rückfallwert von xrClass bleibt'); eq(a.$(`xrClass({ifv:.9, zp:${zp(300)}})`), 'hard');
+  const l = a.$(`lbFromExtra({id:'n1', day:'2027-04-01', cls:'z2', cq:0, msgs:[]}, null)`); eq([l.cls, l.cq, l.z5], ['z2', 0, undefined], 'Markierung im Logbuch, Klasse für die Anzeige unverändert');
+  eq(a.$(`lbFromExtra({id:'n2', day:'2027-04-01', cls:'hard', z5:1, msgs:[]}, null).z5`), 1);
+  const o = a.$(`lbFromExtra({id:'n3', day:'2027-04-01', cls:'hard', msgs:[]}, null)`); ok(!('cq' in o) && !('z5' in o), 'alte Zusatzfahrt ohne Markierungen'); a.noErrors();
+});
+
+test('F67 Logbuch-Filter: Bewertung (Reihenfolge der Regeln) und Bestwert wie mmPr', async () => {
+  const a = await lbxApp(), bw = l => a.$(`S.lb.zz = ${JSON.stringify(l)}; lbfBw({id:'zz'})`);
+  eq(bw({k:'p', t:'base', score:90, verdict:'ok', sm:60, am:60}), 'ok'); eq(bw({k:'p', t:'thr', score:60, verdict:'under', sm:60, am:60}), 'under'); eq(bw({k:'p', t:'vo2', score:60, verdict:'wrong'}), 'under');
+  eq(bw({k:'p', t:'vo2', score:60, verdict:'over', sm:60, am:40}), 'over', 'over vor Dauer'); eq(bw({k:'p', t:'base', score:70, verdict:'ok', sm:60, am:40}), 'under', 'Dauer < 0,75');
+  eq(bw({k:'p', t:'base', score:70, verdict:'ok', sm:60, am:80}), 'over', 'Dauer > 1,3'); eq(bw({k:'p', t:'base', score:70, verdict:'ok', sm:60, am:78}), 'ok', 'Dauer genau 1,3');
+  eq([bw({k:'p', t:'base', score:null, verdict:'ok'}), bw({k:'p', t:'base', score:50, verdict:'nodata'}), bw({k:'p', t:'race', score:80, verdict:'ok'}), bw({k:'x', cls:'z2'}), bw({k:'p', t:'base', score:80})], [null, null, null, null, 'ok'], 'nicht bewertet; alte Einträge ohne sm');
+  /* Bestwert: gleiche Menge wie mmPr für jede Fahrt (zufällige Werte, gleicher Tag, Teilwerte, ausgeschlossene, kurze fragliche Werte) */
+  a.$(`(() => { const m = {}; for (let k = 0; k < 80; k++) { const id = 'm' + String(k).padStart(3, '0'), d = '2026-' + String(1 + (k * 7) % 12).padStart(2, '0') + '-' + String(1 + (k * 5) % 27).padStart(2, '0');
+    m[id] = {d, v:MM_D.map((t, i) => (k * 37 + i * 11) % 9 === 0 ? 0 : Math.round(150 + 250 * Math.random())), s:k % 7 === 0 ? 'a' : 'f', ...(k % 11 === 0 ? {x:1} : {}), ...(k % 13 === 0 ? {q:'r'} : {}), ...(k % 26 === 0 ? {ok:1} : {}), n:'R' + k}; }
+    S.mm = m; mmSeeded = true; })()`);
+  const want = a.$("Object.keys(S.mm).filter(id => mmPr(id).length).sort().join()"), got = a.$("lbfMemo.pr = null; [...lbfPrSet()].sort().join()");
+  ok(want.length > 0, 'es gibt Bestwerte'); eq(got, want, 'chronologisch mit laufendem Höchstwert = mmPr');
+  /* in der Liste: e mit Bestwert gegenüber c, zusammengeführte Fahrten über einen Abschnitt */
+  a.$(`S.mm = {c:{d:'2027-01-03', v:MM_D.map(() => 200), s:'f'}, e:{d:'2027-03-28', v:MM_D.map(() => 220), s:'f'}}; S.lb.e = {k:'p', day:'2027-03-28', t:'base', score:85, verdict:'ok', sm:150, am:150}; save(); render();`);
+  eq(lbxSet(a, {bw:['pr']}), 'e', 'Bestwert; die erste Fahrt mit Leistung zählt nie'); eq(lbxSet(a, {bw:['ok']}), 'e'); eq(lbxSet(a, {bw:['under', 'pr']}), 'e');
+  eq(a.$("lbfMemo.pr = new Set(['x2']); lbfHit({id:'grp1', grp:['x1', 'x2']})"), true, 'zusammengeführt: ein Abschnitt reicht'); a.noErrors();
+});
+
+test('F67 Logbuch-Filter: Sortieren, flache Liste mit Jahr, fehlende Werte am Ende, Gleichstand nach Datum', async () => {
+  const a = await lbxApp(), so = k => a.$(`lbfTog('so', '${k}'); lbfApply(lbfMemo.L0).map(x => x.id).join(',')`);
+  eq(so('km'), 'e,c,a,b,f,d,g', 'Distanz, Rolle ohne km am Ende, Übungseinheit ausgeblendet');
+  eq(so('du'), 'e,c,a,g,b,f,d'); eq(so('hm'), 'e,c,a,b,f,d,g', 'Höhenmeter, Rolle ohne hm am Ende');
+  ok(!/Woche ab/.test(a.$("document.getElementById('lbf-list').textContent")) && /2026/.test(a.$("document.getElementById('lbf-list').innerText")), 'ohne Wochenköpfe, Jahr in der Zeile');
+  eq(a.$("document.getElementById('lbf-n').textContent"), ' (1)', 'abweichende Sortierung zählt');
+  a.$("S.man.find(x => x.id === 'f').km = 30; S.man.find(x => x.id === 'b').km = 30; render()"); eq(a.$("lbfApply(lbfMemo.L0).map(x => x.id).join(',')"), 'e,c,a,b,f,d,g', 'Höhenmeter unverändert');
+  eq(so('km'), 'e,c,a,f,b,d,g', 'Gleichstand: neuere zuerst');
+  eq(so('new'), 'g,s1,f,e,d,c,b,a', 'Neueste ohne weiteren Filter: ganze Liste mit Übungseinheit'); ok(/Woche ab/.test(a.$("document.getElementById('lbf-list').textContent")), 'Wochenköpfe wieder da'); a.noErrors();
+});
+
+test('F67 Logbuch-Filter: Chips ohne render(), Fokus bleibt, 44 pt, Zurücksetzen leert alles, nichts gespeichert', async () => {
+  const a = await lbxApp(); a.$("lbfOpen = true; render()"); a.$('window.__rn = 0; const __r1 = render; render = function(){ window.__rn++; return __r1.apply(this, arguments); }');
+  const n = a.$("document.querySelectorAll('#fx-lbf .lbf-ch').length"); eq(n, 4 + 4 + 4 + 4 + 6 + 4 + 4, 'alle Chips');
+  eq(a.$("[...document.querySelectorAll('#fx-lbf .lbf-ch')].filter(b => b.offsetHeight < 44 || b.offsetWidth < 44).length"), 0, 'Tippflächen ≥ 44 pt');
+  a.$("window.__b = document.querySelector('#fx-lbf .lbf-ch[data-g=\"du\"][data-k=\"d3\"]'); __b.focus(); __b.click()");
+  eq(a.$('window.__rn'), 0, 'kein render()'); ok(a.$('document.activeElement === window.__b && window.__b.isConnected'), 'Fokus bleibt auf dem Chip');
+  eq([a.$("__b.getAttribute('aria-pressed')"), a.$("__b.classList.contains('btn')")], ['true', true]); eq(lbfIds(a), 'e,c'); eq(lbfCntT(a), '2 von 8 Einträgen · Zurücksetzen');
+  a.$("document.querySelector('#fx-lbf .lbf-ch[data-g=\"so\"][data-k=\"km\"]').click()"); eq(a.$("[...document.querySelectorAll('#fx-lbf .lbf-ch[data-g=\"so\"]')].filter(b => b.getAttribute('aria-pressed') === 'true').length"), 1, 'Sortieren: Einzelauswahl');
+  eq(a.$("document.getElementById('lbf-n').textContent"), ' (2)'); a.$("__b.click()"); eq(a.$("__b.getAttribute('aria-pressed')"), 'false', 'Chip wieder aus');
+  a.$("lbfTog('art', 'thr'); lbfTog('bw', 'pr'); lbfSet('y', '2027')"); eq(a.$('window.__rn'), 0); a.$('save()'); await a.tick(20);
+  ok(!/lbfS|lbfSo|"pr"/.test(JSON.stringify(a.store())), 'Auswahl nicht im Speicher');
+  a.$('lbfReset()'); eq([a.$('lbfSo'), a.$('JSON.stringify(lbfS)'), a.$('lbfY')], ['new', '{"km":[],"du":[],"hm":[],"ts":[],"art":[],"bw":[]}', ''], 'Zurücksetzen leert alles');
+  eq(a.$("document.querySelectorAll('#fx-lbf .lbf-ch[aria-pressed=\"true\"]').length"), 1, 'nur „Neueste“ gewählt'); eq(lbfShown(a), 8); a.noErrors();
+});
+
+test('F67 Logbuch-Filter: Englisch ohne fehlende Übersetzungen, dunkel, Hinweis „Wusstest du schon?“', async () => {
+  const a = await lbxApp(); a.$("S.theme = 'dark'"); a.w.__iMiss = new Map(); await a.en(); a.$("lbfOpen = true"); a.page('logbook');
+  a.$("lbfTog('hm', 'h4'); lbfTog('ts', 't1')"); const t = a.text();
+  ok(/Climbing per 10 km/.test(t) && /Load \(TSS\)/.test(t) && /TSS 100 = 1 hour at your FTP/.test(t) && /Training type/.test(t) && /Sort by/.test(t) && /mountainous/.test(t) && /Newest/.test(t), 'englisch: ' + t.slice(0, 900));
+  ok(/match no level/.test(t), 'leere Liste englisch');
+  a.$("lbfTog('ts', 't1'); lbfTog('so', 'du')"); a.$("S.lang = 'en'"); a.page('logbook'); eq([...a.w.__iMiss.keys()].filter(k => !/undefined/.test(k)), [], 'keine fehlenden Übersetzungen im Logbuch (auch flache Liste)');
+  const b = await lbfApp(); ok(b.$("dykList().some(t => t[0] === 'lbfx')"), 'Hinweis ab 5 Fahrten'); b.w.navGo(null);
+  b.$("dykGo(DYK.find(t => t[0] === 'lbfx')[3])"); await b.tick(150); eq(b.$('pg'), 'logbook'); ok(b.$("document.getElementById('fx-lbf').open"), 'Filter aufgeklappt');
+  ok(b.$("document.activeElement && document.activeElement.classList.contains('lbf-ch') && document.activeElement.dataset.k === 'k1'"), 'Fokus auf dem ersten Chip');
+  a.noErrors(); b.noErrors();
+});
+
+test('F67 Logbuch-Filter: 1200 Fahrten mit allen Gruppen und Bestwert unter 50 ms', async () => {
+  const a = await boot({now:at(2027, 4, 7)}); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'});
+  a.$(`(() => { const R = [], M = {}, L = {}; for (let k = 0; k < 1200; k++) { const t = new Date(2023, 0, 1 + k).getTime(), day = new Date(t).toISOString().slice(0, 10), id = 'p' + k;
+    R.push({id, n:'Fahrt ' + k, day, ts:day + 'T08:00:00.000Z', km:20 + (k * 13) % 110, sec:1800 + (k * 377) % 14000, hm:(k * 97) % 2200, tss:30 + (k * 7) % 200, np:k % 3 ? 150 + (k * 11) % 150 : 0, in:k % 17 === 0 ? 1 : 0});
+    M[id] = {d:day, v:MM_D.map((x, i) => Math.round(150 + 300 * Math.random())), s:'f', n:'Fahrt ' + k};
+    L[id] = k % 2 ? {k:'p', day, n:'Einheit', t:['base', 'thr', 'vo2', 'rec', 'sst'][k % 5], score:60 + k % 40, verdict:['ok', 'under', 'over'][k % 3], sm:90, am:60 + k % 60, at:k} : {k:'x', day, cls:['z2', 'hard', 'tempo', 'rec'][k % 4], ...(k % 8 === 1 ? {z5:1} : {}), at:k}; }
+    S.man = R; S.mm = M; mmSeeded = true; S.lb = L; S.p.ftp = 250; save(); })()`);
+  a.page('logbook'); eq(a.$('lbfMemo.L0.length') >= 1100, true, 'Liste mit vielen Fahrten');
+  const ms = a.$(`(() => { lbfS = {km:['k2', 'k3'], du:['d2', 'd3'], hm:['h2', 'h3'], ts:['t2', 't3'], art:['thr', 'iv', 'base'], bw:['ok', 'pr']}; lbfSo = 'km'; lbfMemo.pr = null;
+    const t0 = performance.now(); const L = lbfApply(lbfMemo.L0); const t1 = performance.now(); return [Math.round((t1 - t0) * 10) / 10, L.length]; })()`);
+  const up = a.$(`(() => { lbfMemo.pr = null; const t0 = performance.now(); lbfUpd(); return Math.round((performance.now() - t0) * 10) / 10; })()`);
+  console.log(`F67 Laufzeit 1200 Fahrten: Filter+Bestwert ${ms[0]} ms (${ms[1]} Treffer), mit Liste ${up} ms`);
+  ok(ms[1] > 0, 'Treffer vorhanden'); ok(ms[0] < 50, `Filter mit Bestwert ${ms[0]} ms`); a.noErrors();
+});

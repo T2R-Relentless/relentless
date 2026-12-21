@@ -384,6 +384,10 @@ function xrClass(e){
   const zh = e.zh; if (zh) { const t = zh.reduce((q, v) => q + v, 0) || 1, hi = (zh[3] + zh[4]) / t, mid = zh[2] / t; if (hi >= .15 || zh[3] + zh[4] >= 900) return 'hard'; if (mid + hi >= .3) return 'tempo'; return zh[0] / t > .7 ? 'rec' : 'z2'; }
   return 'z2';
 }
+/* F67: Markierungen für den Logbuch-Filter „Trainingsart“, beim Entstehen der Zusatzfahrt gespeichert (xrClass bleibt unverändert):
+   cq:0 = keine Leistungs- und Pulsdaten (xrClass fällt dann auf z2 zurück, im Filter „ohne Einordnung“),
+   z5:1 = mindestens 5 Minuten in Leistungszone 5 oder höher (hart → Intervalle, sonst Schwelle) */
+function xrMarks(e){ const zp = e && e.zp, hiS = zp ? zp.slice(4).reduce((q, v) => q + v, 0) : 0; return {...(e && e.ifv == null && !e.zh ? {cq:0} : {}), ...(hiS >= 300 ? {z5:1} : {})}; }
 function xrWeekTss(i){
   const plan = S.plan || [], po = plan.map((x, k) => pOrig(plan, k)), planned = po.reduce((q, x) => q + (x && x.m ? tss(x) : 0), 0);
   const days = [0, 1, 2, 3, 4, 5, 6].map(dstr), act = allActs().filter(a => days.includes(a.day)).reduce((q, a) => q + (a.tss || 0), 0);
@@ -400,7 +404,7 @@ function exeExtra(a, st, hr){
     const i = [0, 1, 2, 3, 4, 5, 6].find(k => dstr(k) === a.day), cur = i != null, ftp = S.p.ftp, hasP = !!(a.np && ftp && !a.est);
     const e = {id:a.id, k:'x-' + a.id, ts:a.ts, day:a.day, w:cur ? S.wk : null, i:cur ? i : null, n:a.n, sec:a.sec, km:a.km, hm:a.hm || 0, tss:a.tss, np:a.np || 0, hasP, ifv:hasP ? Math.round(a.np / ftp * 100) / 100 : null, at:Date.now(), x:null, seen:false};
     try { vzKeep(e, a); } catch (er) { elog(er); }
-    e.cls = xrClass(e);
+    e.cls = xrClass(e); Object.assign(e, xrMarks(e));
     const msgs = [], P = cur ? (phases(S.p).find(x => S.wk >= x.from && S.wk <= x.to) || {}) : {}, dur = mm(Math.round(a.sec / 60));
     const how = hasP ? `Ø ${Math.round(a.np)} W normalisiert, ${Math.round(e.ifv * 100)} % deines FTP` : a.hrAvg ? `Ø Puls ${a.hrAvg}` : '';
     msgs.push(`${cur ? DAYS[i] : fmt(a.day)}: ${a.km.toLocaleString('de-DE')} km in ${dur}${a.hm >= 200 ? `, ${a.hm.toLocaleString('de-DE')} hm` : ''}, ${XR_CLS[e.cls][0]}${how ? ` (${how})` : ''}. Belastung TSS ${a.tss}${a.est ? ' (geschätzt)' : ''}.`);
