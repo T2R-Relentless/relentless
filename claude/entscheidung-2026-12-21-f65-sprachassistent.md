@@ -9,7 +9,7 @@
   - Bei Planänderungen die Karte mit Vorher/Nachher und den Knöpfen
   - Die Knöpfe einer Rückfrage
   - Der Gesundheitskasten mit Warntext und Notruf 112
-  - Fehlerhinweise und „Nochmal anhören“
+  - Fehlerhinweise und Knöpfe zu App-Funktionen (z. B. „Formkurve ansehen“), ohne Erklärsatz
 - **Sicherheit:**
   - Ein gesprochenes „Ja“ bestätigt nie etwas.
   - Gesundheitswörter haben immer Vorrang, auch hinter „Stopp, …“.
@@ -29,7 +29,7 @@
 
 ## Risiken
 - Die Umschrift wird nicht angezeigt, ein Hörfehler fällt nur an der Karte auf. Folgeaufgabe: gesprochenes Echo („Du möchtest …“) und Knöpfe bei fünfzehn/fünfzig.
-- Ganz ohne Ton (kein Stimmen-Dienst und keine Systemstimme) bleibt nur „Nochmal anhören“.
+- Ganz ohne Ton (kein Stimmen-Dienst und keine Systemstimme) geht eine Antwort verloren; dann über die Tastatur fragen.
 - Auf einem echten iPhone mit VoiceOver ist es noch nicht geprüft.
 
 **Freigeben:** „Ja, hochladen“ → ein PR mit der Leuchtrand-Korrektur und dem Sprachassistenten · **Ändern:** einfach sagen
