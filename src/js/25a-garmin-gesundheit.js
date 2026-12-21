@@ -39,8 +39,10 @@ function hgGruppe(e){
   const weg = L => L.forEach(k => { delete e[k]; }), da = L => L.filter(k => e[k] != null), sum = L => da(L).reduce((a, k) => a + e[k], 0);
   /* Ruhepuls nur, wenn es wirklich einer ist: am selben Tag gültiger Schlaf und nicht das Tagesminimum (rm), gleich ob aus restingValue
      oder restingHeartRate (rr). Sonst setzt Garmin den kleinsten Puls des Tages ein, ohne Uhr den einer Fahrt: weg, überall. */
-  if (e.rh != null && (e.sl == null || e.rm)) weg(['rh', 'rm', 'rr']);
-  if (e.rh == null) weg(['rm', 'rr']);
+  /* Merker rx (Fehlerkorrektur nach F62): Ruhepuls verworfen, an einem Tag mit Uhr-Wert. Nur fürs Wort „ohne Schlaf“ auf Heute, nie ein Wert. */
+  if (e.rh != null && (e.sl == null || e.rm)) { if (e.sl != null || e.st != null || e.hv != null) e.rx = 1; weg(['rh', 'rm', 'rr']); }
+  if (e.rh == null) weg(['rm', 'rr']); else delete e.rx;
+  if (e.st == null && e.sl == null && e.hv == null) delete e.rx;
   /* Werte, die ohne Uhr entstehen können (aus Fahrten oder Garmins Schätzung), nur an Tagen mit Uhr-Wert (Stress-Tagesmittel, Schlaf oder HFV) */
   if (e.st == null && e.sl == null && e.hv == null) weg(['bx', 'bn', 'bc', 'bd', 'bw', 'bs', 're', 'ox', 'sp', 'im', 'iv']);
   if (e.st == null || sum(HG_SX) > 1500 || !da(HG_SX).some(k => e[k] > 0)) weg(HG_SX);
@@ -93,7 +95,7 @@ function hgLies(j, von, bis){
 }
 /* Neue Werte über die alten legen. Was Garmin gerade nicht liefert, bleibt stehen. */
 function hgMisch(alt, neu){
-  const d = {...alt}; Object.keys(neu).forEach(k => { const a = {...(d[k] || {})}; if (neu[k].rh != null) { delete a.rm; delete a.rr; } if (neu[k].sl != null) HG_PH.concat('aw').forEach(f => delete a[f]); d[k] = {...a, ...neu[k]}; }); return d;
+  const d = {...alt}; Object.keys(neu).forEach(k => { const a = {...(d[k] || {})}; if (neu[k].rh != null) { delete a.rm; delete a.rr; delete a.rx; } if (neu[k].sl != null) HG_PH.concat('aw', 'rx').forEach(f => delete a[f]); d[k] = {...a, ...neu[k]}; }); return d;
 }
 /* Fachregel (Fehlerkorrektur Abruf tagsüber): Nachtwerte von heute vollständig? Schlaf, HFV und Ruhepuls gültig (Ruhepuls ohne Tagesminimum);
    ohne HFV-Gerät (keine HFV in 14 Tagen) zählt HFV nicht. Dann bleiben sie für den Tag fest (nicht, solange ein gescheiterter Teil
@@ -105,7 +107,7 @@ function hgNachtFest(d, t){
 }
 /* Nachtwerte eines Tages (mit Merkern und Schlafphasen) aus dem alten Stand in den neuen übernehmen; Tageswerte bleiben neu */
 function hgNachtBehalt(alt, d, t){
-  const a = alt[t] || {}, e = {...(d[t] || {})}; ['sl', 'hv', 'rh', 'rm', 'rr', 'aw', 'ss', 'sb'].concat(HG_PH).forEach(f => { if (a[f] != null) e[f] = a[f]; else delete e[f]; }); return {...d, [t]:e};
+  const a = alt[t] || {}, e = {...(d[t] || {})}; ['sl', 'hv', 'rh', 'rm', 'rr', 'rx', 'aw', 'ss', 'sb'].concat(HG_PH).forEach(f => { if (a[f] != null) e[f] = a[f]; else delete e[f]; }); return {...d, [t]:e};
 }
 /* Uhr-Wert heute oder gestern (Stress-Tagesmittel, Schlaf oder HFV): ohne ihn keine Body-Battery-Kurve, sie kann ohne Uhr entstehen */
 const hgUhrTag = (d, tag) => [tag, addD(tag, -1)].some(k => { const x = d && d[k]; return !!x && (x.st != null || x.sl != null || x.hv != null); });
@@ -129,7 +131,7 @@ function hgNorm(o){
   const d = o.d && typeof o.d === 'object' && !Array.isArray(o.d) ? o.d : {}, q = {};
   Object.keys(d).forEach(k => { const x = d[k]; if (!hgTagOk(k) || !x || typeof x !== 'object') return; const e = {};
     HG_FELD.forEach(f => { const v = hgV(f, x[f]); if (v != null) e[f] = v; });
-    if (x.rm && e.rh != null) e.rm = 1; if (x.rr && e.rh != null) e.rr = 1; hgGruppe(e); if (Object.keys(e).length) q[k] = e; });
+    if (x.rm && e.rh != null) e.rm = 1; if (x.rr && e.rh != null) e.rr = 1; if (x.rx === 1 && e.rh == null) e.rx = 1; hgGruppe(e); if (Object.keys(e).length) q[k] = e; });
   r.d = hgKurz(q, iso(0)); return r;
 }
 

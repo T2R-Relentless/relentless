@@ -24,7 +24,7 @@ const SR_T = {
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Persönlicher Coach', coki:'Pro-Version', cowu:'Frag den Coach', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
-  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute',
+  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung',
   lbf:'Fahrten im Logbuch finden', coda:'Was der Coach sehen darf'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
@@ -70,7 +70,7 @@ const SR_SYN = [
   [['wvor', 'wnach', 'fuel', 'w-calc', 'w-waehrend'], 'essen ernaehrung food nutrition kohlenhydrate carbs riegel gel trinken'],
   [['hg', 'hgab'], 'schlaf sleep hfv hrv ruhepuls body battery stress'],
   [['commute'], 'arbeitsweg commute arbeit'],
-  [['hs', 'hsl'], 'startseite home heute karten widgets'],
+  [['hs', 'hsl', 'hswg'], 'startseite home heute karten widgets gross groesse darstellung verlauf balken bereitschaft'],
   [['inst'], 'installieren install homescreen'],
   [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice']
 ];

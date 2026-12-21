@@ -1,0 +1,193 @@
+/* ---------- F66: Große Widgets, Darstellung je Wert, Aufbau-Effekt (Präfix hs, Teil 2 zu 20a) ----------
+   Fachregeln: f66-fachregeln (Trainingswissenschaftler, 20.12.2026). Alle Zahlen, Wörter und „–“-Gründe kommen aus denselben Rechnungen wie
+   die kleinen Werte und die Seiten (hgStufe/hgBase, hgHeute/hgTitel, vzRows, weekStrip/wsZahl); keine neue Formel, keine Punktzahl, kein Ziel.
+   - klein (1 Einheit): hgRing in der gewählten Form (hsWgKlein, Form über hsFoAkt), mittel 2 / groß 4 Einheiten: Verlauf, Wochenbalken,
+     Form-Kurve, Bereitschaft. Fehlen Daten: blasser Platzhalter mit Grund, nie ein Ersatzwert.
+   - Aufbau-Effekt: nur beim ersten Öffnen am Tag (Merker im Gerät, nicht in der Sicherung), aus bei „Bewegung reduzieren“. Die Zahl steht immer
+     als Endwert im HTML; das Hochzählen zeigt nur ein darübergelegtes Bild (CSS ::after), Vorleseprogramme und Tests sehen den Endwert. */
+const HS_ANIM_LS = 'relentless.hs.anim';
+const HS_GN = {hv:'HFV', rh:'Ruhepuls', ctl:'Fitness', tsb:'Form', sl:'Schlaf', sp:'Schritte', it:'Intensität', tz:'Trainingszeit'};
+/* Aufbau heute: −1 = nein; sonst die schon vergangenen ms (0 = beginnt jetzt). Ein weiteres render() in den ersten 1,8 s setzt den Aufbau
+   an derselben Stelle fort (negative Verzögerung --hsv). Der Tagesmerker kommt erst, wenn der Aufbau 1,8 s auf dem Bildschirm stand (hsAnimMerk);
+   war „Heute“ vorher weg oder die App im Hintergrund, beginnt er beim nächsten Öffnen neu. */
+const HS_ANIM_MS = 1800;
+let hsAnimT0 = 0;
+function hsAnimHeute(){
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return -1;
+    const now = performance.now(); if (hsAnimT0 && now - hsAnimT0 < HS_ANIM_MS) return now - hsAnimT0;
+    if (localStorage.getItem(HS_ANIM_LS) === iso(0)) return -1;
+    hsAnimT0 = now; setTimeout(hsAnimMerk, HS_ANIM_MS); return 0; } catch (e) { return -1; }
+}
+function hsAnimMerk(){
+  try { const g = document.getElementById('hg-wz'); if (g && g.classList.contains('hs-anim') && document.visibilityState !== 'hidden') localStorage.setItem(HS_ANIM_LS, iso(0)); } catch (e) { elog(e); }
+  hsAnimT0 = 0;
+}
+/* Ganze Zahlen zählen gestaffelt hoch (700 ms, Verzögerung des Platzes); der Text bleibt der Endwert */
+function hsAnimZahl(){
+  try { const g = document.getElementById('hg-wz'); if (!g || !g.classList.contains('hs-anim')) return;
+    g.querySelectorAll('.hg-rgz, .hs-gzl').forEach(el => {
+      const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return; const m = /^([+−]?)(\d+)$/.exec(tn.nodeValue.trim()); if (!m || !(+m[2] > 0)) return;
+      const z = +m[2], sp = document.createElement('span'); sp.className = 'hs-zc'; sp.textContent = tn.nodeValue; el.replaceChild(sp, tn);
+      const b = el.closest('.hs-wb'), d = b ? parseFloat(getComputedStyle(b).getPropertyValue('--d')) || 0 : 0, t0 = (hsAnimT0 || performance.now()) + d + 150;
+      const f = n => { if (!sp.isConnected) return; const k = Math.min(1, Math.max(0, (n - t0) / 700)), e = 1 - Math.pow(1 - k, 3); sp.setAttribute('data-c', m[1] + Math.round(z * e)); if (k < 1) requestAnimationFrame(f); else sp.className = ''; };
+      sp.setAttribute('data-c', m[1] + '0'); requestAnimationFrame(f);
+    }); } catch (e) { elog(e); }
+}
+
+/* ---------- Ein Platz ---------- */
+function hsWgEin(o, ctx){ return o.f === 'v' ? hsWgVerl(o, ctx) : o.f === 'b' ? hsWgBalk(o) : o.f === 'k' ? hsWgFormK() : o.f === 'e' ? hsWgBer(ctx) : hsWgKlein(o, ctx); }
+/* klein: derselbe Wert wie F61/F62, nur in der gewählten Form; die 7-Tage-Linie für Werte, die sonst keine haben, kommt aus hsWgSpark */
+function hsWgKlein(o, ctx){ hsFoAkt = {k:o.k, f:o.f, sp:o.f === 's' ? () => hsWgSpark(o.k) : null}; return hsWgRing(o.k, ctx); }
+/* 7-Tage-Linie (F62-Regeln: ab 3 Tagen, Lücken bleiben) für Schlaf, Body Battery, Fitness und die Schätzwerte (bis zum Tag des gezeigten Werts) */
+function hsWgSpark(k){
+  let P = [];
+  if (k === 'ctl') { const R = hsVz(); P = R ? hgReihe7('ctl', null, R.today) : []; }
+  else { let tag = iso(0); if (['st', 're', 'ox'].includes(k)) { const x = hgLetzt(k, 7, 1); if (!x) return ''; tag = x.day; } P = hgReihe7(k, hgSt().d, tag); }
+  if (!P.length) return '';
+  const m = hgMean(P.map(q => q.v)), h = {sl:60, bb:15, st:10, re:2, ox:2, ctl:5}[k] || 5;
+  return hgSpark(P, {lo:m - h, hi:m + h});
+}
+/* Rahmen eines mittleren oder großen Platzes: Name, rechts Zeitraum; Zahl mit Zusatz; Grafik; Legende (nur groß) */
+function hsWgGross(x){
+  return `<span class="hg-w hs-gw hg-k-${x.c}${x.leer ? ' leer' : ''}"><span class="hs-gh"><span class="hs-gn">${x.nm}</span>${x.rz ? `<span class="hs-gr">${x.rz}</span>` : ''}</span>`
+    + `<span class="hs-gh hs-gh2"><b class="hs-gzl" data-noi18n>${x.zahl}${x.einh ? `<small> ${x.einh}</small>` : ''}</b>${x.zus ? `<span class="hs-gzs">${x.zus}</span>` : ''}</span>`
+    + `${x.leer ? '' : x.sr || ''}${x.svg || ''}${x.lg ? `<span class="hs-glg">${x.lg}</span>` : ''}</span>`;
+}
+const hsWgWH = g => g === 4 ? [300, 84] : [146, 56];
+/* leer: flacher Platzhalter (nicht die volle Höhe der Grafik) */
+const hsWgLeerSvg = g => { const W = hsWgWH(g)[0]; return `<svg class="hs-gsv hs-gsl" viewBox="0 0 ${W} 16" aria-hidden="true"><path class="hg-spl0" d="M4 8H${W - 4}"/></svg>`; };
+/* Vorlesetext zum Verlauf wie hgSparkSr: ältester Wert im Zeitraum mit Tag (n Tage, i n − 1 = letzter Tag, end Tag des letzten Punkts relativ zu heute) */
+function hsWgSr(P, n, fm, ab){ const q = P.find(p => p.i < n - 1); if (!q) return ''; const t = n - 1 - q.i + (ab || 0);
+  return `<span class="sr-only">, <span>${t === 1 ? 'gestern' : `vor ${t} Tagen`}</span> <span data-noi18n>${fm(q.v)}</span></span>`; }
+function hsWgLeerG(o, x, grund){ return hsWgGross({...x, zahl:'–', zus:grund, leer:true, svg:hsWgLeerSvg(o.g)}); }
+const hsWgLg = (cls, t) => `<span class="hs-le"><i class="${cls}" aria-hidden="true"></i><span>${t}</span></span>`;
+/* Linie über n Tage: P [{i, v}] (i n − 1 = heute), band[i] = [unten, oben] je Tag (Normalbereich des Tages), nul Nulllinie, end Punkt heute */
+function hsWgSvgL(P, n, W, H, o){
+  const f = x => x.toFixed(1), pd = 4, vs = P.map(q => q.v); (o.band || []).forEach(b => { if (b) vs.push(b[0], b[1]); }); if (o.nul != null) vs.push(o.nul);
+  let lo = Math.min(...vs), hi = Math.max(...vs); const mid = (lo + hi) / 2, sp = Math.max(o.minSp || 1, hi - lo) * 1.12; lo = mid - sp / 2; hi = mid + sp / 2;
+  const X = i => pd + i * (W - 2 * pd) / Math.max(1, n - 1), Y = v => pd + (H - 2 * pd) * (1 - (v - lo) / (hi - lo));
+  let s = '';
+  /* Normalbereich je Tag, Ober- und Unterkante glatt wie die Linie (hgGlatt, ohne Überschwingen) */
+  if (o.band) { let run = []; const fl = () => { if (run.length > 1) { const ob = hgGlatt(run.map(i => ({x:X(i), y:Y(o.band[i][1])}))), un = hgGlatt(run.slice().reverse().map(i => ({x:X(i), y:Y(o.band[i][0])})));
+      s += `<path class="hg-spb hs-gb" d="${ob}L${un.slice(1)}Z"/>`; } run = []; };
+    for (let i = 0; i < n; i++) { if (o.band[i]) run.push(i); else fl(); } fl(); }
+  if (o.nul != null) s += `<path class="hg-sp0" d="M0 ${f(Y(o.nul))}H${W}"/>`;
+  if (P.length >= (o.min || 3)) s += hgLinienGlatt(P, X, Y, f, () => {}, 1, false, 'hg-spl hs-gl');
+  const h = P.find(q => q.i === n - 1); if (o.end && h) s += `<circle class="hg-spd" cx="${f(X(n - 1))}" cy="${f(Y(h.v))}" r="2.8"/>`;
+  return `<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+}
+
+/* ---------- Verlauf 7/28 Tage (HFV, Ruhepuls mit Normalbereich je Tag; Fitness ohne Band; Form mit Nulllinie) ---------- */
+function hsWgVerl(o, ctx){
+  const k = o.k, n = o.t, [W, H] = hsWgWH(o.g), T = iso(0), x = {c:k, nm:HS_GN[k], rz:`${n} Tage`};
+  let P = [], band = null, nul = null, zahl = '–', einh = '', zus = '', heute = false, minSp = 10, lg = '';
+  if (k === 'hv' || k === 'rh') {
+    if (!hgOk() || hgAus) return hsWgLeerG(o, x, 'nicht verbunden');
+    const d = hgSt().d, r = ctx.r(), ta = k === 'hv' && hgLage().taper, ev = !!r && r.z === 2; band = [];
+    for (let i = 0; i < n; i++) { const day = addD(T, i - n + 1), w = hgStufe(d, day).w;
+      if (k === 'hv') { const h = w.hv; if (h.v != null && h.ns >= 4 && h.s != null) P.push({i, v:h.s}); if (!ta && h.ok && h.m != null) band[i] = [h.lo, h.hi]; }
+      else { const v = hgWert(d, day, 'rh'); if (v != null) P.push({i, v}); if (w.rh.ok && w.rh.m != null) band[i] = [w.rh.m - 5, w.rh.m + 4]; } }
+    const w = r && r.w;
+    if (k === 'hv') { const h = w && w.hv; minSp = 10;
+      if (h && h.v != null && h.ns >= 4) { heute = true; zahl = String(h.s); einh = 'ms'; zus = ta ? 'Tapering' : !h.ok ? 'im Aufbau' : ev ? '' : h.lv > 0 ? 'niedrig' : h.hoch ? 'hoch' : 'normal'; }
+      else zus = h && h.ns >= 4 ? 'heute kein Wert' : 'zu wenige Werte'; }
+    else { const h = w && w.rh; minSp = 6;
+      if (h && h.v != null) { heute = true; zahl = String(Math.round(h.v)); einh = '/min'; zus = !h.ok || h.m == null ? 'im Aufbau' : ev ? '' : h.lv > 0 ? 'erhöht' : h.v < h.m - 5 ? 'niedrig' : 'normal'; }
+      else { const y = d[T]; zus = y && (y.rx === 1 || hgV('rh', y.rh) != null || hgV('sl', y.sl) == null) ? 'ohne Schlaf' : 'kein Wert'; } }
+    if (o.g === 4) lg = (band.some(Boolean) ? hsWgLg('hs-lgb', 'Normalbereich') : hsWgLg('hs-lgb hs-lgo', ta ? 'Tapering: ohne Normalbereich' : 'Normalbereich im Aufbau')) + (k === 'hv' ? hsWgLg('hs-lgl', '7-Tage-Schnitt') : hsWgLg('hs-lgl', 'Tageswerte'));
+  } else {
+    const R = hsVz(), c = R && R.rows.find(q => q.day === R.today); if (!c) return hsWgLeerG(o, x, 'zu wenige Daten');
+    P = hgReihe7(k, null, R.today, n); heute = true; const bau = R.rows[0].day > addD(R.today, -28);
+    if (k === 'ctl') { const a = R.rows.find(q => q.day === addD(R.today, -28)), dv = a ? Math.round(c.ctl) - Math.round(a.ctl) : null; zahl = String(Math.round(c.ctl)); zus = bau || dv == null ? 'im Aufbau' : `${vzSgn(dv)} in 4 Wo.`; }
+    else { const v = Math.round(c.tsb); zahl = vzSgn(v); zus = bau ? 'im Aufbau' : `<span data-noi18n>${vzWord(v)}</span>`; nul = 0; minSp = 20; if (o.g === 4) lg = hsWgLg('hs-lg0', 'Strich: Form 0'); }
+  }
+  /* Mindestdaten: 7 Tage wie F62 (ohne heutigen Wert keine Linie), 28 Tage ab 10 Tagen (fehlt nur heute: Linie ohne Endpunkt) */
+  const min = n === 7 ? 3 : 10, zuw = P.length < min || (n === 7 && !heute);
+  if (zuw && !heute) return hsWgLeerG(o, x, zus || 'zu wenige Werte');
+  /* 28 Tage ohne heutigen Wert: der genaue Grund bleibt („ohne Schlaf“, „zu wenige Werte“); nur ein allgemeines „kein Wert“ heißt hier „heute kein Wert“ */
+  if (n === 28 && !heute && zus === 'kein Wert') zus = 'heute kein Wert';
+  const fm = k === 'hv' ? v => `${Math.round(v)} ms` : k === 'rh' ? v => `${Math.round(v)} /min` : k === 'tsb' ? v => vzSgn(Math.round(v)) : v => String(Math.round(v));
+  return hsWgGross({...x, zahl, einh, zus, sr:zuw ? '' : hsWgSr(P, n, fm), svg:zuw ? hsWgLeerSvg(o.g) : hsWgSvgL(P, n, W, H, {band, nul, end:heute, minSp, min}), lg:zuw ? hsWgLg('hs-lgo', 'zu wenige Werte') : lg});
+}
+
+/* ---------- Wochenbalken (Schlaf, Schritte, Intensität, Trainingszeit) ---------- */
+/* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (S.actual.sec), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
+function hsTz(){
+  const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = todayIdx(), tage = [], pl = [];
+  /* Bezug ist der aktuelle Plan (S.plan[i].m wie in weekStrip): nach Entlastung, Krankheit oder Verschieben die jetzt geplante Zeit */
+  plan.forEach((x, i) => { const a = S.actual && S.actual[i], m = x && x.m > 0 ? x.m : 0; pl.push(m);
+    tage.push(i > t ? null : a && a.sec > 0 ? Math.round(a.sec / 60) : S.done && S.done[i] ? m : 0); });
+  return {sum:tage.reduce((s, v) => s + (v || 0), 0), tage, plan:pl, t};
+}
+const hsWgTagB = day => (hsEn() ? 'MTWTFSS' : 'MDMDFSS')[(dOnly(day).getDay() + 6) % 7];
+function hsWgBalk(o){
+  const k = o.k, [W, H0] = hsWgWH(o.g), H = H0 + 6, T = iso(0), x = {c:k, nm:HS_GN[k], rz:k === 'tz' ? '' : k === 'sl' ? '7 Tage' : 'bis gestern'};
+  let V, Pl = null, lab, hi, ref = null, zahl = '–', einh = '', zus = '', lg = '';
+  if (k === 'tz') { const z = hsTz(); if (!z) return hsWgLeerG(o, x, 'ab Planstart');
+    V = z.tage; Pl = z.plan; hi = z.t; x.sr = `<span class="sr-only">, <span>geplant</span> <span data-noi18n>${hgH(Pl.reduce((s, m) => s + m, 0))}</span></span>`; lab = (hsEn() ? 'MTWTFSS' : 'MDMDFSS').split(''); zahl = hgH(z.sum); einh = hsEn() ? 'h' : 'Std.'; zus = 'diese Woche';
+    if (o.g === 4) lg = hsWgLg('hs-lgbar', 'gefahren') + hsWgLg('hs-lgpl', 'geplant'); }
+  else {
+    if (!hgOk() || hgAus) return hsWgLeerG(o, x, 'nicht verbunden');
+    /* Schlaf: die 7 Nächte bis heute; Schritte und Intensität: die 7 vollständigen Tage bis gestern (F57) */
+    const d = hgSt().d, ab = k === 'sl' ? 0 : 1, days = [0, 1, 2, 3, 4, 5, 6].map(i => addD(T, i - 6 - ab));
+    V = days.map(day => { const y = d[day]; return y ? (k === 'sl' ? hgWert(d, day, 'sl') : hgWk(y, k)) : null; }); lab = days.map(hsWgTagB); hi = 6;
+    const nv = V.filter(v => v != null).length; if (nv < 4) return hsWgLeerG(o, x, 'zu wenige Werte');
+    if (k === 'sl') { const B = hgBase(d, T).sl; if (B.ok && B.u != null) { ref = B.u; lg = hsWgLg('hs-lgref', `üblich ${hgH(B.u)}`); } else lg = hsWgLg('hs-lgo', 'üblich: im Aufbau');
+      if (V[6] != null) { zahl = hgH(V[6]); zus = 'letzte Nacht'; } else zus = 'kein Wert'; }
+    else if (k === 'sp') { const j = V.map((v, i) => v != null ? i : -1).filter(i => i >= 0).pop(), v = V[j], gross = v >= 10000;
+      zahl = gross ? hgZahl(v / 1000, 1) : hgZahl(v, 0); einh = gross ? (hsEn() ? 'k' : 'Tsd.') : ''; zus = hgTagT(days[j]); }
+    else { zahl = hgZahl(V.reduce((s, v) => s + (v || 0), 0), 0); einh = hgEinh('it'); zus = nv === 7 ? '7 Tage bis gestern' : `${nv} von 7 Tagen bis gestern`; }
+    const fm = k === 'sl' ? v => hgH(v) : k === 'sp' ? v => hgZahl(v, 0) : v => `${hgZahl(v, 0)} ${hgEinh('it')}`; x.sr = hsWgSr(V.map((v, i) => ({i, v})).filter(q => q.v != null), 7, fm, ab);
+  }
+  /* Skala ab 0; Schlaf mindestens 10 Std., Trainingszeit mindestens die größte Planeinheit */
+  const mx = Math.max(1, ...V.filter(v => v != null), ...(Pl || []), ref || 0, k === 'sl' ? 600 : 0), f = q => q.toFixed(1);
+  const sl = (W - 8) / 7, bw = sl * .6, y0 = H - 13, Y = v => y0 - v / mx * (y0 - 4); let s = '';
+  for (let i = 0; i < 7; i++) { const X = 4 + i * sl + (sl - bw) / 2;
+    if (Pl && Pl[i] > 0) s += `<rect class="hs-gpl" x="${f(X)}" y="${f(Y(Pl[i]))}" width="${f(bw)}" height="${f(y0 - Y(Pl[i]))}"/>`;
+    if (V[i] != null && V[i] > 0) s += `<rect class="hs-gbar${i === hi ? '' : ' hs-gbo'}" style="--b:${i * 50}ms" x="${f(X)}" y="${f(Y(V[i]))}" width="${f(bw)}" height="${f(y0 - Y(V[i]))}"/>`;
+    s += `<text class="hs-gax${i === hi ? ' hs-gaxh' : ''}" x="${f(X + bw / 2)}" y="${H - 2}" text-anchor="middle">${lab[i]}</text>`; }
+  s = `<path class="hs-gbl" d="M2 ${f(y0)}H${W - 2}"/>` + s;
+  if (ref != null) s += `<path class="hs-gref" d="M2 ${f(Y(ref))}H${W - 2}"/>`;
+  return hsWgGross({...x, zahl, einh, zus, svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
+}
+
+/* ---------- Form-Kurve: 4 Wochen zurück und 2 Wochen Prognose (gestrichelt), Fitness, Ermüdung, Form, Nulllinie, nächstes Event ---------- */
+function hsWgFormK(){
+  const o = {g:4}, x = {c:'tsb', nm:'Form-Kurve', rz:'4 Wochen + 2 Wochen Prognose'};
+  const R = hsVz(), c = R && R.rows.find(q => q.day === R.today); if (!R || !c || R.rows.filter(q => !q.f).length < 5) return hsWgLeerG(o, x, 'zu wenige Daten');
+  const T = R.today, a = addD(T, -28), b = addD(T, 14), V = R.rows.filter(q => q.day >= a && q.day <= b), W = 300, H = 104, f = q => q.toFixed(1);
+  const vs = [0]; V.forEach(q => vs.push(q.ctl, q.atl, q.tsb)); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * .08 || 5; lo -= pd; hi += pd;
+  const X = day => 4 + ddiff(a, day) * (W - 8) / 42, Y = v => 14 + (H - 18) * (1 - (v - lo) / (hi - lo));
+  const ln = (L, key, cls, pl) => L.length > 1 ? `<path class="hs-fl hs-fl-${key}${cls}"${pl ? ' pathLength="1"' : ''} d="M${L.map(q => `${f(X(q.day))} ${f(Y(q[key]))}`).join('L')}"/>` : '';
+  const P0 = V.filter(q => q.day <= T), P1 = V.filter(q => q.day >= T);
+  let s = `<rect class="hs-fpr" x="${f(X(T))}" y="0" width="${f(W - X(T))}" height="${H}"/><text class="hs-gax" x="${f(W - 4)}" y="10" text-anchor="end">${wkL('Prognose', 'Forecast')}</text><path class="hg-sp0" d="M0 ${f(Y(0))}H${W}"/>`;
+  ['ctl', 'atl', 'tsb'].forEach(k => { s += ln(P0, k, ' hs-gl', true) + ln(P1, k, ' hs-flp', false); });
+  /* nächstes Event der Saison: im Fenster als Marke (A kräftig, B/C fein), sonst nur als Text */
+  const nx = vzEvs(S.p).filter(e => e && e.date >= T).sort((p, q) => p.date < q.date ? -1 : 1)[0];
+  if (nx && nx.date <= b) { const ex = X(nx.date), nm = String(nx.name || 'Event').trim(), t = nm.length > 10 ? nm.slice(0, 9) + '…' : nm;
+    s += `<path class="hs-fev${nx.prio === 'A' || nx.main ? ' hs-feva' : ''}" d="M${f(ex)} 14V${H}"/><text class="hs-gax hs-fevt" x="${f(ex - 3)}" y="${H - 4}" text-anchor="end">${esc(t)}</text>`; }
+  else if (nx) { const n = ddiff(T, nx.date); x.rz = `Event in ${n} Tagen`; }
+  const bau = R.rows[0].day > addD(T, -28), v = Math.round(c.tsb), z14 = R.rows.find(q => q.day === b);
+  x.sr = `<span class="sr-only">, <span>vor 28 Tagen</span> <span data-noi18n>${vzSgn(Math.round((V[0] || c).tsb))}</span>${z14 ? `, <span>Prognose in 14 Tagen</span> <span data-noi18n>${vzSgn(Math.round(z14.tsb))}</span>` : ''}</span>`;
+  const lg = hsWgLg('hs-lgc', 'Fitness') + hsWgLg('hs-lga', 'Ermüdung') + hsWgLg('hs-lgt', 'Form') + hsWgLg('hs-lgp', 'Prognose');
+  return hsWgGross({...x, zahl:vzSgn(v), zus:bau ? 'im Aufbau' : `<span>Form</span> · <span data-noi18n>${vzWord(v)}</span>`, svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
+}
+
+/* ---------- Bereitschaft heute: Wort der Einschätzung (hgTitel), vier Werte wie die Werte-Reihe, keine Punktzahl, keine Planknöpfe ---------- */
+function hsWgBer(ctx){
+  const o = {g:4}, x = {c:'be', nm:'Bereitschaft heute', rz:'aus deiner Einschätzung'};
+  if (!hgOk() || hgAus) return hsWgLeerG(o, x, 'nicht verbunden');
+  const r = ctx.r(); if (!r || !hgHat2(hgSt().d, r.tag)) return hsWgLeerG(o, x, 'zu wenige Werte');
+  const gegen = hgGegen(), ic = hgNeutral(r, gegen) ? 'ruhig' : r.st || 'none', B = ctx.B(r), ev = r.z === 2;
+  const vier = ['sl', 'hv', 'rh', 'bb'].map(k => hgRingK(k, r, ev, B)).join('');
+  /* ohne Einschätzung der Grund (hgSatz), offene Krankheitsfrage als Hinweis mit Sprung zur Karte (hsWgBeGo), hohe HFV mit dem Satz der Karte */
+  const Z = [!r.st ? hgSatz(r) : '', hgKfOffen(r) ? 'Werte weichen deutlich ab – Einschätzung ansehen' : '', r.st && r.hoch ? 'Hohe HFV heißt nicht automatisch erholt.' : ''].filter(Boolean);
+  return `<span class="hg-w hs-gw hs-be hg-k-be"><span class="hs-gh"><span class="hs-gn">${x.nm}</span><span class="hs-gr">${x.rz}</span></span>`
+    + `<span class="hs-bw"><span class="hs-bwi" aria-hidden="true">${hgIc(ic, 18)}</span><span class="hs-bwt">${hgTitel(r, gegen)}</span></span>`
+    + `<span class="hs-br">${vier}</span>${Z.map(t => `<span class="hs-bz">${t}</span>`).join('')}</span>`;
+}
+/* Tipp auf „Bereitschaft heute“: offene Krankheitsfrage zur Karte der Einschätzung, sonst Seite Gesundheitsdaten */
+function hsWgBeGo(){
+  try { const r = hgHeute(); if (hgKfOffen(r) && document.getElementById('fx-hgk')) { dykFocus('fx-hgk', '#fx-hgk .hg-kf button'); return; } } catch (e) { elog(e); }
+  goPg('shg');
+}
