@@ -66,7 +66,22 @@ test('Logbuch-Grafik hell, dunkel und englisch ohne Fehler', async () => {
 test('Durchschnitt ab der ersten Periode mit Fahrten', async () => {
   const a = await lbApp(); a.page('logbook'); a.$("lbSet('mode', 'm')");
   /* Dez 70, Jan 70, Feb 0, Mär 120, Apr 0 → 260 / 5 = 52 km; die leeren Monate davor zählen nicht */
-  ok(/Ø 52 km je Monat/.test(a.text()), (a.text().match(/Ø [^\n]*je Monat/) || ['kein Schnitt'])[0]);
+  const t = a.w.document.querySelector('#lb-chart .lbc-avgt').textContent; ok(/^ØDurchschnitt 52 km je Monat$/.test(t), t);
+});
+
+test('Kacheln: Knöpfe mit aria-pressed, Tipp wählt die Kennzahl, Vergleich zum Schnitt', async () => {
+  const a = await lbApp(); a.page('logbook'); a.$("lbSet('mode', 'm')"); const d = a.w.document, K = () => [...d.querySelectorAll('#lb-chart .lbc-k')];
+  eq(K().length, 4); eq(K().map(b => b.tagName + b.getAttribute('aria-pressed')), ['BUTTONtrue', 'BUTTONfalse', 'BUTTONfalse', 'BUTTONfalse'], 'km gewählt');
+  ok(/^[+−]\d+ % zum Schnitt$/.test(K()[0].querySelector('.lbc-ks').textContent), K()[0].textContent); eq(K()[1].querySelector('.lbc-ks').textContent, 'Zeit', 'nicht gewählte Kachel mit Bezeichnung');
+  K()[2].click(); eq(a.$('lbCh.met'), 'hm', 'Tipp auf Höhenmeter'); eq(K().map(b => b.getAttribute('aria-pressed')), ['false', 'false', 'true', 'false']);
+  ok(/^[+−]\d+ % zum Schnitt$/.test(K()[2].querySelector('.lbc-ks').textContent)); eq(K()[0].querySelector('.lbc-ks').textContent, 'Distanz');
+  const n = [...d.querySelectorAll('#lb-chart .lbc-nav')]; eq(n.length, 2); ok(/^Früher, \S+/.test(n[0].textContent) && /^Später, \S+/.test(n[1].textContent), 'Name der Pfeile enthält das sichtbare Datum: ' + n.map(b => b.textContent).join(' | ')); a.noErrors();
+});
+
+test('Kacheln ohne Schnitt (keine Fahrten): Bezeichnung statt Prozent', async () => {
+  const a = await boot({now: at(2027, 4, 7)}); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'});
+  a.$(`S.man = ${JSON.stringify([ride('z', '2027-03-29', 0, 3600, 0, {in:1})])}; save();`); a.page('logbook'); /* nur Rolle ohne Distanz: Schnitt 0 km */
+  const k = a.w.document.querySelector('#lb-chart .lbc-k[aria-pressed=true] .lbc-ks'); ok(k, 'gewählte Kachel'); eq(k.textContent, 'Distanz'); ok(!/zum Schnitt/.test(k.textContent)); a.noErrors();
 });
 
 test('Filter Geplant/Zusätzlich wirkt auf Liste und Grafik', async () => {

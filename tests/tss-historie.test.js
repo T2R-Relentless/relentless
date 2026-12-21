@@ -86,7 +86,7 @@ test('Logbuch: TSS-Grafik (Woche, Monat, Alles), Soll-Umriss, Sprung-Hinweis, Li
   a.$("lbCh.met = 'tss'; lbCh.mode = 'w'"); let t = a.page('logbook'); const d = a.w.document;
   ok(/Diese Woche: [\d.]+ TSS/.test(t) && /geplant \d+ TSS/.test(t) && /Fahrten/.test(t), 'Kopf mit Ist/Soll: ' + t.slice(0, 200));
   ok(d.querySelectorAll('#lb-chart .lbc-plan').length >= 1, 'Soll-Umriss'); ok(d.querySelectorAll('#lb-chart .lbc-jump').length >= 1 && /Deutlich mehr als zuletzt/.test(t), 'Sprung-Hinweis');
-  ok(/Geplant/.test(d.querySelector('#lb-chart table.sr-only').textContent), 'Tabelle für VoiceOver mit Soll');
+  ok(/Geplant/.test(d.querySelector('#lb-chart .sr-only table').textContent), 'Tabelle für VoiceOver mit Soll');
   ok(/importiert/.test(t) && /TSS \d+/.test(t) && /IF 0,\d\d/.test(t), 'Liste mit TSS, IF, importiert'); ok(/Woche ab[\s\S]{0,80}TSS \d+/i.test(t), 'Wochenkopf mit TSS');
   a.$("lbCh.mode = 'm'"); a.page('logbook'); eq(a.w.document.querySelectorAll('#lb-chart .lbc-bar, #lb-chart .lbc-on').length, 12, '12 Monate');
   a.$("lbCh.mode = 'a'"); a.page('logbook'); const P = a.$("lbPeriods('a', 0)"), f0 = a.$("lbRides().map(r => r.day).sort()[0].slice(0, 7)"); ok(P.length === 12 && P.includes(f0), 'Alles: mindestens 12 Monate, erste Fahrt enthalten');
