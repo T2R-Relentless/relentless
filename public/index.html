@@ -9849,7 +9849,7 @@ function privSettings(){
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
 const APP_BUILD = '20261221194202';
-const APP_BUILT = '20261221194202';
+const APP_BUILT = '20261221202712';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -17360,7 +17360,7 @@ function dykTss(){ lbCh.met = 'tss'; navGo('logbook'); setTimeout(() => { try { 
 /* ---------- F14: Versionsstand in der App ablesbar ----------
    Eine Quelle: APP_BUILD (aus build/BUILD_ID), APP_VERSION (aus build/APP_VERSION) und APP_SW (aus der Cache-Version
    in relentless/public/sw.js) setzt der Build ein; version.json enthält dieselben Werte, build.sh --check prüft das. */
-const APP_VERSION = 266, APP_SW = 'relentless-v103';
+const APP_VERSION = 267, APP_SW = 'relentless-v104';
 let viOpen = false, viMsg = '', updVer = 0;
 /* 20261107180000 → „07.11.2026, 18:00“ bzw. „07 Nov 2026, 18:00“ */
 function viDate(id){ const m = String(id || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/); if (!m) return String(id || '');
@@ -24768,7 +24768,7 @@ function coDaAuFtp(v){
    selbst abgeschickt oder ausgeführt (A1); gesendet wird erst mit dem Knopf, dann genau wie getippter Text (coWuSend:
    coWuGesund → coFoErk/coFnLokal → coWuPruef bzw. coPuPruef). Planänderungen, Verschieben, Löschen und Einstellungen laufen
    damit über die vorhandenen Bestätigungsknöpfe (A4, V1); einen eigenen Sprach-Sonderweg an den Prüfungen vorbei gibt es nicht.
-   Mikrofon (siMikro): Antippen startet, erneut Antippen beendet; sonst beendet eine Pause von 1,5 s (SI_STILLE) bzw. 1 Minute die
+   Mikrofon (siMikro): Antippen startet, erneut Antippen beendet; sonst beendet eine Pause von 1,1 s (SI_STILLE) bzw. 1 Minute die
    Aufnahme. Format per MediaRecorder.isTypeSupported: WebM/Opus, sonst MP4 (ältere iPhones). Danach werden die Spuren gestoppt.
    Die Aufnahme geht nur im Arbeitsspeicher an /api/sprache/text (Groq, USA); der Vermittler speichert sie nicht, Groq ist ohne
    Aufbewahrung eingerichtet (Zero Data Retention). In der App bleibt nur der Text.
@@ -24786,7 +24786,7 @@ function coDaAuFtp(v){
    direkt als Notiz von heute (an eine vorhandene angehängt), mit Rückgängig; nichts geht dafür an die KI.
    Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:2} (Zustimmung; v2 seit dem Sprachassistenten ohne Feld, ältere Zustimmungen fragen einmal neu), vor:0 (Vorlesen aus; fehlt = an),
    d (Tag), s (Sekunden Aufnahme an diesem Tag)}. Ältere Sicherungen ohne S.si laden ohne Zustimmung. */
-const SI_V = 2, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1500, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
+const SI_V = 2, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1100, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
 /* Symbol: Schallwelle aus fünf Balken (Sprachassistent), runde Enden; beim Aufnehmen bewegen sich die Balken (.siw1–5 in app.css) */
 const SI_IC = [[4, 10, 14], [8, 7, 17], [12, 4, 20], [16, 7, 17], [20, 10, 14]].map((b, i) => `<path class="siw siw${i + 1}" stroke-linecap="round" stroke-width="2.2" d="M${b[0]} ${b[1]}V${b[2]}"/>`).join('');
 /* Tastatur: „Lieber schreiben“ neben dem großen Sprachknopf */
@@ -24865,15 +24865,18 @@ function siSession(t){ try { if (navigator.audioSession) navigator.audioSession.
 /* Aufnahme starten: getUserMedia läuft noch im Antippen (iOS), der Audio-Kontext wird für die spätere Antwortstimme freigegeben */
 async function siStart(z, a){
   const k = siK(z, a), rest = SI_TAG - siHeute();
-  if (z === 'heute') siSv = siVor(); /* Sprachassistent nur mit Vorlesen (E2), Hinweise dann auch gesprochen */
+  if (z === 'heute') { siSv = siVor(); siStumm = false; } /* Sprachassistent nur mit Vorlesen (E2), Hinweise dann auch gesprochen */
   if (rest < 3) return siMeld(k, SI_T.tag, 1);
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return siMeld(k, SI_T.offline, 1);
   /* F65 Korrektur (Latenz): das Mikrofon zuerst anfragen; Freigabe des Audio-Kontexts, Systemstimme und Neuzeichnen laufen,
      während das System das Mikrofon startet (vorher kam die Anfrage erst nach dem Neuzeichnen der ganzen App) */
+  /* Reihenfolge (Korrektur): sqAudio setzt die Audio-Sitzung auf „ambient“ (folgt dem Stummschalter), darum zuerst den Kontext
+     freigeben, dann „play-and-record“ setzen und das Mikrofon anfragen */
+  try { const c = sqAudio(); if (c) { const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) { elog(e); }
   siSession('play-and-record');
+  siWarm(z);
   let gum;
   try { gum = navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); } catch (e) { gum = Promise.reject(e); }
-  try { const c = sqAudio(); if (c) { const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) { elog(e); }
   try { if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) { elog(e); }
   const tok = {k, z, a, t0:0, chunks:[], sprach:false, maxRms:0};
   siRec = tok; siMsg = null; render();
@@ -25022,8 +25025,18 @@ function siLeiste(){
 /* ---------- Sprachassistent ohne Feld (F65 Wunsch) ---------- */
 /* Vorlesen läuft: Welle und Rand „spricht“, bis weder Stimme noch Systemstimme zu hören ist (mindestens 1,5 s, höchstens 2 Min.) */
 function siSprAn(){ siSpr = 1; siSprT0 = Date.now(); clearInterval(siSprTm); siSprTm = setInterval(siSprPruef, 300); siSprZeig(); }
-function siSprPruef(){ let an = !!siPlaySrc || siSprLad === siPlayGen; try { an = an || !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { elog(e); }
+function siSprPruef(){ let an = !!siPlaySrc || (siSprLad === siPlayGen && Date.now() - siSprT0 < 25e3); try { an = an || !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { elog(e); }
   const t = Date.now() - siSprT0; if ((an || t < 1500) && t < 120e3) return; siSprAus(); siSprZeig(); }
+/* Schneller (Wunsch „Antwort träge“): Während gesprochen wird, die Server-Funktionen für Umschrift, Coach und Stimme aufwecken
+   (Kaltstart). Leere GET-Anfrage ohne Daten und Kopfzeilen, der Server lehnt sie sofort ab (405), nichts wird gezählt oder gesendet. */
+let siWarmT = 0;
+function siWarm(z){ try { if (!siOk() || typeof fetch !== 'function' || Date.now() - siWarmT < 60e3) return; siWarmT = Date.now();
+  const u = ['/api/sprache/text']; if (z === 'heute' && coKiOn()) u.push('/api/coach-wunsch');
+  u.forEach(x => { try { fetch(x, {method:'GET', cache:'no-store', credentials:'omit'}).catch(() => {}); } catch (e) { elog(e); } }); } catch (e) { elog(e); } }
+const siFrist = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Frist')), ms))]);
+/* E2 a: keine Stimme verfügbar – im Sprachassistenten die Antwort ausnahmsweise als Text zeigen */
+let siStumm = false;
+function siSvStumm(){ if (!siSv) return; siStumm = true; render(); }
 function siSprAus(){ clearInterval(siSprTm); siSprTm = null; siSpr = 0; }
 function siSprZeig(){ try { if (document.getElementById('si-heute')) render(); else siGlowSet(); } catch (e) { elog(e); } }
 /* S2: Whisper erfindet bei Stille gern Abspann-Sätze; solche Umschriften und reine Füllwörter gelten als „nicht verstanden“ */
@@ -25043,6 +25056,7 @@ function siSvUi(st, body, puU){
   let b = '';
   if (busy) b = '';
   else if (st.nfErr) b = `<p class="mt-2 text-center text-sm" role="status" style="color:var(--coWarn)">${esc(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>${st.st === 'vorschlag' ? body : ''}`;
+  else if (siStumm && ['antwort', 'keine', 'rueckfrage'].includes(st.st) && st.res) b = body; /* E2 a: ohne Stimme als Text */
   else if (st.st === 'antwort' && st.res) { const r = st.res; b = zeile(`${r.quelle === 'fitOhne' ? coWuB('coFsEin()', 'Einschalten', true) : ''}${fnK(r.fn)}`); }
   else if (st.st === 'keine' && st.res) b = `${st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : ''}${zeile(fnK(st.res.fn))}`;
   else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>`;
@@ -25100,7 +25114,9 @@ function siHush(){ siSprAus(); siPlayGen++; const s = siPlaySrc; siPlaySrc = nul
 async function siSprich(t, nurSys){
   t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, SI_STIMME_MAX); if (!t) return;
   siHush(); const gen = siPlayGen, en = lang() === 'en'; siSprAn();
-  const sys = () => { if (gen === siPlayGen) { try { sqSpeak([t, t]); } catch (e) { elog(e); } } };
+  /* Systemstimme: Sitzung „playback“ (auch bei Stummschalter hörbar, die Person hat eben selbst gefragt); ohne jede Stimme im
+     Sprachassistenten die Antwort als Text zeigen (Fachregel E2 a) */
+  const sys = () => { if (gen !== siPlayGen) return; siSprLad = -1; if (!sqCanSpeak()) { siSvStumm(); return; } siSession('playback'); try { sqSpeak([t, t]); } catch (e) { elog(e); } siSession('playback'); };
   siSprLad = gen; /* Abruf und Dekodieren der Stimme zählen als „spricht“ (siSprPruef) */
   if (nurSys) return sys(); /* G3: feste Gesundheitstexte nur mit der Gerätestimme, nichts davon geht an den Stimmen-Dienst */
   if (!siOk() || !coKiOn() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return sys();
@@ -25112,10 +25128,15 @@ async function siSprich(t, nurSys){
     finally { clearTimeout(tm); }
     if (gen !== siPlayGen) return;
     if (!ab || !ab.byteLength) return sys();
-    const b = await vcDecode(ab); if (gen !== siPlayGen) return;
+    const b = await siFrist(vcDecode(ab), 8e3); if (gen !== siPlayGen) return;
     const c = sqAudio(); if (!c) return sys();
     siSession('playback'); /* Antwort auch hörbar, wenn der Stummschalter an ist: Die Person hat eben selbst gefragt */
+    /* Ohne frischen Tipp kann iOS den Kontext angehalten lassen: kurz fortsetzen, sonst die Systemstimme */
+    if (c.state !== 'running') { try { await siFrist(c.resume(), 1500); } catch (e) { elog(e); } }
+    if (gen !== siPlayGen) return; if (c.state !== 'running') return sys();
     const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = () => { if (siPlaySrc === s) siPlaySrc = null; }; siPlaySrc = s; s.start(0);
+    /* Sicherung: endet die Wiedergabe ohne onended (unterbrochener Kontext), hängt „spricht“ nicht */
+    setTimeout(() => { if (siPlaySrc === s) siPlaySrc = null; }, Math.round(((b && b.duration) || 30) * 1e3) + 2e3);
   } catch (e) { elog(e); sys(); }
   finally { if (siSprLad === gen) siSprLad = -1; }
 }
