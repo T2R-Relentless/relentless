@@ -1,0 +1,25 @@
+# F67 – Logbuch-Filter erweitert · Version 262
+
+**Ergebnis:** Im Logbuch filterst du jetzt zusätzlich nach Distanz, Dauer, Höhenmetern, Belastung (TSS), Trainingsart und Bewertung (auch „nur Bestwerte“). Mit „Sortieren“ stehen die längsten, dauerndsten oder steilsten Fahrten oben. Mehrere Chips in einer Gruppe heißen „oder“, mehrere Gruppen heißen „und“.
+**Ansehen:** Netlify-Vorschau nach dem Hochladen · **Prüfungen:** CI offen (erst nach Push) · 1092 Tests lokal ✓ · Code ✓ · Design ✓ · Fachlich ✓ (Trainingswissenschaftler)
+
+Bilder (375 pt, je hell/dunkel, DE/EN): `claude/bilder/f67-*.png`. Am wichtigsten sind `f67-a-filter-hell.png` (Filter offen, 3 Gruppen aktiv) und `f67-b-sortiert-hell.png` (nach Distanz sortiert).
+
+## Deine Entscheidungen
+Alle vier sind schon so gebaut, wie empfohlen.
+1. **Höhenmeter:** A: je 10 km (flach < 50, wellig 50–99, hügelig 100–149, bergig ab 150 hm) · B: feste Grenzen (< 300, bis 1000, > 1000 hm) → **Empfehlung A**, weil 300 hm auf 20 km hügelig sind, auf 150 km aber flach.
+2. **Harte Zusatzfahrten:** A: mindestens 5 min in Leistungszone 5 zählen als „Intervalle“, sonst als „Schwelle“ · B: eigener Chip „Hart“ → **Empfehlung A**, weil das genau ist. Fahrten nur mit Puls zählen als Schwelle, weil der Puls bei kurzen Intervallen zu träge ist.
+3. **Rennen:** A: eigener Chip „Rennen“ · B: unter „Intervalle“ → **Empfehlung A**.
+4. **Übungseinheiten (Kraft/Mobilität):** Sobald ein Wertefilter oder eine Sortierung aktiv ist, werden sie ausgeblendet, weil sie weder km noch hm noch TSS haben. → **Empfehlung: so lassen.**
+
+## Worauf du in der Vorschau achten kannst
+- Logbuch → „Filter“ öffnen und z. B. „60–100“ und „hügelig“ wählen. Der Zähler „x von y“ steht oben und ist beim Tippen sichtbar.
+- „Sortieren: Distanz“ macht eine Liste ohne Wochenköpfe, mit Jahr an jeder Fahrt.
+- Das (i) bei Höhenmetern, TSS und Bewertung erklärt die Stufen.
+
+## Risiken
+- Fahrten ohne einen Wert, z. B. Garmin-Importe ohne Leistung und Puls, fallen bei diesem Filter heraus. Die Liste sagt das dann.
+- Ältere Zusatzfahrten werden aus den gespeicherten Rohdaten eingeordnet. Fehlen diese Rohdaten, bleibt die alte Einordnung.
+- Der Coach-Fix nutzt ebenfalls Version 262. Wer als Zweites auf main kommt, wird vor dem Push auf Version 263 umgestellt.
+
+**Freigeben:** „Ja, hochladen“ → ein Pull Request, danach „Squash and merge“ · **Ändern:** sag, was anders sein soll
