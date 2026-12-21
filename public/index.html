@@ -2412,7 +2412,8 @@ function testWeeks(p){
   const base = testWeeks0(p); if (!p || !testsOn(p) || !base.length) return base;
   const M = testMakeups(p); if (!M.length) return base;
   const ph = phases(p), tot = ph[ph.length - 1].to, tS = testTaper(ph), w0 = t0W(p), X = p.xTests || [];
-  const fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot), out = [];
+  /* Wochen mit eigenem gemachten Check bleiben fest: Vergangene Checks rutschen nicht rückwirkend weg */
+  const dn = testDoneWks(p), fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot) || dn.has(w), out = [];
   let need = 0;
   base.forEach(w => {
     const m = M.filter(x => x < w).pop();
@@ -2427,9 +2428,13 @@ const testTaper = ph => { const tp = ph.filter(x => x.key === 'taper').pop(); re
 const testBad = (ph, w) => ph.some(x => w >= x.from && w <= x.to && (x.key === 'taper' || x.rec || x.keep)) || ph.some(x => x.key === 'taper' && x.from === w + 1);
 /* Anker: gemachter Nachholtest (Einheit „Fitness-Check (nachgeholt)“ bzw. erstes Ergebnis ab der Woche des Ausfalls), noch offener
    Nachholtest (p.testDue: frühestens die Woche des Termins, nie vor der laufenden; ausgelassene Testwoche p.owedSince: laufende
-   Woche) und selbst angelegte Checks. Ohne testWeeks (keine Rekursion). */
+   Woche) und selbst angelegte Checks. Ohne testWeeks (keine Rekursion).
+   Dazu jede Woche mit gemachtem Check außerhalb der regulären Testwochen (Ergebnis, als erledigt markiert, gefahrene Test-Einheit):
+   Ein früher oder verspätet gemachter Check ist Anker, auch wenn testDue/owedSince schon gelöscht sind (Fachregel 22.11.2026,
+   Variante A; Fehler „Check verschoben, nächste Woche schon wieder einer“). */
 function testMakeups(p){
-  const o = new Set(p.xTests || []), cw = S.wk || 1;
+  const o = new Set(p.xTests || []), cw = S.wk || 1, w0s = new Set(testWeeks0(p));
+  testDoneWks(p).forEach(d => { if (!w0s.has(d)) o.add(d); });
   Object.entries(p.exe || {}).forEach(([k, e]) => { if (e && /Fitness-Check \(nachgeholt\)/.test(e.plan || '')) o.add(+k.split('-')[0]); });
   if (p.testDue) { const w = p.testDue.w;
     if (testDoneSince(p, w)) { const d = [...Object.keys(p.res || {}).map(Number), ...Object.entries(p.exe || {}).filter(([, e]) => e && /Fitness-Check|Test/.test(e.plan || '')).map(([k]) => +k.split('-')[0]), ...(p.testDone || [])].filter(x => x >= w); if (d.length) o.add(Math.min(...d)); }
@@ -2456,6 +2461,12 @@ function testDoneSince(p, w){
   if (Object.keys(p.res || {}).some(k => +k >= w)) return true;
   return Object.entries(p.exe || {}).some(([k, e]) => +k.split('-')[0] >= w && e && /Fitness-Check|Test/.test(e.plan || ''))
     || (p.testDone || []).some(q => q >= w);
+}
+/* Wochen, in denen ein Check gemacht wurde: Ergebnis, als erledigt markiert oder gefahrene Test-Einheit (wie testDoneSince, ohne Eventtag) */
+function testDoneWks(p){
+  const o = new Set([...Object.keys(p.res || {}).map(Number), ...(p.testDone || []).map(Number)]);
+  Object.entries(p.exe || {}).forEach(([k, e]) => { if (e && (/^Fitness-Check/.test(e.plan || '') || (e.x && e.x.t === 'test'))) o.add(+k.split('-')[0]); }); /* nur echte Checks, kein „C-Event: Testrennen“ */
+  return new Set([...o].filter(x => Number.isFinite(x) && x >= 1));
 }
 const testWkOf = (p, ds) => Math.floor((new Date(ds + 'T12:00:00') - new Date(p.start + 'T12:00:00')) / 6048e5) + 1;
 function testOwed(p){
@@ -9380,7 +9391,7 @@ function privSettings(){
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
 const APP_BUILD = '20261220102146';
-const APP_BUILT = '20261220220446';
+const APP_BUILT = '20261221040731';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -19552,15 +19563,79 @@ function coFsEinheitOk(oz, n, fit, planMin){
   for (const m of n.matchAll(new RegExp(' ([a-zäöüß]+) (' + CO_FS_EH + ') ', 'gu'))) { if (!(m[1] in CO_KI_ZW)) continue; const S1 = art(m[2]); if (S1 && !S1.has(CO_KI_ZW[m[1]])) return false; }
   return coFsZahlwortOk(n, new Set([...watt, ...std, ...min, ...coFsZahlen(fit)]));
 }
+/* ---------- Thema wissen: Ausgabeprüfung (claude/fachregeln-coach-wissen.md, WI-18 bis WI-24) ----------
+   Nur für die Antwort der KI bei thema wissen (w4: coWuAntRes, w5: coW5AntRes), nie für die Frage (WI-25) und nie für andere Themen.
+   Körperwörter nur als ganze Wörter (Belastung, Haltung), dazu feste Wendungen; Zusammensetzungen und Schmerz bleiben gesperrt.
+   Korrekturrunde 1: Besitzformen („dein Knie“, „your knees“) bleiben gesperrt, ebenso Wertungen über Körperteile. */
+const CO_WI_GES_FREI = ['sehne', 'sehnen', 'knie', 'knien', 'ruecken', 'huefte', 'schulter', 'schultern', 'nacken', 'tendon', 'tendons', 'knee', 'knees'];
+const CO_WI_GES_WEND = ['verletzungsrisiko', 'injury risk', 'herz kreislauf', 'herzkreislauf', 'herz und kreislauf', 'cardiovascular'];
+const CO_WI_GES_DU = /(?:^| )(?:dein|deine|deinem|deinen|deiner|deines|your) (?:sehne|sehnen|knie|knien|ruecken|huefte|schulter|schultern|nacken|tendon|tendons|knee|knees|back|hip|hips|shoulder|shoulders|neck)(?= )/;
+/* Normalform wie coWuNorm, freie Wendungen und ganze Körperwörter heraus, dann die unveränderte Prüfung coWuGesund */
+function coWiGesund(t){
+  let n = coWuNorm(t); const du = n.match(CO_WI_GES_DU); if (du) return {g:'schmerz', w:du[0].trim()};
+  CO_WI_GES_WEND.forEach(w => { n = n.split(' ' + w + ' ').join(' '); });
+  CO_WI_GES_FREI.forEach(w => { n = n.replace(new RegExp(' ' + w + '(?= )', 'g'), ''); });
+  return coWuGesund(n);
+}
+/* WI-18, WI-20 (dazu Korrekturrunde 1): Höhengeräte und Masken, englische Gegenstücke zu „zusätzlich“, Schaden, Heilung, Beschwerden
+   und Wertungen über Körperteile, Diagnosewörter, Abnehmen in gebeugter Form, Verlust-Druck */
+const CO_WI_SPERR = ['höhenmaske', 'trainingsmaske', 'höhenzelt', 'hypoxiezelt', 'hypoxiegerät', 'altitude mask', 'elevation mask', 'training mask', 'altitude tent', 'hypoxic tent', '*mask', 'on top', 'in addition to your',
+  'beschwerde', '*reizung', 'gereizt', 'kaputt', 'schadet', 'schädlich', 'heilt', 'heilung', '=heal', '=heals', '=healed', 'healing', 'issue', 'damage', '*zwick', '*verspann', 'steif', 'stiff', '*problem', 'schützt', 'schützen', 'protect',
+  'gut für die', 'gut für deine', 'gut für den', 'schlecht für', 'bad for', 'good for your', 'thank you',
+  'arthros', 'arthrit', 'osteopor', '*immun', 'rheuma', 'abwehrkräft',
+  'abzunehm', 'abgenommen', 'lose weight', 'losing weight', 'verlier', 'verlierst'];
+/* WI-24: Schlaf allgemein ja, der Schlaf der Person nur mit Schalter Schlaf (w5); w4 kennt keinen Schalter */
+const CO_WI_SCHLAF_DU = ['dein schlaf', 'deine schlaf', 'deinen schlaf', 'deinem schlaf', 'du schläfst', 'geschlafen', 'deine nächte', 'your sleep', 'you sleep', 'you slept', "you've slept", 'your nights', 'you are sleeping', 'you are not sleeping', "you're sleeping", "you're not sleeping", 'you re sleeping', 'you re not sleeping', "you haven't slept", 'not sleeping enough'];
+/* WI-23: Ess-Wörter ohne Mengen frei (Mengen, Produkte, Eiweiß, Präparate bleiben gesperrt) */
+const CO_WI_ESS_FREI = ['=iss', '=isst', '=essen', '=eat', 'eating', 'mahlzeit', '=meal', 'frühstück', 'breakfast', 'kohlenhydrat', 'carb', 'trinken', 'drink'];
+/* WI-22 (Entscheidung E1 = B), Korrekturrunde 1: feste Tabelle, nur als feste Wendung im selben Satz.
+   Schlaf: „sieben bis neun Stunden Schlaf“, „Schlaf von sieben bis neun Stunden“, „seven to nine hours of sleep“; der Satz nennt kein Training.
+   Kraft: „ein- bis zweimal pro Woche“, „1–2 Mal pro Woche“, „once or twice a week“; der Satz nennt Kraft und keine andere Sportart.
+   Steht im Satz danach noch eine Zahl, gilt der Satz nicht (Ergebnis null). Vielfache („dreimal“, „twice“) sonst gesperrt. */
+const CO_WI_ZS = '(?:7|8|9|sieben|acht|neun|seven|eight|nine)', CO_WI_ZSR = CO_WI_ZS + '(?:\\s*(?:bis|–|-|to|oder|or)\\s*' + CO_WI_ZS + ')?';
+const CO_WI_SL_RX = [new RegExp('(?<![\\p{L}\\d])(?:schlaf|sleep)\\p{L}*\\s+(?:(?:von|etwa|rund|about|around|of|for)\\s+)?' + CO_WI_ZSR + '\\s*(?:stunden|std\\.?|hours?)(?![\\p{L}])', 'giu'),
+  new RegExp('(?<![\\p{L}\\d])' + CO_WI_ZSR + '\\s*(?:stunden|std\\.?|hours?)\\s+(?:of\\s+)?(?:schlaf|sleep)\\p{L}*(?![\\p{L}])', 'giu')];
+const CO_WI_SL_NICHT = /training|(?<![\p{L}])(?:rad|fahr|fähr|ride|riding|lauf|läuf|run(?:s|ning)?(?![\p{L}])|jogg|schwimm|swim)|pro woche|per week|a week/iu;
+const CO_WI_KR_RX = /(?<![\p{L}\d])(?:(?:ein|1)\s*-?\s*(?:bis|oder|–|-)\s*(?:zwei|2)\s*-?\s*mal|einmal|zweimal|(?:1|2)\s*(?:-|–|bis|oder)\s*(?:1|2)\s*(?:mal|x)|(?:1|2)\s*(?:mal|x)|once or twice|once|twice|(?:one|two|1|2)(?:\s*(?:to|or|-|–)\s*(?:two|2))?\s+times)\s+(?:pro woche|in der woche|a week|per week)(?![\p{L}])/giu;
+const CO_WI_KR_NICHT = /(?<![\p{L}])(?:lauf|läuf|jogg|schwimm|wander|run(?:s|ning)?(?![\p{L}])|swim|jog|hik)/iu; /* Korrekturrunde 2: Rad- und Fahrwörter nicht, sonst fällt „ergänzt das Radtraining“ durch */
+const CO_WI_MAL_RX = /(?<![\p{L}])(?:(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal (?:pro|in der|die|je) woche|(?:zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal|once (?:a|per) week|twice|thrice|(?:one|two|three|four|five|six|\d+) times)(?![\p{L}])/iu;
+/* Fachabnahme Auflage 9: Ziffer mit Mal, Einheit, Lauf, Runde, session, run (gilt nach dem Herausnehmen der Tabellenwendungen) */
+const CO_WI_ZEH_RX = /(?<![\p{L}\d])\d+\s*(?:mal|x|×)(?![\p{L}])|(?<![\p{L}\d])\d+\s+(?:\p{L}+\s+)?(?:\p{L}*(?:einheit|lauf|läuf)\p{L}*|runden?|sessions?|runs?|workouts?)(?![\p{L}])/iu;
+const coWiZahlDa = s => /\d/.test(s) || Object.keys(CO_KI_ZW).some(w => coKiN(s).includes(' ' + w + ' ')) || CO_WI_MAL_RX.test(s) || /(?<![\p{L}])(?:einmal|once)(?![\p{L}])/iu.test(s);
+function coWiZahl(t){
+  const out = [];
+  for (const s of coKiSz(t)) { let r = s, frei = false;
+    if (/schlaf|sleep/iu.test(s) && !CO_WI_SL_NICHT.test(s)) CO_WI_SL_RX.forEach(rx => { r = r.replace(rx, () => { frei = true; return ' Schlaf '; }); });
+    if (/kraft|strength/iu.test(s) && !CO_WI_KR_NICHT.test(s)) r = r.replace(CO_WI_KR_RX, () => { frei = true; return ' '; });
+    if (frei && coWiZahlDa(r)) return null; /* keine zweite Zahl im Satz mit Tabellenwert */
+    out.push(r); }
+  return out.join(' ');
+}
+/* Korrekturrunde 1, satzweise am ungekürzten Text (Titel wie „Ruhetag“ oder „Fitness-Check“ bleiben stehen):
+   Diät (Kohlenhydrate mit kein/weniger/low), Ausgleichssport am Ruhetag (E2 = a; Dehnen, Mobilität, Spazieren bleiben),
+   Laufen vor Check oder Event, harte Läufe und Laufintervalle (WI-16) */
+const CO_WI_KH = /kohlenhydrat|(?<![\p{L}])carb/iu, CO_WI_KH_WEG = /(?<![\p{L}])(?:kein|keine|keinen|weniger|verzicht\p{L}*|ohne|reduzier\p{L}*|\p{L}*spar\p{L}*|low|cut|no|less|fewer|avoid|skip)(?![\p{L}])/iu;
+const CO_WI_RT = /ruhetag|rest day|freie[nr]? tag|day off/iu, CO_WI_SPORT = /lauf|läuf|jogg|schwimm|kraft|wander|(?<![\p{L}])(?:ski|run(?:s|ning)?(?![\p{L}])|jog|swim|strength|hik)/iu;
+const CO_WI_LAUF = /lauf|läuf|jogg|(?<![\p{L}])(?:run(?:s|ning)?(?![\p{L}])|jog)/iu;
+const CO_WI_LAUF_VOR = /vor dem (?:fitness check|check|test|event|rennen)|before (?:the|your) (?:fitness check|check|test|event|race)/iu;
+const CO_WI_LAUF_HART = /hart\p{L}* (?:lauf|läuf)|(?:lauf|läuf)\p{L}* hart|tempolauf|tempo run|tempo running|fast run|schnell\p{L}* (?:lauf|läuf)|intervall|interval|hard run|run hard|hard running|sprint/iu;
+function coWiSatz(t){
+  return coKiSz(t).some(s => { const q = coKiN(s);
+    return (CO_WI_KH.test(q) && CO_WI_KH_WEG.test(q)) || (CO_WI_RT.test(q) && CO_WI_SPORT.test(q)) || (CO_WI_LAUF.test(q) && (CO_WI_LAUF_VOR.test(q) || CO_WI_LAUF_HART.test(q))); });
+}
+/* gemeinsame Zusatzprüfung für wissen (w4 und w5); n, oh: Text ohne Titel und ohne Tabellenwendungen, t: ungekürzt. true = gesperrt */
+const coWiSperre = (n, oh, schlafOk, t) => coKiAny(n, CO_WI_SPERR).length > 0 || (!schlafOk && coKiAny(n, CO_WI_SCHLAF_DU).length > 0) || CO_WI_MAL_RX.test(oh) || CO_WI_ZEH_RX.test(oh) || coWiSatz(t);
 function coWuText(t, o){
-  o = o || {}; t = String(t || '').trim(); const fit = o.fit || null;
+  o = o || {}; t = String(t || '').trim(); const fit = o.fit || null, wi = !!o.wi && !fit;
   if (!t || t.length > 220 || coKiSz(t).length > (o.ablehnen ? 1 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
-  if (coWuGesund(t)) return '';
+  if (wi ? coWiGesund(t) : coWuGesund(t)) return '';
   const WS = coWuWochen(), L = lang() === 'en' ? 'en' : 'de';
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
-  const oh = coKiOhne(t, schutz), n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
+  const oh0 = coKiOhne(t, schutz), oh = wi ? coWiZahl(oh0) : oh0; if (oh == null) return '';
+  const n = coKiN(oh), low = oh.toLowerCase(), vn = String((S.coach && S.coach.name) || '').trim();
+  if (wi && (coWiSperre(n, oh, false, t) || coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length)) return ''; /* WI-15, WI-16: Listen aus w5 auch in w4 */
   if (coKiAny(n, CO_KI_MEHR).length || CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_AUS).length || coKiAny(n, [...CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w)), ...CO_WU_HART_DAZU]).length || coKiAny(n, CO_WU_MEHR).length) return '';
-  if (coKiAny(n.replace(/gleichgewicht/g, ' '), CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, fit ? CO_KI_BAN.filter(w => !CO_FS_BAN_FREI.includes(w)) : CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length || coKiAny(n, CO_WU_TRINK).length || CO_WU_GEL.test(n)) return '';
+  if (coKiAny(n.replace(/gleichgewicht/g, ' '), wi ? CO_KI_ESS.filter(w => !CO_WI_ESS_FREI.includes(w)) : CO_KI_ESS).length || CO_KI_BIER.test(n) || coKiAny(n, fit ? CO_KI_BAN.filter(w => !CO_FS_BAN_FREI.includes(w)) : CO_KI_BAN).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length || coKiAny(n, CO_WU_SONST).length || coKiAny(n, CO_WU_TRINK).length || CO_WU_GEL.test(n)) return '';
   if (coKiAny(n, CO_KI_GETAN).length || coKiAny(n, CO_KI_ERG).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || coKiAny(n, fit ? coFsSperre(fit) : CO_WU_FORM).length || coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_SUPP.map(w => w.replace(/-/g, ' '))).length) return '';
   if (((o.frage != null && (coWuRtFrage(o.frage) || (!!coWuNach && coWuNach.vor.some(coWuRtFrage)))) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen wie PR-6: nur Minuten aus dem Paket bzw. die von der App gerechneten (Ziffern und Zahlwörter); keine Einheiten hinter einer Zahl */
@@ -19601,7 +19676,7 @@ function coWuAntRes(a, frage, fit, o){
     const t = coWuAntwort(a.grund, {frage, fit});
     return t ? {...base, grund:coFsFtpErkl(t, L), quelle:'ki'} : {...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'};
   }
-  const t = coWuAntwort(a.grund, {frage, ablehnen:th === 'ablehnen'});
+  const t = coWuAntwort(a.grund, {frage, ablehnen:th === 'ablehnen', wi:th === 'wissen'}); /* wissen: Freigaben nach WI-19 bis WI-23 */
   return t ? {...base, grund:t, quelle:'ki'} : {...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'};
 }
 /* ---------- F44: Rückfrage statt Raten (Fachregeln R14–R16) ----------
@@ -22549,25 +22624,27 @@ const CO_TP_EH = /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?\s*(°\s?C|
 /* Prüft einen Text der KI für ein w5-Thema (prof: ernaehrung, material, technik, fahrt, verlauf, wissen). o: {prof, mehr, frage, pk, Z (Zahlen), jung}.
    Ergebnis: Text oder '' (dann Ersatztext). */
 function coTpText(t, o){
-  o = o || {}; t = String(t || '').trim(); const P = o.prof, mehr = !!o.mehr, Z = o.Z || coW5Zahlen(o.pk), er = P === 'ernaehrung' && !o.jung;
+  o = o || {}; t = String(t || '').trim(); const P = o.prof, mehr = !!o.mehr, Z = o.Z || coW5Zahlen(o.pk), er = P === 'ernaehrung' && !o.jung, wi = P === 'wissen'; /* wi: Freigaben WI-19 bis WI-24 */
   /* F63: Gesundheitswörter, die wörtlich in einer Notiz stehen (AU-21 Nr. 4), und die Namen freigegebener Messwerte (AU-24) sperren nicht; den Rest prüft coDaText */
   const W63 = (o.pk && o.pk.werte) || {}, nzTok = coDaNzTok(coDaNzTexte(o.pk)), frei63 = [...nzTok, ...(W63.ruhepuls ? ['Ruhepuls', 'resting heart rate', 'resting pulse'] : []), ...(W63.hrv ? ['HRV', 'HFV'] : [])];
   if (!t || t.length > (mehr ? 480 : CO_W5_G) || coKiSz(coDaAbk(t)).length > (mehr ? 4 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
   /* FA3.6: „Brustgurt“ ist ein Messgerät, kein Warnzeichen */
-  if (coWuGesund(coKiOhne(t, frei63).replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap').replace(/\ba cold (?=day|morning|evening|night|ride|start|week)/gi, 'a chilly '))) return ''; /* „on a cold day“ ist Wetter, kein Infekt */
+  if ((wi ? coWiGesund : coWuGesund)(coKiOhne(t, frei63).replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap').replace(/\ba cold (?=day|morning|evening|night|ride|start|week)/gi, 'a chilly '))) return ''; /* „on a cold day“ ist Wetter, kein Infekt */
   const WS = coWuWochen(), L = coW5L(), vn = String((S.coach && S.coach.name) || '').trim();
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   /* „gewichtete Leistung“ (NP) ist kein Körpergewicht */
   let oh = coKiOhne(t, [...schutz, ...frei63].sort((p1, p2) => p2.length - p1.length)).replace(/gewichtet\p{L}*/giu, 'gw');
+  if (wi) { oh = coWiZahl(oh); if (oh == null) return ''; } /* WI-22: Schlaf- und Kraftzahlen der festen Tabelle fallen vor der Zahlenprüfung heraus */
   { const o2 = coDaSchlafOhne(oh, Z); if (o2 == null) return ''; oh = o2; } /* F63 (AU-18a): Schlafdauer nur wie im Paket */ if (P === 'ernaehrung') oh = oh.replace(/\b(?:pro|je|per) (?:kg|kilogramm|kilogram)(?: (?:of )?(?:körpergewicht|body weight))?/gi, ' pro_kg ');
   const n = coKiN(oh), low = oh.toLowerCase();
+  if (wi && (coWiSperre(n, oh, !!W63.schlaf, t) || coKiAny(n, CO_WU_FORM).length)) return ''; /* WI-4, WI-18, WI-20, WI-24 */
   if (coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length || coKiAny(n, CO_TP_ALK).length || CO_KI_BIER.test(n) || coKiAny(n, CO_WU_SONST).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
   if (CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_MEHR.filter(w => !['mehr als', 'more than', 'länger als'].includes(w))).length || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_WU_MEHR.filter(w => !(['fahrt', 'verlauf'].includes(P) && ['=länger', '=longer'].includes(w)))).length) return ''; /* C1: „longer duration“ beschreibt die Fahrt (wie „längerer Dauer“); Druck fängt CO_TP_DRUCK */
   if (coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || (!(o.pk && o.pk.frueher) && coKiAny(n, CO_KI_GETAN).length)) return '';
   if (coKiAny(n, CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w))).length || (!(P === 'fahrt' && o.pk && o.pk.fahrt && o.pk.fahrt.gruende.includes('haerter')) && coKiAny(n, CO_WU_HART_DAZU).length)) return '';
-  if (P !== 'ernaehrung' && coKiAny(n, CO_TP_ESS.filter(w => !(P === 'fahrt' && CO_TP_FAHRT_ESS.includes(w)))).length) return '';
+  if (P !== 'ernaehrung' && coKiAny(n, CO_TP_ESS.filter(w => !(P === 'fahrt' && CO_TP_FAHRT_ESS.includes(w)) && !(wi && CO_WI_ESS_FREI.includes(w)))).length) return '';
   if (P !== 'ernaehrung' && CO_WU_GEL.test(n)) return '';
-  if (P !== 'fahrt' && coKiAny(n, ['kaffee', 'coffee', '*espresso', ...(W63.schlaf ? [] : ['schlaf', '=sleep'])]).length) return '';
+  if (P !== 'fahrt' && coKiAny(n, ['kaffee', 'coffee', '*espresso', ...(W63.schlaf || wi ? [] : ['schlaf', '=sleep'])]).length) return ''; /* WI-24: bei wissen Schlaf allgemein frei */
   if (((o.frage != null && coWuRtFrage(o.frage)) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen: Zahl und Einheit gehören zusammen (LF4); g, ml, mg nur aus Tabelle ER, mg nur bei Natrium; nie km, kcal, bar, psi, mm */
   const oz = coKiOhne(oh, CO_WU_BEGR), zone = P === 'wissen' ? CO_TP_ZONE() : new Set(), num = s => +String(s).replace(',', '.');
@@ -22590,7 +22667,10 @@ function coTpText(t, o){
     else S1 = null; /* kg, km, kcal, kJ, bar, psi, mm, cm, Liter */
     if (!S1 || V.some(v => !has(S1, v))) return '';
   }
-  if (coKiZahlen(oz).some(x => !has(erl, x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
+  /* Fachabnahme Auflage 9: bei wissen Ziffern 1 bis 6 nur als Zone („Zone 2“, „Z2“) */
+  if (wi && [...oz.matchAll(/(?<![\d:.,])(\d+)(?![\d]|[.,]\d)/g)].some(m => +m[1] >= 1 && +m[1] <= 6 && !/(?:zone|z)\s?$/i.test(oz.slice(0, m.index)))) return '';
+  const erlW = wi ? new Set([...coWuErl(WS), ...(coWuNach ? coWuNach.z : [])]) : erl; /* wissen: Zahlwörter nur wie in w4 (Plan-Minuten), nicht die Zonenzahlen */
+  if (coKiZahlen(oz).some(x => !has(erl, x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erlW.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
   if (!coFsZahlwortOk(P === 'verlauf' ? n.replace(/ hälfte | half /g, ' ') : n, erl)) return '';
   if (!coDaSatzZahlen(t, Z, schutz)) return ''; /* F63 (AU-18a): in Sätzen über Schlaf, HRV oder Ruhepuls nur die Zahlen dieses Werts */
   if (o.jung && /pro_kg/.test(n)) return '';
@@ -22612,7 +22692,7 @@ function coW5AntRes(a, o){
   const chk = (s, mehr) => { const r = chk0(s, mehr); return r && coDaText(r, pk) ? r : ''; }; /* F63: AU-21 bis AU-24 in jedem Satz */
   const chk0 = (s, mehr) => {
     if (prof) return coTpText(s, {...opt, prof, mehr});
-    const c = coWuText(s, {frage:o.frage, fit:th === 'fitness' ? o.fit : null}); if (c) return c;
+    const c = coWuText(s, {frage:o.frage, fit:th === 'fitness' ? o.fit : null, wi:th === 'wissen'}); if (c) return c;
     if (th === 'wissen') return coTpText(s, {...opt, prof:'wissen', mehr});
     if (th === 'fitness' && (pk.hist || pk.vergleich || pk.frueher || coDaHat(pk))) return coTpText(s, {...opt, prof:'verlauf', mehr});
     if (th === 'plan' && coDaHat(pk)) return coTpText(s, {...opt, prof:'verlauf', mehr}); /* F63: Fragen zu Werten, Fahrten oder Notizen */

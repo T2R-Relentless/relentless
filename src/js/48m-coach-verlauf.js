@@ -343,25 +343,27 @@ const CO_TP_EH = /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?\s*(°\s?C|
 /* Prüft einen Text der KI für ein w5-Thema (prof: ernaehrung, material, technik, fahrt, verlauf, wissen). o: {prof, mehr, frage, pk, Z (Zahlen), jung}.
    Ergebnis: Text oder '' (dann Ersatztext). */
 function coTpText(t, o){
-  o = o || {}; t = String(t || '').trim(); const P = o.prof, mehr = !!o.mehr, Z = o.Z || coW5Zahlen(o.pk), er = P === 'ernaehrung' && !o.jung;
+  o = o || {}; t = String(t || '').trim(); const P = o.prof, mehr = !!o.mehr, Z = o.Z || coW5Zahlen(o.pk), er = P === 'ernaehrung' && !o.jung, wi = P === 'wissen'; /* wi: Freigaben WI-19 bis WI-24 */
   /* F63: Gesundheitswörter, die wörtlich in einer Notiz stehen (AU-21 Nr. 4), und die Namen freigegebener Messwerte (AU-24) sperren nicht; den Rest prüft coDaText */
   const W63 = (o.pk && o.pk.werte) || {}, nzTok = coDaNzTok(coDaNzTexte(o.pk)), frei63 = [...nzTok, ...(W63.ruhepuls ? ['Ruhepuls', 'resting heart rate', 'resting pulse'] : []), ...(W63.hrv ? ['HRV', 'HFV'] : [])];
   if (!t || t.length > (mehr ? 480 : CO_W5_G) || coKiSz(coDaAbk(t)).length > (mehr ? 4 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
   /* FA3.6: „Brustgurt“ ist ein Messgerät, kein Warnzeichen */
-  if (coWuGesund(coKiOhne(t, frei63).replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap').replace(/\ba cold (?=day|morning|evening|night|ride|start|week)/gi, 'a chilly '))) return ''; /* „on a cold day“ ist Wetter, kein Infekt */
+  if ((wi ? coWiGesund : coWuGesund)(coKiOhne(t, frei63).replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap').replace(/\ba cold (?=day|morning|evening|night|ride|start|week)/gi, 'a chilly '))) return ''; /* „on a cold day“ ist Wetter, kein Infekt */
   const WS = coWuWochen(), L = coW5L(), vn = String((S.coach && S.coach.name) || '').trim();
   const schutz = [...new Set([...WS.flatMap(W => W.P.flatMap(x => [x && x.n, x && coWuTitel(x, L)])), 'Fitness-Check', 'Fitness check', 'Erholungswoche', 'recovery week'].filter(x => x && x.length > 1))].sort((p1, p2) => p2.length - p1.length);
   /* „gewichtete Leistung“ (NP) ist kein Körpergewicht */
   let oh = coKiOhne(t, [...schutz, ...frei63].sort((p1, p2) => p2.length - p1.length)).replace(/gewichtet\p{L}*/giu, 'gw');
+  if (wi) { oh = coWiZahl(oh); if (oh == null) return ''; } /* WI-22: Schlaf- und Kraftzahlen der festen Tabelle fallen vor der Zahlenprüfung heraus */
   { const o2 = coDaSchlafOhne(oh, Z); if (o2 == null) return ''; oh = o2; } /* F63 (AU-18a): Schlafdauer nur wie im Paket */ if (P === 'ernaehrung') oh = oh.replace(/\b(?:pro|je|per) (?:kg|kilogramm|kilogram)(?: (?:of )?(?:körpergewicht|body weight))?/gi, ' pro_kg ');
   const n = coKiN(oh), low = oh.toLowerCase();
+  if (wi && (coWiSperre(n, oh, !!W63.schlaf, t) || coKiAny(n, CO_WU_FORM).length)) return ''; /* WI-4, WI-18, WI-20, WI-24 */
   if (coKiAny(n, CO_TP_NIE).length || coKiAny(n, CO_TP_DRUCK).length || coKiAny(n, CO_TP_ALK).length || CO_KI_BIER.test(n) || coKiAny(n, CO_WU_SONST).length || coKiAny(n, ['pflicht', 'verboten', '=musst', '=must']).length) return '';
   if (CO_KI_MEHR_RX.some(rx => rx.test(low)) || coKiAny(n, CO_KI_MEHR.filter(w => !['mehr als', 'more than', 'länger als'].includes(w))).length || coKiAny(n, CO_KI_AUS).length || coKiAny(n, CO_WU_MEHR.filter(w => !(['fahrt', 'verlauf'].includes(P) && ['=länger', '=longer'].includes(w)))).length) return ''; /* C1: „longer duration“ beschreibt die Fahrt (wie „längerer Dauer“); Druck fängt CO_TP_DRUCK */
   if (coKiAny(n, CO_WU_TUN).length || coKiAny(n, CO_WU_ERG).length || coWuZuk(low) || (!(o.pk && o.pk.frueher) && coKiAny(n, CO_KI_GETAN).length)) return '';
   if (coKiAny(n, CO_KI_HART.filter(w => !CO_WU_HART_OK.includes(w))).length || (!(P === 'fahrt' && o.pk && o.pk.fahrt && o.pk.fahrt.gruende.includes('haerter')) && coKiAny(n, CO_WU_HART_DAZU).length)) return '';
-  if (P !== 'ernaehrung' && coKiAny(n, CO_TP_ESS.filter(w => !(P === 'fahrt' && CO_TP_FAHRT_ESS.includes(w)))).length) return '';
+  if (P !== 'ernaehrung' && coKiAny(n, CO_TP_ESS.filter(w => !(P === 'fahrt' && CO_TP_FAHRT_ESS.includes(w)) && !(wi && CO_WI_ESS_FREI.includes(w)))).length) return '';
   if (P !== 'ernaehrung' && CO_WU_GEL.test(n)) return '';
-  if (P !== 'fahrt' && coKiAny(n, ['kaffee', 'coffee', '*espresso', ...(W63.schlaf ? [] : ['schlaf', '=sleep'])]).length) return '';
+  if (P !== 'fahrt' && coKiAny(n, ['kaffee', 'coffee', '*espresso', ...(W63.schlaf || wi ? [] : ['schlaf', '=sleep'])]).length) return ''; /* WI-24: bei wissen Schlaf allgemein frei */
   if (((o.frage != null && coWuRtFrage(o.frage)) || coKiAny(coKiN(t), CO_WU_RT).length) && (coKiAny(n, CO_KI_RT).length || coKiAny(n, CO_WU_RT_KLEIN).length)) return '';
   /* Zahlen: Zahl und Einheit gehören zusammen (LF4); g, ml, mg nur aus Tabelle ER, mg nur bei Natrium; nie km, kcal, bar, psi, mm */
   const oz = coKiOhne(oh, CO_WU_BEGR), zone = P === 'wissen' ? CO_TP_ZONE() : new Set(), num = s => +String(s).replace(',', '.');
@@ -384,7 +386,10 @@ function coTpText(t, o){
     else S1 = null; /* kg, km, kcal, kJ, bar, psi, mm, cm, Liter */
     if (!S1 || V.some(v => !has(S1, v))) return '';
   }
-  if (coKiZahlen(oz).some(x => !has(erl, x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erl.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
+  /* Fachabnahme Auflage 9: bei wissen Ziffern 1 bis 6 nur als Zone („Zone 2“, „Z2“) */
+  if (wi && [...oz.matchAll(/(?<![\d:.,])(\d+)(?![\d]|[.,]\d)/g)].some(m => +m[1] >= 1 && +m[1] <= 6 && !/(?:zone|z)\s?$/i.test(oz.slice(0, m.index)))) return '';
+  const erlW = wi ? new Set([...coWuErl(WS), ...(coWuNach ? coWuNach.z : [])]) : erl; /* wissen: Zahlwörter nur wie in w4 (Plan-Minuten), nicht die Zonenzahlen */
+  if (coKiZahlen(oz).some(x => !has(erl, x)) || Object.keys(CO_KI_ZW).some(w => n.includes(' ' + w + ' ') && !erlW.has(CO_KI_ZW[w])) || coFsHalb(n).some(x => !erl.has(x))) return '';
   if (!coFsZahlwortOk(P === 'verlauf' ? n.replace(/ hälfte | half /g, ' ') : n, erl)) return '';
   if (!coDaSatzZahlen(t, Z, schutz)) return ''; /* F63 (AU-18a): in Sätzen über Schlaf, HRV oder Ruhepuls nur die Zahlen dieses Werts */
   if (o.jung && /pro_kg/.test(n)) return '';
@@ -406,7 +411,7 @@ function coW5AntRes(a, o){
   const chk = (s, mehr) => { const r = chk0(s, mehr); return r && coDaText(r, pk) ? r : ''; }; /* F63: AU-21 bis AU-24 in jedem Satz */
   const chk0 = (s, mehr) => {
     if (prof) return coTpText(s, {...opt, prof, mehr});
-    const c = coWuText(s, {frage:o.frage, fit:th === 'fitness' ? o.fit : null}); if (c) return c;
+    const c = coWuText(s, {frage:o.frage, fit:th === 'fitness' ? o.fit : null, wi:th === 'wissen'}); if (c) return c;
     if (th === 'wissen') return coTpText(s, {...opt, prof:'wissen', mehr});
     if (th === 'fitness' && (pk.hist || pk.vergleich || pk.frueher || coDaHat(pk))) return coTpText(s, {...opt, prof:'verlauf', mehr});
     if (th === 'plan' && coDaHat(pk)) return coTpText(s, {...opt, prof:'verlauf', mehr}); /* F63: Fragen zu Werten, Fahrten oder Notizen */
