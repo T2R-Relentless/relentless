@@ -2410,19 +2410,27 @@ const testsOn = p => !!p && p.tests !== false;
 const TEST_GAP = 5;
 function testWeeks(p){
   const base = testWeeks0(p); if (!p || !testsOn(p) || !base.length) return base;
-  const M = testMakeups(p); if (!M.length) return base;
+  return testWeeksAt(p, testMakeups(p), base);
+}
+/* Testwochen zu einer gegebenen Ankerliste M (ohne testMakeups, damit testMakeups sie ohne Rekursion nutzen kann) */
+function testWeeksAt(p, M, base){
+  if (!M.length) return base;
   const ph = phases(p), tot = ph[ph.length - 1].to, tS = testTaper(ph), w0 = t0W(p), X = p.xTests || [];
-  /* Wochen mit eigenem gemachten Check bleiben fest: Vergangene Checks rutschen nicht rückwirkend weg */
-  const dn = testDoneWks(p), fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot) || dn.has(w), out = [];
-  let need = 0;
+  /* Wochen mit eigenem gemachten Check bleiben fest und stehen immer in der Liste: Vergangene Checks rutschen nicht rückwirkend weg,
+     auch nicht, wenn sie außerhalb der regulären Testwochen gemacht wurden (Fehler „Woche 7 zeigt den Test nicht mehr“) */
+  const dn = testDoneWks(p), fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot) || dn.has(w), out = [], moved = [];
+  /* Jeder nicht feste reguläre Check rückt hinter jeden früheren Anker bzw. schon verschobenen Check auf mindestens TEST_GAP Wochen,
+     dann auf die nächste erlaubte Woche – so oft, bis kein früherer Anker mehr zu nah liegt (auch hinter einer schon verschobenen Woche) */
+  const near = q => [...M, ...moved].filter(x => x < q && q - x < TEST_GAP);
   base.forEach(w => {
-    const m = M.filter(x => x < w).pop();
-    if (m != null && (!out.length || m >= out[out.length - 1])) need = Math.max(need, m + TEST_GAP);
-    if (fixed(w) || w >= need) { out.push(w); need = 0; return; }
-    let q = need; while (q < tS - 1 && testBad(ph, q)) q++;
-    if (q < tS - 1 && !out.includes(q)) { out.push(q); need = q + TEST_GAP; }
+    if (fixed(w)) { out.push(w); return; }
+    let q = w, n;
+    while (q < tS - 1 && (n = near(q)).length) { q = Math.max(...n) + TEST_GAP; while (q < tS - 1 && testBad(ph, q)) q++; }
+    if (q === w) { out.push(w); return; }
+    if (q < tS - 1 && !out.includes(q)) { out.push(q); moved.push(q); }
   });
-  return out.sort((a, b) => a - b);
+  dn.forEach(w => { if (w <= tot && !out.includes(w)) out.push(w); });
+  return [...new Set(out)].sort((a, b) => a - b);
 }
 const testTaper = ph => { const tp = ph.filter(x => x.key === 'taper').pop(); return tp ? tp.from : ph[ph.length - 1].to + 1; };
 const testBad = (ph, w) => ph.some(x => w >= x.from && w <= x.to && (x.key === 'taper' || x.rec || x.keep)) || ph.some(x => x.key === 'taper' && x.from === w + 1);
@@ -2439,8 +2447,10 @@ function testMakeups(p){
   if (p.testDue) { const w = p.testDue.w;
     if (testDoneSince(p, w)) { const d = [...Object.keys(p.res || {}).map(Number), ...Object.entries(p.exe || {}).filter(([, e]) => e && /Fitness-Check|Test/.test(e.plan || '')).map(([k]) => +k.split('-')[0]), ...(p.testDone || [])].filter(x => x >= w); if (d.length) o.add(Math.min(...d)); }
     else o.add(Math.max(testWkOf(p, p.testDue.from), cw)); }
-  if (p.owedSince != null && !(p.testDue && !testDoneSince(p, p.testDue.w))) { const last = testWeeks0(p).filter(x => x < cw && x >= p.owedSince).pop(); if (last && !testDoneSince(p, last)) o.add(cw); }
-  return [...o].filter(x => x >= 1).sort((a, b) => a - b);
+  const fin = () => [...o].filter(x => x >= 1).sort((a, b) => a - b);
+  /* Ausgelassene Testwoche: nur eine Woche, die nach den übrigen Ankern noch Testwoche ist (eine verschobene Woche ist nicht offen) */
+  if (p.owedSince != null && !(p.testDue && !testDoneSince(p, p.testDue.w))) { const b0 = testWeeks0(p), last = (testsOn(p) && b0.length ? testWeeksAt(p, fin(), b0) : b0).filter(x => x < cw && x >= p.owedSince).pop(); if (last && !testDoneSince(p, last)) o.add(cw); }
+  return fin();
 }
 function testWeeks0(p){
   if (!p) return []; const w0 = t0W(p);

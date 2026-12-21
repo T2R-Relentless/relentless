@@ -204,6 +204,36 @@ for (const [nm, dat] of [['Rhythmus 3:1', pDat({commute:[false, false, false, fa
     eq(a.$('testWeeks(S.p)'), base, 'C-Event „Testrennen“ ist kein Anker'); a.noErrors();
   });
 
+/* Fehler nach #46: Check nachgeholt (Woche 3), regulären Check in Woche 7 statt 8 gemacht. Woche 7 behält ihren Check (Plan, Übersicht),
+   Woche 8 bekommt keinen neuen, der nächste liegt mindestens 5 Wochen nach 7, nie in Erholung oder Taper; auch nach „Wochenplan zurücksetzen“ */
+const ftEx7 = "'7-4':{plan:'Fitness-Check: 20-Min-Test', min:60, x:{t:'test'}, rmpT:1}";
+for (const [nm, dat] of [['Nachholung über Einheit, Ergebnis', `S.p.exe = {'3-3':{plan:'Fitness-Check (nachgeholt): 20-Min-Test', min:60}}; S.p.res = {3:{ftp:300, st:'on'}, 7:{ftp:306, st:'on'}}`],
+  ['Nachholung über Einheit, gefahrene Test-Einheit ohne Ergebnis', `S.p.exe = {'3-3':{plan:'Fitness-Check (nachgeholt): 20-Min-Test', min:60}, ${ftEx7}}; S.p.res = {3:{ftp:300, st:'on'}}`],
+  ['Nachholung über Einheit, Einheit und Ergebnis', `S.p.exe = {'3-3':{plan:'Fitness-Check (nachgeholt): 20-Min-Test', min:60}, ${ftEx7}}; S.p.res = {3:{ftp:300, st:'on'}, 7:{ftp:306, st:'on'}}`],
+  ['Nachholtermin, Ergebnis', `S.p.testDue = {w:3, from:'2026-11-16'}; S.p.res = {3:{ftp:300, st:'on'}, 7:{ftp:306, st:'on'}}`],
+  ['Nachholtermin, Einheit ohne Ergebnis', `S.p.testDue = {w:3, from:'2026-11-16'}; S.p.exe = {${ftEx7}}`]])
+  test(`Check in Woche 7 gemacht (${nm}): bleibt sichtbar, Woche 8 ohne Check`, async () => {
+    const a = await boot({now:at(2026, 11, 2)});
+    makePlan(a, {goal:'event', eventName:'X', eventDate:'2027-10-03', dist:150, hm:2000, fmt:'mara', ftp:305, weight:85.8, hours:7, commuter:true, commute:[false, true, true, false, false, false, false], commuteMin:55});
+    eq(a.$('testWeeks0(S.p)'), [5, 13, 21, 29, 37, 45], 'Basis-Testwochen'); eq(a.$('testWeeks(S.p)'), a.$('testWeeks0(S.p)'), 'ohne Anker unverändert');
+    a.$(`${dat}; S.wk = 8; save()`);
+    const tw = a.$('testWeeks(S.p)'), tS = a.$('testTaper(phases(S.p))'), nx = tw.filter(w => w > 7);
+    ok(tw.includes(7), `Woche 7 ist Testwoche (${tw})`); ok(!tw.includes(8), `Woche 8 keine Testwoche (${tw})`);
+    ok(nx[0] >= 12, `nächster Check ${nx[0]} mindestens 5 Wochen nach 7`);
+    ok(nx.every(w => w < tS - 1 && !a.$(`testBad(phases(S.p), ${w})`)), 'nie in Erholung, Taper oder der Woche davor: ' + nx);
+    ok(a.$('genWeek(S.p, 7).some(x => x && x.t === "test")'), 'Wochenplan 7 enthält den Check');
+    ok(!a.$('genWeek(S.p, 8).some(x => x && x.t === "test")'), 'Wochenplan 8 ohne Check');
+    ok(!a.$('testOwed(S.p)') && !a.$('testDueWeek(S.p, 8)'), 'kein offener Nachholtest');
+    ok(/Woche 7/.test(a.$('msPage(S.p)')), 'Übersicht der Checks zeigt Woche 7');
+    if (/7:\{ftp/.test(dat)) ok(/Woche 7[^]*?306 W/.test(a.$('msPage(S.p)')), 'Woche 7 mit Ergebnis 306 W');
+    /* Laufende Woche 8 mit altem gespeicherten Check: Zurücksetzen erzeugt sie ohne Check, tdFix fügt keinen ein */
+    const b = await boot({now:at(2026, 12, 21), store:a.store()}); eq(b.$('S.wk'), 8, 'laufende Woche 8');
+    b.$('S.plan[3] = {...TESTX(S.p)}; resetWeek(); tdFix(S.p)');
+    ok(!b.$('S.plan.some(x => x && x.t === "test")'), 'nach dem Zurücksetzen kein Check in Woche 8: ' + b.$('S.plan.map(x => x.n)'));
+    b.$('delete S.p.owedSince; tdFix(S.p)'); ok(!b.$('S.plan.some(x => x && x.t === "test")'), 'tdFix fügt keinen Check ein');
+    a.noErrors(); b.noErrors();
+  });
+
 /* Befinden und „Locker statt hart“: Schnappschuss vor der Änderung, „Rückgängig“ stellt den Plan exakt wieder her */
 async function weUndoBack(a){
   const v = await a.$('bkGet(bkUndo.k)'); ok(v && v.state, 'Schnappschuss im Gerät'); a.w.bkWriteRaw(v);
