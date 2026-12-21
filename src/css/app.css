@@ -498,8 +498,10 @@
   .lbc-bar{fill:#cfd8e4}
   :root[data-theme=dark] .lbc-bar{fill:#3a4d72}
   .lbc-on{fill:var(--teal)}
-  .lbc-prev{fill:#e0861a}
-  :root[data-theme=dark] .lbc-prev{fill:#f2a64a}
+  /* Vorjahr: Navy-Blau mit feiner Schraffur, damit es auch bei Farbsehschwäche vom türkisen gewählten Balken zu unterscheiden ist */
+  .lbc-prev{fill:url(#lbc-hatch)}
+  .lbc-hb{fill:#5b6b8f}.lbc-hs{fill:#fff;opacity:.45}
+  :root[data-theme=dark] .lbc-hb{fill:#8ea0c4}:root[data-theme=dark] .lbc-hs{fill:#111d33;opacity:.5}
   .lbc .tx{font-size:11.5px}
   .lbc .lbc-val{fill:var(--ink);font-weight:700}
   .pchart .wk-pl{fill:var(--ink);font-weight:600}
@@ -511,12 +513,14 @@
   /* Segmentleiste nach Vorschlag A, eckig: graue Schiene ohne Trennstriche, aktives Segment weiß abgesetzt (4 px eingerückt) */
   .lbc-pill{display:flex;min-height:44px;background:#e8edf4}
   :root[data-theme=dark] .lbc-pill{background:#0a1324}
-  .lbc-pill button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font-size:.8125rem;font-weight:600;color:#4f6273;white-space:nowrap}
+  .lbc-pill button{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font-size:.8125rem;font-weight:600;color:#4f6273;white-space:nowrap}
   :root[data-theme=dark] .lbc-pill button{color:var(--mute)}
   :root[data-theme=dark] .lbc-pill button.on{color:#fff}
   .lbc-pill button.on{color:var(--ink);font-weight:800}
-  .lbc-pill button.on::before{content:'';position:absolute;inset:4px;background:#fff;box-shadow:0 1px 2px rgba(11,28,73,.12);z-index:-1}
-  :root[data-theme=dark] .lbc-pill button.on::before{background:#1e2c47;box-shadow:none}
+  .lbc-pill{position:relative;isolation:isolate}
+  .lbc-ind{position:absolute;left:0;top:4px;bottom:4px;width:0;opacity:0;background:#fff;box-shadow:0 1px 2px rgba(11,28,73,.12);z-index:-1;pointer-events:none;transition:transform .22s ease-out,width .22s ease-out}
+  :root[data-theme=dark] .lbc-ind{background:#1e2c47;box-shadow:none}
+  @media (prefers-reduced-motion: reduce){.lbc-ind{transition:none}}
   .lbc-pill button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
   .lbc-seg{flex:none}.lbc-seg button{min-width:52px;padding:0 .75rem}
   .lbf-art{width:100%}.lbf-art button{flex:1 1 0;min-width:0;padding:0 .3rem}
@@ -547,8 +551,8 @@
   .lbc-sw i{display:inline-block;width:12px;height:12px}
   .lbc-sw i.lbc-bar{background:#cfd8e4}
   :root[data-theme=dark] .lbc-sw i.lbc-bar{background:#3a4d72}
-  .lbc-sw i.lbc-prev{background:#e0861a}
-  :root[data-theme=dark] .lbc-sw i.lbc-prev{background:#f2a64a}
+  .lbc-sw i.lbc-prev{background:repeating-linear-gradient(45deg,#5b6b8f 0 2.6px,#b5bed1 2.6px 3.6px)}
+  :root[data-theme=dark] .lbc-sw i.lbc-prev{background:repeating-linear-gradient(45deg,#8ea0c4 0 2.6px,#4f5d79 2.6px 3.6px)}
   .lbc-avg{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3}
   .lbc-key{display:inline-block;width:14px;border-top:1px dashed var(--mute);vertical-align:middle;margin-right:2px}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

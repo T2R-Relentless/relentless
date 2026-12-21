@@ -511,3 +511,12 @@ test('F67 Englisch: alle Optionen, Hinweissatz, Zähler, Vorlesetexte', async ()
   eq(a.$("document.querySelector('#fx-lbf .lbf-note').textContent"), 'Climbing per 10 km, from 10 km · TSS 100 = 1 hour at your threshold power (FTP)');
   a.$("lbfTog('km', 'k1')"); eq(lbfCntT(a), '3 of 11 entries · Reset', 'Zähler englisch'); a.noErrors();
 });
+
+test('F67 Segmentleisten: gleitendes Feld steht nach dem Wechsel unter dem aktiven Segment', async () => {
+  const a = await lbApp(); a.page('logbook'); await a.tick(60); const d = a.w.document;
+  const chk = (sel, txt) => { const p = d.querySelector(sel), ind = p.querySelector('.lbc-ind'), b = p.querySelector('button.on'), ri = ind.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    ok(b.textContent === txt, `aktiv: ${b.textContent}`); ok(Math.abs(ri.left - rb.left - 4) <= 1 && Math.abs(ri.width - (rb.width - 8)) <= 1 && ri.height > 30, `${sel}: Feld ${Math.round(ri.left)}+${Math.round(ri.width)} unter Segment ${Math.round(rb.left)}+${Math.round(rb.width)}`);
+    eq(ind.getAttribute('aria-hidden'), 'true'); };
+  chk('.lbc-seg', 'Woche'); [...d.querySelectorAll('.lbc-seg button')][2].click(); await a.tick(400); chk('.lbc-seg', 'Alles');
+  [...d.querySelectorAll('.lbf-art button')][1].click(); await a.tick(400); chk('.lbf-art', 'Geplant'); eq(d.querySelectorAll('.lbc-ind').length, 2); a.noErrors();
+});
