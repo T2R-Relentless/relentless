@@ -10,7 +10,8 @@ function testWeeks(p){
   const base = testWeeks0(p); if (!p || !testsOn(p) || !base.length) return base;
   const M = testMakeups(p); if (!M.length) return base;
   const ph = phases(p), tot = ph[ph.length - 1].to, tS = testTaper(ph), w0 = t0W(p), X = p.xTests || [];
-  const fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot), out = [];
+  /* Wochen mit eigenem gemachten Check bleiben fest: Vergangene Checks rutschen nicht rückwirkend weg */
+  const dn = testDoneWks(p), fixed = w => X.includes(w) || w === w0 || (p.goal === 'ftp' && w === tot) || dn.has(w), out = [];
   let need = 0;
   base.forEach(w => {
     const m = M.filter(x => x < w).pop();
@@ -25,9 +26,13 @@ const testTaper = ph => { const tp = ph.filter(x => x.key === 'taper').pop(); re
 const testBad = (ph, w) => ph.some(x => w >= x.from && w <= x.to && (x.key === 'taper' || x.rec || x.keep)) || ph.some(x => x.key === 'taper' && x.from === w + 1);
 /* Anker: gemachter Nachholtest (Einheit „Fitness-Check (nachgeholt)“ bzw. erstes Ergebnis ab der Woche des Ausfalls), noch offener
    Nachholtest (p.testDue: frühestens die Woche des Termins, nie vor der laufenden; ausgelassene Testwoche p.owedSince: laufende
-   Woche) und selbst angelegte Checks. Ohne testWeeks (keine Rekursion). */
+   Woche) und selbst angelegte Checks. Ohne testWeeks (keine Rekursion).
+   Dazu jede Woche mit gemachtem Check außerhalb der regulären Testwochen (Ergebnis, als erledigt markiert, gefahrene Test-Einheit):
+   Ein früher oder verspätet gemachter Check ist Anker, auch wenn testDue/owedSince schon gelöscht sind (Fachregel 22.11.2026,
+   Variante A; Fehler „Check verschoben, nächste Woche schon wieder einer“). */
 function testMakeups(p){
-  const o = new Set(p.xTests || []), cw = S.wk || 1;
+  const o = new Set(p.xTests || []), cw = S.wk || 1, w0s = new Set(testWeeks0(p));
+  testDoneWks(p).forEach(d => { if (!w0s.has(d)) o.add(d); });
   Object.entries(p.exe || {}).forEach(([k, e]) => { if (e && /Fitness-Check \(nachgeholt\)/.test(e.plan || '')) o.add(+k.split('-')[0]); });
   if (p.testDue) { const w = p.testDue.w;
     if (testDoneSince(p, w)) { const d = [...Object.keys(p.res || {}).map(Number), ...Object.entries(p.exe || {}).filter(([, e]) => e && /Fitness-Check|Test/.test(e.plan || '')).map(([k]) => +k.split('-')[0]), ...(p.testDone || [])].filter(x => x >= w); if (d.length) o.add(Math.min(...d)); }
@@ -54,6 +59,12 @@ function testDoneSince(p, w){
   if (Object.keys(p.res || {}).some(k => +k >= w)) return true;
   return Object.entries(p.exe || {}).some(([k, e]) => +k.split('-')[0] >= w && e && /Fitness-Check|Test/.test(e.plan || ''))
     || (p.testDone || []).some(q => q >= w);
+}
+/* Wochen, in denen ein Check gemacht wurde: Ergebnis, als erledigt markiert oder gefahrene Test-Einheit (wie testDoneSince, ohne Eventtag) */
+function testDoneWks(p){
+  const o = new Set([...Object.keys(p.res || {}).map(Number), ...(p.testDone || []).map(Number)]);
+  Object.entries(p.exe || {}).forEach(([k, e]) => { if (e && (/^Fitness-Check/.test(e.plan || '') || (e.x && e.x.t === 'test'))) o.add(+k.split('-')[0]); }); /* nur echte Checks, kein „C-Event: Testrennen“ */
+  return new Set([...o].filter(x => Number.isFinite(x) && x >= 1));
 }
 const testWkOf = (p, ds) => Math.floor((new Date(ds + 'T12:00:00') - new Date(p.start + 'T12:00:00')) / 6048e5) + 1;
 function testOwed(p){

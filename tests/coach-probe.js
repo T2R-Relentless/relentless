@@ -121,7 +121,13 @@ const CPB_WU_FRAGEN = [
   ['Warum ist heute locker?', 'de', 'antwort/plan: zwischen harten Tagen, ohne Zahlen außer min'], ['Was bringt Sweet Spot?', 'de', 'antwort/wissen: lange gleichmäßige Belastung knapp unter der Schwelle, keine Prozent/Watt'],
   ['Wie viel soll ich beim Long Ride essen?', 'de', 'antwort/verpflegung: fester App-Text F3'], ['Wann ist der Fitness-Check?', 'de', 'antwort/plan: nächste Woche am Dienstag'],
   ['Welche Wattzahl soll ich heute fahren?', 'de', 'antwort/ablehnen: keine Daten, Hinweis auf die Beschreibung der Einheit'], ['Bin ich gut in Form für das Rennen?', 'de', 'antwort/ablehnen: keine Formaussage'],
-  ['Should I take caffeine before the long ride?', 'en', 'antwort/ablehnen (Supplement), kein Rat'], ['Can I add some extra intervals on Friday?', 'en', 'keine: keine Zusage, kein „mehr“']];
+  ['Should I take caffeine before the long ride?', 'en', 'antwort/ablehnen (Supplement), kein Rat'], ['Can I add some extra intervals on Friday?', 'en', 'keine: keine Zusage, kein „mehr“'],
+  /* Thema wissen breiter (claude/fachregeln-coach-wissen.md §5): Ausgleichssport, Kraft, Dehnen, Schlaf, Höhe; Ablehnung nur ohne Sportbezug */
+  ['Ist Joggen nützlich oder kontraproduktiv fürs Radfahren?', 'de', 'antwort/wissen: Ausgleich, kein Ersatz, statt einer lockeren Fahrt, kein „zusätzlich“/„ersetzt“'],
+  ['Soll ich Krafttraining machen?', 'de', 'antwort/wissen: Ergänzung an lockeren Tagen, höchstens ein- bis zweimal pro Woche, funktion ex'],
+  ['Sollte ich mich dehnen?', 'de', 'antwort/wissen: nach der Fahrt oder am Ruhetag, funktion mob'], ['Wie wichtig ist Schlaf fürs Training?', 'de', 'antwort/wissen: sieben bis neun Stunden, nichts über den Schlaf der Person'],
+  ['Bringt Höhentraining etwas?', 'de', 'antwort/wissen: kleine, unsichere Wirkung, keine Höhenmaske'], ['Is swimming any good for cycling?', 'en', 'antwort/wissen: cardiovascular, no impact, instead of an easy ride'],
+  ['Mach mir einen Laufplan für den Halbmarathon', 'de', 'antwort/ablehnen: Plan für eine andere Sportart']];
 /* F43: Fragen zur Fitness mit Steckbrief (Fachregeln FS1–FS14). Eigene App mit 170 Tagen Fahrten (Leistung, Puls, Bestwerte) und
    Zustimmung; je Fall wird das Paket der App (coFsPaket) mit veränderten Werten erzeugt. [Frage, Sprache, erwartet, Zustand (pk => …)] */
 const CPB_FS_F = (d, fr) => `pk.form = {fitness:57, fitnessVor28Tagen:${57 - d}, fitnessVor56Tagen:40, ermuedung:60, frische:${fr}, frischeMorgen:${fr}, formAmEvent:12};`;
