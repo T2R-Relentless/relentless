@@ -193,10 +193,10 @@ async function lbxApp(){
 }
 const lbxSet = (a, o) => a.$(`lbfS = Object.assign({km:[], du:[], hm:[], ts:[], art:[], bw:[]}, ${JSON.stringify(o)}); lbfUpd(); lbfApply(lbfMemo.L0).map(x => x.id).join(',')`);
 
-test('F67 Logbuch-Filter: Stufen für Distanz, Dauer, Höhenmeter je 10 km und TSS, fehlende Werte, UND/ODER', async () => {
+test('F67 Logbuch-Filter: Stufen für Distanz, Dauer, Höhenmeter je 10 km und TSS, fehlende Werte, UND', async () => {
   const a = await lbxApp();
   eq(lbxSet(a, {km:['k1']}), 'f,d', 'unter 30 km; Rolle ohne km, Übungseinheit ausgeblendet'); eq(lbxSet(a, {km:['k2']}), 'c,b,a', '30 km gehört zu 30–60');
-  eq(lbxSet(a, {km:['k1', 'k3']}), 'f,e,d', 'in einer Gruppe ODER'); eq(lbxSet(a, {km:['k4']}), '');
+  eq(lbxSet(a, {km:['k3']}), 'e'); eq(lbxSet(a, {km:['k4']}), '');
   eq(lbxSet(a, {du:['d1']}), 'f,d', 'unter 1 h'); eq(lbxSet(a, {du:['d2']}), 'g,b,a', '60 min gehört zu 1–2 h, Rolle hat eine Dauer'); eq(lbxSet(a, {du:['d3']}), 'e,c');
   eq(lbxSet(a, {hm:['h2']}), 'f,d,b,a', 'wellig (50–99 hm je 10 km)'); eq(lbxSet(a, {hm:['h3']}), 'c'); eq(lbxSet(a, {hm:['h4']}), 'e', 'bergig ab 150'); eq(lbxSet(a, {hm:['h1']}), '');
   eq(a.$("lbfVal({km:8, hm:200}, 'hm')"), null, 'unter 10 km keine Einordnung'); eq(a.$("lbfVal({km:40, hm:0}, 'hm')"), null, '0 hm ohne Wert'); eq(a.$("lbfVal({km:40, hm:300, in:1}, 'hm')"), null, 'Rolle ohne Wert');
@@ -248,8 +248,8 @@ test('F67 Logbuch-Filter: Bewertung (Reihenfolge der Regeln) und Bestwert wie mm
   ok(want.length > 0, 'es gibt Bestwerte'); eq(got, want, 'chronologisch mit laufendem Höchstwert = mmPr');
   /* in der Liste: e mit Bestwert gegenüber c, zusammengeführte Fahrten über einen Abschnitt */
   a.$(`S.mm = {c:{d:'2027-01-03', v:MM_D.map(() => 200), s:'f'}, e:{d:'2027-03-28', v:MM_D.map(() => 220), s:'f'}}; S.lb.e = {k:'p', day:'2027-03-28', t:'base', score:85, verdict:'ok', sm:150, am:150}; save(); render();`);
-  eq(lbxSet(a, {bw:['pr']}), 'e', 'Bestwert; die erste Fahrt mit Leistung zählt nie'); eq(lbxSet(a, {bw:['ok']}), 'e'); eq(lbxSet(a, {bw:['under', 'pr']}), 'e');
-  eq(a.$("lbfMemo.pr = new Set(['x2']); lbfHit({id:'grp1', grp:['x1', 'x2']})"), true, 'zusammengeführt: ein Abschnitt reicht'); a.noErrors();
+  eq(lbxSet(a, {bw:['pr']}), 'e', 'Bestwert; die erste Fahrt mit Leistung zählt nie'); eq(lbxSet(a, {bw:['ok']}), 'e'); eq(lbxSet(a, {bw:['under']}), '');
+  eq(a.$("lbfS = {km:[], du:[], hm:[], ts:[], art:[], bw:['pr']}; lbfMemo.pr = new Set(['x2']); lbfHit({id:'grp1', grp:['x1', 'x2']})"), true, 'zusammengeführt: ein Abschnitt reicht'); a.noErrors();
 });
 
 test('F67 Logbuch-Filter: Sortieren, flache Liste mit Jahr, fehlende Werte am Ende, Gleichstand nach Datum', async () => {
@@ -264,40 +264,45 @@ test('F67 Logbuch-Filter: Sortieren, flache Liste mit Jahr, fehlende Werte am En
   eq(so('new'), 'g,s1,f,e,d,c,b,a', 'Neueste ohne weiteren Filter: ganze Liste mit Übungseinheit'); ok(/Woche ab/.test(a.$("document.getElementById('lbf-list').textContent")), 'Wochenköpfe wieder da'); a.noErrors();
 });
 
-test('F67 Logbuch-Filter: Chips ohne render(), Fokus bleibt, 44 pt, Zurücksetzen leert alles, nichts gespeichert', async () => {
+test('F67 Logbuch-Filter: Auswahllisten ohne render(), Fokus bleibt, 44 pt, Markierung, Zurücksetzen leert alles, nichts gespeichert', async () => {
   const a = await lbxApp(); a.$("lbfOpen = true; render()"); a.$('window.__rn = 0; const __r1 = render; render = function(){ window.__rn++; return __r1.apply(this, arguments); }');
-  const n = a.$("document.querySelectorAll('#fx-lbf .lbf-ch').length"); eq(n, 4 + 4 + 4 + 4 + 6 + 4, 'alle Chips (Sortieren steht außerhalb)');
-  eq(a.$("[...document.querySelectorAll('#fx-lbf .lbf-ib, #lbf-so')].filter(b => b.offsetHeight < 44 || b.offsetWidth < 44).length"), 0, 'Info-Knöpfe und Sortierauswahl ≥ 44 pt');
-  eq(a.$("[...document.querySelectorAll('#fx-lbf .lbf-ch')].filter(b => b.offsetHeight < 44 || b.offsetWidth < 44).length"), 0, 'Tippflächen ≥ 44 pt');
-  a.$("window.__b = document.querySelector('#fx-lbf .lbf-ch[data-g=\"du\"][data-k=\"d3\"]'); __b.focus(); __b.click()");
-  eq(a.$('window.__rn'), 0, 'kein render()'); ok(a.$('document.activeElement === window.__b && window.__b.isConnected'), 'Fokus bleibt auf dem Chip');
-  eq([a.$("__b.getAttribute('aria-pressed')"), a.$("__b.classList.contains('btn')")], ['true', true]); eq(lbfIds(a), 'e,c'); eq(lbfCntT(a), '2 von 8 Einträgen · Zurücksetzen');
+  const sels = "[...document.querySelectorAll('#fx-lbf select')]";
+  eq(a.$(sels + ".map(s => s.id).join()"), 'lbf-y,lbf-m,lbf-km,lbf-du,lbf-hm,lbf-ts,lbf-art,lbf-bw', 'Raster: Jahr|Monat, Distanz|Dauer, Höhenmeter|Belastung, Trainingsart|Bewertung');
+  eq(a.$(sels + ".map(s => s.options.length).join()"), '3,13,5,5,5,5,7,5', 'erste Option „alle“, dann die Stufen');
+  eq(a.$(sels + ".filter(s => s.offsetHeight < 44).length"), 0, 'Auswahllisten ≥ 44 pt'); eq(a.$(sels + ".filter(s => !s.getAttribute('aria-label')).length"), 0, 'jede Liste mit aria-label');
+  eq(a.$("document.querySelectorAll('#fx-lbf .lbf-ch, #fx-lbf .lbf-ib').length"), 0, 'keine Chips und Info-Knöpfe mehr');
+  ok(/TSS 100 = 1 Stunde an deiner Schwellenleistung \(FTP\)/.test(a.$("document.querySelector('#fx-lbf .lbf-note').textContent")), 'kurzer Satz unter dem Raster');
+  eq(a.$("document.getElementById('lbf-bw').getAttribute('aria-describedby')"), 'lbf-d-bw'); ok(/kürzer oder lockerer als geplant/.test(a.$("document.getElementById('lbf-d-bw').textContent")), 'Bewertung als Vorlesetext');
+  const pick = (id, v) => a.$(`(() => { const q = document.getElementById('${id}'); q.focus(); q.value = '${v}'; q.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+  a.$("window.__s = document.getElementById('lbf-du')"); pick('lbf-du', 'd3');
+  eq(a.$('window.__rn'), 0, 'kein render()'); ok(a.$('document.activeElement === window.__s && window.__s.isConnected'), 'Fokus bleibt in der Liste');
+  eq(a.$('JSON.stringify(lbfS.du)'), '["d3"]', 'ein Wert je Gruppe'); ok(a.$("__s.classList.contains('lbf-on')"), 'aktive Liste markiert'); ok(!a.$("document.getElementById('lbf-km').classList.contains('lbf-on')"));
+  eq(lbfIds(a), 'e,c'); eq(lbfCntT(a), '2 von 8 Einträgen · Zurücksetzen'); eq(a.$("document.getElementById('lbf-n').textContent"), ' (1)');
+  pick('lbf-du', 'd2'); eq(a.$('JSON.stringify(lbfS.du)'), '["d2"]', 'Einzelauswahl: neue Stufe ersetzt die alte'); pick('lbf-du', 'zz'); eq(a.$('JSON.stringify(lbfS.du)'), '[]', 'ungültiger Wert = alle');
+  ok(!a.$("__s.classList.contains('lbf-on')"), 'Markierung wieder weg'); pick('lbf-du', 'd3');
   a.$("(() => { const q = document.getElementById('lbf-so'); q.value = 'km'; q.dispatchEvent(new Event('change', {bubbles:true})); })()"); eq(a.$('lbfSo'), 'km', 'Sortieren über die Auswahl');
   eq(a.$('window.__rn'), 0, 'Sortieren ohne render()'); eq(a.$("document.getElementById('lbf-n').textContent"), ' (1)', 'Sortierung zählt nicht');
   eq(lbfIds(a), 'e,c', 'nach Distanz'); ok(/sortiert nach Distanz/.test(lbfCntT(a)));
-  /* Info-Knopf: aria-expanded, ohne render() */
-  const ib = "document.querySelector('#fx-lbf .lbf-ib[aria-controls=\"lbf-i-ts\"]')";
-  eq([a.$(ib + ".getAttribute('aria-expanded')"), a.$("document.getElementById('lbf-i-ts').hidden")], ['false', true], 'Erklärung zunächst zu');
-  a.$(ib + '.click()'); eq([a.$(ib + ".getAttribute('aria-expanded')"), a.$("document.getElementById('lbf-i-ts').hidden")], ['true', false], 'Erklärung offen'); eq(a.$('window.__rn'), 0);
-  /* Zähler direkt unter „Filter (n)“, über den Chips; zugeklappt gleich unter dem Bereich */
-  ok(a.$("document.querySelector('#fx-lbf > summary').nextElementSibling.id === 'lbf-cnt'"), 'Zähler über den Chips');
+  /* Zähler direkt unter „Filter (n)“, über den Auswahllisten; zugeklappt gleich unter dem Bereich */
+  ok(a.$("document.querySelector('#fx-lbf > summary').nextElementSibling.id === 'lbf-cnt'"), 'Zähler über den Auswahllisten');
   a.$("document.getElementById('fx-lbf').open = false"); await a.tick(30); ok(a.$("document.getElementById('fx-lbf').nextElementSibling.id === 'lbf-cnt'"), 'zugeklappt unter „Filter“');
-  a.$("document.getElementById('fx-lbf').open = true"); await a.tick(30); ok(a.$("document.querySelector('#fx-lbf > summary').nextElementSibling.id === 'lbf-cnt'"), 'wieder über den Chips'); a.$("__b.click()"); eq(a.$("__b.getAttribute('aria-pressed')"), 'false', 'Chip wieder aus');
-  a.$("lbfTog('art', 'thr'); lbfTog('bw', 'pr'); lbfSet('y', '2027')"); eq(a.$('window.__rn'), 0); a.$('save()'); await a.tick(20);
+  a.$("document.getElementById('fx-lbf').open = true"); await a.tick(30); ok(a.$("document.querySelector('#fx-lbf > summary').nextElementSibling.id === 'lbf-cnt'"), 'wieder über den Auswahllisten');
+  a.$("lbfTog('du', 'd3')"); eq(a.$('JSON.stringify(lbfS.du)'), '[]', 'lbfTog auf die gewählte Stufe wählt ab'); eq(a.$("document.getElementById('lbf-du').value"), '', 'Liste angeglichen');
+  a.$("lbfTog('art', 'thr'); lbfTog('bw', 'pr'); lbfSet('y', '2027')"); eq(a.$('window.__rn'), 0); ok(a.$("document.getElementById('lbf-y').classList.contains('lbf-on')"), 'auch Jahr markiert'); a.$('save()'); await a.tick(20);
   ok(!/lbfS|lbfSo|"pr"/.test(JSON.stringify(a.store())), 'Auswahl nicht im Speicher');
   a.$('lbfReset()'); eq([a.$('lbfSo'), a.$('JSON.stringify(lbfS)'), a.$('lbfY')], ['new', '{"km":[],"du":[],"hm":[],"ts":[],"art":[],"bw":[]}', ''], 'Zurücksetzen leert alles');
-  eq(a.$("document.querySelectorAll('#fx-lbf .lbf-ch[aria-pressed=\"true\"]').length"), 0, 'kein Chip gewählt'); eq(a.$("document.getElementById('lbf-so').value"), 'new', 'Sortierung wieder „Neueste“'); eq(lbfShown(a), 8); a.noErrors();
+  eq(a.$(sels + ".filter(s => s.value).length"), 0, 'alle Listen auf „alle“'); eq(a.$("document.querySelectorAll('#fx-lbf .lbf-on').length"), 0); eq(a.$("document.getElementById('lbf-so').value"), 'new', 'Sortierung wieder „Neueste“'); eq(lbfShown(a), 8); a.noErrors();
 });
 
 test('F67 Logbuch-Filter: Englisch ohne fehlende Übersetzungen, dunkel, Hinweis „Wusstest du schon?“', async () => {
   const a = await lbxApp(); a.$("S.theme = 'dark'"); a.w.__iMiss = new Map(); await a.en(); a.$("lbfOpen = true"); a.page('logbook');
   a.$("lbfTog('hm', 'h4'); lbfTog('ts', 't1')"); const t = a.$("document.getElementById('app').textContent");
-  ok(/Climbing per 10 km/.test(t) && /Load \(TSS\)/.test(t) && /TSS 100 = 1 hour at your threshold power \(FTP\)/.test(t) && /Training type/.test(t) && /Sort/.test(t) && /mountainous/.test(t) && /Newest/.test(t) && /Rating/.test(t) && /Personal best/.test(t), 'englisch: ' + t.slice(0, 900));
+  ok(/Climbing per 10 km/.test(t) && /Load: any/.test(t) && /TSS 100 = 1 hour at your threshold power \(FTP\)/.test(t) && /Training: any/.test(t) && /Sort/.test(t) && /steep \(150\+\)/.test(t) && /Newest/.test(t) && /Rating: any/.test(t) && /Personal best/.test(t), 'englisch: ' + t.slice(0, 900));
   ok(/Rides without this value \(e\.g\. Garmin imports without power or heart rate\) drop out/.test(t), 'leere Liste englisch');
   a.$("lbfTog('ts', 't1'); lbfTog('so', 'du')"); a.$("S.lang = 'en'"); a.page('logbook'); eq([...a.w.__iMiss.keys()].filter(k => !/undefined/.test(k)), [], 'keine fehlenden Übersetzungen im Logbuch (auch flache Liste)');
   const b = await lbfApp(); ok(b.$("dykList().some(t => t[0] === 'lbfx')"), 'Hinweis ab 5 Fahrten'); b.w.navGo(null);
   b.$("dykGo(DYK.find(t => t[0] === 'lbfx')[3])"); await b.tick(150); eq(b.$('pg'), 'logbook'); ok(b.$("document.getElementById('fx-lbf').open"), 'Filter aufgeklappt');
-  ok(b.$("document.activeElement && document.activeElement.classList.contains('lbf-ch') && document.activeElement.dataset.k === 'k1'"), 'Fokus auf dem ersten Chip');
+  ok(b.$("document.activeElement && document.activeElement.id === 'lbf-km'"), 'Fokus auf der ersten neuen Auswahlliste (Distanz)');
   a.noErrors(); b.noErrors();
 });
 
@@ -309,11 +314,11 @@ test('F67 Logbuch-Filter: 1200 Fahrten mit allen Gruppen und Bestwert unter 50 m
     L[id] = k % 2 ? {k:'p', day, n:'Einheit', t:['base', 'thr', 'vo2', 'rec', 'sst'][k % 5], score:60 + k % 40, verdict:['ok', 'under', 'over'][k % 3], sm:90, am:60 + k % 60, at:k} : {k:'x', day, cls:['z2', 'hard', 'tempo', 'rec'][k % 4], ...(k % 8 === 1 ? {z5:1} : {}), at:k}; }
     S.man = R; S.mm = M; mmSeeded = true; S.lb = L; S.p.ftp = 250; save(); })()`);
   a.page('logbook'); eq(a.$('lbfMemo.L0.length') >= 1100, true, 'Liste mit vielen Fahrten');
-  const ms = a.$(`(() => { lbfS = {km:['k2', 'k3'], du:['d2', 'd3'], hm:['h2', 'h3'], ts:['t2', 't3'], art:['thr', 'iv', 'base'], bw:['ok', 'pr']}; lbfSo = 'km'; lbfMemo.pr = null;
+  const ms = a.$(`(() => { lbfS = {km:['k2'], du:['d2'], hm:['h2'], ts:['t2'], art:['base'], bw:['pr']}; lbfSo = 'km'; lbfMemo.pr = null;
     const t0 = performance.now(); const L = lbfApply(lbfMemo.L0); const t1 = performance.now(); return [Math.round((t1 - t0) * 10) / 10, L.length]; })()`);
   const up = a.$(`(() => { lbfMemo.pr = null; const t0 = performance.now(); lbfUpd(); return Math.round((performance.now() - t0) * 10) / 10; })()`);
   console.log(`F67 Laufzeit 1200 Fahrten: Filter+Bestwert ${ms[0]} ms (${ms[1]} Treffer), mit Liste ${up} ms`);
-  ok(ms[1] > 0, 'Treffer vorhanden'); ok(ms[0] < 50, `Filter mit Bestwert ${ms[0]} ms`); a.noErrors();
+  ok(a.$("lbfS = {km:[], du:[], hm:[], ts:[], art:[], bw:['pr']}; lbfSo = 'new'; lbfApply(lbfMemo.L0).length") > 0, 'Bestwerte vorhanden'); ok(ms[0] < 50, `Filter mit Bestwert ${ms[0]} ms`); a.noErrors();
 });
 
 /* ---------- F67 Tester: Lücken (Grenzwerte je Stufe, fehlende Werte, Übungseinheiten, S unverändert, exeExtra, Englisch, Altdaten) ---------- */
@@ -356,32 +361,33 @@ test('F67 Grenzwerte: jede Stufe genau an der Grenze und knapp darunter (km, Dau
   eq(g({ts:['t3']}), 'B4,B5', 'genau 100 = hoch');
   eq(g({ts:['t4']}), 'B6', 'genau 150 = sehr hoch (Grenze nach Coggan)');
   /* Alle Stufen einer Gruppe zusammen = alle Fahrten mit Wert; die ohne Wert fehlen */
-  eq(g({km:['k1', 'k2', 'k3', 'k4']}), 'B1,B2,B3,B4,B5,B6,B7,B8,B9', 'Rolle fällt aus der aktiven km-Gruppe');
-  eq(g({hm:['h1', 'h2', 'h3', 'h4']}), 'B1,B2,B3,B4,B5,B6,B7', 'unter 10 km, 0 hm und Rolle fallen aus der hm-Gruppe');
-  eq(g({ts:['t1', 't2', 't3', 't4']}), 'B1,B10,B2,B3,B4,B5,B6,B7,B8', 'TSS-Quelle none fällt aus der TSS-Gruppe');
+  /* Alle Stufen einer Gruppe nacheinander = alle Fahrten mit Wert; die ohne Wert passen zu keiner Stufe */
+  const all = (gr, ks) => lbgSort(ks.map(k => lbxSet(a, {[gr]:[k]})).filter(Boolean).join(','));
+  eq(all('km', ['k1', 'k2', 'k3', 'k4']), 'B1,B2,B3,B4,B5,B6,B7,B8,B9', 'Rolle passt zu keiner km-Stufe');
+  eq(all('hm', ['h1', 'h2', 'h3', 'h4']), 'B1,B2,B3,B4,B5,B6,B7', 'unter 10 km, 0 hm und Rolle passen zu keiner hm-Stufe');
+  eq(all('ts', ['t1', 't2', 't3', 't4']), 'B1,B10,B2,B3,B4,B5,B6,B7,B8', 'TSS-Quelle none passt zu keiner TSS-Stufe');
   eq(a.$("lbfVal({sec:3600, tss:0}, 'ts')"), null, 'TSS 0 ohne Quelle'); eq(a.$("lbfVal({sec:0, tss:80}, 'ts')"), null, 'ohne Dauer kein TSS');
   eq(a.$("lbfVal({km:10, hm:50}, 'hm')"), 50); eq(a.$("lbfVal({km:9.99, hm:50}, 'hm')"), null);
   a.noErrors();
 });
 
-test('F67 ODER in einer Gruppe, UND zwischen drei Gruppen, Übungseinheit bei jedem Wertefilter weg, Zähler', async () => {
+test('F67 UND zwischen bis zu vier Gruppen, Übungseinheit bei jedem Wertefilter weg, Zähler', async () => {
   const a = await lbgApp(), g = o => lbgSort(lbxSet(a, o));
-  eq(g({km:['k1', 'k4']}), 'B1,B6,B7,B8', 'ODER: unter 30 oder ab 100');
-  eq(g({km:['k2', 'k3'], du:['d2']}), 'B2,B3,B9', 'UND mit Dauer');
-  eq(g({km:['k2', 'k3'], du:['d2'], hm:['h2']}), 'B2,B3', 'UND mit drei Gruppen');
-  eq(g({km:['k2', 'k3'], du:['d2'], hm:['h2'], ts:['t2']}), 'B2,B3', 'vier Gruppen');
+  eq(g({km:['k2'], du:['d2']}), 'B2,B3,B9', 'UND mit Dauer');
+  eq(g({km:['k2'], du:['d2'], hm:['h2']}), 'B2,B3', 'UND mit drei Gruppen');
+  eq(g({km:['k2'], du:['d2'], hm:['h2'], ts:['t2']}), 'B2,B3', 'vier Gruppen'); eq(g({km:['k3'], du:['d2']}), '', 'UND: 60–100 km und 1–2 h gibt es nicht');
   eq(g({km:['k2'], ts:['t1']}), '', 'UND ohne Schnittmenge');
   eq(a.$("document.getElementById('lbf-n').textContent"), ' (2)', 'Zähler zählt Gruppen, nicht Chips');
   /* Übungseinheit s1 erscheint ohne Filter, fällt bei jeder Gruppe und jeder Sortierung weg */
   ok(lbxSet(a, {}).split(',').includes('s1'), 'ohne Chips mit Übungseinheit');
-  for (const o of [{km:['k1', 'k2', 'k3', 'k4']}, {du:['d1', 'd2', 'd3', 'd4']}, {hm:['h1', 'h2', 'h3', 'h4']}, {ts:['t1', 't2', 't3', 't4']}, {art:['rec', 'base', 'thr', 'iv', 'race', 'test']}, {bw:['under', 'ok', 'over', 'pr']}])
-    ok(!lbxSet(a, o).split(',').includes('s1'), 'Übungseinheit ausgeblendet bei ' + Object.keys(o)[0]);
+  for (const [gr, ks] of [['km', ['k1', 'k2', 'k3', 'k4']], ['du', ['d1', 'd2', 'd3', 'd4']], ['hm', ['h1', 'h2', 'h3', 'h4']], ['ts', ['t1', 't2', 't3', 't4']], ['art', ['rec', 'base', 'thr', 'iv', 'race', 'test']], ['bw', ['under', 'ok', 'over', 'pr']]])
+    for (const k of ks) ok(!lbxSet(a, {[gr]:[k]}).split(',').includes('s1'), `Übungseinheit ausgeblendet bei ${gr}=${k}`);
   a.$("lbfS = {km:[], du:[], hm:[], ts:[], art:[], bw:[]}; lbfSo = 'du'; lbfUpd()"); ok(!lbfIds(a).split(',').includes('s1'), 'auch bei Sortierung nach Dauer');
   a.$("lbfSo = 'new'; lbfSet('y', '2027')"); ok(lbfIds(a).split(',').includes('s1'), 'Jahr allein blendet die Übungseinheit nicht aus');
   /* Zähler: Jahr + Monat + zwei Gruppen + Sortierung = 5; Zeile „x von 11“ */
   a.$("lbfSet('m', '02'); lbfTog('km', 'k1'); lbfTog('km', 'k2'); lbfTog('ts', 't2'); lbfTog('so', 'km')");
   eq(a.$("document.getElementById('lbf-n').textContent"), ' (4)', 'Jahr, Monat, zwei Gruppen; Sortierung zählt nicht (Korrekturrunde 1)');
-  eq(lbfIds(a), 'B3,B2', 'k1/k2 und TSS mittel, nach Distanz'); eq(lbfCntT(a), '2 von 11 Einträgen · sortiert nach Distanz · Zurücksetzen');
+  eq(lbfIds(a), 'B3,B2', 'k2 (ersetzt k1) und TSS mittel, nach Distanz'); eq(lbfCntT(a), '2 von 11 Einträgen · sortiert nach Distanz · Zurücksetzen');
   a.$("lbfTog('so', 'km')"); eq(a.$('lbfSo'), 'km', 'erneutes Tippen auf die gewählte Sortierung bleibt'); a.$("lbfTog('so', 'new')"); eq(a.$("document.getElementById('lbf-n').textContent"), ' (4)');
   a.$("document.querySelector('#lbf-cnt button.lbf-rs').click()"); eq(a.$("document.getElementById('lbf-n').textContent"), '', 'nach Zurücksetzen kein Zähler'); eq(lbfShown(a), 11); a.noErrors();
 });
@@ -398,13 +404,14 @@ test('F67 Sortierung: fehlende Werte am Ende, Höhenmeter absolut, flache Liste 
   a.$("lbfTog('so', 'new')"); ok(/Week|Woche/.test(a.$("document.getElementById('lbf-list').textContent")), 'Neueste: Wochenköpfe zurück'); a.noErrors();
 });
 
-test('F67 Chip-Tipp: kein render(), S und Speicher bleiben unverändert', async () => {
+test('F67 Auswahllisten: kein render(), S und Speicher bleiben unverändert', async () => {
   const a = await lbxApp(); a.$("lbfOpen = true; render(); save()"); await a.tick(20);
   const s0 = a.$('JSON.stringify(S)'), st0 = JSON.stringify(a.store());
   a.$('window.__rn = 0; const __r2 = render; render = function(){ window.__rn++; return __r2.apply(this, arguments); }');
-  a.$(`[...document.querySelectorAll('#fx-lbf .lbf-ch')].forEach(b => b.click())`); /* jeden Chip einmal an */
-  a.$("lbfMemo.pr = null; lbfUpd()"); /* Bestwert neu berechnen */
-  a.$(`[...document.querySelectorAll('#fx-lbf .lbf-ch')].forEach(b => b.click())`); /* und wieder aus */
+  /* jede Stufe jeder Liste einmal wählen, dann alle Listen wieder auf „alle“ */
+  a.$(`[...document.querySelectorAll('#fx-lbf select')].forEach(q => [...q.options].forEach(o => { q.value = o.value; q.dispatchEvent(new Event('change', {bubbles:true})); }))`);
+  a.$("lbfMemo.pr = null; lbfS.bw = ['pr']; lbfUpd()"); /* Bestwert neu berechnen */
+  a.$(`[...document.querySelectorAll('#fx-lbf select')].forEach(q => { q.value = ''; q.dispatchEvent(new Event('change', {bubbles:true})); })`);
   eq(a.$('window.__rn'), 0, 'kein render() beim Tippen'); await a.tick(20);
   eq(a.$('JSON.stringify(S)'), s0, 'S unverändert'); eq(JSON.stringify(a.store()), st0, 'Speicher unverändert');
   a.noErrors();
@@ -467,16 +474,15 @@ test('F67 Altdaten und alte Sicherung: Zusatzfahrten ohne Markierungen, Einträg
   ok(Array.isArray(b.$("lbfApply(lbfMemo.L0)")), 'Filter laufen auf Altdaten'); a.noErrors(); b.noErrors();
 });
 
-test('F67 Englisch: alle Chip-Beschriftungen, Info-Texte, Zähler, Vorlesetexte', async () => {
+test('F67 Englisch: alle Optionen, Hinweissatz, Zähler, Vorlesetexte', async () => {
   const a = await lbgApp(); await a.en(); a.$("lbfOpen = true"); a.page('logbook');
-  const lab = g => a.$(`[...document.querySelectorAll('#fx-lbf .lbf-ch[data-g="${g}"]')].map(b => b.textContent.trim()).join('|')`);
-  eq(lab('hm'), 'flat|rolling|hilly|mountainous'); eq(lab('ts').split('|').length, 4); ok(!/gering|mittel|hoch/.test(lab('ts')), 'TSS-Stufen englisch: ' + lab('ts'));
-  ok(!/locker|Grundlage|Schwelle|Rennen/.test(lab('art')), 'Trainingsarten englisch: ' + lab('art')); ok(/Personal best/.test(lab('bw')) && !/darunter|darüber|wie geplant|Bestwert/.test(lab('bw')), 'Bewertung englisch: ' + lab('bw'));
+  const lab = g => a.$(`[...document.querySelectorAll('#lbf-${g} option')].map(o => o.textContent.trim()).join('|')`);
+  eq(lab('km'), 'Distance: any|under 30 km|30–60 km|60–100 km|100 km and more'); eq(lab('du'), 'Duration: any|under 1 h|1–2 h|2–3 h|3 h and more');
+  eq(lab('hm'), 'Climbing: any|flat (under 50)|rolling (50–99)|hilly (100–149)|steep (150+)'); eq(lab('ts'), 'Load: any|TSS under 50|TSS 50–99|TSS 100–149|TSS 150 and more');
+  eq(lab('art'), 'Training: any|easy|Endurance|Threshold|Intervals|Race|Fitness check'); eq(lab('bw'), 'Rating: any|below|as planned|above|Personal best');
   const so = a.$("[...document.querySelectorAll('#lbf-so option')].map(o => o.textContent.trim()).join('|')"); eq(so, 'Newest|Distance|Duration|Climbing', 'Sortierung englisch');
-  ok(!/unter |^ab | ab /.test(lab('km') + '|' + lab('du')), 'km/Dauer-Stufen englisch: ' + lab('km') + ' / ' + lab('du'));
-  const al = a.$(`[...document.querySelectorAll('#fx-lbf .lbf-ch[aria-label]')].map(b => b.getAttribute('aria-label')).join('|')`);
-  ok(/shorter or easier than planned/.test(al) && /longer or harder than planned/.test(al), 'Vorlesetexte englisch: ' + al);
-  const t = a.$("document.getElementById('fx-lbf').textContent");
-  ok(/Low under 50/.test(t) && /Planned sessions only/.test(t) && /Only from 10 km/.test(t) && !/Nur geplante|Erst ab/.test(t), 'Info-Texte englisch: ' + t.slice(0, 600));
+  const al = a.$(`[...document.querySelectorAll('#fx-lbf select')].map(q => q.getAttribute('aria-label')).join('|')`); eq(al, 'Year|Month|Distance|Duration|Climbing per 10 km|Load (TSS)|Training type|Compared with the plan', 'Vorlesetexte der Listen');
+  const d = a.$("document.getElementById('lbf-d-bw').textContent"); ok(/shorter or easier than planned/.test(d) && /longer or harder than planned/.test(d) && /personal best/.test(d), 'Bewertung vorgelesen: ' + d);
+  eq(a.$("document.querySelector('#fx-lbf .lbf-note').textContent"), 'Climbing per 10 km, from 10 km · TSS 100 = 1 hour at your threshold power (FTP)');
   a.$("lbfTog('km', 'k1')"); eq(lbfCntT(a), '3 of 11 entries · Reset', 'Zähler englisch'); a.noErrors();
 });

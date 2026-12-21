@@ -4,21 +4,21 @@
    (lbF) und Plan-Auswahl (lbPid) bleiben davor. Die Auswahl gilt nur für diesen Besuch der App (wie lbF), nichts wird gespeichert.
    Tippen und Auswahl erneuern nur die Liste (lbfUpd), damit das Feld auf dem iPhone den Fokus behält. lbPage legt dafür die
    ungefilterte Liste und ihren Aufbau in lbfMemo ab.
-   F67: im Bereich „Filter“ zusätzlich Chip-Gruppen (Mehrfachauswahl, in einer Gruppe ODER, zwischen Gruppen UND) für Distanz,
-   Dauer, Höhenmeter je 10 km, Belastung (TSS), Trainingsart und Bewertung sowie die Sortierung (Einzelauswahl). Stufen in LBF_ST,
+   F67: im Bereich „Filter“ zusätzlich je eine Auswahlliste (Einzelauswahl, zwischen den Listen UND) für Distanz, Dauer,
+   Höhenmeter je 10 km, Belastung (TSS), Trainingsart und Bewertung, Sortierung als eigene Auswahl davor. Stufen in LBF_ST,
    fachliche Regeln vom Trainingswissenschaftler (21.12.2026). Fehlende Werte passen zu keiner Stufe; Übungseinheiten fallen weg,
    sobald eine Gruppe oder eine andere Sortierung aktiv ist. Auch diese Auswahl gilt nur für den Besuch und wird nicht gespeichert. */
 let lbfQ = '', lbfY = '', lbfM = '', lbfOpen = false, lbfMemo = null;
-let lbfS = {km:[], du:[], hm:[], ts:[], art:[], bw:[]}, lbfSo = 'new', lbfInf = {}; /* lbfInf: aufgeklappte Erklärungen je Gruppe */
-/* Stufen: [Schlüssel, Beschriftung, obere Grenze (ausschließlich), Bezeichnung für Vorlesehilfen]. Werte: km, Minuten, hm je 10 km, TSS */
+let lbfS = {km:[], du:[], hm:[], ts:[], art:[], bw:[]}, lbfSo = 'new'; /* je Gruppe 0 oder 1 gewählte Stufe */
+/* Stufen: [Schlüssel, Text der Option, obere Grenze (ausschließlich)]. Werte: km, Minuten, hm je 10 km, TSS.
+   h: erste Option (keine Auswahl), l: Name der Liste für Vorlesehilfen, d: zusätzliche Erklärung für Vorlesehilfen */
 const LBF_ST = {
-  km:{h:'Distanz (km)', s:[['k1', 'unter 30', 30], ['k2', '30–60', 60], ['k3', '60–100', 100], ['k4', 'ab 100', Infinity]]},
-  du:{h:'Dauer (h)', s:[['d1', 'unter 1', 60], ['d2', '1–2', 120], ['d3', '2–3', 180], ['d4', 'ab 3', Infinity]]},
-  hm:{h:'Höhenmeter je 10 km', i:'Flach unter 50, wellig bis 99, hügelig bis 149, bergig ab 150. Erst ab 10 km, ohne Rolle.', s:[['h1', 'flach', 50], ['h2', 'wellig', 100], ['h3', 'hügelig', 150], ['h4', 'bergig', Infinity]]},
-  ts:{h:'Belastung (TSS)', i:'TSS 100 = 1 Stunde an deiner Schwellenleistung (FTP). Gering unter 50, mittel bis 99, hoch bis 149, sehr hoch ab 150.', s:[['t1', 'gering', 50], ['t2', 'mittel', 100], ['t3', 'hoch', 150], ['t4', 'sehr hoch', Infinity]]},
-  art:{h:'Trainingsart', s:[['rec', 'locker'], ['base', 'Grundlage'], ['thr', 'Schwelle'], ['iv', 'Intervalle'], ['race', 'Rennen'], ['test', 'Fitness-Check']]},
-  /* Überschrift und Bestwert-Chip über wkL (englisch „Rating“ und „Personal best“, der vorhandene Schlüssel „Bewertung“ bleibt) */
-  bw:{h:['Bewertung', 'Rating'], i:'Nur geplante Einheiten: darunter heißt kürzer oder lockerer als geplant, darüber länger oder härter als geplant, Bestwert heißt neuer Bestwert über mindestens eine Dauer (z. B. 5 Minuten).', s:[['under', 'darunter', 0, 'kürzer oder lockerer als geplant'], ['ok', 'wie geplant'], ['over', 'darüber', 0, 'länger oder härter als geplant'], ['pr', ['Bestwert', 'Personal best'], 0, 'neuer Bestwert über mindestens eine Dauer (z. B. 5 Minuten)']]}
+  km:{h:'Distanz: alle', l:'Distanz', s:[['k1', 'unter 30 km', 30], ['k2', '30–60 km', 60], ['k3', '60–100 km', 100], ['k4', 'ab 100 km', Infinity]]},
+  du:{h:'Dauer: alle', l:'Dauer', s:[['d1', 'unter 1 h', 60], ['d2', '1–2 h', 120], ['d3', '2–3 h', 180], ['d4', 'ab 3 h', Infinity]]},
+  hm:{h:'Höhenmeter: alle', l:'Höhenmeter je 10 km', s:[['h1', 'flach (unter 50)', 50], ['h2', 'wellig (50–99)', 100], ['h3', 'hügelig (100–149)', 150], ['h4', 'bergig (ab 150)', Infinity]]},
+  ts:{h:'Belastung: alle', l:'Belastung (TSS)', s:[['t1', 'TSS unter 50', 50], ['t2', 'TSS 50–99', 100], ['t3', 'TSS 100–149', 150], ['t4', 'TSS ab 150', Infinity]]},
+  art:{h:'Trainingsart: alle', l:'Trainingsart', s:[['rec', 'locker'], ['base', 'Grundlage'], ['thr', 'Schwelle'], ['iv', 'Intervalle'], ['race', 'Rennen'], ['test', 'Fitness-Check']]},
+  bw:{h:'Bewertung: alle', l:'Vergleich mit dem Plan', d:'Nur geplante Einheiten: darunter heißt kürzer oder lockerer als geplant, darüber länger oder härter als geplant, Bestwert heißt neuer Bestwert über mindestens eine Dauer (z. B. 5 Minuten).', s:[['under', 'darunter'], ['ok', 'wie geplant'], ['over', 'darüber'], ['pr', 'Bestwert']]}
 };
 const LBF_G = Object.keys(LBF_ST);
 const LBF_SO = [['new', 'Neueste'], ['km', 'Distanz', 'sortiert nach Distanz'], ['du', 'Dauer', 'sortiert nach Dauer'], ['hm', 'Höhenmeter', 'sortiert nach Höhenmetern']];
@@ -120,61 +120,56 @@ function lbfCnt(n0, n){
   return `<p class="lbf-cnt text-sm"><span>${n} von ${n0} ${n0 === 1 ? 'Eintrag' : 'Einträgen'}</span>${so ? `<span aria-hidden="true"> · </span><span>${so[2]}</span>` : ''}<span style="white-space:nowrap"><span aria-hidden="true"> · </span><button class="lbf-rs" onclick="lbfReset()" aria-label="Suche und Filter zurücksetzen">Zurücksetzen</button></span></p>`;
 }
 const lbfNTxt = () => lbfN() ? ` (${lbfN()})` : '';
-/* F67: Chip-Gruppen im Bereich „Filter“. Erklärungen hinter einem Info-Knopf (aria-expanded), umgeschaltet ohne render().
-   Texte als [Deutsch, Englisch] stehen außerhalb des Wörterbuchs (data-noi18n), damit vorhandene Schlüssel unverändert bleiben. */
-const lbfTx = t => Array.isArray(t) ? `<span data-noi18n>${esc(wkL(t[0], t[1]))}</span>` : esc(t);
-const LBF_INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>';
-function lbfChipsH(){
-  const ch = (g, k, t, on, al) => `<button type="button" class="lbf-ch ${on ? 'btn' : 'ghost'} !w-auto !px-3 !py-1 text-sm" data-g="${g}" data-k="${k}" aria-pressed="${on}"${al ? ` aria-label="${esc(al)}"` : ''} onclick="lbfTog('${g}','${k}')">${lbfTx(t)}</button>`;
-  const grp = (g, h, i, cs) => `<div class="lbf-g" role="group" aria-labelledby="lbf-h-${g}"><div class="lbf-hr"><p class="lbf-h" id="lbf-h-${g}">${lbfTx(h)}</p>${i ? `<button type="button" class="lbf-ib" aria-expanded="${!!lbfInf[g]}" aria-controls="lbf-i-${g}" aria-labelledby="lbf-ibl-${g} lbf-h-${g}" onclick="lbfInfo('${g}')"><span class="sr-only" id="lbf-ibl-${g}">Erklärung</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">${LBF_INFO}</svg></button>` : ''}</div>${i ? `<p class="lbf-i" id="lbf-i-${g}"${lbfInf[g] ? '' : ' hidden'}>${esc(i)}</p>` : ''}<div class="lbf-cs">${cs}</div></div>`;
-  return LBF_G.map(g => { const G = LBF_ST[g]; return grp(g, G.h, G.i, G.s.map(s => ch(g, s[0], s[1], lbfS[g].includes(s[0]), s[3])).join('')); }).join('');
+/* F67: eine Auswahlliste je Gruppe; gewählte Listen tragen lbf-on (Rahmen), Änderung ohne render() */
+function lbfSelH(g){
+  const G = LBF_ST[g], v = lbfS[g][0] || '';
+  return `<select id="lbf-${g}" class="inp lbf-sel${v ? ' lbf-on' : ''}" aria-label="${esc(G.l)}"${G.d ? ` aria-describedby="lbf-d-${g}"` : ''} onchange="lbfSet('${g}',this.value)"><option value="">${esc(G.h)}</option>${G.s.map(x => `<option value="${x[0]}"${v === x[0] ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
 }
-/* Erklärung einer Gruppe auf- und zuklappen, Fokus bleibt auf dem Knopf */
-function lbfInfo(g){
-  if (!LBF_ST[g] || !LBF_ST[g].i) return; lbfInf[g] = !lbfInf[g];
-  const p = document.getElementById('lbf-i-' + g), b = document.querySelector(`#fx-lbf .lbf-ib[aria-controls="lbf-i-${g}"]`);
-  if (p) p.hidden = !lbfInf[g]; if (b) b.setAttribute('aria-expanded', String(lbfInf[g]));
+function lbfGridH(){
+  return `<div class="lbf-row mt-2">${lbfSelH('km')}${lbfSelH('du')}${lbfSelH('hm')}${lbfSelH('ts')}${lbfSelH('art')}${lbfSelH('bw')}</div>
+    <p class="lbf-note">Höhenmeter je 10 km, ab 10 km · TSS 100 = 1 Stunde an deiner Schwellenleistung (FTP)</p><span class="sr-only" id="lbf-d-bw">${esc(LBF_ST.bw.d)}</span>`;
 }
 /* Zähler steht immer direkt unter der Zeile „Filter (n)“: offen im Bereich über den Chips, zugeklappt gleich darunter */
 function lbfCntPos(){
   const d = document.getElementById('fx-lbf'), c = document.getElementById('lbf-cnt'); if (!d || !c) return; const sm = d.querySelector('summary');
   if (d.open && sm) { if (sm.nextElementSibling !== c) sm.after(c); } else if (d.nextElementSibling !== c) d.after(c);
 }
-/* Chips an Ort und Stelle umschalten, damit der Fokus auf dem angetippten Chip bleibt */
-function lbfChipSync(){
-  document.querySelectorAll('#fx-lbf .lbf-ch').forEach(b => { const g = b.dataset.g, k = b.dataset.k, on = !!(lbfS[g] && lbfS[g].includes(k));
-    b.setAttribute('aria-pressed', String(on)); b.classList.toggle('btn', on); b.classList.toggle('ghost', !on); });
-  const so = document.getElementById('lbf-so'); if (so && so.value !== lbfSo) so.value = lbfSo;
+/* Auswahllisten an Ort und Stelle angleichen (Wert, Markierung), damit der Fokus bleibt */
+function lbfSelSync(){
+  const set = (id, v) => { const el = document.getElementById(id); if (!el) return; if (el.value !== v) el.value = v; if (id !== 'lbf-so') el.classList.toggle('lbf-on', !!v); };
+  LBF_G.forEach(g => set('lbf-' + g, lbfS[g][0] || '')); set('lbf-y', lbfY); set('lbf-m', lbfM); set('lbf-so', lbfSo);
 }
+/* Stufe wählen bzw. wieder abwählen (Einzelauswahl je Gruppe); so = Sortierung */
 function lbfTog(g, k){
   if (g === 'so') lbfSo = LBF_SO.some(s => s[0] === k) ? k : 'new';
-  else if (LBF_ST[g] && LBF_ST[g].s.some(s => s[0] === k)) { const A = lbfS[g]; lbfS[g] = A.includes(k) ? A.filter(x => x !== k) : A.concat(k); }
+  else if (LBF_ST[g] && LBF_ST[g].s.some(s => s[0] === k)) lbfS[g] = lbfS[g][0] === k ? [] : [k];
   lbfUpd();
 }
 function lbfUi(L0, L, Y){
   const ys = [...new Set((Y || L0).map(a => String(a.day || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)).concat(lbfY ? [lbfY] : []))].sort().reverse();
   const mn = lang() === 'en' ? I_MONEN : I_MON, o = (v, t, s, ni) => `<option value="${esc(v)}"${s ? ' selected' : ''}${ni ? ' data-noi18n' : ''}>${esc(t)}</option>`;
-  const yS = `<select id="lbf-y" class="inp lbf-sel" aria-label="Jahr" onchange="lbfSet('y',this.value)"><option value="">Alle Jahre</option>${ys.map(y => o(y, y, y === lbfY)).join('')}</select>`;
-  const mS = `<select id="lbf-m" class="inp lbf-sel" aria-label="Monat" onchange="lbfSet('m',this.value)"><option value="">Alle Monate</option>${mn.map((t, i) => o(String(i + 1).padStart(2, '0'), t, String(i + 1).padStart(2, '0') === lbfM, 1)).join('')}</select>`;
+  const yS = `<select id="lbf-y" class="inp lbf-sel${lbfY ? ' lbf-on' : ''}" aria-label="Jahr" onchange="lbfSet('y',this.value)"><option value="">Alle Jahre</option>${ys.map(y => o(y, y, y === lbfY)).join('')}</select>`;
+  const mS = `<select id="lbf-m" class="inp lbf-sel${lbfM ? ' lbf-on' : ''}" aria-label="Monat" onchange="lbfSet('m',this.value)"><option value="">Alle Monate</option>${mn.map((t, i) => o(String(i + 1).padStart(2, '0'), t, String(i + 1).padStart(2, '0') === lbfM, 1)).join('')}</select>`;
   const cnt = `<div id="lbf-cnt" aria-live="polite">${lbfCnt(L0.length, L.length)}</div>`;
   return `<div id="fx-lbfs" class="mt-3"><label class="srf"><span class="srf-i">${svgI(SR_LUPE, 20)}</span><input type="search" id="lbf-q" class="inp" value="${esc(lbfQ)}" placeholder="Name, Datum oder Monat" aria-label="Fahrten durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60" oninput="lbfIn(this.value)"></label>
     <div class="lbf-sor mt-2"><label for="lbf-so" class="lbf-sol">Sortieren</label><select id="lbf-so" class="inp lbf-sel" onchange="lbfTog('so',this.value)">${LBF_SO.map(([k, t]) => `<option value="${k}"${lbfSo === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <details id="fx-lbf" class="lbf-d mt-1"${lbfOpen ? ' open' : ''} ontoggle="lbfOpen=this.open;lbfCntPos()"><summary class="lbf-sum"><span class="flex-1"><span>Filter</span><span id="lbf-n" data-noi18n>${lbfNTxt()}</span></span><span class="mr-chv" aria-hidden="true" style="display:flex">${svgI(MR_CHV, 18)}</span></summary>${lbfOpen ? cnt : ''}
-    <div class="lbf-row mt-2">${yS}${mS}</div>${lbfChipsH()}</details>${lbfOpen ? '' : cnt}</div>`;
+    <div class="lbf-row mt-2">${yS}${mS}</div>${lbfGridH()}</details>${lbfOpen ? '' : cnt}</div>`;
 }
 /* Nur Liste, Zähler und Titel erneuern */
 function lbfUpd(){
-  lbfChipSync(); const n0 = document.getElementById('lbf-n'); if (n0) n0.textContent = lbfNTxt();
+  lbfSelSync(); const n0 = document.getElementById('lbf-n'); if (n0) n0.textContent = lbfNTxt();
   if (!lbfMemo) return; const el = document.getElementById('lbf-list'); if (!el) return; const L = lbfApply(lbfMemo.L0);
   el.innerHTML = lbfListH(L); const c = document.getElementById('lbf-cnt'); if (c) c.innerHTML = lbfCnt(lbfMemo.L0.length, L.length);
   try { postRender(el); darkFix(el); if (c) postRender(c); } catch (e) { elog(e); }
 }
 function lbfIn(v){ lbfQ = String(v || '').slice(0, 60); lbfUpd(); }
-function lbfSet(k, v){ if (k === 'y') lbfY = /^\d{4}$/.test(v) ? v : ''; else if (k === 'm') lbfM = /^\d{2}$/.test(v) ? v : ''; lbfUpd(); }
+function lbfSet(k, v){ if (k === 'y') lbfY = /^\d{4}$/.test(v) ? v : ''; else if (k === 'm') lbfM = /^\d{2}$/.test(v) ? v : '';
+  else if (LBF_ST[k]) lbfS[k] = LBF_ST[k].s.some(s => s[0] === v) ? [v] : []; lbfUpd(); }
 function lbfReset(){ lbfQ = ''; lbfY = ''; lbfM = ''; lbfS = {km:[], du:[], hm:[], ts:[], art:[], bw:[]}; lbfSo = 'new'; render(); } /* Sortierung gehört mit dazu */
 /* Hinweis „Wusstest du schon?“: Logbuch öffnen, Cursor ins Suchfeld */
 function lbfDyk(){ navGo('logbook'); dykFocus('fx-lbfs', '#lbf-q'); }
 DYK_FN.lbfDyk = () => lbfDyk();
-/* F67: Hinweis zu den neuen Filtern: Bereich „Filter“ aufklappen, Fokus auf den ersten Chip */
-function lbfxDyk(){ lbfOpen = true; navGo('logbook'); dykFocus('fx-lbf', '#fx-lbf .lbf-ch'); }
+/* F67: Hinweis zu den neuen Filtern: Bereich „Filter“ aufklappen, Fokus auf die erste neue Auswahlliste (Distanz) */
+function lbfxDyk(){ lbfOpen = true; navGo('logbook'); dykFocus('fx-lbf', '#lbf-km'); }
 DYK_FN.lbfxDyk = () => lbfxDyk();
