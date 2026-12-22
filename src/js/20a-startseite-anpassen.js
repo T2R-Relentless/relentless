@@ -132,7 +132,7 @@ function hsWidgets(){
     const p = S.p; if (!p || !hasStarted(p)) return '';
     let r0, B0; const ctx = {r:() => (r0 === undefined ? (r0 = hgHeute()) : r0), B:r => B0 || (B0 = hgBase(hgSt().d, r.tag))};
     /* F66: Plätze mit Darstellung und Größe; nur kleine Plätze: Reihen wie F61/F62 (2 bis 4 Spalten), sonst Raster mit 4 Spalten, Lücken füllt das Raster */
-    const O = hsWgO(), gx = O.some(o => o.g > 1), n = Math.min(O.length, 4), an = hsAnimHeute();
+    const O = hsWgO(), gx = O.some(o => o.g > 1), n = Math.min(O.length, 4), an = hsAnimAb('hg-wz');
     /* Fußnote nur, wenn ein Schätzwert mit Stern zu sehen ist (Bereitschaft nur mit Werten) */
     const st = O.some(o => HS_WG[o.k][3] || (o.k === 'be' && hgOk() && !hgAus && (() => { try { const r = ctx.r(); return !!r && hgHat2(hgSt().d, r.tag); } catch (e) { return false; } })()));
     const W = O.map((o, i) => { let h = ''; try { h = hsWgEin(o, ctx); } catch (e) { elog(e); h = hgRing(o.k, {nm:HS_WG[o.k][0], zahl:'–'}); } finally { hsFoAkt = null; }

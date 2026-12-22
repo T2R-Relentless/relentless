@@ -83,18 +83,18 @@ test('Werte-Reihe: Farbe je Messgröße nur auf Ring, Linie und Punkt, nie nach 
   a.noErrors();
 });
 
-test('Einlaufen (F66: Aufbau-Effekt hs-anim) nur beim ersten Öffnen am Tag; „Bewegung reduzieren“ schaltet es ab', async () => {
-  const a = await aeApp({on:false}); htSetz(a); a.$("localStorage.removeItem('relentless.hs.anim'); navGo('state')"); a.$('navGo(null)');
-  const wz = a.w.document.getElementById('hg-wz'); ok(wz.classList.contains('hs-anim'), 'beim ersten Öffnen am Tag');
+test('Einlaufen (F66: Aufbau-Effekt hs-anim) bei jedem Aufruf der Seite; „Bewegung reduzieren“ schaltet es ab', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("navGo('state')"); a.$('navGo(null)');
+  const wz = a.w.document.getElementById('hg-wz'); ok(wz.classList.contains('hs-anim'), 'beim ersten Aufruf');
   eq(['.hg-rgf', '.hg-spl'].map(c => a.w.getComputedStyle(wz.querySelector(c)).animationName), ['hgZ', 'hgZ'], 'Ring und Linie zeichnen sich');
   a.$('render()'); ok(a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'render() während des Aufbaus: läuft weiter (F66, Korrektur)');
   await a.tick(1900); a.$('render()'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'nach dem Aufbau beim nächsten render() nicht noch einmal');
-  a.$("navGo('state')"); a.$('navGo(null)'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Rückkehr auf „Heute“: nur einmal am Tag');
+  a.$("navGo('state')"); a.$('navGo(null)'); ok(a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Rückkehr auf „Heute“: wieder');
   a.$("hgRng = 30; navGo('state'); goPg('shg')"); ok(a.w.document.querySelector('svg.hg-ch.hg-zeich'), 'Verläufe zeichnen sich beim Öffnen der Seite auf');
   const regeln = [...a.w.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }), rm = regeln.filter(r => r.media && /prefers-reduced-motion/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
   ok(/\.hg-zeich \.hg-rgf/.test(rm) && /\.hg-zeich \.hg-ln/.test(rm) && /\.hg-zeich \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung: ' + rm.slice(0, 200));
   ok(/\.hs-anim \.hg-spl[^{]*\{[^}]*animation[^;]*none/.test(rm) && /\.hs-anim \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung auch für Ring und Linie der Werte-Reihe');
-  a.noErrors(); const b = await boot({now:aeThu, store:a.store()}); ok(!b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart am selben Tag: kein zweites Mal'); b.noErrors();
+  a.noErrors(); const b = await boot({now:aeThu, store:a.store()}); ok(b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart am selben Tag: wieder'); b.noErrors();
 });
 
 test('Gesundheitsseite unverändert: keine Linien der Werte-Reihe, Verläufe wie bisher', async () => {
