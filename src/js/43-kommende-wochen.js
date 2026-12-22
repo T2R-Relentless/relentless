@@ -27,7 +27,7 @@ function woApply(P, w){
       /* Tag finden: gleiche Stelle mit derselben Einheit, sonst dieselbe Einheit an anderer Stelle (z. B. nach einer
          Budgetänderung), sonst eine Einheit mit demselben Reiz. Gibt es keine, bleibt die Woche unverändert und es
          erscheint ein Hinweis (kein stilles Überschreiben). */
-      const own = q => q ? (q.vOrig ? q.vOrig : unsplit(q)) : null, same = j => { const b = own(Q[j]); return b && !Q[j].varOf && vaStim(b) && (op.bn ? b.n === op.bn : true); };
+      const own = q => q ? (q.vOrig ? q.vOrig : unsplit(q)) : null, same = j => { const b = own(Q[j]); return b && !Q[j].varOf && vaStim(b) && (op.bn ? wkAblSigN(b) === op.bn || b.n === op.bn : true); };
       let i = same(op.i) ? op.i : [0, 1, 2, 3, 4, 5, 6].find(same);
       if (i == null && op.st) i = [0, 1, 2, 3, 4, 5, 6].find(j => Q[j] && !Q[j].varOf && vaStim(own(Q[j])) === op.st);
       if (i == null) { lost.push({k, n:op.unit.n, bn:op.bn || ''}); return; }

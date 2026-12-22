@@ -48,7 +48,7 @@ const WK_SPLIT = {'Long Ride, negativer Split':[56, 68, 70, 75, '85–95 U/min',
    tfm 'hoch'/'niedrig' = Streifen an der Oberkante, tfx = Trittfrequenz gehört zum Ziel und wird vorgelesen, zw = Abschnitt zwischen Serien bzw. Blöcken. */
 function wkAbl(x){ return !x || !(x.m >= 45) || x.parts || (x.hi || 0) > 76 || wkNb(x) ? null : wkAblN(x); }
 function wkAblN(x){
-  if ((x.t !== 'base' && x.t !== 'long') || x.iv || x.fin) return null; const n = x.n || ''; return /^Grundlage mit Sprints$/.test(n) ? 'spr' : /^Grundlage mit Trittfrequenz$|, mit Trittfrequenz$/.test(n) ? 'tf' : null;
+  if ((x.t !== 'base' && x.t !== 'long') || x.iv || x.fin || x.both) return null; const n = x.n || ''; if (n.includes(' + ')) return null; /* zwei Einheiten an einem Tag */ return /^Grundlage mit Sprints$/.test(n) ? 'spr' : /^Grundlage mit Trittfrequenz$|, mit Trittfrequenz$/.test(n) ? 'tf' : null;
 }
 /* Einheit ohne diese Abschnitte: neutraler Name, Text und Trittfrequenz, Dauer und Leistung bleiben. Immer vor dem Anhängen von Zusatz und Text
    aufrufen, sonst passt der Name nicht mehr. Andere Einheiten kommen unverändert zurück. */
@@ -57,7 +57,11 @@ function wkAblWeg(x){
   return Object.assign(y, {n:x.t === 'long' ? 'Long Ride' : 'Grundlage Z2', cad:'85–95 U/min', st:'Gleichmäßig in Zone 2, Gespräch muss möglich sein.', tip:'Lieber zu leicht als zu hart.' + (w ? w[0] : '')});
 }
 /* Nur aus Zeitgründen auf m Minuten gekürzt: Ab 45 Min. bleibt der Ablauf, darunter entfällt er ganz */
-const wkAblKurz = (x, m) => m < 45 ? wkAblWeg(x) : x;
+const wkAblKurz = (x, m) => m < 45 && wkAblN(x) ? wkAblMerk(wkAblWeg(x), x.n) : x;
+/* abn {n, o}: Diese Einheit hieße ohne den Wegfall o. paSig rechnet damit, solange der Name n unverändert ist. So bleiben vor Version 274
+   gespeicherte Änderungen kommender Wochen gültig, und Pendeln ein und aus lässt sie nicht verfallen. */
+const wkAblMerk = (y, o) => y.n === o ? y : {...y, abn:{n:y.n, o}};
+const wkAblSigN = x => x.abn && x.abn.n === x.n ? x.abn.o : x.n;
 function wkAblBl(x){
   const art = wkAbl(x), out = []; if (!art) return out;
   const z2 = (d, e) => out.push(wkB(d, 65.5, 65.5, 56, 75, 'steady', {cad:'85–95 U/min', tfx:1, ...(e || {})}));
@@ -135,7 +139,7 @@ function wkSay(x, bl){
   while (i < bl.length) {
     const b = bl[i];
     if (b.k === 'spr' || b.k === 'tf') { let j = i; while (j < bl.length && (bl[j].k === b.k || bl[j].k === 'rest' || bl[j].zw)) j++; const g = bl.slice(i, j), zw = g.find(q => q.zw), rs = g.find(q => q.k === 'rest');
-      out.push(b.k === 'spr' ? wkL(`${b.sets} Serien mit je ${b.of} Sprints über ${wkMinSay(b.d)}, ${wkTgt(b)}`, `${b.sets} sets of ${b.of} sprints of ${wkMinSay(b.d)}, ${wkTgt(b)}`) + ',' + wkRpm(b.cad) + wkL(`, nach jedem Sprint ${wkMinSay(rs.d)} ganz locker, zwischen den Serien ${wkMinSay(zw.d)} in Zone 2`, `, ${wkMinSay(rs.d)} very easy between sprints, ${wkMinSay(zw.d)} in zone 2 between sets`)
+      out.push(b.k === 'spr' ? wkL(`${b.sets} Serien mit je ${b.of} Sprints über ${wkMinSay(b.d)}, ${wkTgt(b)}`, `${b.sets} sets of ${b.of} sprints of ${wkMinSay(b.d)}, ${wkTgt(b)}`) + ',' + wkRpm(b.cad) + wkL(`, zwischen den Sprints ${wkMinSay(rs.d)} ganz locker, zwischen den Serien ${wkMinSay(zw.d)} in Zone 2`, `, ${wkMinSay(rs.d)} very easy between sprints, ${wkMinSay(zw.d)} in zone 2 between sets`)
         : wkL(`${b.of} mal ${wkMinSay(b.d)} schnell treten`, `${b.of} times ${wkMinSay(b.d)} fast pedalling`) + wkRpm(b.cad) + ' ' + pct(b) + wkL(`, dazwischen ${wkMinSay(zw.d)}`, `, ${wkMinSay(zw.d)} in between`) + wkRpm(zw.cad));
       i = j; continue; }
     if (b.k === 'work') { let j = i, n = 0, rest = null; while (j < bl.length && (bl[j].k === 'work' || bl[j].k === 'rest' || bl[j].k === 'under' || bl[j].k === 'sr') && (bl[j].k !== 'work' || (bl[j].d === b.d && bl[j].lo === b.lo))) { if (bl[j].k === 'work') n++; else if (!rest && bl[j].k !== 'sr') rest = bl[j]; j++; }
@@ -172,9 +176,9 @@ function wkStreif(x0, w, y, art){
   return `<path class="wk-tf" d="${Array.from({length:n}, (_, k) => `M${(x0 + k * (d + 2)).toFixed(2)},${y.toFixed(2)}h${d.toFixed(2)}v${WK_SH}h-${d.toFixed(2)}z`).join('')}"/>`;
 }
 /* Legende dazu, nur für vorkommende Streifen; bl = Abschnitte einer oder mehrerer Einheiten */
-function wkTfLeg(bl, cls){
+function wkTfLeg(bl, cls, blass){
   const L = [['hoch', wkL('schnell treten', 'pedal fast')], ['niedrig', wkL('langsam treten', 'pedal slowly')]].filter(v => bl.some(b => b.tfm === v[0])); if (!L.length) return '';
-  return `<p class="wk-leg ${cls || ''}" data-noi18n><span>${wkL('Streifen:', 'Stripes:')}</span> ${L.map(v => `<span><svg class="wk" viewBox="0 0 21 ${WK_SH}" width="21" height="${WK_SH}" aria-hidden="true" focusable="false">${wkStreif(0, 21, 0, v[0])}</svg>${v[1]}</span>`).join(' ')}</p>`;
+  return `<p class="wk-leg ${cls || ''}" data-noi18n><span>${wkL('Streifen:', 'Stripes:')}</span> ${L.map(v => `<span><svg class="wk" viewBox="0 0 21 ${WK_SH}" width="21" height="${WK_SH}" aria-hidden="true" focusable="false"${blass ? ' opacity=".4"' : ''}>${wkStreif(0, 21, 0, v[0])}</svg>${v[1]}</span>`).join(' ')}</p>`;
 }
 function wkSvg(x, o = {}){
   try {
@@ -184,11 +188,11 @@ function wkSvg(x, o = {}){
     const sc = wkScale(bl, pw, Math.max(o.T || 0, aTot), o.minW === 0 && bl.some(b => b.k === 'spr') ? 2 : o.minW != null ? o.minW : mini ? 1.2 : 1.6), nk = o.minW === 0 ? 3 : 1, mx = Math.max(...bl.map(b => Math.max(b.a, b.b, b.hi * .97)));
     const top = o.top || Math.max(mini ? 125 : 130, mx * 1.08), Y = v => T + ph * (1 - Math.min(v, top) / top), base = T + ph;
     const ftp = o.ftp || (S.p && S.p.ftp) || 0, id = 'wk' + (++wkN); if (wkN > 400) { wkReg = {}; wkN = 1; }
-    const op = act ? .38 : 1;
+    const op = act ? .38 : 1; /* Soll hinter der Fahrt blass; Sprints voll, sonst wird der schmale Strich blassrosa */
     const tfs = []; /* Streifen liegen über den Blöcken */
     const shapes = bl.map((b, i) => { const x0 = L + sc.xs[i], x1 = L + sc.xs[i + 1], c = wkCls(wkZi(wkMid(b))), g = mini ? 0 : Math.min(.6, (x1 - x0) * .15), st = b.tfm ? WK_SH + WK_SG : 0; if (st) tfs.push(wkStreif(x0 + g / 2, x1 - x0 - g, Y(b.a), b.tfm));
-      return b.a === b.b ? `<rect x="${(x0 + g / 2).toFixed(nk)}" y="${(Y(b.a) + st).toFixed(nk)}" width="${Math.max(o.minW === 0 ? 0 : .6, x1 - x0 - g).toFixed(nk)}" height="${(base - Y(b.a) - st).toFixed(nk)}" class="${c}" fill-opacity="${op}"/>`
-        : `<path d="M${x0.toFixed(nk)},${base.toFixed(nk)}L${x0.toFixed(nk)},${Y(b.a).toFixed(nk)}L${(x1 - g).toFixed(nk)},${Y(b.b).toFixed(nk)}L${(x1 - g).toFixed(nk)},${base.toFixed(nk)}Z" class="${c}" fill-opacity="${op}"/>`; }).join('') + tfs.join('');
+      return b.a === b.b ? `<rect x="${(x0 + g / 2).toFixed(nk)}" y="${(Y(b.a) + st).toFixed(nk)}" width="${Math.max(o.minW === 0 ? 0 : .6, x1 - x0 - g).toFixed(nk)}" height="${(base - Y(b.a) - st).toFixed(nk)}" class="${c}" fill-opacity="${b.k === 'spr' ? 1 : op}"/>`
+        : `<path d="M${x0.toFixed(nk)},${base.toFixed(nk)}L${x0.toFixed(nk)},${Y(b.a).toFixed(nk)}L${(x1 - g).toFixed(nk)},${Y(b.b).toFixed(nk)}L${(x1 - g).toFixed(nk)},${base.toFixed(nk)}Z" class="${c}" fill-opacity="${op}"/>`; }).join('') + (act && tfs.length ? `<g opacity=".4">${tfs.join('')}</g>` : tfs.join('')); /* Streifen blasser als die Fahrtlinie */
     const say = esc(wkSay(x, bl) || (x && x.n) || '');
     let axes = '', line = '';
     if (!mini) {
@@ -211,7 +215,7 @@ function wkSvg(x, o = {}){
     const svg = `<svg viewBox="0 ${y0} ${W} ${H - y0}" ${mini ? `preserveAspectRatio="none" style="width:100%;height:${H}px;display:block"` : ''} class="wk ${mini ? 'wk-mini' : 'pchart'}"${mini && bl.some(b => b.k === 'tf') ? ' shape-rendering="crispEdges"' : '' /* gleich hohe Nachbarblöcke ohne Haarlinien */} ${mini && !o.label ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${say}"`}${mini ? '' : ` data-wk="${id}" onpointerdown="wkTip(event,'${id}')" onpointermove="wkTip(event,'${id}')"`}>${shapes}${axes}${line}${mini ? '' : `<line class="wk-cur" x1="0" x2="0" y1="${T}" y2="${base}" style="display:none"/>`}</svg>`;
     if (mini) return `<span class="wk-mw" data-noi18n>${svg}</span>`;
     const tip = `<p class="wk-tip text-xs" id="${id}-t" aria-live="polite">${esc(wkL('Tippe oder wische über die Grafik für Details zu jedem Abschnitt.', 'Tap or swipe across the chart for details on each section.'))}</p>`;
-    return `<div class="wk-box" data-noi18n>${svg}${wkTfLeg(bl)}${tip}${o.noSum ? '' : wkSum(x, bl, act)}</div>`;
+    return `<div class="wk-box" data-noi18n>${svg}${wkTfLeg(bl, '', !!act)}${tip}${o.noSum ? '' : wkSum(x, bl, act)}</div>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Kennzahlen und Zonenleiste unter der Grafik */

@@ -106,7 +106,7 @@ function exeEval(x, a, w, ftp, hr){
   const nP = w ? w.filter(q => q != null).length : 0, hasP = ftp > 0 && w && w.length > 120 && nP > .5 * w.length, v = hasP ? w.map(q => q || 0) : null;
   /* Rampentest: dauert kürzer als der geplante 20-Min-Test, die Dauer gilt deshalb als passend */
   const rmpT = x.t === 'test' && exeRampOk(a, hasP), dr = rmpT ? Math.max(1, am / pm) : am / pm;
-  const msgs = [], acts = []; let sInt = null, verdict = 'ok', iv = null, ftpEst = null, hc = null, mis = false; const hs = hr ? hrStat(hr) : null, hrMax = S.p && S.p.hrMax > 0 ? S.p.hrMax : 0;
+  const msgs = [], acts = []; let avOhne = 0, sInt = null, verdict = 'ok', iv = null, ftpEst = null, hc = null, mis = false; const hs = hr ? hrStat(hr) : null, hrMax = S.p && S.p.hrMax > 0 ? S.p.hrMax : 0;
   const f = hasP ? exeFeat(x, v, ftp, a) : {};
   const sDur = dr >= .9 && dr <= 1.3 ? 1 : dr >= .75 ? .8 : dr > 1.3 ? (steady ? .9 : .8) : dr >= .5 ? .5 : .2;
   msgs.push(rmpT && am / pm < 1 ? `Für einen Rampentest passt die Dauer (${mm(am)}).` : dr < .75 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt deutlich kürzer als geplant.` : dr < .9 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt etwas kürzer als geplant.` : dr > 1.3 ? `Mit ${mm(am)} statt ${mm(pm)} warst du deutlich länger unterwegs als geplant.` : `Die Dauer passt (${mm(am)} von geplanten ${mm(pm)}).`);
@@ -128,7 +128,7 @@ function exeEval(x, a, w, ftp, hr){
   } else if (hasP && steady) {
     /* F71: In der Sprint-Einheit hebt schon die richtige Fahrt die Normalized Power über das Ziel. Dort zählen nur der Zeitanteil über dem
        Limit und die Durchschnittsleistung ohne die Sekunden über 120 % FTP. Ob und wie viele Sprints gefahren wurden, bewertet die App nicht. */
-    const spr = wkAbl(x) === 'spr', oS = spr ? v.filter(q => q <= 1.2 * ftp) : null, avS = spr && oS.length ? Math.round(oS.reduce((q, z) => q + z, 0) / oS.length) : 0;
+    const spr = wkAbl(x) === 'spr', oS = spr ? v.filter(q => q <= 1.2 * ftp) : null, avS = spr && oS.length ? Math.round(oS.reduce((q, z) => q + z, 0) / oS.length) : 0; avOhne = avS;
     const pct = (spr ? avS : a.np) / ftp * 100, lim = x.hi * ftp / 100 * 1.1; let s = 0, above = 0; const roll = [];
     for (let k = 0; k < v.length; k++) { s += v[k]; if (k >= 30) s -= v[k - 30]; if (k >= 29) { roll.push(s / 30); } }
     roll.forEach(r => { if (r > lim) above++; }); const sh = roll.length ? above / roll.length : 0;
@@ -150,7 +150,7 @@ function exeEval(x, a, w, ftp, hr){
   const hrk = hasP ? null : exeHrKurz(x, a, hs, hc, hasP, steady);
   const score = verdict === 'nodata' ? null : Math.min(verdict === 'wrong' ? 35 : mis ? 40 : 100, dr < .5 ? 45 : dr < .75 ? 60 : 100, Math.round(100 * (sInt == null ? sDur : .35 * sDur + .65 * sInt)));
   const grade = verdict === 'nodata' ? 'Nicht bewertbar' : verdict === 'wrong' || mis ? 'Anderes Training als geplant' : score >= 85 ? 'Sehr gut umgesetzt' : score >= 70 ? 'Gut umgesetzt' : score >= 50 ? 'Teilweise umgesetzt' : 'Deutlich anders als geplant';
-  const res = {f, ivT:hasP && x.iv && x.iv.lo ? {lo:x.iv.lo, hi:x.iv.hi} : null, n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, hasP, dr, iv, score, grade, verdict, msgs, acts, plan:x.n, pm, at:Date.now(), ftpEst, hr, hrAvg:hs ? hs.avg : 0, hrNeed:!hasP && steady && !!hs && !hrCeil(x, a), ah, rmpT:rmpT ? 1 : 0, hrk, hrc:hc ? {flag:hc.flag, ceil:hc.ceil, dec:a.dec != null ? a.dec : null} : null, a:{n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, m20:a.m20, tAvg:a.tAvg}, rid:a.id, x:{t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi, iv:x.iv || null}};
+  const res = {f, ivT:hasP && x.iv && x.iv.lo ? {lo:x.iv.lo, hi:x.iv.hi} : null, n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, ...(avOhne ? {avS:avOhne} : {}), hasP, dr, iv, score, grade, verdict, msgs, acts, plan:x.n, pm, at:Date.now(), ftpEst, hr, hrAvg:hs ? hs.avg : 0, hrNeed:!hasP && steady && !!hs && !hrCeil(x, a), ah, rmpT:rmpT ? 1 : 0, hrk, hrc:hc ? {flag:hc.flag, ceil:hc.ceil, dec:a.dec != null ? a.dec : null} : null, a:{n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, m20:a.m20, tAvg:a.tAvg}, rid:a.id, x:{t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi, iv:x.iv || null}};
   if (hasP) exeHrApply(res, a);
   return res;
 }
@@ -427,7 +427,7 @@ function exeRows(e, w, i){
   } else {
     const am = Math.round(e.sec / 60); r.push([e.dr >= .9 && e.dr <= 1.3 ? 'ok' : e.dr >= .75 ? 'mid' : 'warn', 'Dauer', e.rmpT ? `${mm(am)}, Rampentest` : `${mm(am)} von ${mm(e.pm)}`]);
     if (e.iv && e.iv.length) { const n = e.iv.filter(q => q.st === 'in').length; r.push([e.verdict === 'ok' ? (n === e.iv.length ? 'ok' : 'mid') : 'warn', 'Intervalle', `${n} von ${e.iv.length} im Ziel${e.verdict === 'over' ? ' · zu hart' : e.verdict === 'under' ? ' · zu schwach' : ''}`]); }
-    else if (e.hasP && steady && e.np && ftp) r.push([e.verdict === 'ok' ? 'ok' : 'warn', 'Leistung', `${e.np} W · ${Math.round(e.np / ftp * 100)} % FTP${e.verdict === 'over' ? ' · zu hoch' : ''}`]);
+    else if (e.hasP && steady && e.np && ftp) r.push([e.verdict === 'ok' ? 'ok' : 'warn', 'Leistung', `${e.avS ? `${e.avS} W ohne Sprints · ${Math.round(e.avS / ftp * 100)}` : `${e.np} W · ${Math.round(e.np / ftp * 100)}`} % FTP${e.verdict === 'over' ? ' · zu hoch' : ''}`]);
     else if (!e.hasP && x.t !== 'race' && x.t !== 'test') r.push(['info', 'Leistung', 'keine Leistungsdaten']);
     if (x.t === 'test') { const hb = hbList(A); r.push(e.verdict === 'wrong' ? ['warn', 'Test am Stück', hb.length >= 2 ? `nein, ${hb.length} Intervalle erkannt` : 'nein, mit Pausen'] : e.rmpT ? [A.rmpH === 0 ? 'mid' : 'ok', 'Testart', A.rmpH === 0 ? 'Rampentest, Ausbelastung unsicher' : 'Rampentest'] : (A.c20 != null || A.c30h != null) ? ['ok', 'Test am Stück', 'ja'] : ['info', 'Test am Stück', 'nicht prüfbar']); }
   }

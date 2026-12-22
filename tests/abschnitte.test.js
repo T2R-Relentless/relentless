@@ -94,7 +94,7 @@ test('Tageskarte: Legende unter der Grafik, Antippen nennt Dauer, Ziel und Tritt
 
 test('Vorlesen: Sprints, Trittfrequenz, Kraftausdauer, Trittwechsel und Antritte, Deutsch und Englisch; Antippen Englisch', async () => {
   const a = await abApp(), S = a.w.wkSay;
-  eq(S(AB.spr(60)), 'Einheit 60 Minuten: 20 Minuten gleichmäßig bei 56 bis 75 Prozent FTP mit 85 bis 95 Umdrehungen pro Minute, 2 Serien mit je 3 Sprints über 10 Sekunden, maximal, ohne Wattziel, mit 110 bis 130 Umdrehungen pro Minute, nach jedem Sprint 3 Minuten ganz locker, zwischen den Serien 10 Minuten in Zone 2, 17 Minuten gleichmäßig bei 56 bis 75 Prozent FTP mit 85 bis 95 Umdrehungen pro Minute');
+  eq(S(AB.spr(60)), 'Einheit 60 Minuten: 20 Minuten gleichmäßig bei 56 bis 75 Prozent FTP mit 85 bis 95 Umdrehungen pro Minute, 2 Serien mit je 3 Sprints über 10 Sekunden, maximal, ohne Wattziel, mit 110 bis 130 Umdrehungen pro Minute, zwischen den Sprints 3 Minuten ganz locker, zwischen den Serien 10 Minuten in Zone 2, 17 Minuten gleichmäßig bei 56 bis 75 Prozent FTP mit 85 bis 95 Umdrehungen pro Minute');
   ok(/5 mal 2 Minuten schnell treten mit 105 bis 115 Umdrehungen pro Minute bei 56 bis 75 Prozent FTP, dazwischen 3 Minuten mit 85 bis 95 Umdrehungen pro Minute, 18 Minuten/.test(S(AB.tf(60))), S(AB.tf(60)));
   ok(/4 mal 10 Minuten bei 88 bis 94 Prozent FTP mit 4 Minuten Pause, mit 60 bis 70 Umdrehungen pro Minute/.test(S(AB.ka)), S(AB.ka)); ok(/3 mal 15 Minuten .*Trittfrequenz je Block: 85 bis 95, 65 bis 75, 100 bis 105 Umdrehungen/.test(S(AB.tw)), S(AB.tw)); ok(/im Antritt mit 100 bis 110 Umdrehungen pro Minute, dazwischen 85 bis 95/.test(S(AB.an)), S(AB.an));
   await a.en(); const E = [AB.spr(60), AB.tf(60), AB.ka, AB.tw, AB.an].map(x => S(x)); E.forEach(t => ok(!/[äöüß]| mit | bis |Minuten|Trittfrequenz|locker/.test(t), t));
@@ -209,4 +209,60 @@ test('Texte und Hinweis: neue Texte vollständig englisch, alte weiter übersetz
   const b = await abApp(), U = b.$('Array.from({length:20}, (_, w) => genWeek(S.p, w + 1)).flat()').filter(x => /^Grundlage mit (Sprints|Trittfrequenz)$/.test(x.n)), u = k => U.find(x => x.n.endsWith(k)); await b.en(); const E = [u('Sprints'), u('Trittfrequenz')].flatMap(x => [x.st, x.tip, x.cad]).concat(b.$(D + '[1]'));
   E.push('Zone 2, darin 2 Serien à 3×10 Sek. Maximalsprint aus dem Rollen, dazwischen je 3 Min. ganz locker, zwischen den Serien 10 Min. Zone 2. Die Sprints kurz und explosiv, nie müde sprinten.', '90 U/min, Blöcke 105–115');
   E.forEach(t => ok(!/[äöüß]|U\/min| und | mit /.test(b.w.trText(t)), b.w.trText(t))); ok(/10 sec from a rolling start: all-out, no power target/.test(b.w.trText(E[0])), b.w.trText(E[0])); a.noErrors(); b.noErrors();
+});
+
+/* ---------- Korrekturrunde: gespeicherte Änderungen aus Version 273, zwei Einheiten an einem Tag, Anzeige ---------- */
+/* Woche mit Tagen, die seit F71 „Grundlage Z2“ heißen: Do vom Wochenbudget auf 30 Min. gekürzt, Fr Pendeltag. Mo mit demselben alten Namen wie Do. */
+const AB_K = {commuter:true, commute:Array(7).fill(false), commuteMin:30}, abSig = (n, m) => JSON.stringify(['base', m, n, 56, 75]), AB_SP = abSig('Grundlage mit Sprints', 60), AB_TF = abSig('Grundlage mit Trittfrequenz', 30);
+async function abAlt(ops){
+  const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240'], AB_K);
+  a.$(`window.__q = [${JSON.stringify(AB.tf(90))}, ${JSON.stringify(WT_U.B60)}, ${JSON.stringify(WT_U.SST)}, fitBudget([${JSON.stringify(AB.tf(45))}], {hours:.5})[0], splitComDay(S.p, ${JSON.stringify(AB.spr(60))}, 4), {...REST}, ${JSON.stringify(WT_U.L240)}]; genWeekCore = () => JSON.parse(JSON.stringify(window.__q))`);
+  eq(a.$('__q').map(x => [x.n, x.m]).slice(3, 5), [['Grundlage Z2', 30], ['Grundlage Z2', 60]], 'neue Namen'); if (ops) a.$(`S.ov = {2:{off:{}, com:{}, ops:${JSON.stringify(ops)}}}; save()`); return a;
+}
+test('Update von 273: gespeicherte Verschiebung, Variante, Verlängerung und Coach-Änderung wirken weiter am richtigen Tag; wirklich geänderte Tage verfallen', async () => {
+  const a = await abAlt(), P = ops => { a.$(`S.ov = {2:{off:{}, com:{}, ops:${JSON.stringify(ops)}}}`); return a.$('(() => { const P = genWeek(S.p, 2); return {P, lost:P.woLost || [], note:woNote(P, 2)}; })()'); };
+  const gut = (r, m) => { eq(r.lost, [], m + ': nicht verfallen'); eq(r.note, '', m + ': kein Hinweis'); }, B = JSON.stringify(['base', WT_U.B60.m, WT_U.B60.n, WT_U.B60.lo, WT_U.B60.hi]);
+  for (const [i, sig, n, m] of [[3, AB_TF, 'Grundlage mit Trittfrequenz', 30], [4, AB_SP, 'Grundlage mit Sprints', 60]]) {
+    let r = P([{op:'mv', i, j:1, mode:'swap', a:sig, b:B, n}]); gut(r, 'Verschiebung ' + i); eq([r.P[1].m, r.P[1].moved, r.P[i].n], [m, true, WT_U.B60.n], 'getauscht');
+    r = P([{op:'mv', i:1, j:i, mode:'swap', a:B, b:sig, n:WT_U.B60.n}]); gut(r, 'Verschiebung auf ' + i);
+    const U = {t:'base', n:'Grundlage, neue Runde', m, lo:56, hi:75, cad:'', st:'', tip:'', vk:'base-new'};
+    r = P([{op:'var', i, vk:'base-new', base:sig, bn:n, st:'base', unit:U}]); gut(r, 'Variante ' + i); eq(r.P.map(x => x.vk === 'base-new'), [0, 1, 2, 3, 4, 5, 6].map(k => k === i), 'Variante am richtigen Tag'); ok(!r.P[i].vaRe && !r.P[i].vaLost, 'Variante unverändert übernommen');
+    for (const src of [null, 'imp']) { r = P([{op:'len', i, base:sig, ...(src ? {src} : {}), u:{...U, m:m + 15, wuLen:m}}]); gut(r, 'Verlängerung ' + i); eq(r.P[i].m, m + 15); }
+    r = P([{op:'set', i, base:sig, u:{...U, n:'Vom Coach'}}]); gut(r, 'Coach ' + i); eq(r.P[i].n, 'Vom Coach');
+    /* Gegenprobe: andere Dauer, andere Leistung, anderer Name */
+    for (const q of [sig.replace(',' + m + ',', ',' + (m + 15) + ','), sig.replace(',56,', ',60,'), abSig('Grundlage mit Fahrtechnik', m)]) for (const o of [{op:'mv', i, j:1, mode:'swap', a:q, b:B, n}, {op:'len', i, base:q, u:U}, {op:'set', i, base:q, u:U}]) eq(P([o]).lost.length, 1, o.op + ' verfällt: ' + q);
+  }
+  /* echte Grundlage Z2, die nie Sprints hatte: gilt weiter als geändert */
+  for (const o of [{op:'mv', i:1, j:3, mode:'swap', a:B.replace(JSON.stringify(WT_U.B60.n), '"Grundlage mit Sprints"'), b:AB_TF, n:'x'}, {op:'len', i:1, base:B.replace(JSON.stringify(WT_U.B60.n), '"Grundlage mit Sprints"'), u:{...WT_U.B60, m:75}}]) eq(P([o]).lost.length, 1, 'wirklich geändert');
+  /* Müdigkeit ist eine echte Änderung; Pendeln ein und aus ist keine */
+  ok(a.$("paSig(feelPlan(__q[4], 'tired')) !== paSig(__q[4])"), 'müde'); eq(a.$('paSig(__q[4])'), AB_SP); a.noErrors();
+});
+
+test('Update von 273: laufende Woche mit alten Namen weicht nicht ab, kein „Wochenplan zurücksetzen“; echter Plan des Generators mit gekürztem Tag', async () => {
+  const a = await abAlt(); a.$(`S.plan = genWeek(S.p, 1).map((x, i) => { const y = {...x}; delete y.abn; if (i === 3) y.n = 'Grundlage mit Trittfrequenz'; if (i === 4) y.n = 'Grundlage mit Sprints'; return y; }); save(); render()`);
+  eq(a.$('S.plan').slice(3, 5).map(x => x.n), ['Grundlage mit Trittfrequenz', 'Grundlage mit Sprints'], 'Stand 273'); eq(a.$('wpAnders()'), false, 'keine Abweichung'); ok(!/Wochenplan zurücksetzen/.test(a.page('week')));
+  a.$('S.plan[4] = {...S.plan[4], m:75}'); eq(a.$('wpAnders()'), true, 'Gegenprobe'); a.noErrors();
+  const b = await abApp({eventDate:'2027-07-10', ftp:280, hours:10, dist:180, hm:2500}), L = b.$('Array.from({length:phases(S.p).slice(-1)[0].to}, (_, w) => genWeek(S.p, w + 1).map((x, i) => ({w:w + 1, i, x, sig:paSig(x)}))).flat()'), K = L.filter(q => q.x.abn); L.forEach(q => { const [t, m, n] = JSON.parse(q.sig); eq([t, m], [q.x.t, q.x.m]); if (!q.x.abn) eq(n, q.x.n); else ok(/^Grundlage mit (Sprints|Trittfrequenz)$/.test(n) && q.x.n === 'Grundlage Z2', n); });
+  if (K.length) { const q = K.find(z => z.w > b.$('S.wk')); if (q) { b.$(`S.ov = {${q.w}:{off:{}, com:{}, ops:[{op:'len', i:${q.i}, base:${JSON.stringify(abSig(q.x.abn.o, q.x.m))}, u:${JSON.stringify({...q.x, m:q.x.m + 15})}}]}}`); eq(b.$(`genWeek(S.p, ${q.w})[${q.i}].m`), q.x.m + 15, 'im echten Plan'); } }
+  b.noErrors();
+});
+
+test('Zwei Einheiten an einem Tag: Name, Text und Trittfrequenz ohne Sprints, Originale bleiben, Grafik gleichmäßig; alte Tage mit „ + “ ohne falschen Treffer', async () => {
+  const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']), sim = (x, y) => a.w.mvSimP([x, y].concat(Array(5).fill(WT_U.R)), 0, 1, 'both')[1];
+  for (const x of [AB.spr(60), AB.tf(60), {...AB.tf(60), n:'Grundlage, mit Trittfrequenz'}]) for (const [p, q] of [[x, WT_U.B60], [WT_U.B60, x], [WT_U.SST, x], [x, x]]) {
+    const y = sim(p, q); ok(!AB_WEG.test([y.n, y.st, y.cad].join('|')), y.n + ' | ' + y.st); eq(y.m, p.m + q.m); ok([y.both.a.n, y.both.b.n].includes(x.n), 'Original in both'); eq(a.$('wkAbl')(y), null); ok(!a.w.wkBlocks(y).some(b => b.k === 'spr' || b.tfm), 'gleichmäßig');
+    ok([[p.n, q.n].join(' + '), [q.n, p.n].join(' + ')].includes(JSON.parse(a.$('paSig')(y))[2]), 'Signatur wie 273');
+  }
+  eq(sim(WT_U.SST, WT_U.B60).n, WT_U.SST.n + ' + ' + WT_U.B60.n, 'andere Einheiten wie bisher'); ok(!sim(WT_U.SST, WT_U.B60).abn);
+  for (const n of ['Grundlage Z2 + Grundlage, mit Trittfrequenz', 'Grundlage mit Sprints + Grundlage mit Trittfrequenz']) eq(a.$('wkAbl')({...AB.tf(120), n}), null, n); a.noErrors();
+});
+
+test('Anzeige: Zeile „Leistung“ wie der Text ohne Sprints, Soll und Ist mit vollen Sprints und blassen Streifen, Legende einmal in der Variantenauswahl, Englisch „cadence drills“', async () => {
+  const a = await abApp(), Z = r => a.w.exeRows(r.e, 1, 0).find(z => z[1] === 'Leistung'), x = AB.spr(60);
+  for (const [z2, k] of [[68, 'ok'], [88, 'warn']]) { const r = abEval(a, x, abFahrt(a, x, 400, z2)), z = Z(r), w = r.e.msgs.join(' ').match(/Ohne die Sprints im Schnitt (\d+) W \((\d+) % FTP\)/); eq(z[0], k); eq(z[2], `${w[1]} W ohne Sprints · ${w[2]} % FTP${k === 'warn' ? ' · zu hoch' : ''}`); }
+  const n = abEval(a, WT_U.B60, Array(3600).fill(165)); eq(Z(n)[2], '165 W · 66 % FTP', 'andere Einheit'); const alt = abEval(a, x, abFahrt(a, x, 400, 68)); delete alt.e.avS; ok(/^\d+ W · \d+ % FTP/.test(Z(alt)[2]), 'gespeicherte Bewertung ohne Wert wie bisher');
+  const S = (q, o) => new DOMParser().parseFromString(a.w.wkSvg(q, o), 'text/html'), act = {p:Array(360).fill(170), b:10}, s = S(x, {ftp:250, act}), rc = [...s.querySelectorAll('rect')];
+  eq(rc.filter(q => q.getAttribute('fill-opacity') === '1').length, 6, 'Sprints voll'); eq(rc.filter(q => q.getAttribute('fill-opacity') === '0.38').length, rc.length - 6, 'Rest blass'); const t = S(AB.tf(60), {ftp:250, act}); eq(t.querySelectorAll('svg.pchart g[opacity] .wk-tf').length, 5, 'Streifen blass'); eq(t.querySelectorAll('.wk-leg svg[opacity]').length, 1, 'Legende ebenso'); eq(S(AB.tf(60), {ftp:250}).querySelectorAll('g[opacity]').length, 0, 'ohne Fahrt unverändert');
+  await a.en(); eq(a.w.trText('Grundlage mit Trittfrequenz'), 'Endurance with cadence drills'); eq(a.w.trText('170 W ohne Sprints · 68 % FTP'), '170 W without sprints · 68% FTP'); eq(a.w.trText('220 W ohne Sprints · 88 % FTP · zu hoch'), '220 W without sprints · 88% FTP · too high'); a.noErrors();
+  const b = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']); b.$(`S.plan[4] = ${JSON.stringify(AB.tf(60))}; S.plan[3] = ${JSON.stringify({...WT_U.SST})}; save(); vaOpen(4)`); eq(wtD(b).querySelectorAll('.exbox .wk-leg').length, 1, 'eine Legende'); b.$('vaClose(); vaPref().ban = {"sst-cad":1}; vaOpen(3)'); eq(wtD(b).querySelectorAll('.exbox .wk-leg').length, 0, 'ohne Streifen keine'); b.noErrors();
 });

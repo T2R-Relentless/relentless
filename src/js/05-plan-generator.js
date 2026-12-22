@@ -212,7 +212,7 @@ function splitComDay(p, x, i){
   }
   {
     /* F71: im Berufsverkehr keine Sprints und keine Trittfrequenzblöcke; die Einheit am Stück bleibt in unsplit erhalten */
-    const z = wkAblWeg(x); if (z !== x) { Object.assign(y, {n:z.n, st:z.st, cad:z.cad, tip:z.tip}); delete y.vk; }
+    const z = wkAblWeg(x); if (z !== x) { Object.assign(y, {n:z.n, st:z.st, cad:z.cad, tip:z.tip, abn:{n:z.n, o:x.n}}); delete y.vk; }
     const tot = Math.max(2 * L, Math.min(x.m, cp)), a = Math.max(L, Math.round(tot / 2 / 5) * 5), t = x.t === 'rec' ? 'Sehr locker im kleinen Gang, Puls unter 60 % HFmax.' : 'Konstant in Zone 2, Gespräch muss möglich sein.' + (x.t === 'long' ? ' Auch in diesem Teil essen und trinken (30–60 g Kohlenhydrate pro Std.).' : '');
     y.parts = ['Hinweg', 'Rückweg'].map(lbl => ({lbl, m:a, st:t}));
   }

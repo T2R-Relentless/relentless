@@ -21,8 +21,8 @@ function mvSim(i, j, mode){ return mvSimP(mvPlan(mvW()), i, j, mode); }
 function mvSimP(P0, i, j, mode){
   const P = P0.map(x => ({...x})), x = P0[i], y = P0[j];
   if (mode === 'swap') { P[j] = {...unsplit(x), moved:true, from:i}; P[i] = {...unsplit(y), moved:true, from:j}; }
-  else if (mode === 'both') { const a = HARD.includes(x.t) || !mvRide(y) ? x : y, o = a === x ? y : x;
-    P[j] = {...unsplit(a), m:a.m + o.m, n:`${a.n} + ${o.n}`, st:`${a.st || ''} Danach ${o.n} anhängen (${mm(o.m)}).`, moved:true, from:i, both:{a:{...a}, b:{...o}}}; delete P[j].comRest; /* F70: Pendeln aus darf die andere Einheit nicht löschen */ P[i] = {...REST}; }
+  else if (mode === 'both') { const a = HARD.includes(x.t) || !mvRide(y) ? x : y, o = a === x ? y : x, A = wkAblWeg(a), O = wkAblWeg(o); /* F71: hintereinander ohne Sprints und Trittfrequenzblöcke, both behält die Originale */
+    P[j] = wkAblMerk({...wkAblWeg(unsplit(a)), m:a.m + o.m, n:`${A.n} + ${O.n}`, st:`${A.st || ''} Danach ${O.n} anhängen (${mm(o.m)}).`, moved:true, from:i, both:{a:{...a}, b:{...o}}}, `${wkAblSigN(a)} + ${wkAblSigN(o)}`); delete P[j].comRest; /* F70: Pendeln aus darf die andere Einheit nicht löschen */ P[i] = {...REST}; }
   else { P[j] = {...unsplit(x), moved:true, from:i}; P[i] = {...REST}; }
   [i, j].forEach(k => { if (P[k] && P[k].wpRep) { P[k] = {...P[k]}; delete P[k].wpRep; } }); /* F45: Ersatzvermerk gilt nur am Platz der Sperre */
   return P;
