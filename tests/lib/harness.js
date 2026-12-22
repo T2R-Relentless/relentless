@@ -96,6 +96,8 @@ async function boot({now = NOW0, store = null} = {}){
     det(i){ app.tag(i); const K = () => w.document.getElementById('fx-wkt'); if (K().querySelector('.wt-det').getAttribute('aria-expanded') !== 'true') K().querySelector('.wt-det').click(); const d = K().querySelector('details.dadj'); if (d) d.open = true; return K(); },
     /* Knopf in den Details des Tages i nach genauer Beschriftung (undefined, wenn es ihn nicht gibt) */
     knopf(i, txt){ return [...app.det(i).querySelectorAll('button')].find(b => b.textContent.trim() === txt); },
+    /* F70: Knopf des Tages i in der Pendelzeile (undefined, wenn es ihn nicht gibt) */
+    pend(i){ return [...w.document.querySelectorAll('#fx-wkd .wt-cb')].find(b => new RegExp(`,${i}\\)$`).test(b.getAttribute('onclick'))); },
     /* Tageszeile i halten und auf Zeile j ziehen (Zeigerereignisse wie am Bildschirm). Danach kurz warten: Die App verschluckt den Klick direkt nach dem Loslassen. */
     async zug(i, j, halt = 400){
       const h = f.style.height, Z = k => w.document.querySelectorAll('#wt-l .wt-row')[k], m = k => { const r = Z(k).getBoundingClientRect(); return {x:r.left + r.width / 2, y:r.top + r.height / 2}; };

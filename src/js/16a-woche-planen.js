@@ -1,6 +1,6 @@
 /* ---------- F45/F70: Woche umplanen – Rechenregeln und Dialog (Fachregeln T1–T22, claude/f45-fachregeln.md) ----------
    Seit F70 ohne eigene Karte. Wege: Tageszeile halten und ziehen bzw. „Verschieben“ in der Tageskarte (37, mvMode → wpSwapCheck, wpDoSwap),
-   „Pendeln“ und „Tag sperren“ in den Details des Tages (wpTagCtl), Verschiebungen zurücknehmen, Zurücksetzen und Reisen unter „Details zur Woche“ (wpWeekCtl).
+   Pendeln in der Zeile unter den Tagen (wpComSt, 46a wtCom), „Tag sperren“ in den Details des Tages (wpTagCtl), Verschiebungen zurücknehmen, Zurücksetzen und Reisen unter „Details zur Woche“ (wpWeekCtl).
    - Sperren (T1, 2b) blockieren, alles andere ist ein Hinweis (T2): höchstens 3, wichtigster zuerst, nur wenn die Lage neu entsteht
      (Vergleich vorher/nachher). Auswahl „Trotzdem“, „Tag locker machen“ (mvEasy) und „Abbrechen“.
    - Tauschen über mvSimP; kommende Wochen als Änderung der Woche (woAdd, mit Signatur a/b, damit sie nach einer Planänderung
@@ -335,19 +335,24 @@ function wpWarnUi(a, fn){
 /* Woche als Angabe in S.ov: jede kommende Woche und die Startwoche vor dem Planstart (dort ist w === S.wk, S.plan gilt noch nicht) */
 const wpVor = w => w === S.wk && !hasStarted(S.p);
 const wpOvOff = (w, i) => !!(w >= S.wk && S.ov && S.ov[w] && S.ov[w].off && S.ov[w].off[i]);
-/* Knöpfe „Pendeln“ und „Tag sperren“ der Tageskarte (16 ctl0, 43 woCtl) als {com, off}; am gesperrten Tag steht vor „Tag wieder freigeben“,
-   was mit der Einheit passiert ist. Vor dem Planstart direkt toggleOff/toggleComF, sonst wpOff/wpCom mit Hinweisen und „Rückgängig“. */
+/* Pendeln an Tag i der Woche w (Pendelzeile, 46a wtCom): on = an, ok = umschaltbar, fn = Aufruf beim Tippen. Vor dem Planstart direkt
+   toggleComF, sonst wpCom mit Hinweisen und „Rückgängig“. Nicht umschaltbar: vergangen, erledigt, gesperrt, krank, Urlaub, Eventtag,
+   Fitness-Check, Wochenende (dort nur noch ausschalten); dann zeigt on, was im Plan steht. */
+function wpComSt(w, i, x){
+  const p = S.p, vor = wpVor(w), cur = w === S.wk && !vor, o = (S.ov && S.ov[w] && S.ov[w].com) || {};
+  if (!x || !isComm(p) || w < S.wk) return {on:false, ok:false, fn:''};
+  const on = vor ? !comWe(i) && (o[i] === undefined ? !!p.commute[i] : !!o[i]) : wpComOn(w, i);
+  const fest = (cur ? i < todayIdx() || !!S.done[i] || !!S.blocked[i] || !!x.blocked : (w === 1 && i < startOff(p)) || wpOvOff(w, i))
+    || !!x.vac || wpEvDay(x) || wpSick(x) || x.t === 'test' || (comWe(i) && !on) || (!vor && !wpComOk(w, i));
+  return {on:fest ? x.t === 'com' || !!x.parts : on, ok:!fest, fn:`${vor ? 'toggleComF' : 'wpCom'}(${ja(w)},${ja(i)})`};
+}
+/* Knopf „Tag sperren“ der Tageskarte (16 ctl0, 43 woCtl); am gesperrten Tag steht vor „Tag wieder freigeben“, was mit der Einheit passiert
+   ist. Vor dem Planstart direkt toggleOff, sonst wpOff mit Hinweisen und „Rückgängig“. */
 function wpTagCtl(w, i, x){
-  const p = S.p, cur = w === S.wk && !wpVor(w), b = (fn, l) => `<button onclick="${fn}" class="ghost !py-2 text-sm">${l}</button>`, arg = `${ja(w)},${ja(i)}`;
-  if (cur ? i < todayIdx() : w === 1 && i < startOff(p)) return {com:'', off:''};
-  const off = cur ? !!S.blocked[i] || !!(x && x.blocked) : wpOvOff(w, i), fo = wpVor(w) ? 'toggleOff' : 'wpOff', fc = wpVor(w) ? 'toggleComF' : 'wpCom';
-  if (off) return {com:'', off:(t => t ? `<p class="w-full text-sm">${t}</p>` : '')(wpWohin(w, i, x)) + b(`${fo}(${arg})`, 'Tag wieder freigeben')};
-  let com = '';
-  const o = (S.ov && S.ov[w] && S.ov[w].com) || {}, on = !isComm(p) ? false : wpVor(w) ? !comWe(i) && (o[i] === undefined ? !!p.commute[i] : !!o[i]) : wpComOn(w, i);
-  /* Kein Knopf, wo Einschalten nie geht (Wochenende, Fitness-Check, Eventtag, Urlaub); ausschalten geht immer */
-  if (isComm(p) && !(x && x.vac) && !wpEvDay(x) && (on || (!comWe(i) && x.t !== 'test')) && (wpVor(w) || wpComOk(w, i)))
-    com = b(`${fc}(${arg})`, on ? (x.comAdd ? 'Doch nicht pendeln' : cur && i === todayIdx() ? 'Heute nicht pendeln' : 'Nicht pendeln') : x.noCom ? 'Doch pendeln' : 'Pendeln');
-  return {com, off:b(`${fo}(${arg})`, 'Tag sperren')};
+  const p = S.p, vor = wpVor(w), cur = w === S.wk && !vor, b = l => `<button onclick="${vor ? 'toggleOff' : 'wpOff'}(${ja(w)},${ja(i)})" class="ghost !py-2 text-sm">${l}</button>`;
+  if (cur ? i < todayIdx() : w === 1 && i < startOff(p)) return '';
+  if (!(cur ? !!S.blocked[i] || !!(x && x.blocked) : wpOvOff(w, i))) return b('Tag sperren');
+  const t = wpWohin(w, i, x); return (t ? `<p class="w-full text-sm">${t}</p>` : '') + b('Tag wieder freigeben');
 }
 /* Was aus der Einheit eines gesperrten Tages wurde */
 function wpWohin(w, i, x){
@@ -373,12 +378,14 @@ function wpWeekCtl(w){
 }
 /* Weicht die laufende Woche ab heute vom Plan ab (dann hilft „Zurücksetzen“)? */
 function wpAnders(){ const F = genWeek(S.p, S.wk); return S.plan.some((x, i) => !keepDay(i) && (!!S.blocked[i] || paSig(x) !== paSig(F[i]))); }
-/* „Wusstest du schon?“ und Neuigkeiten: Details des nächsten Tages mit dem Knopf „Tag sperren“ bzw. (k = 'com') „Pendeln“ öffnen, Fokus auf dem Knopf */
+/* „Wusstest du schon?“ und Neuigkeiten, Fokus auf dem Knopf: Details des nächsten Tages mit „Tag sperren“ bzw. (k = 'com') erster
+   umschaltbarer Tag der Pendelzeile; geht in dieser Woche nichts mehr, in der nächsten */
 function wpDyk(k){
-  navGo('week'); const tot = wpTot(), st = hasStarted(S.p), com = k === 'com', re = com ? /onclick="((?:wpCom|toggleComF)\([^"]+\))"/ : /onclick="((?:wpOff|toggleOff)\([^"]+\))"/;
+  navGo('week'); const tot = wpTot(), st = hasStarted(S.p), CB = '#fx-wkd .wt-cb:not([disabled])';
   for (const w of [S.wk, S.wk + 1]) {
-    if (w > tot) break; if (w !== S.wk) goWeek(w); const cur = w === S.wk && st, L = viewPlan.map((x, i) => ({i, x, m:x && re.exec(ctl0(x, i, cur))})).filter(q => q.m);
-    const q = (com && L.find(q => q.x.m > 0 && !q.x.parts && q.x.t !== 'com')) || L.find(q => q.x.m > 0) || L[0];
+    if (w > tot) break; if (w !== S.wk) goWeek(w); const cur = w === S.wk && st;
+    if (k === 'com') { if (document.querySelector(CB)) return dykFocus('fx-wkd', CB); continue; }
+    const L = viewPlan.map((x, i) => ({i, x, m:x && /onclick="((?:wpOff|toggleOff)\([^"]+\))"/.exec(ctl0(x, i, cur))})).filter(q => q.m), q = L.find(q => q.x.m > 0) || L[0];
     if (q) { wtSel = {w, i:q.i}; open = q.i; dtab[w + '-' + q.i] = 'ride'; dayAdjOpen = q.i; render(); return dykFocus('fx-wkt', `#fx-wkt button[onclick="${q.m[1]}"]`); }
   }
   navGo('week'); dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]');

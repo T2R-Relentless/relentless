@@ -1095,6 +1095,14 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .wt-row{display:grid;grid-template-columns:28px minmax(0,1fr) 38px;gap:8px;align-items:center;width:100%;min-height:44px;padding:6px 14px;background:none;border:0;color:#fff;text-align:left;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* Ziehen: gehobene Zeile folgt dem Finger, mögliches Ziel mit gestricheltem Rahmen, nicht mögliche Tage blass */
   .wt-row.wt-zieh{position:relative;z-index:3;pointer-events:none;background:#34456f;box-shadow:0 8px 22px rgba(0,0,0,.45);outline:2px solid var(--ice);outline-offset:-2px}
+  /* Pendelzeile: Knopf 44 pt hoch, sichtbar ist die flachere Marke darin; an = gefüllt mit Haken, aus = nur Umriss */
+  .wt-com{display:flex;flex-wrap:wrap;align-items:center;margin-top:4px}
+  .wt-com-l{flex:none;margin-right:8px;font-size:.8125rem;font-weight:700;color:#d4deec}
+  .wt-cb{flex:1 1 44px;min-width:44px;height:44px;padding:0 2px;background:none;border:0;color:#d4deec;-webkit-user-select:none;user-select:none}
+  .wt-cp{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;border:1.5px solid #7f93b3;border-radius:999px;font-size:.8125rem;font-weight:700}
+  .wt-cp svg{flex:none;stroke-width:3.5}
+  .wt-cb[aria-pressed=true] .wt-cp{background:#5fe3d8;border-color:#5fe3d8;color:#071747}.wt-cb:disabled{opacity:.45}
+  .wt-cb:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
   /* Was beim Loslassen passiert: über der Dauer, ohne Platz zu brauchen (Zeilenhöhe bleibt) */
   .wt-was{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:5px 10px;border-radius:999px;background:#5fe3d8;color:#071747;font-size:.875rem;font-weight:700;line-height:1.2;white-space:nowrap}
   .wt-row.wt-hin{outline:2px dashed #5fe3d8;outline-offset:-3px;background:rgba(95,227,216,.16)}.wt-row.wt-nein{opacity:.45}

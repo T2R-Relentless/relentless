@@ -81,12 +81,18 @@ function wtRow(x, i, w, cur, sel, sk){
   const zieh = wtZieh(x, i, w, cur); /* 37: lange drücken und ziehen; data-ziel = Tag als Ziel, geprüft mit wpZiele */
   return `<button type="button" class="wt-row${heute ? ' wt-heute' : ''}${ride ? '' : ' wt-frei'}${cur && flashIdx === i ? ' flash' : ''}" data-day="${zieh ? i : ''}" data-ziel="${i}" aria-pressed="${sel === i}" style="--b:${i * 60}ms" onclick="wtPick(${ja(i)})"><span class="wt-d"><span aria-hidden="true">${SD[i]}</span><span class="sr-only">${DAYS[i]}</span>${heute ? '<span class="sr-only">, </span><span class="sr-only">Heute</span>' : ''}<span class="sr-only">: </span></span><span class="wt-m"><span class="wt-n"><span class="wt-nm">${ride ? esc(x.n) : frei}</span>${ic}${offen ? `<span class="wt-of">${svgI(WT_IC.ask, 14)}<span class="sr-only">, </span><span>Zuordnung offen</span></span>` : ''}</span>${ride ? wtProfil(x, sk, ist) : ''}</span><span class="wt-z">${ride ? `<span class="sr-only">, </span><span aria-hidden="true">${impHm(x.m)}</span><span class="sr-only">${mm(x.m)}</span>` : '<span aria-hidden="true">–</span>'}</span></button>`;
 }
+/* Pendelzeile unter den Tagen, nur für Pendler: ein Tipp schaltet den Tag um (16a wpComSt). Sa/So nur, solange dort noch Pendeln an ist.
+   Ohne umschaltbaren Tag keine Zeile. */
+function wtCom(w, plan){
+  const L = plan.map((x, i) => ({i, ...wpComSt(w, i, x)})); if (!L.some(q => q.ok)) return '';
+  return `<div class="wt-com" role="group" aria-label="Pendeln"><span class="wt-com-l">Pendeln</span>${L.filter(q => q.i < 5 || (q.on && q.ok)).map(q => `<button type="button" class="wt-cb" aria-pressed="${q.on}" onclick="${q.fn}"${q.ok ? '' : ' disabled'}><span class="wt-cp" aria-hidden="true">${q.on ? svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 12) : ''}<span>${SD[q.i]}</span></span><span class="sr-only">${DAYS[q.i]}: Pendeln</span></button>`).join('')}</div>`;
+}
 function wtHero(p, w, plan, cur, sel, tm, tt){
   const z = wtIst(w, cur), sk = wtSkala(plan), an = hsAnimAb('wt-l'), linie = plan.some((x, i) => x.m > 0 && wtFahrt(w, i, cur) > 0);
   const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Gefahren oder erledigt, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
     : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
   wtAkt = sel;
-  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: verschieben oder tauschen</p>' : ''}</div>`;
+  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div>${wtCom(w, plan)}<p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: verschieben oder tauschen</p>' : ''}</div>`;
 }
 
 /* ---------- Markierung des gewählten Tages (Muster lbcIndSync, senkrecht) ---------- */

@@ -103,14 +103,14 @@ const ctl0 = (x, i, cur) => {
   if (!cur) return woCtl(x, i);
   if (i < todayIdx()) return '';
   const b = (fn, l) => `<button onclick="${fn}" class="ghost !py-2 text-sm">${l}</button>`;
-  const T = wpTagCtl(S.wk, i, x); /* F70: „Pendeln“ und „Tag sperren“ an jedem Tag ab heute (16a) */
-  if (x.blocked) return T.off;
+  const T = wpTagCtl(S.wk, i, x); /* F70: „Tag sperren“ an jedem Tag ab heute (16a); Pendeln steht oben in der Pendelzeile (46a) */
+  if (x.blocked) return T;
   if (S.done[i]) return '';
-  if (!x.m) return x.feel === 'sick' || x.feel === 'inj' ? '' : T.com + T.off;
+  if (!x.m) return x.feel === 'sick' || x.feel === 'inj' ? '' : T;
   const mv = wpZiele(i, S.wk).length ? b(`mvAskGo(${ja(i)})`, 'Verschieben') : '', kz = b(`cutDay(${ja(i)})`, 'Kürzen (−30 %)');
-  if (x.t === 'com' || x.parts || (x.comAdd && x.orig)) return T.com + mv + T.off;
-  if (x.noCom && x.orig) return T.com + kz + mv + T.off;
-  return T.com + (x.cut ? '' : kz) + mv + (vaStim(x) ? b(`vaOpen(${ja(i)})`, 'Andere Variante') : '') + T.off;
+  if (x.t === 'com' || x.parts || (x.comAdd && x.orig)) return mv + T;
+  if (x.noCom && x.orig) return kz + mv + T;
+  return (x.cut ? '' : kz) + mv + (vaStim(x) ? b(`vaOpen(${ja(i)})`, 'Andere Variante') : '') + T;
 };
 /* Trainingstag, der sich in einen Pendeltag umwandeln lässt (nicht Event, nicht schon geteilt) */
 const comAble = (x, i) => !comWe(i) /* F45/F46: am Wochenende kein Pendeln */ && !!x && x.m > 0 && !x.parts && !x.noCom && !x.blocked && x.t !== 'com' && x.t !== 'race' && x.t !== 'test' /* F45: kein Pendeln am Fitness-Check */ && !/^Eventtag|^Deine Zieltour|^Aktivierung/.test(x.n || '') && isComm(S.p) && legOf(S.p, 0) > 0;

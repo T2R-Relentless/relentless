@@ -401,11 +401,11 @@ test('Ziehen in einer kommenden Woche: belegt und frei, laufende Woche unberühr
     const c = await boot({store:st}); eq(c.$(`genWeek(S.p, ${w})[${f}].n`), n1, 'nach Neustart'); c.noErrors(); }
 });
 
-test('Pendeln am Ruhetag über die Details: ein, „Heute nicht pendeln“ wieder aus, Rückgängig; Ruhetag ohne Pendler ohne Knopf', async () => {
+test('Pendeln am Ruhetag über die Pendelzeile: ein, wieder aus, Rückgängig; ohne Pendler keine Zeile', async () => {
   const a = await wtApp(['R', 'SST', 'R', 'R', 'B60', 'R', 'L240'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30}), v = wtJ(a);
-  a.knopf(2, 'Pendeln').click(); eq(wpDlg(a), '', 'kein Hinweis, weil Ruhetage bleiben'); eq([a.$('S.plan[2].t'), a.$('S.plan[2].m')], ['com', 60], 'zwei Wege'); wtIst1(a, 2, 'Tag bleibt'); eq(wtD(a).querySelector('.wp-undo .ubar-t').textContent, 'Mittwoch: Pendeln eingeschaltet'); const sn = await a.$('bkGet(bkUndo.k)');
-  const aus = a.knopf(2, 'Heute nicht pendeln'); ok(aus, 'ausschalten angeboten'); aus.click(); if (a.$('wpPend')) a.w.wpGo(false); ok(!a.$('S.plan[2].parts') && a.$("S.plan[2].t !== 'com'"), 'aus'); a.noErrors(); a.w.bkWriteRaw(sn); const b = await boot({store:a.store()}); eq(wtJ(b), v, 'Rückgängig'); b.noErrors();
-  const c = await wtApp(['R', 'SST', 'R', 'R', 'B60', 'R', 'L240']); ok(![...c.det(2).querySelectorAll('button')].some(q => /pendeln/i.test(q.textContent)), 'ohne Pendler'); ok(c.knopf(2, 'Tag sperren'), 'Sperren geht'); c.noErrors();
+  a.pend(2).click(); eq(wpDlg(a), '', 'kein Hinweis, weil Ruhetage bleiben'); eq([a.$('S.plan[2].t'), a.$('S.plan[2].m')], ['com', 60], 'zwei Wege'); wtIst1(a, 2, 'Tag bleibt'); eq(wtD(a).querySelector('.wp-undo .ubar-t').textContent, 'Mittwoch: Pendeln eingeschaltet'); const sn = await a.$('bkGet(bkUndo.k)');
+  const aus = a.pend(2); eq(aus.getAttribute('aria-pressed'), 'true', 'ausschalten angeboten'); aus.click(); if (a.$('wpPend')) a.w.wpGo(false); ok(!a.$('S.plan[2].parts') && a.$("S.plan[2].t !== 'com'"), 'aus'); a.noErrors(); a.w.bkWriteRaw(sn); const b = await boot({store:a.store()}); eq(wtJ(b), v, 'Rückgängig'); b.noErrors();
+  const c = await wtApp(['R', 'SST', 'R', 'R', 'B60', 'R', 'L240']); ok(!wtD(c).querySelector('.wt-com') && !/pendeln/i.test(c.det(2).textContent), 'ohne Pendler'); ok(c.knopf(2, 'Tag sperren'), 'Sperren geht'); c.noErrors();
 });
 
 test('Sperren mit Fitness-Check: Woche +1 wird nachgeholt und mit dem Freigeben zurückgenommen, Woche +2 und vor dem Planstart ohne Vormerkung', async () => {
@@ -505,4 +505,41 @@ test('Ziehen: ruhig halten am Rand scrollt nicht und tauscht nicht, erst eine ec
     sc.scrollTop = 0; const nav = () => wtD(a).querySelector('.bnav').getBoundingClientRect().top; a.f.style.height = Math.round(560 - (nav() - wtMitte(a, 2).y - 15)) + 'px'; await wtBreit(a); sc.scrollTop = 0; const u = nav(), p = wtMitte(a, 2), s0 = sc.scrollTop; ok(p.y > u - 40 && p.y < u, `Zeile am unteren Rand: ${p.y} / ${u}`);
     wtEv(a, 'pointerdown', wtZ(a)[2], p); await a.tick(420); ok(wtZ(a)[2].classList.contains('wt-zieh'), 'gehoben'); wtEv(a, 'pointermove', wtZ(a)[2], {x:p.x, y:p.y + 3}); await a.tick(150); eq(sc.scrollTop, s0, 'kein Scrollen'); wtEv(a, 'pointerup', wtZ(a)[2], {x:p.x, y:p.y + 3}); eq(wtJ(a), v, 'Plan unverändert'); eq(a.$('mvAsk'), null);
   } finally { H.classList.remove('sa-wrap'); a.f.style.height = ''; wtBreitZu(a); } a.noErrors();
+});
+
+/* ---------- Teil 3: Pendelzeile ---------- */
+const WT_P = {commuter:true, commute:[false, true, false, true, false, false, false], commuteMin:30};
+const wtPz = a => [...wtD(a).querySelectorAll('.wt-com .wt-cb')], wtAn = a => wtPz(a).map(b => (b.getAttribute('aria-pressed') === 'true' ? 'an' : 'aus') + (b.disabled ? '!' : '')), wtOkGo = a => { if (a.$('wpPend')) a.w.wpGo(false); };
+
+test('Pendelzeile: umschalten hin und zurück in dieser, der nächsten und der Startwoche; Tageszeile zeigt es sofort, Auswahl, Details und Fokus bleiben', async () => {
+  for (const [w, o] of [[1, {}], [2, {}], [1, {now:at(2026, 11, 3)}]]) { const nm = o.now ? 'Startwoche' : 'Woche ' + w, a = await boot(o); makePlan(a, WT_D(WT_P)); a.$('closeGoal()'); a.page('week'); if (w > 1) a.$(`goWeek(${w})`);
+    const i = [4, 3, 2].find(k => (b => b && !b.disabled && b.getAttribute('aria-pressed') === 'false')(a.pend(k))); ok(i, nm + ': Tag zum Einschalten: ' + wtAn(a)); const sel = i === 4 ? 6 : 5; a.det(sel); const v = wtJ(a), vor = a.$(`JSON.stringify([viewPlan[${i}].t, viewPlan[${i}].n, viewPlan[${i}].m])`), z0 = wtZ(a)[i].innerHTML;
+    const tipp = () => { a.pend(i).focus(); a.pend(i).click(); if (a.$('wpPend')) { wpDKn(a, a.pend(i).getAttribute('aria-pressed') === 'true' ? 'Trotzdem nicht pendeln' : 'Trotzdem pendeln').click(); } };
+    tipp(); eq(a.pend(i).getAttribute('aria-pressed'), 'true', nm + ': an'); ok(a.$(`viewPlan[${i}].t === 'com' || !!viewPlan[${i}].parts`) && wtZ(a)[i].innerHTML !== z0, nm + ': Tageszeile geändert'); wtIst1(a, sel, nm + ': Auswahl bleibt'); ok(wtOffenDet(a), nm + ': Details offen'); eq(wtD(a).activeElement, a.pend(i), nm + ': Fokus');
+    tipp(); eq(a.pend(i).getAttribute('aria-pressed'), 'false', nm + ': aus'); ok(a.$(`viewPlan[${i}].t !== 'com' && !viewPlan[${i}].parts`)); wtIst1(a, sel, nm); ok(wtOffenDet(a), nm); if (JSON.parse(vor)[2]) eq(a.$(`JSON.stringify([viewPlan[${i}].t, viewPlan[${i}].n, viewPlan[${i}].m])`), vor, nm + ': Tag wie vorher'); if (w > 1 || o.now) eq(wtJ(a), v, nm + ': alles wie vorher'); a.noErrors(); }
+});
+
+test('Pendelzeile: vergangen, erledigt, gesperrt, krank, Fitness-Check, Eventtag und Urlaub sind gesperrt und zeigen den Zustand; ohne umschaltbaren Tag, ohne Pendler und in vergangenen Wochen keine Zeile', async () => {
+  const a = await wtApp(['B60', 'B60', 'B60', 'R', 'SST', 'R', 'L240'], WT_P); a.$('S.plan[1] = splitComDay(S.p, S.plan[1], 1); S.plan[3] = splitComDay(S.p, {...S.plan[0]}, 3); save(); render()'); eq(wtAn(a), ['aus!', 'an!', 'aus', 'an', 'aus'], 'heute Mittwoch');
+  const v = wtJ(a); wtPz(a)[1].click(); eq(wtJ(a), v, 'gesperrt: Tippen ändert nichts'); const mit = (c, k, soll, nm) => { const z = a.$('JSON.stringify([S.plan, S.done, S.blocked])'); a.$(c + '; save(); render()'); eq(wtAn(a)[k], soll, nm); a.$(`[S.plan, S.done, S.blocked] = ${z}; save(); render()`); };
+  mit('S.done = {3:true}', 3, 'an!', 'erledigt'); mit('S.blocked = {4:true}; S.plan[4] = {...REST, blocked:true}', 4, 'aus!', 'gesperrt'); mit("S.plan[4] = {...REST, feel:'sick'}", 4, 'aus!', 'krank'); mit("S.plan[4] = {...REST, vac:true}", 4, 'aus!', 'Urlaub'); mit('S.plan[4] = TESTX(S.p)', 4, 'aus!', 'Fitness-Check'); mit("S.plan[4] = D('race', 'Eventtag: Test', 240, 60, 80, '', 'x', 'y')", 4, 'aus!', 'Eventtag');
+  a.$('S.done = {2:true, 3:true, 4:true}; save(); render()'); eq(wtPz(a).length, 0, 'nichts umschaltbar: keine Zeile'); a.$('S.done = {}; save(); goWeek(2)'); eq(wtPz(a).length, 5, 'nächste Woche'); a.$('wpOff(2, 1); if (wpPend) wpGo(false)'); eq(wtAn(a)[1], 'aus!', 'nächste Woche gesperrt');
+  a.setNow(at(2026, 11, 18)); a.$('render(); goWeek(1)'); eq(a.$('vw'), 1); eq(wtPz(a).length, 0, 'vergangene Woche'); a.noErrors();
+  const b = await wtApp(WT_W); for (const w of [1, 2]) { b.$(`goWeek(${w})`); ok(!wtD(b).querySelector('.wt-com') && !/[Pp]endeln/.test(b.text()), 'ohne Pendler, Woche ' + w); } b.noErrors();
+});
+
+test('Pendelzeile: Rückfrage bei Hinweisen, Abbrechen ändert nichts, „Trotzdem pendeln“ mit Rückgängig', async () => {
+  const a = await wtApp(['SST', 'B60', 'B60', 'B60', 'R', 'B60', 'L240'], {...WT_P, commute:[false, false, false, false, false, false, false]}), v = wtJ(a); a.pend(4).focus(); a.pend(4).click(); ok(/^Freitag: Pendeln einschalten\?/.test(wpDlg(a)) && /letzte Ruhetag/.test(wpDlg(a)), wpDlg(a)); eq(wtJ(a), v, 'noch nichts geändert');
+  wpDKn(a, 'Abbrechen').click(); eq([wpDlg(a), wtJ(a)], ['', v], 'abgebrochen'); eq(wtD(a).activeElement, a.pend(4), 'Fokus zurück auf dem Knopf'); a.pend(4).click(); wpDKn(a, 'Trotzdem pendeln').click(); eq(wtAn(a)[4], 'an'); eq(wtD(a).querySelector('.wp-undo .ubar-t').textContent, 'Freitag: Pendeln eingeschaltet'); const b = await wtZurueck(a); eq(wtJ(b), v, 'Rückgängig'); b.noErrors();
+});
+
+test('Pendelzeile: bei 375 pt in einer Zeile mit Tippflächen ab 44 pt, zwischen Tagen und Legende, Zustand auch ohne Farbe; löst kein Ziehen aus; auch englisch; nur hier, nicht in den Details', async () => {
+  const a = await wtApp(['R', 'B60', 'B60', 'B60', 'SST', 'R', 'L240'], WT_P); a.$('[1, 3].forEach(i => { S.plan[i] = splitComDay(S.p, S.plan[i], i); }); save()');
+  try { for (const en of [false, true]) { if (en) await a.en(); a.w.__iMiss = new Map(); a.page('week'); await wtBreit(a); const R = wtPz(a).map(b => b.getBoundingClientRect()), l = wtD(a).querySelector('.wt-com-l'), L = l.getBoundingClientRect(); eq(R.length, 5);
+    R.forEach((r, k) => { ok(r.width >= 44 && r.height >= 44, `${k}: ${r.width}×${r.height}`); near(r.top, R[0].top, .5, 'eine Zeile'); ok(r.right <= 360 && (!k || r.left >= R[k - 1].right - .5), 'passt'); }); ok(L.right <= R[0].left && Math.abs((L.top + L.bottom) / 2 - (R[0].top + R[0].bottom) / 2) < 3, 'Beschriftung daneben');
+    ok(wtZ(a)[6].getBoundingClientRect().bottom <= R[0].top && R[0].bottom <= wtD(a).querySelector('.wt-leg').getBoundingClientRect().top, 'zwischen Tagen und Legende'); eq(wtPz(a).map(b => !!b.querySelector('svg')), [false, true, false, true, false], 'Haken nur bei an');
+    eq([l.textContent, wtPz(a)[1].querySelector('.sr-only').textContent, wtPz(a)[1].querySelector('.wt-cp').textContent, wtD(a).querySelector('.wt-com').getAttribute('aria-label')], en ? ['Commute', 'Tuesday: commute', 'Tue', 'Commute'] : ['Pendeln', 'Dienstag: Pendeln', 'Di', 'Pendeln']); if (en) eq([...a.w.__iMiss.keys()].filter(k => /endel/.test(k)), [], 'alles übersetzt'); }
+    const p = (r => ({x:r.left + 20, y:r.top + 20}))(wtPz(a)[2].getBoundingClientRect()); wtEv(a, 'pointerdown', wtPz(a)[2], p); await a.tick(420); wtRein(a); wtEv(a, 'pointerup', wtPz(a)[2], p);
+    for (const i of [2, 3, 5]) ok(![...a.det(i).querySelectorAll('button, details.dadj summary')].some(b => /commut/i.test(b.textContent)), 'nicht in den Details ' + i);
+  } finally { wtBreitZu(a); } a.noErrors();
 });

@@ -417,7 +417,7 @@ test('2.1, 2.2: „Keine Lust“ je Tagestyp: halbe Intervalle mit „Nur locker
   m = mini(CA_REC); eq([m.y.m, m.frei, m.gleich], [20, true, true], 'Rekom');
   /* Fitness-Check: nicht verkleinern, verschieben; Pendeln: nur Text */
   m = mini(CA_TEST); eq([m.y, m.rollen, m.frei, m.mv], [null, false, false, true], 'Fitness-Check'); ok(/Verschieb ihn lieber/.test(m.text[0]) && /Better move it/.test(m.text[1]));
-  m = mini("D('com', 'Pendeln', 50, 45, 65, '90 U/min', 'x', 'y')"); eq([m.y, m.rollen, m.frei, m.mv], [null, false, false, false], 'Pendeln'); ok(/Fahr den Weg ganz locker/.test(m.text[0]) && /Heute nicht pendeln/.test(m.text[0]));
+  m = mini("D('com', 'Pendeln', 50, 45, 65, '90 U/min', 'x', 'y')"); eq([m.y, m.rollen, m.frei, m.mv], [null, false, false, false], 'Pendeln'); ok(/Fahr den Weg ganz locker/.test(m.text[0]) && /in der Zeile „Pendeln“ aus/.test(m.text[0]));
   /* Erholungswoche: Ruhetag oder 30 Min. locker, gleichwertig; Tapering: nur Text */
   m = mini(CA_BASE, '{rec:true}'); eq([m.y.m, m.y.t, m.frei, m.gleich], [30, 'base', true, true], 'Erholungswoche'); m = mini(caIv('sst', 'Sweet Spot', 2, 10, 88, 93), '{rec:true}'); eq([m.y.m, m.y.iv, m.frei], [30, null, true], 'Erholungswoche, kleine harte Einheit');
   m = mini(CA_BASE, '{taper:true}'); eq([m.y, m.frei, m.text[0]], [null, false, 'Die Einheiten sind schon kurz.'], 'Tapering');

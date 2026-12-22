@@ -549,7 +549,7 @@ const coLustKey = x => !!x && x.m > 0 && (x.t === 'long' || HARD.includes(x.t));
 function coAwMini(x, pk){
   const I = pk._i, r5 = m => Math.round(m / 5) * 5;
   if (!x || !(x.m > 0)) return null;
-  if (x.t === 'com' || x.parts) return {text:['Fahr den Weg ganz locker. Geht es gar nicht, wähle in der Woche „Heute nicht pendeln“.', 'Ride the commute really easy. If that is too much, choose “No commute today” in the week view.']};
+  if (x.t === 'com' || x.parts) return {text:['Fahr den Weg ganz locker. Geht es gar nicht, schalte den Tag in der Woche in der Zeile „Pendeln“ aus.', 'Ride the commute really easy. If that is too much, turn it off in the “Commute” row in the week view.']};
   if (x.t === 'test') return {text:['Ein Fitness-Check ohne Antrieb fällt zu niedrig aus. Verschieb ihn lieber.', 'A fitness check without drive comes out too low. Better move it.'], mv:true};
   if (I.taper) return {text:['Die Einheiten sind schon kurz.', 'The sessions are already short.']};
   if (x.t === 'rec') { const m = Math.min(20, x.m); return {y:m < x.m ? {...x, m, n:x.n + ' (kurz)', st:`${m} Min. im kleinen Gang, ganz locker.`} : null, frei:true, gleich:true}; }

@@ -134,7 +134,7 @@ function dayBadgeRow(L, i){
 /* Aktionen einer Einheit: „Erledigt“ als Hauptknopf, alle Änderungen gesammelt unter „Einheit anpassen“ */
 let dayAdjOpen = null;
 /* Untertitel von „Einheit anpassen“: nur, was die Knöpfe darin wirklich bieten */
-function dayAdjSub(c){ return [[/mvAskGo\(/, 'Verschieben'], [/cutDay\(/, 'Kürzen'], [/vaOpen\(/, 'Variante'], [/(wpCom|toggleComF)\(/, 'Pendeln'], [/(wpOff|toggleOff)\(/, 'Tag sperren'], [/feel/, 'Befinden']].filter(q => q[0].test(c)).map(q => `<span style="white-space:nowrap">${q[1]}</span>`).join(', '); }
+function dayAdjSub(c){ return [[/mvAskGo\(/, 'Verschieben'], [/cutDay\(/, 'Kürzen'], [/vaOpen\(/, 'Variante'], [/(wpOff|toggleOff)\(/, 'Tag sperren'], [/feel/, 'Befinden']].filter(q => q[0].test(c)).map(q => `<span style="white-space:nowrap">${q[1]}</span>`).join(', '); }
 function dayActs(x, i, cur, dn){
   const done = x.m && cur ? `<button onclick="tick(${ja(i)})" class="${dn ? 'ghost' : 'btn'} w-full" style="min-height:44px;${esc(dn ? 'color:var(--ok);border-color:var(--ok)' : '')}">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : '';
   const und = x.adapted && cur ? `<button onclick="undo(${ja(i)}, 'orig')" class="ghost w-full !py-2 text-sm" style="min-height:44px">Originaleinheit wiederherstellen</button>` : '';
