@@ -137,8 +137,8 @@ const DYK = [
   ['fos', 'Unter Fortschritt siehst du jetzt deine ganze Saison auf einen Blick: Tage bis zum Event, alle Wochen als Balken, Prognose für Zielzeit und FTP, Watt pro Kilo, VO2max und deine nächsten Meilensteine.', 'Zur Saison', "dykSet('state', 'fos')", () => !!S.p],
   /* F70: Wochenseite neu; der Knopf führt zum gewählten Tag in der Fläche der Woche (fx-wkd) */
   ['wotag', 'In der Woche siehst du alle sieben Tage mit ihrem Belastungsprofil: Je höher, desto härter. Die Dauer steht rechts. Tippe auf einen Tag, dann steht er darunter mit Grafik und Details.', 'Zur Woche', "wtDyk()", () => !!S.p && !!S.plan],
-  /* F71: Knopf führt zum ersten Tag mit solchen Abschnitten, Fokus auf der Grafik; nur wenn es so einen Tag gibt */
   ['ivstopp', 'Intervalle draußen: Kurze Stopps an der Ampel rechnet die App heraus, etwas verkürzte Intervalle zählen anteilig. Die Grenzen für die Leistung bleiben gleich.', 'Letzte Bewertung ansehen', "dykRides()", () => !!S.p],
+  /* F71: Knopf führt zum ersten Tag mit solchen Abschnitten, Fokus auf der Grafik; nur wenn es so einen Tag gibt */
   ['wkabl', 'Sprints und schnelles oder langsames Treten siehst du in der Grafik der Einheit: Rote Striche sind Sprints, Streifen zeigen die vorgegebene Trittfrequenz. Beim Export für Garmin und Zwift sind dieselben Abschnitte dabei.', 'Grafik ansehen', "wtDykAbl()", () => { try { return !!wtAblTag(); } catch (e) { elog(e); return false; } }],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */

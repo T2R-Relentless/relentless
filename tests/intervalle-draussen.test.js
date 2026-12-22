@@ -56,7 +56,7 @@ function ivAlt(x, v, o){
   } else if (nOv) msgs.push(`${nOv} ${nOv === 1 ? 'Intervall war' : 'Intervalle waren'} etwas härter als nötig. Kein Problem, aber gleichmäßig im Zielbereich bringt dir am meisten.`);
   return {iv, verdict, msgs, ftpEst, score:Math.min(verdict === 'wrong' ? 35 : 100, Math.round(100 * (.35 + .65 * sInt)))};
 }
-const ivKern = e => ({iv:e.iv, verdict:e.verdict, msgs:e.msgs.filter(m => !/^(Die Dauer passt|Mit \d)/.test(m)), ftpEst:e.ftpEst, score:e.score});
+const ivKern = e => ({iv:e.iv, verdict:e.verdict, msgs:e.msgs.filter(m => !/^(Die Dauer passt|Mit \d)/.test(m)).map(m => m.replace(/\u00a0/g, ' ')), ftpEst:e.ftpEst, score:e.score});
 const ivRang = {wrong:0, under:1, over:2, ok:2};
 /* schwankende Leistung mit festem Startwert: Streuung sd in % des Werts, Nachwirkung etwa 10 Sek.; Stopps bleiben 0 */
 function ivRausch(v, sd, seed){ let s = seed * 7919 + 1, e = 0; const z = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const g = () => Math.sqrt(-2 * Math.log(1 - z())) * Math.cos(6.283185 * z()), k = Math.exp(-1 / 10);
@@ -108,8 +108,8 @@ test('Schutz: FTP-Vorschlag nie höher als heute, Status je Intervall nie schlec
 
 test('Nachtrag 4: „anderes Training“ wird nur aufgehoben, wenn die Zeit im Zielbereich reicht und die Abschnitte nicht zu hart waren', async () => {
   const a = await ivApp(), lang = p => ivFahrt(ivX(3, [...ivP(4, p), ...ivP(5, 0), ...ivP(4, p), ...ivP(5, 0), ...ivP(4, p)]), 12, 2, 2), v = lang(91), h = ivAlt(IV_A, v), e = ivEv(a, IV_A, v);
-  eq(h.verdict, 'wrong', 'heute'); eq([e.verdict, e.ivz && e.ivz.z, e.ftpEst], ['ok', 1, null]); near(e.score, 80, 1); ok(e.grade !== 'Anderes Training als geplant' && /Die Intervalle waren unterbrochen\. Zusammen bist du 36 von 36 Min\./.test(e.msgs.join(' ')) && !/kein harter Abschnitt/.test(e.msgs.join(' ')), e.msgs.join(' '));
-  const w = lang(104), h2 = ivAlt(IV_A, w), e2 = ivEv(a, IV_A, w); eq(h2.verdict, 'wrong', 'zu hart: heute'); eq(ivKern(e2), ivKern(h2), 'über 103 % der Obergrenze: bleibt „anderes Training“ mit allem wie heute');
+  eq(h.verdict, 'wrong', 'heute'); eq([e.verdict, e.ivz && e.ivz.z, e.ftpEst], ['ok', 1, null]); near(e.score, 80, 1); ok(e.grade !== 'Anderes Training als geplant' && /Die Intervalle waren unterbrochen\. Zusammen bist du 36 von 36\sMin\./.test(e.msgs.join(' ')) && !/kein harter Abschnitt/.test(e.msgs.join(' ')), e.msgs.join(' '));
+  const w = lang(104), h2 = ivAlt(IV_A, w), e2 = ivEv(a, IV_A, w); eq(h2.verdict, 'wrong', 'zu hart: heute'); eq({...ivKern(e2), msgs:0}, {...ivKern(h2), msgs:0}, 'über 103 % der Obergrenze: bleibt „anderes Training“ mit Urteil und Punkten wie heute'); ok(/kürzer und härter/.test(e2.msgs.join()) && !/kein harter Abschnitt|Leistung passte/.test(e2.msgs.join()), e2.msgs.join());
   const z = ivFahrt(ivX(2, [...ivP(4, 91), ...ivP(5, 0), ...ivP(4, 91), ...ivP(5, 0), ...ivP(4, 91)]), 12), h3 = ivAlt(IV_A, z), e3 = ivEv(a, IV_A, z); eq(h3.verdict, 'wrong'); eq(ivKern(e3), ivKern(h3), 'zu wenig Zeit: bleibt'); a.noErrors();
 });
 
@@ -129,21 +129,52 @@ test('Entlastung nur bei „under“: gerettete Einheiten lösen nichts aus und 
 test('Anzeige und Texte: Stopps, verkürzt, unterbrochen, Zeit fehlte; je Fall ein Satz, Deutsch und Englisch', async () => {
   const a = await ivApp(), F = {}, B = {}, txt = h => { const d = a.w.document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' '); };
   const zeige = k => { const v = ivBsp(k), e = ivEv(a, IV_BSP[k][0], v); e.ser = {p:Array.from({length:Math.ceil(v.length / 20)}, (_, i) => v[i * 20]), b:20}; e.ftp = IV_F; F[k] = e; B[k] = a.w.exeBody(e, 1, 1); return txt(B[k]); };
-  let t = zeige(2); ok(/3 von 3 im Ziel/.test(t) && /Kurze Stopps in 3 Intervallen, zusammen 3 Min\., zählen nicht mit\. Gewertet ist die Leistung beim Fahren\./.test(t) && /Draußen hilft eine Strecke mit wenig Ampeln/.test(t) && /1: 228 W ✓/.test(t), t); ok(!/anteilig|unterbrochen|Müdigkeit/.test(t));
-  t = zeige(3); ok(/1 von 3 im Ziel · 2 verkürzt/.test(t) && /2 von 3 Intervallen waren etwas kürzer als geplant, die Leistung passte\. Sie zählen anteilig\./.test(t) && /1 von 3 Intervallen im Zielbereich, 2 verkürzt\./.test(t), t); ok(!/Ampeln|Kurze Stopps/.test(t)); eq((B[3].match(/stroke-dasharray="3 2"/g) || []).length, 2, 'Rahmen gestrichelt'); eq((B[3].match(/#1f5f9e/g) || []).length > 0, true, 'eigene Farbe');
+  let t = zeige(2); ok(/3 von 3 im Ziel/.test(t) && /Kurze Stopps in 3 Intervallen, zusammen 3 Min\., sind herausgerechnet\. Gewertet ist die Leistung beim Fahren\./.test(t) && /Draußen hilft eine Strecke mit wenig Ampeln/.test(t) && /1: 228 W ✓im Ziel/.test(t) && !/gestrichelt/.test(t), t); ok(!/anteilig|unterbrochen|Müdigkeit/.test(t));
+  t = zeige(3); ok(/1 von 3 im Ziel · 2 verkürzt/.test(t) && /2 von 3 Intervallen waren etwas kürzer als geplant, die Leistung passte\. Sie zählen anteilig\./.test(t) && /1 von 3 Intervallen im Zielbereich, 2 verkürzt\./.test(t) && /gestrichelt: verkürzt/.test(t) && !/gestrichelt: Zeit/.test(t) && /W verkürzt/.test(t), t); ok(!/Ampeln|Kurze Stopps/.test(t)); eq((B[3].match(/stroke-dasharray="3 2"/g) || []).length, 2, 'Rahmen gestrichelt'); eq((B[3].match(/#1f5f9e/g) || []).length > 0, true, 'eigene Farbe');
   t = zeige(13); ok(/5 von 5 Intervallen waren etwas kürzer/.test(t) && /Ampeln/.test(t) && !/Kurze Stopps/.test(t), t);
   t = zeige(10); ok(/40 von 40 Min\. im Ziel · unterbrochen/.test(t) && /Zusammen bist du 40 von 40 Min\. im Zielbereich gefahren/.test(t) && !/zu schwach/.test(t), t);
-  t = zeige(9); ok(/1 von 2 im Ziel · Zeit fehlte/.test(t) && /es fehlte Zeit im Zielbereich: 32 von 40 Min\. Warum, kann die App nicht erkennen\./.test(t) && /1 zu kurz\./.test(t), t); ok(!/Müdigkeit|FTP im Plan zu hoch|gut schlafen|zu schwach/.test(t), 'kein Vorwurf zur Leistung');
-  t = zeige(7); ok(/1 von 3 im Ziel · zu schwach/.test(t) && /Müdigkeit/.test(t) && /gut schlafen/.test(t) && /2 darunter\./.test(t) && !/Zeit fehlte|kurz/.test(t.split('Details zur Bewertung')[0].replace('kurzen', '')), t);
+  t = zeige(9); ok(/1 von 2 im Ziel · Zeit fehlte/.test(t) && /es fehlte Zeit im Zielbereich: 32 von 40 Min\. Warum, kann die App nicht erkennen\./.test(t) && /1 × Zeit fehlte\./.test(t) && /gestrichelt: Zeit fehlte/.test(t) && !/gestrichelt: verkürzt|zu kurz/.test(t) && /W Zeit fehlte/.test(t), t); eq(a.w.exeRows(F[9], 1, 1).find(q => q[1] === 'Intervalle')[0], 'mid', 'kein rotes Warnzeichen'); ok(B[9].includes('M28 12h7') || B[9].includes('3 2M28 12h7'), 'eigenes Zeichen'); ok(!B[3].includes('M28 12h7'), 'verkürzt: nur Uhr'); ok(!/Müdigkeit|FTP im Plan zu hoch|gut schlafen|zu schwach/.test(t), 'kein Vorwurf zur Leistung');
+  t = zeige(7); ok(/1 von 3 im Ziel · zu schwach/.test(t) && /W ↓darunter/.test(t) && a.w.exeRows(F[7], 1, 1).find(q => q[1] === 'Intervalle')[0] === 'warn' && /Müdigkeit/.test(t) && /gut schlafen/.test(t) && /2 darunter\./.test(t) && !/Zeit fehlte|kurz/.test(t.split('Details zur Bewertung')[0].replace('kurzen', '')), t);
   const satz = e => e.msgs.filter(m => /Stopps|anteilig|unterbrochen|fehlte Zeit/.test(m)).length; Object.keys(F).forEach(k => eq(satz(F[k]), k === '7' ? 0 : 1, 'ein Satz, Nr. ' + k));
   const K = e => a.$('coFahrtSatz')(e, {u:e.verdict === 'under' ? 'U5' : 'U13', v:0, lob:0}, 0); ok(/fehlte Zeit/.test(K(F[9])), K(F[9])); ok(/unter dem Ziel/.test(K(F[7]))); eq(K(F[10]), 'Leistung und Dauer im Plan.');
   await a.en(); a.w.__iMiss = new Map(); const E = Object.values(F).flatMap(e => [...e.msgs, ...a.w.exeFb(e).tips, ...a.w.exeRows(e, 1, 1).map(q => q[2])]).concat(a.$("DYK.find(q => q[0] === 'ivstopp')").slice(1, 3)); E.forEach(m => a.w.trText(m)); eq([...a.w.__iMiss.keys()], [], 'alles übersetzt');
-  eq(a.w.trText(F[2].msgs[2]), "Short stops in 3 intervals, 3 min in total, don't count. The rating uses your power while riding."); eq(a.w.trText(F[9].msgs[2]), "The power was right, but time in the target range was missing: 32 of 40 min. The app can't tell why."); ok(/1 of 3 intervals in the target range, 2 shortened\./.test(txt(a.w.exeBody(F[3], 1, 1)))); ok(/3 of 3 intervals in the target range\./.test(txt(a.w.exeBody(F[2], 1, 1))), 'Verlauf ohne Besonderheit'); a.noErrors();
+  eq(a.w.trText(F[2].msgs[2]), "Short stops in 3 intervals, 3\u00a0min in total, are left out. The rating uses your power while riding."); eq(a.w.trText(F[9].msgs[2]), "The power was right, but time in the target range was missing: 32 of 40\u00a0min. The app can't tell why."); ok(/1 of 3 intervals in the target range, 2 shortened\./.test(txt(a.w.exeBody(F[3], 1, 1)))); ok(/3 of 3 intervals in the target range\./.test(txt(a.w.exeBody(F[2], 1, 1))), 'Verlauf ohne Besonderheit'); a.noErrors();
 });
 
 test('Altdaten: gespeicherte Bewertung ohne neue Felder unverändert angezeigt und gespeichert; neue Felder sind für ältere Fassungen lesbar', async () => {
   const a = await ivApp(), v = ivBsp(2), h = ivAlt(IV_A, v), e = {...ivEv(a, IV_A, v), iv:h.iv, verdict:h.verdict, score:h.score, msgs:h.msgs, grade:'Teilweise umgesetzt', at:1}; delete e.ivz;
-  const vor = JSON.stringify(e), t = a.w.exeBody(e, 1, 1); eq(JSON.stringify(e), vor); ok(/0 von 3 im Ziel · zu schwach/.test(t) && !/verkürzt|Zeit fehlte|stroke-width="2\.6"/.test(t), 'wie bisher'); ok(/209 W ↓/.test(t), 'Rohwert');
+  const vor = JSON.stringify(e), t = a.w.exeBody(e, 1, 1); eq(JSON.stringify(e), vor); ok(/0 von 3 im Ziel · zu schwach/.test(t) && !/verkürzt|Zeit fehlte|stroke-width="2\.6"/.test(t), 'wie bisher'); ok(/209 W <span aria-hidden="true">↓/.test(t), 'Rohwert');
   a.$(`S.p.exe = {[S.wk + '-1']:${vor}}; save(); exeHrSync(true)`); const s = a.$("S.p.exe[S.wk + '-1']"); eq([s.verdict, s.score, s.iv], [e.verdict, e.score, e.iv], 'nicht neu gerechnet');
   for (const k of Object.keys(IV_BSP)) ivEv(a, IV_BSP[k][0], ivBsp(k)).iv.forEach(f => ok(['in', 'over', 'under', 'miss'].includes(f.st) && f.w > 0, 'Nr. ' + k)); eq(a.$('DYK_FN.dykRides') != null, true); eq(a.$('WN_DATA[275].length'), 2); a.noErrors();
+});
+
+/* ---------- Korrekturrunde 1 ---------- */
+const ivHart = () => ivFahrt([[].concat(...ivX(8, ivP(5, 110)).map((b, k) => k ? ivP(4, 0).concat(b) : b))], 5);
+test('R12: Abschnitte über 103 % der Obergrenze retten nie; Urteil und Punkte wie heute, eigener Satz statt „Die Leistung passte“', async () => {
+  const a = await ivApp(), v = ivHart(), h = ivAlt(IV_A, v), e = ivEv(a, IV_A, v), j = e.msgs.join(' '); eq([e.verdict, e.score, e.ftpEst], [h.verdict, h.score, null]); eq(h.verdict, 'under'); eq([e.ivz, e.ivh], [undefined, 1]);
+  ok(/Die Abschnitte waren kürzer und härter als geplant\./.test(j) && !/Leistung passte|Müdigkeit|FTP im Plan zu hoch/.test(j), j); const z = a.w.exeRows(e, 1, 1).find(q => q[1] === 'Intervalle'); eq(z[0], 'warn'); ok(/kürzer und härter/.test(z[2]), z[2]);
+  for (const u of ['U5', 'U3']) for (let i = 0; i < 6; i++) ok(/kürzer und härter/.test(a.$('coFahrtSatz')(e, {u, v:i, lob:0}, 0)), 'Coach ' + u + i);
+  for (const p of [97, 100, 110]) { const w = ivFahrt([[].concat(...ivX(6, ivP(5, p)).map((b, k) => k ? ivP(4, 0).concat(b) : b))], 5), q = ivEv(a, IV_A, w); if (p === 110) ok(!/Leistung passte/.test(q.msgs.join()), 'auch bei zu wenig Zeit: ' + q.msgs.join()); }
+  const o = ivEv(a, IV_A, ivFahrt(ivX(3, [...ivP(4, 98), ...ivP(2, 0), ...ivP(4, 98), ...ivP(2, 0), ...ivP(4, 98)]), 5)); eq(o.verdict, 'ok', '3×(4+4+4) bei 98 %');
+  await a.en(); a.w.__iMiss = new Map(); [...e.msgs, ...a.w.exeFb(e).tips, z[2], 'gestrichelt: verkürzt', 'gestrichelt: Zeit fehlte'].forEach(m => a.w.trText(m)); eq([...a.w.__iMiss.keys()], []); a.noErrors();
+});
+
+test('Zweite „under“-Einheit in 14 Tagen: „FTP senken“ nur, wenn die Leistung zu niedrig war', async () => {
+  const a = await ivApp(); a.$("aeSoft = () => {}; S.plan[6] = {...S.plan[6], t:'sst', m:60}");
+  for (const [n, x, v, senken] of [['Zeit fehlte', IV_A, ivBsp(4), 0], ['kürzer und härter', IV_A, ivHart(), 0], ['zu schwach', IV_A, ivBsp(7), 1]]) {
+    a.$(`S.p.exe = {'9-1':{verdict:'under', at:Date.now(), x:{t:'sst'}, msgs:[], acts:[]}}; S.plan[1] = ${JSON.stringify({...x, m:Math.round(v.length / 60), st:'x', tip:'', cad:''})}`); const e = a.w.exeStore(1, ivA(v), v, null), k = e.acts.map(q => q[0]), j = e.msgs.join(' ');
+    eq(e.verdict, 'under', n); ok(k.includes('Erholungswoche einlegen') && /zweite harte Einheit/.test(j) && /mehr Erholung brauchst/.test(j), n + ': ' + j); eq(k.some(q => /FTP auf .* senken/.test(q)), !!senken, n); eq(/FTP zu hoch angesetzt/.test(j), !!senken, n);
+    await a.en(); a.w.__iMiss = new Map(); e.msgs.forEach(m => a.w.trText(m)); eq([...a.w.__iMiss.keys()], [], n); a.$("S.lang = 'de'"); }
+  a.noErrors();
+});
+
+test('Coach: verkürzte Intervalle nie als „0 von 5 im Ziel“, KI-Pakete ohne n von N, Logbuch behält „Zeit fehlte“', async () => {
+  const a = await ivApp(), E = k => ivEv(a, IV_BSP[k][0], ivBsp(k)), K = (e, v, L, lob) => a.$('coFahrtSatz')(e, {u:'U13', v, lob:lob || 0}, L);
+  for (let v = 0; v < 6; v++) { ok(!/von \d+ Intervallen im Ziel/.test(K(E(13), v, 0)) && /5 von 5 Intervallen/.test(K(E(13), v, 0)) && /verkürzt/.test(K(E(13), v, 0)), K(E(13), v, 0)); ok(/shortened/.test(K(E(13), v, 1)) && !/on target/.test(K(E(13), v, 1))); eq(K(E(10), v, 0), 'Leistung und Dauer im Plan.'); }
+  eq(K(E(1), 0, 0), '3 von 3 Intervallen im Ziel.', 'ohne Verkürzung wie bisher');
+  const D1 = await import('../netlify/functions/lib/coach-daten.mjs'), W1 = await import('../netlify/functions/lib/coach-wunsch.mjs'); a.$('coDaOk = () => true');
+  const iv = {}; for (const k of [1, 3, 10, 13, 9, 7]) { const e = E(k), D = a.$('iso(0)'); e.a = {...e.a, day:D}; e.day = D; const p = a.w.dfxPaket({e, d:D, extra:false, zus:0}); ok(p && 'iv' in p.fahrt, 'Paket ' + k); a.w.__e = e; a.$("S.p.exe = {'1-1':__e}"); const f = a.w.coDaFahrten(); eq(f.length, 1); eq(f[0].iv, p.fahrt.iv, 'beide Pakete gleich, Nr. ' + k); ok(D1.kiDaFahrten(JSON.parse(JSON.stringify(f))) && W1.kiF1Paket(JSON.parse(JSON.stringify(p))), 'Server nimmt beide Pakete an, Nr. ' + k); iv[k] = f[0].iv; }
+  eq(iv, {1:{n:3, N:3}, 3:null, 10:null, 13:null, 9:{n:1, N:2}, 7:{n:1, N:3}});
+  const lb = e => ({...a.w.lbFromExe(e, 1, 1, 'p'), rm:undefined}), z = l => a.w.coFahrtLb('x', JSON.parse(JSON.stringify(l)), null); eq([lb(E(9)).zf, lb(E(10)).zf, lb(E(7)).zf, lb(ivEv(a, IV_A, ivHart())).zf], [1, undefined, undefined, 2]);
+  ok(/fehlte Zeit/.test(z(lb(E(9)))) && !/unter dem Ziel/.test(z(lb(E(9)))), z(lb(E(9)))); ok(/kürzer und härter/.test(z(lb(ivEv(a, IV_A, ivHart()))))); ok(/unter dem Ziel/.test(z({...lb(E(9)), zf:undefined})), 'alter Eintrag wie bisher'); a.noErrors();
 });

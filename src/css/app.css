@@ -352,6 +352,7 @@
   .plg i.vzl-pw{background:var(--ink)} .plg i.vzl-hr{background:#e11d74} .plg i.vzl-ctl{background:var(--teal);height:3px} .plg i.vzl-atl{background:#e11d74}
   .plg i.vzl-el{display:inline-block;width:12px;height:9px;background:var(--line);vertical-align:middle;margin-right:4px}
   .plg i.vzl-tg{display:inline-block;width:12px;height:9px;background:rgba(10,143,106,.22);border:1px solid #0a8f6a;vertical-align:middle;margin-right:4px}
+  .plg i.vzl-kz,.plg i.vzl-zf{width:12px;height:9px;background:rgba(47,127,196,.22);border:1px dashed #2f7fc4;margin-right:4px} .plg i.vzl-zf{background:rgba(183,121,31,.22);border-color:#b7791f}
   .plg i.vzl-tsb{display:inline-block;width:12px;height:9px;background:linear-gradient(90deg,#0a8f6a 50%,#f07d3a 50%);vertical-align:middle;margin-right:4px}
   .vz-zr{display:grid;grid-template-columns:7.2rem 1fr 2.6rem;align-items:center;gap:8px;font-size:.78rem;padding:2px 4px}
   .vz-zr.on{background:var(--tint);outline:1px solid var(--ice)}

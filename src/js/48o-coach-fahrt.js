@@ -224,7 +224,7 @@ function dfxPaket(f){
     let G = (x.gruende || []).filter(g => g !== 'keiner' && (g !== 'drift' || x.drift));
     if (!f.extra && e.verdict === 'over' && e.hasP && !G.includes('haerter')) G.unshift('haerter');
     x.gruende = G.length ? G.slice(0, 5) : ['keiner'];
-    x.iv = !f.extra && Array.isArray(e.iv) && e.iv.length ? {n:e.iv.filter(q => q.st === 'in').length, N:Math.min(40, e.iv.length)} : null;
+    x.iv = !f.extra && Array.isArray(e.iv) && e.iv.length && !exeIvTeil(e) ? {n:e.iv.filter(q => q.st === 'in').length, N:Math.min(40, e.iv.length)} : null;
     const ex = e.x || {}, rp = !f.extra && e.rpe && RPEX[ex.t] ? (e.rpe > RPEX[ex.t][1] + 1 ? 'haerter' : 'passt') : null;
     const pk = {v:'f1', sprache:L, ton:CO_TON.includes((S.coach || {}).ton) ? S.coach.ton : 'kumpel', fahrt:x, dauer:f.extra ? null : DFX_DAUER(e.dr),
       ungeplant:f.extra ? DFX_UNGEPLANT[e.cls] || 'locker' : null, zusatz:Math.max(0, Math.min(5, f.zus || 0)), rpe:rp};
@@ -374,7 +374,7 @@ function dfxLokal(f){
   if (f.nodata) return {a:`${mm(Math.round(dfxSec(e) / 60))}${e.km > 0 ? ` · ${lang() === 'en' ? String(e.km) : String(e.km).replace('.', ',')} km` : ''}`, b:'Ohne Watt- und Pulsdaten ist die Fahrt nicht bewertbar.', t:''};
   if (f.extra) return {a:m[0] || '', b:m.slice(1, 3).join(' '), t:''};
   const warn = e.hrk && e.hrk.l === 'warn' ? e.hrk.t : '';
-  return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, e.ivz || (Array.isArray(e.iv) && e.iv.some(q => q.kz)) ? 3 : 2), warn].filter(Boolean).join(' ')};
+  return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, e.ivz || e.ivh || (Array.isArray(e.iv) && e.iv.some(q => q.kz)) ? 3 : 2), warn].filter(Boolean).join(' ')};
 }
 /* „So geht’s weiter“: adj der App wörtlich (FA-18); bei Zusatzfahrten Anpassung oder der letzte Satz der Auswertung */
 function dfxWeiter(f, v){
