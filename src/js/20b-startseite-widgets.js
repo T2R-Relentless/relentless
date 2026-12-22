@@ -106,23 +106,55 @@ function hsWgVerl(o, ctx){
 /* F70: Gefahrenes eines Tages der laufenden Woche {sec, tss}: alle Fahrten des Tages aus S.man und der Historie, jede einmal, mit derselben
    Belastung wie „Gefahren: …“ (rideTss). Direkt aus den Fahrten statt aus S.p.exe: Eine gelöschte Fahrt zählt sofort nicht mehr mit.
    Ohne Fahrt gilt der Eintrag aus dem Abgleich (S.actual, analyze). „Erledigt“ ist ein Tag dadurch nicht. */
-function hsTagIst(i){
-  const day = wkDay(S.wk, i), ids = new Set(), gids = new Set(); let sec = 0, ts = 0;
+function hsTagIst(i, w){
+  const day = wkDay(w || S.wk, i), ids = new Set(), gids = new Set(); let sec = 0, ts = 0;
   /* aus dem Archiv nur nachgeladene Fahrten (imp): Die übrigen stammen aus S.man und blieben nach dem Löschen stehen. Erst id/gid merken, dann den Tag
      prüfen: Eine Fahrt, die einer Einheit an einem anderen Tag zugeordnet ist, zählt nur dort. */
   [...(S.man || []), ...(S.hist || []), ...(S.arch || []).filter(r => r && r.imp)].forEach(r => {
     if (!r || (r.id && ids.has(r.id)) || (r.gid && gids.has(String(r.gid)))) return; if (r.id) ids.add(r.id); if (r.gid) gids.add(String(r.gid));
     if ((r.day || r.d || (r.ts || '').slice(0, 10)) !== day) return; sec += +r.sec || 0; ts += rideTss({...r, day}).tss; });
   if (sec > 0) return {sec, tss:ts};
-  const a = S.actual && S.actual[i]; return a && a.sec > 0 ? a : null;
+  const a = (!w || w === S.wk) && S.actual && S.actual[i]; return a && a.sec > 0 ? a : null;
 }
 /* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (hsTagIst), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
 function hsTz(){
-  const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = todayIdx(), tage = [], pl = [];
+  const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = wkTag(), r = wdRech(S.wk, plan, S.done, t);
+  return {sum:r.dm, tage:r.tage, plan:r.plan, t};
+}
+/* Gemeinsame Rechnung einer Planwoche (Regeln W1 und W2 in claude/plan-fix-wochenzahlen-2026-12-22.md) für „Heute“, „Woche“, „Fortschritt“ und die
+   Rückblicke. n, pm: Einheiten und Minuten nach dem aktuellen Plan; dm: bis Tag t alle Fahrten des Tages, sonst bei Haken die geplanten Minuten;
+   nd: nur Haken bis Tag t an Tagen mit Einheit. Eine Teilfahrt ohne Haken zählt also Zeit, aber keine Einheit. */
+function wdRech(w, plan, done, t){
+  const tage = [], pl = []; let n = 0, nd = 0, pm = 0, dm = 0; done = done || {};
   /* Bezug ist der aktuelle Plan (S.plan[i].m wie in weekStrip): nach Entlastung, Krankheit oder Verschieben die jetzt geplante Zeit */
-  plan.forEach((x, i) => { const a = hsTagIst(i), m = x && x.m > 0 ? x.m : 0; pl.push(m);
-    tage.push(i > t ? null : a ? Math.round(a.sec / 60) : S.done && S.done[i] ? m : 0); });
-  return {sum:tage.reduce((s, v) => s + (v || 0), 0), tage, plan:pl, t};
+  plan.forEach((x, i) => { const a = i > t ? null : hsTagIst(i, w), m = x && x.m > 0 ? x.m : 0, z = i > t ? null : a ? Math.round(a.sec / 60) : done[i] ? m : 0;
+    pl.push(m); tage.push(z); dm += z || 0; if (m) { n++; pm += m; if (i <= t && done[i]) nd++; } });
+  return {n, nd, pm, dm, tage, plan:pl};
+}
+/* Abgeschlossene Woche: dieselben Werte als Zusatz „ak“ in p.wh. n, nd, pm, dm dort bleiben beim ursprünglichen Plan (Serie, Coach; W8) */
+const wdAk = (w, plan, done, t) => { const r = wdRech(w, plan, done, t == null ? 6 : t); return {n:r.n, nd:r.nd, pm:r.pm, dm:r.dm}; };
+/* Bilanz für die Anzeige: mit „ak“ die Werte nach dem aktuellen Plan, ältere Wochen ohne das Feld wie gespeichert */
+const wdAnz = r => r && r.ak ? {...r, ...r.ak} : r;
+/* Laufende Woche mit Zustand (W3 bis W5). dy je Tag: r Ruhetag, d erledigt, m nicht erledigt, s krank, e entfallen (gesperrt, Schmerzen), p geplant */
+function wdZahl(){
+  const plan = S.plan || [], done = S.done || {}, started = hasStarted(S.p), t = !started ? -1 : wkVorbei() ? 7 : todayIdx(), R = wdRech(S.wk, plan, done, t); /* 7: Woche vorbei (Planende), kein Tag ist mehr heute */
+  let krank = 0, weg = 0, miss = 0, nxt = -1, soll = 0, ist = 0;
+  const dy = plan.map((x, i) => { const m = R.plan[i];
+    if (m) { const ok = i <= t && !!done[i]; if (i < t) { soll += m; ist += R.tage[i]; if (!ok) miss++; } if (i >= t && !ok && nxt < 0) nxt = i; return ok ? 'd' : i < t ? 'm' : 'p'; }
+    const o = pOrig(plan, i); if (!x || !o || !(o.m > 0)) return 'r';
+    if (x.feel === 'sick' && i <= t) { krank++; return 's'; }
+    if (x.blocked || x.feel === 'inj') { weg++; return 'e'; } return 'r'; });
+  /* Zustand nur aus den Tagen vor heute, sonst verdeckt die Fahrt von heute einen Rückstand (W5) */
+  const st = !R.n && !krank ? 'kein' : krank && !miss ? 'krank' : !miss && ist >= soll * .9 ? 'plan' : miss <= 1 ? 'leicht' : 'rueck';
+  return {...R, started, t, dy, krank, weg, miss, nxt, st};
+}
+const WD_ST = {kein:['Kein Training geplant', 'var(--mute)'], krank:['Krankheitspause', '#9a6a00'], plan:['Im Plan', 'var(--ok)'], leicht:['Leicht im Rückstand', '#9a6a00'], rueck:['Im Rückstand', '#c0392b']};
+/* Satz unter den Zahlen: was entfallen oder offen geblieben ist und was als Nächstes kommt */
+function wdSatz(z){
+  const nx = z.nxt >= 0 ? S.plan[z.nxt] : null, f = (n, e, m) => n ? `${n} ${n === 1 ? 'Einheit ' + e : 'Einheiten ' + m}.` : '', alle = z.n > 0 && z.nd === z.n, L = [f(z.krank, 'ist wegen Krankheit entfallen', 'sind wegen Krankheit entfallen'), f(z.weg, 'ist entfallen', 'sind entfallen'), f(z.miss, 'wurde nicht erledigt', 'wurden nicht erledigt')].filter(Boolean);
+  if (L.length) L.push('Nachholen musst du sie nicht.'); else if (z.nd) L.push(alle ? 'Alle Einheiten dieser Woche sind erledigt.' : 'Alle bisherigen Einheiten dieser Woche sind erledigt.');
+  if (nx) L.push(`Als Nächstes: <b style="color:var(--ink)">${z.nxt === z.t ? 'Heute' : DAYS[z.nxt]}, ${esc(nx.n)}</b> (${mm(nx.m)}).`); else if (z.n && !(alle && !z.miss)) L.push('Diese Woche steht keine Einheit mehr an.');
+  return L.join(' ');
 }
 const hsWgTagB = day => (hsEn() ? 'MTWTFSS' : 'MDMDFSS')[(dOnly(day).getDay() + 6) % 7];
 function hsWgBalk(o){

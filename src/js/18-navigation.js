@@ -7,23 +7,15 @@ function pOrig(plan, i){
   return y;
 }
 function stateCard(){
-  const p = S.p, ph = phases(p), tot = ph[ph.length - 1].to, cw = S.wk, P = ph.find(x => cw >= x.from && cw <= x.to), t = todayIdx(), plan = S.plan || [], dn = S.done || {}, ac = S.actual || {};
-  let pm = 0, dm = 0, pt = 0, dt = 0, n = 0, nd = 0, ex = 0, miss = 0, sk = 0, nxt = -1;
-  plan.forEach((xc, i) => {
-    const x = pOrig(plan, i); if (!x || !x.m) return; n++; pm += x.m; pt += tss(x); const a = ac[i], ok = !!(dn[i] || a), gone = !(xc && xc.m);
-    if (ok) { nd++; dm += a ? Math.round(a.sec / 60) : (xc && xc.m) || x.m; dt += a ? a.tss : tss(xc && xc.m ? xc : x); }
-    if (i < t || (gone && i <= t)) { ex += x.m; if (!ok) { miss++; if (gone && xc && xc.feel === 'sick') sk++; } }
-    if (i >= t && !ok && !gone && nxt < 0) nxt = i;
-  });
+  const p = S.p, ph = phases(p), tot = ph[ph.length - 1].to, cw = S.wk, P = ph.find(x => cw >= x.from && cw <= x.to), t = wkTag(), z = wdZahl(), state = WD_ST[z.st], satz = wdSatz(z), ist = wtIst(cw, true);
   const bar = (v, mx, c) => `<div class="mt-1 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(mx ? Math.min(100, Math.round(100 * v / mx)) : 0)}%;background:${esc(c || 'var(--ice)')}"></div></div>`;
   const tile = (v, l, sub) => `<div class="rounded-lg p-2" style="background:var(--tint)"><div class="hd text-lg font-semibold">${v}</div><div class="text-xs" style="color:var(--mute)">${l}</div>${sub || ''}</div>`;
-  const state = !n ? ['Kein Training geplant', 'var(--mute)'] : sk && miss === sk ? ['Krankheitspause', '#9a6a00'] : miss === 0 && dm >= ex * .9 ? ['Im Plan', 'var(--ok)'] : miss <= 1 ? ['Leicht im Rückstand', '#9a6a00'] : ['Im Rückstand', '#c0392b'];
   const pr = Math.round(100 * (cw - 1 + (t + 1) / 7) / tot);
   const acts = allActs().filter(a => Date.now() - new Date(a.ts) < 7 * 864e5), s7 = acts.reduce((a, x) => ({n:a.n + 1, sec:a.sec + x.sec, tss:a.tss + x.tss, km:a.km + x.km}), {n:0, sec:0, tss:0, km:0});
-  const nx = nxt >= 0 ? plan[nxt] : null, last = S.log && S.log[0];
-  return fold('state', foldFlat ? 'Diese Woche' : 'Trainingszustand', `    <div class="grid grid-cols-3 gap-2">${tile(nd + '/' + n, 'Einheiten')}${tile(mm(dm), 'von ' + mm(pm))}${tile(dt, 'TSS von ' + pt)}</div>
-    ${bar(dm, pm)}
-    <p class="mt-2 text-sm" style="color:var(--mute)">${miss ? (sk ? sk + (sk === 1 ? ' Einheit ist wegen Krankheit entfallen.' : ' Einheiten sind wegen Krankheit entfallen.') : '') + (miss - sk ? ' ' + (miss - sk) + (miss - sk === 1 ? ' Einheit wurde nicht erledigt.' : ' Einheiten wurden nicht erledigt.') : '') + ' Nachholen musst du sie nicht.' : nd && !nx && nd === n ? 'Alle Einheiten dieser Woche sind erledigt.' : nd ? 'Alle bisherigen Einheiten dieser Woche sind erledigt.' : ''}${nx ? ' Als Nächstes: <b style="color:var(--ink)">' + (nxt === t ? 'Heute' : DAYS[nxt]) + ', ' + esc(nx.n) + '</b> (' + mm(nx.m) + ').' : (n && !(nd === n && !miss) ? ' Diese Woche steht keine Einheit mehr an.' : '')}</p>
+  const last = S.log && S.log[0];
+  return fold('state', foldFlat ? 'Diese Woche' : 'Trainingszustand', `    <div class="grid grid-cols-3 gap-2">${tile(z.nd + '/' + z.n, 'Einheiten')}${tile(mm(z.dm), 'von ' + mm(z.pm))}${tile(ist ? ist.tss : 0, 'TSS von ' + (S.plan || []).reduce((q, x) => q + (x && x.m > 0 ? tss(x) : 0), 0))}</div>
+    ${bar(z.dm, z.pm)}
+    <p class="mt-2 text-sm" style="color:var(--mute)">${satz}</p>
     <div class="mt-4"><div class="flex items-baseline justify-between text-sm"><span class="font-semibold">Plan-Fortschritt</span><span style="color:var(--mute)">Woche ${cw} von ${tot}, ${P.name}-Phase</span></div>${bar(pr, 100, P.color)}</div>
     <div class="mt-4 text-sm" style="color:var(--mute)"><b style="color:var(--ink)">Fahrten, letzte 7 Tage:</b> ${(S.man || []).length ? (s7.n ? `${s7.n} ${s7.n === 1 ? 'Fahrt' : 'Fahrten'}, ${mm(Math.round(s7.sec / 60))}, ${Math.round(s7.km)} km, TSS ${s7.tss}` : 'keine Fahrten') : 'keine. Lade Fahrten als Datei hoch, damit die App sie mit dem Plan abgleicht.'}</div>
     ${last ? `<div class="mt-2 text-sm" style="color:var(--mute)"><b style="color:var(--ink)">Letzte Anpassung:</b> ${last.title}</div>` : ''}`, true, `<b style="color:${esc(state[1])}">${state[0]}</b>`);

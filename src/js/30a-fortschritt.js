@@ -15,10 +15,10 @@ function foWochen(p){
   if (live) rcWeeks().forEach(r => { R[r.w] = r; });
   const cw = live ? Math.min(tot, S.wk || curWeek(p)) : 0, out = [];
   for (let w = 1; w <= tot; w++) {
-    const P = ph.find(x => w >= x.from && w <= x.to) || {}, r = R[w], dn = live && w <= cw;
+    const P = ph.find(x => w >= x.from && w <= x.to) || {}, r0 = R[w], r = wdAnz(r0), dn = live && w <= cw;
     let rec = false; try { rec = r && r.rec != null ? !!r.rec : recWk(p, w); } catch (e) { elog(e); }
     out.push({w, pm:dn && r && r.pm ? r.pm : wm[w] || 0, fill:dn && r && r.n ? Math.min(1, (r.nd || 0) / r.n) : 0, past:dn && w < cw, cur:dn && w === cw,
-      tp:P.key === 'taper' && p.goal === 'event', kurz:P.key === 'taper' || rec, sick:!!(r && r.sick > 0 && r.n && r.nd / r.n < 1), P});
+      tp:P.key === 'taper' && p.goal === 'event', kurz:P.key === 'taper' || rec, sick:!!(r0 && r0.sick > 0 && r0.n && r0.nd / r0.n < 1), P});
   }
   return {ph, tot, cw, live, out, st};
 }
@@ -106,7 +106,7 @@ function foMeilen(p, D){
   const W = rcWeeks(), fin = W.filter(r => !r.live && r.n), cw = D.cw, tot = D.tot, ev = p.goal === 'event', today = iso(0), M = [], inW = w => w - cw === 1 ? 'in 1 Woche' : `in ${w - cw} Wochen`;
   const strk = k => { let c = 0; for (const r of fin) { c = r.nd / r.n >= .8 ? c + 1 : 0; if (c >= k) return r.w; } return 0; }, sk = rcStreak();
   const ph = k => D.ph.find(x => x.key === k && !x.prep), bu = ph('build'), tp = ev ? ph('taper') : null, half = Math.ceil(tot / 2), maxL = (D.st && D.st.maxL) || 0;
-  const r1 = W.find(r => r.nd > 0), r2 = fin.find(r => r.nd / r.n >= .8), r3 = fin.find(r => r.rec && r.nd > 0 && r.dm <= 1.1 * r.pm);
+  const r1 = W.find(r => wdAnz(r).nd > 0), r2 = fin.find(r => r.nd / r.n >= .8), r3 = fin.find(r => r.rec && r.nd > 0 && r.dm <= 1.1 * r.pm);
   let tw = []; try { tw = [...testDoneWks(p)].sort((a, b) => a - b); } catch (e) { elog(e); }
   let tn = 0; try { tn = (testWeeks(p) || []).filter(w => w >= cw).sort((a, b) => a - b)[0] || 0; } catch (e) { elog(e); }
   let rn = 0; for (let w = cw + 1; w <= tot; w++) { const o = D.out[w - 1]; if (o && o.kurz && !o.tp) { rn = w; break; } }
@@ -149,7 +149,7 @@ function foSaison(p){
   if (T.length % 2) T[T.length - 1] = T[T.length - 1].replace('class="fo-k', 'class="fo-k fo-w2');
   let sum = '', ms = '';
   if (D.live) {
-    const W = rcWeeks(), nd = W.reduce((q, r) => q + (r.nd || 0), 0), R = rcRides(p.startDate || p.start, today), s = rcSum(R), sec = s.n ? s.sec : W.reduce((q, r) => q + (r.dm || 0) * 60, 0), km = s.n && R.filter(a => a.km > 0).length >= .8 * s.n;
+    const W = rcWeeks().map(wdAnz), nd = W.reduce((q, r) => q + (r.nd || 0), 0), R = rcRides(p.startDate || p.start, today), s = rcSum(R), sec = s.n ? s.sec : W.reduce((q, r) => q + (r.dm || 0) * 60, 0), km = s.n && R.filter(a => a.km > 0).length >= .8 * s.n;
     if (nd || sec) sum = `<div class="fo-tw${km ? '' : ' fo-tw2'}"><div><b>${nd}</b><span>Einheiten</span></div><div><b>${rcH(sec)}</b><span>${km ? 'Stunden' : 'Stunden seit Start'}</span></div>${km ? `<div><b>${rcKm(s.km)}</b><span>km seit Start</span></div>` : ''}</div>`;
     try { ms = foMeilen(p, D); } catch (e) { elog(e); }
   }
@@ -158,27 +158,14 @@ function foSaison(p){
     <div class="fo-g4">${T.join('')}</div>${sum}${ms ? `<div class="fo-msl">${ms}</div>` : ''}${z ? fnStern('Prognose aus einem Modell, etwa ±10 %. Den Vergleich mit dem Planstart rechnet die App mit deinem FTP zu Beginn nach.') : ''}</section>`;
 }
 
-/* ---------- Karte Diese Woche (Logik wie stateCard) ---------- */
+/* ---------- Karte Diese Woche (Zahlen, Zustand und Satz aus wdZahl/wdSatz, 20b, wie „Woche“ und „Heute“) ---------- */
 function foWoche(p){
-  const t = todayIdx(), plan = S.plan || [], dn = S.done || {}, ac = S.actual || {}, dy = [];
-  let pm = 0, dm = 0, n = 0, nd = 0, ex = 0, miss = 0, sk = 0, nxt = -1;
-  plan.forEach((xc, i) => {
-    const x = pOrig(plan, i); if (!x || !x.m) return; n++; pm += x.m; const a = ac[i], ok = !!(dn[i] || a), gone = !(xc && xc.m);
-    if (ok) { nd++; dm += a ? Math.round(a.sec / 60) : (xc && xc.m) || x.m; }
-    if (i < t || (gone && i <= t)) { ex += x.m; if (!ok) { miss++; if (gone && xc && xc.feel === 'sick') sk++; } }
-    if (i >= t && !ok && !gone && nxt < 0) nxt = i;
-  });
-  for (let i = 0; i < 7; i++) { const x = pOrig(plan, i), xc = plan[i], ok = !!(dn[i] || ac[i]), gone = !(xc && xc.m);
-    dy.push(!x || !x.m ? 'r' : ok ? 'd' : i < t || (gone && i <= t) ? (gone && xc && xc.feel === 'sick' ? 's' : 'm') : 'p'); }
-  const state = !n ? ['Kein Training geplant', 'var(--mute)'] : sk && miss === sk ? ['Krankheitspause', '#9a6a00'] : miss === 0 && dm >= ex * .9 ? ['Im Plan', 'var(--foOk)'] : miss <= 1 ? ['Leicht im Rückstand', '#9a6a00'] : ['Im Rückstand', '#c0392b'];
-  const nx = nxt >= 0 ? plan[nxt] : null, st = rcStreak(), SW = {r:'Ruhetag', d:'erledigt', m:'nicht erledigt', s:'krank', p:'geplant'};
-  const txt = (miss ? (sk ? sk + (sk === 1 ? ' Einheit ist wegen Krankheit entfallen.' : ' Einheiten sind wegen Krankheit entfallen.') : '') + (miss - sk ? ' ' + (miss - sk) + (miss - sk === 1 ? ' Einheit wurde nicht erledigt.' : ' Einheiten wurden nicht erledigt.') : '') + ' Nachholen musst du sie nicht.' : nd && !nx && nd === n ? 'Alle Einheiten dieser Woche sind erledigt.' : nd ? 'Alle bisherigen Einheiten dieser Woche sind erledigt.' : '')
-    + (nx ? ' Als Nächstes: <b style="color:var(--ink)">' + (nxt === t ? 'Heute' : DAYS[nxt]) + ', ' + esc(nx.n) + '</b> (' + mm(nx.m) + ').' : (n && !(nd === n && !miss) ? ' Diese Woche steht keine Einheit mehr an.' : ''));
+  const z = wdZahl(), t = z.t, st = rcStreak(), txt = wdSatz(z), state = z.st === 'plan' ? ['Im Plan', 'var(--foOk)'] : WD_ST[z.st], SW = {r:'Ruhetag', d:'erledigt', m:'nicht erledigt', s:'krank', e:'entfallen', p:'geplant'};
   const k = (v, l) => `<div class="fo-k3k"><span class="fo-kv">${v}</span><span class="fo-ks">${l}</span></div>`;
   return `<section class="panel fo-card" id="fx-fow"><div class="fo-top"><h2 class="fo-ttl">Diese Woche</h2><span class="fo-st" style="color:${esc(state[1])}">${state[0] === 'Im Plan' ? svgI(ICO.check, 16) : ''}${state[0]}</span></div>
-    <div class="fo-k3">${k(`${nd}<small>/${n}</small>`, 'Einheiten')}${k(rcH(dm * 60), `von ${rcH(pm * 60)} Std.`)}${k(`${st.cur}<small>Wo.</small>`, 'Serie im Plan')}</div>
-    <div class="fo-dy">${dy.map((c, i) => `<div class="${i === t ? 'fo-dt' : ''}"><i class="fo-d${c}" aria-hidden="true"></i><span>${i === t ? 'Heute' : DAYS[i].slice(0, 2)}</span><span class="sr-only">${SW[c]}</span></div>`).join('')}</div>
-    ${txt.trim() ? `<p class="fo-txt">${txt.trim()}</p>` : ''}</section>`;
+    <div class="fo-k3">${k(`${z.nd}<small>/${z.n}</small>`, 'Einheiten')}${k(rcH(z.dm * 60), `von ${rcH(z.pm * 60)} Std.`)}${k(`${st.cur}<small>Wo.</small>`, 'Serie im Plan')}</div>
+    <div class="fo-dy">${z.dy.map((c, i) => `<div class="${i === t ? 'fo-dt' : ''}"><i class="fo-d${c}" aria-hidden="true"></i><span>${i === t ? 'Heute' : DAYS[i].slice(0, 2)}</span><span class="sr-only">${SW[c]}</span></div>`).join('')}</div>
+    ${txt ? `<p class="fo-txt">${txt}</p>` : ''}</section>`;
 }
 
 /* ---------- Regel 9: Monatszeile (bis zum 7. der Vormonat) ---------- */

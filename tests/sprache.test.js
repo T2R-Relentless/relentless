@@ -201,6 +201,25 @@ test('Schneller: Aufnahme weckt Umschrift und Coach vorab auf (leere GET-Anfrage
   a.noErrors(); b.a.noErrors();
 });
 
+test('Erste Frage: kurze Störung bei Umschrift oder Coach wird einmal wiederholt, die Person merkt nichts; Ablehnung und getippte Frage nicht; Grund im Fehlerprotokoll', async () => {
+  const T = '/api/sprache/text', C = '/api/coach-wunsch', gut = {status:200, body:{aktion:'keine', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Dafür passt nichts.'}};
+  const warte = async a => { for (let i = 0; i < 12; i++) await a.tick(100); }, prot = a => a.$('elogRead().map(x => x.m).join(" | ")');
+  let nt = 0, nw = 0;
+  const {a, L} = await siApp({text:() => ++nt === 1 ? 'netz' : {status:200, body:{text:'Morgen nur 45 Minuten', sek:3, heute:3}}, wunsch:() => ++nw === 1 ? {status:502, body:{error:'ki', grund:'netz'}} : gut});
+  await siSprechen(a, L, 'si-heute'); await warte(a);
+  eq([L.n(T), L.n(C)], [2, 2], 'je einmal wiederholt'); eq(a.$('coWuSt.st'), 'keine', 'Antwort ist da'); ok(!/nicht geklappt/.test(a.text()), 'keine Fehlermeldung'); eq(a.$('S.coach.wu.r'), 1, 'zählt als eine Frage'); eq(a.$('S.si.s'), 3, 'Sekunden einmal gebucht');
+  /* dauerhaft gestört: genau zwei Versuche, dann Hinweis und Grund im Protokoll */
+  const b = await siApp({wunsch:() => ({status:502, body:{error:'ki', grund:'ki-server'}})}); await siSprechen(b.a, b.L, 'si-heute'); await warte(b.a);
+  eq(b.L.n(C), 2); ok(/nicht geklappt/.test(b.a.text())); ok(/Coach: 502 ki-server, nach \d+ s/.test(prot(b.a)), prot(b.a)); ok(!/45 Minuten/.test(prot(b.a)), 'nie der Satz');
+  /* Ablehnung, Zeitlimit am Server und falsche Eingabe: kein zweiter Versuch */
+  for (const x of [{status:403, body:{error:'team'}}, {status:503, body:{error:'budget'}}, {status:502, body:{error:'ki', grund:'zeit'}}]) { const c = await siApp({wunsch:() => x}); await siSprechen(c.a, c.L, 'si-heute'); await warte(c.a); eq(c.L.n(C), 1, JSON.stringify(x)); }
+  const d = await siApp({text:() => ({status:502, body:{error:'sprache', grund:'http'}})}); await siSprechen(d.a, d.L, 'si-heute'); await warte(d.a); eq(d.L.n(T), 1, 'Aufnahme abgelehnt'); ok(/Umschrift: 502 http/.test(prot(d.a)), prot(d.a));
+  /* spät gescheitert: nicht noch einmal warten lassen; getippt: wie bisher ein Versuch */
+  eq([a.$('siWieder(0, null, Date.now() - 13e3)'), a.$('siWieder(0, null, Date.now())')], [false, true]);
+  const e = await siApp({wunsch:() => 'netz'}); e.a.$("coWuSt = {st:'leer', txt:'Mittwoch geht nicht', open:true}"); await e.a.w.coWuSend(); await e.a.tick(20); eq(e.L.n(C), 1, 'getippt');
+  ok(a.$('CO_WU_FRIST') > 45e3, 'App wartet länger als der Server');
+});
+
 /* ---------- Grenzen ---------- */
 test('Höchstens 60 s je Aufnahme, auch bei Dauersprechen; Rest des Tages begrenzt die Aufnahme', async () => {
   const {a, L} = await siApp(); siKlick(a, 'si-heute'); await a.tick(30); const t0 = a.$('siRec.t0'); L.lvl = .2;
@@ -236,7 +255,7 @@ test('Fehler: Mikrofon verweigert, offline, Netz weg, Pro-Code falsch: Hinweis, 
   eq(a.$('siRec'), null); ok(/darf das Mikrofon nicht nutzen/.test(a.text()), 'Erlaubnis-Hinweis'); eq(L.n('/api/sprache/text'), 0);
   L.deny = null; Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); siKlick(a, 'si-heute'); await a.tick(30);
   eq(L.gum, 1, 'offline: kein Mikrofon'); ok(/offline/.test(a.text()));
-  const b = await siApp({text:() => 'netz'}); await siSprechen(b.a, b.L, 'si-heute'); ok(/nicht geklappt/.test(b.a.text())); eq(b.a.$('(S.si.s || 0)'), 0, 'nichts gebucht'); eq(b.a.$('coWuSt.txt || ""'), '');
+  const b = await siApp({text:() => 'netz'}); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(600); eq(b.L.n('/api/sprache/text'), 2, 'einmal wiederholt'); ok(/nicht geklappt/.test(b.a.text())); eq(b.a.$('(S.si.s || 0)'), 0, 'nichts gebucht'); eq(b.a.$('coWuSt.txt || ""'), '');
   const c = await siApp({text:() => ({status:403, body:{error:'team'}})}); await siSprechen(c.a, c.L, 'si-heute'); ok(/Pro-Code stimmt nicht/.test(c.a.text()));
   const d = await siApp({text:() => ({status:200, body:{text:'   ', sek:2}})}); await siSprechen(d.a, d.L, 'si-heute'); ok(/nichts verstanden/.test(d.a.text())); eq(d.a.$('S.si.s'), 2, 'leere Umschrift zählt trotzdem');
   a.noErrors(); b.a.noErrors(); c.a.noErrors(); d.a.noErrors();

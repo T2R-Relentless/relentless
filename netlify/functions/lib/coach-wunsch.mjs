@@ -297,5 +297,9 @@ export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiW
 const kiWuPrompt0 = p => { if (p && p.v === 'f1') return KI_F1_PROMPT; const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
 export const kiWuPrompt = p => { const b = kiWuPrompt0(p); return kiDaHat(p) && p && (p.v === 'w5' || p.v === 'f1') ? [...(Array.isArray(b) ? b : [b]), KI_DA_PROMPT] : b; };
 export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
-export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true};
+/* Korrektur „erste Frage schlägt fehl“ (22.12.2026): Beim ersten Aufruf nach einer Pause übersetzt Anthropic das Antwortschema neu
+   (danach 24 h vorgehalten) und liest den langen Prompt ohne Zwischenspeicher. Mit 20 s brach diese Anfrage ab, die nächste ging.
+   45 s liegen unter der Grenze von Netlify (60 s); die App wartet 55 s (CO_WU_FRIST in 48g). */
+export const KI_WU_FRIST = 45e3;
+export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true, frist:KI_WU_FRIST};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }

@@ -45,7 +45,7 @@ function wtIst(w, cur){
 }
 /* Echte Fahrzeit des Tages in Minuten (vergangene Wochen: der bewerteten Einheit; 0 = keine Fahrt; ein Haken allein zählt nicht) */
 function wtFahrt(w, i, cur){ const a = cur ? hsTagIst(i) : w < S.wk ? exeGet(w, i) : null; return a && a.sec > 0 ? a.sec / 60 : 0; }
-function wtDone(w, i, cur){ if (cur) return !!(S.done && S.done[i]); return w < S.wk && !!(exeGet(w, i) || (S.prevPlan && S.prevPlan.w === w && S.prevPlan.done && S.prevPlan.done[i])); }
+function wtDone(w, i, cur){ if (cur) return !!(S.done && S.done[i]) && !exeKommt(i); return w < S.wk && !!(exeGet(w, i) || (S.prevPlan && S.prevPlan.w === w && S.prevPlan.done && S.prevPlan.done[i])); }
 /* Offene Rückfrage zur Zuordnung an diesem Tag (gleiche Bedingungen wie die Karte mfDayCard) */
 function wtOffen(w, i){
   try { const m = mfMf(), day = wkDay(w, i), g = m.sug && m.sug[day], q = m.ask && m.ask[day];

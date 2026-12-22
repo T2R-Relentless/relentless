@@ -22,7 +22,7 @@ function render(){
 }
 (function(){ try { const lib = readLib(), ids = Object.keys(lib.plans);
   if (!S.p && !S.newFrom && ids.length && S.step === 1) { const e = lib.plans[lib.active] || lib.plans[ids[0]]; applySnap(e.snap); S.pid = e.id; S.pname = e.name; S.step = 0; }
-  if (S.p && !S.pid) { S.pid = uid(); S.pname = planName(S.p); } save();
+  if (S.p && !S.pid) { S.pid = uid(); S.pname = planName(S.p); } dnRein(); save();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { elog(e); } })();
 render();
 try { if (aeRun()) render(); } catch (e) { elog(e); } /* F42: kleine Entlastungen beim Start, nie in render */

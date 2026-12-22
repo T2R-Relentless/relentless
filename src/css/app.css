@@ -1080,10 +1080,10 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .fo-dy .fo-dt{color:var(--ink);font-weight:800}
 .fo-dd{background:var(--teal)!important}
 .fo-dp{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--teal)}
-.fo-dr{height:2px!important;margin:2px 0}
+.fo-dr,.fo-de{height:2px!important;margin:2px 0}
 .fo-dm{background:var(--foHb)!important}
 .fo-ds{background:repeating-linear-gradient(45deg,var(--foHb) 0 2.5px,var(--foHs) 2.5px 4px)!important}
-.fo-dt .fo-dp,.fo-dt .fo-dr{box-shadow:inset 0 0 0 1.5px var(--ink);height:6px!important;margin:0;background:transparent!important}
+.fo-dt .fo-dp,.fo-dt .fo-dr,.fo-dt .fo-de{box-shadow:inset 0 0 0 1.5px var(--ink);height:6px!important;margin:0;background:transparent!important}
 .fo-txt{margin-top:10px;font-size:.875rem;color:var(--mute)}
 .fo-mon{min-height:56px}
 /* F70: Wochenseite – Navy-Fläche mit Tageszeilen (46a-woche-tage.js). Eigene Zonenfarben für den dunklen Grund in beiden Designs */
