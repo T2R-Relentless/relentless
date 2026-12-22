@@ -16,7 +16,8 @@
 ### Teil 2: Ziehen auf dem Telefon, „Woche planen“ entfällt
 - **Ursache:** Beim Bewegen begann der Browser zu scrollen und brach die Zeigerereignisse ab (`pointercancel`). Künstliche Testereignisse zeigen das nicht. `mvZieh` hält das Scrollen jetzt an, solange gezogen wird.
 - **Ziehen:** freier Tag = verschieben, belegter Tag = tauschen. Die gehobene Zeile nennt die Aktion („mit Sa tauschen“). Geprüft wird mit den vollen Regeln (`wpSwapCheck`), eine Rückfrage kommt nur bei Hinweisen, „Rückgängig“ immer.
-- **Neue Plätze:** Pendeln und „Tag sperren“ in den Details des Tages unter „Einheit anpassen“ (Ruhetag und gesperrter Tag: direkt in den Details); Änderungen zurücknehmen, Pendeltage, Reisen und Zurücksetzen unter „Details zur Woche“.
+- **Neue Plätze:** „Tag sperren“ in den Details des Tages unter „Einheit anpassen“ (Ruhetag und gesperrter Tag: direkt in den Details); Änderungen zurücknehmen, Pendeltage, Reisen und Zurücksetzen unter „Details zur Woche“.
+- **Pendeln (Teil 3):** eigene Zeile Mo–Fr in der blauen Fläche, ein Tipp schaltet um (`wtCom`, `wpComSt`), auch in kommenden Wochen; der Knopf in den Details entfällt. Ein zusätzlich gependelter Ruhetag wird beim Ausschalten wieder Ruhetag (bisher 60 Min. Grundlage).
 - **Entfernt:** Karte „Woche planen“ und Abschnitt „Woche … im Voraus planen“.
 - Bilder: `claude/f70-bilder/f70t2-*.png`
 

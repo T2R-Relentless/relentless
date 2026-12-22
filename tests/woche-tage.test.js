@@ -404,7 +404,8 @@ test('Ziehen in einer kommenden Woche: belegt und frei, laufende Woche unberühr
 test('Pendeln am Ruhetag über die Pendelzeile: ein, wieder aus, Rückgängig; ohne Pendler keine Zeile', async () => {
   const a = await wtApp(['R', 'SST', 'R', 'R', 'B60', 'R', 'L240'], {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30}), v = wtJ(a);
   a.pend(2).click(); eq(wpDlg(a), '', 'kein Hinweis, weil Ruhetage bleiben'); eq([a.$('S.plan[2].t'), a.$('S.plan[2].m')], ['com', 60], 'zwei Wege'); wtIst1(a, 2, 'Tag bleibt'); eq(wtD(a).querySelector('.wp-undo .ubar-t').textContent, 'Mittwoch: Pendeln eingeschaltet'); const sn = await a.$('bkGet(bkUndo.k)');
-  const aus = a.pend(2); eq(aus.getAttribute('aria-pressed'), 'true', 'ausschalten angeboten'); aus.click(); if (a.$('wpPend')) a.w.wpGo(false); ok(!a.$('S.plan[2].parts') && a.$("S.plan[2].t !== 'com'"), 'aus'); a.noErrors(); a.w.bkWriteRaw(sn); const b = await boot({store:a.store()}); eq(wtJ(b), v, 'Rückgängig'); b.noErrors();
+  const aus = a.pend(2); eq(aus.getAttribute('aria-pressed'), 'true', 'ausschalten angeboten'); aus.click(); if (a.$('wpPend')) a.w.wpGo(false); eq(wtJ(a), v, 'aus: wieder genau der Ruhetag, keine Ersatzfahrt'); a.pend(2).click(); if (a.$('wpPend')) a.w.wpGo(false); a.pend(2).click(); if (a.$('wpPend')) a.w.wpGo(false); eq(wtJ(a), v, 'auch beim zweiten Mal');
+  await a.en(); eq(/Es bleibt beim Ruhetag/.test(a.text()), false, 'englisch'); a.noErrors(); a.w.bkWriteRaw(sn); const b = await boot({store:a.store()}); eq(wtJ(b), v, 'Rückgängig'); b.noErrors();
   const c = await wtApp(['R', 'SST', 'R', 'R', 'B60', 'R', 'L240']); ok(!wtD(c).querySelector('.wt-com') && !/pendeln/i.test(c.det(2).textContent), 'ohne Pendler'); ok(c.knopf(2, 'Tag sperren'), 'Sperren geht'); c.noErrors();
 });
 

@@ -1099,7 +1099,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
   .wt-com{display:flex;flex-wrap:wrap;align-items:center;margin-top:4px}
   .wt-com-l{flex:none;margin-right:8px;font-size:.8125rem;font-weight:700;color:#d4deec}
   .wt-cb{flex:1 1 44px;min-width:44px;height:44px;padding:0 2px;background:none;border:0;color:#d4deec;-webkit-user-select:none;user-select:none}
-  .wt-cp{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;border:1.5px solid #7f93b3;border-radius:999px;font-size:.8125rem;font-weight:700}
+  .wt-cp{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;border:1.5px solid #7f93b3;border-radius:0;font-size:.8125rem;font-weight:700}
   .wt-cp svg{flex:none;stroke-width:3.5}
   .wt-cb[aria-pressed=true] .wt-cp{background:#5fe3d8;border-color:#5fe3d8;color:#071747}.wt-cb:disabled{opacity:.45}
   .wt-cb:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
