@@ -179,7 +179,7 @@ async function kiHandle(req, context, deps, cfg){
   const k = kiMonat(now), max = kiBudget(env.budget);
   let used = 0; try { const v = await st.get(k); used = v && isFinite(+v.tokens) ? +v.tokens : 0; } catch (e) { return gmErr(503, 'budget'); }
   if (used >= max) return gmErr(503, 'budget');
-  const r = await kiAufruf(paket, {key:env.key, fetch:deps.fetch, frist:deps.frist, prompt:cfg.prompt, schema:cfg.schema, antwort:cfg.antwort, schnell:!!cfg.schnell});
+  const r = await kiAufruf(paket, {key:env.key, fetch:deps.fetch, frist:deps.frist || cfg.frist, prompt:cfg.prompt, schema:cfg.schema, antwort:cfg.antwort, schnell:!!cfg.schnell});
   if (r.tokens > 0) { try { const v = await st.get(k); await st.set(k, {tokens:(v && isFinite(+v.tokens) ? +v.tokens : used) + r.tokens}); } catch (e) { /* Zähler bestmöglich */ } }
   if (!r.ok) return gmJson(502, {error:'ki', grund:r.code});
   return gmJson(200, r.antwort);
