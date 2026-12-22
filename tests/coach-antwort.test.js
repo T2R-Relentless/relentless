@@ -34,7 +34,7 @@ test('5.0, 5.5, 5.6, 5.8: alle neuen Sätze ohne verbotene Wörter, DE und EN; L
       CO_POS_ZW.forEach(z => chk(coFill(CO_POS.konst[L], {wo:z[L]}), L)); chk(CO_POS.form[L], L);
       for (let wo = 2; wo <= 40; wo++) Object.values(CO_TXT.evArt).forEach(ev => chk(coFill(CO_POS.ziel[L], {wo, ev:ev[L]}), L));
       Object.values(CO_BEREIT).flat().forEach(s => chk(s[L], L));
-      Object.entries(CO_FAHRT).forEach(([k, A]) => A.forEach(s => chk(coFill(s[L], {n:2, N:3}), L, {health:true})));
+      Object.entries(CO_FAHRT).forEach(([k, A]) => A.forEach(s => chk(coFill(s[L], {n:2, N:3, k:1}), L, {health:true})));
       ['fHard', 'fPlan', 'fTest', 'fVor', 'fRec', 'fTaper'].forEach(k => CO_KERN[k].forEach(s => chk(coFill(s[L], {titel:'x', dauer:60, next:'y'}), L)));
       chk(coFill(CO_RPE_KZ[L], {t:'x'}), L); chk(CO_FOLGE.hart[L], L); chk(coFill(CO_FOLGE.mhm[L], {t:'x'}), L);
     }); return out; })()`);

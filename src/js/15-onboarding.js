@@ -247,7 +247,7 @@ function applyCyc(res, p, w){
     if (j === undefined) { out[i] = {...x, cycFlag:true}; continue; }
     const y = out[j];
     out[j] = {...x, cycMoved:{from:i}, tip:x.tip + ` Vom ${DAYS[i]} hierher gelegt, damit die harte Einheit nicht in deine Beschwerdetage fällt.`};
-    out[i] = {...y, m:y.t === 'base' ? Math.min(y.m, Math.max(30, capOf(p, i))) : y.m, cycMoved:{to:j}};
+    out[i] = {...wkAblKurz(y, Math.min(y.m, Math.max(30, capOf(p, i)))), m:y.t === 'base' ? Math.min(y.m, Math.max(30, capOf(p, i))) : y.m, cycMoved:{to:j}};
   }
   return out;
 }

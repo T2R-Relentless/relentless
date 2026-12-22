@@ -80,7 +80,7 @@ const VA_LIB = {
     {k:'spr-out', s:'Gleiche Einheit draußen: Antritte aus dem Rollen auf einer sicheren, leeren Straße.', tx:1, cad:'100–120 U/min'}
   ],
   base:[
-    {k:'base-cad', s:'Gleiche Grundlage, darin 5×2 Min. mit 105–115 U/min bei gleicher Leistung.', tx:1, cad:'90 U/min, Blöcke 105–115'},
+    {k:'base-cad', s:'Gleiche Grundlage, darin 5×2 Min. mit 105–115 U/min bei gleicher Leistung.', tx:1, cad:'85–95 U/min, Blöcke 105–115'},
     {k:'base-tech', s:'Gleiche Grundlage, dazu Fahrtechnik: Kurven, vorausschauend schalten, freihändig trinken.', tx:1, cad:'frei, 80–100 U/min'},
     {k:'base-new', s:'Gleiche Grundlage auf einer neuen Runde, gern in einer ruhigen Gruppe.', tx:1, cad:'85–95 U/min'},
     {k:'base-split', s:'Gleiche Grundlage mit Einteilung: erste Hälfte unteres, zweite Hälfte oberes Zone 2.', tx:1, cad:'90–100 U/min'},
@@ -99,6 +99,7 @@ function vaSeqTxt(v){ return `${v.wu} Min. einfahren · Pyramide ${v.seq.join('-
 function vaBuild(x, T, stim){
   const o = x.vOrig || x, base = stim === 'base' || stim === 'rec', st0 = o.n.replace(/\s*\(.*\)$/, '');
   if (T.tx) {
+    if (T.k === 'base-cad' && !(o.m >= 45)) return null; /* F71: der Ablauf braucht 45 Min. */
     const n = (base ? st0.replace(/,.*$|\s+(mit|auf|neue).*$/, '') : st0) + ', ' + VA_NAME[T.k];
     return {...unsplit(o), n, cad:T.cad, st:T.s + (o.iv ? ' ' + ivTxt(o.iv) : ''), tip:o.tip, vk:T.k};
   }
@@ -146,7 +147,7 @@ function vaApply(i, y){
   if (vaFutW(w)) {
     /* frühere Variante desselben Tages ersetzen, sonst neu anlegen */
     if (x.ovk != null) woDel(w, x.ovk);
-    woAdd(w, {op:'var', i, vk:y.vk, base:paSig(o), bn:o.n, st:vaStim(o), unit:{...y}});
+    woAdd(w, {op:'var', i, vk:y.vk, base:paSig(o), bn:wkAblSigN(o), st:vaStim(o), unit:{...y}});
     note(`Woche ${w}, ${DAYS[i]}: andere Variante`, `Statt „${o.n}“ steht dann „${y.n}“ im Plan. Gleicher Trainingsreiz, Belastung innerhalb von ±10 %.`, -1);
     vaAsk = null; save(); render(); return;
   }
@@ -177,7 +178,7 @@ function vaModal(){
   const m0 = M(x.vOrig || x), nb = Object.keys(P.ban).filter(k => (VA_LIB[stim] || []).some(T => T.k === k)).length;
   return `<div class="exov" role="dialog" aria-modal="true" aria-label="Andere Variante" onclick="if(event.target===this)vaClose()"><div class="exbox"><div class="flex items-start gap-2"><p class="hd flex-1 text-xl font-semibold">Andere Variante</p><button class="ghost !px-3 !py-1" style="min-width:44px;min-height:44px" aria-label="Schließen" onclick="vaClose()">${ic('close', 22)}</button></div>
     <p class="mt-2 text-sm">Geplant: „<span data-noi18n>${esc((x.vOrig || x).n)}</span>“, ${VA_STIM[stim]}, ${mm((x.vOrig || x).m)} · TSS ~${tss(x.vOrig || x)} · ${Math.round(m0.tiz)} Min. im Zielbereich. Alle Vorschläge haben denselben Reiz, Belastung und Zeit im Zielbereich innerhalb von ±10 %.</p><div class="mt-2 p-2" style="background:var(--tint)"><p class="text-xs font-semibold" style="color:var(--mute)">${wkL('Geplant', 'Planned')}</p>${prof(x.vOrig || x)}</div>
-    <div class="mt-3 space-y-2">${L.map(card).join('') || '<p class="text-sm" style="color:var(--mute)">Für diese Einheit gibt es gerade keine passende Variante.</p>'}</div>
+    <div class="mt-3 space-y-2">${L.map(card).join('') || '<p class="text-sm" style="color:var(--mute)">Für diese Einheit gibt es gerade keine passende Variante.</p>'}</div>${wkTfLeg([x.vOrig || x, ...L.map(r => r.y)].flatMap(q => wkBlocks(q)))}
     <div class="mt-3 space-y-2">${L.length ? `<button class="btn lbl" style="width:100%;min-height:44px" onclick="vaSurprise(${ja(a.i)})">Überrasch mich</button>` : ''}${x.vOrig ? `<button class="ghost lbl" style="width:100%;min-height:44px" onclick="vaReset(${ja(a.i)},${ja(vaW())})">Zurück zu „<span data-noi18n>${esc(x.vOrig.n)}</span>“</button>` : ''}${nb ? `<button class="ghost lbl" style="width:100%;min-height:44px" onclick="vaUnban()">Ausgeblendete Varianten wieder zeigen (${nb})</button>` : ''}</div>
     <button class="mt-3 text-sm" style="color:var(--mute);background:none;border:0;min-height:44px" onclick="vaClose()">Abbrechen</button></div></div>`;
 }

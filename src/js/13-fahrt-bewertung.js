@@ -89,48 +89,126 @@ const RPEX = {rec:[1, 3], base:[2, 4], com:[2, 4], long:[3, 5], sst:[5, 7], thr:
 const HRLIM = {rec:.68, base:.75, com:.75, long:.78};
 /* Intervalle finden: die N stärksten, sich nicht überlappenden Fenster in Intervalllänge, danach zeitlich sortiert */
 /* brk: Abschnittsgrenzen zusammengeführter Fahrten (F30). Kein Fenster darf über eine Grenze, also über die Pause, reichen. */
-function findIv(v, W, N, gap, brk){
+/* F72: W darf eine Liste von Längen sein (Pyramide: jede Stufe mit ihrer eigenen Länge); die längste zuerst, sonst verdeckt eine kurze
+   Stufe den Platz der langen. Jeder Fund nennt seine Länge d. */
+const exeIvW = q => { const W = Array.isArray(q.seq) && q.seq.length ? q.seq : Array(q.reps).fill(q.work), L = []; for (let s = 0; s < (q.sets || 1); s++) L.push(...W); return L.map(m => Math.round(m * 60)); };
+function findIv(v, W0, N, gap, brk){
+  const WL = Array.isArray(W0) ? [...W0].sort((a, b) => b - a) : Array(N).fill(W0);
   const ps = [0]; for (let k = 0; k < v.length; k++) ps.push(ps[k] + v[k]);
   const used = new Uint8Array(v.length), res = [];
-  for (let n = 0; n < N; n++) {
+  for (const W of WL) {
     let best = -1, bi = -1;
     for (let s = 0; s + W <= v.length; s++) { if (used[s] || used[s + W - 1] || used[s + (W >> 1)]) continue; if (brk && brk.length && brk.some(b => s < b && s + W > b)) continue; const m = (ps[s + W] - ps[s]) / W; if (m > best) { best = m; bi = s; } }
-    if (bi < 0) break;
+    if (bi < 0) continue; /* eine kürzere Stufe kann noch passen */
     for (let j = Math.max(0, bi - gap); j < Math.min(v.length, bi + W + gap); j++) used[j] = 1;
-    res.push({s:bi, p:best});
+    res.push({s:bi, p:best, d:W});
   }
   return res.sort((a, b) => a.s - b.s);
 }
+/* ---------- F72: Intervalle draußen ----------
+   Stopps und fehlende Zeit werden getrennt von der Leistung gewertet; die Leistungsgrenzen (97 / 85 / 103 %) bleiben. Neu gerechnet wird nur
+   ein Intervall ab 3 Min., das nach dem Rohwert „darunter“ oder „verfehlt“ ist. Regeln: claude/fachregeln-f72-intervalle-draussen-2026-12-22.md. */
+const EXE_STP = {sek:5, ftp:.3, teil:.15, max:120, rand:.75, min:180};
+/* Stopps in v[s, e): mindestens 5 Sek. am Stück unter 30 % FTP (fehlende Werte zählen als 0) */
+function exeStopps(v, s, e, ftp){
+  const L = []; let r = -1;
+  for (let k = s; k <= e; k++) { if (k < e && v[k] < EXE_STP.ftp * ftp) { if (r < 0) r = k; } else if (r >= 0) { if (k - r >= EXE_STP.sek) L.push([r, k]); r = -1; } }
+  return L;
+}
+/* Ein Intervall ab s mit d Sekunden, lo in Watt: Ränder abschneiden (30-Sek.-Mittel unter 75 % der Untergrenze), dann Stopps abziehen (höchstens
+   15 % der Dauer und 120 Sek.), bei längeren Stopps zählt nur das längste Stück. Nie frei nach dem besten Teilstück suchen (R7).
+   → {n: gefahrene Sek., p: Watt dabei, sp: abgezogene Stopp-Sek.} */
+function exeIvStk(v, s, d, lo, ftp){
+  const m = (x, y) => { let t = 0; for (let k = x; k < y; k++) t += v[k]; return t / Math.max(1, y - x); }; let a = s, b = s + d;
+  while (b - a > 30 && m(a, a + 30) < EXE_STP.rand * lo) a++; while (b - a > 30 && m(b - 30, b) < EXE_STP.rand * lo) b--;
+  const S0 = exeStopps(v, a, b, ftp), T = S0.reduce((t, q) => t + q[1] - q[0], 0);
+  if (T <= Math.min(EXE_STP.teil * d, EXE_STP.max)) { const n = b - a - T, sum = m(a, b) * (b - a) - S0.reduce((t, q) => t + m(q[0], q[1]) * (q[1] - q[0]), 0); return {n, p:n > 0 ? sum / n : 0, sp:T}; }
+  let c = a, best = [a, a]; [...S0, [b, b]].forEach(q => { if (q[0] - c > best[1] - best[0]) best = [c, q[0]]; c = q[1]; });
+  return {n:best[1] - best[0], p:m(best[0], best[1]), sp:0};
+}
+/* Zeit im Zielbereich über die ganze Fahrt (R12): Es zählen Sekunden, deren eigenes 60-Sek.-Mittel (30 davor, 30 danach) 75 % der Untergrenze
+   erreicht. Das Fenster selbst zählt nicht mit, sonst wachsen die Abschnitte an beiden Rändern. Stopps und Fahrtgrenzen trennen. */
+function exeIvZeit(v, W, lo, ftp, brk){
+  const ps = [0]; for (const z of v) ps.push(ps[ps.length - 1] + z);
+  const cut = [...exeStopps(v, 0, v.length, ftp), ...(brk || []).map(b => [b, b]), [v.length, v.length]].sort((p, q) => p[0] - q[0]), min = Math.max(75, W / 3); let t = 0, sum = 0, a0 = 0;
+  cut.forEach(([c, d]) => {
+    let r = -1; for (let j = a0; j <= c; j++) { const x = Math.max(a0, j - 30), y = Math.min(c, j + 30), on = j < c && (ps[y] - ps[x]) / (y - x) >= EXE_STP.rand * lo; if (on) { if (r < 0) r = j; } else if (r >= 0) { if (j - r >= min) { t += j - r; sum += ps[j] - ps[r]; } r = -1; } }
+    a0 = Math.max(a0, d);
+  });
+  return {t, p:t ? sum / t : 0};
+}
+/* „Darunter“-Urteil und Intervallpunkte aus den Status; kz (verkürzt, st bleibt 'under') zählt nicht als darunter */
+function exeIvUrt(iv){
+  const N = iv.length, c = k => iv.filter(f => f.st === k && !f.kz).length, kz = iv.filter(f => f.kz).length;
+  return {und:c('miss') >= Math.ceil(N * .3) || c('under') + c('miss') >= N / 2, s:(c('in') + .6 * c('over') + .4 * c('under') + .75 * kz) / N};
+}
+/* Neue Wertung über die Rohwerte legen. null: nichts neu gerechnet, dann gilt die bisherige Rechnung unverändert.
+   → {iv, und (Urteil under), s (Intervallpunkte), z (R12 gegriffen), ivz (Zeit im Ziel für den Text) oder null,
+   hart (Abschnitte im Mittel über 103 % der Obergrenze: Urteil und Punkte bleiben wie bisher), wr (bleibt „anderes Training“)} */
+function exeIvNeu(roh, q, v, WL, ftp, brk){
+  const lo = q.lo * ftp / 100, schwach = f => f.st === 'under' || f.st === 'miss'; if (!(q.work * 60 >= EXE_STP.min) || !roh.some(schwach)) return null;
+  const u0 = exeIvUrt(roh), wr = u0.und && roh.every(f => f.pct < q.lo * .8), T = .005, soll = WL.reduce((t, d) => t + d, 0); let neu = 0, ist = 0;
+  const iv = roh.map(f => {
+    if (f.s == null || (schwach(f) && !(f.d >= EXE_STP.min))) return f; const g = exeIvStk(v, f.s, f.d, lo, ftp), gut = g.n > 0 && g.p >= .97 * lo; if (gut || !schwach(f)) ist += gut ? Math.min(g.n, f.d) : f.d;
+    if (!schwach(f) || !gut) return f;
+    const k = g.n / f.d, y = {...f, gw:Math.round(g.p), gs:g.n, ...(g.sp ? {sp:g.sp} : {})}; neu++;
+    return k >= .9 - T ? {...y, st:'in'} : k >= .8 - T ? {...y, st:'under', kz:1} : k >= .5 - T ? {...y, st:'under'} : y;
+  });
+  const u = exeIvUrt(iv), min = t => Math.round(t / 60);
+  /* Rettung bei zerstückelten Einheiten, auch bei „anderes Training“; nie, wenn die Abschnitte im Mittel zu hart waren */
+  let zuH = false, hart = false;
+  if (u.und) { const z = exeIvZeit(v, q.work * 60, lo, ftp, brk), viel = z.t >= .85 * soll; zuH = z.p > 1.03 * q.hi * ftp / 100; hart = viel && zuH; if (viel && z.p >= .97 * lo && !zuH) return {iv, und:false, s:Math.max(u0.s, u.s, .7), z:1, ivz:{x:min(Math.min(z.t, soll)), y:min(soll), z:1}}; }
+  if (wr || !neu) return hart ? {iv:roh, und:true, s:u0.s, ivz:null, hart:1, ...(wr ? {wr:1} : {})} : null;
+  if (!u.und) return {iv, und:false, s:Math.max(u0.s, u.s), ivz:null};
+  /* bleibt „darunter“: Punkte wie bisher (R10). Fehlte nur Zeit, nennt der Text die Minuten */
+  const zeit = iv.every(f => !schwach(f) || f.gw); if (hart || (zeit && zuH)) return {iv, und:true, s:u0.s, ivz:null, hart:1};
+  return {iv, und:true, s:u0.s, ivz:zeit ? {x:min(ist), y:min(soll)} : null};
+}
+/* Zählt die Einheit, obwohl Intervalle verkürzt oder unterbrochen waren? Dann führt „n von N im Ziel“ allein in die Irre (Coach, KI-Paket) */
+const exeIvTeil = e => !!e && e.verdict === 'ok' && (!!(e.ivz && e.ivz.z) || (Array.isArray(e.iv) && e.iv.some(f => f && f.kz)));
+/* Anzeige eines Intervalls: 'kurz' (verkürzt, zählt anteilig), 'zeit' (Leistung passte, Zeit fehlte), sonst der gespeicherte Status */
+const exeIvSt = f => f.kz ? 'kurz' : f.gw && (f.st === 'under' || f.st === 'miss') ? 'zeit' : f.st;
 function exeEval(x, a, w, ftp, hr){
   const pm = x.m || 1, am = Math.round(a.sec / 60), steady = ['base', 'long', 'rec', 'com'].includes(x.t);
   const nP = w ? w.filter(q => q != null).length : 0, hasP = ftp > 0 && w && w.length > 120 && nP > .5 * w.length, v = hasP ? w.map(q => q || 0) : null;
   /* Rampentest: dauert kürzer als der geplante 20-Min-Test, die Dauer gilt deshalb als passend */
   const rmpT = x.t === 'test' && exeRampOk(a, hasP), dr = rmpT ? Math.max(1, am / pm) : am / pm;
-  const msgs = [], acts = []; let sInt = null, verdict = 'ok', iv = null, ftpEst = null, hc = null, mis = false; const hs = hr ? hrStat(hr) : null, hrMax = S.p && S.p.hrMax > 0 ? S.p.hrMax : 0;
+  const msgs = [], acts = []; let avOhne = 0, ivz = null, neu0 = null, sInt = null, verdict = 'ok', iv = null, ftpEst = null, hc = null, mis = false; const hs = hr ? hrStat(hr) : null, hrMax = S.p && S.p.hrMax > 0 ? S.p.hrMax : 0;
   const f = hasP ? exeFeat(x, v, ftp, a) : {};
   const sDur = dr >= .9 && dr <= 1.3 ? 1 : dr >= .75 ? .8 : dr > 1.3 ? (steady ? .9 : .8) : dr >= .5 ? .5 : .2;
   msgs.push(rmpT && am / pm < 1 ? `Für einen Rampentest passt die Dauer (${mm(am)}).` : dr < .75 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt deutlich kürzer als geplant.` : dr < .9 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt etwas kürzer als geplant.` : dr > 1.3 ? `Mit ${mm(am)} statt ${mm(pm)} warst du deutlich länger unterwegs als geplant.` : `Die Dauer passt (${mm(am)} von geplanten ${mm(pm)}).`);
   if (hasP && x.iv && x.iv.work >= .5 && x.t !== 'test') {
-    const q = x.iv, N = (q.sets || 1) * q.reps, W = Math.round(q.work * 60), found = findIv(v, W, N, Math.round(Math.min(q.rest * 60, W) * .5), a.brk);
-    iv = found.map(f => { const pct = f.p / ftp * 100; return {w:Math.round(f.p), pct:Math.round(pct), st:pct < q.lo * .85 ? 'miss' : pct < q.lo * .97 ? 'under' : pct > q.hi * 1.03 ? 'over' : 'in', s:f.s, d:W}; });
+    const q = x.iv, WL = exeIvW(q), N = WL.length, W = Math.round(q.work * 60), found = findIv(v, WL, N, Math.round(Math.min(q.rest * 60, W) * .5), a.brk);
+    iv = found.map(f => { const pct = f.p / ftp * 100; return {w:Math.round(f.p), pct:Math.round(pct), st:pct < q.lo * .85 ? 'miss' : pct < q.lo * .97 ? 'under' : pct > q.hi * 1.03 ? 'over' : 'in', s:f.s, d:f.d}; });
     while (iv.length < N) iv.push({w:0, pct:0, st:'miss'});
-    const c = k => iv.filter(f => f.st === k).length, nIn = c('in'), nOv = c('over'), nUn = c('under'), nMi = c('miss');
-    sInt = (nIn + .6 * nOv + .4 * nUn) / N;
-    msgs.push(`${nIn} von ${N} Intervallen ${nIn === 1 ? 'lag' : 'lagen'} im Zielbereich (${q.lo}–${q.hi} % FTP, also ${watt(q.lo)}–${watt(q.hi)} W).`);
-    const avgPct = iv.filter(f => f.st !== 'miss').reduce((s, f) => s + f.pct, 0) / Math.max(1, N - nMi);
-    if (nMi >= Math.ceil(N * .3) || nUn + nMi >= N / 2) { verdict = 'under'; if (iv.every(f => f.pct < q.lo * .8)) { mis = true; verdict = 'wrong'; msgs.push('In der Fahrt steckt kein harter Abschnitt. Das sieht nach einer lockeren Ausfahrt aus statt nach der geplanten Intervalleinheit.'); } if (!mis) msgs.push(nMi ? `${nMi} ${nMi === 1 ? 'Intervall fehlte oder lag' : 'Intervalle fehlten oder lagen'} deutlich unter dem Ziel. Das passiert, wenn Müdigkeit, wenig Schlaf, Hitze oder Stress dazukommen, oder wenn der FTP im Plan zu hoch ist.` : 'Mehrere Intervalle lagen unter dem Ziel. Das passiert, wenn Müdigkeit, wenig Schlaf, Hitze oder Stress dazukommen, oder wenn der FTP im Plan zu hoch ist.'); }
-    else if (nOv >= Math.ceil(N * 2 / 3)) {
+    /* Rohwerte (R13): „darüber“, avgPct, FTP-Vorschlag und „anderes Training“ rechnen weiter nur damit */
+    const roh = iv, neu = exeIvNeu(roh, q, v, WL, ftp, a.brk), nR = k => roh.filter(f => f.st === k).length, nMiR = nR('miss'), undR = exeIvUrt(roh).und; neu0 = neu; if (neu) { iv = neu.iv; ivz = neu.ivz; }
+    const c = k => iv.filter(f => f.st === k && !f.kz).length, nIn = c('in'), nOv = c('over'), nUn = c('under'), nMi = c('miss'), nKz = iv.filter(f => f.kz).length, und = neu ? neu.und : undR;
+    sInt = neu ? neu.s : (nIn + .6 * nOv + .4 * nUn) / N;
+    /* Zerstückelte, aber gerettete Einheit (R12): Dort zählt nur die Zeit zusammen, einzelne Fenster gingen über die Pausen */
+    if (!(ivz && ivz.z)) msgs.push(`${nIn} von ${N} Intervallen ${nIn === 1 ? 'lag' : 'lagen'} im Zielbereich (${q.lo}–${q.hi}\u00a0%\u00a0FTP, also ${watt(q.lo)}–${watt(q.hi)}\u00a0W).`);
+    const avgPct = roh.filter(f => f.st !== 'miss').reduce((s, f) => s + f.pct, 0) / Math.max(1, N - nMiR);
+    if (und) { verdict = 'under'; if ((!neu || neu.wr) && iv.every(f => f.pct < q.lo * .8)) { mis = true; verdict = 'wrong'; if (!neu) msgs.push('In der Fahrt steckt kein harter Abschnitt. Das sieht nach einer lockeren Ausfahrt aus statt nach der geplanten Intervalleinheit.'); } if (neu && neu.hart) msgs.push('Die Abschnitte waren kürzer und härter als geplant.'); else if (!mis) msgs.push(ivz ? `Die Leistung passte, aber es fehlte Zeit im Zielbereich: ${ivz.x} von ${ivz.y}\u00a0Min. Warum, kann die App nicht erkennen.` : nMi ? `${nMi} ${nMi === 1 ? 'Intervall fehlte oder lag' : 'Intervalle fehlten oder lagen'} deutlich unter dem Ziel. Das passiert, wenn Müdigkeit, wenig Schlaf, Hitze oder Stress dazukommen, oder wenn der FTP im Plan zu hoch ist.` : 'Mehrere Intervalle lagen unter dem Ziel. Das passiert, wenn Müdigkeit, wenig Schlaf, Hitze oder Stress dazukommen, oder wenn der FTP im Plan zu hoch ist.'); }
+    else if (nOv >= Math.ceil(N * 2 / 3) && !(ivz && ivz.z)) {
       verdict = 'over'; msgs.push(`Du bist die Intervalle fast alle über dem Ziel gefahren, im Schnitt ${Math.round(avgPct)} % FTP statt ${q.lo}–${q.hi} %.`);
       const nf = r5(Math.min(ftp * 1.08, ftp * avgPct / ((q.lo + q.hi) / 2)));
-      if (HARD.includes(x.t) && q.work >= 3 && nf >= ftp * 1.03) ftpEst = nf;
+      if (HARD.includes(x.t) && q.work >= 3 && nf >= ftp * 1.03 && !undR) ftpEst = nf; /* F72: nie nach einer Rettung */
       else msgs.push('Zu hart gefahrene Intervalle kosten Erholung, ohne mehr zu bringen. Halte dich beim nächsten Mal an die Wattvorgabe.');
-    } else if (nOv) msgs.push(`${nOv} ${nOv === 1 ? 'Intervall war' : 'Intervalle waren'} etwas härter als nötig. Kein Problem, aber gleichmäßig im Zielbereich bringt dir am meisten.`);
+    } else if (nOv && !(ivz && ivz.z)) msgs.push(`${nOv} ${nOv === 1 ? 'Intervall war' : 'Intervalle waren'} etwas härter als nötig. Kein Problem, aber gleichmäßig im Zielbereich bringt dir am meisten.`);
+    /* höchstens ein Satz dazu, warum die Wertung vom reinen Mittelwert abweicht */
+    if (neu && !und) { const st = iv.filter(f => f.sp), mS = Math.max(.5, Math.round(st.reduce((t, f) => t + f.sp, 0) / 30) / 2);
+      if (ivz) msgs.push(`Die Intervalle waren unterbrochen. Zusammen bist du ${ivz.x} von ${ivz.y}\u00a0Min. im Zielbereich gefahren, der Trainingsreiz ist damit weitgehend da.`);
+      else if (nKz) msgs.push(nKz === 1 ? `Eines von ${N} Intervallen war etwas kürzer als geplant, die Leistung passte. Es zählt anteilig.` : `${nKz} von ${N} Intervallen waren etwas kürzer als geplant, die Leistung passte. Sie zählen anteilig.`);
+      else if (st.length) msgs.push(`${st.length === 1 ? 'Kurze Stopps in einem Intervall' : `Kurze Stopps in ${st.length} Intervallen`}, zusammen ${exeNum(mS)}\u00a0Min., sind herausgerechnet. Gewertet ist die Leistung beim Fahren.`); }
   } else if (hasP && steady) {
-    const pct = a.np / ftp * 100, lim = x.hi * ftp / 100 * 1.1; let s = 0, above = 0; const roll = [];
+    /* F71: In der Sprint-Einheit hebt schon die richtige Fahrt die Normalized Power über das Ziel. Dort zählen nur der Zeitanteil über dem
+       Limit und die Durchschnittsleistung ohne die Sekunden über 120 % FTP. Ob und wie viele Sprints gefahren wurden, bewertet die App nicht. */
+    const spr = wkAbl(x) === 'spr', oS = spr ? v.filter(q => q <= 1.2 * ftp) : null, avS = spr && oS.length ? Math.round(oS.reduce((q, z) => q + z, 0) / oS.length) : 0; avOhne = avS;
+    const pct = (spr ? avS : a.np) / ftp * 100, lim = x.hi * ftp / 100 * 1.1; let s = 0, above = 0; const roll = [];
     for (let k = 0; k < v.length; k++) { s += v[k]; if (k >= 30) s -= v[k - 30]; if (k >= 29) { roll.push(s / 30); } }
     roll.forEach(r => { if (r > lim) above++; }); const sh = roll.length ? above / roll.length : 0;
-    if (pct > x.hi * 1.05 || sh > .2) { verdict = 'over'; { const hb = hbList(a); if (hb.length >= 3) mis = true; if (hb.length >= 3) msgs.push(`Geplant war eine lockere Einheit, in der Fahrt stecken aber ${hb.length} harte Abschnitte von je etwa ${Math.round(hb.reduce((q, z) => q + z, 0) / hb.length / 60)} Minuten über deiner Schwelle. Das sieht nach Intervalltraining aus, also nach einer ganz anderen Einheit.`); } sInt = sh > .35 || pct > x.hi * 1.15 ? .4 : .65; msgs.push(`Für diese Einheit warst du zu schnell unterwegs: Normalized Power ${a.np} W (${Math.round(pct)} % FTP), Ziel bis ${watt(x.hi)} W. ${Math.round(sh * 100)} % der Zeit lagen deutlich darüber.`); msgs.push('Locker heißt locker: Genau dieser niedrige Bereich baut die Grundlage auf und lässt dich für die harten Tage frisch.'); }
-    else { sInt = 1; msgs.push(`Die Intensität passt: Normalized Power ${a.np} W (${Math.round(pct)} % FTP), Ziel ${x.lo}–${x.hi} %.`); }
+    if (pct > x.hi * 1.05 || sh > .2) { verdict = 'over'; { const hb = hbList(a); if (hb.length >= 3) mis = true; if (hb.length >= 3) msgs.push(`Geplant war eine lockere Einheit, in der Fahrt stecken aber ${hb.length} harte Abschnitte von je etwa ${Math.round(hb.reduce((q, z) => q + z, 0) / hb.length / 60)} Minuten über deiner Schwelle. Das sieht nach Intervalltraining aus, also nach einer ganz anderen Einheit.`); } sInt = sh > .35 || pct > x.hi * 1.15 ? .4 : .65; msgs.push(`Für diese Einheit warst du zu schnell unterwegs: ${spr ? `Ohne die Sprints im Schnitt ${avS}` : `Normalized Power ${a.np}`} W (${Math.round(pct)} % FTP), Ziel bis ${watt(x.hi)} W. ${Math.round(sh * 100)} % der Zeit lagen deutlich darüber.`); msgs.push('Locker heißt locker: Genau dieser niedrige Bereich baut die Grundlage auf und lässt dich für die harten Tage frisch.'); }
+    else { sInt = 1; msgs.push(`Die Intensität passt: ${spr ? `Ohne die Sprints im Schnitt ${avS}` : `Normalized Power ${a.np}`} W (${Math.round(pct)} % FTP), Ziel ${x.lo}–${x.hi} %.`); }
   } else if (x.t === 'test') { const t = exeTest(x, a, hasP, ftp, hs); msgs.push(...t.msgs); sInt = t.sInt; if (t.wrong) verdict = 'wrong'; if (t.nodata) verdict = 'nodata'; }
   else if (x.t === 'race') { msgs.push('Rennen geschafft. Rennen bewertet die App nicht nach Wattvorgaben, wichtig ist, dass du dich danach gut erholst.'); }
   else if (!hasP && steady && hs && hrCeil(x, a)) {
@@ -147,7 +225,7 @@ function exeEval(x, a, w, ftp, hr){
   const hrk = hasP ? null : exeHrKurz(x, a, hs, hc, hasP, steady);
   const score = verdict === 'nodata' ? null : Math.min(verdict === 'wrong' ? 35 : mis ? 40 : 100, dr < .5 ? 45 : dr < .75 ? 60 : 100, Math.round(100 * (sInt == null ? sDur : .35 * sDur + .65 * sInt)));
   const grade = verdict === 'nodata' ? 'Nicht bewertbar' : verdict === 'wrong' || mis ? 'Anderes Training als geplant' : score >= 85 ? 'Sehr gut umgesetzt' : score >= 70 ? 'Gut umgesetzt' : score >= 50 ? 'Teilweise umgesetzt' : 'Deutlich anders als geplant';
-  const res = {f, ivT:hasP && x.iv && x.iv.lo ? {lo:x.iv.lo, hi:x.iv.hi} : null, n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, hasP, dr, iv, score, grade, verdict, msgs, acts, plan:x.n, pm, at:Date.now(), ftpEst, hr, hrAvg:hs ? hs.avg : 0, hrNeed:!hasP && steady && !!hs && !hrCeil(x, a), ah, rmpT:rmpT ? 1 : 0, hrk, hrc:hc ? {flag:hc.flag, ceil:hc.ceil, dec:a.dec != null ? a.dec : null} : null, a:{n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, m20:a.m20, tAvg:a.tAvg}, rid:a.id, x:{t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi, iv:x.iv || null}};
+  const res = {f, ivT:hasP && x.iv && x.iv.lo ? {lo:x.iv.lo, hi:x.iv.hi} : null, n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, ...(avOhne ? {avS:avOhne} : {}), hasP, dr, iv, ...(ivz ? {ivz} : {}), ...(neu0 && neu0.hart ? {ivh:1} : {}), score, grade, verdict, msgs, acts, plan:x.n, pm, at:Date.now(), ftpEst, hr, hrAvg:hs ? hs.avg : 0, hrNeed:!hasP && steady && !!hs && !hrCeil(x, a), ah, rmpT:rmpT ? 1 : 0, hrk, hrc:hc ? {flag:hc.flag, ceil:hc.ceil, dec:a.dec != null ? a.dec : null} : null, a:{n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, m20:a.m20, tAvg:a.tAvg}, rid:a.id, x:{t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi, iv:x.iv || null}};
   if (hasP) exeHrApply(res, a);
   return res;
 }
@@ -167,8 +245,8 @@ function exeSoftOf(old){
     const m = Math.round(v.wu + ivCore(v) + v.cd), txt = dn === 1 ? 'ein Intervall weniger' : dn + ' Intervalle weniger';
     return {x:{...old, iv:v, m, n:(v.seq ? old.n : old.n.replace(/(\d+)×(\d+)/, v.reps + '×$2')) + ' (reduziert)', st:ivTxt(v) + `. Reduziert: ${txt}, Leistung unverändert.`}, dn, m:old.m - m};
   }
-  const m = Math.max(45, Math.round(old.m * .75 / 5) * 5); if (!(m < old.m)) return null;
-  return {x:{...old, m, n:old.n + ' (reduziert)', st:old.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.'}, dn:0, m:old.m - m};
+  const m = Math.max(45, Math.round(old.m * .75 / 5) * 5); if (!(m < old.m)) return null; const z = wkAblWeg(old);
+  return {x:{...z, m, n:z.n + ' (reduziert)', st:z.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.'}, dn:0, m:old.m - m};
 }
 function exeSoften(j){ const old = S.plan[j], r = exeSoftOf(old); if (!r) return null; S.plan[j] = {...r.x, adapted:true, orig:old}; flashIdx = j; return old; }
 function exeAdapt(e, i){
@@ -177,7 +255,9 @@ function exeAdapt(e, i){
     if (exeSoftIdx(i) >= 0) aeSoft(e, i, 'under');
     else e.adj = 'In dieser Woche steht keine harte Einheit mehr an. Der Plan bleibt, wie er ist: Gönn dir Schlaf und gutes Essen.';
     const prev = Object.entries(S.p.exe || {}).filter(([k, v]) => v !== e && v.verdict === 'under' && Date.now() - v.at < 14 * 864e5).length;
-    if (prev) { e.msgs.push('Das ist schon die zweite harte Einheit in kurzer Zeit, die nicht wie geplant lief. Das ist ein Zeichen, dass du mehr Erholung brauchst oder der FTP zu hoch angesetzt ist.'); e.acts.push(['Erholungswoche einlegen', 'addRecW()', 1], [`FTP auf ${r5(S.p.ftp * .97)} W senken (−3 %)`, `setFtpNow(${ja(r5(S.p.ftp * .97))})`, 0]); }
+    /* F72: passte die Leistung (nur Zeit fehlte) oder lag sie darüber, spricht nichts für einen zu hohen FTP */
+    const pwOk = !!(e.ivz || e.ivh);
+    if (prev) { e.msgs.push('Das ist schon die zweite harte Einheit in kurzer Zeit, die nicht wie geplant lief. ' + (pwOk ? 'Das ist ein Zeichen, dass du mehr Erholung brauchst.' : 'Das ist ein Zeichen, dass du mehr Erholung brauchst oder der FTP zu hoch angesetzt ist.')); e.acts.push(['Erholungswoche einlegen', 'addRecW()', 1]); if (!pwOk) e.acts.push([`FTP auf ${r5(S.p.ftp * .97)} W senken (−3 %)`, `setFtpNow(${ja(r5(S.p.ftp * .97))})`, 0]); }
   } else if (e.ftpEst) {
     const ev = Object.values(S.p.exe || {}).filter(v => v.ftpEst && Date.now() - v.at < 21 * 864e5 && !(v.rpe && v.x && v.rpe > RPEX[v.x.t][1] + 1)), med = l => { const q = [...l].sort((a, b) => a - b); return q[Math.floor(q.length / 2)]; };
     const est = ev.length >= 2 ? r5(med(ev.map(v => v.ftpEst))) : 0;
@@ -355,8 +435,10 @@ function exeFb(e){
   if (durOk) {}
   else if (e.dr < .75) tips.push([4, x.iv ? 'Wenn die Zeit knapp ist: Kürz lieber Ein- und Ausfahren als die Intervalle. So bleibt der wichtigste Teil der Einheit erhalten.' : 'Fehlt dir an solchen Tagen regelmäßig Zeit, trag die realistische Zeit unter „Alltag bearbeiten“ ein. Dann plant die App passende Einheiten, statt dass du abbrechen musst.']);
   else if (e.dr > 1.3 && steady) tips.push([5, 'Länger ist nicht automatisch besser: Halte dich an die geplante Dauer, dann bist du für die nächste Einheit frischer.']);
-  if (e.iv && e.iv.length) {
-    const ok = e.iv.filter(q => q.st !== 'miss'), ws = ok.map(q => q.w), nIn = e.iv.filter(q => q.st === 'in').length, q = x.iv || {};
+  /* Zerstückelte, aber gerettete Einheit (R12): nichts zu einzelnen Intervallen */
+  if (e.ivz && e.ivz.z) tips.push([3, 'Draußen hilft eine Strecke mit wenig Ampeln, zum Beispiel ein gleichmäßiger Anstieg.']);
+  else if (e.iv && e.iv.length) {
+    const ok = e.iv.filter(q => q.st !== 'miss'), ws = ok.map(q => q.gw || q.w), nIn = e.iv.filter(q => q.st === 'in').length, q = x.iv || {};
     if (nIn === e.iv.length) good.push([1, `Alle ${e.iv.length} Intervalle lagen im Zielbereich. Genau so wirkt die Einheit.`]);
     else if (nIn >= e.iv.length / 2) good.push([1, `${nIn} von ${e.iv.length} Intervallen lagen im Zielbereich.`]);
     if (ws.length >= 3) { const mu = ws.reduce((a, b) => a + b, 0) / ws.length, cv = Math.sqrt(ws.reduce((a, b) => a + (b - mu) ** 2, 0) / ws.length) / mu;
@@ -366,14 +448,16 @@ function exeFb(e){
       if (lst >= fst * .98 && nIn >= e.iv.length / 2) good.push([2, `Gutes Pacing: Das letzte Intervall (${lst} W) war so stark wie das erste (${fst} W).`]);
       else if (lst < fst * .92) tips.push([2, `Die Leistung fiel vom ersten (${fst} W) zum letzten Intervall (${lst} W). Starte das erste Intervall bewusst am unteren Ende des Zielbereichs (${W(q.lo)} W) und steigere erst, wenn es sich gut anfühlt.`]); }
     if (e.verdict === 'over') tips.push([1, `Fahr die Intervalle im Bereich ${W(q.lo)}–${W(q.hi)} W. Härter bringt hier nicht mehr, kostet aber Erholung für die nächste Einheit.`]);
-    if (e.verdict === 'under') tips.push([1, 'Für harte Einheiten: am Vortag locker, gut schlafen und 2–3 Stunden vorher eine kohlenhydratreiche Mahlzeit. Eine kleine Portion (Banane, Riegel) direkt vor dem Start hilft zusätzlich.']);
+    if (e.iv.some(f => f.sp)) tips.push([3, 'Draußen hilft eine Strecke mit wenig Ampeln, zum Beispiel ein gleichmäßiger Anstieg.']);
+    if (e.verdict === 'under' && !e.ivz && !e.ivh) tips.push([1, 'Für harte Einheiten: am Vortag locker, gut schlafen und 2–3 Stunden vorher eine kohlenhydratreiche Mahlzeit. Eine kleine Portion (Banane, Riegel) direkt vor dem Start hilft zusätzlich.']);
   } else if (steady && e.hasP) {
+    const spr = wkAbl(x) === 'spr'; /* F71: geplante Sprints sind keine Leistungsspitzen, weder Tadel noch Lob */
     if (f.inB != null && f.inB >= 70 && e.verdict === 'ok') good.push([1, `${f.inB} % der Zeit lagst du im Zielbereich (${W(x.lo)}–${W(x.hi)} W). Sehr kontrolliert gefahren.`]);
     if (f.vi && f.vi <= 1.06 && e.verdict === 'ok') good.push([4, `Sehr gleichmäßig getreten (Variabilitätsindex ${exeNum(f.vi.toFixed(2))}). Das ist ideal für die Grundlage.`]);
-    if (f.sur === 0 && e.verdict === 'ok' && x.t !== 'rec') good.push([5, 'Keine Leistungsspitzen: Du bist auch an Anstiegen und beim Anfahren ruhig geblieben.']);
+    if (f.sur === 0 && !spr && e.verdict === 'ok' && x.t !== 'rec') good.push([5, 'Keine Leistungsspitzen: Du bist auch an Anstiegen und beim Anfahren ruhig geblieben.']);
     if (f.fade != null && f.fade >= 95 && e.sec >= 4500 && e.verdict === 'ok' && !(hc && hc.flag)) good.push([3, 'Du hast die Leistung bis zum Schluss gehalten. Das zeigt, dass Energie und Tempo gepasst haben.']);
     if (e.verdict === 'over') { tips.push([1, `Stell im Radcomputer einen Alarm bei ${W(x.hi)} W ein und zeig dir die 3-Sekunden-Leistung an. So merkst du sofort, wenn du zu schnell wirst.`]);
-      if (f.sur >= 5) tips.push([2, `Du hattest ${f.sur} Leistungsspitzen über ${W(x.hi * 1.25)} W, meist an Anstiegen oder beim Anfahren. Schalt dort früh in einen leichten Gang und roll lieber langsamer hoch.`]);
+      if (f.sur >= 5 && !spr) tips.push([2, `Du hattest ${f.sur} Leistungsspitzen über ${W(x.hi * 1.25)} W, meist an Anstiegen oder beim Anfahren. Schalt dort früh in einen leichten Gang und roll lieber langsamer hoch.`]);
       tips.push([3, 'In der Gruppe fährst du lockere Einheiten am besten hinten im Windschatten oder mit Leuten, die sich ans Tempo halten.']); }
     else if (f.pct && x.t !== 'rec' && f.pct < x.lo * .9) tips.push([2, `Für die Grundlage darfst du etwas mehr Druck geben: Ziel sind ${W(x.lo)}–${W(x.hi)} W. Du warst bei ${e.np} W, also eher im Erholungsbereich.`]);
     if (f.coast >= 25 && ['base', 'long'].includes(x.t)) tips.push([3, `Du bist ${f.coast} % der Zeit nicht getreten. Tritt bergab und beim Rollen locker weiter oder wähl eine flachere Strecke, dann zählt mehr Zeit für die Grundlage.`]);
@@ -422,8 +506,8 @@ function exeRows(e, w, i){
       r.push(pe ? [pe.score >= 85 ? 'ok' : pe.score >= 50 ? 'mid' : 'warn', lbl, `${pe.score}/100`] : ['info', lbl, 'noch nicht hochgeladen']); });
   } else {
     const am = Math.round(e.sec / 60); r.push([e.dr >= .9 && e.dr <= 1.3 ? 'ok' : e.dr >= .75 ? 'mid' : 'warn', 'Dauer', e.rmpT ? `${mm(am)}, Rampentest` : `${mm(am)} von ${mm(e.pm)}`]);
-    if (e.iv && e.iv.length) { const n = e.iv.filter(q => q.st === 'in').length; r.push([e.verdict === 'ok' ? (n === e.iv.length ? 'ok' : 'mid') : 'warn', 'Intervalle', `${n} von ${e.iv.length} im Ziel${e.verdict === 'over' ? ' · zu hart' : e.verdict === 'under' ? ' · zu schwach' : ''}`]); }
-    else if (e.hasP && steady && e.np && ftp) r.push([e.verdict === 'ok' ? 'ok' : 'warn', 'Leistung', `${e.np} W · ${Math.round(e.np / ftp * 100)} % FTP${e.verdict === 'over' ? ' · zu hoch' : ''}`]);
+    if (e.iv && e.iv.length) { const n = e.iv.filter(q => q.st === 'in').length, kz = e.iv.filter(q => q.kz).length, z = e.ivz; r.push([e.verdict === 'ok' ? (n === e.iv.length ? 'ok' : 'mid') : z ? 'mid' : 'warn', 'Intervalle', z && z.z ? `${z.x} von ${z.y}\u00a0Min. im Ziel · unterbrochen` : `${n} von ${e.iv.length} im Ziel${e.ivh ? ' · kürzer und härter' : e.verdict === 'over' ? ' · zu hart' : e.verdict === 'under' ? (z ? ' · Zeit fehlte' : ' · zu schwach') : kz ? ` · ${kz} verkürzt` : ''}`]); }
+    else if (e.hasP && steady && e.np && ftp) r.push([e.verdict === 'ok' ? 'ok' : 'warn', 'Leistung', `${e.avS ? `${e.avS} W ohne Sprints · ${Math.round(e.avS / ftp * 100)}` : `${e.np} W · ${Math.round(e.np / ftp * 100)}`} % FTP${e.verdict === 'over' ? ' · zu hoch' : ''}`]);
     else if (!e.hasP && x.t !== 'race' && x.t !== 'test') r.push(['info', 'Leistung', 'keine Leistungsdaten']);
     if (x.t === 'test') { const hb = hbList(A); r.push(e.verdict === 'wrong' ? ['warn', 'Test am Stück', hb.length >= 2 ? `nein, ${hb.length} Intervalle erkannt` : 'nein, mit Pausen'] : e.rmpT ? [A.rmpH === 0 ? 'mid' : 'ok', 'Testart', A.rmpH === 0 ? 'Rampentest, Ausbelastung unsicher' : 'Rampentest'] : (A.c20 != null || A.c30h != null) ? ['ok', 'Test am Stück', 'ja'] : ['info', 'Test am Stück', 'nicht prüfbar']); }
   }
@@ -441,12 +525,15 @@ function exeRows(e, w, i){
 }
 const EXIC = {ok:['✓', '#0a8f6a'], mid:['~', '#9a6a00'], warn:['', '#c2410c'], info:['–', 'var(--mute)']};
 const exeRowsHtml = (rows, modal) => `<div class="mt-3 ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line)">${rows.map(([l, k, v], n) => `<div class="flex items-start text-sm" style="gap:8px;padding:8px 10px;${esc(n ? 'border-top:1px solid var(--line)' : '')}"><span aria-hidden="true" class="shrink-0 text-center font-semibold" style="width:16px;color:${esc(EXIC[l][1])}">${l === 'warn' ? ic('warn', 14) : EXIC[l][0]}</span><span class="shrink-0 font-semibold" style="width:6.6rem">${k}</span><span class="min-w-0 flex-1" style="color:${esc(l === 'warn' ? EXIC.warn[1] : 'var(--ink)')}">${esc(v)}</span></div>`).join('')}</div>`;
+const IV_UHR = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-1.5px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+/* „Zeit fehlte“: Uhr mit Minus daneben, damit es ohne Farbe von „verkürzt“ (nur Uhr) zu unterscheiden ist */
+const IV_UHRM = '<svg width="19" height="12" viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-1.5px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M28 12h7"/></svg>';
 function exeBody(e, w, i, modal, part){
-  const col = exeCol(e.score), ST = {in:['✓', '#0a8f6a', '#e3f6f0'], over:['↑', '#c2410c', '#fff1e6'], under:['↓', '#9a6a00', '#fff6dc'], miss:['–', '#c0392b', '#fdeceb']};
-  const ivs = e.iv ? `<div class="mt-3"><p class="text-xs font-semibold" style="color:var(--mute)">Deine Intervalle (Ø Watt)</p><div class="mt-1.5 flex flex-wrap gap-1.5">${e.iv.map((f, k) => `<span class="px-2 py-1 text-xs font-semibold" style="background:${esc(ST[f.st][2])};color:${esc(ST[f.st][1])};border:1px solid ${esc(ST[f.st][1])}33">${k + 1}: ${f.w ? f.w + ' W' : '–'} ${ST[f.st][0]}</span>`).join('')}</div></div>` : '';
+  const col = exeCol(e.score), ST = {in:['✓', '#087a5a', '#e3f6f0', 'im Ziel', 'on target'], over:['↑', '#c2410c', '#fff1e6', 'darüber', 'above'], under:['↓', '#8a5e00', '#fff6dc', 'darunter', 'below'], miss:['–', '#c0392b', '#fdeceb', 'verfehlt', 'missed'], kurz:[IV_UHR, '#1f5f9e', '#e6f0fa', 'verkürzt', 'shortened'], zeit:[IV_UHRM, '#8a5e00', '#fff6dc', 'Zeit fehlte', 'too little time']};
+  const ivs = e.iv && !(e.ivz && e.ivz.z) ? `<div class="mt-3"><p class="text-xs font-semibold" style="color:var(--mute)">Deine Intervalle (Ø Watt)</p><div class="mt-1.5 flex flex-wrap gap-1.5">${e.iv.map((f, k) => { const q = ST[exeIvSt(f)] || ST.under, w = f.gw || f.w; return `<span class="px-2 py-1 text-xs font-semibold" style="position:relative;background:${esc(q[2])};color:${esc(q[1])};border:1px solid ${esc(q[1])}33">${k + 1}: ${w ? w + ' W' : '–'} <span aria-hidden="true">${q[0]}</span><span class="sr-only" data-noi18n>${wkL(q[3], q[4])}</span></span>`; }).join('')}</div></div>` : '';
   return `<div class="flex items-center gap-3"><div class="flex shrink-0 items-center justify-center" style="width:58px;height:58px;border-radius:50%;border:4px solid ${esc(col)};color:${esc(col)}"><span class="hd text-xl font-semibold">${e.score == null ? '–' : e.score}</span></div>
     <div class="min-w-0 ${esc(modal ? 'text-left' : '')}"><p class="hd text-xl font-semibold" style="color:${esc(col)}">${e.grade}</p><p class="text-xs" style="color:var(--mute)"><span data-noi18n>${esc(e.n)}</span> · ${e.hrAvg ? 'Ø ' + e.hrAvg + ' bpm · ' : ''}${e.km > 0 ? e.km.toLocaleString(lang() === 'en' ? 'en-GB' : 'de-DE') + ' km · ' : ''}${mm(Math.round(e.sec / 60))} · TSS ${e.tss}</p></div></div>
-    ${(() => { const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
+    ${(() => { const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein') || z.startsWith('Die Abschnitte waren kürzer')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
     ${typeof vzPrBadge === 'function' ? vzPrBadge(e) : ''}${exeRowsHtml(exeRows(e, w, i), modal)}${ivs}${typeof vzRide === 'function' ? vzRide(e) : ''}${exeFbHtml(exeFbOf(e, w, i), modal)}
     <details class="mt-3 text-sm ${esc(modal ? 'text-left' : '')}"><summary class="cursor-pointer text-sm font-semibold" style="color:var(--teal)">Details zur Bewertung</summary><ul class="mt-2 space-y-1.5" style="list-style:disc;padding-left:1.1rem">${[...e.msgs, ...(e.hm || [])].map(m => `<li>${esc(m)}</li>`).join('')}</ul>${e.hrc ? exeHrInfo(modal) : ''}</details>
     ${e.hrNeed && !hrCeil(e.x || {}, e.a || {}) ? `<div class="mt-3 flex flex-wrap items-end gap-2 ${esc(modal ? 'text-left' : '')}"><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">Maximale Herzfrequenz</span><input type="number" inputmode="numeric" class="inp !w-28 !py-2" placeholder="185"></label><button class="ghost !py-2 text-sm" onclick="exeHr(${ja(w)}, ${ja(i)}, this)">Puls auswerten</button></div>` : ''}

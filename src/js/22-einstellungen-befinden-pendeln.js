@@ -1,7 +1,7 @@
 /* ---------- Darstellung: hell, dunkel, automatisch ---------- */
 const isDark = () => S && S.theme === 'dark' || (!(S && S.theme === 'light') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-const DK_BG = {'#fff':'#111d33', '#ffffff':'#111d33', '#e3f6f0':'#0f3a33', '#e0f4ef':'#0f3a33', '#fff6dc':'#3a3013', '#fcf0d9':'#3a3013', '#fff1e6':'#40250f', '#fdeceb':'#421b1d', '#fde8ee':'#421b1d', '#fdf2f8':'#3a1a2c', '#e6f7f6':'#0f3436', '#eef2f4':'#16243d', '#eeeafa':'#25204a', '#e6e2f4':'#25204a', '#f2f7f8':'#16243d', '#0b1c49':'#2a3f7a', '#071747':'#0f2154', '#ffd45c':'#5a4710'};
-const DK_FG = {'#9a6a00':'#e0b54a', '#7a1f17':'#f2a49b', '#064e3b':'#7fe0c0', '#04231a':'#7fe0c0', '#04231f':'#7fe0c0', '#6b4e00':'#ecc76a', '#3b2a00':'#ecc76a', '#7c2d12':'#f6ad7b', '#c2410c':'#fb8a4c', '#c0392b':'#f2766a', '#0a8f6a':'#34c79a', '#0b1c49':'#e6edf6', '#071747':'#e6edf6', '#5a48a0':'#b3a6f0', '#007f8d':'#3cc7c0', '#5b6f80':'#93a5bb', '#11907b':'#4fd1b5', '#c27f0c':'#e8a640', '#d6456b':'#f08aa3', '#e11d74':'#f472b6'};
+const DK_BG = {'#fff':'#111d33', '#ffffff':'#111d33', '#e3f6f0':'#0f3a33', '#e0f4ef':'#0f3a33', '#fff6dc':'#3a3013', '#fcf0d9':'#3a3013', '#fff1e6':'#40250f', '#fdeceb':'#421b1d', '#fde8ee':'#421b1d', '#fdf2f8':'#3a1a2c', '#e6f7f6':'#0f3436', '#eef2f4':'#16243d', '#eeeafa':'#25204a', '#e6e2f4':'#25204a', '#f2f7f8':'#16243d', '#0b1c49':'#2a3f7a', '#071747':'#0f2154', '#ffd45c':'#5a4710', '#e6f0fa':'#15304f'};
+const DK_FG = {'#9a6a00':'#e0b54a', '#7a1f17':'#f2a49b', '#064e3b':'#7fe0c0', '#04231a':'#7fe0c0', '#04231f':'#7fe0c0', '#6b4e00':'#ecc76a', '#3b2a00':'#ecc76a', '#7c2d12':'#f6ad7b', '#c2410c':'#fb8a4c', '#c0392b':'#f2766a', '#0a8f6a':'#34c79a', '#0b1c49':'#e6edf6', '#071747':'#e6edf6', '#5a48a0':'#b3a6f0', '#007f8d':'#3cc7c0', '#5b6f80':'#93a5bb', '#11907b':'#4fd1b5', '#c27f0c':'#e8a640', '#d6456b':'#f08aa3', '#e11d74':'#f472b6', '#1f5f9e':'#7db8f0', '#087a5a':'#34c79a', '#8a5e00':'#e0b54a'};
 const DK_SVG = {'#0b1c49':'#e6edf6', '#071747':'#e6edf6', '#e6f7f6':'#16343a', '#5b6f80':'#93a5bb', '#007f8d':'#3cc7c0'};
 function themeApply(){ document.documentElement.dataset.theme = isDark() ? 'dark' : 'light'; }
 function darkFix(root){
@@ -113,7 +113,7 @@ function feelPlan(b, lv){
   if (lv === 'inj') return {...REST, n:'Ruhetag (Schmerzen)', st:'Heute kein Training und keine Übungen, die die schmerzende Stelle belasten. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker. Wird es beim Fahren schlimmer, hör auf. Werden die Schmerzen stärker, halten sie mehrere Tage an oder schränken sie dich ein, lass sie ärztlich oder physiotherapeutisch abklären.' + noRide, tip:''};
   if (b.parts) {
     const tot = b.parts.reduce((a, q) => a + q.m, 0);
-    if (lv === 'tired') return {...b, t:b.t === 'com' ? 'com' : 'base', n:(b.t === 'com' ? b.n : 'Grundlage Z2') + ' (locker)', iv:null, lo:50, hi:65, m:tot, parts:b.parts.map(q => ({lbl:q.lbl, m:q.m, lo:50, hi:65, st:'Locker in Zone 2, heute ohne Intervalle.'}))};
+    if (lv === 'tired') return {...b, ...(b.unsplit ? {unsplit:wkAblWeg(b.unsplit)} : {}), cad:wkAblN(b) ? wkAblWeg(b).cad : b.cad, t:b.t === 'com' ? 'com' : 'base', n:(b.t === 'com' ? b.n : 'Grundlage Z2') + ' (locker)', iv:null, lo:50, hi:65, m:tot, parts:b.parts.map(q => ({lbl:q.lbl, m:q.m, lo:50, hi:65, st:'Locker in Zone 2, heute ohne Intervalle.'}))};
     /* F49, R4: nur der Arbeitsweg, kein verlängerter Hinweg */
     const L = S.p && isComm(S.p) ? legOf(S.p, 0) : 0, pm = q => L > 0 ? Math.min(q.m, L) : q.m;
     return {...REC, n:'Rekom-Fahrt (Arbeitsweg locker)', m:b.parts.reduce((a, q) => a + pm(q), 0), parts:b.parts.map(q => ({lbl:q.lbl, m:pm(q), lo:45, hi:55, st:'Sehr locker im kleinen Gang, Puls unter 60 % HFmax.'})), tip:lv === 'neck' ? 'Nur wenn du dich auf dem Rad gut fühlst, sonst lieber Bahn oder Auto.' : REC.tip};
@@ -122,7 +122,8 @@ function feelPlan(b, lv){
   if (lv === 'tired') {
     if (b.iv) { const v = {...b.iv, reps:Math.max(2, b.iv.reps - 1)}, m = v.wu + ivCore(v) + v.cd; return {...b, iv:v, m, n:b.n.replace(/(\d+)×(\d+)/, v.reps + '×$2') + ' (leichter)', st:ivTxt(v) + '. Heute ein Intervall weniger und am unteren Ende des Zielbereichs.'}; }
     if (isHardS(b)) return {...b, n:b.n + ' (leichter)', m:Math.max(30, Math.round(b.m * .75 / 5) * 5), hi:Math.max(b.lo, b.hi - 5), st:b.st + ' Heute etwas kürzer und am unteren Ende des Zielbereichs.'};
-    return {...b, n:b.n + ' (kürzer)', m:Math.max(30, Math.round(b.m * .75 / 5) * 5), hi:Math.min(b.hi, 70), st:b.st + ' Heute etwa ein Viertel kürzer und betont locker.'};
+    const z = wkAblWeg(b); /* F71: müde keine Sprints und keine Trittfrequenzblöcke */
+    return {...z, n:z.n + ' (kürzer)', m:Math.max(30, Math.round(b.m * .75 / 5) * 5), hi:Math.min(b.hi, 70), st:z.st + ' Heute etwa ein Viertel kürzer und betont locker.'};
   }
   if (lv === 'heavy') {
     if (b.t === 'rec') return {...b, m:Math.min(b.m, 30), st:recR(Math.min(b.m, 30)).st};

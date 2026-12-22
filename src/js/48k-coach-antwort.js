@@ -200,6 +200,7 @@ const CO_FAHRT = {
   /* Bestätigung ohne Lob (1.5: Bedingungen nicht erfüllt oder 70 bis 84 Punkte) */
   U13n:[['Dauer und Tempo haben gepasst.', 'Duration and pace were on target.'], ['Die Fahrt lag im Plan.', 'The ride was on plan.']],
   U13hn:[['{n} von {N} Intervallen im Ziel.', '{n} of {N} intervals on target.'], ['Leistung und Dauer im Plan.', 'Power and duration as planned.']],
+  U13hk:[['{k} von {N} Intervallen verkürzt, die Leistung passte.', '{k} of {N} intervals shortened, the power was right.'], ['Die Leistung passte, verkürzt: {k} von {N} Intervallen.', 'The power was right, shortened: {k} of {N} intervals.']], /* F72 */
   /* Teil 6 (6.2): nur die Dauer bewertet (keine Wattdaten und keine Puls-Prüfung): kein Lob, kein „locker“, kein „Tempo“ */
   U13d:[['Die Dauer hat gepasst.', 'Duration was on target.'], ['Die Dauer lag im Plan.', 'Duration was on plan.']],
   U12:[['Etwas kürzer als geplant, der Kern hat gepasst.', 'A bit shorter than planned, the core was right.'], ['Der Kern der Einheit hat gepasst, nur die Dauer war etwas kürzer.', 'The core of the session was on target, only the duration was a little shorter.']],
@@ -209,6 +210,8 @@ const CO_FAHRT = {
   U4:[['Geplant war locker, gefahren bist du Intervalle.', 'Easy was planned, you rode intervals.'], ['Du bist Intervalle gefahren, im Plan stand eine lockere Einheit.', 'You rode intervals, the plan had an easy session.']],
   U7:[['Intervalle geschafft, aber härter als vorgegeben.', 'Intervals done, but harder than prescribed.'], ['Die Intervalle lagen über der Vorgabe.', 'The intervals were above the target.']],
   U5:[['Die Intervalle lagen heute unter dem Ziel. Das kommt vor.', "Today's intervals were below target. It happens."], ['Heute lagen die Intervalle unter dem Ziel. So ein Tag kommt vor.', 'The intervals were below target today. Days like this happen.']],
+  U5z:[['Heute fehlte Zeit im Zielbereich, die Leistung passte.', 'Time in the target range was missing today, the power was right.'], ['Die Leistung passte, im Zielbereich fehlte aber Zeit.', 'The power was right, but there was too little time in the target range.']], /* F72 */
+  U5h:[['Die Abschnitte waren kürzer und härter als geplant.', 'The efforts were shorter and harder than planned.'], ['Heute waren die Abschnitte kürzer und härter als im Plan.', "Today's efforts were shorter and harder than in the plan."]],
   U3:[['Das war eine lockere Fahrt, nicht die geplante Einheit.', 'That was an easy ride, not the planned session.'], ['Gefahren bist du locker, im Plan stand eine harte Einheit.', 'You rode easy, the plan had a hard session.']],
   U2:[['Als Fitness-Check zählt diese Fahrt nicht.', "This ride doesn't count as a fitness check."], ['Diese Fahrt kann ich nicht als Fitness-Check werten.', "I can't count this ride as a fitness check."]],
   U1:[['Ohne Watt- und Pulsdaten kann ich die Fahrt nicht bewerten.', "Without power and heart rate data I can't assess this ride."], ['Für eine Bewertung fehlen Watt- und Pulsdaten.', 'Power and heart rate data are missing for an assessment.']],
@@ -274,7 +277,7 @@ function coFahrtKey(e, o){
 }
 /* Kernsatz zum Schlüssel in der Sprache L (0 de, 1 en) */
 function coFahrtSatz(e, key, L){
-  const x = e.x || {}, iv = Array.isArray(e.iv) ? e.iv : null, N = iv ? iv.length : 0, n = iv ? iv.filter(f => f.st === 'in').length : 0, V = {n, N:N || null};
+  const x = e.x || {}, iv = Array.isArray(e.iv) ? e.iv : null, N = iv ? iv.length : 0, n = iv ? iv.filter(f => f.st === 'in').length : 0, k = iv ? iv.filter(f => f.kz).length : 0, V = {n, N:N || null, k};
   let tab = key.u;
   if (key.u === 'U13') {
     /* Teil 6 (6.2): „locker“, „Tempo“ und Lob nur an lockeren Einheiten mit bewerteter Intensität; harte Einheit ohne erkannte
@@ -286,9 +289,11 @@ function coFahrtSatz(e, key, L){
     else if (lock) tab = key.lob ? 'U13l' : 'U13n';
     else tab = e.hasP ? 'U13hn' : 'U13d';
   }
+  if (tab === 'U5' && e.ivz) tab = 'U5z'; if ((tab === 'U5' || tab === 'U3') && e.ivh) tab = 'U5h';
+  if (tab === 'U13hn' && k && !(e.ivz && e.ivz.z)) tab = 'U13hk';
   const A = CO_FAHRT[tab] || CO_FAHRT.U13n;
   /* „Alle Intervalle …“ nur, wenn wirklich alle im Ziel lagen; sonst die Variante mit der Zahl */
-  let i = key.v % A.length; if (tab === 'U13h' && n < N) i = 1; if (tab === 'U13hn' && !N) i = 1;
+  let i = key.v % A.length; if (tab === 'U13h' && n < N) i = 1; if (tab === 'U13hn' && (!N || (e.ivz && e.ivz.z))) i = 1;
   return coFill(A[i][L], V) || A[A.length - 1][L];
 }
 /* Folge für morgen aus dem wirklichen Planstand (1.3); ändert nie den Plan */
@@ -360,7 +365,7 @@ function coFahrtLb(id, l, live){
     const L = lang() === 'en' ? 1 : 0; let e = null, key = null;
     if (live && live.cls && !live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : {u:coFahrtUrteil(live, {extra:true}), v:0, lob:0}; }
     else if (live && live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : coFahrtKey(live, {}); }
-    else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, x:{t:l.t}}; /* älterer Eintrag ohne Schlüssel: Intensität gilt nur als bewertet, wenn die Fahrt Wattdaten hat (sonst „Die Dauer hat gepasst“) */
+    else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, x:{t:l.t}, ...(l.zf === 1 ? {ivz:{}} : l.zf === 2 ? {ivh:1} : {})}; /* älterer Eintrag ohne Schlüssel: Intensität gilt nur als bewertet, wenn die Fahrt Wattdaten hat (sonst „Die Dauer hat gepasst“) */
       let pw = false; try { const ar = [...(S.arch || []), ...(S.man || [])].find(q => q && q.id === id); pw = !!(ar && ar.np > 0); } catch (er) { elog(er); }
       key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {}), v:0, lob:0, ...(pw ? {} : {d:1})}; e.hasP = pw; }
     else if (l && l.k === 'x') { e = {cls:l.cls}; key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {extra:true}), v:0, lob:0}; }
@@ -564,7 +569,7 @@ function coAwMini(x, pk){
     return {y:{...x, iv:v, m, n:v.seq || (x.iv.sets || 1) > 1 ? x.n + ' (halb)' : x.n.replace(/(\d+)\s*×\s*(\d+)/, v.reps + '×$2'), st:ivTxt(v) + '. Heute die halbe Zahl, Leistung und Pausen wie geplant.'}, rollen:true, frei:false};
   }
   if (x.t === 'long') { const m = r5(Math.max(60, Math.min(90, x.m / 2))); return m < x.m ? {y:{...D('base', 'Grundlage Z2', m, 56, 72, '90 U/min', `${mm(m)} locker in Zone 2, ohne Rampen und Intervalle.`, ''), ks:'long'}} : null; } /* ks: war eine Schlüsseleinheit (Konstanz zählt sie nicht als gefahren) */
-  const m = r5(Math.max(30, Math.min(60, x.m / 2))); return m < x.m ? {y:{...x, m, hi:Math.min(x.hi || 70, 70), iv:null, n:x.n + ' (kurz)', st:`${mm(m)} locker in Zone 2.`}} : {frei:true, text:['Die Einheit ist schon kurz.', 'The session is already short.']};
+  const m = r5(Math.max(30, Math.min(60, x.m / 2))); return m < x.m ? {y:{...wkAblWeg(x), m, hi:Math.min(x.hi || 70, 70), iv:null, n:wkAblWeg(x).n + ' (kurz)', st:`${mm(m)} locker in Zone 2.`}} : {frei:true, text:['Die Einheit ist schon kurz.', 'The session is already short.']};
 }
 function coAwLustJa(wie){
   const a = coAwNow(); if (!a || a.k !== 'lust') return; const t = todayIdx(), x = S.plan[t]; let pk = null, mi = null;

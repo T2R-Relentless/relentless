@@ -41,18 +41,22 @@ function wtNameGanz(a, i, m){
   ok(L.length && L.every(q => q.left >= sp.left - .5 && q.right <= sp.right + .5 && q.right <= zt.left && q.top >= b.top && q.bottom <= b.bottom), m + ': Name ganz in der Zeile: ' + n.textContent);
   for (let e = n; e !== z; e = e.parentElement) { const c = a.w.getComputedStyle(e); ok(c.textOverflow !== 'ellipsis' && c.overflowX === 'visible', m + ': nicht gekürzt'); }
 }
-/* Prüft jeden gezeichneten Block aller Tage gegen Dauer und % FTP; liefert den Höhenmaßstab der Woche */
+/* Prüft jeden gezeichneten Block aller Tage gegen Dauer und % FTP; liefert den Höhenmaßstab der Woche. F71: Streifen (wk-tf) liegen als
+   eigene Elemente am Ende und gehören zur Höhe ihres Blocks; nur Sprints (k 'spr') haben eine Mindestbreite, alle anderen Blöcke der Einheit
+   bleiben untereinander streng nach Dauer. */
 function wtMass(a, msg){
   const P = a.$('viewPlan'); let py = null, n = 0; const F = a.$('wkBlocks');
   wtZ(a).forEach((r, i) => {
     const g = r.querySelector('.wt-pf'), bl = F(P[i]), T = P[i].m * 60; if (!bl.length) { ok(!g, `${msg}: Tag ${i} ohne Profil`); return; }
-    const W = g.getBoundingClientRect(), S = [...g.querySelectorAll('svg > *')]; eq(S.length, bl.length, `${msg}: Tag ${i} ein Element je Block`); let t = 0;
-    const sv = g.querySelector('svg').getBoundingClientRect();
+    const W = g.getBoundingClientRect(), S = [...g.querySelectorAll('svg > *:not(.wk-tf)')], tf = [...g.querySelectorAll('svg > .wk-tf')], nS = bl.filter(b => b.k === 'spr').length; eq(tf.length, bl.filter(b => b.tfm).length, `${msg}: Tag ${i} ein Streifen je Block mit Vorgabe`); eq(S.length, bl.length, `${msg}: Tag ${i} ein Element je Block`); let x = 0;
+    const sv = g.querySelector('svg').getBoundingClientRect(), sB = nS ? 2 / 300 * W.width : 0, kB = (W.width - nS * sB) / (T - (nS ? nS * 10 : 0));
     bl.forEach((b, k) => {
       const q = S[k].getBoundingClientRect(), nm = `${msg}: ${P[i].n}, Block ${k + 1}`;
-      near(q.left - W.left, t / T * W.width, .15, nm + ' Beginn'); near(q.width, b.d / T * W.width, .15, nm + ' Breite nur nach Dauer');
-      const h = Math.max(b.a, b.b), s = q.height / h; if (py == null) py = s; near(q.height, h * py, .15, nm + ' Höhe nur nach % FTP');
-      near(q.bottom, sv.bottom, .1, nm + ' beginnt bei 0 %'); t += b.d; n++;
+      const br = b.k === 'spr' ? sB : b.d * kB; if (b.k === 'spr') ok(q.width >= 1, nm + ' Sprint sichtbar: ' + q.width);
+      near(q.left - W.left, x, .15, nm + ' Beginn'); near(q.width, br, .15, nm + ' Breite nur nach Dauer');
+      const st = b.tfm ? tf.shift().getBoundingClientRect() : null, hh = st ? q.bottom - st.top : q.height; if (st) ok(st.height >= 2 && st.top < q.top && Math.abs(st.left - q.left) < .2 && Math.abs(st.right - q.right) < .2, nm + ' Streifen an der Oberkante');
+      const h = Math.max(b.a, b.b), s = hh / h; if (py == null) py = s; near(hh, h * py, .15, nm + ' Höhe nur nach % FTP');
+      near(q.bottom, sv.bottom, .1, nm + ' beginnt bei 0 %'); x += br; n++;
     });
     near(S[S.length - 1].getBoundingClientRect().right - W.left, W.width, .3, `${msg}: ${P[i].n} füllt die Zeile`);
   });

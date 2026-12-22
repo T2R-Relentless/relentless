@@ -91,6 +91,8 @@
 <script src="sprache.test.js"></script>
 <script src="fortschritt.test.js"></script>
 <script src="woche-tage.test.js"></script>
+<script src="abschnitte.test.js"></script>
+<script src="intervalle-draussen.test.js"></script>
 <script>
   const q = new URLSearchParams(location.search), only = q.get('nur') ? new RegExp(q.get('nur'), 'i') : null;
   document.getElementById('run').onclick = () => (window.__run = runAll({only}));

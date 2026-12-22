@@ -79,8 +79,8 @@ function moveDay(i, j){
   note(`${DAYS[i]} verschoben`, `„${x.n}“ wurde von ${DAYS[i]} auf ${DAYS[j]} verschoben.`, -1); save(); render();
 }
 function cutDay(i){
-  const x = S.plan[i], h = HARD.includes(x.t), m = Math.max(h ? 45 : 30, Math.round(x.m * .7 / 5) * 5);
-  S.plan[i] = {...x, m, cut:true, st: x.st + (h ? ' Kürzung: nur Einfahren und Ausfahren verkürzen, die Intervalle bleiben.' : ' Auf die gekürzte Dauer angepasst.')};
+  const x = S.plan[i], h = HARD.includes(x.t), m = Math.max(h ? 45 : 30, Math.round(x.m * .7 / 5) * 5), z = wkAblKurz(x, m);
+  S.plan[i] = {...z, m, cut:true, st: z.st + (h ? ' Kürzung: nur Einfahren und Ausfahren verkürzen, die Intervalle bleiben.' : ' Auf die gekürzte Dauer angepasst.')};
   note(`${DAYS[i]} gekürzt`, `„${x.n}“ wurde von ${mm(x.m)} auf ${mm(m)} gekürzt. Nachholen ist nicht nötig, lieber frisch weitertrainieren als Umfang stapeln.`, -1); save(); render();
 }
 /* Zurücksetzen betrifft nur heute und die kommenden Tage: Vergangene und erledigte Tage bleiben, wie sie sind */
@@ -145,7 +145,7 @@ function wkComNeu(i){
   if (cr) return {y:cr, t:`${DAYS[i]}: doch nicht pendeln`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Ruhetag.`};
   if (x.comAdd && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch nicht pendeln`, x:`„${x.orig.n}“ fährst du am ${DAYS[i]} wieder am Stück, wie ursprünglich geplant.`};
   if (comWe(i) && !(x.t === 'com' || x.parts)) return null; /* F45/F46: am Wochenende kein Pendeln, ausschalten geht */
-  if (comAble(x, i)) { const y = splitComDay(S.p, x, i); return {y:{...y, comAdd:true, orig:x}, t:`${DAYS[i]}: Pendeltag`, x:`Du pendelst am ${DAYS[i]} mit dem Rad. „${x.n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`}; }
+  if (comAble(x, i)) { const y = splitComDay(S.p, x, i); return {y:{...y, comAdd:true, orig:x}, t:`${DAYS[i]}: Pendeltag`, x:`Du pendelst am ${DAYS[i]} mit dem Rad. „${wkAblWeg(x).n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`}; }
   if (x.noCom && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch pendeln`, x:`Du fährst am ${DAYS[i]} wieder mit dem Rad zur Arbeit, wie ursprünglich geplant.`};
   if (x.t === 'com') { const M = Math.min(x.m, lrcComLim(i)), d = x.m - M; return {y:{...D('base', 'Grundlage Z2', M, 56, 72, '90 U/min', `Statt Hin- und Rückweg eine Fahrt am Stück: ${mm(M)} konstant in Zone 2, Gespräch muss möglich sein.`, d > 0 ? 'Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.' : 'Gleicher Umfang wie das Pendeln, nur in einer Fahrt. Wenn die Zeit heute nicht reicht, nimm „Kürzen“ oder „Tag sperren“.'), noCom:true, orig:x},
     t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. Statt Hin- und Rückweg fährst du ${mm(M)} am Stück locker in Zone 2. Das ist ${d} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. Die ${mm(x.m)} fährst du stattdessen am Stück als lockere Grundlage, der Wochenumfang bleibt gleich.`}; }
