@@ -932,8 +932,8 @@ test('Reiner Pendeltag und geteilter Tag: nicht_pendeln wie „Heute nicht pende
   a.$("S.plan[1] = splitComDay(S.p, S.plan[1], 1)"); ok(a.$('S.plan[1].parts[0].iv'), 'geteilte Intervalle'); r = cwP(a, cwA('nicht_pendeln', 'diese:Di')); ok(r.ok, r.grund);
   eq(r.ex, {k:'nocom', i:1});
   r = cwP(a, cwA('nicht_pendeln', 'diese:Sa')); ok(!r.ok && /kein Pendeln geplant/.test(r.grund), 'P9: kein Pendeltag'); ok(!a.$('S.blocked[5]'), 'nie gesperrt');
-  r = cwP(a, cwA('nicht_pendeln', 'naechste:Do')); ok(!r.ok && /Woche im Voraus planen/.test(r.grund), 'P8: nächste Woche über „Woche im Voraus planen“');
-  r = cwP(a, cwA('doch_pendeln', 'naechste:Do')); ok(!r.ok && /Woche im Voraus planen/.test(r.grund));
+  r = cwP(a, cwA('nicht_pendeln', 'naechste:Do')); ok(!r.ok && /nächste Woche .*in den Details des Tages/.test(r.grund), 'P8: nächste Woche in den Details des Tages: ' + r.grund);
+  r = cwP(a, cwA('doch_pendeln', 'naechste:Do')); ok(!r.ok && /in den Details des Tages/.test(r.grund));
   r = cwP(a, cwA('doch_pendeln', 'diese:Do')); ok(!r.ok && /pendelst du schon/.test(r.grund));
   /* P6: zusätzlich pendeln am Ruhetag → Verweis auf die Zusatzfahrt mit Gegenvorschlag */
   r = cwP(a, cwA('doch_pendeln', 'diese:Fr')); ok(!r.ok && /Zusatzfahrt/.test(r.grund), r.grund); ok(r.gegen && r.gegen.ok && r.gegen.aktion === 'zusatz', 'Gegenvorschlag: lockere Zusatzfahrt');

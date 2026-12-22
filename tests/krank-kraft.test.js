@@ -289,7 +289,7 @@ test('F49 R2: Schontag nach Krankheit am Pendeltag – kein Pendeln geplant, Hin
   ok(/Dein Arbeitsweg ist länger als ein Schontag \(höchstens 45 Min\.\)/.test(d.tip), 'R4 Hinweis, weil 2 × 55 > 45');
   c = JSON.parse(schCard(a, 1)); ok(!/<s[ >]/.test(c.h), 'kein Durchstreichen mit „mehr als vorher“'); ok(/Arbeitsweg locker/.test(c.t) && /1:50 Std\./.test(c.t) && /2 × 55 Min\./.test(c.t), 'Anzeige „Arbeitsweg locker · 1:50 Std. (2 × 55 Min.)“');
   ok(/Sehr locker im kleinen Gang, Puls unter 60 % der maximalen Herzfrequenz\. Kein Tempo, keine Anstiege drücken\./.test(c.t), 'Teile mit R4-Text');
-  ok(/>Heute nicht pendeln</.test(c.x)); a.$('toggleCom(1)'); d = schD(a, 1); eq([d.t, d.m, d.noCom, d.schon], ['base', 45, true, 'ill'], 'zurück zum Schontag');
+  ok(/>Nicht pendeln</.test(c.x) && !/>Heute nicht pendeln</.test(c.x), 'Montag: Knopf für morgen ohne „Heute“'); a.setNow(at(2026, 12, 1)); ok(/>Heute nicht pendeln</.test(JSON.parse(schCard(a, 1)).x), 'am Dienstag selbst: „Heute nicht pendeln“'); a.setNow(at(2026, 11, 30)); a.$('toggleCom(1)'); d = schD(a, 1); eq([d.t, d.m, d.noCom, d.schon], ['base', 45, true, 'ill'], 'zurück zum Schontag');
   a.$('toggleCom(1)'); a.$('undo(0)'); d = schD(a, 1); eq([d.t, d.m, d.schon], ['com', 110, null], 'Gesund: Pendeltag wie geplant (über alle Schontag-Formen)');
   a.$("feelDay(0, 'sick')"); a.$('toggleCom(1)'); a.$('undo(1)'); eq(schD(a, 1).t, 'com', '„Originaleinheit wiederherstellen“ am Pendel-Schontag');
   a.noErrors();
@@ -299,7 +299,7 @@ test('F49 R1: krank oder Schmerzen am Pendeltag – kein Rad-Pendeln, Hinweis, �
   for (const lv of ['sick', 'inj']) {
     const a = await schApp(); a.$(`feelDay(1, '${lv}')`); const d = schD(a, 1);
     eq(d.m, 0, lv + ': Ruhetag'); ok(/Heute bitte nicht mit dem Rad zur Arbeit\. Nimm Bahn, Auto oder lass dich bringen\./.test(d.st), lv + ': Hinweis R1');
-    eq(a.$('wkComNeu(1)'), null, lv + ': kein Pendeln über toggleCom'); eq(a.$('wpComOk(S.wk, 1)'), false, lv + ': kein Pendeln in „Woche planen“');
+    eq(a.$('wkComNeu(1)'), null, lv + ': kein Pendeln über toggleCom'); eq(a.$('wpComOk(S.wk, 1)'), false, lv + ': kein Pendeln über wpCom');
     const c = JSON.parse(schCard(a, 1)); ok(!/>Doch pendeln<|>Pendeln</.test(c.x), lv + ': kein Knopf zum Pendeln'); a.noErrors();
   }
   const b = await schApp(); b.$("feelDay(2, 'sick')"); ok(!/Heute bitte nicht mit dem Rad/.test(schD(b, 2).st), 'kein Pendel-Hinweis an einem Nicht-Pendeltag'); b.noErrors();

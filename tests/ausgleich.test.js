@@ -1,5 +1,5 @@
-/* F46: Ausgleich aus „Auswirkungen auf deinen Plan“ (Fachregeln A1–A12), Samstag ohne Pendeln, „Woche planen“ statt
-   „Diese Woche nicht alles machbar?“ (Abschnitt nur noch ab der übernächsten Woche und vor dem Planstart), Zurücksetzen aus der Liste */
+/* F46: Ausgleich aus „Auswirkungen auf deinen Plan“ (Fachregeln A1–A12), Samstag ohne Pendeln, Sperren und Pendeln in den
+   Details des Tages in jeder Woche und vor dem Planstart (F70), Zurücksetzen und Löschen unter „Details zur Woche“ */
 R.file = 'ausgleich';
 const AG_D = d => ({goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-03-28', hours:12, startDate:'2026-11-09', commute:[false, false, false, false, false, false, false], ...d});
 const AG_TUE = at(2026, 11, 10);
@@ -119,7 +119,7 @@ test('Wochenwechsel: Ausgleich steht im Plan der Woche; passt die Einheit nicht 
   eq(a.$('impact()'), null, 'Ausgleich zählt in der laufenden Woche nicht als Änderung'); eq(a.$('impOps().length'), 0, 'kein Ausgleich mehr offen (Woche läuft)');
   const b = await boot({now:at(2026, 11, 17), store:a.store()}); L.forEach(o => eq(b.$(`S.plan[${o.i}].m`), o.u.m, 'nach Neustart'));
   /* Die verlängerte Einheit ändert sich vorher (Tag in Woche 2 „nicht möglich“) */
-  const c = await agApp(); await agGo(c); const o = c.$('impOps()')[0].o; c.page('week'); c.$(`wpToggle(S.wk); wpWeek(1); wpOff(2, ${o.i}); if (wpPend) wpGo(false)`);
+  const c = await agApp(); await agGo(c); const o = c.$('impOps()')[0].o; c.page('week'); c.$('goWeek(2)'); c.knopf(o.i, 'Tag sperren').click(); if (c.$('wpPend')) c.w.wpGo(false);
   ok(c.$(`S.ov[2].off[${o.i}]`), 'Tag gesperrt'); eq(c.$('impOps().length'), L.length, 'Ausgleich bleibt gespeichert');
   const P = c.$('genWeek(S.p, 2)'); ok(P[o.i].m !== o.u.m || !P[o.i].imp, 'nicht mehr angewendet'); ok(c.$("(genWeek(S.p, 2).woLost || []).some(x => x.wu === 'imp')"), 'als verfallen gemerkt');
   ok(/Dein Ausgleich „.+“ passt nach der Änderung nicht mehr zu diesem Tag/.test(c.$('woNote(genWeek(S.p, 2), 2)')), 'Hinweis in woNote');
@@ -184,63 +184,61 @@ test('Samstag in der laufenden Woche: bestehender Pendeltag lässt sich ausschal
   const a = await boot({now:AG_TUE}); makePlan(a, AG_D({commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30, hours:8}));
   a.$("S.plan[5] = S.plan[5].m > 0 ? S.plan[5] : D('base', 'Grundlage Z2', 90, 56, 72, '', 'x', 'y'); S.plan[5] = splitComDay(S.p, S.plan[5], 5); S.blocked = {}; S.done = {}; save(); render()");
   ok(a.$('!!S.plan[5].parts'), 'Samstag ist Pendeltag (alter Stand)');
-  ok(/Heute nicht pendeln/.test(a.$('ctl0(S.plan[5], 5, true)')), 'Tageskarte bietet Ausschalten an');
-  a.page('week'); a.$('wpToggle(S.wk)'); ok(a.$('wpComOn(1, 5)'), 'Liste: Pendeln an'); const tg = () => a.f.contentDocument.querySelectorAll('.wp-r')[5].querySelector('.wp-tg');
-  ok(tg() && !tg().disabled && tg().getAttribute('aria-disabled') !== 'true', 'Liste: Schalter bedienbar');
-  a.$('wpCom(1, 5); if (wpPend) wpGo(false)'); ok(!a.$('S.plan[5].parts') && a.$("S.plan[5].t !== 'com'"), 'ausgeschaltet'); ok(a.$('S.plan[5].m') > 0, 'Einheit bleibt');
-  ok(!a.$('wpComOn(1, 5)'), 'aus'); ok(tg().getAttribute('aria-disabled') === 'true', 'Schalter jetzt gesperrt');
-  a.$('wpCom(1, 5); if (wpPend) wpGo(false)'); ok(!a.$('S.plan[5].parts') && a.$("S.plan[5].t !== 'com'"), 'Liste: nicht wieder einschaltbar'); ok(/Am Wochenende kein Pendeln\./.test(a.text()), 'Hinweis');
+  ok(/>Nicht pendeln</.test(a.$('ctl0(S.plan[5], 5, true)')), 'Tageskarte bietet Ausschalten an (Dienstag: nicht „Heute“)');
+  a.page('week'); ok(a.$('wpComOn(1, 5)'), 'Pendeln an'); const tg = () => [...a.det(5).querySelectorAll('button')].filter(b => /pendeln/i.test(b.textContent));
+  eq(tg().map(b => [b.textContent.trim(), b.disabled]), [['Nicht pendeln', false]], 'Details: Knopf bedienbar');
+  tg()[0].click(); if (a.$('wpPend')) a.w.wpGo(false); ok(!a.$('S.plan[5].parts') && a.$("S.plan[5].t !== 'com'"), 'ausgeschaltet'); ok(a.$('S.plan[5].m') > 0, 'Einheit bleibt');
+  ok(!a.$('wpComOn(1, 5)'), 'aus'); eq(tg().length, 0, 'kein Knopf zum Einschalten');
+  a.$('wpCom(1, 5); if (wpPend) wpGo(false)'); ok(!a.$('S.plan[5].parts') && a.$("S.plan[5].t !== 'com'"), 'nicht wieder einschaltbar'); ok(/Am Wochenende kein Pendeln\./.test(a.text()), 'Hinweis');
   a.$('toggleCom(5)'); ok(!a.$('S.plan[5].parts') && a.$("S.plan[5].t !== 'com'"), 'Tageskarte: nicht wieder einschaltbar');
   ok(!/Doch pendeln|>Pendeln</.test(a.$('ctl0(S.plan[5], 5, true)')), 'Tageskarte zeigt keinen wirkungslosen Knopf zum Einschalten: ' + a.$('ctl0(S.plan[5], 5, true)').replace(/<[^>]+>/g, ' ').trim());
   a.noErrors();
 });
 
-/* ---------- Zurücksetzen aus der Liste „Woche planen“ ---------- */
+/* ---------- Zurücksetzen unter „Details zur Woche“ (bis F70 in der Liste „Woche planen“) ---------- */
 const AG_TD = {goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-03-28', hours:7, ftpSrc:'test', test0:true, startDate:'2026-11-09', commuter:true, commute:[false, true, false, true, true, false, false], commuteMin:30};
-test('Zurücksetzen aus der Liste: weggefallener Fitness-Check kommt zurück, eigene Vormerkung (wp:1) entfällt, kein doppelter Check', async () => {
+test('Zurücksetzen unter „Details zur Woche“: weggefallener Fitness-Check kommt zurück, eigene Vormerkung (wp:1) entfällt, kein doppelter Check', async () => {
   const a = await boot({now:at(2026, 11, 11)}); makePlan(a, AG_TD); const P0 = a.$('JSON.stringify(S.plan)'), w2 = a.$('JSON.stringify(genWeek(S.p, 2).map(x => x.t))');
   ok(a.$("S.plan.findIndex(x => x.t === 'test')") >= a.$('todayIdx()'), 'Check diese Woche ab heute');
-  a.page('week'); a.$('wpToggle(S.wk)'); for (const i of [2, 6, 5]) a.$(`wpOff(1, ${i}); if (wpPend) wpGo(false)`);
+  a.page('week'); ok(!a.f.contentDocument.querySelector('[onclick="wpReset();resetWeek()"]'), 'unverändert: kein Zurücksetzen'); for (const i of [2, 6, 5]) { a.knopf(i, 'Tag sperren').click(); if (a.$('wpPend')) a.w.wpGo(false); }
   eq(a.$("S.plan.filter(x => x.t === 'test').length"), 0, 'Check fällt weg'); ok(a.$('S.p.testDue && S.p.testDue.wp'), 'nachholen vorgemerkt (wp:1)');
-  const btn = a.f.contentDocument.querySelector('[onclick="wpReset();resetWeek()"]'); ok(btn && /Wochenplan zurücksetzen/.test(btn.textContent), 'Knopf am Ende der Liste'); btn.click();
+  const btn = a.f.contentDocument.querySelector('[onclick="wpReset();resetWeek()"]'); ok(btn && btn.closest('details.wksum') && /Wochenplan zurücksetzen/.test(btn.textContent), 'Knopf unter „Details zur Woche“'); btn.click();
   eq(a.$('S.blocked'), {}, 'Sperren aufgehoben'); eq(a.$('JSON.stringify(S.plan)'), P0, 'Woche wie neu erzeugt'); eq(a.$("S.plan.filter(x => x.t === 'test').length"), 1, 'Check wieder in dieser Woche');
   ok(!(a.$('S.p.testDue') && a.$('S.p.testDue.wp')), 'eigene Vormerkung zurückgenommen: ' + JSON.stringify(a.$('S.p.testDue')));
   eq(a.$('JSON.stringify(genWeek(S.p, 2).map(x => x.t))'), w2, 'nächste Woche ohne zusätzlichen Check'); a.noErrors();
 });
-test('Zurücksetzen aus der Liste: Sperren aus „Woche planen“ (wpJ) sauber gelöst, fremde Vormerkung bleibt, Sperren danach wie vorher', async () => {
+test('Zurücksetzen unter „Details zur Woche“: Sperren der Woche (wpJ) sauber gelöst, fremde Vormerkung bleibt, Sperren danach wie vorher', async () => {
   const a = await boot({now:at(2026, 11, 12)}); makePlan(a, AG_D({hours:8})); a.$('S.blocked = {}; S.done = {}; save()'); const P0 = a.$('JSON.stringify(S.plan)');
   const k = a.$('S.plan.findIndex((x, i) => i > 3 && x.m > 0 && !wpEvDay(x))'); ok(k > 3, 'Einheit nach heute: ' + k);
-  a.$(`wpBlockGo(${k})`); const st1 = a.$('JSON.stringify([S.plan, S.blocked])'); ok(a.$(`S.blocked[${k}] && S.plan[${k}].wpJ`), 'Sperre aus der Liste');
-  a.$("S.p.testDue = S.d.testDue = {from:'2026-11-30', w:1}; save()"); a.page('week'); a.$('wpToggle(S.wk)');
+  a.$(`wpBlockGo(${k})`); const st1 = a.$('JSON.stringify([S.plan, S.blocked])'); ok(a.$(`S.blocked[${k}] && S.plan[${k}].wpJ`), 'Sperre dieser Woche');
+  a.$("S.p.testDue = S.d.testDue = {from:'2026-11-30', w:1}; save()"); a.page('week');
   a.f.contentDocument.querySelector('[onclick="wpReset();resetWeek()"]').click();
   eq(a.$('S.blocked'), {}, 'keine Sperre mehr'); ok(a.$('S.plan.every(x => !x.wpJ && !x.held && !x.wpRep && !x.blocked)'), 'keine Reste der Sperre'); eq(a.$('JSON.stringify(S.plan)'), P0, 'Woche wie vorher');
   eq(a.$('S.p.testDue'), {from:'2026-11-30', w:1}, 'fremde Vormerkung (Krankheit) unangetastet');
   a.$(`wpBlockGo(${k})`); eq(a.$('JSON.stringify([S.plan, S.blocked])'), st1, 'erneut sperren: gleiches Ergebnis'); a.$(`wpBlockGo(${k})`); eq(a.$('JSON.stringify(S.plan)'), P0, 'freigeben: Original');
-  ok(!a.$('wpOn()') || !a.$('wpSel') && !a.$('wpPend'), 'Liste ohne Auswahl'); a.noErrors();
+  ok(!a.$('wpPend') && !a.$('wpMsg') && !a.$('mvAsk'), 'keine offene Rückfrage'); a.noErrors();
 });
 
-/* ---------- Abschnitt „Diese Woche nicht alles machbar?“ und Ende der Liste ---------- */
-test('Abschnitt nur noch ab der übernächsten Woche und vor dem Planstart; Liste endet mit Pendeltagen, Zurücksetzen bzw. Löschen', async () => {
+/* ---------- Sperren und Pendeln in jeder Woche, Ende von „Details zur Woche“ ---------- */
+test('F70 statt „nicht alles machbar?“: Sperren und Pendeln in den Details in jeder Woche und vor dem Planstart; „Details zur Woche“ mit Pendeltagen, Zurücksetzen bzw. Löschen', async () => {
   const D = {commuter:true, commute:[false, true, false, true, false, true, true], commuteMin:30, hours:8};
-  const a = await agApp(D, {cut:false}); a.page('week'); const doc = a.f.contentDocument, t = () => a.text();
-  ok(!/Diese Woche nicht alles machbar/.test(t()) && /Woche planen/.test(t()), 'diese Woche: nur „Woche planen“'); ok(!doc.querySelector('#fx-wp .chips'), 'keine Tagesreihen');
-  a.$('goWeek(S.wk + 1)'); ok(!/im Voraus planen/.test(t()) && /Woche planen/.test(t()), 'nächste Woche: nur „Woche planen“');
-  a.$('S.fold = {...S.fold, wp:true}; goWeek(S.wk + 2)'); ok(/Woche 3 im Voraus planen/.test(t()), 'übernächste Woche: Abschnitt'); ok(doc.querySelectorAll('#fx-wp .chips').length >= 2, 'mit Reihen');
-  ok(/Standard-Pendeltage: Di, Do\.( Ein Stern markiert Abweichungen vom Standard\.)? Am Wochenende kein Pendeln\./.test(t()), 'Pendeltage ohne Wochenende: ' + (t().match(/Standard-Pendeltage[^\n]*/) || [''])[0]);
-  a.$('goWeek(S.wk)'); a.$('wpToggle(S.wk)'); ok(/Standard-Pendeltage: Di, Do\. Am Wochenende kein Pendeln\./.test(t()), 'Liste: Pendeltage');
-  const body = () => doc.querySelector('.wp-body'), last = () => [...body().children].filter(e => e.offsetParent !== null || e.textContent.trim()).map(e => e.textContent.trim()).filter(Boolean);
-  const rs = body().querySelector('[onclick="wpReset();resetWeek()"]'); ok(rs, 'Zurücksetzen in der Liste'); ok(rs.getBoundingClientRect().height >= 44, 'Tippfläche 44 pt');
-  ok(!!(body().querySelector('.wp-list').compareDocumentPosition(rs) & 4), 'Zurücksetzen nach der Tagesliste'); ok(!/Angaben für diese Woche löschen/.test(body().innerText), 'diese Woche: kein Löschen');
-  a.$('wpWeek(1)'); ok(!body().querySelector('[onclick^="wpReset();clearOv"]'), 'nächste Woche ohne Angaben: kein Löschen'); ok(!body().querySelector('[onclick="wpReset();resetWeek()"]'), 'nächste Woche: kein Zurücksetzen');
-  const P2 = a.$('genWeek(S.p, 2)'), f = P2.findIndex((x, i) => x.m > 0 && i < 5); a.$(`wpOff(2, ${f}); if (wpPend) wpGo(false)`); ok(a.$(`S.ov[2].off[${f}]`), 'Angabe nächste Woche');
-  const cl = body().querySelector('[onclick^="wpReset();clearOv"]'); ok(cl && /Angaben für nächste Woche löschen/.test(cl.textContent), 'Löschen angeboten'); cl.click(); ok(!a.$('S.ov[2]'), 'gelöscht'); ok(a.$('wpOn()'), 'Liste bleibt offen');
-  await a.en(); a.$('wpWeek(0)'); ok(/Default commute days: Tue, Thu\. No commuting on weekends\./.test(t()), 'englisch: ' + (t().match(/Default commute[^\n]*/) || [''])[0]); ok(/Reset week plan|Reset/i.test(body().innerText) && !/zurücksetzen|Pendeltage/.test(body().innerText), 'Liste englisch');
-  /* ohne Pendeln: keine Zeile */
-  const n = await agApp({}, {cut:false}); n.page('week'); n.$('wpToggle(S.wk)'); ok(!/Standard-Pendeltage/.test(n.text()), 'ohne Pendeln keine Zeile'); ok(/Wochenplan zurücksetzen/.test(n.text()));
-  /* vor dem Planstart: Abschnitt bleibt der einzige Weg */
-  const v = await agApp(D, {cut:false, now:at(2026, 11, 3)}); ok(!v.$('hasStarted(S.p)'), 'Plan beginnt erst'); v.$('S.fold = {...S.fold, wp:true}; save()'); v.page('week');
-  ok(/nicht alles machbar|im Voraus planen/.test(v.text()), 'vor dem Start: Abschnitt'); eq(v.$('wpCard(S.wk)'), '', 'kein „Woche planen“'); ok(v.f.contentDocument.querySelectorAll('#fx-wp .chips').length >= 2, 'Reihen');
-  ok(/Standard-Pendeltage: Di, Do\./.test(v.text()), 'Pendeltage');
+  const a = await agApp(D, {cut:false}); a.page('week'); const doc = a.f.contentDocument, body = () => { const d = doc.querySelector('details.wksum'); d.open = true; return d; }, RS = '[onclick="wpReset();resetWeek()"]', CL = '[onclick^="wpReset();clearOv"]';
+  const wt = 'Standard-Pendeltage: Di, Do. Am Wochenende kein Pendeln.', bt = () => body().innerText.replace(/\s+/g, ' ');
+  for (const w of [1, 2, 3]) { a.$(`goWeek(${w})`); ok(!/nicht alles machbar|im Voraus planen|Woche planen/.test(a.voll()), `Woche ${w}: alter Abschnitt weg`); ok(bt().includes(wt), `Woche ${w}: Pendeltage ohne Wochenende: ` + bt()); ok(a.knopf(4, 'Tag sperren') && a.knopf(1, w === 1 ? 'Heute nicht pendeln' : 'Nicht pendeln') && a.knopf(4, 'Pendeln'), `Woche ${w}: Sperren und Pendeln`); }
+  /* laufende Woche: Zurücksetzen, sobald etwas geändert ist */
+  a.$('goWeek(1)'); ok(!body().querySelector(RS), 'unverändert: kein Zurücksetzen'); a.knopf(4, 'Tag sperren').click(); if (a.$('wpPend')) a.w.wpGo(false); const rs = body().querySelector(RS); ok(rs, 'Zurücksetzen'); ok(rs.getBoundingClientRect().height >= 44, 'Tippfläche 44 pt');
+  ok(!!(doc.getElementById('fx-wkd').compareDocumentPosition(rs) & 4), 'nach den Tagen'); ok(!body().querySelector(CL) && !/Angaben für diese Woche löschen/.test(bt()), 'diese Woche: kein Löschen'); rs.click(); eq(a.$('S.blocked'), {}, 'zurückgesetzt'); ok(!body().querySelector(RS), 'danach wieder ohne Knopf');
+  /* kommende Wochen: Löschen, sobald es Angaben gibt */
+  for (const [w, txt] of [[2, 'Angaben für nächste Woche löschen'], [3, 'Angaben für diese Woche löschen']]) { a.$(`goWeek(${w})`); ok(!body().querySelector(CL) && !body().querySelector(RS), `Woche ${w} ohne Angaben: weder Löschen noch Zurücksetzen`);
+    const f = a.$('viewPlan.findIndex((x, i) => x.m > 0 && i < 5)'); a.knopf(f, 'Tag sperren').click(); if (a.$('wpPend')) a.w.wpGo(false); ok(a.$(`S.ov[${w}].off[${f}]`), 'Angabe Woche ' + w);
+    const cl = body().querySelector(CL); eq(cl && cl.textContent.trim(), txt, 'Löschen angeboten'); await a.tick(30); cl.click(); ok(!a.$(`S.ov[${w}]`), 'gelöscht'); eq(a.$('vw'), w, 'Woche bleibt'); ok(doc.querySelector('details.wksum').open, '„Details zur Woche“ bleibt offen'); }
+  a.$('goWeek(1)'); a.knopf(4, 'Tag sperren').click(); if (a.$('wpPend')) a.w.wpGo(false); await a.en(); ok(/Default commute days: Tue, Thu\. No commuting on weekends\./.test(bt()), 'englisch: ' + bt()); ok(/Reset weekly plan/i.test(bt()) && !/zurücksetzen|Pendeltage/.test(bt()), 'Details englisch');
+  /* ohne Pendeln: keine Zeile, keine Knöpfe zum Pendeln */
+  const n = await agApp({}); n.page('week'); ok(!/Standard-Pendeltage/.test(n.voll())); ok(![...n.det(4).querySelectorAll('button')].some(b => /pendeln/i.test(b.textContent)), 'ohne Pendeln kein Knopf'); ok(/Wochenplan zurücksetzen/.test(n.voll()), 'geänderte Woche: Zurücksetzen');
+  /* vor dem Planstart: Sperren und Pendeln als Angabe der Startwoche, Freigeben und Löschen */
+  const v = await agApp(D, {cut:false, now:at(2026, 11, 3)}); ok(!v.$('hasStarted(S.p)'), 'Plan beginnt erst'); v.page('week'); const vd = v.f.contentDocument, f = v.$('viewPlan.findIndex((x, i) => x.m > 0 && i < 5 && !x.parts && x.t !== "com" && x.t !== "test")'); ok(f >= 0);
+  ok(v.voll().replace(/\s+/g, ' ').includes('Standard-Pendeltage: Di, Do.'), 'Pendeltage'); v.knopf(f, 'Tag sperren').click(); ok(v.$(`S.ov[1].off[${f}]`) && v.$(`viewPlan[${f}].m`) === 0, 'gesperrt'); ok(v.knopf(f, 'Tag wieder freigeben') && !v.knopf(f, 'Pendeln'), 'nur Freigeben'); v.knopf(f, 'Tag wieder freigeben').click(); ok(!v.$('S.ov[1]'), 'freigegeben');
+  v.knopf(f, 'Pendeln').click(); eq(v.$(`S.ov[1].com[${f}]`), true, 'Pendeln'); vd.querySelector(CL).click(); ok(!v.$('S.ov[1]'), 'gelöscht');
   a.noErrors(); n.noErrors(); v.noErrors();
 });
 
@@ -249,7 +247,7 @@ test('Löschen der nächsten Woche: gesperrter Check-Tag kommt zurück, Vormerku
   const a = await boot({now:at(2026, 11, 11)}); makePlan(a, {...AG_TD, test0:false}); const t = a.$('testWeeks(S.p).find(w => w > 2)'); ok(t > 2, 'Testwoche ' + t);
   a.setNow(at(2026, 11, 9 + 7 * (t - 2) + 1)); a.$('render()'); eq(a.$('S.wk'), t - 1, 'Woche davor');
   const i = a.$(`genWeek(S.p, ${t}).findIndex(x => x.t === 'test')`), w2 = a.$(`JSON.stringify(genWeek(S.p, ${t + 1}).map(x => x.t))`); ok(i >= 0, 'Check in der nächsten Woche');
-  a.page('week'); a.$('wpToggle(S.wk); wpWeek(1)');
+  a.page('week'); a.$(`goWeek(${t})`);
   for (const j of [i, 0, 1, 2, 3, 4, 5, 6]) { if (!a.$(`genWeek(S.p, ${t}).some(x => x.t === 'test')`)) break; if (!a.$(`((S.ov || {})[${t}] || {off:{}}).off[${j}]`)) a.$(`wpOff(${t}, ${j}); if (wpPend) wpGo(false)`); } /* Check rutscht zuerst auf einen anderen Tag */
   ok(a.$(`S.ov[${t}] && S.ov[${t}].off[${i}]`) && !a.$(`genWeek(S.p, ${t}).some(x => x.t === 'test')`), 'Check fällt in der Woche weg'); ok(a.$(`S.p.testDue && S.p.testDue.wp && S.p.testDue.w === ${t}`), 'Vormerkung wp:1');
   const cl = a.f.contentDocument.querySelector('[onclick^="wpReset();clearOv"]'); ok(cl, 'Löschen angeboten'); cl.click();

@@ -279,7 +279,7 @@ test('Tipps „Unterwegs“: mindestens 25, mit Quelle, nur im Reisekontext', as
 test('Anzeige: Woche mit Band und Ortszeit, Saisonplanung, Formkurve, Start', async () => {
   const a = await seasonWithRides(); a.w.rzSetMode('on'); const id = rzTrip(a, NY);
   ok(/Die App hat einen Vorschlag/.test(a.page(null)), 'Start: offener Vorschlag'); a.w.rzAccept(id);
-  a.w.navGo('week'); ok(!/Ich bin unterwegs/.test(a.text()) && /Tauschen, Pendeln, Tage sperren, Reisen/.test(a.text()), 'Woche: kein Knopf „Ich bin unterwegs“, Reisen in „Woche planen“ (F49)'); a.$('vw = 2; render();'); 
+  a.w.navGo('week'); ok(!/Ich bin unterwegs/.test(a.voll()) && a.w.document.querySelector('details.wksum #fx-wprz'), 'Woche: kein Knopf „Ich bin unterwegs“, Reisen in „Details zur Woche“ (F49, F70)'); a.$('vw = 2; render();'); 
   /* F70: Kennzeichen „Reise“ an jeder Tageszeile, das Band steht in der Karte des gewählten Tages (ab drei Etiketten in den Details) */
   const RT = a.$('[0, 1, 2, 3, 4, 5, 6].filter(i => rzAt(wkDay(2, i)))'); ok(RT.length >= 5, 'mindestens 5 Reisetage'); a.$('open = 0; render();');
   eq([...a.w.document.querySelectorAll('#wt-l .wt-row')].map((r, i) => /Reise/.test(r.textContent) ? i : -1).filter(i => i >= 0 && RT.includes(i)), RT, 'Kennzeichen an den Reisetagen');
@@ -311,33 +311,33 @@ test('Englisch: Reise-Seiten ohne fehlende Übersetzungen', async () => {
   eq([...a.w.__iMiss.values()], [], 'fehlende Übersetzungen'); a.noErrors();
 });
 
-/* F49: Reisen in „Woche planen“ (Bereich „Unterwegs“, Anker fx-wprz), Reisetage in der Tagesliste, Hinweis „Wusstest du schon?“ */
-test('F49: Bereich „Unterwegs“ in „Woche planen“ – mit und ohne Reise, Löschen mit Rückfrage, spätere Woche, Markierung, Hinweis', async () => {
+/* F49/F70: Reisen in „Details zur Woche“ (Bereich „Unterwegs“, Anker fx-wprz), Reisetage in der Tagesliste, Hinweis „Wusstest du schon?“ */
+test('F49/F70: Bereich „Unterwegs“ in „Details zur Woche“ – mit und ohne Reise, Löschen mit Rückfrage, spätere Woche, Markierung, Hinweis', async () => {
   const a = await seasonWithRides(), W = a.$('S.wk'), sec = w => a.$(`rzWpSec(${w})`);
-  eq(sec(W) + a.$('rzWpMark("2026-11-17")'), '', 'Reisemodus aus: nichts'); ok(!/Reisen<\/span>/.test(a.$('wpCard(S.wk)')), 'Untertitel ohne „Reisen“');
-  a.w.rzSetMode('on'); ok(/Tauschen, Pendeln, Tage sperren, Reisen/.test(a.$('wpCard(S.wk)')), 'Untertitel mit „Reisen“');
+  eq(sec(W) + a.$('rzWpMark("2026-11-17")'), '', 'Reisemodus aus: nichts'); ok(!/fx-wprz/.test(a.$(`wpWeekCtl(${W})`)), '„Details zur Woche“ ohne Reisen');
+  a.w.rzSetMode('on'); ok(/fx-wprz/.test(a.$(`wpWeekCtl(${W})`)), '„Details zur Woche“ mit Reisen');
   let h = sec(W); ok(/id="fx-wprz"/.test(h) && /In dieser Woche ist keine Reise eingetragen\./.test(h) && /Reise eintragen/.test(h), 'ohne Reise: Hinweis und „Reise eintragen“');
   ok(/class="rzib"/.test(h) && /rzNew\('2026-11-11'\)/.test(h), 'Koffer mit Abstand, Beginn heute');
   const id = rzTrip(a, NY); ok(!/New York/.test(sec(W)), 'Reise der nächsten Woche nicht in dieser Woche');
   h = sec(W + 1); ok(/New York/.test(h) && /16\.11\. – 20\.11\./.test(h) && / · Flug/.test(h) && /Bearbeiten/.test(h) && /Löschen/.test(h), 'mit Reise: Zeitraum, Art, Bearbeiten, Löschen');
   ok(/wp-rzm/.test(a.$('rzWpMark("2026-11-17")')) && a.$('rzWpMark("2026-11-25")') === '', 'Reisetag markiert, andere Tage nicht');
-  a.w.rzAccept(id); a.$(`wpUiSet({on:true, nx:1}); navGo('week'); render();`); ok(a.w.document.querySelector('#fx-wprz [data-rz]'), 'im Sheet der nächsten Woche');
-  ok(a.w.document.querySelectorAll('.wp-rzm').length >= 4, 'Reisetage in der Tagesliste markiert');
-  a.$(`rzDel('${id}')`); ok(/Löschen und zurücknehmen/.test(a.w.document.getElementById('fx-wprz').innerText), 'angenommene Reise: Rückfrage im Sheet'); eq(a.$('rzTrips().length'), 1, 'noch nicht gelöscht');
+  a.w.rzAccept(id); a.$(`navGo('week'); goWeek(${W + 1}); wkSumOpen = true; render();`); ok(a.w.document.querySelector('#fx-wprz [data-rz]'), 'in den Details der nächsten Woche'); const rei = () => wtZ(a).map((r, i) => /Reise/.test(r.textContent) ? i : -1).filter(i => i >= 0);
+  eq(rei().filter(i => i < 5), [0, 1, 2, 3, 4], 'Reisetage (16.–20.11.) an den Tageszeilen markiert'); ok(rei().every(i => i < 5 || a.$(`!!rzBadge(viewPlan[${i}], wkDay(${W + 1}, ${i}))`)), 'danach nur Tage, die wegen der Reise angepasst sind: ' + rei());
+  a.$(`rzDel('${id}')`); ok(/Löschen und zurücknehmen/.test(a.w.document.getElementById('fx-wprz').innerText), 'angenommene Reise: Rückfrage in den Details'); eq(a.$('rzTrips().length'), 1, 'noch nicht gelöscht');
   a.$(`rzDel('${id}', true)`); eq(a.$('rzTrips().length'), 0, 'nach Bestätigung gelöscht'); ok(/In dieser Woche ist keine Reise eingetragen/.test(a.w.document.getElementById('fx-wprz').innerText));
-  /* spätere Woche: im aufklappbaren Abschnitt „Woche … im Voraus planen“ */
+  /* spätere Woche: ebenso unter „Details zur Woche“ */
   rzTrip(a, {from:'2026-12-08', to:'2026-12-10', dest:'Paris', tzDest:'Europe/Paris', travelHours:2}); const wP = a.$("Math.floor(ddiff(S.p.start, '2026-12-09') / 7) + 1"); ok(wP >= W + 2, 'Woche der Paris-Reise liegt später: ' + wP);
-  a.$('S.fold = S.fold || {}; S.fold.wp = true;'); ok(/id="fx-wprz"/.test(a.$(`weekPanel(${wP}, false)`)) && /Paris/.test(a.$(`weekPanel(${wP}, false)`)), 'spätere Woche: Bereich im Abschnitt');
-  ok((a.$(`weekPanel(${wP}, false)`).match(/wp-rzm/g) || []).length >= 3, 'spätere Woche: Reisetage in „Kein Training möglich“ mit Koffer');
-  /* Hinweis „Wusstest du schon?“: Knopf öffnet „Woche planen“ und springt zum Bereich */
-  const k = a.$("DYK.find(d => d[0] === 'rzwp')[3]"); eq(k, 'rzWpDyk()', 'Knopf mit Anker'); a.$('wpUiSet({on:false, nx:0}); navGo(null); render();'); a.$(k); await new Promise(r => setTimeout(r, 200));
-  ok(a.$('wpOn()') && a.w.document.getElementById('fx-wprz'), '„Woche planen“ offen, Bereich da'); ok(a.w.document.getElementById('fx-wprz').classList.contains('dyk-hit'), 'Bereich hervorgehoben');
+  a.$(`goWeek(${wP})`); const pz = a.w.document.querySelector('details.wksum #fx-wprz'); ok(pz && /Paris/.test(pz.textContent), 'spätere Woche: Bereich vorhanden');
+  eq(rei(), [1, 2, 3], 'spätere Woche: Reisetage (8.–10.12.) an den Tageszeilen');
+  /* Hinweis „Wusstest du schon?“: Knopf öffnet „Details zur Woche“ und springt zum Bereich */
+  const k = a.$("DYK.find(d => d[0] === 'rzwp')[3]"); eq(k, 'rzWpDyk()', 'Knopf mit Anker'); a.$('wkSumOpen = false; navGo(null); render();'); a.$(k); await new Promise(r => setTimeout(r, 200));
+  ok(a.w.document.querySelector('details.wksum[open] #fx-wprz'), '„Details zur Woche“ offen, Bereich da'); ok(a.w.document.activeElement.closest('#fx-wprz'), 'Fokus im Bereich'); ok(a.w.document.getElementById('fx-wprz').classList.contains('dyk-hit'), 'Bereich hervorgehoben');
   a.noErrors();
 });
 
 test('F49: Hinweis bei ausgeschaltetem Reisemodus führt zu den Einstellungen, Startseite mit Abstand Koffer–Text', async () => {
   const a = await seasonWithRides(); a.$('rzWpDyk()'); await new Promise(r => setTimeout(r, 120));
-  eq(a.$('rzOn()'), false, 'nicht automatisch eingeschaltet'); ok(a.w.document.getElementById('fx-rz'), 'Einstellungen Reisemodus offen'); ok(!a.$('wpOn()'), '„Woche planen“ nicht geöffnet');
+  eq(a.$('rzOn()'), false, 'nicht automatisch eingeschaltet'); ok(a.w.document.getElementById('fx-rz'), 'Einstellungen Reisemodus offen'); ok(a.$('pg') !== 'week' && !a.$('wkSumOpen'), 'Woche nicht geöffnet');
   a.w.rzSetMode('on'); const id = rzTrip(a, {from:'2026-11-10', to:'2026-11-13', dest:'Hamburg', tzDest:'Europe/Berlin', travelHours:2}); a.w.rzAccept(id);
   const h = a.$('rzHome()'); ok(/Hamburg/.test(h) && /class="rzib"/.test(h) && !/inline-flex/.test(h), 'Startseite: Koffer mit Abstand (.rzib)');
   ok(!/inline-flex items-center gap-2/.test(a.$('rzWizard() + rzDayUi(S.plan[todayIdx()] || {}, todayIdx(), true, iso(0))')), 'auch Assistent und Tageskarte');

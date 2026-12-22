@@ -42,5 +42,5 @@ test('F49: Schontag-Pendeln, Bereich „Unterwegs“, Hinweis und Übungs-Chip a
   eq(t('Arbeitsweg locker'), 'Easy commute'); eq(t('2 × 55 Min.'), '2 × 55 min');
   eq(t('Arbeitsweg locker, 2 × 55 Min.: Wasser reicht. Wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.'), "Easy commute, 2 × 55 min: water is enough. Have a proper breakfast and lunch so you're not empty on the way home.");
   eq(t('Bist du doch geradelt, tippe vorher auf ‚Doch pendeln‘, damit die Belastung stimmt.'), 'If you did ride, tap ‘Commute after all’ first so your load is right.'); eq(t('Befinden'), 'Wellbeing');
-  const d = a.$("DYK.find(x => x[0] === 'rzwp')"); eq(t(d[1]), "You now add trips right in “Plan week”. There you see the week's trips, edit or delete them and add new ones."); eq(t(d[2]), "Go to this week's trips");
+  const d = a.$("DYK.find(x => x[0] === 'rzwp')"); eq(t(d[1]), "You add trips right in the week view under “Week details”. There you see the week's trips, edit or delete them and add new ones."); eq(t(d[2]), "Go to this week's trips");
 });

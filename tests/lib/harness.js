@@ -92,6 +92,16 @@ async function boot({now = NOW0, store = null} = {}){
     tick:(ms = 0) => new Promise(r => setTimeout(r, ms)),
     /* F70: Wochenseite – Tageszeile antippen; danach steht dieser Tag in der Tageskarte (#fx-wkt) */
     tag(i){ w.document.querySelectorAll('#wt-l .wt-row')[i].click(); return app.text(); },
+    /* F70: Details des Tages i samt „Einheit anpassen“ öffnen; liefert die Tageskarte (#fx-wkt) */
+    det(i){ app.tag(i); const K = () => w.document.getElementById('fx-wkt'); if (K().querySelector('.wt-det').getAttribute('aria-expanded') !== 'true') K().querySelector('.wt-det').click(); const d = K().querySelector('details.dadj'); if (d) d.open = true; return K(); },
+    /* Knopf in den Details des Tages i nach genauer Beschriftung (undefined, wenn es ihn nicht gibt) */
+    knopf(i, txt){ return [...app.det(i).querySelectorAll('button')].find(b => b.textContent.trim() === txt); },
+    /* Tageszeile i halten und auf Zeile j ziehen (Zeigerereignisse wie am Bildschirm). Danach kurz warten: Die App verschluckt den Klick direkt nach dem Loslassen. */
+    async zug(i, j, halt = 400){
+      const h = f.style.height, Z = k => w.document.querySelectorAll('#wt-l .wt-row')[k], m = k => { const r = Z(k).getBoundingClientRect(); return {x:r.left + r.width / 2, y:r.top + r.height / 2}; };
+      const ev = (t, q) => (w.document.elementFromPoint(q.x, q.y) || w.document.body).dispatchEvent(new w.PointerEvent(t, {bubbles:true, cancelable:true, clientX:q.x, clientY:q.y, pointerId:1, isPrimary:true}));
+      f.style.height = '1700px'; try { await app.tick(20); Z(i).scrollIntoView({block:'center', behavior:'instant'}); ev('pointerdown', m(i)); await app.tick(halt); const q = m(j); Z(i).dispatchEvent(new w.PointerEvent('pointermove', {bubbles:true, clientX:q.x, clientY:q.y, pointerId:1, isPrimary:true})); ev('pointerup', q); } finally { f.style.height = h; } await app.tick(420);
+    },
     page(k){ w.goPg(null); if (k) w.goPg(k); return app.text(); },
     async en(){ await w.i18nLoad(); w.setLang('en'); },
     noErrors(msg){ const e = w.__errs.filter(x => !/Netz im Test gesperrt/.test(x)); if (e.length) throw new Fail(`${msg || 'Laufzeitfehler'}: ${e.slice(0, 3).join(' | ')}`); }

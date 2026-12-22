@@ -1,5 +1,5 @@
 /* F47: Woche aufgeräumt – „Wochenbilanz“ mit Soll-Ist-Balken (gefahren / offen / fehlt), nur bei Abweichung oder
-   eingeplantem Ausgleich, offen bei möglichem Ausgleich, über „Woche planen“; Zusatzfahrt in der Bilanz statt eigenem Kasten;
+   eingeplantem Ausgleich, offen bei möglichem Ausgleich, vor „Details zur Woche“; Zusatzfahrt in der Bilanz statt eigenem Kasten;
    Kopf der Woche in einer Zeile; .fit-Link am Ende; Durchstreichen nur bei echter Änderung; höchstens 2 Etiketten; Pendel-Symbol */
 R.file = 'wochenbilanz';
 const WB_D = d => ({goal:'ftp', ftp:230, ftpTarget:260, endDate:'2027-03-28', hours:12, startDate:'2026-11-09', commute:[false, false, false, false, false, false, false], ...d});
@@ -173,12 +173,12 @@ test('Ziel je Zielart (W3), Krankheit „Ziel später prüfen“, Müdigkeit „
   a.noErrors(); b.noErrors();
 });
 
-test('Reihenfolge (F70): Tage, Tageskarte, Wochenbilanz, „Woche planen“, Details zur Woche; Details zu; kein Satz zu freien Tagen; .fit-Link am Ende', async () => {
-  const a = await wbApp(); const d = wbDoc(a), i = d.getElementById('fx-imp'), wp = d.getElementById('fx-wp'), wkd = d.getElementById('fx-wkd'), wkt = d.getElementById('fx-wkt'), det = d.querySelector('details.wksum');
-  ok(i && wp, 'beide da'); ok(i.compareDocumentPosition(wp) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'Bilanz vor „Woche planen“');
+test('Reihenfolge (F70): Tage, Tageskarte, Wochenbilanz, Details zur Woche; Karte „Woche planen“ entfällt; Details zu; kein Satz zu freien Tagen; .fit-Link am Ende', async () => {
+  const a = await wbApp(); const d = wbDoc(a), i = d.getElementById('fx-imp'), wkd = d.getElementById('fx-wkd'), wkt = d.getElementById('fx-wkt'), det = d.querySelector('details.wksum');
+  ok(i && det, 'beide da'); ok(!d.getElementById('fx-wp') && !d.getElementById('fx-woplan') && !/Woche planen/.test(a.voll()), 'Karte „Woche planen“ entfällt');
   /* F70: Die Tage stehen mit der Tageskarte ganz oben, die Zeile „Geplant … von …“ als erste Zeile in den Details zur Woche */
   const vor = (x, y) => !!(x.compareDocumentPosition(y) & a.w.Node.DOCUMENT_POSITION_FOLLOWING);
-  ok(vor(wkd, wkt) && vor(wkt, i) && vor(wp, det), 'Tage, Tageskarte, Bilanz, „Woche planen“, Details zur Woche');
+  ok(vor(wkd, wkt) && vor(wkt, i) && vor(i, det), 'Tage, Tageskarte, Bilanz, Details zur Woche');
   const t = a.text(), z1 = q => q.querySelector('details.wksum p').textContent; ok(/^Geplant \d+:\d\d von \d+:\d\d Std\. · TSS ~\d+$/.test(z1(d)), 'Geplant von verfügbar in einer Zeile: ' + z1(d));
   ok(!/geplant von|verfügbar|freie Tage|freien Tag\. Erholung/.test(t), 'alter Kopf und Satz zu freien Tagen entfallen');
   ok(det && !det.open, 'Details zu'); ok(/Zeit nach Belastungsbereich/.test(det.textContent), 'Belastungsbereiche in den Details');
@@ -187,7 +187,7 @@ test('Reihenfolge (F70): Tage, Tageskarte, Wochenbilanz, „Woche planen“, Det
   ok(!wkd.contains(fb) && (wkd.compareDocumentPosition(fb) & a.w.Node.DOCUMENT_POSITION_FOLLOWING), 'Link nach der Tagesliste');
   ok(fb.getBoundingClientRect().height >= 44, 'Tippfläche Link ≥ 44');
   await a.en(); const e = a.page('week'); ok(/^Planned \d+:\d\d of \d+:\d\d h · TSS ~\d+$/.test(z1(wbDoc(a))) && /Week details/.test(e), 'englisch: ' + e.slice(0, 300));
-  ok(wbDoc(a).getElementById('fx-imp').compareDocumentPosition(wbDoc(a).getElementById('fx-wp')) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'englisch: gleiche Reihenfolge'); a.noErrors();
+  ok(wbDoc(a).getElementById('fx-imp').compareDocumentPosition(wbDoc(a).querySelector('details.wksum')) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'englisch: gleiche Reihenfolge'); a.noErrors();
 });
 
 test('Zusatzfahrt: in der Wochenbilanz statt eigenem Kasten, wenn die Karte sichtbar ist; sonst Kasten fx-rd wie bisher', async () => {

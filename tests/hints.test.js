@@ -73,7 +73,7 @@ test('Fußnoten: kein Stern ohne Marke und keine Marke ohne Fußnote auf allen H
   for (const sc of SCEN) {
     const a = await boot(); makePlan(a, sc.d, sc.subs); a.page(null); chk(a, sc.id + ' start');
     for (const k of PAGES.concat(['svo2', 'sprof', 'shg', 'set-coach'])) { a.page(k); chk(a, sc.id + ' ' + k); }
-    a.page('week'); a.w.tog(a.$('S.plan').findIndex(x => x.m > 0)); chk(a, sc.id + ' Tag offen'); a.$('wpToggle(S.wk)'); chk(a, sc.id + ' Woche planen');
+    a.page('week'); a.w.tog(a.$('S.plan').findIndex(x => x.m > 0)); chk(a, sc.id + ' Tag offen'); a.$('wkSumOpen = true; render()'); chk(a, sc.id + ' Details zur Woche'); for (const w of [1, 2]) { a.$(`goWeek(S.wk + ${w}); wkSumOpen = true; wpOff(S.wk + ${w}, 2); if (wpPend) wpGo(false)`); a.det(2); chk(a, sc.id + ' gesperrter Tag, Woche +' + w); }
     a.$('edit()'); for (let s = 1; s <= 5; s++) { a.$(`S.step = ${s}; render()`); chk(a, sc.id + ' Plan anpassen ' + s); }
     a.noErrors('Fußnoten ' + sc.id);
   }
