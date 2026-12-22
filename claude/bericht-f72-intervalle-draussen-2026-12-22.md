@@ -2,7 +2,7 @@
 
 - Branch: `feature/f71-sprints-trittfrequenz` (ein Pull Request mit F71)
 - Grundlagen: `claude/fachregeln-f72-…` (mit Nachtrag), `claude/plan-f72-…`
-- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI) · Browser-Tests: TESTZAHL · `--finger` 5 ✓
+- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI) · Browser-Tests: alle 1237 ✓ · `--finger` 5 ✓
 
 ## Neu
 - **Kurze Stopps** (mind. 5 Sek. unter 30 % FTP) werden in Intervallen ab 3 Min. herausgerechnet, höchstens 15 % der Dauer und 120 Sek. je Intervall.
