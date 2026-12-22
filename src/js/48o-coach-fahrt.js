@@ -374,7 +374,7 @@ function dfxLokal(f){
   if (f.nodata) return {a:`${mm(Math.round(dfxSec(e) / 60))}${e.km > 0 ? ` · ${lang() === 'en' ? String(e.km) : String(e.km).replace('.', ',')} km` : ''}`, b:'Ohne Watt- und Pulsdaten ist die Fahrt nicht bewertbar.', t:''};
   if (f.extra) return {a:m[0] || '', b:m.slice(1, 3).join(' '), t:''};
   const warn = e.hrk && e.hrk.l === 'warn' ? e.hrk.t : '';
-  return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, 2), warn].filter(Boolean).join(' ')};
+  return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, e.ivz || (Array.isArray(e.iv) && e.iv.some(q => q.kz)) ? 3 : 2), warn].filter(Boolean).join(' ')};
 }
 /* „So geht’s weiter“: adj der App wörtlich (FA-18); bei Zusatzfahrten Anpassung oder der letzte Satz der Auswertung */
 function dfxWeiter(f, v){

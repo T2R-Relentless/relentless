@@ -125,3 +125,25 @@ test('Entlastung nur bei „under“: gerettete Einheiten lösen nichts aus und 
   for (const [k, n] of [[2, 0], [3, 0], [10, 0], [12, 0], [13, 0], [4, 1], [7, 1], [9, 1]]) { a.$('__ae.length = 0; S.p.exe = {}'); const [x] = IV_BSP[k], v = ivBsp(k); a.$(`S.plan[1] = ${JSON.stringify({...x, m:Math.round(v.length / 60), st:'x', tip:'', cad:''})}`); const e = a.w.exeStore(1, ivA(v), v, null); eq(a.$('__ae.length'), n, 'Nr. ' + k); ok(!e.acts.length, 'Nr. ' + k + ': keine Knöpfe'); }
   a.noErrors();
 });
+
+test('Anzeige und Texte: Stopps, verkürzt, unterbrochen, Zeit fehlte; je Fall ein Satz, Deutsch und Englisch', async () => {
+  const a = await ivApp(), F = {}, B = {}, txt = h => { const d = a.w.document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' '); };
+  const zeige = k => { const v = ivBsp(k), e = ivEv(a, IV_BSP[k][0], v); e.ser = {p:Array.from({length:Math.ceil(v.length / 20)}, (_, i) => v[i * 20]), b:20}; e.ftp = IV_F; F[k] = e; B[k] = a.w.exeBody(e, 1, 1); return txt(B[k]); };
+  let t = zeige(2); ok(/3 von 3 im Ziel/.test(t) && /Kurze Stopps in 3 Intervallen, zusammen 3 Min\., zählen nicht mit\. Gewertet ist die Leistung beim Fahren\./.test(t) && /Draußen hilft eine Strecke mit wenig Ampeln/.test(t) && /1: 228 W ✓/.test(t), t); ok(!/anteilig|unterbrochen|Müdigkeit/.test(t));
+  t = zeige(3); ok(/1 von 3 im Ziel · 2 verkürzt/.test(t) && /2 von 3 Intervallen waren etwas kürzer als geplant, die Leistung passte\. Sie zählen anteilig\./.test(t) && /1 von 3 Intervallen im Zielbereich, 2 verkürzt\./.test(t), t); ok(!/Ampeln|Kurze Stopps/.test(t)); eq((B[3].match(/stroke-dasharray="3 2"/g) || []).length, 2, 'Rahmen gestrichelt'); eq((B[3].match(/#1f5f9e/g) || []).length > 0, true, 'eigene Farbe');
+  t = zeige(13); ok(/5 von 5 Intervallen waren etwas kürzer/.test(t) && /Ampeln/.test(t) && !/Kurze Stopps/.test(t), t);
+  t = zeige(10); ok(/40 von 40 Min\. im Ziel · unterbrochen/.test(t) && /Zusammen bist du 40 von 40 Min\. im Zielbereich gefahren/.test(t) && !/zu schwach/.test(t), t);
+  t = zeige(9); ok(/1 von 2 im Ziel · Zeit fehlte/.test(t) && /es fehlte Zeit im Zielbereich: 32 von 40 Min\. Warum, kann die App nicht erkennen\./.test(t) && /1 zu kurz\./.test(t), t); ok(!/Müdigkeit|FTP im Plan zu hoch|gut schlafen|zu schwach/.test(t), 'kein Vorwurf zur Leistung');
+  t = zeige(7); ok(/1 von 3 im Ziel · zu schwach/.test(t) && /Müdigkeit/.test(t) && /gut schlafen/.test(t) && /2 darunter\./.test(t) && !/Zeit fehlte|kurz/.test(t.split('Details zur Bewertung')[0].replace('kurzen', '')), t);
+  const satz = e => e.msgs.filter(m => /Stopps|anteilig|unterbrochen|fehlte Zeit/.test(m)).length; Object.keys(F).forEach(k => eq(satz(F[k]), k === '7' ? 0 : 1, 'ein Satz, Nr. ' + k));
+  const K = e => a.$('coFahrtSatz')(e, {u:e.verdict === 'under' ? 'U5' : 'U13', v:0, lob:0}, 0); ok(/fehlte Zeit/.test(K(F[9])), K(F[9])); ok(/unter dem Ziel/.test(K(F[7]))); eq(K(F[10]), 'Leistung und Dauer im Plan.');
+  await a.en(); a.w.__iMiss = new Map(); const E = Object.values(F).flatMap(e => [...e.msgs, ...a.w.exeFb(e).tips, ...a.w.exeRows(e, 1, 1).map(q => q[2])]).concat(a.$("DYK.find(q => q[0] === 'ivstopp')").slice(1, 3)); E.forEach(m => a.w.trText(m)); eq([...a.w.__iMiss.keys()], [], 'alles übersetzt');
+  eq(a.w.trText(F[2].msgs[2]), "Short stops in 3 intervals, 3 min in total, don't count. The rating uses your power while riding."); eq(a.w.trText(F[9].msgs[2]), "The power was right, but time in the target range was missing: 32 of 40 min. The app can't tell why."); ok(/1 of 3 intervals in the target range, 2 shortened\./.test(txt(a.w.exeBody(F[3], 1, 1)))); ok(/3 of 3 intervals in the target range\./.test(txt(a.w.exeBody(F[2], 1, 1))), 'Verlauf ohne Besonderheit'); a.noErrors();
+});
+
+test('Altdaten: gespeicherte Bewertung ohne neue Felder unverändert angezeigt und gespeichert; neue Felder sind für ältere Fassungen lesbar', async () => {
+  const a = await ivApp(), v = ivBsp(2), h = ivAlt(IV_A, v), e = {...ivEv(a, IV_A, v), iv:h.iv, verdict:h.verdict, score:h.score, msgs:h.msgs, grade:'Teilweise umgesetzt', at:1}; delete e.ivz;
+  const vor = JSON.stringify(e), t = a.w.exeBody(e, 1, 1); eq(JSON.stringify(e), vor); ok(/0 von 3 im Ziel · zu schwach/.test(t) && !/verkürzt|Zeit fehlte|stroke-width="2\.6"/.test(t), 'wie bisher'); ok(/209 W ↓/.test(t), 'Rohwert');
+  a.$(`S.p.exe = {[S.wk + '-1']:${vor}}; save(); exeHrSync(true)`); const s = a.$("S.p.exe[S.wk + '-1']"); eq([s.verdict, s.score, s.iv], [e.verdict, e.score, e.iv], 'nicht neu gerechnet');
+  for (const k of Object.keys(IV_BSP)) ivEv(a, IV_BSP[k][0], ivBsp(k)).iv.forEach(f => ok(['in', 'over', 'under', 'miss'].includes(f.st) && f.w > 0, 'Nr. ' + k)); eq(a.$('DYK_FN.dykRides') != null, true); eq(a.$('WN_DATA[275].length'), 2); a.noErrors();
+});

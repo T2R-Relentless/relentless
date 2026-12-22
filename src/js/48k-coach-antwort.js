@@ -209,6 +209,7 @@ const CO_FAHRT = {
   U4:[['Geplant war locker, gefahren bist du Intervalle.', 'Easy was planned, you rode intervals.'], ['Du bist Intervalle gefahren, im Plan stand eine lockere Einheit.', 'You rode intervals, the plan had an easy session.']],
   U7:[['Intervalle geschafft, aber härter als vorgegeben.', 'Intervals done, but harder than prescribed.'], ['Die Intervalle lagen über der Vorgabe.', 'The intervals were above the target.']],
   U5:[['Die Intervalle lagen heute unter dem Ziel. Das kommt vor.', "Today's intervals were below target. It happens."], ['Heute lagen die Intervalle unter dem Ziel. So ein Tag kommt vor.', 'The intervals were below target today. Days like this happen.']],
+  U5z:[['Heute fehlte Zeit im Zielbereich, die Leistung passte.', 'Time in the target range was missing today, the power was right.'], ['Die Leistung passte, nur die Zeit im Zielbereich war zu kurz.', 'The power was right, only the time in the target range was too short.']], /* F72 */
   U3:[['Das war eine lockere Fahrt, nicht die geplante Einheit.', 'That was an easy ride, not the planned session.'], ['Gefahren bist du locker, im Plan stand eine harte Einheit.', 'You rode easy, the plan had a hard session.']],
   U2:[['Als Fitness-Check zählt diese Fahrt nicht.', "This ride doesn't count as a fitness check."], ['Diese Fahrt kann ich nicht als Fitness-Check werten.', "I can't count this ride as a fitness check."]],
   U1:[['Ohne Watt- und Pulsdaten kann ich die Fahrt nicht bewerten.', "Without power and heart rate data I can't assess this ride."], ['Für eine Bewertung fehlen Watt- und Pulsdaten.', 'Power and heart rate data are missing for an assessment.']],
@@ -286,9 +287,10 @@ function coFahrtSatz(e, key, L){
     else if (lock) tab = key.lob ? 'U13l' : 'U13n';
     else tab = e.hasP ? 'U13hn' : 'U13d';
   }
+  if (tab === 'U5' && e.ivz) tab = 'U5z';
   const A = CO_FAHRT[tab] || CO_FAHRT.U13n;
   /* „Alle Intervalle …“ nur, wenn wirklich alle im Ziel lagen; sonst die Variante mit der Zahl */
-  let i = key.v % A.length; if (tab === 'U13h' && n < N) i = 1; if (tab === 'U13hn' && !N) i = 1;
+  let i = key.v % A.length; if (tab === 'U13h' && n < N) i = 1; if (tab === 'U13hn' && (!N || (e.ivz && e.ivz.z))) i = 1;
   return coFill(A[i][L], V) || A[A.length - 1][L];
 }
 /* Folge für morgen aus dem wirklichen Planstand (1.3); ändert nie den Plan */
