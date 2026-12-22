@@ -511,9 +511,9 @@ test('F73: Kopfzeile bei 320 und 375 pt, Deutsch und Englisch: Name nie umgebroc
   const a = await coApp(); a.page(null);
   const mess = () => JSON.parse(a.$(`(() => { const q = document.createElement('div'); q.id = 'coKz'; q.className = 'px-4'; q.innerHTML = ['neu', 'vor'].map(h => coMinZeile(h, '')).join('') + coMinZeile('', '', 1); document.body.prepend(q); i18nDom(q);
     const R = [...q.querySelectorAll('.co-zeile')].map(z => { const r = e => e.getBoundingClientRect(), Z = r(z), n = r(z.querySelector('.co-name')), u = z.querySelector('.co-zusatz'), t = r(u.lastElementChild), p = r(u.querySelector('.co-punkt')), unten = t.top >= n.bottom - 4;
-      return {t:z.textContent.replace(/\\s+/g, ' ').trim(), unten, name:n.height < 24 && n.left >= Z.left && n.right <= Z.right, zusatz:t.height < 26 && t.left >= Z.left && t.right <= Z.right, punkt:unten ? p.right <= Z.left : p.left >= n.right - 4 && p.right <= t.left}; }); q.remove(); return JSON.stringify(R); })()`));
+      return {t:z.textContent.replace(/\\s+/g, ' ').trim(), unten, name:n.height < 24 && n.left >= Z.left && n.right <= Z.right, zusatz:t.height < 26 && t.left >= Z.left && t.right <= Z.right, punkt:unten ? p.right <= Z.left : p.left >= n.right - 4 && p.right <= t.left, mitte:unten || Math.abs((n.top + n.bottom) / 2 - (t.top + t.bottom) / 2) < 1}; }); q.remove(); return JSON.stringify(R); })()`));
   for (const L of ['de', 'en']) { if (L === 'en') await a.en();
     for (const w of [320, 375]) { a.f.style.width = w + 'px'; await a.tick(60); const R = mess(); eq(R.length, 3); eq(R[0].t, L === 'en' ? 'Coach Caden · Ride reviewed' : 'Coach Caden · Fahrt ausgewertet');
-      R.forEach(x => ok(x.name && x.zusatz && x.punkt, `${L} ${w}: ${JSON.stringify(x)}`)); if (w === 375 && L === 'de') eq(R[0].unten, false, '„Fahrt ausgewertet“ in einer Zeile'); } }
+      R.forEach(x => ok(x.name && x.zusatz && x.punkt && x.mitte, `${L} ${w}: ${JSON.stringify(x)}`)); if (w === 375 && L === 'de') eq(R[0].unten, false, '„Fahrt ausgewertet“ in einer Zeile'); } }
   a.f.style.width = ''; a.noErrors();
 });

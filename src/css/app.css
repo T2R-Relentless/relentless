@@ -1142,7 +1142,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .co-name{display:inline-block;font-family:'Geist',sans-serif;font-weight:900;font-size:19px;letter-spacing:-.035em;line-height:1;text-transform:uppercase;color:var(--coach);transform:skewX(-11deg);transform-origin:0 100%;white-space:nowrap;margin:0 4px 0 -1px}
 .co-name-g{font-size:23px}
 .co-zeile{overflow:hidden;padding-left:2px;margin-left:-2px}
-.co-zeile-i{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:2px;margin-left:-10px}
+.co-zeile-i{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-10px}
 .co-zeile-i>.co-name{margin-left:9px}
 .co-zusatz{position:relative;padding-left:10px;white-space:nowrap;color:var(--coach)}
 .co-punkt{position:absolute;left:3px;color:var(--ink)}

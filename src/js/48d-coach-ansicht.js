@@ -154,7 +154,7 @@ function coMinFall(K){
 }
 /* Kopfzeile der offenen Karte mit Knopf „Minimieren“ (44 pt, aria-expanded, Chevron) */
 function coMinKopf(){
-  return `<div class="flex items-center gap-2" style="margin:-10px -8px -10px 0"><p class="min-w-0 flex-1"><span class="co-name co-name-g">Coach Caden</span></p><button id="fx-comin" aria-expanded="true" aria-label="Coach minimieren" title="Coach minimieren" onclick="coMinSet(true)" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute)"><span aria-hidden="true" style="display:flex">${svgI(CO_CHEV_AUF, 20)}</span></button></div>`;
+  return `<div class="flex items-center gap-2" style="margin:-10px -8px -10px 0"><p class="flex min-w-0 flex-1 items-center"><span class="co-name co-name-g">Coach Caden</span></p><button id="fx-comin" aria-expanded="true" aria-label="Coach minimieren" title="Coach minimieren" onclick="coMinSet(true)" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute)"><span aria-hidden="true" style="display:flex">${svgI(CO_CHEV_AUF, 20)}</span></button></div>`;
 }
 /* F73: Schriftzug „Coach Caden“ (Großbuchstaben nur per CSS) mit Zusatz; der Zusatz rutscht als Ganzes in die zweite Zeile, sein Punkt ist dort abgeschnitten (.co-zeile) */
 function coNameZeile(t){ return `<span class="co-zeile min-w-0 flex-1 text-sm"><span class="co-zeile-i"><span class="co-name">Coach Caden</span>${t ? ` <span class="co-zusatz"><span class="co-punkt" data-noi18n aria-hidden="true">·</span> <span>${t}</span></span>` : ''}</span></span>`; }
