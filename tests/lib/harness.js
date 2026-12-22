@@ -90,6 +90,8 @@ async function boot({now = NOW0, store = null} = {}){
     store:() => w.localStorage.dump(),
     setNow:t => w.__setNow(t),
     tick:(ms = 0) => new Promise(r => setTimeout(r, ms)),
+    /* F70: Wochenseite – Tageszeile antippen; danach steht dieser Tag in der Tageskarte (#fx-wkt) */
+    tag(i){ w.document.querySelectorAll('#wt-l .wt-row')[i].click(); return app.text(); },
     page(k){ w.goPg(null); if (k) w.goPg(k); return app.text(); },
     async en(){ await w.i18nLoad(); w.setLang('en'); },
     noErrors(msg){ const e = w.__errs.filter(x => !/Netz im Test gesperrt/.test(x)); if (e.length) throw new Fail(`${msg || 'Laufzeitfehler'}: ${e.slice(0, 3).join(' | ')}`); }

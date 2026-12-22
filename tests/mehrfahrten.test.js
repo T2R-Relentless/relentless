@@ -20,6 +20,8 @@ async function mfBoot(unit){
 const RIDE_A = () => mfRideR(mfT(17, 0), [[1200, 140, 118]], 'Anfahrt');
 const RIDE_B = (t0 = mfT(17, 28)) => mfRideR(t0, [[900, 150, 125], [720, 250, 165], [300, 140, 135], [720, 250, 168], [300, 140, 136], [720, 252, 170], [540, 140, 130]], 'Training');
 const mfKey = '1-1';
+/* F70: Die Woche zeigt die Karte des gewählten Tages. Heute (Mittwoch) ist vorgewählt, die Rückfrage vom Dienstag ist an der Zeile zu erkennen; danach Dienstag antippen */
+const mfWoche = (a, offen) => { a.page('week'); const z = [...a.w.document.querySelectorAll('#wt-l .wt-row')].map(r => /Zuordnung offen|Assignment open/.test(r.innerText)); eq(z, [false, offen, false, false, false, false, false], '„Zuordnung offen“ an der Zeile'); return a.tag(1); };
 
 test('Testfall: Anfahrt + Training, bisher wurde die Anfahrt bewertet, jetzt das Training', async () => {
   const a = await mfBoot();
@@ -33,7 +35,7 @@ test('Testfall: Anfahrt + Training, bisher wurde die Anfahrt bewertet, jetzt das
   R.f30.scores = sc; ok(sc.find(z => z[0] === B)[1] > .8 && sc.find(z => z[0] === A)[1] < .2, 'Passwerte: ' + JSON.stringify(sc));
   eq(a.$(`S.p.mf.sug['2026-11-10']`), [A, B, 8], 'Vorschlag „Zusammenführen“ (8 Min. Pause)'); ok(!a.$(`S.p.mf.ask['2026-11-10']`), 'keine Rückfrage, Zuordnung ist eindeutig');
   ok(/3 × 12 Min\. Schwelle erkannt/.test(t), 'Meldung nennt den Grund: ' + t); ok(/Zusammenführen/.test(t), 'Meldung nennt den Vorschlag');
-  const wk = a.page('week'); ok(/Gehören diese Fahrten zusammen\?/.test(wk) && /2 Fahrten an diesem Tag/i.test(wk), 'Karte in der Woche');
+  const wk = mfWoche(a, true); ok(/Gehören diese Fahrten zusammen\?/.test(wk) && /2 Fahrten an diesem Tag/i.test(wk), 'Karte in der Woche');
   a.noErrors();
 });
 
@@ -58,9 +60,9 @@ test('Zwei ähnlich passende Fahrten: Rückfrage, vorläufige Zuordnung, Antwort
   const a = await mfBoot({t:'base', n:'Grundlage', m:60, lo:56, hi:72, cad:'90 U/min', st:'Locker'});
   const A = mfImp(a, mfRideR(mfT(8, 0), [[3600, 165, 125]], 'Morgens'), 'Morgens'), B = mfImp(a, mfRideR(mfT(18, 0), [[3540, 160, 124]], 'Abends'), 'Abends');
   a.$(`mfAfterImport(['2026-11-10'])`); const q = a.$(`S.p.mf.ask['2026-11-10']`); ok(q && q.open && q.unit === mfKey, 'Rückfrage offen');
-  const cur = a.$(`S.p.exe['${mfKey}'].rid`); ok(a.$(`S.p.mf.r['${cur}'].prov`) === 1, 'vorläufig'); ok(/Welche Fahrt war dein Training\?/.test(a.page('week')) && /vorläufig/.test(a.page('week')), 'Rückfrage in der Woche');
+  const cur = a.$(`S.p.exe['${mfKey}'].rid`); ok(a.$(`S.p.mf.r['${cur}'].prov`) === 1, 'vorläufig'); { const t = mfWoche(a, true); ok(/Welche Fahrt war dein Training\?/.test(t) && /vorläufig/.test(t), 'Rückfrage in der Woche'); };
   const other = cur === A ? B : A; a.w.mfAnswer('2026-11-10', other);
-  eq(a.$(`S.p.exe['${mfKey}'].rid`), other, 'Antwort übernommen'); ok(a.$(`S.p.mf.ask['2026-11-10'].done`), 'Rückfrage erledigt'); ok(!/Welche Fahrt war dein Training\?/.test(a.page('week')));
+  eq(a.$(`S.p.exe['${mfKey}'].rid`), other, 'Antwort übernommen'); ok(a.$(`S.p.mf.ask['2026-11-10'].done`), 'Rückfrage erledigt'); { const t = mfWoche(a, false); ok(/2 Fahrten an diesem Tag/i.test(t) && !/Welche Fahrt war dein Training\?/.test(t), 'Rückfrage weg, Karte des Tages bleibt'); }
   a.$(`mfAfterImport(['2026-11-10'])`); eq(a.$(`S.p.exe['${mfKey}'].rid`), other, 'keine erneute Frage, Antwort bleibt'); ok(!a.$(`S.p.mf.ask['2026-11-10'].open`)); a.noErrors();
 });
 
@@ -147,6 +149,6 @@ test('Sicherung und Altdaten: Zuordnung in der Datei, alte Stände ohne Zuordnun
 
 test('Englisch: Karte, Rückfrage und Menü übersetzt', async () => {
   const a = await mfBoot(); const A = mfImp(a, RIDE_A(), 'Anfahrt'), B = mfImp(a, RIDE_B(), 'Training'); a.$(`mfAfterImport(['2026-11-10'])`);
-  await a.en(); a.$(`mfMenu = 'w${A}'`); const t = a.page('week');
+  await a.en(); a.$(`mfMenu = 'w${A}'`); const t = mfWoche(a, true);
   ok(/Do these rides belong together\?/.test(t) && /Mark as commute/.test(t) && /2 rides on this day/i.test(t), 'Englisch'); ok(!/Gehören diese Fahrten/.test(t)); a.noErrors();
 });

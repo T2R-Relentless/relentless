@@ -173,18 +173,20 @@ test('Ziel je Zielart (W3), Krankheit „Ziel später prüfen“, Müdigkeit „
   a.noErrors(); b.noErrors();
 });
 
-test('Reihenfolge: Wochenbilanz steht über „Woche planen“; Kopf in einer Zeile, Details zu; kein Satz zu freien Tagen; .fit-Link am Ende', async () => {
-  const a = await wbApp(); const d = wbDoc(a), i = d.getElementById('fx-imp'), wp = d.getElementById('fx-wp'), wkd = d.getElementById('fx-wkd');
+test('Reihenfolge (F70): Tage, Tageskarte, Wochenbilanz, „Woche planen“, Details zur Woche; Details zu; kein Satz zu freien Tagen; .fit-Link am Ende', async () => {
+  const a = await wbApp(); const d = wbDoc(a), i = d.getElementById('fx-imp'), wp = d.getElementById('fx-wp'), wkd = d.getElementById('fx-wkd'), wkt = d.getElementById('fx-wkt'), det = d.querySelector('details.wksum');
   ok(i && wp, 'beide da'); ok(i.compareDocumentPosition(wp) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'Bilanz vor „Woche planen“');
-  ok(i.compareDocumentPosition(wkd) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'Bilanz vor den Tagen');
-  const t = a.text(); ok(/\nGeplant \d+:\d\d von \d+:\d\d Std\. · TSS ~\d+\n/.test(t), 'Kopf in einer Zeile: ' + t.slice(0, 300));
+  /* F70: Die Tage stehen mit der Tageskarte ganz oben, die Zeile „Geplant … von …“ als erste Zeile in den Details zur Woche */
+  const vor = (x, y) => !!(x.compareDocumentPosition(y) & a.w.Node.DOCUMENT_POSITION_FOLLOWING);
+  ok(vor(wkd, wkt) && vor(wkt, i) && vor(wp, det), 'Tage, Tageskarte, Bilanz, „Woche planen“, Details zur Woche');
+  const t = a.text(), z1 = q => q.querySelector('details.wksum p').textContent; ok(/^Geplant \d+:\d\d von \d+:\d\d Std\. · TSS ~\d+$/.test(z1(d)), 'Geplant von verfügbar in einer Zeile: ' + z1(d));
   ok(!/geplant von|verfügbar|freie Tage|freien Tag\. Erholung/.test(t), 'alter Kopf und Satz zu freien Tagen entfallen');
-  const det = d.querySelector('details.wksum'); ok(det && !det.open, 'Details zu'); ok(/Zeit nach Belastungsbereich/.test(det.textContent), 'Belastungsbereiche in den Details');
+  ok(det && !det.open, 'Details zu'); ok(/Zeit nach Belastungsbereich/.test(det.textContent), 'Belastungsbereiche in den Details');
   const sm = det.querySelector('summary'); ok(sm.getBoundingClientRect().height >= 44, 'Tippfläche Details ≥ 44');
   const fb = d.querySelector('button[onclick^="fwExport("]'); ok(fb && /Ganze Woche als \.fit-Paket/.test(fb.textContent), '.fit-Link');
   ok(!wkd.contains(fb) && (wkd.compareDocumentPosition(fb) & a.w.Node.DOCUMENT_POSITION_FOLLOWING), 'Link nach der Tagesliste');
   ok(fb.getBoundingClientRect().height >= 44, 'Tippfläche Link ≥ 44');
-  await a.en(); const e = a.page('week'); ok(/\nPlanned \d+:\d\d of \d+:\d\d h · TSS ~\d+\n/.test(e) && /Week details/.test(e), 'englisch: ' + e.slice(0, 300));
+  await a.en(); const e = a.page('week'); ok(/^Planned \d+:\d\d of \d+:\d\d h · TSS ~\d+$/.test(z1(wbDoc(a))) && /Week details/.test(e), 'englisch: ' + e.slice(0, 300));
   ok(wbDoc(a).getElementById('fx-imp').compareDocumentPosition(wbDoc(a).getElementById('fx-wp')) & a.w.Node.DOCUMENT_POSITION_FOLLOWING, 'englisch: gleiche Reihenfolge'); a.noErrors();
 });
 
@@ -238,7 +240,7 @@ test('Durchstreichen nur bei echter Änderung: gleicher Name nein, Namenszusatz 
   const c = await wbApp({}, {cut:false}); const o = c.$('S.plan[1]'); c.w.feelDay(1, 'neck'); const y = c.$('S.plan[1]'); h = wbHead(c, 1);
   if (y.n !== o.n && !y.n.startsWith(o.n)) ok(nameS(h) && nameS(h).textContent === o.n, 'feelDay: alter Name durchgestrichen'); else ok(!nameS(h), 'feelDay: gleicher Name');
   if (y.m !== o.m) ok(durS(h), 'feelDay: Dauer alt → neu'); else ok(!durS(h), 'feelDay: gleiche Dauer');
-  await c.en(); c.page('week'); const he = wbDoc(c).querySelectorAll('#fx-wkd > div.panel')[1].querySelector('button'); ok(!/Std\.|frei|Nach Befinden|Heute/.test(he.innerText) && /By feel/.test(he.innerText), 'englisch: ' + he.innerText);
+  await c.en(); c.page('week'); c.tag(1); const he = wbDoc(c).querySelector('#fx-wkt > div.panel button'); ok(!/Std\.|frei|Nach Befinden|Heute/.test(he.innerText) && /By feel/.test(he.innerText), 'englisch: ' + he.innerText);
   if (y.m !== o.m) ok(he.querySelector('.shrink-0.text-right s'), 'englisch: Dauer alt → neu'); a.noErrors(); c.noErrors();
 });
 
@@ -246,7 +248,7 @@ test('Etiketten: höchstens 2 im Kopf in fester Rangfolge (W5), übrige in der g
   const a = await wbApp({}, {cut:false}); const t = a.$('todayIdx()'); eq(t, 1, 'heute Dienstag'); const b = a.$(`S.plan[${t}]`);
   a.$(`S.plan[${t}] = {...${JSON.stringify(b)}, adapted:true, feel:'tired', orig:${JSON.stringify(b)}, moved:true, from:0, varOf:'x'}; S.actual = {${t}:{sec:1800}}; save()`);
   let h = wbHead(a, t); eq(wbBadges(h), ['Heute', 'Befinden'], 'Kopf: Heute und Anpassung (F49: Kurzform)');
-  a.page('week'); a.w.tog(t); let card = wbDoc(a).querySelectorAll('#fx-wkd > div.panel')[t]; const more = card.querySelector('.border-t').innerText;
+  a.page('week'); a.w.tog(t); let card = wbDoc(a).querySelector('#fx-wkt > div.panel'); const more = card.querySelector('.border-t').innerText;
   ok(/verschoben von Mo/.test(more) && /Variante/.test(more) && /gefahren/.test(more), 'übrige Etiketten in der geöffneten Karte: ' + more.slice(0, 200));
   eq((card.innerText.match(/verschoben/g) || []).length, 1, '„verschoben von Mo“ ersetzt „verschoben“: ' + card.innerText.slice(0, 200)); a.w.tog(t);
   /* nicht heute: Anpassung zuerst, dann der Rest */
@@ -274,7 +276,7 @@ test('Etiketten bei 375 pt in einer Zeile: längste Paare mit „Heute“, deuts
       for (const [u, de, eng] of C) {
         a.$(`S.plan[${t}] = {...${JSON.stringify(b)}, ${/moved/.test(u) ? '' : 'adapted:true, orig:' + JSON.stringify(b) + ', '}${u}}; save(); render()`); a.page('week');
         f.style.width = '375px'; f.parentNode.style.width = '375px'; await a.tick(60);
-        const L = en ? eng : de, card = wbDoc(a).querySelectorAll('#fx-wkd > div.panel')[t], row = card.querySelector('.dbadges'), B = [...row.querySelectorAll(':scope > b')];
+        const L = en ? eng : de, card = (a.tag(t), wbDoc(a).querySelector('#fx-wkt > div.panel')), row = card.querySelector('.dbadges'), B = [...row.querySelectorAll(':scope > b')];
         eq(B.map(x => x.textContent), L, 'Etiketten'); const cy = x => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; }; near(cy(B[0]), cy(B[1]), 1, L.join(' + ') + ': eine Zeile');
         ok(B.every(x => x.getBoundingClientRect().height < 24), L.join(' + ') + ': kein Umbruch im Etikett'); ok(row.scrollWidth <= row.clientWidth + 1, L.join(' + ') + ': passt in die Zeile');
         ok(B.every(x => x.scrollWidth <= x.clientWidth + 1), L.join(' + ') + ': ohne Kürzung bei 375 pt'); eq(B[1].getAttribute('title'), L[1], L.join(' + ') + ': title = voller Text');
@@ -308,11 +310,11 @@ test('Faustwert-Hinweis im dunklen gelben Kasten mit Kontrast ≥ 4,5:1 (hell un
 
 test('Pendeln: kleines Symbol neben der Dauer mit aria-label und title statt Etikett; englisch übersetzt', async () => {
   const a = await boot({now:WB_TUE}); makePlan(a, WB_D({commuter:true, commute:[false, false, true, false, true, false, false], commuteMin:30, hours:8}));
-  const i = a.$('S.plan.findIndex(x => x && x.parts)'); ok(i >= 0, 'Pendeltag mit Hin- und Rückweg'); a.page('week');
-  const card = wbDoc(a).querySelectorAll('#fx-wkd > div.panel')[i], ic = card.querySelector('button [role="img"][aria-label="Hin- und Rückweg"]');
+  const i = a.$('S.plan.findIndex(x => x && x.parts)'); ok(i >= 0, 'Pendeltag mit Hin- und Rückweg'); a.page('week'); a.tag(i);
+  const card = wbDoc(a).querySelector('#fx-wkt > div.panel'), ic = card.querySelector('button [role="img"][aria-label="Hin- und Rückweg"]');
   ok(ic && ic.getAttribute('title') === 'Hin- und Rückweg' && ic.querySelector('svg'), 'Symbol mit aria-label und title');
   ok(ic.closest('.shrink-0.text-right'), 'neben der Dauer'); ok(![...card.querySelectorAll('b')].some(b => /Hin- und Rückweg/.test(b.textContent)), 'kein Etikett mehr');
-  await a.en(); a.page('week'); const e = wbDoc(a).querySelectorAll('#fx-wkd > div.panel')[i].querySelector('button [role="img"]');
+  await a.en(); a.page('week'); a.tag(i); const e = wbDoc(a).querySelector('#fx-wkt > div.panel').querySelector('button [role="img"]');
   eq([e.getAttribute('aria-label'), e.getAttribute('title')], ['There and back', 'There and back'], 'englisch'); a.noErrors();
 });
 

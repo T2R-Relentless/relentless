@@ -279,7 +279,11 @@ test('Tipps „Unterwegs“: mindestens 25, mit Quelle, nur im Reisekontext', as
 test('Anzeige: Woche mit Band und Ortszeit, Saisonplanung, Formkurve, Start', async () => {
   const a = await seasonWithRides(); a.w.rzSetMode('on'); const id = rzTrip(a, NY);
   ok(/Die App hat einen Vorschlag/.test(a.page(null)), 'Start: offener Vorschlag'); a.w.rzAccept(id);
-  a.w.navGo('week'); ok(!/Ich bin unterwegs/.test(a.text()) && /Tauschen, Pendeln, Tage sperren, Reisen/.test(a.text()), 'Woche: kein Knopf „Ich bin unterwegs“, Reisen in „Woche planen“ (F49)'); a.$('vw = 2; render();'); ok(a.w.document.querySelectorAll('.rzb').length >= 5, 'Band an den Reisetagen');
+  a.w.navGo('week'); ok(!/Ich bin unterwegs/.test(a.text()) && /Tauschen, Pendeln, Tage sperren, Reisen/.test(a.text()), 'Woche: kein Knopf „Ich bin unterwegs“, Reisen in „Woche planen“ (F49)'); a.$('vw = 2; render();'); 
+  /* F70: Kennzeichen „Reise“ an jeder Tageszeile, das Band steht in der Karte des gewählten Tages (ab drei Etiketten in den Details) */
+  const RT = a.$('[0, 1, 2, 3, 4, 5, 6].filter(i => rzAt(wkDay(2, i)))'); ok(RT.length >= 5, 'mindestens 5 Reisetage'); a.$('open = 0; render();');
+  eq([...a.w.document.querySelectorAll('#wt-l .wt-row')].map((r, i) => /Reise/.test(r.textContent) ? i : -1).filter(i => i >= 0 && RT.includes(i)), RT, 'Kennzeichen an den Reisetagen');
+  for (const i of RT) { a.tag(i); ok(a.w.document.querySelector('#fx-wkt .rzb'), 'Band an den Reisetagen: Tag ' + i); }
   a.$('open = 2; render();'); const tx = a.text(); ok(/Unterwegs: New York/.test(tx) && /Ortszeit −6 Std\. gegenüber zu Hause/.test(tx), 'Ortszeit-Hinweis am Tag'); ok(/Hotel-Geräte messen ungenau/.test(tx), 'Erklärung Puls und Gefühl');
   a.$('open = 0; render();'); ok(/Nach dem Flug oder nach langem Sitzen · 10 Min\./.test(a.text()), 'Kurzroutine am Reisetag angeboten');
   a.$('vw = null; open = null;'); a.w.goPg('ev-saison'); ok(a.w.document.querySelector('.rzbar span'), 'Saisonplanung: Band'); ok(/Im Plan berücksichtigt/.test(a.text()));
