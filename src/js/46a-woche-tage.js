@@ -1,0 +1,96 @@
+/* ---------- F70 (Entwurf A2): Wochenseite als Navy-Fläche mit sieben Tageszeilen, darunter EINE Tageskarte (Präfix wt) ----------
+   - Fläche (wtHero, #fx-wkd): Zeit und TSS gefahren von geplant, darunter je Tag eine Zeile (Tag, Name, Profil, Dauer).
+   - Maßstab: Alle Profile einer Woche haben dieselbe Zeitachse (wtSkala: mindestens 150 Min., sonst der längste Tag) und dieselbe Höhe
+     je % FTP ab 0. Kein Block wird verbreitert, keine Zeile einzeln gestreckt. Farben, Rampen und Zerlegung kommen aus wkSvg/wkBlocks.
+   - Zustand: open = „Details dieses Tages offen“ (wie bisher). wtSel = gewählter Tag {w, i}, nur im Speicher der Seite, nie gesichert.
+     wtTag: offener Tag, sonst die Wahl derselben Woche, sonst der Standardtag (wtStd).
+   - Markierung (wtInd): ein Element hinter den Zeilen. Es gleitet nur nach wtPick von der zuvor gewählten Zeile zur neuen;
+     bei jedem anderen render() steht es sofort richtig, ebenso bei „Bewegung reduzieren“. */
+let wtSel = null, wtAkt = 0, wtGl = null, wtIndP = 0, wtRO = null;
+const WT_MIN = 150, WT_PY = .26, WT_HMAX = 44; /* kürzeste Zeitachse in Min.; Pixel je % FTP; größte Profilhöhe in px */
+const WT_IC = {ok:'<path d="M4 12l5 5L20 6"/>', adj:'<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/>', lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', plus:'<path d="M12 5v14M5 12h14"/>', reise:'<rect x="4" y="8" width="16" height="12"/><path d="M9 8V4h6v4M9 8v12M15 8v12"/>', ask:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.6v.2"/>', str:MINI.str, mob:MINI.mob, stab:MINI.stab};
+const wtIc = (k, t, c) => `<span class="wt-i${c ? ' ' + c : ''}">${svgI(WT_IC[k], 15)}<span class="sr-only">, </span><span class="sr-only">${t}</span></span>`;
+
+/* ---------- Auswahl ---------- */
+/* Standardtag: laufende Woche heute (auch Ruhetag), sonst der erste Tag mit Rad-Einheit (Woche 1 erst ab dem Planstart), sonst Montag */
+function wtStd(w, cur, plan){
+  if (cur) return todayIdx(); const so = w === 1 ? startOff(S.p) : 0;
+  return Math.max(0, plan.findIndex((x, i) => i >= so && x && x.m > 0));
+}
+function wtTag(w, cur, plan){ return open != null ? open : wtSel && wtSel.w === w ? wtSel.i : wtStd(w, cur, plan); }
+const wtW = () => vw ?? S.wk;
+function wtPick(i){ if (i === wtAkt) return; wtGl = wtAkt; if (open != null) open = i; wtSel = {w:wtW(), i}; render(); }
+/* Tag der laufenden Woche zeigen (Hinweise, Verschieben); offene Details wechseln mit */
+function wtZeig(i, det){ vw = null; wtSel = {w:S.wk, i}; if (det || open != null) open = i; }
+
+/* ---------- Zahlen ---------- */
+/* Laufende Woche: Einheiten aus dem Plan nach derselben Tagesregel wie hsTz (Fahrt, sonst geplanter Wert bei „Erledigt“).
+   Vergangene Wochen: alle gespeicherten Fahrten. Kommende Wochen und Wochen ohne Fahrten: nur geplant (null). */
+function wtIst(w, cur){
+  if (cur) { const z = hsTz(); if (!z) return null; let t = 0;
+    S.plan.forEach((x, i) => { if (i > z.t) return; const a = S.actual && S.actual[i]; t += a && a.sec > 0 ? a.tss || 0 : S.done && S.done[i] ? tss(x) : 0; });
+    return {min:z.sum, tss:Math.round(t), k:'plan'}; }
+  if (!(w < S.wk)) return null;
+  const L = blWeekRides(w); if (!L.length) return null;
+  return {min:Math.round(L.reduce((s, a) => s + (a.sec || 0), 0) / 60), tss:Math.round(L.reduce((s, a) => s + (a.tss || 0), 0)), k:'alle'};
+}
+/* Echte Fahrzeit der geplanten Einheit in Minuten (0 = keine Fahrt; ein Haken allein zählt nicht) */
+function wtFahrt(w, i, cur){ const a = cur ? S.actual && S.actual[i] : w < S.wk ? exeGet(w, i) : null; return a && a.sec > 0 ? a.sec / 60 : 0; }
+function wtDone(w, i, cur){ if (cur) return !!(S.done && S.done[i]); return w < S.wk && !!(exeGet(w, i) || (S.prevPlan && S.prevPlan.w === w && S.prevPlan.done && S.prevPlan.done[i])); }
+/* Offene Rückfrage zur Zuordnung an diesem Tag (gleiche Bedingungen wie die Karte mfDayCard) */
+function wtOffen(w, i){
+  try { const m = mfMf(), day = wkDay(w, i), g = m.sug && m.sug[day], q = m.ask && m.ask[day];
+    if (g && mfRide(g[0]) && mfRide(g[1])) return true;
+    if (q && q.open && !q.done && mfUnits(day).some(u => u.key === q.unit)) return true;
+    return Object.values(m.stale || {}).some(s => s && ((s.k === 'soft' && w === S.wk) || (s.k === 'x' && s.rec && s.rec.day === day))) && mfDayCard(w, i) != null;
+  } catch (e) { elog(e); return false; }
+}
+
+/* ---------- Zeilen ---------- */
+/* Gemeinsamer Maßstab der Woche: T = Zeitachse in Sekunden, py = Pixel je % FTP */
+function wtSkala(plan){
+  const mx = Math.max(100, ...plan.map(x => wtMax(x)));
+  return {T:Math.max(WT_MIN, ...plan.map(x => (x && x.m) || 0)) * 60, py:Math.min(WT_PY, WT_HMAX / mx)};
+}
+const wtMax = x => Math.max(0, ...wkBlocks(x).map(b => Math.max(b.a, b.b)));
+/* Profil eines Tages: Zeichenfläche nur so hoch wie der höchste Block, Pixel je % FTP überall gleich (2 px Luft oben zieht wkSvg ab) */
+function wtProfil(x, sk, ist){
+  const mx = wtMax(x); if (!mx) return ''; const pc = m => Math.min(100, m * 6000 / sk.T).toFixed(2); let t = 0;
+  const tr = x.parts ? x.parts.slice(0, -1).map(q => { t += q.m; return `<i class="wt-tr" style="left:${pc(t)}%"></i>`; }).join('') : '';
+  return `<span class="wt-g" aria-hidden="true"><span class="wt-pf">${wkSvg(x, {mode:'mini', T:sk.T, top:mx, minW:0, h:+(mx * sk.py + 2).toFixed(2)})}${tr}</span>${ist > 0 ? `<i class="wt-ist" style="width:${pc(ist)}%"></i>` : ''}</span>`;
+}
+function wtRow(x, i, w, cur, sel, sk){
+  const ride = x.m > 0, sm = strMap[i], mb = mobMap[i], heute = cur && i === todayIdx(), day = wkDay(w, i), ist = wtFahrt(w, i, cur);
+  const dn = ride && wtDone(w, i, cur), zus = xrOfDay(w, i).length > 0 || mfDayRides(day).some(a => mfIsCommute(a.id)), offen = wtOffen(w, i);
+  const mk = !mb ? '' : mb.n === 'Mobilität' ? 'mob' : 'stab', mbN = mk && /^(Mobilität|Stabilität)$/.test(mb.n) ? mb.n : 'Übungen'; /* andere Namen („Ruhetag“, „Nach der Fahrt“) sagen in der Zeile nichts */
+  const ic = [dn ? wtIc('ok', 'erledigt', 'wt-iok') : '',
+    x.blocked ? wtIc('lock', 'gesperrt') : x.feel === 'sick' ? wtIc('adj', 'Krank') : x.adapted || x.cut || x.soft || x.moved || x.varOf ? wtIc('adj', 'Angepasst') : '',
+    ride && sm ? wtIc('str', 'Kraft') : '', ride && mb ? wtIc(mk, mbN) : '', rzBadge(x, wkDay(w, i)) ? wtIc('reise', 'Reise') : '', zus ? wtIc('plus', 'Zusätzliche Fahrt') : ''].join('');
+  const frei = `<span>${esc(sm && x.n === 'Ruhetag' ? 'Radfrei' : x.n)}</span>${sm ? ` · <span>Kraft ${mm(sm.m)}</span>` : ''}${mb ? ` · <span>${mbN} ${mm(mb.m)}</span>` : ''}`;
+  const zieh = (cur && i >= todayIdx() && !S.done[i] && ride) || (!cur && S.wk && w > S.wk && ride && !mvLocked(x)); /* wie bisher an der Tageskarte (37: lange drücken und ziehen) */
+  return `<button type="button" class="wt-row${heute ? ' wt-heute' : ''}${ride ? '' : ' wt-frei'}${cur && flashIdx === i ? ' flash' : ''}" data-day="${zieh ? i : ''}" aria-pressed="${sel === i}" style="--b:${i * 60}ms" onclick="wtPick(${ja(i)})"><span class="wt-d"><span aria-hidden="true">${SD[i]}</span><span class="sr-only">${DAYS[i]}</span>${heute ? '<span class="sr-only">, </span><span class="sr-only">Heute</span>' : ''}<span class="sr-only">: </span></span><span class="wt-m"><span class="wt-n"><span class="wt-nm">${ride ? esc(x.n) : frei}</span>${ic}${offen ? `<span class="wt-of">${svgI(WT_IC.ask, 14)}<span class="sr-only">, </span><span>Zuordnung offen</span></span>` : ''}</span>${ride ? wtProfil(x, sk, ist) : ''}</span><span class="wt-z">${ride ? `<span class="sr-only">, </span><span aria-hidden="true">${impHm(x.m)}</span><span class="sr-only">${mm(x.m)}</span>` : '<span aria-hidden="true">–</span>'}</span></button>`;
+}
+function wtHero(p, w, plan, cur, sel, tm, tt){
+  const z = wtIst(w, cur), sk = wtSkala(plan), an = hsAnimAb('wt-l'), linie = plan.some((x, i) => x.m > 0 && wtFahrt(w, i, cur) > 0);
+  const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Einheiten aus dem Plan, ohne Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
+    : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
+  wtAkt = sel;
+  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>türkise Linie: gefahren</span>' : ''}</p></div>`;
+}
+
+/* ---------- Markierung des gewählten Tages (Muster lbcIndSync, senkrecht) ---------- */
+function wtIndH(){ if (!wtIndP) { wtIndP = 1; Promise.resolve().then(() => { wtIndP = 0; wtIndSync(); }); } return '<span class="wt-ind" aria-hidden="true"></span>'; }
+function wtIndSync(){
+  try {
+    const von = wtGl; wtGl = null; if (wtRO) { wtRO.disconnect(); wtRO = null; }
+    const l = document.getElementById('wt-l'), ind = l && l.querySelector('.wt-ind'), R = l ? l.querySelectorAll('.wt-row') : [], z = R[wtAkt]; if (!ind || !z) return;
+    const set = r => { ind.style.transform = `translateY(${r.offsetTop}px)`; ind.style.height = r.offsetHeight + 'px'; }, fest = () => { ind.style.transition = 'none'; set(z); };
+    let red = false; try { red = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { elog(e); }
+    if (von != null && R[von] && von !== wtAkt && !red) { ind.style.transition = 'none'; set(R[von]); void ind.offsetHeight; ind.style.transition = ''; set(z); } else fest();
+    /* Größenänderung (Drehen, Schrift geladen): neu setzen; der erste Aufruf nach observe() ist keine Änderung */
+    if (typeof ResizeObserver === 'function') { let g = l.offsetWidth + 'x' + l.offsetHeight; wtRO = new ResizeObserver(() => { const n = l.offsetWidth + 'x' + l.offsetHeight; if (n !== g) { g = n; fest(); } }); wtRO.observe(l); }
+  } catch (e) { elog(e); }
+}
+/* „Wusstest du schon?“ und Neuigkeiten: Woche öffnen, Fokus auf dem gewählten Tag */
+function wtDyk(){ navGo('week'); dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]'); }
+DYK_FN.wtDyk = () => wtDyk();

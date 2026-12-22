@@ -35,7 +35,7 @@ let PGP = {};
 const scEl = () => document.documentElement.classList.contains('sa-wrap') ? document.getElementById('sc') : null;
 function scrollTop0(){ const e = scEl(); if (e) e.scrollTop = 0; else window.scrollTo(0, 0); }
 try { if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) document.documentElement.classList.add('sa-wrap'); } catch (e) { elog(e); }
-function goPg(k){ mrTlOpen = false; if (k !== 'logbook') lbHint = ''; if (pg && !TABS.includes(pg) && k && k !== pg) PGP[k] = pg; else if (k) delete PGP[k]; if (pg == null || TABS.includes(pg)) pgFrom = pg; pg = k || null; open = null; render(); scrollTop0(); }
+function goPg(k){ mrTlOpen = false; if (k !== 'logbook') lbHint = ''; if (pg && !TABS.includes(pg) && k && k !== pg) PGP[k] = pg; else if (k) delete PGP[k]; if (pg == null || TABS.includes(pg)) pgFrom = pg; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ render(); scrollTop0(); }
 const ICO = {
   'tool-tire':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',
   week:'<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -58,7 +58,7 @@ const EXGROUPS = [['Kraft', ['squat', 'rdl', 'bss', 'thrust', 'calf', 'stepup', 
 const exLibrary = () => EXGROUPS.map(([g, ids]) => `<section class="panel p-4"><h2 class="hd text-xl font-semibold">${g}</h2><div class="tgrid mt-3">${ids.filter(id => EXI[id]).map(id => `<button class="tile !p-2" onclick="openEx('${ja(id)}')"><span class="exf">${exStill(id)}</span><span class="text-sm font-semibold leading-tight">${esc(EXI[id].t)}</span></button>`).join('')}</div></section>`).join('');
 
 /* ---------- Übersicht: anstehende Einheit groß darstellen ---------- */
-function openDay(i){ vw = null; pg = 'week'; open = i; render(); setTimeout(() => { const el = document.querySelectorAll('.panel.overflow-hidden')[i]; if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 30); }
+function openDay(i){ wtZeig(i, true); pg = 'week'; render(); setTimeout(() => { const el = document.getElementById('fx-wkt'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 30); }
 
 let heroTab = null, heroIdx = -1;
 function heroOpen(k){ heroTab = heroTab === k ? null : k; render(); }
@@ -69,7 +69,7 @@ function planBar(){
   const sel = ids.length > 1 ? `<div class="mt-2 flex items-center gap-2"><select class="inp !py-2 text-sm" style="flex:1;min-width:0" aria-label="Plan wechseln" onchange="switchTo(this.value)" data-noi18n>${ids.map(id => `<option value="${esc(id)}"${id === S.pid ? ' selected' : ''}>${esc(lib.plans[id].name)}</option>`).join('')}</select><button class="ghost shrink-0 !px-3 !py-2 text-sm" onclick="goPg('plans')">Verwalten</button></div>` : '';
   return `<div class="p-3" style="background:#fff;border:1px solid var(--line);border-left:4px solid var(--ice)"><div class="flex items-center gap-2"><span class="min-w-0 flex-1"><span class="block text-xs font-semibold" style="color:var(--mute);letter-spacing:.08em;text-transform:uppercase">${ids.length > 1 ? 'Aktiver Plan · ' + ids.length + ' gespeichert' : 'Dein Plan'}</span><span class="block font-semibold" data-noi18n>${esc(nm)}</span></span>${ids.length > 1 ? '' : `<button class="ghost shrink-0 !px-3 !py-1.5 text-sm" onclick="goPg('plans')">Pläne</button>`}</div>${sel}</div>`;
 }
-function openTab(i, k){ open = i; dtab[strWeek + '-' + i] = k; render(); }
+function openTab(i, k){ open = i; wtSel = {w:wtW(), i}; dtab[strWeek + '-' + i] = k; render(); }
 
 /* Planname im Kopfbereich, antippen öffnet die Planliste */
 let planMenu = false;

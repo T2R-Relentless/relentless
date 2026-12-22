@@ -15,7 +15,7 @@ function writeLib(){
   localStorage.setItem(LIBK, JSON.stringify(lib));
 }
 function applySnap(snap){ PLAN_KEYS.forEach(k => delete S[k]); Object.assign(S, secC(JSON.parse(JSON.stringify(snap)))); S.done = S.done || {}; S.log = S.log || []; S.blocked = S.blocked || {}; S.actual = S.actual || {}; try { hkMigP(S.p); } catch (e) { elog(e); } }
-function resetView(){ open = null; vw = null; askReset = false; renId = null; delId = null; impMsg = ''; }
+function resetView(){ open = null; wtSel = null; vw = null; askReset = false; renId = null; delId = null; impMsg = ''; }
 function switchTo(id){
   save(); const e = readLib().plans[id]; if (!e) return;
   applySnap(e.snap); S.pid = id; S.pname = e.name; S.pnameManual = !!e.manual; S.newFrom = null; S.edit = false; S.step = 0; resetView(); save(); render(); scrollTop0();

@@ -5,7 +5,8 @@
    Serienpausen, Ausfahren, Rest der Zeit locker. Zonengrenzen wie in der App (VZ_ZP, 27-grafiken.js): Z1 < 55 %, Z2 55–75 %,
    Z3 75–90 %, Z4 90–105 %, Z5 105–120 %, ab 120 % Z6 (rot). Farben angelehnt an die bekannte Workout-Darstellung aus Zwift
    (grau, blau, grün, gelb, orange, rot), als CSS-Variablen für Hell und Dunkel.
-   Eine Zeichenfunktion für alle Stellen: wkSvg(x, {mode:'full'|'mini', h, T, ftp, act}). */
+   Eine Zeichenfunktion für alle Stellen: wkSvg(x, {mode:'full'|'mini', h, T, ftp, act}). F70: top = feste obere Grenze in % FTP,
+   minW = Mindestbreite je Block (0 = streng nach Dauer), damit mehrere Einheiten denselben Maßstab haben. */
 const WK_Z = [[0, 56, 'Z1'], [56, 76, 'Z2'], [76, 91, 'Z3'], [91, 106, 'Z4'], [106, 121, 'Z5'], [121, 1e9, 'Z6']]; /* Paket C: Grenzen wie ZN */
 const wkZi = pc => { const k = WK_Z.findIndex(z => pc < z[1]); return k < 0 ? 5 : k; };
 const wkL = (de, en) => (typeof lang === 'function' && lang() === 'en' ? en : de);
@@ -111,13 +112,13 @@ function wkSvg(x, o = {}){
     const bl = o.blocks || wkBlocks(x); if (!bl.length) return '';
     const mini = o.mode === 'mini', W = mini ? 300 : 340, H = mini ? (o.h || 28) : (o.h || 132), L = mini ? 0 : 30, R = mini ? 0 : 6, T = mini ? 2 : 8, B = mini ? 0 : 18, pw = W - L - R, ph = H - T - B;
     const act = o.act && o.act.p && o.act.p.some(v => v != null) ? o.act : null, aTot = act ? act.p.length * act.b : 0;
-    const sc = wkScale(bl, pw, Math.max(o.T || 0, aTot), mini ? 1.2 : 1.6), mx = Math.max(...bl.map(b => Math.max(b.a, b.b, b.hi * .97)));
-    const top = Math.max(mini ? 125 : 130, mx * 1.08), Y = v => T + ph * (1 - Math.min(v, top) / top), base = T + ph;
+    const sc = wkScale(bl, pw, Math.max(o.T || 0, aTot), o.minW != null ? o.minW : mini ? 1.2 : 1.6), nk = o.minW === 0 ? 3 : 1, mx = Math.max(...bl.map(b => Math.max(b.a, b.b, b.hi * .97)));
+    const top = o.top || Math.max(mini ? 125 : 130, mx * 1.08), Y = v => T + ph * (1 - Math.min(v, top) / top), base = T + ph;
     const ftp = o.ftp || (S.p && S.p.ftp) || 0, id = 'wk' + (++wkN); if (wkN > 400) { wkReg = {}; wkN = 1; }
     const op = act ? .38 : 1;
     const shapes = bl.map((b, i) => { const x0 = L + sc.xs[i], x1 = L + sc.xs[i + 1], c = wkCls(wkZi(wkMid(b))), g = mini ? 0 : Math.min(.6, (x1 - x0) * .15);
-      return b.a === b.b ? `<rect x="${(x0 + g / 2).toFixed(1)}" y="${Y(b.a).toFixed(1)}" width="${Math.max(.6, x1 - x0 - g).toFixed(1)}" height="${(base - Y(b.a)).toFixed(1)}" class="${c}" fill-opacity="${op}"/>`
-        : `<path d="M${x0.toFixed(1)},${base.toFixed(1)}L${x0.toFixed(1)},${Y(b.a).toFixed(1)}L${(x1 - g).toFixed(1)},${Y(b.b).toFixed(1)}L${(x1 - g).toFixed(1)},${base.toFixed(1)}Z" class="${c}" fill-opacity="${op}"/>`; }).join('');
+      return b.a === b.b ? `<rect x="${(x0 + g / 2).toFixed(nk)}" y="${Y(b.a).toFixed(nk)}" width="${Math.max(o.minW === 0 ? 0 : .6, x1 - x0 - g).toFixed(nk)}" height="${(base - Y(b.a)).toFixed(nk)}" class="${c}" fill-opacity="${op}"/>`
+        : `<path d="M${x0.toFixed(nk)},${base.toFixed(nk)}L${x0.toFixed(nk)},${Y(b.a).toFixed(nk)}L${(x1 - g).toFixed(nk)},${Y(b.b).toFixed(nk)}L${(x1 - g).toFixed(nk)},${base.toFixed(nk)}Z" class="${c}" fill-opacity="${op}"/>`; }).join('');
     const say = esc(wkSay(x, bl) || (x && x.n) || '');
     let axes = '', line = '';
     if (!mini) {

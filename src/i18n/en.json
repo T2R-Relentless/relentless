@@ -10032,5 +10032,21 @@
 "Taper": "Taper",
 "Saison auf einen Blick": "Season at a glance",
 "Fitness {0}, Form {1}, Prognose für den Renntag": "Fitness {0}, form {1}, forecast for race day",
-"Fitness {0}, Form -{1}, Prognose für den Renntag": "Fitness {0}, form -{1}, forecast for race day"
+"Fitness {0}, Form -{1}, Prognose für den Renntag": "Fitness {0}, form -{1}, forecast for race day",
+"von ~{0} TSS": "of ~{0} TSS",
+"Einheiten aus dem Plan, ohne Zusatzfahrten": "Planned sessions, without extra rides",
+"Alle Fahrten der Woche, mit Zusatzfahrten": "All rides of the week, including extra rides",
+"Tage der Woche": "Days of the week",
+"Zuordnung offen": "Assignment open",
+"Breite: Dauer": "Width: duration",
+"Höhe: % FTP": "Height: % FTP",
+"Farbe: Zone": "Colour: zone",
+"türkise Linie: gefahren": "turquoise line: ridden",
+"Wochenansicht mit Tagesprofilen": "Week view with day profiles",
+"In der Woche siehst du alle sieben Tage im selben Maßstab: Je breiter das Profil, desto länger die Einheit, je höher, desto härter.": "The week shows all seven days at the same scale: the wider the profile, the longer the session; the higher, the harder.",
+"Tippe auf einen Tag, dann steht er darunter mit Grafik und Details.": "Tap a day to see it below with its chart and details.",
+"Mobilität {0} Std.": "Mobility {0} h",
+"Kraft {0} Std.": "Strength {0} h",
+"Reise": "Trip",
+"Übungen {0} Min.": "Exercises {0} min"
 }

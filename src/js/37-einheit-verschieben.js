@@ -1,5 +1,5 @@
 /* ---------- Backlog 07.11.2026, Punkt 3 (F9): Einheit auf einen anderen Tag verschieben ----------
-   Wege: „Verschieben“ in der Tageskarte (Tag als Chip), langes Drücken und Ziehen in der Woche, „Andere Einheit heute
+   Wege: „Verschieben“ in der Tageskarte (Tag als Chip), langes Drücken und Ziehen der Tageszeilen in der Woche, „Andere Einheit heute
    fahren“ auf der Startseite. Ist der Zieltag belegt: Tauschen oder beide an diesem Tag. Danach prüft die App den Plan
    (zwei harte Tage in Folge, Ruhetag weg, Wetter) und macht einen Vorschlag; geändert wird erst nach Bestätigung, mit
    Schnappschuss vorher und „Rückgängig“. Ein Garmin-Workout ist eine Datei ohne Datum: exportiert wird immer die Einheit
@@ -52,7 +52,7 @@ function mvDo(easy){
   } else {
     const P = mvSim(a.i, a.j, a.mode);
     if (easy && a.easy != null) P[a.easy] = mvEasy(P[a.easy]);
-    S.plan = P; flashIdx = a.j; woClearCur();
+    S.plan = P; flashIdx = a.j; wtZeig(a.j); /* F70: Zieltag zeigen */ woClearCur();
     note(`${DAYS[a.i]} verschoben`, txt + (easy && a.easy != null ? ` ${DAYS[a.easy]} ist jetzt locker.` : ''), -1);
   }
   mvAsk = null; mvToday = false; save(); render();

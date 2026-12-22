@@ -135,6 +135,8 @@ const DYK = [
   ['si', 'Sprich mit deinem Coach: Tippe auf Heute auf das Wellen-Symbol in der Coach-Karte und sag deine Frage. Die Antwort hörst du, Änderungen am Plan übernimmst du mit einem Tipp. Das Mikrofon gibt es auch im Befinden, bei der Notiz und in der Suche im Logbuch.', 'Zum Mikrofon', "siDyk()", () => !!S.p && siAn()],
   /* F68: Fortschritt neu; der Knopf führt zur Saison-Karte oben auf „Fortschritt“ */
   ['fos', 'Unter Fortschritt siehst du jetzt deine ganze Saison auf einen Blick: Tage bis zum Event, alle Wochen als Balken, Prognose für Zielzeit und FTP, Watt pro Kilo, VO2max und deine nächsten Meilensteine.', 'Zur Saison', "dykSet('state', 'fos')", () => !!S.p],
+  /* F70: Wochenseite neu; der Knopf führt zum gewählten Tag in der Fläche der Woche (fx-wkd) */
+  ['wotag', 'In der Woche siehst du alle sieben Tage im selben Maßstab: Je breiter das Profil, desto länger die Einheit, je höher, desto härter. Tippe auf einen Tag, dann steht er darunter mit Grafik und Details.', 'Zur Woche', "wtDyk()", () => !!S.p && !!S.plan],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
 const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', null, '#gmWipeB'], wx:['set-wx', 'fx-wx', '#wxQ'], hr:['set-hr', 'fx-hr', '#hrMaxI'], wf:['set-wf', null, '#wfKg'], shift:['set-ali', 'fx-shift'], ali:['set-ali', 'fx-ali'],
@@ -147,7 +149,7 @@ function dykFocus(id, sel){ setTimeout(() => { try { const el = id ? document.ge
   if (tg) tg.scrollIntoView({block:'start'}); if (f) try { f.focus({preventScroll:true}); } catch (e) { elog(e); }
   if (tg) { tg.classList.add('dyk-hit'); setTimeout(() => tg.classList.remove('dyk-hit'), 1800); } } catch (e) { elog(e); } }, 80); }
 function dykLim(){ if (typeof evOpen !== 'function') return; goPg('event'); evOpen('main'); dykFocus(null, '#evLim'); }
-/* F47: Die Zusatzfahrt steht in der Wochenbilanz (fx-imp), solange die Karte sichtbar ist; dann die Karte aufklappen, aber nur, wenn es eine Zusatzfahrt gibt. fx-wkd: Tagesliste, gibt es immer */
+/* F47: Die Zusatzfahrt steht in der Wochenbilanz (fx-imp), solange die Karte sichtbar ist; dann die Karte aufklappen, aber nur, wenn es eine Zusatzfahrt gibt. fx-wkd: Fläche mit den Tageszeilen, gibt es immer */
 function dykRd(){ vw = null; navGo('week'); if (!document.getElementById('fx-rd') && document.getElementById('fx-imp') && (() => { try { return !!rdExtraUi(S.p, S.wk, S.plan, true); } catch (e) { elog(e); return false; } })()) { S.fold = S.fold || {}; S.fold.imp = true; S.fold.impA = true; save(); render(); } dykFocus(document.getElementById('fx-rd') ? 'fx-rd' : 'fx-wkd'); }
 /* Woche öffnen: nach dem Planstart direkt „Woche planen“ (F46), sonst den Bereich „Woche … im Voraus planen“ (Tage sperren, Pendeln) aufklappen */
 function dykWeek(){ try { if (S.p && S.plan && S.wk && hasStarted(S.p)) return wpDyk(); } catch (e) { elog(e); } S.fold = S.fold || {}; S.fold.wp = true; navGo('week'); dykFocus('fx-wp'); }
