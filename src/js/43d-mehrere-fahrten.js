@@ -124,7 +124,7 @@ function mfScore(u, c){
   if (hasP) pt.z = mfZoneSim(x, P, ftp);
   if (pt.z == null) { const IFx = tssIF(x), IFa = a.np && ftp && !a.est ? a.np / ftp : a.IF || 0; if (IFx > 0 && IFa > 0) pt.z = Math.max(0, 1 - Math.abs(IFa - IFx) / .2); else delete pt.z; }
   if (ivOn && hasP) {
-    const N = (q.sets || 1) * q.reps, Wn = Math.round(q.work * 60), v = P.map(z => z || 0), f = findIv(v, Wn, N, Math.round(Math.min(q.rest * 60, Wn) * .5), c.brk);
+    const WL = exeIvW(q), N = WL.length, Wn = Math.round(q.work * 60), v = P.map(z => z || 0), f = findIv(v, WL, N, Math.round(Math.min(q.rest * 60, Wn) * .5), c.brk);
     let s = 0, nIn = 0; f.forEach(z => { const pc = z.p / ftp * 100; const st = pc < q.lo * .85 ? 0 : pc < q.lo * .97 ? .4 : pc > q.hi * 1.03 ? .6 : 1; s += st; if (st === 1) nIn++; });
     pt.st = s / N; pt.nIn = nIn; pt.N = N;
   }

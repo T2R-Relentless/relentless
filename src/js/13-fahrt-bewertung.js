@@ -89,15 +89,19 @@ const RPEX = {rec:[1, 3], base:[2, 4], com:[2, 4], long:[3, 5], sst:[5, 7], thr:
 const HRLIM = {rec:.68, base:.75, com:.75, long:.78};
 /* Intervalle finden: die N stärksten, sich nicht überlappenden Fenster in Intervalllänge, danach zeitlich sortiert */
 /* brk: Abschnittsgrenzen zusammengeführter Fahrten (F30). Kein Fenster darf über eine Grenze, also über die Pause, reichen. */
-function findIv(v, W, N, gap, brk){
+/* F72: W darf eine Liste von Längen sein (Pyramide: jede Stufe mit ihrer eigenen Länge); die längste zuerst, sonst verdeckt eine kurze
+   Stufe den Platz der langen. Jeder Fund nennt seine Länge d. */
+const exeIvW = q => { const W = Array.isArray(q.seq) && q.seq.length ? q.seq : Array(q.reps).fill(q.work), L = []; for (let s = 0; s < (q.sets || 1); s++) L.push(...W); return L.map(m => Math.round(m * 60)); };
+function findIv(v, W0, N, gap, brk){
+  const WL = Array.isArray(W0) ? [...W0].sort((a, b) => b - a) : Array(N).fill(W0);
   const ps = [0]; for (let k = 0; k < v.length; k++) ps.push(ps[k] + v[k]);
   const used = new Uint8Array(v.length), res = [];
-  for (let n = 0; n < N; n++) {
+  for (const W of WL) {
     let best = -1, bi = -1;
     for (let s = 0; s + W <= v.length; s++) { if (used[s] || used[s + W - 1] || used[s + (W >> 1)]) continue; if (brk && brk.length && brk.some(b => s < b && s + W > b)) continue; const m = (ps[s + W] - ps[s]) / W; if (m > best) { best = m; bi = s; } }
-    if (bi < 0) break;
+    if (bi < 0) continue; /* eine kürzere Stufe kann noch passen */
     for (let j = Math.max(0, bi - gap); j < Math.min(v.length, bi + W + gap); j++) used[j] = 1;
-    res.push({s:bi, p:best});
+    res.push({s:bi, p:best, d:W});
   }
   return res.sort((a, b) => a.s - b.s);
 }
@@ -111,8 +115,8 @@ function exeEval(x, a, w, ftp, hr){
   const sDur = dr >= .9 && dr <= 1.3 ? 1 : dr >= .75 ? .8 : dr > 1.3 ? (steady ? .9 : .8) : dr >= .5 ? .5 : .2;
   msgs.push(rmpT && am / pm < 1 ? `Für einen Rampentest passt die Dauer (${mm(am)}).` : dr < .75 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt deutlich kürzer als geplant.` : dr < .9 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt etwas kürzer als geplant.` : dr > 1.3 ? `Mit ${mm(am)} statt ${mm(pm)} warst du deutlich länger unterwegs als geplant.` : `Die Dauer passt (${mm(am)} von geplanten ${mm(pm)}).`);
   if (hasP && x.iv && x.iv.work >= .5 && x.t !== 'test') {
-    const q = x.iv, N = (q.sets || 1) * q.reps, W = Math.round(q.work * 60), found = findIv(v, W, N, Math.round(Math.min(q.rest * 60, W) * .5), a.brk);
-    iv = found.map(f => { const pct = f.p / ftp * 100; return {w:Math.round(f.p), pct:Math.round(pct), st:pct < q.lo * .85 ? 'miss' : pct < q.lo * .97 ? 'under' : pct > q.hi * 1.03 ? 'over' : 'in', s:f.s, d:W}; });
+    const q = x.iv, WL = exeIvW(q), N = WL.length, W = Math.round(q.work * 60), found = findIv(v, WL, N, Math.round(Math.min(q.rest * 60, W) * .5), a.brk);
+    iv = found.map(f => { const pct = f.p / ftp * 100; return {w:Math.round(f.p), pct:Math.round(pct), st:pct < q.lo * .85 ? 'miss' : pct < q.lo * .97 ? 'under' : pct > q.hi * 1.03 ? 'over' : 'in', s:f.s, d:f.d}; });
     while (iv.length < N) iv.push({w:0, pct:0, st:'miss'});
     const c = k => iv.filter(f => f.st === k).length, nIn = c('in'), nOv = c('over'), nUn = c('under'), nMi = c('miss');
     sInt = (nIn + .6 * nOv + .4 * nUn) / N;
