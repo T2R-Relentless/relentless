@@ -281,7 +281,7 @@ test('F49 R2: Schontag nach Krankheit am Pendeltag – kein Pendeln geplant, Hin
   a.$("feelDay(0, 'sick')"); let d = schD(a, 1);
   eq([d.t, d.m, d.p, d.noCom, d.schon, d.fu, d.root], ['base', 45, null, true, 'ill', 0, 'Pendeln mit dem Rad'], 'Nicht-Pendeltag mit Schontag-Dauer, orig = Pendeltag');
   ok(/^Schontag nach Krankheit\. Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit\. Musst du radeln, wähle ‚Doch pendeln‘\./.test(d.st), 'Hinweis R2');
-  let c = JSON.parse(schCard(a, 1)); ok(/Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit\./.test(c.t), 'Hinweis auf der Karte'); ok(/>Doch pendeln</.test(c.x) && !/>Pendeln</.test(c.x), '„Doch pendeln“ statt „Pendeln“');
+  let c = JSON.parse(schCard(a, 1)); ok(/Fahr heute wenn möglich mit Bahn oder Auto zur Arbeit\./.test(c.t), 'Hinweis auf der Karte'); ok(/>Doch pendeln</.test(c.x) && !/>Pendeln<\/button/.test(c.x), '„Doch pendeln“ statt „Pendeln“');
   ok(/<s>1:50 Std\.<\/s> →/.test(c.h), 'Durchstreichen nur als Verringerung (1:50 Std. → 45 Min.)');
   a.$('toggleCom(1)'); d = schD(a, 1);
   eq([d.t, d.n, d.m, d.p, d.iv, d.schon, d.fu], ['rec', 'Arbeitsweg locker', 110, [[55, 45, 55], [55, 45, 55]], false, 'ill', 0], 'R4: genau zwei Arbeitswege, sehr locker, Schutz bleibt (R5)');

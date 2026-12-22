@@ -118,13 +118,15 @@ function wpLock(w, i, P){
   P = P || wpPlan(w); const x = P[i], cur = w === S.wk;
   if (cur && i < todayIdx()) return `${DAYS[i]} ist vorbei.`;
   if (cur && S.done[i]) return `${DAYS[i]} ist schon erledigt.`;
-  if ((cur && S.blocked[i]) || (x && x.blocked) || (!cur && S.ov && S.ov[w] && S.ov[w].off && S.ov[w].off[i])) return `${DAYS[i]} ist als nicht möglich markiert.`;
+  if ((cur && S.blocked[i]) || (x && x.blocked) || (!cur && S.ov && S.ov[w] && S.ov[w].off && S.ov[w].off[i])) return `${DAYS[i]} ist gesperrt.`;
   if (x && x.m > 0 && mvLocked(x)) return /^Aktivierung/.test(x.n || '') ? `${DAYS[i]} ist die Aktivierung vor deinem Event. Sie bleibt, wo sie ist.` : `${DAYS[i]} ist ein Eventtag. Er bleibt, wo er ist.`;
   if (wpSick(x)) return `Am ${DAYS[i]} bist du krank gemeldet. Der Tag bleibt frei.`;
   return '';
 }
 /* Zieltage zum Ziehen und Verschieben: wie mvTargets, ohne gesperrte, Event- und Kranktage; leer, wenn Tag i selbst fest ist */
-function wpZiele(i, w){ const P = wpPlan(w); return wpLock(w, i, P) ? [] : mvTargets(i, w).filter(j => !wpLock(w, j, P)); }
+function wpZiele(i, w){ const P = wpPlan(w); return wpLock(w, i, P) ? [] : mvTargets(i, w).filter(j => !wpLock(w, j, P) && !wpComWe(P, i, j)); }
+/* F46: am Wochenende kein Pendeln. Landet ein Pendeltag durch das Verschieben oder als Gegenstück des Tauschs auf Sa/So? */
+function wpComWe(P, i, j, beide){ const c = x => !!x && x.t === 'com'; return (c(P[i]) && comWe(j)) || (!beide && c(P[j]) && comWe(i)); }
 /* Tausch prüfen: Sperren, dann Plan nachher und Hinweise. Ergebnis {no} oder {i (Tag mit Einheit), j, mode, P, warns, easy}.
    beide: „Beide an diesem Tag“ statt Tauschen */
 function wpSwapCheck(w, a, b, beide){
@@ -132,6 +134,7 @@ function wpSwapCheck(w, a, b, beide){
   if (la) return {no:la};
   if (lb) return {no:wpSick(P0[b]) && wpKey(P0[a]) ? `Am ${DAYS[b]} bist du krank gemeldet. Harte Einheiten, Long Ride und Fitness-Check gehen dort nicht.` : lb};
   if (!mvTargets(a, w).includes(b)) return {no:`${DAYS[b]} kommt als Zieltag nicht in Frage.`};
+  if (wpComWe(P0, a, b, beide)) return {no:'Am Wochenende kein Pendeln.'};
   const ra = paRide(P0[a]), rb = paRide(P0[b]); if (!ra && !rb) return {no:'Beide Tage sind frei, da gibt es nichts zu tauschen.'};
   const i = ra ? a : b, j = ra ? b : a, mode = !(ra && rb) ? 'move' : beide ? 'both' : 'swap', P = mvSimP(P0, i, j, mode);
   const c = wpCheck(P, P0, w, {days:[i, j]});
@@ -299,7 +302,7 @@ function wpOff(w, i){
 }
 function wpDoOff(w, i, J, e){
   const on = wpOffOn(w, i);
-  wpPre(`${DAYS[i]}: ${on ? 'wieder möglich' : 'nicht möglich'}`);
+  wpPre(on ? `${DAYS[i]} freigegeben` : `${DAYS[i]} gesperrt`);
   if (w === S.wk) {
     if (on && !(S.plan[i] && S.plan[i].wpJ)) unblockDay(i);
     else { wpBlockApply(J || (on ? wpJset().filter(b => b !== i) : wpJset().concat([i]))); if (e != null && S.plan[e] && !S.plan[e].blocked) S.plan[e] = mvEasy(S.plan[e]); }
@@ -326,7 +329,8 @@ function wpModal(){
 }
 /* Hinweise und Knöpfe einer Rückfrage; fn(true) = Tag a.easy locker machen, fn(false) = trotzdem */
 function wpWarnUi(a, fn){
-  return `<div class="mt-2 space-y-2 text-sm">${a.warns.map(t => `<p class="flex gap-2">${ic('warn', 18, 'margin-top:2px;color:var(--teal)')}<span>${esc(t)}</span></p>`).join('')}</div><div class="mt-3 space-y-2">${a.easy != null ? mvBtn(`${fn}(true)`, `${DAYS[a.easy]} locker machen`, true) : ''}${mvBtn(`${fn}(false)`, 'Trotzdem', a.easy == null)}</div>`;
+  const tz = fn === 'mvDo' ? (a.mode === 'swap' ? 'Trotzdem tauschen' : 'Trotzdem verschieben') : a.k === 'off' ? 'Trotzdem sperren' : wpComOn(a.w, a.i) ? 'Trotzdem nicht pendeln' : 'Trotzdem pendeln';
+  return `<div class="mt-2 space-y-2 text-sm">${a.warns.map(t => `<p class="flex gap-2">${ic('warn', 18, 'margin-top:2px;color:var(--teal)')}<span>${esc(t)}</span></p>`).join('')}</div><div class="mt-3 space-y-2">${a.easy != null ? mvBtn(`${fn}(true)`, `${DAYS[a.easy]} locker machen`, true) : ''}${mvBtn(`${fn}(false)`, tz, a.easy == null)}</div>`;
 }
 /* Woche als Angabe in S.ov: jede kommende Woche und die Startwoche vor dem Planstart (dort ist w === S.wk, S.plan gilt noch nicht) */
 const wpVor = w => w === S.wk && !hasStarted(S.p);
@@ -360,7 +364,7 @@ function wpWeekCtl(w){
   try {
     const p = S.p; if (!p || !S.plan || w < S.wk) return ''; const cur = w === S.wk && !wpVor(w);
     const b = (fn, l) => `<button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`;
-    const ops = w > S.wk ? woOps(w).map((o, k) => o && o.op === 'mv' ? `<li class="flex items-center gap-2"><span class="min-w-0 flex-1 text-sm">${o.mode === 'swap' ? `${DAYS[o.i]} und ${DAYS[o.j]} getauscht` : `${DAYS[o.i]} auf ${DAYS[o.j]} verschoben`}</span><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="wpOpDel(${ja(w)},${ja(k)})">Zurücknehmen</button></li>` : '').join('') : '';
+    const ops = w > S.wk ? woOps(w).map((o, k) => o && o.op === 'mv' ? `<li class="flex items-center gap-2"><span class="min-w-0 flex-1 text-sm">${o.mode === 'swap' ? `${DAYS[o.i]} und ${DAYS[o.j]} getauscht` : `${DAYS[o.i]} auf ${DAYS[o.j]} verschoben`}</span><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="wpOpDel(${ja(w)},${ja(k)})"><span data-noi18n>${lang() === 'en' ? 'Remove' : 'Zurücknehmen'}</span></button></li>` : '').join('') : '';
     const h = [ops ? `<div class="mt-3"><p class="text-sm font-semibold">Deine Änderungen an dieser Woche</p><ul class="mt-1 space-y-1">${ops}</ul></div>` : '', rzWpSec(w),
       isComm(p) ? `<p class="mt-3 text-sm" style="color:var(--mute)"><span>Standard-Pendeltage: ${wkStdCom(p)}.</span> <span>Am Wochenende kein Pendeln.</span></p>` : '',
       cur ? (wpAnders() ? b('wpReset();resetWeek()', 'Wochenplan zurücksetzen') : '') : ovHasOwn(w) ? b(`wpReset();clearOv(${ja(w)})`, w === S.wk + 1 ? 'Angaben für nächste Woche löschen' : 'Angaben für diese Woche löschen') : ''].join('');

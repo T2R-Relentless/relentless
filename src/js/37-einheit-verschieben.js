@@ -92,22 +92,35 @@ function mvTodayCard(){
    Scrollen an, solange gezogen wird; der Handler muss nicht passiv sein und schon vor dem Berühren an der Liste hängen (iOS). */
 let mvZiehAn = false;
 function mvZieh(l){ if (l) l.addEventListener('touchmove', e => { if (mvZiehAn && e.cancelable) e.preventDefault(); }, {passive:false}); }
+/* Hinweis in der gehobenen Zeile: was beim Loslassen passiert (sie verdeckt das Ziel). Direkt gesetzt, ohne render(), deshalb hier zweisprachig. */
+function mvZielTxt(j, voll){ return lang() === 'en' ? `${voll ? 'swap with' : 'move to'} ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][j]}` : voll ? `mit ${SD[j]} tauschen` : `auf ${SD[j]} verschieben`; }
 (function(){
-  let tm = null, row = null, src = null, ziele = [], sx = 0, sy = 0, sc = 0, px = 0, py = 0, raf = 0, just = false;
+  /* pid: nur der Finger, der begonnen hat, zählt; jeder weitere bricht ab */
+  let tm = null, row = null, src = null, ziele = [], voll = [], sx = 0, sy = 0, sc = 0, px = 0, py = 0, raf = 0, just = false, pid = null;
   const w = () => typeof strWeek === 'number' ? strWeek : S.wk;
+  /* In der installierten App scrollt #sc (18 scEl), im Browser das Fenster */
+  const lage = () => { const s = scEl(); return s ? s.scrollTop : scrollY; };
   /* Zieltag unter dem Finger, dieselben Ziele wie „Verschieben“ in der Tageskarte (wpZiele), also auch freie Tage */
   const ziel = () => { const t = document.elementFromPoint(px, py), c = t && t.closest && t.closest('[data-ziel]'); return c && ziele.includes(+c.dataset.ziel) ? c : null; };
-  const zeig = () => { if (!row) return; row.style.transform = `translateY(${Math.round(py - sy + scrollY - sc)}px)`; const c = ziel(); document.querySelectorAll('[data-ziel].wt-hin').forEach(q => { if (q !== c) q.classList.remove('wt-hin'); }); if (c) c.classList.add('wt-hin'); };
-  /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind (Menüleiste unten etwa 70 px) */
-  const lauf = () => { if (!mvZiehAn) return; const d = py > innerHeight - 110 ? 8 : py < 90 ? -8 : 0; if (d) { window.scrollBy(0, d); zeig(); } raf = requestAnimationFrame(lauf); };
-  const aus = () => { clearTimeout(tm); tm = null; cancelAnimationFrame(raf); mvZiehAn = false; if (row) { row.classList.remove('wt-zieh'); row.style.transform = ''; } row = null; document.querySelectorAll('.wt-hin,.wt-nein').forEach(q => q.classList.remove('wt-hin', 'wt-nein')); };
-  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '' || e.isPrimary === false || e.button > 0) return; aus(); src = +c.dataset.day; sx = px = e.clientX; sy = py = e.clientY; sc = scrollY;
-    tm = setTimeout(() => { tm = null; if (!c.isConnected) return; mvZiehAn = true; row = c; ziele = wpZiele(src, w()); c.classList.add('wt-zieh'); document.querySelectorAll('[data-ziel]').forEach(q => { if (q !== c && !ziele.includes(+q.dataset.ziel)) q.classList.add('wt-nein'); }); try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } raf = requestAnimationFrame(lauf); }, 350); }, {passive:true});
-  document.addEventListener('pointermove', e => { if (!mvZiehAn) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(tm); tm = null; } return; } px = e.clientX; py = e.clientY; zeig(); });
+  const zeig = () => {
+    if (!row) return; row.style.transform = `translateY(${Math.round(py - sy + lage() - sc)}px)`; const c = ziel(); document.querySelectorAll('[data-ziel].wt-hin').forEach(q => { if (q !== c) q.classList.remove('wt-hin'); }); if (c) c.classList.add('wt-hin');
+    let h = row.querySelector('.wt-was'); if (!c) { if (h) h.remove(); return; }
+    if (!h) { h = document.createElement('span'); h.className = 'wt-was'; h.setAttribute('data-noi18n', ''); row.appendChild(h); } const j = +c.dataset.ziel, t = mvZielTxt(j, voll[j]); if (h.textContent !== t) h.textContent = t;
+  };
+  /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind: oben unter der Statusleiste, unten über der Menüleiste */
+  const lauf = () => { if (!mvZiehAn) return; const s = scEl(), n = document.querySelector('.bnav'), o = s ? s.getBoundingClientRect().top : 0, u = n ? n.getBoundingClientRect().top : innerHeight;
+    const d = py > u - 40 ? 8 : py < o + 90 ? -8 : 0; if (d) { if (s) s.scrollTop += d; else window.scrollBy(0, d); zeig(); } raf = requestAnimationFrame(lauf); };
+  const aus = () => { clearTimeout(tm); tm = null; pid = null; cancelAnimationFrame(raf); mvZiehAn = false; if (row) { row.classList.remove('wt-zieh'); row.style.transform = ''; const h = row.querySelector('.wt-was'); if (h) h.remove(); } row = null; document.querySelectorAll('.wt-hin,.wt-nein').forEach(q => q.classList.remove('wt-hin', 'wt-nein')); };
+  document.addEventListener('pointerdown', e => { if (pid !== null && e.pointerId !== pid) return aus(); const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '' || e.isPrimary === false || e.button > 0) return; aus(); pid = e.pointerId; src = +c.dataset.day; sx = px = e.clientX; sy = py = e.clientY; sc = lage();
+    tm = setTimeout(() => { tm = null; if (!c.isConnected) return; mvZiehAn = true; row = c; ziele = wpZiele(src, w()); voll = mvPlan(w()).map(x => mvRide(x)); c.classList.add('wt-zieh'); document.querySelectorAll('[data-ziel]').forEach(q => { if (q !== c && !ziele.includes(+q.dataset.ziel)) q.classList.add('wt-nein'); }); try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } raf = requestAnimationFrame(lauf); }, 350); }, {passive:true});
+  document.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; if (!mvZiehAn) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) aus(); return; } px = e.clientX; py = e.clientY; zeig(); });
   /* B3: Den folgenden Klick nur unterdrücken, wenn wirklich auf einen anderen Tag gezogen wurde. Langes Drücken ohne Ziehen bleibt ein normaler Tipp. */
-  document.addEventListener('pointerup', e => { if (!mvZiehAn) { clearTimeout(tm); tm = null; return; } px = e.clientX; py = e.clientY; const c = ziel(), i = src; aus();
+  document.addEventListener('pointerup', e => { if (e.pointerId !== pid) return; if (!mvZiehAn) return aus(); px = e.clientX; py = e.clientY; const c = ziel(), i = src; aus();
     if (c) { const j = +c.dataset.ziel; just = true; setTimeout(() => { just = false; }, 400); mvAsk = {i, j, w:w()}; mvMode(mvRide(mvPlan(mvW())[j]) ? 'swap' : 'move'); } });
-  document.addEventListener('pointercancel', aus);
+  document.addEventListener('pointercancel', e => { if (e.pointerId === pid) aus(); });
+  /* App verlassen (Anruf, Mitteilung, Wechsel): sonst bliebe das Scrollen angehalten */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) aus(); });
+  window.addEventListener('blur', aus);
   document.addEventListener('click', e => { if (just) { e.stopPropagation(); e.preventDefault(); just = false; } }, true);
   document.addEventListener('contextmenu', e => { if ((mvZiehAn || tm) && e.target.closest && e.target.closest('[data-day]')) e.preventDefault(); });
 })();

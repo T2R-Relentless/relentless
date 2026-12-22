@@ -93,7 +93,7 @@ async function saveFile(file, bytes){
 const exportBtns = (x, i) => {
   if (!x.m) return '';
   const g = (x.parts ? x.parts.map((q, k) => [k, q.lbl + ' ']) : [[-1, '']]).map(([k, l]) => `<button onclick="exportFit(${ja(i)},${ja(k)},'fit')" class="ghost !py-2 text-sm">${l}Garmin (.fit)</button>`).join('');
-  const z = x.parts ? `<button onclick="exportFit(${ja(i)},-1,'zwo')" class="mt-1 w-full text-left text-sm underline" style="color:var(--mute)">Doch lieber auf der Rolle fahren? Ganze Einheit als Zwift-Training (.zwo)</button>` : `<button onclick="exportFit(${ja(i)},-1,'zwo')" class="ghost !py-2 text-sm">Zwift (.zwo)</button>`;
+  const z = x.parts ? `<button onclick="exportFit(${ja(i)},-1,'zwo')" class="mt-1 w-full text-left text-sm underline" style="color:var(--mute);min-height:44px">Doch lieber auf der Rolle fahren? Ganze Einheit als Zwift-Training (.zwo)</button>` : `<button onclick="exportFit(${ja(i)},-1,'zwo')" class="ghost !py-2 text-sm">Zwift (.zwo)</button>`;
   return g + z;
 };
 const garminHelp = () => fold('exp', 'Export: Garmin und Zwift', `<div class="text-sm">
@@ -117,11 +117,13 @@ const restWhy = () => '';
 function dayBadges(x, i, cur, t){
   const B = (bg, c, l, b) => `<b class="rounded-full px-2 text-xs" style="background:${bg};color:${c}${b ? ';border:1px solid var(--line)' : ''}">${l}</b>`, nx = cur || (typeof strWeek === 'number' && strWeek > S.wk);
   const c = cycInfo(S.p, dstrW(i)), mvF = nx && x.moved && x.from != null;
+  /* „von Do“: ganz passt es bei 375 pt nicht neben den Wochentag; vorgelesen und in der Klappe (more) steht „verschoben von Do“ */
+  const en = lang() === 'en', mvT = mvF ? (en ? ['moved ', `from ${trText(SD[x.from])}`] : ['verschoben ', `von ${SD[x.from]}`]) : [], mvB = mvF ? B('var(--tint)', 'var(--teal)', `<span class="sr-only">${mvT[0]}</span>${mvT[1]}`, 1).replace('<b ', '<b data-noi18n ') : '';
   const L = [i === t ? B('var(--ice)', '#071747', 'Heute') : '', x.feel === 'sick' ? B('#fca5a5', '#450a0a', 'Krank') : x.adapted ? B('#34d399', '#04231a', x.feel && i === t && lang() !== 'en' ? 'Befinden' /* F49: neben „Heute“ Kurzform, sonst bei 375 pt abgeschnitten; englisch ist „By feel“ schon kurz */ : adLabel(x)) : '',
-    ...bdgL({...x, moved:false}), mvF ? B('var(--tint)', 'var(--teal)', `verschoben von ${SD[x.from]}`, 1) : x.moved ? bdgL({moved:true})[0] : '', nx && x.varOf ? B('var(--tint)', 'var(--teal)', 'Variante', 1) : '',
+    ...bdgL({...x, moved:false}), mvF ? mvB : x.moved ? bdgL({moved:true})[0] : '', nx && x.varOf ? B('var(--tint)', 'var(--teal)', 'Variante', 1) : '',
     x.cycMoved && x.cycMoved.from !== undefined ? B('#7a64c6', '#fff', `vom ${SD[x.cycMoved.from]} verlegt`) : '', cur && S.actual && S.actual[i] ? B('#c23a00', '#fff', 'gefahren') : '',
     c ? `<b class="rounded-full px-2 text-xs" style="background:${esc(c.bg)};color:${esc(c.col)}">Zyklustag ${c.day} · ${c.label}</b>` : '', rzBadge(x, dstrW(i))].filter(Boolean);
-  return {top:L.slice(0, 2), more:L.slice(2)};
+  return {top:L.slice(0, 2), more:L.slice(2).map(h => h === mvB ? h.replace(' class="sr-only"', '') : h)};
 }
 /* Kopfzeile der Tageskarte: eine Zeile (kein Umbruch). Bei zwei Etiketten kurzer Wochentag; das letzte Etikett kürzt notfalls mit „…“ (title = voller Text) */
 function dayBadgeRow(L, i){
@@ -131,12 +133,14 @@ function dayBadgeRow(L, i){
 }
 /* Aktionen einer Einheit: „Erledigt“ als Hauptknopf, alle Änderungen gesammelt unter „Einheit anpassen“ */
 let dayAdjOpen = null;
+/* Untertitel von „Einheit anpassen“: nur, was die Knöpfe darin wirklich bieten */
+function dayAdjSub(c){ return [[/mvAskGo\(/, 'Verschieben'], [/cutDay\(/, 'Kürzen'], [/vaOpen\(/, 'Variante'], [/(wpCom|toggleComF)\(/, 'Pendeln'], [/(wpOff|toggleOff)\(/, 'Tag sperren'], [/feel/, 'Befinden']].filter(q => q[0].test(c)).map(q => `<span style="white-space:nowrap">${q[1]}</span>`).join(', '); }
 function dayActs(x, i, cur, dn){
   const done = x.m && cur ? `<button onclick="tick(${ja(i)})" class="${dn ? 'ghost' : 'btn'} w-full" style="min-height:44px;${esc(dn ? 'color:var(--ok);border-color:var(--ok)' : '')}">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : '';
   const und = x.adapted && cur ? `<button onclick="undo(${ja(i)}, 'orig')" class="ghost w-full !py-2 text-sm" style="min-height:44px">Originaleinheit wiederherstellen</button>` : '';
   const c = ctl(x, i, cur), n = (c.match(/<button/g) || []).length;
   const adj = !x.m ? (c ? `<div class="dgrid" style="padding:0${n < 2 ? ';grid-template-columns:1fr' : ''}">${c}</div>` : '') /* F70: Ruhetag und gesperrter Tag ohne weitere Klappe */ : n < 2 ? (c ? `<div class="flex flex-wrap gap-2">${c}</div>` : '')
-    : `<details class="wsec dadj"${dayAdjOpen === i || feelOpen === i ? ' open' : ''} ontoggle="dayAdjOpen=this.open?${ja(i)}:(dayAdjOpen===${ja(i)}?null:dayAdjOpen)"><summary><span><span class="block font-semibold">Einheit anpassen</span><span class="mt-0.5 block text-xs" style="color:var(--mute)">Zeit, Tag oder Befinden passen nicht? Hier änderst du die Einheit.</span></span><span class="wchev" aria-hidden="true">▾</span></summary><div class="dgrid">${c}</div></details>`;
+    : `<details class="wsec dadj"${dayAdjOpen === i || feelOpen === i ? ' open' : ''} ontoggle="dayAdjOpen=this.open?${ja(i)}:(dayAdjOpen===${ja(i)}?null:dayAdjOpen)"><summary><span><span class="block font-semibold">Einheit anpassen</span><span class="mt-0.5 block text-xs" style="color:var(--mute)">${dayAdjSub(c)}</span></span><span class="wchev" aria-hidden="true">▾</span></summary><div class="dgrid">${c}</div></details>`;
   return done || und || adj ? `<div class="grid gap-2">${done}${und}${adj}</div>` : '';
 }
 function dayCard(x, i, cur = true){ try { /* npOver gilt nur während dieses Aufbaus, siehe finally */

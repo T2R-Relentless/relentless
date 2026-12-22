@@ -384,14 +384,14 @@ test('Ziehen auf Kranktag, gesperrten Tag, Eventtag, Aktivierung, erledigten und
     await a.zug(z, 3); eq(wtJ(a), v, nm + ': Tag bleibt, wo er ist'); a.noErrors(); }
 });
 
-test('Ziehen mit Hinweis: „Abbrechen“ und Schließen ändern nichts, „Trotzdem“ tauscht, „… locker machen“ entschärft den Nachbartag; Rückgängig; auch englisch', async () => {
+test('Ziehen mit Hinweis: „Abbrechen“ und Schließen ändern nichts, „Trotzdem …“ führt aus, „… locker machen“ entschärft den Nachbartag; Rückgängig; auch englisch', async () => {
   const kn = (a, t) => { const b = [...wtD(a).querySelectorAll('.exov button')].find(q => q.textContent.trim() === t || q.getAttribute('aria-label') === t); ok(b, 'Knopf ' + t + ': ' + wpDlg(a)); return b; };
-  for (const t of ['Abbrechen', 'Schließen', 'Trotzdem', 'Donnerstag locker machen']) {
+  for (const t of ['Abbrechen', 'Schließen', 'Trotzdem verschieben', 'Donnerstag locker machen']) {
     const a = await wtApp(['R', 'R', 'R', 'SST', 'R', 'VO2', 'R']), v = wtJ(a); await a.zug(5, 4); eq(wpDlg(a).split('\n')[0], 'Samstag auf Freitag verschieben?'); ok(/Donnerstag und Freitag wären dann zwei harte Tage hintereinander\./.test(wpDlg(a)), wpDlg(a)); eq(wtJ(a), v, 'vor der Antwort unverändert'); eq(a.$('bkUndo'), null);
     kn(a, t).click(); eq(wpDlg(a), '', t + ': Dialog zu'); if (/Abb|Schl/.test(t)) { eq(wtJ(a), v, t); eq(a.$('bkUndo'), null); eq(a.$('S.log.length'), 0, 'kein Logbuch'); continue; }
-    eq([a.$('S.plan[4].n'), a.$('S.plan[5].m')], ['VO2max 4×4', 0], t + ': verschoben'); eq(a.$('S.plan[3].t'), t === 'Trotzdem' ? 'sst' : 'base', t + ': Donnerstag'); if (t !== 'Trotzdem') ok(a.$('S.plan[3].adapted') && a.$('S.plan[3].orig.n') === 'Sweet Spot 3×12' && /Donnerstag ist jetzt locker/.test(a.$('S.log[0].text')), 'Original gemerkt, im Logbuch');
+    eq([a.$('S.plan[4].n'), a.$('S.plan[5].m')], ['VO2max 4×4', 0], t + ': verschoben'); eq(a.$('S.plan[3].t'), /^Trotzdem/.test(t) ? 'sst' : 'base', t + ': Donnerstag'); if (!/^Trotzdem/.test(t)) ok(a.$('S.plan[3].adapted') && a.$('S.plan[3].orig.n') === 'Sweet Spot 3×12' && /Donnerstag ist jetzt locker/.test(a.$('S.log[0].text')), 'Original gemerkt, im Logbuch');
     const b = await wtZurueck(a); eq(wtJ(b), v, t + ': Rückgängig'); }
-  const e = await wtApp(['R', 'R', 'R', 'SST', 'R', 'VO2', 'R']); await e.en(); e.page('week'); await e.zug(5, 4); eq(wpDlg(e).split('\n')[0], 'Move Saturday to Friday?'); ok(/hard days in a row/.test(wpDlg(e)) && !/[äöüß]|locker|Tag/.test(wpDlg(e)), 'englisch: ' + wpDlg(e)); kn(e, 'Anyway').click(); ok(/Saturday.*Friday/.test(wtD(e).querySelector('.wp-undo').innerText) && !/verschoben/.test(wtD(e).querySelector('.wp-undo').innerText), wtD(e).querySelector('.wp-undo').innerText); e.noErrors();
+  const e = await wtApp(['R', 'R', 'R', 'SST', 'R', 'VO2', 'R']); await e.en(); e.page('week'); await e.zug(5, 4); eq(wpDlg(e).split('\n')[0], 'Move Saturday to Friday?'); ok(/hard days in a row/.test(wpDlg(e)) && !/[äöüß]|locker|Tag/.test(wpDlg(e)), 'englisch: ' + wpDlg(e)); kn(e, 'Move anyway').click(); ok(/Saturday.*Friday/.test(wtD(e).querySelector('.wp-undo').innerText) && !/verschoben/.test(wtD(e).querySelector('.wp-undo').innerText), wtD(e).querySelector('.wp-undo').innerText); e.noErrors();
 });
 
 test('Ziehen in einer kommenden Woche: belegt und frei, laufende Woche unberührt, Rückgängig und Neustart; Altdaten ohne S.ov', async () => {
@@ -431,4 +431,70 @@ test('Scrollen: touchmove wird nur während des Ziehens verhindert, davor, danac
   ev('pointerdown'); ev('pointermove', 30); await a.tick(420); eq(tm(), false, 'Wischen: kein Ziehen'); ok(!wtD(a).querySelector('.wt-zieh')); ev('pointerup', 30); eq(wtJ(a), v, 'Plan unverändert');
   /* zweiter Finger oder rechte Maustaste greifen nicht */
   for (const o of [{isPrimary:false}, {isPrimary:true, button:2}]) { wtZ(a)[2].dispatchEvent(new a.w.PointerEvent('pointerdown', {bubbles:true, pointerId:2, clientX:60, clientY:60, ...o})); await a.tick(400); ok(!wtD(a).querySelector('.wt-zieh'), JSON.stringify(o)); } a.noErrors();
+});
+
+/* ---------- Teil 2, Korrekturrunde ---------- */
+/* Zeigerereignisse mit eigenem Finger (pointerId) auf der Mitte der Zeile i */
+const wtMitte = (a, i) => { const r = wtZ(a)[i].getBoundingClientRect(); return {x:r.left + r.width / 2, y:r.top + r.height / 2}; };
+const wtEv = (a, t, el, p, id = 1) => el.dispatchEvent(new a.w.PointerEvent(t, {bubbles:true, cancelable:true, clientX:p.x, clientY:p.y, pointerId:id, isPrimary:id === 1}));
+const wtRein = a => ok(!a.$('mvZiehAn') && !wtD(a).querySelector('.wt-zieh,.wt-hin,.wt-nein,.wt-was') && !wtZ(a).some(r => r.style.transform), 'Ziehen beendet, nichts bleibt hängen');
+
+test('Ziehen: ein zweiter Finger, das Verlassen der App und ein fremder Finger brechen ab bzw. zählen nicht; danach kein Tausch, neues Ziehen geht', async () => {
+  const a = await wtApp(['R', 'R', 'B60', 'R', 'L240', 'R', 'R']); a.f.style.height = '1500px'; const v = wtJ(a), Z = () => wtZ(a);
+  const greif = async () => { wtEv(a, 'pointerdown', Z()[2], wtMitte(a, 2)); await a.tick(420); ok(Z()[2].classList.contains('wt-zieh'), 'gegriffen'); wtEv(a, 'pointermove', Z()[2], wtMitte(a, 4)); ok(Z()[4].classList.contains('wt-hin'), 'Ziel'); }, los = () => wtEv(a, 'pointerup', Z()[4], wtMitte(a, 4));
+  try {
+    for (const [nm, stoer] of [['zweiter Finger', () => wtEv(a, 'pointerdown', a.w.document.body, {x:5, y:5}, 2)], ['Fenster verliert den Fokus', () => a.w.dispatchEvent(new a.w.Event('blur'))],
+      ['App im Hintergrund', () => { Object.defineProperty(wtD(a), 'hidden', {value:true, configurable:true}); wtD(a).dispatchEvent(new a.w.Event('visibilitychange')); delete wtD(a).hidden; }]]) {
+      await greif(); stoer(); wtRein(a); wtEv(a, 'pointermove', Z()[2], wtMitte(a, 4)); wtRein(a); los(); if (nm[0] === 'z') wtEv(a, 'pointerup', a.w.document.body, {x:5, y:5}, 2); eq(a.$('mvAsk'), null, nm); eq(wtJ(a), v, nm + ': kein Tausch'); }
+    /* zweiter Finger noch vor dem Greifen */
+    wtEv(a, 'pointerdown', Z()[2], wtMitte(a, 2)); wtEv(a, 'pointerdown', Z()[5], wtMitte(a, 5), 2); await a.tick(420); wtRein(a);
+    /* Bewegen und Abheben eines anderen Fingers zählen nicht */
+    await greif(); wtEv(a, 'pointermove', Z()[2], wtMitte(a, 6), 3); ok(Z()[4].classList.contains('wt-hin') && !Z()[6].classList.contains('wt-hin'), 'fremde Bewegung'); wtEv(a, 'pointerup', Z()[6], wtMitte(a, 6), 3); eq(wtJ(a), v); ok(a.$('mvZiehAn'));
+    los(); await a.tick(420); eq(wtP(a).slice(0, 5), ['Ruhetag', 'Ruhetag', 'Long Ride', 'Ruhetag', 'Grundlage Z2'], 'erster Finger tauscht'); wtRein(a);
+  } finally { a.f.style.height = ''; } a.noErrors();
+});
+
+test('Ziehen in der installierten App: am Rand scrollt #sc, die gehobene Zeile bleibt unter dem Finger', async () => {
+  const a = await wtApp(['R', 'R', 'B60', 'R', 'L240', 'R', 'R']), H = a.w.document.documentElement; H.classList.add('sa-wrap'); a.f.style.height = '560px'; await wtBreit(a); const sc = a.$('scEl()'), bis = async f => { for (let k = 0; k < 60 && !f(); k++) await a.tick(25); };
+  try {
+    sc.scrollTop = 0; const r0 = wtZ(a)[2].getBoundingClientRect(), dy = () => { const r = wtZ(a)[2].getBoundingClientRect(); return r.top + r.height / 2; }; sc.scrollTop = Math.max(0, r0.top - 250); const s0 = sc.scrollTop, p = wtMitte(a, 2);
+    wtEv(a, 'pointerdown', wtZ(a)[2], p); await a.tick(420); const u = wtD(a).querySelector('.bnav').getBoundingClientRect().top - 10; wtEv(a, 'pointermove', wtZ(a)[2], {x:p.x, y:u}); await bis(() => sc.scrollTop > s0 + 60); ok(sc.scrollTop > s0 + 60, `scrollt nach unten: ${s0} → ${sc.scrollTop}`);
+    wtEv(a, 'pointermove', wtZ(a)[2], {x:p.x, y:300}); near(dy(), 300, 1.5, 'Zeile unter dem Finger nach dem Scrollen'); const s1 = sc.scrollTop; await a.tick(120); eq(sc.scrollTop, s1, 'in der Mitte kein Scrollen');
+    wtEv(a, 'pointermove', wtZ(a)[2], {x:p.x, y:40}); await bis(() => sc.scrollTop < s1 - 40); ok(sc.scrollTop < s1 - 40, 'scrollt nach oben'); wtEv(a, 'pointercancel', wtZ(a)[2], p); const s2 = sc.scrollTop; await a.tick(120); eq(sc.scrollTop, s2, 'nach dem Abbruch Ruhe'); wtRein(a);
+  } finally { H.classList.remove('sa-wrap'); a.f.style.height = ''; wtBreitZu(a); } a.noErrors();
+});
+
+test('Ziehen: Pendeltag kommt nicht aufs Wochenende, auch nicht als Gegenstück eines Tauschs, ebenso im Dialog „Verschieben“; in jeder Woche', async () => {
+  const K = {commuter:true, commute:[false, true, false, true, false, false, false], commuteMin:30}, a = await wtApp(['R', 'R', 'B60', 'R', 'L240', 'SST', 'R'], K);
+  a.$("S.plan[3] = {...D('com', 'Pendeln mit dem Rad', 60, 40, 55, '', 'x', 'y'), parts:[{lbl:'Hinweg', m:30}, {lbl:'Rückweg', m:30}]}; save(); render()"); const v = wtJ(a);
+  eq(a.$('wpZiele(3, 1)'), [2, 4], 'Pendeltag: nur Werktage'); eq(a.$('wpZiele(5, 1)'), [2, 4, 6], 'Samstag: nicht mit dem Pendeltag tauschen'); eq(a.$('wpZiele(4, 1)'), [2, 3, 5, 6], 'andere Einheiten frei');
+  for (const [i, j] of [[3, 5], [3, 6], [5, 3]]) { eq(a.$(`wpSwapCheck(1, ${i}, ${j}).no`), 'Am Wochenende kein Pendeln.', `${i} auf ${j}`); await a.zug(i, j); eq(a.$('mvAsk'), null); eq(wtJ(a), v, `Ziehen ${i} auf ${j}: nichts`); }
+  a.knopf(3, 'Verschieben').click(); ok(!/\bSa\b|\bSo\b/.test(wpDlg(a)) && /\bFr\b/.test(wpDlg(a)), 'Dialog: ' + wpDlg(a)); a.w.mvClose();
+  a.$('goWeek(2)'); const P = a.$('viewPlan'), c = P.findIndex(x => x.t === 'com'); ok(c >= 0, 'Pendeltag in Woche 2'); ok(!a.$(`wpZiele(${c}, 2)`).some(j => j > 4), 'kommende Woche'); [5, 6].forEach(i => ok(!a.$(`wpZiele(${i}, 2)`).includes(c), 'auch nicht als Gegenstück')); a.noErrors();
+});
+
+test('Ziehen: die gehobene Zeile sagt über einem Ziel, was beim Loslassen passiert; sonst nichts; Höhe bleibt; auch englisch', async () => {
+  const a = await wtApp(['R', 'R', 'B60', 'R', 'L240', 'R', 'R']); a.f.style.height = '1500px'; await wtBreit(a); a.$('S.blocked = {6:true}; S.plan[6] = {...S.plan[6], blocked:true}; save(); render()');
+  try { for (const T of [['mit Fr tauschen', 'auf Do verschieben'], ['swap with Fri', 'move to Thu']]) {
+    if (T[0][0] === 's') { await a.en(); a.page('week'); await wtBreit(a); } const Z = wtZ(a), z = Z[2], h = z.offsetHeight, was = () => (q => q && q.textContent)(z.querySelector('.wt-was')), hin = i => wtEv(a, 'pointermove', z, wtMitte(a, i)); wtEv(a, 'pointerdown', z, wtMitte(a, 2)); await a.tick(420); eq(was(), null, 'ohne Ziel nichts');
+    hin(4); eq(was(), T[0]); const r = z.querySelector('.wt-was').getBoundingClientRect(), q = z.getBoundingClientRect(); ok(r.left > q.left && r.right <= q.right && r.top >= q.top && r.bottom <= q.bottom, 'in der Zeile'); eq(z.offsetHeight, h, 'Höhe gleich'); hin(3); eq(was(), T[1]); hin(6); eq(was(), null, 'gesperrter Tag'); hin(4); eq(was(), T[0]); ok(z.isConnected && wtZ(a)[2] === z, 'kein Neuaufbau'); wtEv(a, 'pointercancel', z, wtMitte(a, 2)); wtRein(a); }
+  } finally { a.f.style.height = ''; wtBreitZu(a); } a.noErrors();
+});
+
+test('Gesperrter Tag: keine „Lockere Zusatzfahrt“ für diesen Tag, sondern für den nächsten erlaubten freien, sonst kein Knopf', async () => {
+  const a = await wtApp(['R', 'SST', 'R', 'R', 'B60', 'R', 'R'], {hours:8}), tag = () => (m => m && m[1])(/Lockere Zusatzfahrt am (\S+) \(/.exec(a.$('rdExtraUi(S.p, S.wk, S.plan, true)'))), SDn = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const L = [2, 3, 5, 6].filter(i => a.$(`rdExtraOk(S.p, S.wk, S.plan, ${i})`)); ok(L.length >= 2, 'mehrere Tage möglich: ' + L); eq(tag(), SDn[L[0]]);
+  for (let k = 0; k < L.length; k++) { a.$(`rdAsk = ${L[k]}`); a.knopf(L[k], 'Tag sperren').click(); if (a.$('wpPend')) a.w.wpGo(false); const n = [2, 3, 5, 6].find(i => !a.$(`S.blocked[${i}]`) && a.$(`rdExtraOk(S.p, S.wk, S.plan, ${i})`)); eq(tag(), n == null ? null : SDn[n], 'gesperrt: ' + L.slice(0, k + 1)); a.$('rdAsk = null'); }
+  eq(a.$('rdExtraUi(S.p, S.wk, S.plan, true)'), '', 'alle gesperrt: kein Knopf'); a.noErrors();
+});
+
+test('„Einheit anpassen“ und „Details zur Woche“ nennen im Untertitel nur, was darin ist; Etikett „von Do“ ganz sichtbar; „Remove“ im Englischen', async () => {
+  const o = await boot(); makePlan(o, WT_D()); o.page('week'); eq(wtD(o).querySelector('details.wksum > summary span.text-xs').textContent, 'Umfang', 'unveränderter Plan ohne Pendeln'); o.noErrors();
+  const a = await wtApp(['R', 'B60', 'B60', 'R', 'SST', 'R', 'L240']); await wtBreit(a);
+  try {
+    const sub = i => a.det(i).querySelector('details.dadj > summary span.text-xs').textContent; eq(sub(4), 'Verschieben, Kürzen, Variante, Tag sperren, Befinden'); const hat = [...a.det(4).querySelectorAll('.dadj .dgrid button')].map(b => b.textContent); eq(hat.length, 5, 'genauso viele Knöpfe: ' + hat);
+    const ws = () => wtD(a).querySelector('details.wksum > summary span.text-xs').textContent; await a.zug(2, 3); if (a.$('mvAsk')) a.w.mvDo(false); ok(/^Umfang, Änderungen/.test(ws()), ws());
+    a.tag(3); const b = wtD(a).querySelector('#fx-wkt .dbadges b'); eq(b.textContent, 'verschoben von Mi'); ok(b.scrollWidth <= b.clientWidth, 'nicht abgeschnitten');
+    await a.en(); a.$('goWeek(2)'); const r = a.$('viewPlan.map((x, i) => x.m > 0 && wpZiele(i, 2).length ? i : -1).filter(i => i >= 0)'); await a.zug(r[0], r[1]); if (a.$('mvAsk')) a.w.mvDo(false); const k = [...wtD(a).querySelectorAll('.wksum button')].find(q => /wpOpDel/.test(q.getAttribute('onclick'))); eq(k.textContent, 'Remove'); ok(/^moved from \w{3}$/.test(wtD(a).querySelector('#fx-wkt .dbadges b').textContent), 'englisches Etikett');
+  } finally { wtBreitZu(a); } a.noErrors();
 });

@@ -177,6 +177,21 @@ def finger(c, basis):
     def zeile(i):
         return c.wert("(() => { const r = wtZ(fA)[%d].getBoundingClientRect(), f = fA.f.getBoundingClientRect(); return [f.left + r.left + 120, f.top + r.top + r.height / 2]; })()" % i)
 
+    def zweiter(i, j):
+        """Zeile i zu Zeile j ziehen, dann einen zweiten Finger aufsetzen und beide abheben"""
+        (x, y), (_, z) = zeile(i), zeile(j)
+        beruehre('touchStart', x, y)
+        time.sleep(.6)
+        for k in range(1, 9):
+            beruehre('touchMove', x, y + (z - y) * k / 8)
+            time.sleep(.02)
+        an = c.wert("fA.$('mvZiehAn')")
+        c.befehl('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': z, 'id': 0}, {'x': 60, 'y': 700, 'id': 1}])
+        time.sleep(.1)
+        beruehre('touchEnd')
+        time.sleep(.6)
+        return an
+
     def zieh(i, j):
         (x, y), (_, z) = zeile(i), zeile(j)
         beruehre('touchStart', x, y)
@@ -199,6 +214,9 @@ def finger(c, basis):
     app(W)
     zieh(4, 3)
     pruef('Ziehen auf einen freien Tag verschiebt', stand(), [[0, 0, 60, 240, 0, 0, 0], False, False, 0])
+    app(W)
+    an = zweiter(2, 4)
+    pruef('Zweiter Finger bricht das Ziehen ab, ohne zu tauschen', [an, c.wert("fA.$('mvZiehAn')"), stand()[:2]], [True, False, [[0, 0, 60, 0, 240, 0, 0], False]])
     app(W, 2)
     m = c.wert("fA.$('viewPlan.map(x => x.m)')")
     i, j = [k for k, v in enumerate(m) if v][0], [k for k, v in enumerate(m) if not v][-1]

@@ -256,7 +256,8 @@ function wkSumMore(p, w, plan, tm, cur, tt){
   L.push(`Zeit nach Belastungsbereich: ${dist(plan)}`);
   if (tm > tbWkH(p, w) * 60 + 1) L.push('Mehr als verfügbar, weil Event- oder Pendeltage feststehen.');
   if (!cur) L.push('Vorschau, wird zur Woche hin aktualisiert.');
-  return `<details class="wsec wksum mb-3"${wkSumOpen ? ' open' : ''} ontoggle="wkSumOpen=this.open"><summary style="justify-content:center;min-height:44px;padding:4px 16px"><span class="text-sm font-semibold" style="flex:none;color:var(--teal)">Details zur Woche</span><span class="wchev" aria-hidden="true" style="color:var(--teal)">▾</span></summary><div class="space-y-1 px-4 pb-1 text-center text-sm" style="color:var(--mute)">${L.map(t => `<p>${t}</p>`).join('')}</div>${wpWeekCtl(w)}</details>`;
+  const wc = wpWeekCtl(w), sub = ['Umfang', /wpOpDel\(|resetWeek\(|clearOv\(/.test(wc) ? 'Änderungen' : '', isComm(p) && wc ? 'Pendeltage' : '', /fx-wprz/.test(wc) ? 'Reisen' : ''].filter(Boolean).map(t => `<span>${t}</span>`).join(', '); /* Untertitel nach Inhalt */
+  return `<details class="wsec wksum mb-3"${wkSumOpen ? ' open' : ''} ontoggle="wkSumOpen=this.open"><summary style="min-height:44px;padding:8px 16px"><span><span class="block text-sm font-semibold" style="color:var(--teal)">Details zur Woche</span><span class="mt-0.5 block text-xs" style="color:var(--mute)">${sub}</span></span><span class="wchev" aria-hidden="true" style="color:var(--teal)">▾</span></summary><div class="space-y-1 px-4 pb-1 text-sm" style="color:var(--mute)">${L.map(t => `<p>${t}</p>`).join('')}</div>${wc}</details>`;
 }
 let wkSumOpen = false;
 function dashboard(){
