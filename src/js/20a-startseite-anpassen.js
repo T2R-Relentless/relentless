@@ -257,7 +257,7 @@ function hsHeuteZeile(p){
   if (!p || !hasStarted(p) || !S.plan) return '';
   if (endOf(p) && iso(0) > endOf(p)) return seasonOver(p);
   const t = todayIdx(), x = S.plan[t]; if (!x) return '';
-  const ist = !!(S.done[t] || (S.actual && S.actual[t])), dn = x.m && !x.parts ? !!S.done[t] : ist, sm = strMap[t];
+  const ist = !!(S.done[t] || (S.actual && S.actual[t])), dn = x.m ? heroDn(t) : ist, sm = strMap[t];
   const zH = x.feelNur && x.feel ? {l:`Eingetragen: ${FEELT[x.feel]}.`} : !(x.feel === 'inj' && x.n !== 'Ruhetag (Schmerzen)') && !ist ? sickHero(sickStrPause(iso(0)), !!x.m, x) : null;
   const zL = [zH && zH.l, sickRedLine(sm)].filter(Boolean).map(l => `<p class="mt-1 text-sm">${esc(l)}</p>`).join('');
   const offen = heroTab === 'feel' || heroTab === 'feel0', kr = x.feel === 'sick' || x.feel === 'inj'; /* wie heroDay: Ruhetag wegen Krankheit, Schmerzen oder Warnzeichen (48g) mit Name und Text des Tages */

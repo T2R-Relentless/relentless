@@ -100,7 +100,7 @@ test('Nach dem Planende: Haken der letzten Woche bleiben (Neustart und beendeter
     const m = n === 1 ? 'Montag' : 'Mittwoch', b = await boot({now:D(n), store:st}), H = {0:true, 1:true, 3:true, 5:true}; eq(b.$('S.wk'), tot); eq(b.$('S.done'), H, m + ', Neustart');
     b.$('window.__s = snapOf(); applySnap(__s)'); eq(b.$('S.done'), H, m + ', applySnap'); eq(b.$('dnRein()'), 0);
     const z = b.$('wdZahl()'); eq([z.nd, z.n, z.dm, z.pm, z.nxt, z.miss], [4, 5, 240, 300, -1, 1], m); eq(b.$('hsTz().sum'), 240, m + ': Heute'); eq(b.$('wtIst(S.wk, true).min'), 240, m + ': Woche'); eq(b.$('(r => [r.nd, r.dm])(wdAnz(rcWeeks().find(r => r.live)))'), [4, 240], m + ': Saison');
-    ok(!/Heute|Als Nächstes/.test(b.$('wdSatz(wdZahl())')), 'kein „Heute“ in der alten Woche'); eq(b.$('exeKommt(6)'), false, 'Hochladen offen'); b.w.tick(6); eq(b.$('S.done[6]'), true, m + ': letzter Tag abhakbar'); eq(b.$('wdZahl().nd'), 5); b.noErrors();
+    ok(!/Heute|Als Nächstes/.test(b.$('wdSatz(wdZahl())')), 'kein „Heute“ in der alten Woche'); eq(b.$('exeKommt(6)'), false, 'Hochladen offen'); b.w.tick(6); eq(b.$('S.done[6]'), true, m + ': letzter Tag abhakbar'); { const d = b.w.document.createElement('div'); d.innerHTML = b.$('weekStrip()'); eq([(d.innerHTML.match(/<em>✓/g) || []).length, d.querySelectorAll('.today').length], [5, 0], m + ': Streifen'); } eq(b.$('wdZahl().nd'), 5); b.noErrors();
   }
 });
 
@@ -109,7 +109,7 @@ test('„Heute“: Teilfahrt ohne Haken lässt die Einheit offen (Startkarte und
   a.page(null); let k = wzTx(wzKarte(a)); ok(/^Heute/.test(k) && /Als erledigt markieren/.test(k) && !/✓ Erledigt/.test(k), k); eq(wzKarte(a).querySelector('.line-through'), null);
   const zeile = () => { const d = a.w.document.createElement('div'); d.innerHTML = a.w.hsHeuteZeile(a.$('S.p')); return d; }; ok(/Als erledigt markieren/.test(wzTx(zeile())) && !/✓ Erledigt/.test(wzTx(zeile())), 'Kurzzeile'); const r = wzBeide(a, 'Teilfahrt'); eq(r.F, [1, 4, 80, 300]); eq(r.dy[2], 'geplant');
   a.w.tick(2); a.$('cheerShow = null'); a.page(null); ok(/✓ Erledigt/.test(wzTx(zeile()))); ok(!/^Heute/.test(wzTx(wzKarte(a))), 'mit Haken weiter');
-  a.$("S.done = {1:true}; S.plan[2] = {...S.plan[2], parts:[{lbl:'Hinweg', m:60, st:'a'}, {lbl:'Rückweg', m:60, st:'b'}]}; S.p.exeP = {[S.wk + '-2']:[{score:80}]}"); eq(a.$('heroDn(2)'), false, 'ein Teil offen'); a.$("S.p.exeP[S.wk + '-2'].push({score:80})"); eq(a.$('heroDn(2)'), true, 'beide Teile');
+  a.$("S.done = {1:true}; S.plan[2] = {...S.plan[2], parts:[{lbl:'Hinweg', m:60, st:'a'}, {lbl:'Rückweg', m:60, st:'b'}]}; S.p.exeP = {[S.wk + '-2']:[{score:80}]}"); eq(a.$('heroDn(2)'), false, 'ein Teil offen'); ok(!/✓ Erledigt/.test(wzTx(zeile())), 'Kurzzeile: nur Hinweg'); a.$("S.p.exeP[S.wk + '-2'].push({score:80})"); eq(a.$('heroDn(2)'), true, 'beide Teile');
   a.noErrors();
 });
 

@@ -58,10 +58,10 @@ const hmPlanLinks = () => `<div class="hm-pl"><button onclick="goPg('check')"><s
 const shortM = m => m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m}′`;
 /* Erledigt von geplant in dieser Woche (Wochenstreifen und F61-Wert „Woche“), gerechnet in wdZahl. po: ursprüngliche Einheiten für den Streifen */
 function wsZahl(){
-  const plan = S.plan || [], {started, n, nd} = wdZahl(); return {po:plan.map((x, i) => pOrig(plan, i)), started, n, nd};
+  const plan = S.plan || [], {started, n, nd, t} = wdZahl(); return {po:plan.map((x, i) => pOrig(plan, i)), started, n, nd, t};
 }
 function weekStrip(){
-  const p = S.p, plan = S.plan || [], {po, started, n, nd} = wsZahl(), t = started ? todayIdx() : -1, so = started ? 0 : startOff(p);
+  const p = S.p, plan = S.plan || [], {po, started, n, nd, t} = wsZahl(), so = started ? 0 : startOff(p);
   const cells = plan.map((x, i) => {
     const T = TYPES[x.t] || TYPES.rest, ride = x.m > 0, dn = started && ride && i <= t && !!S.done[i], ex = strMap[i] || mobMap[i], pre = i < so;
     return `<button class="wsd${esc(i === t ? ' today' : '')}${esc(pre ? ' pre' : '')}${esc(started && ((i < t && ride && !dn) || (i <= t && !ride && po[i] && po[i].m > 0 && !S.done[i])) ? ' miss' : '')}" onclick="openDay(${ja(i)})" aria-label="${esc(DAYS[i])}: ${ride ? esc(x.n) + ', ' + mm(x.m) : 'Radfrei'}${esc(dn ? ', erledigt' : '')}"><span>${SD[i]}</span><i class="bar" style="background:${esc(ride ? T.c : 'var(--line)')}"></i><b>${ride ? shortM(x.m) : '–'}</b><em>${dn ? '✓' : !ride && started && xrAll().some(q => q.w === S.wk && q.i === i) ? '+' : ex ? '<i class="xd"></i>' : ''}</em></button>`;
