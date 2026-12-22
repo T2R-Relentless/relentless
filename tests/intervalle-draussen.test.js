@@ -109,6 +109,9 @@ test('Schutz: FTP-Vorschlag nie höher als heute, Status je Intervall nie schlec
 test('Nachtrag 4: „anderes Training“ wird nur aufgehoben, wenn die Zeit im Zielbereich reicht und die Abschnitte nicht zu hart waren', async () => {
   const a = await ivApp(), lang = p => ivFahrt(ivX(3, [...ivP(4, p), ...ivP(5, 0), ...ivP(4, p), ...ivP(5, 0), ...ivP(4, p)]), 12, 2, 2), v = lang(91), h = ivAlt(IV_A, v), e = ivEv(a, IV_A, v);
   eq(h.verdict, 'wrong', 'heute'); eq([e.verdict, e.ivz && e.ivz.z, e.ftpEst], ['ok', 1, null]); near(e.score, 80, 1); ok(e.grade !== 'Anderes Training als geplant' && /Die Intervalle waren unterbrochen\. Zusammen bist du 36 von 36\sMin\./.test(e.msgs.join(' ')) && !/kein harter Abschnitt/.test(e.msgs.join(' ')), e.msgs.join(' '));
+  /* zwei saubere Intervalle, das dritte zerstückelt: gerettet, kein Satz zu einzelnen Intervallen */
+  const m = ivFahrt([...ivX(2, ivP(12, 91)), [...ivP(4, 91), ...ivP(4, 0), ...ivP(4, 91), ...ivP(4, 0), ...ivP(4, 91)]], 5), em = ivEv(a, IV_A, m); eq([em.verdict, em.ivz && em.ivz.z], ['ok', 1], 'zwei sauber, eins zerstückelt');
+  a.w.__em = em; const fb = JSON.stringify(a.$('exeFb(__em)')) + em.msgs.join(' '); ok(/wenig Ampeln/.test(fb) && !/von 3 Intervallen|gleichmäßige Intervalle|Pacing|unterschiedlich stark|härter als nötig/.test(fb), fb);
   const w = lang(104), h2 = ivAlt(IV_A, w), e2 = ivEv(a, IV_A, w); eq(h2.verdict, 'wrong', 'zu hart: heute'); eq({...ivKern(e2), msgs:0}, {...ivKern(h2), msgs:0}, 'über 103 % der Obergrenze: bleibt „anderes Training“ mit Urteil und Punkten wie heute'); ok(/kürzer und härter/.test(e2.msgs.join()) && !/kein harter Abschnitt|Leistung passte/.test(e2.msgs.join()), e2.msgs.join());
   const z = ivFahrt(ivX(2, [...ivP(4, 91), ...ivP(5, 0), ...ivP(4, 91), ...ivP(5, 0), ...ivP(4, 91)]), 12), h3 = ivAlt(IV_A, z), e3 = ivEv(a, IV_A, z); eq(h3.verdict, 'wrong'); eq(ivKern(e3), ivKern(h3), 'zu wenig Zeit: bleibt'); a.noErrors();
 });

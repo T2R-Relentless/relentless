@@ -4631,7 +4631,7 @@ function exeEval(x, a, w, ftp, hr){
       const nf = r5(Math.min(ftp * 1.08, ftp * avgPct / ((q.lo + q.hi) / 2)));
       if (HARD.includes(x.t) && q.work >= 3 && nf >= ftp * 1.03 && !undR) ftpEst = nf; /* F72: nie nach einer Rettung */
       else msgs.push('Zu hart gefahrene Intervalle kosten Erholung, ohne mehr zu bringen. Halte dich beim nächsten Mal an die Wattvorgabe.');
-    } else if (nOv) msgs.push(`${nOv} ${nOv === 1 ? 'Intervall war' : 'Intervalle waren'} etwas härter als nötig. Kein Problem, aber gleichmäßig im Zielbereich bringt dir am meisten.`);
+    } else if (nOv && !(ivz && ivz.z)) msgs.push(`${nOv} ${nOv === 1 ? 'Intervall war' : 'Intervalle waren'} etwas härter als nötig. Kein Problem, aber gleichmäßig im Zielbereich bringt dir am meisten.`);
     /* höchstens ein Satz dazu, warum die Wertung vom reinen Mittelwert abweicht */
     if (neu && !und) { const st = iv.filter(f => f.sp), mS = Math.max(.5, Math.round(st.reduce((t, f) => t + f.sp, 0) / 30) / 2);
       if (ivz) msgs.push(`Die Intervalle waren unterbrochen. Zusammen bist du ${ivz.x} von ${ivz.y}\u00a0Min. im Zielbereich gefahren, der Trainingsreiz ist damit weitgehend da.`);
@@ -4872,7 +4872,9 @@ function exeFb(e){
   if (durOk) {}
   else if (e.dr < .75) tips.push([4, x.iv ? 'Wenn die Zeit knapp ist: Kürz lieber Ein- und Ausfahren als die Intervalle. So bleibt der wichtigste Teil der Einheit erhalten.' : 'Fehlt dir an solchen Tagen regelmäßig Zeit, trag die realistische Zeit unter „Alltag bearbeiten“ ein. Dann plant die App passende Einheiten, statt dass du abbrechen musst.']);
   else if (e.dr > 1.3 && steady) tips.push([5, 'Länger ist nicht automatisch besser: Halte dich an die geplante Dauer, dann bist du für die nächste Einheit frischer.']);
-  if (e.iv && e.iv.length) {
+  /* Zerstückelte, aber gerettete Einheit (R12): nichts zu einzelnen Intervallen */
+  if (e.ivz && e.ivz.z) tips.push([3, 'Draußen hilft eine Strecke mit wenig Ampeln, zum Beispiel ein gleichmäßiger Anstieg.']);
+  else if (e.iv && e.iv.length) {
     const ok = e.iv.filter(q => q.st !== 'miss'), ws = ok.map(q => q.gw || q.w), nIn = e.iv.filter(q => q.st === 'in').length, q = x.iv || {};
     if (nIn === e.iv.length) good.push([1, `Alle ${e.iv.length} Intervalle lagen im Zielbereich. Genau so wirkt die Einheit.`]);
     else if (nIn >= e.iv.length / 2) good.push([1, `${nIn} von ${e.iv.length} Intervallen lagen im Zielbereich.`]);
@@ -4883,7 +4885,7 @@ function exeFb(e){
       if (lst >= fst * .98 && nIn >= e.iv.length / 2) good.push([2, `Gutes Pacing: Das letzte Intervall (${lst} W) war so stark wie das erste (${fst} W).`]);
       else if (lst < fst * .92) tips.push([2, `Die Leistung fiel vom ersten (${fst} W) zum letzten Intervall (${lst} W). Starte das erste Intervall bewusst am unteren Ende des Zielbereichs (${W(q.lo)} W) und steigere erst, wenn es sich gut anfühlt.`]); }
     if (e.verdict === 'over') tips.push([1, `Fahr die Intervalle im Bereich ${W(q.lo)}–${W(q.hi)} W. Härter bringt hier nicht mehr, kostet aber Erholung für die nächste Einheit.`]);
-    if (e.iv.some(f => f.sp) || (e.ivz && e.ivz.z)) tips.push([3, 'Draußen hilft eine Strecke mit wenig Ampeln, zum Beispiel ein gleichmäßiger Anstieg.']);
+    if (e.iv.some(f => f.sp)) tips.push([3, 'Draußen hilft eine Strecke mit wenig Ampeln, zum Beispiel ein gleichmäßiger Anstieg.']);
     if (e.verdict === 'under' && !e.ivz && !e.ivh) tips.push([1, 'Für harte Einheiten: am Vortag locker, gut schlafen und 2–3 Stunden vorher eine kohlenhydratreiche Mahlzeit. Eine kleine Portion (Banane, Riegel) direkt vor dem Start hilft zusätzlich.']);
   } else if (steady && e.hasP) {
     const spr = wkAbl(x) === 'spr'; /* F71: geplante Sprints sind keine Leistungsspitzen, weder Tadel noch Lob */
@@ -4968,7 +4970,7 @@ function exeBody(e, w, i, modal, part){
   const ivs = e.iv && !(e.ivz && e.ivz.z) ? `<div class="mt-3"><p class="text-xs font-semibold" style="color:var(--mute)">Deine Intervalle (Ø Watt)</p><div class="mt-1.5 flex flex-wrap gap-1.5">${e.iv.map((f, k) => { const q = ST[exeIvSt(f)] || ST.under, w = f.gw || f.w; return `<span class="px-2 py-1 text-xs font-semibold" style="position:relative;background:${esc(q[2])};color:${esc(q[1])};border:1px solid ${esc(q[1])}33">${k + 1}: ${w ? w + ' W' : '–'} <span aria-hidden="true">${q[0]}</span><span class="sr-only" data-noi18n>${wkL(q[3], q[4])}</span></span>`; }).join('')}</div></div>` : '';
   return `<div class="flex items-center gap-3"><div class="flex shrink-0 items-center justify-center" style="width:58px;height:58px;border-radius:50%;border:4px solid ${esc(col)};color:${esc(col)}"><span class="hd text-xl font-semibold">${e.score == null ? '–' : e.score}</span></div>
     <div class="min-w-0 ${esc(modal ? 'text-left' : '')}"><p class="hd text-xl font-semibold" style="color:${esc(col)}">${e.grade}</p><p class="text-xs" style="color:var(--mute)"><span data-noi18n>${esc(e.n)}</span> · ${e.hrAvg ? 'Ø ' + e.hrAvg + ' bpm · ' : ''}${e.km > 0 ? e.km.toLocaleString(lang() === 'en' ? 'en-GB' : 'de-DE') + ' km · ' : ''}${mm(Math.round(e.sec / 60))} · TSS ${e.tss}</p></div></div>
-    ${(() => { const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
+    ${(() => { const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein') || z.startsWith('Die Abschnitte waren kürzer')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
     ${typeof vzPrBadge === 'function' ? vzPrBadge(e) : ''}${exeRowsHtml(exeRows(e, w, i), modal)}${ivs}${typeof vzRide === 'function' ? vzRide(e) : ''}${exeFbHtml(exeFbOf(e, w, i), modal)}
     <details class="mt-3 text-sm ${esc(modal ? 'text-left' : '')}"><summary class="cursor-pointer text-sm font-semibold" style="color:var(--teal)">Details zur Bewertung</summary><ul class="mt-2 space-y-1.5" style="list-style:disc;padding-left:1.1rem">${[...e.msgs, ...(e.hm || [])].map(m => `<li>${esc(m)}</li>`).join('')}</ul>${e.hrc ? exeHrInfo(modal) : ''}</details>
     ${e.hrNeed && !hrCeil(e.x || {}, e.a || {}) ? `<div class="mt-3 flex flex-wrap items-end gap-2 ${esc(modal ? 'text-left' : '')}"><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">Maximale Herzfrequenz</span><input type="number" inputmode="numeric" class="inp !w-28 !py-2" placeholder="185"></label><button class="ghost !py-2 text-sm" onclick="exeHr(${ja(w)}, ${ja(i)}, this)">Puls auswerten</button></div>` : ''}
