@@ -103,10 +103,19 @@ function hsWgVerl(o, ctx){
 }
 
 /* ---------- Wochenbalken (Schlaf, Schritte, Intensität, Trainingszeit) ---------- */
-/* F70: Gefahrenes eines Tages der laufenden Woche {sec, tss}: alle Fahrten des Tages (S.actual, analyze). Fehlt dieser Eintrag, zählt die bewertete
-   Fahrt der Einheit (S.p.exe), an Pendeltagen auch nur ein Weg. Nie beides zusammen; „erledigt“ ist ein Tag dadurch nicht.
-   Ohne exeGet: Das würde beim bloßen Anzeigen Bewertungen nachrechnen und speichern. */
-function hsTagIst(i){ const a = S.actual && S.actual[i]; if (a && a.sec > 0) return a; const e = ((S.p && S.p.exe) || {})[S.wk + '-' + i]; return e && e.sec > 0 ? {sec:e.sec, tss:e.tss || 0} : null; }
+/* F70: Gefahrenes eines Tages der laufenden Woche {sec, tss}: alle Fahrten des Tages aus S.man und der Historie, jede einmal, mit derselben
+   Belastung wie „Gefahren: …“ (rideTss). Direkt aus den Fahrten statt aus S.p.exe: Eine gelöschte Fahrt zählt sofort nicht mehr mit.
+   Ohne Fahrt gilt der Eintrag aus dem Abgleich (S.actual, analyze). „Erledigt“ ist ein Tag dadurch nicht. */
+function hsTagIst(i){
+  const day = wkDay(S.wk, i), ids = new Set(), gids = new Set(); let sec = 0, ts = 0;
+  /* aus dem Archiv nur nachgeladene Fahrten (imp): Die übrigen stammen aus S.man und blieben nach dem Löschen stehen. Erst id/gid merken, dann den Tag
+     prüfen: Eine Fahrt, die einer Einheit an einem anderen Tag zugeordnet ist, zählt nur dort. */
+  [...(S.man || []), ...(S.hist || []), ...(S.arch || []).filter(r => r && r.imp)].forEach(r => {
+    if (!r || (r.id && ids.has(r.id)) || (r.gid && gids.has(String(r.gid)))) return; if (r.id) ids.add(r.id); if (r.gid) gids.add(String(r.gid));
+    if ((r.day || r.d || (r.ts || '').slice(0, 10)) !== day) return; sec += +r.sec || 0; ts += rideTss({...r, day}).tss; });
+  if (sec > 0) return {sec, tss:ts};
+  const a = S.actual && S.actual[i]; return a && a.sec > 0 ? a : null;
+}
 /* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (hsTagIst), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
 function hsTz(){
   const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = todayIdx(), tage = [], pl = [];

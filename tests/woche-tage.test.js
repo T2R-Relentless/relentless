@@ -230,7 +230,7 @@ test('Zahlen: „Heute“ und Woche zeigen dieselbe gefahrene und geplante Zeit;
   }
   /* vergangene Woche: geplante Einheit und Zusatzfahrt zusammen, mit Hinweis */
   const b = await mfBoot(); const A = mfImp(b, RIDE_A(), 'Anfahrt'), B = mfImp(b, RIDE_B(), 'Training'); b.$("mfAfterImport(['2026-11-10']); save()"); const S = b.$(`S.man.filter(x => ['${A}', '${B}'].includes(x.id)).reduce((s, x) => [s[0] + x.sec, s[1] + x.tss], [0, 0])`);
-  b.page('week'); ok(/Fahrten und erledigte Einheiten, mit Zusatzfahrten/.test(b.text()), 'laufende Woche: Hinweis'); b.setNow(at(2026, 11, 18)); b.$('render()'); b.page('week'); b.$('goWeek(1)');
+  b.page('week'); ok(/Gefahren oder erledigt, mit Zusatzfahrten/.test(b.text()), 'laufende Woche: Hinweis'); b.setNow(at(2026, 11, 18)); b.$('render()'); b.page('week'); b.$('goWeek(1)');
   const H = wtD(b).querySelector('#fx-wkd').innerText.replace(/\s+/g, ' '); ok(/^Alle Fahrten der Woche, mit Zusatzfahrten/.test(H), H.slice(0, 60)); ok(H.includes(`${b.$(`hgH(${Math.round(S[0] / 60)})`)} von `) && H.includes(`${Math.round(S[1])} von ~`), 'beide Fahrten gezählt: ' + H.slice(0, 120)); b.noErrors();
 });
 
@@ -245,7 +245,7 @@ test('Englisch: alle Tage der laufenden, kommenden und vergangenen Woche ohne fe
   const a = await wtApp(WT_W, {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30, strN:2}); a.$("S.done = {1:true}; S.actual = {1:{sec:4000, tss:70}}; S.plan[4] = {...S.plan[4], cut:true}; S.blocked = {}; save()"); a.w.__iMiss = new Map(); await a.en();
   const DE = /Woche|Tage|geplant|gefahren|Fahrt|Breite|Höhe|Farbe|erledigt|Ruhetag|Radfrei|Heute|Kraft|Mobilität|Übungen|Angepasst|Std\.|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Zuordnung/;
   const seh = []; const alle = nm => { for (let i = 0; i < 7; i++) { a.tag(i); const h = wtD(a).getElementById('fx-wkd'), m = DE.exec(h.textContent); seh.push(h.textContent, wtD(a).querySelector('#fx-wkt > .panel > button').textContent); ok(!m, `${nm} Tag ${i}: deutsch in der Fläche: ${m && m[0]}`); ok(wtD(a).querySelector('#wt-l').getAttribute('aria-label') === 'Days of the week', 'aria-label'); const k = DE.exec(wtD(a).querySelector('#fx-wkt > .panel > button').textContent); ok(!k, `${nm} Tag ${i}: deutsch im Kopf der Karte: ${k && k[0]}`); } };
-  a.page('week'); let t = a.text(); ok(/Width: duration · Height: % FTP · Colour: zone · Line: ridden/.test(t.replace(/\s+/g, ' ')), 'Legende'); ok(/Rides and completed sessions, including extra rides/.test(t) && /\d:\d\d of \d+:\d\d h/.test(t), t.slice(0, 300)); wtD(a).querySelector('#fx-wkt .wt-det').click(); alle('laufend'); a.$('goWeek(2)'); alle('kommend');
+  a.page('week'); let t = a.text(); ok(/Width: duration · Height: % FTP · Colour: zone · Line: ridden/.test(t.replace(/\s+/g, ' ')), 'Legende'); ok(/Ridden or completed, including extra rides/.test(t) && /\d:\d\d of \d+:\d\d h/.test(t), t.slice(0, 300)); wtD(a).querySelector('#fx-wkt .wt-det').click(); alle('laufend'); a.$('goWeek(2)'); alle('kommend');
   a.setNow(at(2026, 11, 26)); a.$('render()'); a.page('week'); a.$('goWeek(1)'); alle('vergangen'); eq([...a.w.__iMiss.values()].filter(m => seh.some(x => x.includes(m))), [], 'fehlende Übersetzungen in Fläche und Kopf der Karte'); a.noErrors();
 });
 
@@ -340,4 +340,22 @@ test('Lange Namen werden umgebrochen, nicht abgeschnitten: 320 und 375 pt, mit a
   const a = await wtApp(WT_W, {strN:2}); const N = 'VO2max 4×4 mit langem Einrollen und gesteigerter zweiter Hälfte'; a.$(`[1, 4, 5].forEach(i => { S.plan[i] = {...S.plan[i], n:'${N}', adapted:true, orig:S.plan[i]}; }); S.plan[6] = {...S.plan[6], n:'Schwellenintervallgrundlagenausdauerblock'}; S.done = {1:true}; S.actual = {1:{sec:4000, tss:70}}; wtOffen = () => true; save()`);
   try { for (const en of [false, true]) { if (en) await a.en(); for (const w of [375, 320]) { a.page('week'); await wtBreit(a, w); ok(wtZ(a)[1].querySelectorAll('.wt-i').length >= 2 && wtZ(a)[1].querySelector('.wt-of'), 'Kennzeichen'); for (let i = 0; i < 7; i++) { wtNameGanz(a, i, `${w} pt ${en ? 'en' : 'de'} Zeile ${i}`); const o = wtZ(a)[i].querySelector('.wt-of').getBoundingClientRect(), z = wtZ(a)[i].querySelector('.wt-z').getBoundingClientRect(); ok(o.right <= z.left, 'Rückfrage neben der Dauer frei'); }
     if (!en) eq(wtZ(a)[4].querySelector('.wt-nm').textContent, N, 'voller Name'); ok(wtD(a).getElementById('fx-wkd').scrollWidth <= w, w + ' pt: nichts ragt heraus'); } } } finally { wtBreitZu(a); } a.noErrors();
+});
+
+test('Zahlen oben: gelöschte Fahrt zählt nicht mehr, Fahrten aus der Historie und ohne Watt und Puls wie bei „Gefahren: …“', async () => {
+  /* kurze Fahrt ohne Haken: Ein automatisch gesetzter Haken bliebe nach dem Löschen stehen und zählte wie geplant (älteres Verhalten) */
+  const a = await mfBoot(); mfImp(a, mfRideR(mfT(17, 0), [[1800, 150, 118]]), 'Kurz'); a.$('exeShow = null; analyze(); cheerShow = null; save()'); a.page('week'); ok(/^0:30/.test(wtKz(a)[0]), 'Fahrt zählt'); ok(!a.$('S.done[1]'), 'kein Haken');
+  a.$('delMan(S.man[0].id)'); eq(wtHeute(a), '0:00 Std.', '„Heute“ nach dem Löschen'); a.page('week'); ok(/^0:00 von /.test(wtKz(a)[0]), 'Woche nach dem Löschen: ' + wtKz(a)[0]); ok(wtKz(a)[1].startsWith('0 von '), 'TSS nach dem Löschen');
+  /* dieselbe Fahrt in Historie und S.man zählt einmal */
+  const b = await mfBoot(); b.$("S.man = []; S.p.exe = {}; S.actual = {}; S.hist = [{id:'h1', gid:77, n:'Montagsrunde', ts:wkDay(1, 0) + 'T08:00:00', day:wkDay(1, 0), sec:3600, km:28, hm:100, np:150, tss:36}]; save()");
+  const gl = nm => { b.page('week'); const K = wtKz(b), g = wtGefahren(b); ok(/^1:00 von /.test(K[0]), nm + ': Zeit ' + K[0]); eq(K[1].split(' ')[0], /TSS (\d+)/.exec(g)[1], nm + ': TSS wie „Gefahren“'); eq(wtHeute(b), '1:00 Std.', nm + ': „Heute“'); };
+  gl('Historie'); b.$("S.man = [{...S.hist[0], id:'m1'}]; save()"); gl('doppelt vorhanden');
+  b.$("S.hist = []; S.arch = []; S.man = [{id:'m2', n:'Ohne Sensoren', ts:wkDay(1, 0) + 'T08:00:00', day:wkDay(1, 0), sec:3600, km:25, hm:50, tss:42, tssS:1, est:true}]; analyze(); cheerShow = null; save()"); gl('ohne Watt und Puls');
+  b.$("S.man = []; S.actual = {}; S.arch = [{id:'i1', gid:78, n:'Nachgeladen', d:wkDay(1, 0), sec:3600, km:28, hm:100, np:150, tss:36, imp:1}]; save()"); gl('nachgeladen aus Garmin');
+  /* dieselbe Fahrt an zwei Tagen (einer Einheit zugeordnet) zählt nur am zugeordneten Tag */
+  b.$("S.arch = []; S.man = [{id:'z', n:'Runde', ts:wkDay(1, 1) + 'T08:00:00', day:wkDay(1, 1), sec:3600, km:28, hm:100, np:150, tss:36}]; S.hist = [{...S.man[0], day:wkDay(1, 0)}]; save()"); gl('an zwei Tagen'); a.noErrors(); b.noErrors();
+});
+
+test('Offene kommende Woche wird nachts zur laufenden: heute steht in der Karte', async () => {
+  const a = await wtApp(WT_W); a.$('goWeek(2)'); a.tag(3); eq(a.$('vw'), 2); a.setNow(at(2026, 11, 16, 7)); a.$('dayTick()'); eq(a.$('vw'), null); eq(a.$('S.wk'), 2); wtIst1(a, 0, 'heute Montag'); a.noErrors();
 });

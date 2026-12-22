@@ -23,7 +23,8 @@ function wtPick(i){ if (i === wtAkt) return; wtGl = wtIndPos(); if (open != null
 /* Neuer Tag bei offener App (render in 49-start.js): Eine Auswahl von gestern gilt nicht mehr, auch nicht über den Wochenwechsel. Hat gerade jemand
    einen Tag gewählt (wtSel ist seit dem letzten Aufbau neu), bleibt er. */
 let wtAlt = null;
-function wtTagNeu(neu){ if (neu && vw == null && wtSel === (wtAlt && wtAlt.s) && open === (wtAlt && wtAlt.o)) { wtSel = null; open = null; } }
+function wtTagNeu(neu){ if (neu && vw != null && S.p && S.p.start && vw === curWeek(S.p)) vw = null; /* die offene kommende Woche ist jetzt die laufende */
+  if (neu && vw == null && wtSel === (wtAlt && wtAlt.s) && open === (wtAlt && wtAlt.o)) { wtSel = null; open = null; } }
 function wtMerk(){ wtAlt = {s:wtSel, o:open}; }
 /* Tag der laufenden Woche zeigen (Hinweise, Verschieben); offene Details wechseln mit */
 function wtZeig(i, det){ vw = null; wtSel = {w:S.wk, i}; if (det || open != null) open = i; }
@@ -77,7 +78,7 @@ function wtRow(x, i, w, cur, sel, sk){
 }
 function wtHero(p, w, plan, cur, sel, tm, tt){
   const z = wtIst(w, cur), sk = wtSkala(plan), an = hsAnimAb('wt-l'), linie = plan.some((x, i) => x.m > 0 && wtFahrt(w, i, cur) > 0);
-  const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Fahrten und erledigte Einheiten, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
+  const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Gefahren oder erledigt, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
     : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
   wtAkt = sel;
   return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p></div>`;
