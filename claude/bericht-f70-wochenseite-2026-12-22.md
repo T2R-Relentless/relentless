@@ -2,7 +2,7 @@
 
 ## Eckdaten
 - Branch `feature/f70-woche-logbuch`, Version 272 (271 ist von der Sitzung „Spracheingabe“ belegt), Pull Request 58
-- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI, Node fehlt lokal) · Browser-Tests: @@N@@ · `tools/test.py --finger` 5 ✓
+- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI, Node fehlt lokal) · Browser-Tests: alle 1195 ✓ · `tools/test.py --finger` 5 ✓
 
 ## Umsetzung
 - **Logbuch-Grafik:** Balken bauen sich bei jedem Aufruf und beim Wechsel der Ansicht auf (`src/js/36-logbuch.js`).
