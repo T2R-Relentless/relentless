@@ -4,7 +4,7 @@ function dayTick(){ const d = lstr(new Date()); if (d === _rDay) return; const a
 setInterval(dayTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTick(); }); window.addEventListener('focus', dayTick); window.addEventListener('pageshow', dayTick);
 function render(){
   const _fk = fkOf(document.activeElement), _fs = (() => { try { const a = document.activeElement; return a && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null; } catch (e) { elog(e); return null; } })();
-  _rDay = lstr(new Date());
+  { const d = lstr(new Date()); wtTagNeu(_rDay && _rDay !== d); _rDay = d; } /* F70 */
   if (S && S.lang == null) S.lang = /^de/i.test(navigator.language || 'de') ? 'de' : 'en';
   themeApply(); try { if (S.p && S.step === 0) ftpTrack(); } catch (e) { elog(e); }
   syncNames();
@@ -17,7 +17,7 @@ function render(){
   bkUndoKarte = 0; evUndoKarte = 0; const _pg = (S.p && S.step === 0) ? dashboard() : onboarding(), _ub = bkUndoBar() + mfUndoBar() + evUndoBar() + siLeiste(); /* F65: Aufnahme und Hinweise der Spracheingabe */
   document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + siModal() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
   try { document.documentElement.classList.toggle('modal-open', !!document.querySelector('#app .exov')); } catch (e) { elog(e); }
-  flashIdx = null; fkAfter(_fk, _fs);
+  flashIdx = null; wtMerk(); fkAfter(_fk, _fs);
   try { copuSoon(); } catch (e) { elog(e); } /* 18d: Push-Sätze nach Start und Planänderung abgleichen (gebündelt) */
 }
 (function(){ try { const lib = readLib(), ids = Object.keys(lib.plans);

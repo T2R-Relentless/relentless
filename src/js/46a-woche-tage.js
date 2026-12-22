@@ -19,23 +19,28 @@ function wtStd(w, cur, plan){
 }
 function wtTag(w, cur, plan){ return open != null ? open : wtSel && wtSel.w === w ? wtSel.i : wtStd(w, cur, plan); }
 const wtW = () => vw ?? S.wk;
-function wtPick(i){ if (i === wtAkt) return; wtGl = wtAkt; if (open != null) open = i; wtSel = {w:wtW(), i}; render(); }
+function wtPick(i){ if (i === wtAkt) return; wtGl = wtIndPos(); if (open != null) open = i; wtSel = {w:wtW(), i}; render(); }
+/* Neuer Tag bei offener App (render in 49-start.js): Eine Auswahl von gestern gilt nicht mehr, auch nicht über den Wochenwechsel. Hat gerade jemand
+   einen Tag gewählt (wtSel ist seit dem letzten Aufbau neu), bleibt er. */
+let wtAlt = null;
+function wtTagNeu(neu){ if (neu && vw == null && wtSel === (wtAlt && wtAlt.s) && open === (wtAlt && wtAlt.o)) { wtSel = null; open = null; } }
+function wtMerk(){ wtAlt = {s:wtSel, o:open}; }
 /* Tag der laufenden Woche zeigen (Hinweise, Verschieben); offene Details wechseln mit */
 function wtZeig(i, det){ vw = null; wtSel = {w:S.wk, i}; if (det || open != null) open = i; }
 
 /* ---------- Zahlen ---------- */
-/* Laufende Woche: Einheiten aus dem Plan nach derselben Tagesregel wie hsTz (Fahrt, sonst geplanter Wert bei „Erledigt“).
+/* Laufende Woche: dieselbe Tagesregel wie hsTz auf „Heute“ (alle Fahrten des Tages, sonst geplanter Wert bei „Erledigt“).
    Vergangene Wochen: alle gespeicherten Fahrten. Kommende Wochen und Wochen ohne Fahrten: nur geplant (null). */
 function wtIst(w, cur){
   if (cur) { const z = hsTz(); if (!z) return null; let t = 0;
-    S.plan.forEach((x, i) => { if (i > z.t) return; const a = S.actual && S.actual[i]; t += a && a.sec > 0 ? a.tss || 0 : S.done && S.done[i] ? tss(x) : 0; });
+    S.plan.forEach((x, i) => { if (i > z.t) return; const a = hsTagIst(i); t += a ? a.tss || 0 : S.done && S.done[i] ? tss(x) : 0; });
     return {min:z.sum, tss:Math.round(t), k:'plan'}; }
   if (!(w < S.wk)) return null;
   const L = blWeekRides(w); if (!L.length) return null;
   return {min:Math.round(L.reduce((s, a) => s + (a.sec || 0), 0) / 60), tss:Math.round(L.reduce((s, a) => s + (a.tss || 0), 0)), k:'alle'};
 }
-/* Echte Fahrzeit der geplanten Einheit in Minuten (0 = keine Fahrt; ein Haken allein zählt nicht) */
-function wtFahrt(w, i, cur){ const a = cur ? S.actual && S.actual[i] : w < S.wk ? exeGet(w, i) : null; return a && a.sec > 0 ? a.sec / 60 : 0; }
+/* Echte Fahrzeit des Tages in Minuten (vergangene Wochen: der bewerteten Einheit; 0 = keine Fahrt; ein Haken allein zählt nicht) */
+function wtFahrt(w, i, cur){ const a = cur ? hsTagIst(i) : w < S.wk ? exeGet(w, i) : null; return a && a.sec > 0 ? a.sec / 60 : 0; }
 function wtDone(w, i, cur){ if (cur) return !!(S.done && S.done[i]); return w < S.wk && !!(exeGet(w, i) || (S.prevPlan && S.prevPlan.w === w && S.prevPlan.done && S.prevPlan.done[i])); }
 /* Offene Rückfrage zur Zuordnung an diesem Tag (gleiche Bedingungen wie die Karte mfDayCard) */
 function wtOffen(w, i){
@@ -67,26 +72,28 @@ function wtRow(x, i, w, cur, sel, sk){
     x.blocked ? wtIc('lock', 'gesperrt') : x.feel === 'sick' ? wtIc('adj', 'Krank') : x.adapted || x.cut || x.soft || x.moved || x.varOf ? wtIc('adj', 'Angepasst') : '',
     ride && sm ? wtIc('str', 'Kraft') : '', ride && mb ? wtIc(mk, mbN) : '', rzBadge(x, wkDay(w, i)) ? wtIc('reise', 'Reise') : '', zus ? wtIc('plus', 'Zusätzliche Fahrt') : ''].join('');
   const frei = `<span>${esc(sm && x.n === 'Ruhetag' ? 'Radfrei' : x.n)}</span>${sm ? ` · <span>Kraft ${mm(sm.m)}</span>` : ''}${mb ? ` · <span>${mbN} ${mm(mb.m)}</span>` : ''}`;
-  const zieh = (cur && i >= todayIdx() && !S.done[i] && ride) || (!cur && S.wk && w > S.wk && ride && !mvLocked(x)); /* wie bisher an der Tageskarte (37: lange drücken und ziehen) */
-  return `<button type="button" class="wt-row${heute ? ' wt-heute' : ''}${ride ? '' : ' wt-frei'}${cur && flashIdx === i ? ' flash' : ''}" data-day="${zieh ? i : ''}" aria-pressed="${sel === i}" style="--b:${i * 60}ms" onclick="wtPick(${ja(i)})"><span class="wt-d"><span aria-hidden="true">${SD[i]}</span><span class="sr-only">${DAYS[i]}</span>${heute ? '<span class="sr-only">, </span><span class="sr-only">Heute</span>' : ''}<span class="sr-only">: </span></span><span class="wt-m"><span class="wt-n"><span class="wt-nm">${ride ? esc(x.n) : frei}</span>${ic}${offen ? `<span class="wt-of">${svgI(WT_IC.ask, 14)}<span class="sr-only">, </span><span>Zuordnung offen</span></span>` : ''}</span>${ride ? wtProfil(x, sk, ist) : ''}</span><span class="wt-z">${ride ? `<span class="sr-only">, </span><span aria-hidden="true">${impHm(x.m)}</span><span class="sr-only">${mm(x.m)}</span>` : '<span aria-hidden="true">–</span>'}</span></button>`;
+  const zieh = (cur && i >= todayIdx() && !S.done[i] && ride) || (!cur && S.wk && w > S.wk && ride && !mvLocked(x)); /* 37: lange drücken und ziehen; data-ziel = Tag als Ziel, geprüft mit mvTargets */
+  return `<button type="button" class="wt-row${heute ? ' wt-heute' : ''}${ride ? '' : ' wt-frei'}${cur && flashIdx === i ? ' flash' : ''}" data-day="${zieh ? i : ''}" data-ziel="${i}" aria-pressed="${sel === i}" style="--b:${i * 60}ms" onclick="wtPick(${ja(i)})"><span class="wt-d"><span aria-hidden="true">${SD[i]}</span><span class="sr-only">${DAYS[i]}</span>${heute ? '<span class="sr-only">, </span><span class="sr-only">Heute</span>' : ''}<span class="sr-only">: </span></span><span class="wt-m"><span class="wt-n"><span class="wt-nm">${ride ? esc(x.n) : frei}</span>${ic}${offen ? `<span class="wt-of">${svgI(WT_IC.ask, 14)}<span class="sr-only">, </span><span>Zuordnung offen</span></span>` : ''}</span>${ride ? wtProfil(x, sk, ist) : ''}</span><span class="wt-z">${ride ? `<span class="sr-only">, </span><span aria-hidden="true">${impHm(x.m)}</span><span class="sr-only">${mm(x.m)}</span>` : '<span aria-hidden="true">–</span>'}</span></button>`;
 }
 function wtHero(p, w, plan, cur, sel, tm, tt){
   const z = wtIst(w, cur), sk = wtSkala(plan), an = hsAnimAb('wt-l'), linie = plan.some((x, i) => x.m > 0 && wtFahrt(w, i, cur) > 0);
-  const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Einheiten aus dem Plan, ohne Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
+  const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Fahrten und erledigte Einheiten, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
     : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
   wtAkt = sel;
-  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>türkise Linie: gefahren</span>' : ''}</p></div>`;
+  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p></div>`;
 }
 
 /* ---------- Markierung des gewählten Tages (Muster lbcIndSync, senkrecht) ---------- */
 function wtIndH(){ if (!wtIndP) { wtIndP = 1; Promise.resolve().then(() => { wtIndP = 0; wtIndSync(); }); } return '<span class="wt-ind" aria-hidden="true"></span>'; }
+/* Aktuelle Lage der Markierung, auch mitten im Gleiten */
+function wtIndPos(){ const l = document.getElementById('wt-l'), i = l && l.querySelector('.wt-ind'); if (!i) return null; const a = l.getBoundingClientRect(), b = i.getBoundingClientRect(); return b.height ? {y:b.top - a.top, h:b.height} : null; }
 function wtIndSync(){
   try {
     const von = wtGl; wtGl = null; if (wtRO) { wtRO.disconnect(); wtRO = null; }
     const l = document.getElementById('wt-l'), ind = l && l.querySelector('.wt-ind'), R = l ? l.querySelectorAll('.wt-row') : [], z = R[wtAkt]; if (!ind || !z) return;
     const set = r => { ind.style.transform = `translateY(${r.offsetTop}px)`; ind.style.height = r.offsetHeight + 'px'; }, fest = () => { ind.style.transition = 'none'; set(z); };
     let red = false; try { red = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { elog(e); }
-    if (von != null && R[von] && von !== wtAkt && !red) { ind.style.transition = 'none'; set(R[von]); void ind.offsetHeight; ind.style.transition = ''; set(z); } else fest();
+    if (von && !red) { ind.style.transition = 'none'; ind.style.transform = `translateY(${von.y}px)`; ind.style.height = von.h + 'px'; void ind.offsetHeight; ind.style.transition = ''; set(z); } else fest();
     /* Größenänderung (Drehen, Schrift geladen): neu setzen; der erste Aufruf nach observe() ist keine Änderung */
     if (typeof ResizeObserver === 'function') { let g = l.offsetWidth + 'x' + l.offsetHeight; wtRO = new ResizeObserver(() => { const n = l.offsetWidth + 'x' + l.offsetHeight; if (n !== g) { g = n; fest(); } }); wtRO.observe(l); }
   } catch (e) { elog(e); }
@@ -94,3 +101,14 @@ function wtIndSync(){
 /* „Wusstest du schon?“ und Neuigkeiten: Woche öffnen, Fokus auf dem gewählten Tag */
 function wtDyk(){ navGo('week'); dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]'); }
 DYK_FN.wtDyk = () => wtDyk();
+/* Hinweise „Verschieben“ (mvAskGo) und „Andere Variante“ (vaOpen): nächster Tag ab heute mit dieser Aktion, sonst in der nächsten Woche; Details offen, Fokus auf dem Knopf */
+function wtDykAkt(fn){
+  navGo('week'); const tot = phases(S.p).slice(-1)[0].to, st = hasStarted(S.p);
+  for (const w of [S.wk, S.wk + 1]) {
+    if (w > tot) break; if (w !== S.wk) goWeek(w); const cur = w === S.wk && st;
+    const i = viewPlan.findIndex((x, k) => x && x.m > 0 && !(cur && (k < todayIdx() || S.done[k])) && ctl(x, k, cur).includes(`"${fn}(${k})"`));
+    if (i >= 0) { wtSel = {w, i}; open = i; dtab[w + '-' + i] = 'ride'; dayAdjOpen = i; render(); return dykFocus('fx-wkt', `#fx-wkt button[onclick="${fn}(${i})"]`); }
+  }
+  navGo('week'); dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]');
+}
+DYK_FN.wtDykAkt = a => wtDykAkt(a);

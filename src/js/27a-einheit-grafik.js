@@ -6,7 +6,8 @@
    Z3 75–90 %, Z4 90–105 %, Z5 105–120 %, ab 120 % Z6 (rot). Farben angelehnt an die bekannte Workout-Darstellung aus Zwift
    (grau, blau, grün, gelb, orange, rot), als CSS-Variablen für Hell und Dunkel.
    Eine Zeichenfunktion für alle Stellen: wkSvg(x, {mode:'full'|'mini', h, T, ftp, act}). F70: top = feste obere Grenze in % FTP,
-   minW = Mindestbreite je Block (0 = streng nach Dauer), damit mehrere Einheiten denselben Maßstab haben. */
+   minW = Mindestbreite je Block (0 = streng nach Dauer), damit mehrere Einheiten denselben Maßstab haben;
+   crop = leeren Raum über FTP-Linie und höchstem Block wegschneiden (gleicher Maßstab, nur kleinerer Ausschnitt). */
 const WK_Z = [[0, 56, 'Z1'], [56, 76, 'Z2'], [76, 91, 'Z3'], [91, 106, 'Z4'], [106, 121, 'Z5'], [121, 1e9, 'Z6']]; /* Paket C: Grenzen wie ZN */
 const wkZi = pc => { const k = WK_Z.findIndex(z => pc < z[1]); return k < 0 ? 5 : k; };
 const wkL = (de, en) => (typeof lang === 'function' && lang() === 'en' ? en : de);
@@ -137,7 +138,8 @@ function wkSvg(x, o = {}){
       sm.forEach((v, i) => { if (v == null) { on = false; return; } const t = (i + .5) * act.b; d += (on ? 'L' : 'M') + (L + sc.X(t)).toFixed(1) + ',' + Y(v / ftp * 100).toFixed(1); on = true; });
       line = `<path d="${d}" class="wk-act"/>`; }
     if (!mini) wkReg[id] = {bl, xs:sc.xs.map(v => v + L), ts:sc.ts, wide:sc.wide, ftp, x:x ? {t:x.t, cad:x.cad, ...(wkNb(x) ? {nb:1} : {})} : null, act:act && ftp ? {p:act.p, b:act.b} : null, X:null, sc};
-    const svg = `<svg viewBox="0 0 ${W} ${H}" ${mini ? `preserveAspectRatio="none" style="width:100%;height:${H}px;display:block"` : ''} class="wk ${mini ? 'wk-mini' : 'pchart'}" ${mini && !o.label ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${say}"`}${mini ? '' : ` data-wk="${id}" onpointerdown="wkTip(event,'${id}')" onpointermove="wkTip(event,'${id}')"`}>${shapes}${axes}${line}${mini ? '' : `<line class="wk-cur" x1="0" x2="0" y1="${T}" y2="${base}" style="display:none"/>`}</svg>`;
+    const y0 = o.crop && !mini && !wkNb(x) ? Math.max(0, Math.floor(Math.min(Y(100) - 8, Y(Math.max(...bl.map(b => Math.max(b.a, b.b)))) - 16))) : 0;
+    const svg = `<svg viewBox="0 ${y0} ${W} ${H - y0}" ${mini ? `preserveAspectRatio="none" style="width:100%;height:${H}px;display:block"` : ''} class="wk ${mini ? 'wk-mini' : 'pchart'}" ${mini && !o.label ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${say}"`}${mini ? '' : ` data-wk="${id}" onpointerdown="wkTip(event,'${id}')" onpointermove="wkTip(event,'${id}')"`}>${shapes}${axes}${line}${mini ? '' : `<line class="wk-cur" x1="0" x2="0" y1="${T}" y2="${base}" style="display:none"/>`}</svg>`;
     if (mini) return `<span class="wk-mw" data-noi18n>${svg}</span>`;
     const tip = `<p class="wk-tip text-xs" id="${id}-t" aria-live="polite">${esc(wkL('Tippe oder wische über die Grafik für Details zu jedem Abschnitt.', 'Tap or swipe across the chart for details on each section.'))}</p>`;
     return `<div class="wk-box" data-noi18n>${svg}${tip}${o.noSum ? '' : wkSum(x, bl, act)}</div>`;

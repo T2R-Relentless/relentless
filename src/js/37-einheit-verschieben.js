@@ -49,6 +49,7 @@ function mvDo(easy){
     /* kommende Woche: als Änderung dieser Woche speichern, wird bei jedem Erzeugen der Woche wieder angewendet */
     woAdd(w, {op:'mv', i:a.i, j:a.j, mode:a.mode, easy:easy && a.easy != null ? a.easy : null, a:coWuPreSig(w, a.i), b:coWuPreSig(w, a.j), n:x.n}); /* F45: Signatur */
     note(`Woche ${w}: ${DAYS[a.i]} verschoben`, txt + (easy && a.easy != null ? ` ${DAYS[a.easy]} ist dann locker.` : ''), -1);
+    if (wtW() === w) { wtSel = {w, i:a.j}; if (open != null) open = a.j; } /* F70: Zieltag zeigen */
   } else {
     const P = mvSim(a.i, a.j, a.mode);
     if (easy && a.easy != null) P[a.easy] = mvEasy(P[a.easy]);
@@ -79,20 +80,21 @@ function mvTodayCard(){
 }
 /* Woche: lange drücken und auf einen anderen Tag ziehen */
 (function(){
-  let tm = null, src = null, on = false, sx = 0, sy = 0, just = false;
-  const clear = () => document.querySelectorAll('[data-day]').forEach(c => { c.style.boxShadow = ''; c.style.outline = ''; c.style.opacity = ''; });
+  let tm = null, src = null, ziele = [], on = false, sx = 0, sy = 0, just = false;
+  const clear = () => document.querySelectorAll('[data-day],[data-ziel]').forEach(c => { c.style.boxShadow = ''; c.style.outline = ''; c.style.opacity = ''; });
+  /* F70: Zieltag unter dem Finger, dieselben Ziele wie „Verschieben“ in der Tageskarte (mvTargets), also auch freie Tage */
+  const ziel = e => { const t = e && document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest('[data-ziel]'); return c && ziele.includes(+c.dataset.ziel) ? c : null; };
   document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '') return; src = +c.dataset.day; sx = e.clientX; sy = e.clientY; clearTimeout(tm);
-    tm = setTimeout(() => { on = true; c.style.outline = '2px solid var(--ice)'; c.style.opacity = '.85'; try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } }, 500); }, {passive:true});
+    tm = setTimeout(() => { on = true; ziele = mvTargets(src, typeof strWeek === 'number' ? strWeek : S.wk); c.style.outline = '2px solid var(--ice)'; c.style.opacity = '.85'; try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } }, 500); }, {passive:true});
   document.addEventListener('pointermove', e => { if (!on) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(tm); tm = null; } return; }
     /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind (Menüleiste unten etwa 70 px) */
     if (e.clientY > innerHeight - 110) window.scrollBy(0, 14); else if (e.clientY < 90) window.scrollBy(0, -14);
-    document.querySelectorAll('[data-day]').forEach(c => { c.style.boxShadow = ''; }); const t = document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest('[data-day]'); if (c && c.dataset.day !== '') c.style.boxShadow = '0 0 0 3px var(--ice)'; });
+    document.querySelectorAll('[data-ziel]').forEach(c => { c.style.boxShadow = ''; }); const c = ziel(e); if (c) c.style.boxShadow = '0 0 0 3px var(--ice)'; });
   /* B3: Den folgenden Klick nur unterdrücken, wenn wirklich auf einen anderen Tag gezogen wurde. Langes Drücken auf
      einen Knopf („Übung starten“, „Verschieben“ …) ohne Ziehen bleibt ein normaler Tipp. */
   const end = e => { clearTimeout(tm); tm = null; if (!on) return; on = false;
-    const t = e && document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest('[data-day]'); clear();
-    if (c && c.dataset.day !== '' && +c.dataset.day !== src) { just = true; setTimeout(() => { just = false; }, 400); }
-    if (c && c.dataset.day !== '' && +c.dataset.day !== src) { mvAsk = {i:src, w:typeof strWeek === 'number' ? strWeek : S.wk}; mvPickDay(src, +c.dataset.day); } };
+    const c = ziel(e); clear();
+    if (c) { just = true; setTimeout(() => { just = false; }, 400); mvAsk = {i:src, w:typeof strWeek === 'number' ? strWeek : S.wk}; mvPickDay(src, +c.dataset.ziel); } };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', () => { clearTimeout(tm); tm = null; on = false; clear(); });
   document.addEventListener('click', e => { if (just) { e.stopPropagation(); e.preventDefault(); just = false; } }, true);
   document.addEventListener('contextmenu', e => { if (on || tm) { const c = e.target.closest && e.target.closest('[data-day]'); if (c) e.preventDefault(); } });

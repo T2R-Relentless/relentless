@@ -103,12 +103,16 @@ function hsWgVerl(o, ctx){
 }
 
 /* ---------- Wochenbalken (Schlaf, Schritte, Intensität, Trainingszeit) ---------- */
-/* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (S.actual.sec), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
+/* F70: Gefahrenes eines Tages der laufenden Woche {sec, tss}: alle Fahrten des Tages (S.actual, analyze). Fehlt dieser Eintrag, zählt die bewertete
+   Fahrt der Einheit (S.p.exe), an Pendeltagen auch nur ein Weg. Nie beides zusammen; „erledigt“ ist ein Tag dadurch nicht.
+   Ohne exeGet: Das würde beim bloßen Anzeigen Bewertungen nachrechnen und speichern. */
+function hsTagIst(i){ const a = S.actual && S.actual[i]; if (a && a.sec > 0) return a; const e = ((S.p && S.p.exe) || {})[S.wk + '-' + i]; return e && e.sec > 0 ? {sec:e.sec, tss:e.tss || 0} : null; }
+/* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (hsTagIst), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
 function hsTz(){
   const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = todayIdx(), tage = [], pl = [];
   /* Bezug ist der aktuelle Plan (S.plan[i].m wie in weekStrip): nach Entlastung, Krankheit oder Verschieben die jetzt geplante Zeit */
-  plan.forEach((x, i) => { const a = S.actual && S.actual[i], m = x && x.m > 0 ? x.m : 0; pl.push(m);
-    tage.push(i > t ? null : a && a.sec > 0 ? Math.round(a.sec / 60) : S.done && S.done[i] ? m : 0); });
+  plan.forEach((x, i) => { const a = hsTagIst(i), m = x && x.m > 0 ? x.m : 0; pl.push(m);
+    tage.push(i > t ? null : a ? Math.round(a.sec / 60) : S.done && S.done[i] ? m : 0); });
   return {sum:tage.reduce((s, v) => s + (v || 0), 0), tage, plan:pl, t};
 }
 const hsWgTagB = day => (hsEn() ? 'MTWTFSS' : 'MDMDFSS')[(dOnly(day).getDay() + 6) % 7];
