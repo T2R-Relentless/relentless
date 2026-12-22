@@ -78,24 +78,28 @@ function mvTodayCard(){
   const L = [0, 1, 2, 3, 4, 5, 6].filter(j => j > t && mvRide(S.plan[j]) && !S.done[j]); if (!L.length) return '';
   return `<section class="panel p-3"><button class="flex w-full items-center gap-2 text-left text-sm font-semibold" style="background:none;border:0;min-height:44px;color:var(--teal)" aria-expanded="${!!mvToday}" onclick="mvToday=!mvToday;render()"><span class="flex-1">Andere Einheit heute fahren</span>${ic(mvToday ? 'chevD' : 'chevR', 20)}</button>${mvToday ? `<div class="mt-1 space-y-2">${L.map(j => `<button class="ghost lbl w-full" style="min-height:44px" onclick="mvAsk={i:${ja(j)},w:S.wk};mvPickDay(${ja(j)},${ja(t)})">${SD[j]} · <span data-noi18n>${esc(S.plan[j].n)}</span> ${mm(S.plan[j].m)}</button>`).join('')}</div>` : ''}</section>`;
 }
-/* Woche: lange drücken und auf einen anderen Tag ziehen */
+/* Woche: Tageszeile gedrückt halten und auf einen anderen Tag ziehen (F70). Freier Tag: verschieben; belegter Tag: tauschen, mit denselben
+   Prüfungen wie im Dialog (mvMode) und „Rückgängig“. „Beide an einem Tag“ gibt es weiter über „Verschieben“ in der Tageskarte.
+   Auf dem Telefon beginnt der Browser beim Bewegen sonst zu scrollen und bricht die Zeigerereignisse ab (pointercancel). Deshalb hält mvZieh das
+   Scrollen an, solange gezogen wird; der Handler muss nicht passiv sein und schon vor dem Berühren an der Liste hängen (iOS). */
+let mvZiehAn = false;
+function mvZieh(l){ if (l) l.addEventListener('touchmove', e => { if (mvZiehAn && e.cancelable) e.preventDefault(); }, {passive:false}); }
 (function(){
-  let tm = null, src = null, ziele = [], on = false, sx = 0, sy = 0, just = false;
-  const clear = () => document.querySelectorAll('[data-day],[data-ziel]').forEach(c => { c.style.boxShadow = ''; c.style.outline = ''; c.style.opacity = ''; });
-  /* F70: Zieltag unter dem Finger, dieselben Ziele wie „Verschieben“ in der Tageskarte (mvTargets), also auch freie Tage */
-  const ziel = e => { const t = e && document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest('[data-ziel]'); return c && ziele.includes(+c.dataset.ziel) ? c : null; };
-  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '') return; src = +c.dataset.day; sx = e.clientX; sy = e.clientY; clearTimeout(tm);
-    tm = setTimeout(() => { on = true; ziele = mvTargets(src, typeof strWeek === 'number' ? strWeek : S.wk); c.style.outline = '2px solid var(--ice)'; c.style.opacity = '.85'; try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } }, 500); }, {passive:true});
-  document.addEventListener('pointermove', e => { if (!on) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(tm); tm = null; } return; }
-    /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind (Menüleiste unten etwa 70 px) */
-    if (e.clientY > innerHeight - 110) window.scrollBy(0, 14); else if (e.clientY < 90) window.scrollBy(0, -14);
-    document.querySelectorAll('[data-ziel]').forEach(c => { c.style.boxShadow = ''; }); const c = ziel(e); if (c) c.style.boxShadow = '0 0 0 3px var(--ice)'; });
-  /* B3: Den folgenden Klick nur unterdrücken, wenn wirklich auf einen anderen Tag gezogen wurde. Langes Drücken auf
-     einen Knopf („Übung starten“, „Verschieben“ …) ohne Ziehen bleibt ein normaler Tipp. */
-  const end = e => { clearTimeout(tm); tm = null; if (!on) return; on = false;
-    const c = ziel(e); clear();
-    if (c) { just = true; setTimeout(() => { just = false; }, 400); mvAsk = {i:src, w:typeof strWeek === 'number' ? strWeek : S.wk}; mvPickDay(src, +c.dataset.ziel); } };
-  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', () => { clearTimeout(tm); tm = null; on = false; clear(); });
+  let tm = null, row = null, src = null, ziele = [], sx = 0, sy = 0, sc = 0, px = 0, py = 0, raf = 0, just = false;
+  const w = () => typeof strWeek === 'number' ? strWeek : S.wk;
+  /* Zieltag unter dem Finger, dieselben Ziele wie „Verschieben“ in der Tageskarte (mvTargets), also auch freie Tage */
+  const ziel = () => { const t = document.elementFromPoint(px, py), c = t && t.closest && t.closest('[data-ziel]'); return c && ziele.includes(+c.dataset.ziel) ? c : null; };
+  const zeig = () => { if (!row) return; row.style.transform = `translateY(${Math.round(py - sy + scrollY - sc)}px)`; const c = ziel(); document.querySelectorAll('[data-ziel].wt-hin').forEach(q => { if (q !== c) q.classList.remove('wt-hin'); }); if (c) c.classList.add('wt-hin'); };
+  /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind (Menüleiste unten etwa 70 px) */
+  const lauf = () => { if (!mvZiehAn) return; const d = py > innerHeight - 110 ? 8 : py < 90 ? -8 : 0; if (d) { window.scrollBy(0, d); zeig(); } raf = requestAnimationFrame(lauf); };
+  const aus = () => { clearTimeout(tm); tm = null; cancelAnimationFrame(raf); mvZiehAn = false; if (row) { row.classList.remove('wt-zieh'); row.style.transform = ''; } row = null; document.querySelectorAll('.wt-hin,.wt-nein').forEach(q => q.classList.remove('wt-hin', 'wt-nein')); };
+  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '' || e.isPrimary === false || e.button > 0) return; aus(); src = +c.dataset.day; sx = px = e.clientX; sy = py = e.clientY; sc = scrollY;
+    tm = setTimeout(() => { tm = null; if (!c.isConnected) return; mvZiehAn = true; row = c; ziele = mvTargets(src, w()); c.classList.add('wt-zieh'); document.querySelectorAll('[data-ziel]').forEach(q => { if (q !== c && !ziele.includes(+q.dataset.ziel)) q.classList.add('wt-nein'); }); try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } raf = requestAnimationFrame(lauf); }, 350); }, {passive:true});
+  document.addEventListener('pointermove', e => { if (!mvZiehAn) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(tm); tm = null; } return; } px = e.clientX; py = e.clientY; zeig(); });
+  /* B3: Den folgenden Klick nur unterdrücken, wenn wirklich auf einen anderen Tag gezogen wurde. Langes Drücken ohne Ziehen bleibt ein normaler Tipp. */
+  document.addEventListener('pointerup', e => { if (!mvZiehAn) { clearTimeout(tm); tm = null; return; } px = e.clientX; py = e.clientY; const c = ziel(), i = src; aus();
+    if (c) { const j = +c.dataset.ziel; just = true; setTimeout(() => { just = false; }, 400); mvAsk = {i, j, w:w()}; mvMode(mvRide(mvPlan(mvW())[j]) ? 'swap' : 'move'); } });
+  document.addEventListener('pointercancel', aus);
   document.addEventListener('click', e => { if (just) { e.stopPropagation(); e.preventDefault(); just = false; } }, true);
-  document.addEventListener('contextmenu', e => { if (on || tm) { const c = e.target.closest && e.target.closest('[data-day]'); if (c) e.preventDefault(); } });
+  document.addEventListener('contextmenu', e => { if ((mvZiehAn || tm) && e.target.closest && e.target.closest('[data-day]')) e.preventDefault(); });
 })();

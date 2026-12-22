@@ -91,7 +91,7 @@ function wtIndPos(){ const l = document.getElementById('wt-l'), i = l && l.query
 function wtIndSync(){
   try {
     const von = wtGl; wtGl = null; if (wtRO) { wtRO.disconnect(); wtRO = null; }
-    const l = document.getElementById('wt-l'), ind = l && l.querySelector('.wt-ind'), R = l ? l.querySelectorAll('.wt-row') : [], z = R[wtAkt]; if (!ind || !z) return;
+    const l = document.getElementById('wt-l'); if (l && !l._mvz) { l._mvz = 1; mvZieh(l); } const ind = l && l.querySelector('.wt-ind'), R = l ? l.querySelectorAll('.wt-row') : [], z = R[wtAkt]; if (!ind || !z) return;
     const set = r => { ind.style.transform = `translateY(${r.offsetTop}px)`; ind.style.height = r.offsetHeight + 'px'; }, fest = () => { ind.style.transition = 'none'; set(z); };
     let red = false; try { red = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { elog(e); }
     if (von && !red) { ind.style.transition = 'none'; ind.style.transform = `translateY(${von.y}px)`; ind.style.height = von.h + 'px'; void ind.offsetHeight; ind.style.transition = ''; set(z); } else fest();
