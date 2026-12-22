@@ -34,7 +34,7 @@ const rcPrevMon = k => { const [y, m] = k.split('-').map(Number); return lstr(ne
 /* Wochenbilanzen des Plans mit Datum */
 function rcWeeks(){
   const p = S.p; if (!p || !p.start) return [];
-  const wh = {...(p.wh || {})}; if (hasStarted(p) && S.plan && S.wk) { try { wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), live:1}; } catch (e) { elog(e); } }
+  const wh = {...(p.wh || {})}; if (hasStarted(p) && S.plan && S.wk) { try { wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ak:wdAk(S.wk, S.plan, S.done, todayIdx()), live:1}; } catch (e) { elog(e); } }
   return Object.keys(wh).map(Number).sort((a, b) => a - b).map(w => ({...wh[w], w, from:addD(p.start, (w - 1) * 7), to:addD(p.start, (w - 1) * 7 + 6)}));
 }
 const rcEvals = () => { const p = S.p || {}; return [...Object.entries(p.exe || {}).map(([k, e]) => ({...e, k, day:(e.a && e.a.day) || null})), ...Object.values(p.exeP || {}).flat().filter(Boolean).map(e => ({...e, day:(e.a && e.a.day) || null}))].filter(e => e.day); };
@@ -64,15 +64,15 @@ function rcEvGefahren(e){
 /* F52 (Korrektur): Fahrt an einem krank oder verletzt gemeldeten Tag zählt in den Kacheln des Rückblicks nicht als erledigte
    Plan-Einheit; die gefahrene Zeit bleibt stehen. Nur wo es Angaben pro Tag gibt (laufende Woche, Vorwoche). Die Wochenbilanz
    (whSum, p.wh, Coach) bleibt unverändert, angepasst wird nur die Anzeige im Rückblick. */
-function rcNdKrank(w){
+function rcNdKrank(w, akt){
   try { const P = w === S.wk && S.plan ? {plan:S.plan, done:S.done || {}, act:S.actual || {}} : S.prevPlan && S.prevPlan.w === w ? {plan:S.prevPlan.plan || [], done:S.prevPlan.done || {}, act:{}} : null;
     if (!P || !S.p || !S.p.start) return 0; const R = sickReps(); let n = 0;
-    P.plan.forEach((x, i) => { const o = pOrig(P.plan, i); if (!o || !o.m || !(P.done[i] || P.act[i])) return; const ds = addD(wkStart(S.p, w), i);
+    P.plan.forEach((x, i) => { const o = akt ? x : pOrig(P.plan, i); if (!o || !o.m || !(P.done[i] || (!akt && P.act[i]))) return; /* akt: Zählung nach dem aktuellen Plan (wdRech) */ const ds = addD(wkStart(S.p, w), i);
       if ((x && (x.feel === 'sick' || x.feel === 'inj')) || R.some(q => q.d === ds && (q.lv === 'sick' || q.lv === 'inj'))) n++; });
     return n; } catch (e) { elog(e); return 0; }
 }
 /* Angezeigte erledigte Einheiten einer Woche (alle Anzeige-Stellen des Rückblicks); r.nd selbst bleibt unverändert */
-const rcNdAnz = r => Math.max(0, ((r && r.nd) || 0) - rcNdKrank(r && r.w));
+const rcNdAnz = r => Math.max(0, ((r && wdAnz(r).nd) || 0) - rcNdKrank(r && r.w, !!(r && r.ak)));
 function rcWeekSc(w){
   try { const p = S.p || {}, all = Object.entries(p.exe || {}).filter(([k, e]) => k.split('-')[0] === String(w) && e && e.score != null && (e.a || e.rid)); /* zusammengefasste Pendeltage allein: TSS-Kachel wie bisher */
     const ok = rcEvals().filter(e => e.k && e.k.split('-')[0] === String(w) && rcEvGefahren(e));
@@ -118,9 +118,9 @@ function rcGoalLine(ds){
 }
 /* ---------- Woche ---------- */
 function rcWeekLines(r){
-  const p = S.p, k = 'w' + r.w + p.start, pc = r.n ? r.nd / r.n : 1, L = [], rides = rcRides(r.from, r.to), s = rcSum(rides);
+  const p = S.p, k = 'w' + r.w + p.start, pc = r.n ? r.nd / r.n : r.ak ? 0 : 1, L = [], rides = rcRides(r.from, r.to), s = rcSum(rides);
   const ev = rcEvals().filter(e => e.day >= r.from && e.day <= r.to && rcEvGefahren(e)).sort((a, b) => b.score - a.score)[0];
-  const xr = rcExtras().filter(e => e.day >= r.from && e.day <= r.to), prs = rcPrs(r.from, r.to), st = rcStreak(), prev = rcWeeks().find(q => q.w === r.w - 1);
+  const xr = rcExtras().filter(e => e.day >= r.from && e.day <= r.to), prs = rcPrs(r.from, r.to), st = rcStreak(), prev = wdAnz(rcWeeks().find(q => q.w === r.w - 1));
   if (r.sick) L.push(pickV([`Du warst diese Woche ${r.sick === 1 ? 'einen Tag' : r.sick + ' Tage'} krank. Gut, dass du pausiert hast.`, `${r.sick === 1 ? 'Ein Krankheitstag hat' : r.sick + ' Krankheitstage haben'} die Woche gebremst. Pause war die richtige Entscheidung.`], k));
   else if (pc >= .95) L.push(pickV([`Alle ${r.n} Einheiten erledigt, ${rcH(r.dm * 60)} Std. im Sattel. Genau so entsteht Form.`, `${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Eine Woche wie aus dem Lehrbuch.`], k));
   else if (pc >= .7) L.push(`${r.nd} von ${r.n} Einheiten und ${rcH(r.dm * 60)} Std. Das Wichtigste der Woche ist drin.`);
@@ -138,7 +138,7 @@ function rcWeekLines(r){
 /* ---------- Monat ---------- */
 function rcMonth(mk){
   const from = rcMonFrom(mk), to = rcMonTo(mk) < iso(0) ? rcMonTo(mk) : iso(0), rides = rcRides(from, to), s = rcSum(rides), pk = rcPrevMon(mk), ps = rcSum(rcRides(rcMonFrom(pk), rcMonTo(pk)));
-  const W = rcWeeks().filter(r => r.from >= addD(from, -3) && r.from <= to), n = W.reduce((q, r) => q + r.n, 0), nd = W.reduce((q, r) => q + r.nd, 0), good = W.filter(r => r.n && r.nd / r.n >= .8).length;
+  const W = rcWeeks().filter(r => r.from >= addD(from, -3) && r.from <= to), n = W.reduce((q, r) => q + wdAnz(r).n, 0), nd = W.reduce((q, r) => q + wdAnz(r).nd, 0), good = W.filter(r => r.n && r.nd / r.n >= .8).length;
   const allM = [...new Set((S.arch || []).map(a => rcMonKey(a.d)))].filter(k => k < mk), best = allM.every(k => rcSum(rcRides(rcMonFrom(k), rcMonTo(k))).sec < s.sec);
   const sick = rcSick(from, to), lg = rcLogs(from, to), prs = rcPrs(from, to), z = rcZones(from, to), evs = rcEvents(from, to), xr = rcExtras().filter(e => e.day >= from && e.day <= to);
   const longest = [...rides].sort((a, b) => b.km - a.km)[0], climb = [...rides].sort((a, b) => b.hm - a.hm)[0], hardest = [...rides].sort((a, b) => b.tss - a.tss)[0];
@@ -179,7 +179,7 @@ const RC_DIST = [[300, 'von Hamburg nach Berlin'], [600, 'von München nach Hamb
 function rcYear(y){
   const from = y + '-01-01', to = (y + '-12-31') < iso(0) ? y + '-12-31' : iso(0), rides = rcRides(from, to), s = rcSum(rides), ps = rcSum(rcRides((y - 1) + '-01-01', (y - 1) + '-12-31')), k = 'y' + y;
   const months = Array.from({length:12}, (_, i) => { const mk = y + '-' + String(i + 1).padStart(2, '0'), L = rcRides(rcMonFrom(mk), rcMonTo(mk)), q = rcSum(L); return {mk, i, ...q}; });
-  const bm = months.reduce((a, b) => b.sec > a.sec ? b : a), W = rcWeeks().filter(r => r.from >= addD(from, -3) && r.from <= to), n = W.reduce((q, r) => q + r.n, 0), nd = W.reduce((q, r) => q + r.nd, 0);
+  const bm = months.reduce((a, b) => b.sec > a.sec ? b : a), W = rcWeeks().filter(r => r.from >= addD(from, -3) && r.from <= to), n = W.reduce((q, r) => q + wdAnz(r).n, 0), nd = W.reduce((q, r) => q + wdAnz(r).nd, 0);
   const bwk = {}; rides.forEach(a => { const m = mondayOf(a.d); bwk[m] = (bwk[m] || 0) + a.sec; }); const bwd = Object.entries(bwk).sort((a, b) => b[1] - a[1])[0], bw = bwd ? {from:bwd[0], sec:bwd[1]} : null, st = rcStreak(), days = new Set(rides.map(a => a.d)).size, kg = S.p ? kgOf(S.p) : 75;
   const longest = [...rides].sort((a, b) => b.km - a.km)[0], climb = [...rides].sort((a, b) => b.hm - a.hm)[0], z = rcZones(from, to), prs = rcPrs(from, to), evs = rcEvents(from, to).filter(e => e.date <= iso(0));
   const best = k2 => Math.max(0, ...rides.map(a => a[k2] || 0)), b1 = best('m1'), b5 = best('m5'), b20 = best('m20'), f0 = rcFtpAt(from), f1v = rcFtpAt(to);
