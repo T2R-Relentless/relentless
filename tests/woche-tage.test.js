@@ -498,3 +498,11 @@ test('„Einheit anpassen“ und „Details zur Woche“ nennen im Untertitel nu
     await a.en(); a.$('goWeek(2)'); const r = a.$('viewPlan.map((x, i) => x.m > 0 && wpZiele(i, 2).length ? i : -1).filter(i => i >= 0)'); await a.zug(r[0], r[1]); if (a.$('mvAsk')) a.w.mvDo(false); const k = [...wtD(a).querySelectorAll('.wksum button')].find(q => /wpOpDel/.test(q.getAttribute('onclick'))); eq(k.textContent, 'Remove'); ok(/^moved from \w{3}$/.test(wtD(a).querySelector('#fx-wkt .dbadges b').textContent), 'englisches Etikett');
   } finally { wtBreitZu(a); } a.noErrors();
 });
+
+test('Ziehen: ruhig halten am Rand scrollt nicht und tauscht nicht, erst eine echte Bewegung', async () => {
+  const a = await wtApp(['R', 'R', 'B60', 'R', 'L240', 'R', 'R']), H = a.w.document.documentElement; H.classList.add('sa-wrap'); a.f.style.height = '560px'; await wtBreit(a); const sc = a.$('scEl()'), v = wtJ(a);
+  try {
+    sc.scrollTop = 0; const nav = () => wtD(a).querySelector('.bnav').getBoundingClientRect().top; a.f.style.height = Math.round(560 - (nav() - wtMitte(a, 2).y - 15)) + 'px'; await wtBreit(a); sc.scrollTop = 0; const u = nav(), p = wtMitte(a, 2), s0 = sc.scrollTop; ok(p.y > u - 40 && p.y < u, `Zeile am unteren Rand: ${p.y} / ${u}`);
+    wtEv(a, 'pointerdown', wtZ(a)[2], p); await a.tick(420); ok(wtZ(a)[2].classList.contains('wt-zieh'), 'gehoben'); wtEv(a, 'pointermove', wtZ(a)[2], {x:p.x, y:p.y + 3}); await a.tick(150); eq(sc.scrollTop, s0, 'kein Scrollen'); wtEv(a, 'pointerup', wtZ(a)[2], {x:p.x, y:p.y + 3}); eq(wtJ(a), v, 'Plan unverändert'); eq(a.$('mvAsk'), null);
+  } finally { H.classList.remove('sa-wrap'); a.f.style.height = ''; wtBreitZu(a); } a.noErrors();
+});
