@@ -64,9 +64,9 @@ function wtSkala(plan){
 const wtMax = x => Math.max(0, ...wkBlocks(x).map(b => Math.max(b.a, b.b)));
 /* Profil eines Tages: Zeichenfläche nur so hoch wie der höchste Block, Pixel je % FTP überall gleich (2 px Luft oben zieht wkSvg ab) */
 function wtProfil(x, py, ist){
-  const mx = wtMax(x); if (!mx) return ''; const pc = m => Math.min(100, m * 100 / x.m).toFixed(2); let t = 0;
-  const tr = x.parts ? x.parts.slice(0, -1).map(q => { t += q.m; return `<i class="wt-tr" style="left:${pc(t)}%"></i>`; }).join('') : '';
-  return `<span class="wt-g" aria-hidden="true"><span class="wt-pf">${wkSvg(x, {mode:'mini', T:x.m * 60, top:mx, minW:0, h:+(mx * py + 2).toFixed(2)})}${tr}</span>${ist > 0 ? `<i class="wt-ist" style="width:${pc(ist)}%"></i>` : ''}</span>`;
+  const mx = wtMax(x); if (!mx) return ''; const M = wkBlocks(x).reduce((s, b) => s + b.d, 0) / 60 || x.m, pc = (m, g) => Math.min(100, m * 100 / g).toFixed(2); let t = 0; /* M = gezeichnete Minuten; nach dem Kürzen durch den Coach kann x.m kleiner sein als die Teile */
+  const tr = x.parts ? x.parts.slice(0, -1).map(q => { t += q.m; return `<i class="wt-tr" style="left:${pc(t, M)}%"></i>`; }).join('') : '';
+  return `<span class="wt-g" aria-hidden="true"><span class="wt-pf">${wkSvg(x, {mode:'mini', T:M * 60, top:mx, minW:0, h:+(mx * py + 2).toFixed(2)})}${tr}</span>${ist > 0 ? `<i class="wt-ist" style="width:${pc(ist, x.m)}%"></i>` : ''}</span>`;
 }
 /* Zeile lässt sich ziehen: Einheit ab heute bzw. in einer kommenden Woche, nicht erledigt, kein Event- oder Kranktag */
 const wtZieh = (x, i, w, cur) => x.m > 0 && !!S.wk && (cur || w > S.wk) && !mvLocked(x) && !wpSick(x) && !(cur && (i < todayIdx() || S.done[i]));

@@ -95,6 +95,11 @@ test('Tageskarte ohne Rundungen: Farbstrich, „Heute“ und weitere Etiketten e
   a.noErrors();
 });
 
+test('Gekürzter Pendeltag (Dauer kleiner als beide Wege): Profil bleibt in der Zeile, Trennung in der Mitte', async () => {
+  const a = await wtApp(WT_W); a.$(`S.plan[1] = ${JSON.stringify({...WT_COM, m:40})}; save(); render()`); const g = wtZ(a)[1].querySelector('.wt-pf'), W = g.getBoundingClientRect(), L = [...g.querySelectorAll('svg > *')];
+  near(parseFloat(g.querySelector('.wt-tr').style.left), 50, .02, 'Trennung'); near(L[L.length - 1].getBoundingClientRect().right, W.right, .3, 'füllt die Zeile, ragt nicht hinaus'); a.noErrors();
+});
+
 test('Zusätzlich gependelter Ruhetag: zählt zum Umfang, „müde“ und „platt“ danach schaden dem Ausschalten nicht, zweite Einheit am Tag geht nicht verloren', async () => {
   const K = {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30}, W = ['R', 'SST', 'R', 'R', 'B60', 'R', 'L240'], aus = (a, i) => { a.pend(i).click(); if (a.$('wpPend')) a.w.wpGo(false); };
   for (const lv of ['', 'tired', 'heavy']) {

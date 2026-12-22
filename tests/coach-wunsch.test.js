@@ -931,6 +931,8 @@ test('Reiner Pendeltag und geteilter Tag: nicht_pendeln wie „Heute nicht pende
   a.$("S.plan[6] = D('long', 'Long Ride', 75, 56, 75, '', 'x', 'y')"); r = cwP(a, cwA('nicht_pendeln', 'diese:Do')); ok(r.ok, r.grund); ok(/\(1 Std\.\)/.test(r.zeilen[0]), 'Grenze R6: Long Ride 75 → höchstens 60 am Stück: ' + r.zeilen[0]);
   a.$("S.plan[1] = splitComDay(S.p, S.plan[1], 1)"); ok(a.$('S.plan[1].parts[0].iv'), 'geteilte Intervalle'); r = cwP(a, cwA('nicht_pendeln', 'diese:Di')); ok(r.ok, r.grund);
   eq(r.ex, {k:'nocom', i:1});
+  /* F70: zusätzlich gependelter Ruhetag wird wieder Ruhetag, mit passendem Text */
+  a.$("S.plan[3] = {...comSes(S.p, 3), comRest:{...REST}}"); r = cwP(a, cwA('nicht_pendeln', 'diese:Do')); ok(r.ok, r.grund); eq(r.zeilen[0], 'Donnerstag: wieder Ruhetag statt Pendeln.');
   r = cwP(a, cwA('nicht_pendeln', 'diese:Sa')); ok(!r.ok && /kein Pendeln geplant/.test(r.grund), 'P9: kein Pendeltag'); ok(!a.$('S.blocked[5]'), 'nie gesperrt');
   r = cwP(a, cwA('nicht_pendeln', 'naechste:Do')); ok(!r.ok && /nächste Woche .*in den Details des Tages/.test(r.grund), 'P8: nächste Woche in den Details des Tages: ' + r.grund);
   r = cwP(a, cwA('doch_pendeln', 'naechste:Do')); ok(!r.ok && /in den Details des Tages/.test(r.grund));

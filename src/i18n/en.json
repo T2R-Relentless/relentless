@@ -8343,6 +8343,7 @@
 "Fahr wenn möglich mit Bahn oder Auto zur Arbeit.": "If you can, take the train or car to work.",
 "{0} bleibt ein Pendeltag, aber sehr locker: Hin- und Rückweg je {1} Min., nichts darauf.": "{0} stays a commute day, but very easy: {1} min each way, nothing on top.",
 "{0} bleibt ein Pendeltag, aber sehr locker: Hin- und Rückweg je {1} Std., nichts darauf.": "{0} stays a commute day, but very easy: {1} h each way, nothing on top.",
+"{0}: wieder Ruhetag statt Pendeln.": "{0}: rest day again instead of commuting.",
 "Es bleibt beim Ruhetag.": "It stays a rest day.",
 "Es bleibt beim Schontag: {0} Min. locker.": "The easy day stays: {0} min easy.",
 "Als Nächstes steht {0} Arbeitsweg locker an.": "Next up: {0}, easy commute.",
