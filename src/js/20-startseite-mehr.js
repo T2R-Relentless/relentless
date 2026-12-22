@@ -56,15 +56,14 @@ function homePage(){
 /* F37: Plan-Check und Gesamtplan direkt von Heute aus (früher unter Mehr) */
 const hmPlanLinks = () => `<div class="hm-pl"><button onclick="goPg('check')"><span class="mi">${svgI(ICO.check, 20)}</span><span class="min-w-0 flex-1">Plan-Check</span><span aria-hidden="true" style="color:var(--mute)">›</span></button><button onclick="goPg('overview')"><span class="mi">${svgI(ICO.overview, 20)}</span><span class="min-w-0 flex-1">Gesamtplan</span><span aria-hidden="true" style="color:var(--mute)">›</span></button></div>`;
 const shortM = m => m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m}′`;
-/* Erledigt von geplant in dieser Woche (Wochenstreifen und F61-Wert „Woche“): ursprüngliche Einheiten, erledigt oder mit Fahrt */
+/* Erledigt von geplant in dieser Woche (Wochenstreifen und F61-Wert „Woche“), gerechnet in wdZahl. po: ursprüngliche Einheiten für den Streifen */
 function wsZahl(){
-  const plan = S.plan || [], started = hasStarted(S.p), po = plan.map((x, i) => pOrig(plan, i));
-  return {po, started, n:po.filter(x => x && x.m).length, nd:po.filter((x, i) => x && x.m && started && (S.done[i] || (S.actual && S.actual[i]))).length};
+  const plan = S.plan || [], {started, n, nd, t} = wdZahl(); return {po:plan.map((x, i) => pOrig(plan, i)), started, n, nd, t};
 }
 function weekStrip(){
-  const p = S.p, plan = S.plan || [], {po, started, n, nd} = wsZahl(), t = started ? todayIdx() : -1, so = started ? 0 : startOff(p);
+  const p = S.p, plan = S.plan || [], {po, started, n, nd, t} = wsZahl(), so = started ? 0 : startOff(p);
   const cells = plan.map((x, i) => {
-    const T = TYPES[x.t] || TYPES.rest, ride = x.m > 0, dn = started && ride && (S.done[i] || (S.actual && S.actual[i] && !(x.parts && exePNext(i) != null))), ex = strMap[i] || mobMap[i], pre = i < so;
+    const T = TYPES[x.t] || TYPES.rest, ride = x.m > 0, dn = started && ride && i <= t && !!S.done[i], ex = strMap[i] || mobMap[i], pre = i < so;
     return `<button class="wsd${esc(i === t ? ' today' : '')}${esc(pre ? ' pre' : '')}${esc(started && ((i < t && ride && !dn) || (i <= t && !ride && po[i] && po[i].m > 0 && !S.done[i])) ? ' miss' : '')}" onclick="openDay(${ja(i)})" aria-label="${esc(DAYS[i])}: ${ride ? esc(x.n) + ', ' + mm(x.m) : 'Radfrei'}${esc(dn ? ', erledigt' : '')}"><span>${SD[i]}</span><i class="bar" style="background:${esc(ride ? T.c : 'var(--line)')}"></i><b>${ride ? shortM(x.m) : '–'}</b><em>${dn ? '✓' : !ride && started && xrAll().some(q => q.w === S.wk && q.i === i) ? '+' : ex ? '<i class="xd"></i>' : ''}</em></button>`;
   }).join('');
   return `<section><div class="mb-2 flex items-baseline justify-between"><p class="eyebrow">${started ? 'Diese Woche' : 'Startwoche'}</p><button class="text-sm font-semibold" style="color:var(--teal);min-height:44px" onclick="navGo('week')">${started ? `${nd} von ${n} erledigt` : 'Wochenplan'} ›</button></div><div class="wstrip">${cells}</div></section>`;
@@ -106,7 +105,7 @@ function whSum(p, w, plan, done, actual){
 }
 function whSnap(w){
   try { if (!S.p || !S.plan || !S.wk || S.wk === w || !hasStarted(S.p) || S.wk > w) return;
-    S.p.wh = S.p.wh || {}; S.p.wh[S.wk] = whSum(S.p, S.wk, S.plan, S.done || {}, S.actual || {}); S.p.whNew = S.wk; } catch (e) { elog(e); }
+    S.p.wh = S.p.wh || {}; S.p.wh[S.wk] = {...whSum(S.p, S.wk, S.plan, S.done || {}, S.actual || {}), ak:wdAk(S.wk, S.plan, S.done)}; S.p.whNew = S.wk; } catch (e) { elog(e); }
 }
 function whMsg(r){
   const pc = r.n ? r.nd / r.n : 1;
@@ -118,7 +117,7 @@ function whMsg(r){
   return 'In dieser Woche wurde keine Einheit erledigt. Warst du krank oder unterwegs? Unter Einstellungen kannst du den Planstart verschieben.';
 }
 function whBody(r0, full){
-  const r = {...r0, nd:rcNdAnz(r0)}; /* F52: Fahrt am Kranktag ist keine erledigte Plan-Einheit */
+  const r = {...wdAnz(r0), nd:rcNdAnz(r0)}; /* F52: Fahrt am Kranktag ist keine erledigte Plan-Einheit */
   const tile = (v, l) => `<div class="rvt"><b>${v}</b><span>${l}</span></div>`;
   const hh = m => m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(m / 60);
   return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '<span aria-hidden="true">–</span><span class="sr-only">keine Bewertung</span>', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
@@ -195,7 +194,7 @@ function progCard(){
     <path d="${step}" class="ftpl"/>
     ${tests.map(t => `<circle cx="${X(t.w)}" cy="${Y(t.v)}" r="4.5" class="tdot"/>`).join('')}</svg>`;
   /* Wochenumfang und Fitness */
-  const wh = {...(p.wh || {})}; if (hasStarted(p) && S.plan) wh[S.wk] = whSum(p, S.wk, S.plan, S.done || {}, S.actual || {});
+  const wh = {}; Object.entries(p.wh || {}).forEach(([w, r]) => { wh[w] = wdAnz(r); }); if (hasStarted(p) && S.plan) wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ...wdAk(S.wk, S.plan, S.done, wkTag())};
   const ws = Object.keys(wh).map(Number).filter(w => w <= cw).sort((a, b) => a - b);
   let vol = '';
   if (ws.length) {
@@ -210,7 +209,7 @@ function progCard(){
       <div class="plg"><span><i class="lg-bp"></i>geplant</span><span><i class="lg-bd"></i>erledigt</span>${cl.length > 1 ? '<span><i class="lg-ctl"></i>Fitness (CTL, geschätzt)</span>' : ''}</div>`;
   }
   const revs = Object.keys(p.wh || {}).map(Number).sort((a, b) => b - a);
-  const list = revs.length ? `<p class="mt-5 font-semibold">Wochenrückblicke</p><div class="mt-2 space-y-2">${revs.slice(0, 8).map(w => { const r = p.wh[w]; return `<details class="rvd"${w === revs[0] ? ' open' : ''}><summary><b>Woche ${w}</b><span>${rcNdAnz({...r, w})}/${r.n} Einheiten · ${mm(r.dm)}${(() => { const q = rcWeekSc(w); return q.sc != null ? ' · Ø ' + q.sc + '/100' : ''; })()}</span></summary>${whBody(r)}</details>`; }).join('')}</div>` : '<p class="mt-4 text-xs" style="color:var(--mute)">Ab jetzt speichert die App zum Ende jeder Woche einen Rückblick. Er erscheint dann hier und zu Wochenbeginn auf der Startseite.</p>';
+  const list = revs.length ? `<p class="mt-5 font-semibold">Wochenrückblicke</p><div class="mt-2 space-y-2">${revs.slice(0, 8).map(w => { const r = wdAnz(p.wh[w]); return `<details class="rvd"${w === revs[0] ? ' open' : ''}><summary><b>Woche ${w}</b><span>${rcNdAnz({...r, w})}/${r.n} Einheiten · ${mm(r.dm)}${(() => { const q = rcWeekSc(w); return q.sc != null ? ' · Ø ' + q.sc + '/100' : ''; })()}</span></summary>${whBody(r)}</details>`; }).join('')}</div>` : '<p class="mt-4 text-xs" style="color:var(--mute)">Ab jetzt speichert die App zum Ende jeder Woche einen Rückblick. Er erscheint dann hier und zu Wochenbeginn auf der Startseite.</p>';
   return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Verlauf</h2><p class="mt-0.5 text-sm" style="color:var(--mute)">FTP über den ganzen Plan, Woche ${cw} von ${tot}</p>${svg}
     <div class="plg"><span><i class="lg-ftp"></i>dein FTP</span><span><i class="lg-band"></i>erwarteter Korridor</span>${tests.length ? '<span><i class="lg-t"></i>Fitness-Check</span>' : ''}${goal ? '<span><i class="lg-goal"></i>' + (p.goal === 'event' ? 'nötig für Zielzeit' : 'Ziel-FTP') + '</span>' : ''}</div>
     ${infoK('Was zeigt der Korridor?', 'Der Korridor zeigt, wo dein FTP bei normalem Trainingsverlauf liegen sollte. Er rechnet ab dem letzten übernommenen Fitness-Check neu.')}${vol}${list}</section>`;

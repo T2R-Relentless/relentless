@@ -227,7 +227,7 @@ function gmPrevWeek(a, st, hr){
     }
     if (!e) return null;
     pw.done = {...(pw.done || {})}; if (e.dr >= .6 && e.verdict !== 'wrong') pw.done[k] = true;
-    try { if (S.p.wh && S.p.wh[pw.w]) S.p.wh[pw.w] = whSum(S.p, pw.w, pw.plan, pw.done, {}); } catch (er) { elog(er); }
+    try { if (S.p.wh && S.p.wh[pw.w]) S.p.wh[pw.w] = {...whSum(S.p, pw.w, pw.plan, pw.done, {}), ...(S.p.wh[pw.w].ak ? {ak:wdAk(pw.w, pw.plan, pw.done)} : {})}; } catch (er) { elog(er); }
     e.k = key; return e;
   } catch (er) { elog(er); return null; }
 }

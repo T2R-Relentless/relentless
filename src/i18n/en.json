@@ -10092,5 +10092,13 @@
 "Das ist ein Zeichen, dass du mehr Erholung brauchst.": "That's a sign you need more recovery.",
 "{0} von {1} im Ziel · kürzer und härter": "{0} of {1} on target · shorter and harder",
 "gestrichelt: verkürzt": "dashed: shortened",
-"gestrichelt: Zeit fehlte": "dashed: too little time"
+"gestrichelt: Zeit fehlte": "dashed: too little time",
+"Abhaken geht am Tag selbst.": "You can tick it off on the day itself.",
+"Früher fahren: erst auf heute verschieben oder tauschen.": "To ride it earlier, first move or swap it to today.",
+"Eine Fahrt lädst du am Tag der Einheit hoch.": "Upload a ride on the day of its session.",
+"kommt noch": "coming up",
+"Diese Woche steht keine Einheit mehr an.": "No more sessions this week.",
+"{0} Einheit ist entfallen.": "{0} session was dropped.",
+"{0} Einheiten sind entfallen.": "{0} sessions were dropped.",
+"entfallen": "dropped"
 }

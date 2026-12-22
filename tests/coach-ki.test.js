@@ -273,6 +273,7 @@ test('lib/coach.mjs: Fast Mode nur mit schnell (gleiches Modell und gleiche Denk
   bodies.length = 0; r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { bodies.push(1); return ckResp({type:'error'}, 500); }});
   eq([bodies.length, r.code], [1, 'ki-server'], 'andere Fehler ohne zweiten Aufruf');
   eq(W.KI_WU_CFG.schnell, true, '„Frag den Coach“ nutzt den Fast Mode');
+  eq(W.KI_WU_CFG.frist, 45e3, 'erste Frage nach einer Pause: 45 s statt 20 s'); ok(W.KI_WU_CFG.frist < 60e3, 'unter der Grenze von Netlify');
 });
 test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort medium, 4000 Tokens, Schema nur spruch), Antwort, refusal, max_tokens, Denk-Block, Zeitlimit', async () => {
   const K = await ckLib('coach'), {KI_PROMPT} = await ckLib('coach-prompt'), pk = ckPk(); let got = null;

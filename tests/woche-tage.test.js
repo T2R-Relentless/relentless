@@ -163,7 +163,7 @@ test('Alle sieben Tage: Name, Dauer und jede Aktion erreichbar (laufende, kommen
         if (x.m) { ok(z.textContent.includes(x.n) && K.textContent.includes(x.n), `${nm} Tag ${i}: Name`); eq(z.querySelector('.wt-z').textContent.includes(a.$(`impHm(${x.m})`)), true, `${nm} Tag ${i}: Dauer`); ok(K.querySelector('.ddl button, .ddl a'), `${nm} Tag ${i}: Downloads`); }
         /* Aktionen: genau die Knöpfe, die die App für diesen Tag vorsieht */
         const soll = [...a.$(`ctl(viewPlan[${i}], ${i}, ${cur})`).matchAll(/onclick="([^"]+)"/g)].map(q => q[1].replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')); soll.forEach(s => ok(hat(s), `${nm} Tag ${i}: Aktion ${s}`)); akt += soll.length;
-        if (cur && x.m) ok(hat(`tick(${i})`), `${nm} Tag ${i}: als erledigt markieren`);
+        if (cur && x.m) eq(hat(`tick(${i})`), i <= a.$('todayIdx()'), `${nm} Tag ${i}: als erledigt markieren, nur bis heute`);
         if (cur && i >= a.$('todayIdx()')) ok(hat(`wpOff(1,${i})`), `${nm} Tag ${i}: Tag sperren`);
         if (nm === 'kommend') ok(hat(`wpOff(2,${i})`), `${nm} Tag ${i}: Tag sperren`);
         for (const [k, M] of [['str', 'strMap'], ['mob', 'mobMap']]) if (a.$(`!!${M}[${i}]`)) { kr++; a.w.openTab(i, k); wtIst1(a, i, 'Reiter ' + k); ok(/sqStart|sqOpen|openEx/.test(wtD(a).getElementById('fx-wkt').innerHTML), `${nm} Tag ${i}: Übungen ${k}`); a.w.setTab(i, 'ride'); }

@@ -154,6 +154,14 @@ function siStop(){
   render();
 }
 function siAufraeumen(tok){ try { if (tok.src) tok.src.disconnect(); } catch (e) { elog(e); } tok.src = null; tok.an = null; siSpuren(tok.stream); tok.stream = null; siSession(); }
+/* Kurze Störung (Netz weg, Server oder Anbieter gerade nicht erreichbar): einmal wiederholen, aber nur, wenn sie schnell kam.
+   Abgelehnte Anfragen (Code, Grenzen, Budget, Eingabe) und Zeitüberschreitungen werden nie wiederholt. */
+const siGrund = j => j && typeof j.grund === 'string' ? j.grund : '';
+const siWieder = (s, j, t0) => Date.now() - t0 < 12e3 && !(typeof navigator !== 'undefined' && navigator.onLine === false)
+  && (s === 0 || s === 500 || s === 504 || (s === 502 && ['', 'netz', 'stt-server', 'ki-server'].includes(siGrund(j))));
+const siPause = () => new Promise(r => setTimeout(r, 400));
+/* Fehler mit Stelle, Grund und Dauer ins Fehlerprotokoll (nur auf diesem Gerät, ohne Satz oder Aufnahme) */
+function siProt(wo, s, j, t0){ if (s === 200) return; const g = siGrund(j) || (j && typeof j.error === 'string' ? j.error : ''); elog(`${wo}: ${s || 'keine Verbindung'}${g ? ' ' + g.slice(0, 24) : ''}, nach ${Math.round((Date.now() - t0) / 1e3)} s`, 'Anfrage'); }
 /* Aufnahme fertig: Spuren stoppen, an den Vermittler, Text ins Feld. Die Aufnahme bleibt nur in dieser Funktion im Speicher. */
 async function siFertig(tok){
   if (tok.fertig) return; tok.fertig = true;
@@ -167,11 +175,13 @@ async function siFertig(tok){
   const dev = copuDev(true); if (!dev) return siMeld(k, SI_T.fehler, 1);
   siBusy = {k}; render();
   let s = 0, j = null;
-  try { const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) { elog(e); } }, 30e3);
+  const ruf = async () => { s = 0; j = null; try { const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) { elog(e); } }, 30e3);
     try { const r = await fetch('/api/sprache/text', {method:'POST', headers:{'content-type':typ, 'x-coach-team':coKiTeam(), 'x-coach-geraet':dev.id, 'x-sprache-sprache':lang() === 'en' ? 'en' : 'de', 'x-sprache-dauer':String(Math.round(ms))}, body:blob, signal:ctl ? ctl.signal : undefined});
       s = r.status; try { j = await r.json(); } catch (e) { j = null; } }
     finally { clearTimeout(tm); }
-  } catch (e) { s = 0; }
+  } catch (e) { s = 0; } };
+  const t0 = Date.now(); await ruf(); if (siWieder(s, j, t0)) { await siPause(); await ruf(); }
+  siProt('Umschrift', s, j, t0);
   blob = null; siBusy = null;
   if (s === 200 && j && typeof j.text === 'string') {
     siBuch(Math.max(ms / 1e3, isFinite(+j.sek) ? +j.sek : 0)); try { save(); } catch (e) { elog(e); }

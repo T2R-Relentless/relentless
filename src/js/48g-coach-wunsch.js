@@ -1010,6 +1010,8 @@ function coWuMehrKeine(a, o, mw){
 
 /* ---------- Senden, Übernehmen, Verwerfen ---------- */
 /* nf: Nachfrage aus dem Feld „Nachfragen“ (F43); ohne nf beginnt ein neuer Faden */
+/* Länger als die Frist am Server (KI_WU_FRIST 45 s): Die erste Frage nach einer Pause dauert deutlich länger als die folgenden */
+const CO_WU_FRIST = 55e3;
 async function coWuSend(nf){
   coWuFdTag();
   const st = coWuSt, txt = String(st.txt || '').trim().slice(0, CO_WU_TXT);
@@ -1054,12 +1056,15 @@ async function coWuSend(nf){
   const faden = nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], paket = coWuPaket(txt, faden), tok = {};
   coWuSt = nf ? {...st, busy:tok, nfErr:'', txt, open:true} : {st:'sendet', txt, open:true}; render();
   let s = 0, j = null;
-  try {
-    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) { elog(e); } }, 30e3);
+  const ruf = async () => { s = 0; j = null; try {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) { elog(e); } }, CO_WU_FRIST);
     try { const r = await fetch('/api/coach-wunsch', {method:'POST', headers:{'content-type':'application/json', 'x-coach-team':coKiTeam(), 'x-coach-geraet':dev.id}, body:JSON.stringify(paket), signal:ctl ? ctl.signal : undefined});
       s = r.status; try { j = await r.json(); } catch (e) { j = null; } }
     finally { clearTimeout(tm); }
-  } catch (e) { s = 0; }
+  } catch (e) { s = 0; } };
+  /* Per Sprache: bei einer kurzen Störung einmal von selbst wiederholen (siWieder), statt die Person neu sprechen zu lassen */
+  const t0 = Date.now(); await ruf(); if (st.si && siWieder(s, j, t0)) { await siPause(); await ruf(); }
+  siProt('Coach', s, j, t0);
   const T2 = coWuTag(), weg = !!nf && coWuSt.busy !== tok; /* Faden inzwischen beendet: Anfrage zählt, die Anzeige bleibt */
   const zeig = x => { if (!weg) coWuSt = x; };
   T2.r++; /* F44: jede Anfrage zählt für CO_WU_R, nur verwertbare Antworten für CO_WU_N */
