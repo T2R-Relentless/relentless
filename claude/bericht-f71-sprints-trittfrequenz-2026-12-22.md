@@ -2,7 +2,7 @@
 
 - Branch: `feature/f71-sprints-trittfrequenz` (enthält auch die Korrektur der rutschenden Zahl in den großen Startseiten-Widgets)
 - Grundlagen: `claude/fachregeln-f71-…` (Trainingswissenschaftler), `claude/plan-f71-…` (Planer)
-- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI) · Browser-Tests: TESTZAHL · `--finger` 5 ✓
+- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI) · Browser-Tests: alle 1223 ✓ · `--finger` 5 ✓
 
 ## Neu
 - **Grafik:** 2 × 3 Sprints als rote Striche, Trittfrequenz-Blöcke mit Streifen (durchgehend = schnell, gestrichelt = langsam) in Tageskarte, Woche, „Heute“ und Logbuch. Dauer, TSS und Art der Einheit unverändert (`wkAbl`, `wkAblBl`, `wkIvTf` in `27a-einheit-grafik.js`).
