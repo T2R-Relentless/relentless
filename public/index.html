@@ -519,6 +519,10 @@
   .lbc-hb{fill:#5b6b8f}.lbc-hs{fill:#fff;opacity:.45}
   :root[data-theme=dark] .lbc-hb{fill:#8ea0c4}:root[data-theme=dark] .lbc-hs{fill:#111d33;opacity:.5}
   .lbc .tx{font-size:11.5px}
+  /* Aufbau-Effekt der Logbuch-Grafik: Balken wachsen nacheinander, Zahl, Dreieck und Schnitt blenden danach ein; aus bei „Bewegung reduzieren“ */
+  .lbc-anim :is(.lbc-bar,.lbc-on,.lbc-prev,.lbc-plan){transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--b,0ms) + var(--hsv,0ms))}
+  .lbc-anim :is(.lbc-val,.lbc-jump,.lbc-avg){animation:hsIn .5s ease-out both;animation-delay:calc(800ms + var(--hsv,0ms))}
+  @media (prefers-reduced-motion:reduce){.lbc-anim :is(.lbc-bar,.lbc-on,.lbc-prev,.lbc-plan,.lbc-val,.lbc-jump,.lbc-avg){animation:none;transform:none}}
   .lbc .lbc-val{fill:var(--ink);font-weight:700}
   .pchart .wk-pl{fill:var(--ink);font-weight:600}
   .lbc-gl{stroke:var(--line);stroke-width:.6;opacity:.7}
@@ -9912,7 +9916,7 @@ function privSettings(){
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
 const APP_BUILD = '20261221194202';
-const APP_BUILT = '20261222095853';
+const APP_BUILT = '20261222115608';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -14209,12 +14213,15 @@ function lbChart(){
   const pill = `<div class="lbc-pill lbc-seg" data-ind="mode" role="group" aria-label="${wkL('Zeitraum', 'Period')}">${lbcIndH()}${[['w', wkL('Woche', 'Week')], ['m', wkL('Monat', 'Month')], ['a', wkL('Alles', 'All')]].map(([v, l]) => `<button type="button" class="${o.mode === v ? 'on' : ''}" aria-pressed="${o.mode === v}" onclick="lbSet('mode','${v}')">${l}</button>`).join('')}</div>`;
   const headH = `<div class="lbc-top" data-noi18n><p class="lbc-per">${esc(perT)}</p>${pill}</div><p class="sr-only" aria-live="polite" data-noi18n>${esc(head)}</p><div class="lbc-kpi" data-noi18n>${TL.map(tile).join('')}</div>`;
   const tInfo = isT ? `<p class="mt-1 text-sm" data-noi18n>${[PL && si >= 0 && PL[si] != null ? wkL(`geplant ${PL[si]} TSS`, `planned ${PL[si]} TSS`) : '', wkL(`${sv.n || 0} ${sv.n === 1 ? 'Fahrt' : 'Fahrten'}`, `${sv.n || 0} ${sv.n === 1 ? 'ride' : 'rides'}`), sv.est ? wkL(`${sv.est} davon geschätzt`, `${sv.est} of them estimated`) : ''].filter(Boolean).join(' · ')}${jump && si >= 0 && jump[si] ? `<br><span style="color:#9a6a00">${wkL(`Deutlich mehr als zuletzt: +${jump[si]} % zum Schnitt der 4 Wochen davor.`, `Clearly more than recently: +${jump[si]} % vs the average of the 4 weeks before.`)}</span>` : ''}</p>` : '';
+  /* Aufbau-Effekt (hsAnimAb): bei jedem Aufruf der Seite und beim Wechsel von Zeitraum, Kennzahl oder Vorjahr (eigene id je Ansicht),
+     nicht beim Antippen eines Balkens; die Balken wachsen von links nach rechts (--b) */
+  const aId = `lbc-${o.mode}-${o.met}-${o.off}${prev ? '-v' : ''}`, an = hsAnimAb(aId), gb = i => ` style="--b:${Math.round(i * 500 / keys.length)}ms"`;
   const lstep = o.mode === 'a' ? Math.max(1, Math.ceil(keys.length / 12)) : 1;
   const bars = keys.map((k, i) => { const x = L + i * bw, y = Y(V[i]), on = k === sk, py = prev ? Y(prev[i]) : 0, cx = x + bw * (prev ? .52 : .14), cw = bw * (prev ? .38 : .72);
-    const pl = PL && PL[i] > 0 ? `<rect x="${(cx - .5).toFixed(1)}" y="${Y(PL[i]).toFixed(1)}" width="${(cw + 1).toFixed(1)}" height="${(H - B - Y(PL[i])).toFixed(1)}" class="lbc-plan"/>` : '', jm = jump && jump[i] ? `<path d="M${(cx + cw / 2 - 4).toFixed(1)},${(y - 3).toFixed(1)}l4,-6l4,6z" class="lbc-jump"/>` : '';
-    return `${pl}${prev ? `<rect x="${(x + bw * .1).toFixed(1)}" y="${py.toFixed(1)}" width="${(bw * .38).toFixed(1)}" height="${Math.max(prev[i] > 0 ? 1.5 : 0, H - B - py).toFixed(1)}" class="lbc-prev"/>` : ''}${jm}<rect x="${cx.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(V[i] > 0 ? 1.5 : 0, H - B - y).toFixed(1)}" class="${on ? 'lbc-on' : 'lbc-bar'}" data-k="${esc(k)}"/>
+    const pl = PL && PL[i] > 0 ? `<rect x="${(cx - .5).toFixed(1)}" y="${Y(PL[i]).toFixed(1)}" width="${(cw + 1).toFixed(1)}" height="${(H - B - Y(PL[i])).toFixed(1)}" class="lbc-plan"${gb(i)}/>` : '', jm = jump && jump[i] ? `<path d="M${(cx + cw / 2 - 4).toFixed(1)},${(y - 3).toFixed(1)}l4,-6l4,6z" class="lbc-jump"/>` : '';
+    return `${pl}${prev ? `<rect x="${(x + bw * .1).toFixed(1)}" y="${py.toFixed(1)}" width="${(bw * .38).toFixed(1)}" height="${Math.max(prev[i] > 0 ? 1.5 : 0, H - B - py).toFixed(1)}" class="lbc-prev"${gb(i)}/>` : ''}${jm}<rect x="${cx.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(V[i] > 0 ? 1.5 : 0, H - B - y).toFixed(1)}" class="${on ? 'lbc-on' : 'lbc-bar'}" data-k="${esc(k)}"${gb(i)}/>
       ${on && V[i] > 0 ? `<text x="${(prev ? x + bw / 2 : cx + cw / 2).toFixed(1)}" y="${(Math.min(y, prev ? py : y, PL && PL[i] > 0 ? Y(PL[i]) : y) - 4).toFixed(1)}" text-anchor="middle" class="tx lbc-val">${esc(tk(V[i]))}</text>` : ''}<rect x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer" onclick="lbSet('sel','${ja(k)}')"/>${(o.mode === 'a' ? (keys.length - 1 - i) % lstep === 0 : i % (wm ? 1 : 2) === (wm ? 0 : 1)) || on ? `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" class="tx"${on ? ' font-weight="700"' : ''}>${esc(lbPerLbl(o.mode, k))}</text>` : ''}`; }).join('');
-  const svg = `<svg viewBox="0 0 ${W} ${H}" class="pchart lbc" aria-hidden="true" ontouchstart="lbSwS(event)" ontouchend="lbSwE(event)">${prev ? '<defs><pattern id="lbc-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="lbc-hb"/><rect width="1.3" height="5" class="lbc-hs"/></pattern></defs>' : ''}${grid.join('')}${bars}<line x1="${L}" x2="${W - R}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" class="lbc-avg"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="gl0"/></svg>`;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="pchart lbc${an >= 0 ? ' lbc-anim' : ''}" id="${aId}"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''} aria-hidden="true" ontouchstart="lbSwS(event)" ontouchend="lbSwE(event)">${prev ? '<defs><pattern id="lbc-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="lbc-hb"/><rect width="1.3" height="5" class="lbc-hs"/></pattern></defs>' : ''}${grid.join('')}${bars}<line x1="${L}" x2="${W - R}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" class="lbc-avg"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="gl0"/></svg>`;
   const mL = wkL(M[0], M[3]), pT = wm ? wkL('Monat', 'Month') : wkL('Woche', 'Week');
   const tbl = `<div class="sr-only" data-noi18n><table><caption>${esc(mL)} ${wm ? wkL('je Monat', 'per month') : wkL('je Woche', 'per week')}</caption><thead><tr><th>${pT}</th><th>${esc(mL)}</th>${prev ? `<th>${wkL('Vorjahr', 'Previous year')}</th>` : ''}${PL ? `<th>${wkL('Geplant', 'Planned')}</th>` : ''}</tr></thead><tbody>${keys.map((k, i) => `<tr><td>${esc(lbPerLbl(o.mode, k, true))}</td><td>${esc(M[2](V[i]))}${jump && jump[i] ? wkL(', deutlich mehr als zuletzt', ', clearly more than recently') : ''}</td>${prev ? `<td>${esc(M[2](prev[i]))}</td>` : ''}${PL ? `<td>${PL[i] != null ? esc(M[2](PL[i])) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   const tog = (k, l) => lbcTg(l, !!o[k], `lbSet('${k}',${o[k] ? 'false' : 'true'})`);
@@ -17626,7 +17633,7 @@ function dykTss(){ lbCh.met = 'tss'; navGo('logbook'); setTimeout(() => { try { 
 /* ---------- F14: Versionsstand in der App ablesbar ----------
    Eine Quelle: APP_BUILD (aus build/BUILD_ID), APP_VERSION (aus build/APP_VERSION) und APP_SW (aus der Cache-Version
    in relentless/public/sw.js) setzt der Build ein; version.json enthält dieselben Werte, build.sh --check prüft das. */
-const APP_VERSION = 270, APP_SW = 'relentless-v107';
+const APP_VERSION = 271, APP_SW = 'relentless-v108';
 let viOpen = false, viMsg = '', updVer = 0;
 /* 20261107180000 → „07.11.2026, 18:00“ bzw. „07 Nov 2026, 18:00“ */
 function viDate(id){ const m = String(id || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/); if (!m) return String(id || '');

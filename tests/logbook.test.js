@@ -520,3 +520,14 @@ test('F67 Segmentleisten: gleitendes Feld steht nach dem Wechsel unter dem aktiv
   chk('.lbc-seg', 'Woche'); [...d.querySelectorAll('.lbc-seg button')][2].click(); await a.tick(400); chk('.lbc-seg', 'Alles');
   [...d.querySelectorAll('.lbf-art button')][1].click(); await a.tick(400); chk('.lbf-art', 'Geplant'); eq(d.querySelectorAll('.lbc-ind').length, 2); a.noErrors();
 });
+
+test('Logbuch-Grafik: Aufbau-Effekt bei jedem Aufruf und beim Wechsel der Ansicht, nicht beim Antippen eines Balkens, nie bei „Bewegung reduzieren“', async () => {
+  const a = await lbApp(), sv = () => a.w.document.querySelector('#lb-chart svg.lbc'), an = () => sv().classList.contains('lbc-anim'); a.page('logbook'); ok(an(), 'erster Aufruf');
+  eq(a.w.getComputedStyle(sv().querySelector('rect[data-k]')).animationName, 'hsGrow', 'Balken wachsen');
+  await a.tick(80); a.$('render()'); ok(an() && /--hsv:\s*-\d+ms/.test(sv().getAttribute('style') || ''), 'render() während des Aufbaus läuft weiter');
+  await a.tick(1900); a.$("lbSet('sel', lbPeriods(lbCh.mode, lbCh.off)[2])"); ok(!an(), 'Balken antippen: kein Neustart');
+  a.$("lbSet('met', 'hm')"); ok(an() && !/--hsv/.test(sv().getAttribute('style') || ''), 'andere Kennzahl: von vorn'); a.$("lbSet('mode', 'm')"); ok(an(), 'anderer Zeitraum');
+  await a.tick(1900); a.$('render()'); ok(!an(), 'danach still'); a.$('navGo(null)'); a.page('logbook'); ok(an(), 'Rückkehr zum Logbuch: wieder');
+  a.w.matchMedia = q => ({matches:/prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}});
+  a.$('navGo(null)'); a.page('logbook'); ok(!an(), 'reduzierte Bewegung: kein Effekt'); a.noErrors();
+});
