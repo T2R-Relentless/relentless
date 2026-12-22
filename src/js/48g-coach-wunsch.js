@@ -169,14 +169,36 @@ function coWuPaket(txt, faden){
   if (coVlOk() || coDaIrgend()) { try { return coW5Paket(out, txt, faden); } catch (e) { elog(e); } } /* F54: w5 nur mit der erweiterten Zustimmung; F63: oder mit einem der Schalter „Was der Coach sehen darf“ */
   return out;
 }
+/* Grund eines Vorschlags bzw. einer Absage in der Sprache der App (gs: Sätze einzeln übersetzt) */
+const coWuGrTxt = r => Array.isArray(r.gs) ? r.gs.map(x => trTxt(String(x || ''))).join(' ') : trTxt(String(r.grund || ''));
 /* F43: angezeigter Text einer Runde in der Sprache der App (Antwort der KI, sonst Titel und Grund bzw. Absage und Gegenvorschlag) */
 function coWuNfG(res){
   if (!res) return '';
-  const tr = x => trTxt(String(x || '')), gr = r => Array.isArray(r.gs) ? r.gs.map(tr).join(' ') : tr(r.grund);
+  const tr = x => trTxt(String(x || '')), gr = coWuGrTxt;
   if (res.typ === 'antwort') return String(res.grund || '');
   if (res.typ === 'rueckfrage') return `${String(res.grund || '')} ${(res.wahl || []).map(w => String(w.lbl || '')).join(' / ')}`.trim(); /* F44: Knopftexte schon in der Sprache der App */
-  if (res.ok) return `${tr('Vorschlag:')} ${tr(res.titel)}. ${gr(res)}`;
+  if (res.ok) return `${tr('Mein Vorschlag:')} ${tr(res.titel)}. ${gr(res)}`;
   return gr(res) + (res.gegen && res.gegen.ok ? ` ${tr('Stattdessen:')} ${tr(res.gegen.titel)}.` : '');
+}
+/* ---------- F73: Anrede mit dem Vornamen ----------
+   Nur in der ersten Runde eines Gesprächs und nur bei der Anzeige bzw. beim Vorlesen, nie in res.grund: Was im Ergebnis steht,
+   geht als verlauf an die KI (coWuVerlauf); der Vorname steht nie in einem Paket an /api/coach-wunsch. Vorschlag: „Klar, Alex.“, Antwort der KI: „Alex, …“
+   bzw. „Ja, Alex, …“. Nie bei Nachfragen, Rückfrage, keine, ablehnen, festen Texten, Gesundheit, Sicherheitssätzen und Texten mit „Caden“.
+   Vorgelesen wird derselbe Text (Entscheidung des Nutzers: „auch laut“). Der Stimmen-Dienst (Google) bekommt ihn nur mit der
+   Zustimmung SI_V 3, deren Text den Vornamen nennt; ohne sie spricht siSprich (48q) nur mit der Stimme des Geräts. */
+const coWuAnrName = () => String((S.coach && S.coach.name) || '').replace(/\s+/g, ' ').trim();
+/* Diese Wörter stehen nach dem Komma klein; alle anderen (Hauptwörter, Wochentage, Titel, „I“) bleiben groß */
+const CO_WU_ANR_KLEIN = new Set(('der die das den dem des ein eine einen einem einer dein deine deinen deinem deiner diese dieser dieses diesen diesem ich du er sie es wir weil wenn da damit dann danach davor dafür dort hier so sobald solange am an auf aus bei beim bis durch für gegen im in mit nach ohne um unter vom von vor zu zum zur zwischen '
+  + 'heute morgen gestern gerade jetzt aktuell nur auch aber oft meist erst erste nächste nächster letzte zuerst genau etwa besser lieber locker lockere lockeres lockerer kurz kurze kein keine keinen nicht ja nein wie was wer wann wo warum fahr iss nimm schau lass bleib trink dehn '
+  + "the a an your you you're you'll it it's that that's this these those there they they're we because since on at in to for from by with without after before between during both most when while if then so here today tomorrow yesterday right just not no yes each every easy ride take keep look try what how why").split(' '));
+/* Text der Runde mit Anrede. Vorschlag: nur der Satz davor („Klar, Alex.“) oder ''. */
+function coWuAnrede(st){
+  const r = (st && st.res) || {}, t = String(r.grund || ''), vn = coWuAnrName(), erste = !!st && !(st.faden || []).length;
+  if (st && st.st === 'vorschlag') return !erste || !r.ok ? '' : (lang() === 'en' ? 'Sure' : 'Klar') + (vn ? ', ' + vn.replace(/\.$/, '') : '') + '.';
+  if (!erste || !vn || !t || r.typ !== 'antwort' || r.quelle !== 'ki' || r.nurFn || r.thema === 'ablehnen' || (r.sicher || []).length || /(?<![\p{L}])caden(?![\p{L}])/iu.test(t) || coWuGesund(t)) return t;
+  const jn = t.match(/^(ja|nein|yes|no)([,.:!])(?=\s)/i); if (jn) return `${jn[1]}, ${vn}${jn[2]}${t.slice(jn[0].length)}`;
+  const w = (t.match(/^[\p{L}'’]+/u) || [''])[0];
+  return `${vn}, ${CO_WU_ANR_KLEIN.has(w.toLowerCase().replace(/’/g, "'")) ? t[0].toLowerCase() + t.slice(1) : t}`;
 }
 /* Eintrag im Verlauf: {f ≤ 140, aktion, tag, nach, minuten, thema, g ≤ 200}; ohne Steckbrief im Paket keine Fitness-Antwort (keine neuen Daten).
    F54 (w5): bis zu 6 Runden, g bis 300 Zeichen, 4 KB, neue Themen; lokale Absagen (Sperrthemen) gehen nie mit. */
@@ -314,11 +336,11 @@ function coWuBelastung(w){ try { const p = S.p, ph = coWuPh(w); return ph.key !=
 /* R12: Prüfsumme eines Wochenstands (Signaturen der sieben Tage) */
 function coWuHs(P){ const t = JSON.stringify((P || []).map(paSig)); let h = 2166136261; for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; } return h; }
 /* Begründung der KI: feste Wortlisten (wie beim Spruch); fällt sie durch, steht der feste Satz der App da */
-const CO_WU_FIX = {kuerzen:'Kürzer, aber mit dem Kern der Einheit.', tauschen:'Die Einheiten tauschen die Tage, die Woche bleibt gleich.', verschieben:'Die Einheit wandert auf einen anderen Tag, die Woche bleibt gleich.',
-  locker:'Heute locker statt hart, der Plan läuft danach normal weiter.', leichter:'Etwas leichter, damit du frisch bleibst.', tag_frei:'Der Tag wird frei, die App verlegt die Einheit oder lässt sie entfallen.',
-  reise:'Trag deine Reise ein, dann passt die App die Tage unterwegs an.', check_verschieben:'Der Fitness-Check wandert auf einen anderen Tag.', erholungswoche:'Eine Erholungswoche mit etwa einem Drittel weniger Umfang.',
+const CO_WU_FIX = {kuerzen:'So bleibt der Kern der Einheit drin, nur eben kürzer.', tauschen:'Die beiden Einheiten tauschen einfach die Tage, sonst bleibt die Woche gleich.', verschieben:'Dann fährst du die Einheit einfach an einem anderen Tag, sonst bleibt die Woche gleich.',
+  locker:'Dann fährst du die Einheit locker statt hart, danach geht es normal weiter.', leichter:'Dann machen wir es etwas leichter, so bleibst du frisch.', tag_frei:'Dann lass den Tag ruhig frei. Die App sucht für die Einheit einen anderen Tag oder lässt sie weg.',
+  reise:'Trag deine Reise kurz ein, dann passt die App die Tage unterwegs an.', check_verschieben:'Dann machst du den Fitness-Check einfach an einem anderen Tag.', erholungswoche:'Dann wird die nächste Woche ruhiger, mit etwa einem Drittel weniger Umfang.',
   verlaengern:'Länger in Zone 2: locker, Gespräch möglich. Die harten Einheiten bleiben, wie sie sind.', zusatz:'Eine lockere Fahrt in Zone 2 an deinem freien Tag: Gespräch möglich.',
-  nicht_pendeln:'Ohne Pendeln fährst du die Einheit am Stück, der Tag bleibt ein Trainingstag.', doch_pendeln:'Du pendelst wieder wie geplant.', tag_wieder:'Der Tag wird wieder frei, die Einheit kommt zurück.', keine:'Dafür finde ich keine passende Änderung am Plan.'};
+  nicht_pendeln:'Dann fährst du einfach am Stück, der Tag bleibt ein Trainingstag.', doch_pendeln:'Dann pendelst du wieder wie geplant.', tag_wieder:'Dann ist der Tag wieder dabei, und die Einheit kommt zurück.', keine:'Dafür fällt mir gerade keine passende Änderung am Plan ein.'};
 /* beschreibend erlaubt: Namen harter Einheiten und „harte“ bzw. „Härte“ als ganzes Wort (nicht „härter“, Fachprüfung F3) */
 const CO_WU_HART_OK = ['intervall', 'interval', 'schwelle', 'threshold', 'vo2', 'sweet spot', '=hart', 'harte', 'härte'];
 const CO_WU_HART_DAZU = ['härter', 'härtest', '=harder', '=hardest'];
@@ -326,13 +348,16 @@ const CO_WU_HART_DAZU = ['härter', 'härtest', '=harder', '=hardest'];
    Begründung: coWuGrund (ein Satz mehr erlaubt als bei ablehnen); fällt sie durch, steht der feste Satz der App da. */
 /* F63 (Korrekturrunde 1, AU-22): Paket w5 mit neuen Daten (Werte, Fahrten, Notizen) während coWuPruef; die Begründung muss dann auch coDaText bestehen */
 let coDaGrundPk = null;
-function coWuGrund(t, erl){ const r = coWuText(t, {erl}); try { return r && coDaGrundPk && !coDaText(r, coDaGrundPk) ? '' : r; } catch (e) { elog(e); return ''; } }
+/* F73: „Klar“ setzt die App (coWuAnrede), schreibt die KI es trotzdem, fällt es hier weg */
+const coWuOhneKlar = t => t.replace(/^(?:klar|sure)[,.!]\s+(\p{L})/iu, (m, c) => c.toUpperCase());
+function coWuGrund(t, erl){ const r = coWuOhneKlar(coWuText(t, {erl})); try { return r && coDaGrundPk && !coDaText(r, coDaGrundPk) ? '' : r; } catch (e) { elog(e); return ''; } }
 /* ---------- Antworten auf Fragen (F5, eigener Weg neben coWuGrund) ----------
    Listen wie CO_KI_* ('=' ganzes Wort, '*' auch im Wortinneren, sonst Wortanfang). Titel des Pakets nimmt schutz vorher aus. */
 const CO_WU_FORM = ['=form', 'deine form', 'formkurve', 'in form', 'fitter', '=fit', 'fortschritt', 'müde', 'erschöpft', 'erholt', 'überlast', 'übertrain', 'überforder', 'zu schwach',
   'your form', 'progress', 'tired', 'fatigue', 'overtrain', 'recovered'];
 const CO_WU_TUN = ['ich verschieb', 'ich kürz', 'ich tausch', 'ich änder', 'ich plan', 'ich leg', 'ich mach', 'ich habe', 'ich hab', 'habe ich', 'hab ich', 'wird verschoben', 'wird gekürzt', 'schon verschoben', 'ist angepasst',
-  "i'll move", 'i will', "i've", 'i have', 'i moved', 'i changed'];
+  /* F73: mit dem Gesprächston naheliegend: „Dann kürze ich …“, „ich streiche …“, “I'll shorten …” (jedes “I'll” wie schon “I will”) */
+  'kürze ich', 'verschiebe ich', 'tausche ich', 'verlege ich', 'streiche ich', 'ich streich', 'ich verleg', 'ich setz', 'ich nehm', "i'll", "i've", 'i have', 'i moved', 'i changed'];
 const CO_WU_SUPP = ['supplement', 'nahrungsergänz', 'kreatin', 'koffein', 'kaffee', '*espresso', '=cola', 'energy drink', 'energydrink', 'energiedrink', 'nitrat', 'rote bete', 'beta-alanin', 'natron', 'bicarbonat', 'magnesium', 'vitamin', '=eisen', 'protein', 'eiweiß',
   'kalorie', 'kcal', 'abnehm', '*diät', 'fasten', 'nüchtern', 'creatine', 'caffeine', 'coffee', 'beetroot', '=iron', 'calorie', '=diet', 'fasted', 'weight loss'];
 /* Fachprüfung F3, F9: mehr und länger, Ergebnisversprechen, Druck, Alter, Hitzetraining */
@@ -354,8 +379,8 @@ const CO_WU_URL = /\w\.(?:de|com|org|net|io)\b|https?:|www\./i;
 const CO_WU_BEGR = ['VO2max', 'VO2-max', 'VO2 max', 'VO2'];
 /* F6 Ersatztext, F3 fester Verpflegungstext (Regel aus 05-plan-generator.js, deckungsgleich mit 46-wissen-ernaehrung.js: über 90 Min. ab der
    ersten Stunde 30–60 g pro Std., über 2,5 Std. bis 90 g pro Std. als Glukose-Fruktose-Mix) */
-const CO_WU_ERSATZ = {de:'Dazu kann ich hier nichts Verlässliches sagen. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness.',
-  en:"I can't say anything reliable about that here. Feel free to ask me about your plan, your sessions or your fitness."}; /* F53: ohne den irreführenden Hinweis auf eine Einheit */
+const CO_WU_ERSATZ = {de:'Da bin ich mir nicht sicher. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness.',
+  en:"I'm not sure about that one. Feel free to ask me about your plan, your sessions or your fitness."}; /* F53: ohne den irreführenden Hinweis auf eine Einheit */
 const CO_WU_VERPF = {de:'Bei Fahrten über etwa 90 Minuten ab der ersten Stunde 30–60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Stunden bis 90 g als Glukose-Fruktose-Mix, regelmäßig trinken. Neues nur im Training testen. Für mehr frag eine Ernährungsfachkraft.',
   en:'On rides longer than about 90 minutes, take 30–60 g of carbohydrates per hour from the first hour, up to 90 g as a glucose–fructose mix on rides over 2.5 hours, and drink regularly. Only try new things in training. For more, ask a nutrition professional.'};
 /* Betrifft die Frage einen Ruhetag? (Wort in der Frage oder heute bzw. morgen ist Ruhetag und die Frage nennt den Tag) */
@@ -528,7 +553,7 @@ const coWuAntwort = (t, o) => coWuText(t, o);
 /* F43 feste Sätze (FS11, FS12, FS13) und ohne Zustimmung der Weg zum Schalter */
 const CO_FS_TXT = {
   neu:{de:'Für eine Einschätzung fehlen noch Fahrten, nach etwa vier Wochen kann ich mehr sagen.', en:"There aren't enough rides yet for an assessment. After about four weeks I can tell you more."},
-  pause:{de:'Trainingspause, die Werte sind gerade wenig aussagekräftig.', en:"Training break: the numbers don't say much right now."},
+  pause:{de:'Du bist gerade in einer Trainingspause, da sagen die Werte wenig aus.', en:"You're on a training break, so the numbers don't say much right now."},
   ruhe:{de:'Gerade geht Erholung vor. Zur Fitness sage ich wieder etwas, wenn du normal trainierst.', en:"Recovery comes first right now. I'll talk about your fitness again once you're training normally."},
   ohne:{de:'Das sage ich dir gern. Dafür brauche ich deine Zustimmung zu „Fitness und Verlauf einordnen lassen“.', en:'Happy to tell you. For this I need your consent to “Let the coach assess my fitness and history”.'}}; /* F54 D2: Text passt zum Gesendeten */
 /* FS14: FTP beim ersten Vorkommen erklären, falls die KI es nicht getan hat */
@@ -557,7 +582,7 @@ function coWuAntRes(a, frage, fit, o){
    „Nichts ändern“. Nie etwas, das härter macht; verlaengern und zusatz nur, wenn die Frage selbst nach mehr fragt (Entscheidung
    1b), und nie länger als genannt. Die Knöpfe beschriftet die App (coWuRfLbl). Ein Tipp rechnet nur im Gerät (coWuWahl).
    Besteht kein Kandidat oder gab es im Faden schon eine Rückfrage, wird es ein keine, das nicht zählt (nz). */
-const CO_WU_RF_FIX = {de:'Wie meinst du das genau?', en:'What exactly do you mean?'};
+const CO_WU_RF_FIX = {de:'Was davon meinst du?', en:'Which of these do you mean?'};
 const CO_WU_RF_NEIN = 'Das habe ich nicht eindeutig verstanden. Sag bitte, welchen Tag du meinst und was sich ändern soll.';
 /* gewünschte Minuten aus der Frage (Zahlen, „2 Stunden“ = 120); null ohne Zahl */
 function coWuRfMin(f){ const n = String(f || '').toLowerCase(); let m = null;
@@ -1005,7 +1030,7 @@ function coWuMehrKeine(a, o, mw){
     return no('Härter oder zusätzlich hart plant der Coach nicht, sonst fehlt die Erholung. Möglich ist, eine harte Einheit auf den Tag zu legen oder dort länger locker zu fahren.', {gegen});
   }
   if (d) return coWuPruef({...a, aktion:paRide(d.W.P[d.i]) ? 'verlaengern' : 'zusatz'}, o);
-  return no('Für mehr Zeit nenn den Tag, etwa „Donnerstag nächste Woche habe ich frei“. Dann prüft der Coach, wie viel länger es dort sicher geht.');
+  return no('An welchem Tag hast du denn Zeit? Nenn ihn mir, dann rechnet die App aus, wie viel länger es dort sicher geht.');
 }
 
 /* ---------- Senden, Übernehmen, Verwerfen ---------- */
@@ -1096,7 +1121,8 @@ function coWuNachSend(){
   setTimeout(() => { try { const el = (siSv && coWuSt.st !== 'gesund' && (document.querySelector('#fx-cowu .btn') || document.getElementById('si-heute'))) || (coWuSt.st === 'rueckfrage' && document.querySelector('#fx-cowurf button')) || document.getElementById('coWuNf') || document.getElementById('coWuIn'); if (el && !el.disabled) el.focus({preventScroll:true}); } catch (e) { elog(e); } }, 0);
 }
 const CO_WU_OFF = 'Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.';
-/* Vorgelesener Text in der Sprache der App: Titel bzw. Grund (wie im Faden, coWuNfG), sonst der Hinweis des Fehlers */
+/* Vorgelesener Text in der Sprache der App: Titel bzw. Grund (wie im Faden, coWuNfG), sonst der Hinweis des Fehlers.
+   F73: gleiche Reihenfolge und Anrede wie auf der Karte */
 function coWuLiveTxt(st){
   if (!st) return ''; const tr = x => trTxt(String(x || ''));
   if (st.nfErr) return tr(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler);
@@ -1106,11 +1132,15 @@ function coWuLiveTxt(st){
   if (st.st === 'funktion') return fz(st).trim();
   if (st.st === 'notiz') return tr(st.weg ? 'Notiz zurückgenommen.' : 'Notiz für heute gespeichert.'); /* F65 */
   if (st.st === 'wf') return tr('FTP und Gewicht ändern?');
-  if (st.st === 'keine' && st.res) return `${tr('Das ändere ich so nicht')}. ${coWuNfG(st.res)}${fz(st.res)}`;
+  if (st.st === 'keine' && st.res) return `${coWuKopf(st.res) ? tr(CO_WU_NEIN) + ' ' : ''}${coWuNfG(st.res)}${fz(st.res)}`;
   if (st.st === 'rueckfrage' && st.res) return `${coWuNfG(st.res)} / ${tr('Nichts ändern')}`; /* F44: alle Knöpfe, auch „Nichts ändern“ */
-  if ((st.st === 'antwort' || st.st === 'vorschlag') && st.res) return coWuNfG(st.res) + fz(st.res);
+  if (st.st === 'vorschlag' && st.res) return `${coWuAnrede(st)} ${coWuGrTxt(st.res)} ${tr('Mein Vorschlag:')} ${tr(st.res.titel)}.`.trim() + fz(st.res);
+  if (st.st === 'antwort' && st.res) return coWuAnrede(st) + fz(st.res);
   return '';
 }
+/* Kopfzeile einer Absage; nicht, wenn der Coach zurückfragt („An welchem Tag …?“) oder den Satz nicht verstanden hat */
+const CO_WU_NEIN = 'Das würde ich so nicht ändern.';
+const coWuKopf = r => !(r.nz || ('ant' in r && !r.ant) || /\?(?=\s|$)/.test(String(r.grund || '')));
 /* erst leeren, dann setzen: so liest der Screenreader auch denselben Text ein zweites Mal vor */
 function coWuSag(t){
   const el = document.getElementById('coWuLive'); if (!el || !t) return;
@@ -1213,10 +1243,12 @@ const CO_WU_ERR = {rate:'Für heute sind keine Fragen mehr frei. Morgen geht es 
 function coWuBox(inner, warn){ return `<div class="mt-3 p-3" style="background:var(--tint);border:1px solid ${warn ? 'var(--coWarnLine)' : 'var(--line)'}">${inner}</div>`; }
 const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px"${coWuSt.busy ? ' disabled' : ''} onclick="${fn}">${l}</button>`; /* während einer Nachfrage gesperrt */
 const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
-function coWuVor(r, g){
+/* F73: wie im Gespräch zuerst die Anrede (anr, nur erste Runde) und der Grund, darunter „Mein Vorschlag“; beim Gegenvorschlag (g) bleibt der Titel oben */
+function coWuVor(r, g, anr){
+  const grT = Array.isArray(r.gs) ? r.gs.map(x => `<span>${esc(x)}</span>`).join(' ') : `<span>${esc(r.grund)}</span>`, titel = `<span${r.evN ? ' data-noi18n' : ''}>${esc(r.evN ? coPuTitel(r) : r.titel)}</span>`;
   const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span${r.hinL ? ' data-noi18n' : ''}>${esc(h)}</span></p>`).join(''); /* hinL: Warnungen schon in der Sprache der App (Event-Prüfstrecke) */
   /* F54 Teil 2: Wochenminuten und harte Einheiten vorher/nachher (PU0), bei Warnungen eines Termins erst bestätigen (PU3) */
-  return `<p class="text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Vorschlag:'}</span> <span${r.evN ? ' data-noi18n' : ''}>${esc(r.evN ? coPuTitel(r) : r.titel)}</span></p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${Array.isArray(r.gs) ? `<p class="mt-1 text-sm" style="color:var(--mute)">${r.gs.map(x => `<span>${esc(x)}</span>`).join(' ')}</p>` : coWuP(r.grund, 'color:var(--mute)')}${hin}${coPuMehrUi(r)}${coPuConfUi(r)}${coWuSt.busy ? '' : coPuKa(r, g)}`; /* F54 Teil 2, D1: gleich große Kacheln wie die Coach-Antworten (48k) */
+  return `${g ? '' : `<p class="mt-1 text-sm">${anr ? `<span data-noi18n>${esc(anr)}</span> ` : ''}${grT}</p>`}<p class="${g ? '' : 'mt-2 '}text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Mein Vorschlag:'}</span> ${titel}</p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${g ? `<p class="mt-1 text-sm" style="color:var(--mute)">${grT}</p>` : ''}${hin}${coPuMehrUi(r)}${coPuConfUi(r)}${coWuSt.busy ? '' : coPuKa(r, g)}`; /* F54 Teil 2, D1: gleich große Kacheln wie die Coach-Antworten (48k) */
 }
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag. Frage und Antwort stehen schon in der Sprache der App.
    F43: „Neue Frage“ steht unter dem Feld „Nachfragen“ (coWuNfUi), hier nur noch „Einschalten“. */
@@ -1224,7 +1256,7 @@ const coWuQ = q => `<p class="text-xs" style="color:var(--mute)" data-noi18n>${l
 function coWuAntBox(st){
   const r = st.res, q = String(st.frage || '').trim();
   if (r.nurFn && r.fn) return coWuBox(`${q ? coWuQ(q) : ''}${coFnUi(r.fn).replace('class="mt-3" id="fx-cofn"', `class="${q ? 'mt-1' : ''}" id="fx-cofn"`)}`); /* F53: statt Ersatzsatz nur der Verweis */
-  return coWuBox(`${q ? coWuQ(q) : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(r.grund)}</span></p>${coW5MehrUi(r)}${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}${coFnUi(r.fn)}`);
+  return coWuBox(`${q ? coWuQ(q) : ''}<p class="${q ? 'mt-1 ' : ''}flex gap-2 text-sm" role="status"><span aria-hidden="true" style="display:flex;margin-top:2px;color:var(--coach)">${svgI(CO_WU_IC_ANT, 18)}</span><span data-noi18n>${esc(coWuAnrede(st))}</span></p>${coW5MehrUi(r)}${r.quelle === 'fitOhne' ? `<div class="mt-3 flex flex-wrap gap-2">${coWuB('coFsEin()', 'Einschalten', true)}</div>` : ''}${coFnUi(r.fn)}`);
 }
 /* F44: Rückfrage mit Knöpfen aus geprüften Kandidaten und „Nichts ändern“; die Frage der KI steht in der Sprache der App */
 function coWuRfBox(st){
@@ -1269,8 +1301,8 @@ function coWuUi(){
     <button class="btn !w-auto !px-3" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="An Caden senden" ${busy ? 'disabled' : ''} onclick="coWuSt.txt=document.getElementById('coWuIn').value;coWuSend()">${svgI(CO_WU_IC, 20)}</button></div>`;
   let body = '';
   if (st.st === 'sendet') body = `<p class="mt-2 text-sm" role="status" style="color:var(--mute)">Der Coach prüft deine Frage …</p>`;
-  else if (st.st === 'vorschlag' && st.res) body = coWuBox(q0 + coWuVor(st.res));
-  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">Das ändere ich so nicht</p>${coWuP(st.res.grund)}${coFnUi(st.res.fn, st.res.fnZ)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
+  else if (st.st === 'vorschlag' && st.res) body = coWuBox(q0 + coWuVor(st.res, false, coWuAnrede(st)));
+  else if (st.st === 'keine' && st.res) body = coWuBox(`${q0}${coWuKopf(st.res) ? `<p class="${q0 ? 'mt-1 ' : ''}text-sm font-semibold">${CO_WU_NEIN}</p>` : ''}${coWuP(st.res.grund)}${coFnUi(st.res.fn, st.res.fnZ)}${st.res.gegen || nfa ? '' : `<div class="mt-3">${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`}`) + (st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : '');
   else if (st.st === 'antwort' && st.res) body = coWuAntBox(st);
   else if (st.st === 'notiz') body = siNzUi(st); /* F65 */
   else if (st.st === 'wf') body = siWfUi(st); /* F65, E2 a */
@@ -1280,7 +1312,7 @@ function coWuUi(){
   else if (st.st === 'folge' || st.st === 'foSperre' || st.st === 'foBereich') body = coFoUi(st);
   else if (st.st === 'alt' && st.pu) body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Plan hat sich inzwischen geändert, ich habe nichts übernommen.</p>`;
   else if (st.st === 'alt') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Der Vorschlag ist nicht mehr aktuell. Dein Plan hat sich inzwischen geändert.</p>`;
-  else if (st.st === 'done') body = st.pu ? `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen.</p>` : `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Übernommen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
+  else if (st.st === 'done') body = st.pu ? `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Alles klar, ist eingetragen.</p>` : `<p class="mt-2 text-sm" role="status" style="color:var(--ok)">Alles klar, ist eingetragen. Mit „Rückgängig“ oben holst du den vorigen Stand zurück.</p>`;
   else if (st.st === 'offline') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">Du bist offline. Fragen an den Coach gehen nur mit Internet, dein Plan bleibt, wie er ist.</p>`;
   else if (st.st === 'ohneKi') body = coWuBox(`<p class="text-sm" role="status">Fragen zum Plan beantwortet die KI. Dafür trag in den Einstellungen unter „Coach Caden“ den Pro-Code ein. Dein Satz wurde nicht gesendet.</p>${coWuP('Übungsfolgen gehen auch ohne KI, etwa mit „Nacken verspannt“ oder „Hüfte steif“.', 'color:var(--mute)')}<div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuZumSchalter()', 'Zum Pro-Code', true)}${coWuB('coWuDrop(1)', 'Neue Frage', false)}</div>`);
   else if (st.st === 'fehler') body = `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(CO_WU_ERR[st.code] || CO_WU_ERR.fehler)}</p>`;

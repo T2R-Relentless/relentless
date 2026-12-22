@@ -46,7 +46,7 @@ test('Woche umbauen gültig: Schritte nacheinander simuliert, ein Vorschlag mit 
   eq(ka.map(k => [k[0], k[1]]), [['Übernehmen', true], ['Plan so lassen', false]], 'Kacheln'); eq(ka[0][2], ka[1][2], 'gleich breit'); eq(ka[0][3], ka[1][3], 'gleich hoch'); ok(ka[0][3] >= 44, '44 pt');
   a.w.coWuTake(0); await a.tick(80);
   eq(a.$('JSON.stringify(S.plan.map(x => [x.t, x.m]))'), JSON.stringify([['rest', 0], ['vo2', 70], ['base', 45], ['rest', 0], ['sst', 75], ['base', 90], ['long', 180]]), 'alles übernommen');
-  ok(a.$("[...document.querySelectorAll('#fx-cowu p[role=status]')].some(e => e.innerText.trim() === 'Übernommen.')"), 'D2: grün nur „Übernommen.“');
+  ok(a.$("[...document.querySelectorAll('#fx-cowu p[role=status]')].some(e => e.innerText.trim() === 'Alles klar, ist eingetragen.')"), 'D2: grün nur „Alles klar, ist eingetragen.“');
   eq(a.$('coWuSt.st'), 'done'); ok(a.$("!!document.getElementById('fx-copuu')"), 'Kachel „Rückgängig“ auf der Karte'); ok(/Woche umgebaut/.test(a.text()) && /Rückgängig geht bis heute Abend/.test(a.text()));
   eq(a.$('bkUndoBar()'), '', 'keine zweite Leiste'); eq(a.$("coWuTag().acc.slice(-1)[0].a"), 'woche_umbau', 'zählt als ein Umbau');
   a.$('render()'); ok(a.$('!!coPuOk()'), 'Prüfsumme bleibt nach dem Neuzeichnen');
@@ -224,8 +224,8 @@ test('Karte und Paket: Woche umbauen über die nachgebaute KI, Englisch ohne feh
   ok(/Priorität und Tage bis zu deinen kommenden Events mit, ohne Namen und ohne Datum/.test(a.w.lglDs()), 'C2: Datenschutzerklärung');
   eq(a.$('coWuSt.st'), 'vorschlag'); ok(/Mittwoch wird kürzer/.test(a.text()), 'Begründung der KI');
   a.w.__iMiss = new Map(); await a.en(); a.$('render()'); await a.tick(30);
-  const t = a.text(); ok(/Suggestion: Rebuild this week/.test(t) && /This week: 7:55\u00a0h →\u00a07:40\u00a0h · hard sessions 2 →\u00a02/.test(t) && /Thursday: Sweet Spot 3×12\u00a0\(1:15\u00a0h\) →\u00a0Rest day/.test(t), 'Englisch: ' + t.slice(t.indexOf('Suggestion'), t.indexOf('Suggestion') + 300));
-  a.w.coWuTake(0); await a.tick(60); a.$('render()'); ok(/Week rebuilt/.test(a.text()) && /Undo is possible until this evening/.test(a.text()) && /Done\./.test(a.text()), 'Kachel Englisch');
+  const t = a.text(); ok(/My suggestion: Rebuild this week/.test(t) && /This week: 7:55\u00a0h →\u00a07:40\u00a0h · hard sessions 2 →\u00a02/.test(t) && /Thursday: Sweet Spot 3×12\u00a0\(1:15\u00a0h\) →\u00a0Rest day/.test(t), 'Englisch: ' + t.slice(t.indexOf('Suggestion'), t.indexOf('Suggestion') + 300));
+  a.w.coWuTake(0); await a.tick(60); a.$('render()'); ok(/Week rebuilt/.test(a.text()) && /Undo is possible until this evening/.test(a.text()) && /All right, it's in your plan\./.test(a.text()), 'Kachel Englisch');
   eq([...a.w.__iMiss.keys()].filter(k => /Woche|Rückgängig|Coach|Einheit|Erholung|Event|Datum|harte/.test(k)), [], 'keine fehlenden Übersetzungen');
   /* Hinweis „Wusstest du schon?“ mit Anker ins Feld, Neuigkeiten 242 */
   const d = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'copla'))")); ok(d && /dykCoWu/.test(d[3]), 'Hinweis copla'); ok(a.$('WN_DATA[242] && WN_DATA[242].length >= 1'), 'Neuigkeiten 242');

@@ -145,7 +145,7 @@ test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste S
   await fsSend(a, 'Bin ich fit fürs Rennen?'); const b = log.find(x => x.u === '/api/coach-wunsch').b;
   eq(b.v, 'w4'); ok(b.fit && b.fit.v === 1, 'Steckbrief gesendet'); eq(a.$('coWuSt.res.quelle'), 'ki'); ok(/guten Weg in deinem Plan/.test(a.text()), 'Antwort angezeigt');
   /* erfundene Zahl → Ersatztext */
-  fsFake(a, fsQ('Deine FTP liegt bei 999 W.')); await fsSend(a, 'Wie hoch ist meine FTP?'); eq(a.$('coWuSt.res.quelle'), 'ersatz'); ok(/nichts Verlässliches sagen/.test(a.text()));
+  fsFake(a, fsQ('Deine FTP liegt bei 999 W.')); await fsSend(a, 'Wie hoch ist meine FTP?'); eq(a.$('coWuSt.res.quelle'), 'ersatz'); ok(/Da bin ich mir nicht sicher/.test(a.text()));
   /* FTP aus dem Steckbrief, ohne Erklärung der KI → App ergänzt sie */
   const w = a.$('coFsPaket().ftp.watt'); fsFake(a, fsQ(`Deine FTP liegt bei ${w} W.`)); await fsSend(a, 'Ist meine FTP gestiegen?');
   eq(a.$('coWuSt.res.grund'), `Deine FTP (Dauerleistung an der Schwelle) liegt bei ${w} W.`);
@@ -155,7 +155,7 @@ test('Frag den Coach: Steckbrief geht mit, Antwort zur Fitness geprüft; feste S
   a.$('coDataDays = () => 3'); fsFake(a, fsQ('Egal.')); await fsSend(a, 'Wie fit bin ich?'); eq(a.$('coWuSt.res.quelle'), 'fitNeu'); ok(/Für eine Einschätzung fehlen noch Fahrten, nach etwa vier Wochen kann ich mehr sagen\./.test(a.text()));
   a.$('coDataDays = () => 160');
   /* Pause: fester Satz (FS12) */
-  a.$('S.man = S.man.filter(r => r.day < iso(-20)); S.arch = (S.arch || []).filter(r => r.d < iso(-20)); S.hist = (S.hist || []).filter(r => (r.day || r.ts || "") < iso(-20)); S.done = {}; S.p.exe = {}'); await fsSend(a, 'Wie fit bin ich?'); eq(a.$('coWuSt.res.quelle'), 'fitPause'); ok(/Trainingspause, die Werte sind gerade wenig aussagekräftig\./.test(a.text()));
+  a.$('S.man = S.man.filter(r => r.day < iso(-20)); S.arch = (S.arch || []).filter(r => r.d < iso(-20)); S.hist = (S.hist || []).filter(r => (r.day || r.ts || "") < iso(-20)); S.done = {}; S.p.exe = {}'); await fsSend(a, 'Wie fit bin ich?'); eq(a.$('coWuSt.res.quelle'), 'fitPause'); ok(/Du bist gerade in einer Trainingspause, da sagen die Werte wenig aus\./.test(a.text()));
   /* ruhiger Modus: kein Steckbrief, fester Ruhetext (FS13) */
   const c = await fsApp({}, "S.plan[todayIdx()] = {...S.plan[todayIdx()], feel:'sick'}"), lc = fsFake(c, fsQ('Egal.')); c.page(null);
   await fsSend(c, 'Bin ich fit fürs Rennen?'); ok(!('fit' in lc.find(x => x.u === '/api/coach-wunsch').b), 'kein Steckbrief'); eq(c.$('coWuSt.res.quelle'), 'fitRuhe'); ok(/Gerade geht Erholung vor/.test(c.text()));
