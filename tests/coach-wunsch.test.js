@@ -1693,9 +1693,11 @@ test('F73: Antwort auf die Frage nach dem Namen besteht App und Server, Beispiel
   ok(/Du heißt Caden\./.test(KI_WU_PROMPT) && /das Feld heißt "Frag Caden"/.test(KI_WU_PROMPT) && !/Frag den Coach/.test(KI_WU_PROMPT), 'Prompt');
   const bsp = q => JSON.parse(KI_WU_PROMPT.split('\n').find(z => z.includes(q)).match(/(\{"aktion".*\})/)[1]);
   const de = bsp('"Wie heißt du?"'), en = bsp(`"What's your name?"`); eq(de.grund, 'Ich bin Caden, dein Coach in der App.'); eq(en.grund, "I'm Caden, your coach in the app.");
-  for (const x of [de, en]) { const p = JSON.parse(a.$("JSON.stringify(coWuPaket('Wie heißt du?'))")), s = W.kiWuAntwort(x, p); eq([s && s.aktion, s && s.thema, s && s.grund], ['antwort', 'plan', x.grund], 'Server'); }
-  eq(a.$(`coWuText(${JSON.stringify(de.grund)}, {frage:'Wie heißt du?'})`), de.grund, 'App'); eq(cwP(a, cwQ('plan', de.grund)).quelle, 'ki');
-  await a.en(); eq(a.$(`coWuText(${JSON.stringify(en.grund)}, {frage:"What's your name?"})`), en.grund, 'App englisch');
+  /* Mit einem Menschennamen: auf die Frage „Bist du ein Mensch?“ immer ehrlich */
+  const mde = bsp('"Bist du ein Mensch?"'), men = bsp('"Are you a real person?"'); ok(/kein Mensch/.test(mde.grund) && /KI-Coach/.test(mde.grund) && /not a person/.test(men.grund) && /AI coach/.test(men.grund), 'ehrlich');
+  for (const x of [de, en, mde, men]) { const p = JSON.parse(a.$("JSON.stringify(coWuPaket('Wie heißt du?'))")), s = W.kiWuAntwort(x, p); eq([s && s.aktion, s && s.thema, s && s.grund], ['antwort', 'plan', x.grund], 'Server'); }
+  eq(a.$(`coWuText(${JSON.stringify(de.grund)}, {frage:'Wie heißt du?'})`), de.grund, 'App'); eq(a.$(`coWuText(${JSON.stringify(mde.grund)}, {frage:'Bist du ein Mensch?'})`), mde.grund, 'App Mensch'); eq(cwP(a, cwQ('plan', de.grund)).quelle, 'ki');
+  await a.en(); eq(a.$(`coWuText(${JSON.stringify(en.grund)}, {frage:"What's your name?"})`), en.grund, 'App englisch'); eq(a.$(`coWuText(${JSON.stringify(men.grund)}, {frage:'Are you a real person?'})`), men.grund, 'App Mensch englisch');
   const w5 = await cwApp({fitOk:{at:1, v:2}}); const r = JSON.parse(w5.$(`JSON.stringify(coW5AntRes({aktion:'antwort', thema:'plan', grund:${JSON.stringify(de.grund)}, mehr:'', funktion:'keine'}, {w5:coWuPaket('Wie heißt du?'), frage:'Wie heißt du?'}))`)); ok(r.quelle === 'ki' && r.grund.includes('Ich bin Caden'), 'w5: ' + JSON.stringify(r).slice(0, 300));
   a.noErrors(); w5.noErrors();
 });
