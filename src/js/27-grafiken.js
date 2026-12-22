@@ -64,7 +64,8 @@ function vzTrace(e){
   const ftp = e.ftp || (S.p && S.p.ftp) || 0, hasP = !!(s.p && s.p.some(v => v != null) && ftp);
   const p = hasP ? vzSmooth(s.p, Math.max(1, Math.round(30 / B))) : null, h = s.h && s.h.some(v => v != null) ? vzSmooth(s.h, Math.max(1, Math.round(20 / B))) : null;
   const tg = []; let band = null;
-  if (hasP && e.iv && e.iv.some(f => f.s != null) && e.ivT) e.iv.forEach(f => { if (f.s != null) tg.push({s:f.s, d:f.d, lo:e.ivT.lo * ftp / 100, hi:e.ivT.hi * ftp / 100, st:exeIvSt(f)}); });
+  if (hasP && e.ivT && e.ivz && e.ivz.z) band = [e.ivT.lo * ftp / 100, e.ivT.hi * ftp / 100];
+  else if (hasP && e.iv && e.iv.some(f => f.s != null) && e.ivT) e.iv.forEach(f => { if (f.s != null) tg.push({s:f.s, d:f.d, lo:e.ivT.lo * ftp / 100, hi:e.ivT.hi * ftp / 100, st:exeIvSt(f)}); });
   else if (hasP && e.x && e.x.lo && e.x.hi && ['base', 'long', 'rec', 'com', 'tempo', 'ss'].includes(e.x.t)) band = [e.x.lo * ftp / 100, e.x.hi * ftp / 100];
   const pv = p ? p.filter(v => v != null).sort((a, b) => a - b) : [], p98 = pv.length ? pv[Math.floor(pv.length * .98)] : 0;
   const top = hasP ? Math.max(p98 * 1.1, ...tg.map(t => t.hi * 1.08), band ? band[1] * 1.25 : 0, ftp * .9) : 0, Y = v => T + (H - T - Bm) * (1 - Math.min(v, top) / top);
