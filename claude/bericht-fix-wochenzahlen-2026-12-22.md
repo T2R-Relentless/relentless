@@ -3,7 +3,7 @@
 - Branch: `feature/f71-sprints-trittfrequenz` (Pull Request 59, zusammen mit F71 und F72), Fehlerkorrektur ohne Eintrag im Neuigkeiten-Fenster
 - Meldung: „Das passt nicht zusammen. Ich bin diese Woche erst eine Einheit gefahren.“ (Fortschritt 2/4 und 2:00 von 5:40, Woche 1:00 von 4:00)
 - Regeln und Bauplan: `claude/plan-fix-wochenzahlen-2026-12-22.md`
-- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI) · Browser-Tests: TESTZAHL · `--finger` 5 ✓
+- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung erst in der CI) · Browser-Tests: alle 1248 ✓ · `--finger` 5 ✓
 
 ## Ursache
 1. „Fortschritt“ zählte Haken auf kommenden Tagen mit und rechnete mit dem ursprünglichen statt dem aktuellen Plan.
