@@ -539,6 +539,18 @@ test('F66: Bereitschaft heute: Wort der Einschätzung (hgTitel), vier Werte, kei
   c.noErrors();
 });
 
+test('Hochzählen: die gezählte Zahl liegt genau auf dem Endwert, in jeder Größe – nichts rutscht am Ende', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("hsSave({wg:[{k:'hv', f:'v', g:4, t:28}, 'rh', {k:'ctl', f:'v', g:2, t:28}, {k:'sl', f:'b', g:2}]}); navGo('state')"); a.$('navGo(null)'); await a.tick(60);
+  const D = a.w.document, L = [...D.querySelectorAll('#hg-wz .hs-zc')], lage = n => { const r = D.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); }; ok(L.some(e => e.closest('.hs-gzl')) && L.some(e => e.closest('.hg-rgz')), 'große und kleine Widgets');
+  for (const e of L) {
+    /* echtes Element mit denselben Regeln wie ::after, weil sich ein Pseudo-Element nicht messen lässt */
+    const c = a.w.getComputedStyle(e, '::after'), q = D.createElement('span'), t = e.textContent, v = lage(e.firstChild); q.textContent = t; q.style.cssText = `position:${c.position};right:${c.right};top:${c.top};display:${c.display}`; e.appendChild(q);
+    const p = lage(q.firstChild), n = e.parentNode.className + ' ' + t; near(p.top, v.top, .1, n + ': Höhe'); near(p.right, v.right, .6, n + ': rechts'); q.remove();
+    e.className = ''; const z = lage(e.firstChild); near(z.top, v.top, .1, n + ': nach dem Zählen gleiche Höhe'); near(z.left, v.left, .1, n + ': nach dem Zählen gleiche Stelle'); e.className = 'hs-zc';
+  }
+  a.noErrors();
+});
+
 test('F66: Aufbau-Effekt bei jedem Aufruf von „Heute“, nie bei „Bewegung reduzieren“; Zahlen stehen als Endwert im HTML', async () => {
   const a = await aeApp({on:false}); htSetz(a); a.$("hsSave({wg:[{k:'hv', f:'v', g:4, t:28}, 'rh', 'wo', {k:'sl', f:'b', g:2}]}); navGo('state')");
   a.$('navGo(null)'); const D = a.w.document, z = () => [...D.querySelectorAll('#hg-wz :is(.hg-rgz, .hs-gzl)')].map(hsTTx);

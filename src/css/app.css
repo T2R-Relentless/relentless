@@ -352,6 +352,7 @@
   .plg i.vzl-pw{background:var(--ink)} .plg i.vzl-hr{background:#e11d74} .plg i.vzl-ctl{background:var(--teal);height:3px} .plg i.vzl-atl{background:#e11d74}
   .plg i.vzl-el{display:inline-block;width:12px;height:9px;background:var(--line);vertical-align:middle;margin-right:4px}
   .plg i.vzl-tg{display:inline-block;width:12px;height:9px;background:rgba(10,143,106,.22);border:1px solid #0a8f6a;vertical-align:middle;margin-right:4px}
+  .plg i.vzl-kz,.plg i.vzl-zf{width:12px;height:9px;background:rgba(47,127,196,.22);border:1px dashed #2f7fc4;margin-right:4px} .plg i.vzl-zf{background:rgba(183,121,31,.22);border-color:#b7791f}
   .plg i.vzl-tsb{display:inline-block;width:12px;height:9px;background:linear-gradient(90deg,#0a8f6a 50%,#f07d3a 50%);vertical-align:middle;margin-right:4px}
   .vz-zr{display:grid;grid-template-columns:7.2rem 1fr 2.6rem;align-items:center;gap:8px;font-size:.78rem;padding:2px 4px}
   .vz-zr.on{background:var(--tint);outline:1px solid var(--ice)}
@@ -583,6 +584,8 @@
 .wk .wk-act{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
 .wk .wk-sx0{fill:var(--teal)}.wk .wk-sx1{fill:var(--navy)}.wk .wk-sp{fill:var(--line)}
 :root[data-theme=dark] .wk .wk-sx1{fill:#6f86c2}
+.wk .wk-tf{fill:var(--ink)}.hero .wk .wk-tf,.wt-hero .wk .wk-tf{fill:#fff} /* F71: Streifen für schnelles bzw. langsames Treten */
+.wk-leg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:.75rem;color:var(--mute)}.wk-leg svg{display:inline-block;margin-right:6px;vertical-align:.25em}.hero .wk-leg{color:rgba(255,255,255,.8)}
 .wk-mw{display:block;margin-top:6px;opacity:.95}
 .wk-tip{margin-top:4px;min-height:2.6em;color:var(--mute)}
 .wk-zb{display:flex;height:8px;margin-top:4px;overflow:hidden;border-radius:2px}.wk-zb i{display:block;height:100%}
@@ -954,7 +957,7 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--hsv,0ms))}
 .hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref{animation:hgZp .5s ease-out both;animation-delay:calc(var(--d,0ms) + 700ms + var(--hsv,0ms))}
 .hs-anim .hs-gbar,.hs-anim .hs-gpl{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--b,0ms) + var(--hsv,0ms))}
-.hs-zc{position:relative;color:transparent!important}.hs-zc::after{content:attr(data-c);position:absolute;right:0;top:0;color:var(--ink)}
+.hs-zc{display:inline-block;position:relative;color:transparent!important}.hs-zc::after{content:attr(data-c);position:absolute;right:0;top:0;color:var(--ink)} /* inline-block: sonst beginnt top:0 über der Zeile, und die Zahl rutscht am Ende nach unten */
 @media (prefers-reduced-motion:reduce){.hs-anim > .hs-wb,.hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl,.hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref,.hs-anim .hs-gbar,.hs-anim .hs-gpl{animation:none;stroke-dasharray:none;transform:none;opacity:1}.hs-zc{color:inherit!important}.hs-zc::after{content:none}}
 /* F65: Mikrofon der Spracheingabe. Ruhig wie die Umriss-Knöpfe, während der Aufnahme rot mit Stopp-Quadrat (Form und Farbe,
    nicht nur Farbe). Tippfläche mindestens 44 pt, das große Mikrofon auf der Coach-Karte 56 pt. */
@@ -1087,7 +1090,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 /* F70: Wochenseite – Navy-Fläche mit Tageszeilen (46a-woche-tage.js). Eigene Zonenfarben für den dunklen Grund in beiden Designs */
 .wt-hero{--wtBg:#0b1c49;--wz1:#7f8ea3;--wz2:#4b9cf0;--wz3:#45c071;--wz4:#f0c43e;--wz5:#f59547;--wz6:#f0565d;background:var(--wtBg);color:#fff;margin:0 -16px 12px;padding:14px 16px 12px}
 :root[data-theme=dark] .wt-hero{--wtBg:#13244a}
-.wt-kl,.wt-leg{font-size:.75rem;color:#b4c3d8}
+.wt-kl,.wt-hero .wt-leg{font-size:.75rem;color:#b4c3d8}
 .wt-k{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:4px;color:#b4c3d8;font-size:.875rem;font-variant-numeric:tabular-nums}
 .wt-k b{color:#fff;font-size:1.125rem;font-weight:800}.wt-k .wt-gr{font-size:2.125rem;line-height:1;letter-spacing:-.03em}
 .wt-l{position:relative;isolation:isolate;margin:10px -14px 0}
@@ -1120,7 +1123,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .wt-tr{position:absolute;top:2px;bottom:0;width:2px;margin-left:-1px;background:var(--wtBg)}
 .wt-row[aria-pressed=true] .wt-tr{background:#283762}:root[data-theme=dark] .wt-row[aria-pressed=true] .wt-tr{background:#2f3e60}
 .wt-ist{display:block;height:3px;margin-top:1px;background:var(--ice);transform-origin:left}
-.wt-leg{margin-top:8px;letter-spacing:-.01em}.wt-leg2{margin-top:2px}
+.wt-leg{margin-top:8px;letter-spacing:-.01em}.wt-hero .wt-leg2{margin-top:2px}
 .wt-anim .wt-pf{animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--b,0ms) + var(--hsv,0ms))}
 .wt-anim .wt-ist{animation:hsIn .5s ease-out both;animation-delay:calc(500ms + var(--b,0ms) + var(--hsv,0ms))}
 @keyframes wtFl{0%{background:rgba(0,188,179,.55)}100%{background:rgba(0,188,179,0)}}
@@ -1129,7 +1132,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .dchips{display:grid;grid-template-columns:minmax(0,max-content);gap:6px}.dchips .dchip{width:100%}.dchips .dchip > b{margin-left:auto} /* Rad, Kraft, Mobilität: alle Kästen so breit wie der breiteste, Pfeil rechts */
 .wt-card .rounded-full{border-radius:0} /* eckig wie die Knöpfe: Farbstrich, „Heute“ und andere Etiketten */
 :root{--wtOk:#087a5a}:root[data-theme=dark]{--wtOk:#34c79a}
-.wt-gk{padding:0 14px 8px;margin-top:-6px}
+.wt-gk{padding:0 14px 8px;margin-top:-6px}.wt-gk:focus{outline:none}
 /* Tippflächen in den Details mindestens 44 pt; das Dreieck der Aufklapper bleibt */
 .wt-card .evfuel summary{padding:12px 0;min-height:44px}.wt-card .evfuel .text-xs > summary{padding:14px 0}
 .wt-card .cloc{min-height:44px;min-width:44px}.wt-card .exl{display:inline-flex;align-items:center;min-height:44px}

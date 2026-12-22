@@ -207,7 +207,7 @@ function coHrEase(i, st){
   let y;
   if (st >= 2) y = feelPlan(x, 'heavy');
   else if (HARD.includes(x.t)) y = aeEasyOf(x);
-  else if (x.t === 'long') { const m = Math.min(x.m, Math.max(60, Math.round(x.m * .75 / 5) * 5)); y = {...x, n:x.n + ' (kürzer)', m, iv:null, lo:Math.min(x.lo || 56, 56), hi:Math.min(x.hi || 70, 70), st:'Gleichmäßig in Zone 2, ohne Rampen und Intervalle. Gespräch muss leicht möglich sein.'}; }
+  else if (x.t === 'long') { const m = Math.min(x.m, Math.max(60, Math.round(x.m * .75 / 5) * 5)); y = {...wkAblWeg(x), n:wkAblWeg(x).n + ' (kürzer)', m, iv:null, lo:Math.min(x.lo || 56, 56), hi:Math.min(x.hi || 70, 70), st:'Gleichmäßig in Zone 2, ohne Rampen und Intervalle. Gespräch muss leicht möglich sein.'}; }
   else y = feelPlan(x, 'tired');
   ['feel', 'feelWhy'].forEach(k => { delete y[k]; });
   S.plan[i] = {...y, adapted:true, orig:x, coSrc:1, hrEase:st};

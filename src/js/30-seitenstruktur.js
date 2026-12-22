@@ -438,9 +438,9 @@ function exeExtra(a, st, hr){
     }
     if (!sick && !adj && wt.planned && wt.act > wt.planned * 1.25 && a.tss >= 40 && P.key !== 'taper') {
       const j = [i + 1, i + 2, i + 3, i + 4, i + 5, i + 6].find(q => free(q) && !HARD.includes(plan[q].t) && plan[q].t !== 'com' && !plan[q].parts && plan[q].m >= 60);
-      if (j != null) { const o = plan[j], cut = Math.min(Math.round(Math.min(a.sec / 60, o.m * .4) / 15) * 15, o.m - 45); if (cut >= 15) {
+      if (j != null) { const o = plan[j], oz = wkAblWeg(o), cut = Math.min(Math.round(Math.min(a.sec / 60, o.m * .4) / 15) * 15, o.m - 45); if (cut >= 15) {
         const why = `weil du diese Woche schon deutlich mehr gefahren bist als geplant (TSS ${wt.act} von ${wt.planned})`;
-        const mk = c => ({l:`„${o.n}“ am ${DAYS[j]} um ${c} Min. kürzen`, d:{[j]:{...o, m:o.m - c, n:o.n + ' (gekürzt)', st:(o.st || '') + ` Um ${c} Min. gekürzt, weil du diese Woche schon mehr gefahren bist als geplant.`, adapted:true, orig:o, xr:a.id}}, t:`„${o.n}“ am ${DAYS[j]} um ${c} Min. kürzen, ${why}. Die harten Einheiten bleiben, wie sie sind.`});
+        const mk = c => ({l:`„${o.n}“ am ${DAYS[j]} um ${c} Min. kürzen`, d:{[j]:{...oz, m:o.m - c, n:oz.n + ' (gekürzt)', st:(oz.st || '') + ` Um ${c} Min. gekürzt, weil du diese Woche schon mehr gefahren bist als geplant.`, adapted:true, orig:o, xr:a.id}}, t:`„${o.n}“ am ${DAYS[j]} um ${c} Min. kürzen, ${why}. Die harten Einheiten bleiben, wie sie sind.`});
         const A = [mk(cut)]; [15, 30, 45].filter(c => c !== cut && c <= o.m - 45).forEach(c => A.push(mk(c)));
         e.prop = paProp(A, a.id); adj = e.prop.text; aj = j; } }
     }

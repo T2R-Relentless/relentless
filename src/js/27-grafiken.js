@@ -64,14 +64,15 @@ function vzTrace(e){
   const ftp = e.ftp || (S.p && S.p.ftp) || 0, hasP = !!(s.p && s.p.some(v => v != null) && ftp);
   const p = hasP ? vzSmooth(s.p, Math.max(1, Math.round(30 / B))) : null, h = s.h && s.h.some(v => v != null) ? vzSmooth(s.h, Math.max(1, Math.round(20 / B))) : null;
   const tg = []; let band = null;
-  if (hasP && e.iv && e.iv.some(f => f.s != null) && e.ivT) e.iv.forEach(f => { if (f.s != null) tg.push({s:f.s, d:f.d, lo:e.ivT.lo * ftp / 100, hi:e.ivT.hi * ftp / 100, st:f.st}); });
+  if (hasP && e.ivT && e.ivz && e.ivz.z) band = [e.ivT.lo * ftp / 100, e.ivT.hi * ftp / 100];
+  else if (hasP && e.iv && e.iv.some(f => f.s != null) && e.ivT) e.iv.forEach(f => { if (f.s != null) tg.push({s:f.s, d:f.d, lo:e.ivT.lo * ftp / 100, hi:e.ivT.hi * ftp / 100, st:exeIvSt(f)}); });
   else if (hasP && e.x && e.x.lo && e.x.hi && ['base', 'long', 'rec', 'com', 'tempo', 'ss'].includes(e.x.t)) band = [e.x.lo * ftp / 100, e.x.hi * ftp / 100];
   const pv = p ? p.filter(v => v != null).sort((a, b) => a - b) : [], p98 = pv.length ? pv[Math.floor(pv.length * .98)] : 0;
   const top = hasP ? Math.max(p98 * 1.1, ...tg.map(t => t.hi * 1.08), band ? band[1] * 1.25 : 0, ftp * .9) : 0, Y = v => T + (H - T - Bm) * (1 - Math.min(v, top) / top);
   const hv = h ? h.filter(v => v != null) : [], hlo = hv.length ? Math.max(40, Math.floor((Math.min(...hv) - 10) / 10) * 10) : 0, hhi = hv.length ? Math.ceil((Math.max(...hv) + 5) / 10) * 10 : 1, Yh = v => T + (H - T - Bm) * (1 - (v - hlo) / Math.max(1, hhi - hlo));
   const zv = s.z ? s.z.filter(v => v != null) : [], zlo = zv.length ? Math.min(...zv) : 0, zhi = zv.length ? Math.max(...zv) : 1, Yz = v => H - Bm - (H - T - Bm) * .38 * (v - zlo) / Math.max(15, zhi - zlo);
   const elev = zv.length > 10 && zhi - zlo >= 15 ? (() => { let d = `M${X(0).toFixed(1)},${(H - Bm).toFixed(1)}`; s.z.forEach((v, i) => { if (v != null) d += `L${X(i).toFixed(1)},${Yz(v).toFixed(1)}`; }); return d + `L${X(n - 1).toFixed(1)},${(H - Bm).toFixed(1)}Z`; })() : '';
-  const SC = {in:'#0a8f6a', over:'#c2410c', under:'#b7791f', miss:'#c0392b'};
+  const SC = {in:'#0a8f6a', over:'#c2410c', under:'#b7791f', miss:'#c0392b', kurz:'#2f7fc4', zeit:'#b7791f'};
   const ceil = !hasP && e.hrc && e.hrc.ceil && h ? Yh(e.hrc.ceil) : null;
   const tot = n * B, step = tot > 3 * 3600 ? 3600 : tot > 5400 ? 1800 : tot > 2400 ? 900 : 600, xt = []; for (let t = 0; t <= tot; t += step) xt.push(t);
   const yt = hasP ? [0, Math.round(ftp / 2), ftp].filter(v => v <= top) : [], ht = h ? [hlo, Math.round((hlo + hhi) / 20) * 10, hhi] : [];
@@ -80,15 +81,16 @@ function vzTrace(e){
     ${yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gl0"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" class="tx">${v === ftp && v ? 'FTP' : v}</text>`).join('')}
     ${!hasP ? ht.map(v => `<line x1="${L}" x2="${W - R}" y1="${Yh(v)}" y2="${Yh(v)}" class="gl0"/>`).join('') : ''}
     ${band ? `<rect x="${L}" y="${Y(band[1])}" width="${W - L - R}" height="${Math.max(2, Y(band[0]) - Y(band[1]))}" class="vz-band"/>` : ''}
-    ${tg.map(t => `<rect x="${Xs(t.s).toFixed(1)}" y="${Y(t.hi).toFixed(1)}" width="${Math.max(2, Xs(t.s + t.d) - Xs(t.s)).toFixed(1)}" height="${Math.max(2, Y(t.lo) - Y(t.hi)).toFixed(1)}" fill="${SC[t.st] || '#0a8f6a'}" fill-opacity=".22" stroke="${SC[t.st] || '#0a8f6a'}" stroke-width="1"/>`).join('')}
+    ${tg.map(t => `<rect x="${Xs(t.s).toFixed(1)}" y="${Y(t.hi).toFixed(1)}" width="${Math.max(2, Xs(t.s + t.d) - Xs(t.s)).toFixed(1)}" height="${Math.max(2, Y(t.lo) - Y(t.hi)).toFixed(1)}" fill="${SC[t.st] || '#0a8f6a'}" fill-opacity=".22" stroke="${SC[t.st] || '#0a8f6a'}" stroke-width="1"${t.st === 'kurz' || t.st === 'zeit' ? ' stroke-dasharray="3 2"' : ''}/>`).join('')}
     ${ceil != null ? `<line x1="${L}" x2="${W - R}" y1="${ceil}" y2="${ceil}" class="vz-ceil"/><text x="${W - R - 2}" y="${ceil - 3}" text-anchor="end" class="tx tg">Obergrenze ${e.hrc.ceil}</text>` : ''}
     ${h ? `<path d="${vzPath(h, X, Yh)}" class="vz-hr${esc(hasP ? '' : ' vz-hr1')}"/>` : ''}
     ${p ? `<path d="${vzPath(p, X, Y)}" class="vz-pw"/>` : ''}
     ${h ? ht.map(v => `<text x="${W - R + 4}" y="${Yh(v) + 3}" class="tx vz-ht">${v}</text>`).join('') : ''}
     ${xt.map(t => `<text x="${Xs(t)}" y="${H - 5}" text-anchor="middle" class="tx">${t ? (t >= 3600 && t % 3600 === 0 ? t / 3600 + ' h' : Math.floor(t / 3600) ? Math.floor(t / 3600) + ':' + String(t % 3600 / 60).padStart(2, '0') : t / 60 + "'") : '0'}</text>`).join('')}</svg>`;
-  const lg = `<div class="plg">${p ? '<span><i class="vzl-pw"></i>Watt (30 s)</span>' : ''}${h ? '<span><i class="vzl-hr"></i>Puls</span>' : ''}${elev ? '<span><i class="vzl-el"></i>Höhe</span>' : ''}${tg.length || band ? '<span><i class="vzl-tg"></i>Zielbereich</span>' : ''}</div>`;
-  const note = tg.length ? (() => { const c = k => tg.filter(t => t.st === k).length; return `${c('in')} von ${tg.length} Intervallen im Zielbereich${c('over') ? `, ${c('over')} darüber` : ''}${c('under') + c('miss') ? `, ${c('under') + c('miss')} darunter` : ''}.`; })() : band ? `Zielbereich ${Math.round(band[0])}–${Math.round(band[1])} W.` : !hasP && h ? 'Ohne Leistungsdaten zeigt die Grafik deinen Puls.' : '';
-  return `<div class="mt-4"><p class="text-xs font-semibold" style="color:var(--mute)">Verlauf · ${vzHm(tot)}</p>${svg}${lg}${note ? `<p class="mt-1 text-xs" style="color:var(--mute)">${note}</p>` : ''}</div>`;
+  const lg = `<div class="plg">${p ? '<span><i class="vzl-pw"></i>Watt (30 s)</span>' : ''}${h ? '<span><i class="vzl-hr"></i>Puls</span>' : ''}${elev ? '<span><i class="vzl-el"></i>Höhe</span>' : ''}${tg.length || band ? '<span><i class="vzl-tg"></i>Zielbereich</span>' : ''}${tg.some(t => t.st === 'kurz') ? '<span><i class="vzl-kz"></i>gestrichelt: verkürzt</span>' : ''}${tg.some(t => t.st === 'zeit') ? '<span><i class="vzl-zf"></i>gestrichelt: Zeit fehlte</span>' : ''}</div>`;
+  const note = tg.length ? (() => { const c = k => tg.filter(t => t.st === k).length, dr = c('under') + c('miss');
+    return `<span data-noi18n>${[wkL(`${c('in')} von ${tg.length} Intervallen im Zielbereich`, `${c('in')} of ${tg.length} intervals in the target range`), c('over') && wkL(`${c('over')} darüber`, `${c('over')} above`), c('kurz') && wkL(`${c('kurz')} verkürzt`, `${c('kurz')} shortened`), c('zeit') && wkL(`${c('zeit')} × Zeit fehlte`, `${c('zeit')} × too little time`), dr && wkL(`${dr} darunter`, `${dr} below`)].filter(Boolean).join(', ')}.</span>`; })() : band ? `Zielbereich ${Math.round(band[0])}–${Math.round(band[1])} W.` : !hasP && h ? 'Ohne Leistungsdaten zeigt die Grafik deinen Puls.' : '';
+  return `<div class="mt-4"><p class="text-xs font-semibold" style="color:var(--mute)"><span data-noi18n>${wkL('Verlauf', 'Trend')} · ${vzHm(tot)}</span></p>${svg}${lg}${note ? `<p class="mt-1 text-xs" style="color:var(--mute)">${note}</p>` : ''}</div>`;
 }
 
 /* Grafikdaten einer Bewertung (Verlauf, Zonenzeiten, Bestwerte): bleiben erhalten, wenn die Bewertung neu gerechnet wird.
@@ -124,7 +126,7 @@ function vzZones(e){
   if (!useP && e.zhk !== 'lthr') sum = 'Mit deinem Schwellenpuls wird die Auswertung genauer.';
   else if (tz != null && tz >= 0) {
     const pin = tot ? arr[tz] / tot * 100 : 0, z = Z[tz];
-    if (e.iv && e.iv.length && useP) { const plan = e.iv.length * (e.iv[0].d || 0), got = arr.slice(tz).reduce((s, v) => s + v, 0); sum = plan ? `Ziel: ${Math.round(plan / 60)} Min. in ${z[2]} ${z[3]} oder höher. Gefahren: ${Math.round(got / 60)} Min.` : ''; }
+    if (e.iv && e.iv.length && useP) { const plan = e.iv.reduce((s, f) => s + (f.d || e.iv[0].d || 0), 0), got = arr.slice(tz).reduce((s, v) => s + v, 0); sum = plan ? `Ziel: ${Math.round(plan / 60)} Min. in ${z[2]} ${z[3]} oder höher. Gefahren: ${Math.round(got / 60)} Min.` : ''; }
     else { const easy = tz <= 1, below = arr.slice(0, tz).reduce((s, v) => s + v, 0) / Math.max(1, tot) * 100, above = arr.slice(tz + 1).reduce((s, v) => s + v, 0) / Math.max(1, tot) * 100;
       sum = `Ziel ${z[2]} ${z[3]}: ${Math.round(pin)} % der Fahrzeit dort` + (easy ? (above >= 15 ? `, ${Math.round(above)} % darüber. Für eine lockere Einheit war das zu viel Zeit in höheren Zonen.` : pin + below >= 75 ? '. Sauber locker gefahren.' : '.') : `${below >= 40 ? `, ${Math.round(below)} % darunter` : ''}.`); }
   }

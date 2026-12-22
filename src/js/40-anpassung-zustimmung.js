@@ -28,7 +28,7 @@ function paCheck(P, B, o){
   if (o.budget > 0) { const m = P.reduce((a, x) => a + (paRide(x) ? x.m : 0), 0); if (m > o.budget * 1.1) out.push(`Die Woche hätte dann ${mm(m)} Training, verfügbar sind ${mm(o.budget)}.`); }
   return {warns:out, easy};
 }
-const paSig = x => JSON.stringify(x ? [x.t, x.m, x.n, x.lo, x.hi] : null);
+const paSig = x => JSON.stringify(x ? [x.t, x.m, wkAblSigN(x), x.lo, x.hi] : null); /* F71: Name vor dem Wegfall von Sprints und Trittfrequenz */
 /* F46: Gespeicherte Signaturen laufen beim Laden durch secTxt (" → ” usw.); verglichen wird deshalb in derselben Form, damit
    Änderungen kommender Wochen (S.ov[w].ops: base, a, b) und Vorschläge nach Neustart oder Wiederherstellen weiter greifen */
 const paSigEq = (a, b) => typeof a === 'string' && typeof b === 'string' && (a === b || secTxt(a) === secTxt(b));

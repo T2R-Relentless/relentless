@@ -92,7 +92,7 @@ function wtHero(p, w, plan, cur, sel, tm, tt){
   const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Gefahren oder erledigt, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
     : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
   wtAkt = sel;
-  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, py)).join('')}</div>${wtCom(w, plan)}<p class="wt-leg"><span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: verschieben oder tauschen</p>' : ''}</div>`;
+  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, py)).join('')}</div>${wtCom(w, plan)}<p class="wt-leg"><span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${wkTfLeg(plan.flatMap(x => wkBlocks(x)), 'wt-leg wt-leg2')}${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: verschieben oder tauschen</p>' : ''}</div>`;
 }
 
 /* ---------- Markierung des gewählten Tages (Muster lbcIndSync, senkrecht) ---------- */
@@ -124,3 +124,11 @@ function wtDykAkt(fn){
   navGo('week'); dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]');
 }
 DYK_FN.wtDykAkt = a => wtDykAkt(a);
+/* F71, Hinweis „wkabl“ und Neuigkeiten: erster Tag ab heute (sonst nächste Woche) mit Sprints oder vorgegebener Trittfrequenz, Fokus auf der Grafik */
+function wtAblTag(){
+  if (!S.p || !S.plan || !S.wk) return null; const st = hasStarted(S.p), tot = phases(S.p).slice(-1)[0].to;
+  for (const w of [S.wk, S.wk + 1]) { if (w > tot) break; const cur = w === S.wk, i = (cur ? S.plan : genWeek(S.p, w)).findIndex((x, k) => x && x.m > 0 && !(cur && st && (k < todayIdx() || (S.done && S.done[k]))) && wkBlocks(x).some(b => b.k === 'spr' || b.tfm)); if (i >= 0) return {w, i}; }
+  return null;
+}
+function wtDykAbl(){ const z = wtAblTag(); navGo('week'); if (!z) return dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]'); if (z.w !== S.wk) goWeek(z.w); wtSel = z; open = null; render(); dykFocus('fx-wkt', '#fx-wkt .wt-gk'); }
+DYK_FN.wtDykAbl = () => wtDykAbl();
