@@ -782,7 +782,7 @@ function coWuPruefK(ant0, o){
     if (x.t === 'test') return no('Den Fitness-Check kürze ich nicht, sonst stimmen deine Trainingsbereiche nicht mehr. Verschieben geht.', {gegen:chkGegen({aktion:'check_verschieben', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
     const X = coWuR5(a.minuten);
     if (!X) return no('Wie viele Minuten hast du? Nenn die Zeit bitte in deiner Frage.');
-    if (X < 20) return no('Unter 20 Minuten lohnt sich die Einheit kaum. Ich kann den Tag stattdessen freigeben.', {gegen:chkGegen({aktion:'tag_frei', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
+    if (X < 20) return no('Unter 20 Minuten lohnt sich die Einheit kaum.', {gegen:chkGegen({aktion:'tag_frei', tag:a.tag, nach:'keiner', minuten:0, grund:''})});
     if (X >= x.m) return no(`„${x.n}“ dauert schon nur ${mm(x.m)}`);
     /* W6: Intervalle erst Ein-/Ausfahren kürzen, dann Wiederholungen (fitIv); unter 25 Min. oder ohne Platz für die Intervalle lockere Grundlage */
     /* F51 (Teil 6, 2.7): Ein Long Ride unter 90 Min. heißt und zählt als Grundlage (kein „Long Ride geschafft“, keine Schlüsseleinheit) */
@@ -1243,12 +1243,14 @@ const CO_WU_ERR = {rate:'Für heute sind keine Fragen mehr frei. Morgen geht es 
 function coWuBox(inner, warn){ return `<div class="mt-3 p-3" style="background:var(--tint);border:1px solid ${warn ? 'var(--coWarnLine)' : 'var(--line)'}">${inner}</div>`; }
 const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px"${coWuSt.busy ? ' disabled' : ''} onclick="${fn}">${l}</button>`; /* während einer Nachfrage gesperrt */
 const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
+/* Gegenvorschlag: der feste Satz (CO_WU_FIX) wiederholt nur Titel und Zeile, dann entfällt er; gerechnete Gründe und Hinweise bleiben */
+const coWuGegenGr = r => Array.isArray(r.gs) || (!!r.grund && r.grund !== CO_WU_FIX[r.aktion]);
 /* F73: wie im Gespräch zuerst die Anrede (anr, nur erste Runde) und der Grund, darunter „Mein Vorschlag“; beim Gegenvorschlag (g) bleibt der Titel oben */
 function coWuVor(r, g, anr){
   const grT = Array.isArray(r.gs) ? r.gs.map(x => `<span>${esc(x)}</span>`).join(' ') : `<span>${esc(r.grund)}</span>`, titel = `<span${r.evN ? ' data-noi18n' : ''}>${esc(r.evN ? coPuTitel(r) : r.titel)}</span>`;
   const hin = (r.hin || []).map(h => `<p class="mt-2 flex gap-2 text-sm">${ic('warn', 18, 'margin-top:2px;color:var(--coWarn)')}<span${r.hinL ? ' data-noi18n' : ''}>${esc(h)}</span></p>`).join(''); /* hinL: Warnungen schon in der Sprache der App (Event-Prüfstrecke) */
   /* F54 Teil 2: Wochenminuten und harte Einheiten vorher/nachher (PU0), bei Warnungen eines Termins erst bestätigen (PU3) */
-  return `${g ? '' : `<p class="mt-1 text-sm">${anr ? `<span data-noi18n>${esc(anr)}</span> ` : ''}${grT}</p>`}<p class="${g ? '' : 'mt-2 '}text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Mein Vorschlag:'}</span> ${titel}</p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${g ? `<p class="mt-1 text-sm" style="color:var(--mute)">${grT}</p>` : ''}${hin}${coPuMehrUi(r)}${coPuConfUi(r)}${coWuSt.busy ? '' : coPuKa(r, g)}`; /* F54 Teil 2, D1: gleich große Kacheln wie die Coach-Antworten (48k) */
+  return `${g ? '' : `<p class="mt-1 text-sm">${anr ? `<span data-noi18n>${esc(anr)}</span> ` : ''}${grT}</p>`}<p class="${g ? '' : 'mt-2 '}text-sm font-semibold"><span>${g ? 'Stattdessen:' : 'Mein Vorschlag:'}</span> ${titel}</p><ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm">${r.zeilen.map(coWuZl).join('')}</ul>${coPuSumUi(r)}${g && coWuGegenGr(r) ? `<p class="mt-1 text-sm" style="color:var(--mute)">${grT}</p>` : ''}${hin}${coPuMehrUi(r)}${coPuConfUi(r)}${coWuSt.busy ? '' : coPuKa(r, g)}`; /* F54 Teil 2, D1: gleich große Kacheln wie die Coach-Antworten (48k) */
 }
 /* Antwort auf eine Frage: ruhige Box ohne Vorschlag. Frage und Antwort stehen schon in der Sprache der App.
    F43: „Neue Frage“ steht unter dem Feld „Nachfragen“ (coWuNfUi), hier nur noch „Einschalten“. */

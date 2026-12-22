@@ -150,7 +150,7 @@ test('Sprachassistent: Vorschlag nur per Tipp, gesprochenes Ja bestätigt nichts
   { ok(a.w.document.querySelector('#fx-cowu button.btn'), 'Karte mit Knopf zum Übernehmen'); const P0 = a.$('JSON.stringify(S.plan)');
     L.text = () => ({status:200, body:{text:'Ja', sek:1}}); a.$('siHush()'); await siSprechen(a, L, 'si-heute'); await a.tick(60);
     eq(L.n('/api/coach-wunsch'), 1, 'Ja geht nicht an den Coach'); eq(a.$('JSON.stringify(S.plan)'), P0, 'Plan unverändert (T2)'); ok(/tippe bitte auf einen der Knöpfe/.test(a.$('siMsg && siMsg.t')), 'Hinweis');
-    ok(/^Klar, Alex\. .*Mein Vorschlag: .*Tipp auf die Karte, wenn du es so willst\.$/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text), 'Ansage sagt, dass ein Tipp nötig ist (T3)');
+    ok(/^Klar, Alex\. .*Mein Vorschlag: .*\. Noch ist nichts geändert\. Tipp auf die Karte, wenn du es so willst\.$/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text), 'Ansage sagt, dass ein Tipp nötig ist (T3)');
     ok(/Sa/.test(a.$("document.getElementById('fx-cowu').textContent")), 'Karte mit Vorher/Nachher sichtbar'); a.$("document.querySelector('#fx-cowu button.btn').click()"); await a.tick(30);
     ok(a.$('JSON.stringify(S.plan)') !== P0, 'erst der Tipp übernimmt'); }
   /* S2 und N2 */

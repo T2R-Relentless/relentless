@@ -1749,3 +1749,11 @@ test('F73 Ich-Form: feste Antworten sprechen nicht mehr von „der Coach“ (DE,
   ["Härter oder zusätzlich hart plane ich nicht, sonst fehlt die Erholung.", 'Mehr Zeit plane ich erst wieder ein, wenn ich dir nicht mehr zur Ruhe rate.', 'Moment, ich schaue nach …', 'Moment, ich überlege kurz …', 'Ich denke kurz nach …', 'Für diese Stelle habe ich keine Übungsfolge.', 'In eine Erholungs- oder Taperwoche lege ich keine harte Einheit.', 'Damit hätte eine Woche zwei Long Rides. Ich lege nur einen Long Ride in eine Woche.', 'Dann stünden 5 Belastungswochen am Stück. Mehr als 4 plane ich nicht ohne Erholung.', 'Die Erholungswoche liegt schon eine Woche später. Weiter nach hinten schiebe ich sie nicht.', 'Für diesen Tag hast du schon einen Vorschlag von mir übernommen.'].forEach(t => { const e = a.$(`trTxt(${JSON.stringify(t)})`); ok(e !== t && !/the coach|[äöüß]/i.test(e), e); });
   eq([...a.w.__iMiss.keys()].filter(k => /\bich\b|Coach/i.test(k)), [], 'übersetzt'); a.noErrors();
 });
+test('F73 Gegenvorschlag: „nur 15 Minuten“ nennt den freien Tag einmal, ohne den festen Satz mit Widerspruch; gerechnete Gründe und Hinweise bleiben; Englisch', async () => {
+  const a = await cwApp(); cwFake(a, () => ({status:200, body:cwA('kuerzen', 'diese:Di', '', 15, 'Kurz.')})); a.page(null); await cwSend(a, 'Morgen nur 15 Minuten');
+  const t = a.w.document.getElementById('fx-cowu').textContent; ok(/Unter 20 Minuten lohnt sich die Einheit kaum\./.test(t) && /Stattdessen: Dienstag freigeben/.test(t) && /VO2max 5×4“ (?:wandert auf|entfällt)/.test(t), t);
+  ok(!/sucht für die Einheit|ruhig frei|stattdessen freigeben/.test(t), 'keine Wiederholung: ' + t);
+  const V = x => a.$(`coWuVor({...coWuSt.res.gegen, ...${JSON.stringify(x)}}, true)`); ok(/Eigener Grund/.test(V({grund:'Eigener Grund.'}))); ok(/Satz eins/.test(V({gs:['Satz eins.']}))); ok(/Achtung hier/.test(V({hin:['Achtung hier.']})), 'Hinweis bleibt');
+  const e = await cwApp(); cwFake(e, () => ({status:200, body:cwA('kuerzen', 'diese:Di', '', 15, 'Short.')})); e.w.__iMiss = new Map(); await e.en(); e.page(null); await cwSend(e, 'Only 15 minutes'); eq([...e.w.__iMiss.keys()], []); eq(e.$("trTxt('Noch ist nichts geändert. Tipp auf die Karte, wenn du es so willst.')"), 'Nothing has changed yet. Tap the card if you want it that way.');
+  a.noErrors(); e.noErrors();
+});
