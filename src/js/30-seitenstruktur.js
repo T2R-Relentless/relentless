@@ -53,7 +53,7 @@ function stSubs(){
 }
 function statePage(){
   const p = S.p, o = stSubs(), grp = (t, rows) => `<p class="eyebrow mb-2 mt-5">${t}</p><div class="mlist">${rows}</div>`;
-  const now = hasStarted(p) ? stateCard() : '<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Der Plan hat noch nicht begonnen. Ab dem Start siehst du hier, wie deine Woche läuft.</p></section>';
+  const now = foSeite(p); /* F68: Saison, Diese Woche, Monatszeile (30a-fortschritt.js); stateCard bleibt als Rückfall */
   const ch = (() => { try { return chkHead(p); } catch (e) { elog(e); return ['öffnen', null]; } })(), tot = (() => { try { return phases(p).slice(-1)[0].to; } catch (e) { elog(e); return 0; } })();
   return hrHint() + now
     + `<p class="eyebrow mb-2 mt-5">Plan</p><div class="mlist" id="fx-stplan">` + stRow('check', 'Plan-Check', ch[0], ch[1]) + stRow('overview', 'Gesamtplan', `${tot} Wochen bis ${fmt(endOf(p))}`) + (hasStarted(p) ? stRow('slog', 'Anpassungen', o.slog) : '') + `</div>`

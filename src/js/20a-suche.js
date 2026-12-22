@@ -25,7 +25,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Persönlicher Coach', coki:'Pro-Version', cowu:'Frag den Coach', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung',
-  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
@@ -72,6 +72,7 @@ const SR_SYN = [
   [['commute'], 'arbeitsweg commute arbeit'],
   [['hs', 'hsl', 'hswg'], 'startseite home heute karten widgets gross groesse darstellung verlauf balken bereitschaft'],
   [['inst'], 'installieren install homescreen'],
+  [['fos'], 'saison fortschritt countdown meilensteine skyline prognose zielzeit watt pro kilo season progress milestones'],
   [['si'], 'sprache mikrofon diktieren sprechen voice microphone speech dictate'],
   [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice']
 ];

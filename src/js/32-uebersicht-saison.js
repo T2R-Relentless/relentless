@@ -176,11 +176,12 @@ const evDraftOf = (src, kind, main) => src && src.draft ? src.draft : main && !(
 const evPen = (tev, maxL) => tev > 180 ? Math.max(0, Math.min(.05, (.7 - maxL / Math.min(tev, 420)) * .25, 1 - .9 * ifEv(tev, 0) / ifEv(tev))) : 0;
 const evWeeks = (p, ds, cw) => Math.max(0, seasWk(p, ds) - cw + 1);
 const evHrPct = t => t > 300 ? [78, 85] : t > 180 ? [81, 89] : t > 90 ? [85, 92] : [90, 96];
-function seasonForecast(p){
+/* F68: o = {cw, ftp} rechnet die Prognose wie zum Planstart nach (Woche 1, FTP zu Beginn); ohne o unverändert */
+function seasonForecast(p, o0){
   if (!p || p.goal !== 'event') return [];
   let L = []; try { L = seasonEvs(p); } catch (e) { elog(e); return []; }
-  const st = planStats(p), live = hasStarted(p), cw = live ? curWeek(p) : 1, kg = kgOf(p), today = iso(0);
-  let R = null; try { R = formRows(p); } catch (e) { elog(e); } /* gemeinsame Formreihe: Formkurve, sonst Planrechnung (11-saison-check.js) */
+  const st = planStats(p), live = hasStarted(p), cw = o0 && o0.cw ? o0.cw : live ? curWeek(p) : 1, kg = kgOf(p), today = iso(0), pf = o0 && o0.ftp > 0 ? {...p, ftp:o0.ftp} : p;
+  let R = null; if (!o0) try { R = formRows(p); } catch (e) { elog(e); } /* gemeinsame Formreihe: Formkurve, sonst Planrechnung (11-saison-check.js) */
   const rt = hAv(p) > 0 && st.hAvg > 0 ? Math.min(1, st.hAvg / hAv(p)) : .87;
   return L.map(x => {
     const src = evSrc(p, x), pp = x.pp, kind = evKindOf(src, x.name), dr = evDraftOf(src, kind, x.main), past = x.date < today;
@@ -188,16 +189,16 @@ function seasonForecast(p){
     const o = {id:x.id, name:x.name, date:x.date, prio:x.prio, main:!!x.main, kind, past, miss, dist:pp.dist || 0, hm:pp.hm || 0, days:Math.round((dOnly(x.date) - dOnly(today)) / 864e5)};
     if (past) return o;
     const weeks = evWeeks(p, x.date, cw), tev = x.r ? x.r.tev : 180, pen = evPen(tev, st.maxL);
-    try { const pj = ftpProj(p, st.hAvg, weeks); o.ftp = Math.round(pj.mid); o.ftpLo = Math.round(pj.lo); o.ftpHi = Math.round(pj.hi); } catch (e) { elog(e); }
+    try { const pj = ftpProj(pf, st.hAvg, weeks); o.ftp = Math.round(pj.mid); o.ftpLo = Math.round(pj.lo); o.ftpHi = Math.round(pj.hi); } catch (e) { elog(e); }
     if (!miss && o.ftp) {
       try { const lm = levMult(pp, tev), q = {...pp, targetTime:'5:00', draft:dr};
         const t = evTime({...q, _prec:true}, o.ftp * (1 - pen) * lm, kg, dr); if (t) { o.tRaw = Math.round(t * 10) / 10; o.t = Math.ceil(t / 5) * 5; o.kmh = pp.dist / (o.t / 60); }
         /* ambitioniert: oberer empfohlener Umfang oder obere Spanne der FTP-Prognose (gutes Ansprechen auf Training), das Höhere */
-        const hv = Math.min(14, Math.max(hAv(p), hRec(pp, tev)[1])), pa = ftpProj(p, hv * rt, weeks), ta = evTime(q, Math.max(pa.mid, o.ftpHi || 0) * (1 - pen) * lm, kg, dr);
+        const hv = Math.min(14, Math.max(hAv(p), hRec(pp, tev)[1])), pa = ftpProj(pf, hv * rt, weeks), ta = evTime(q, Math.max(pa.mid, o.ftpHi || 0) * (1 - pen) * lm, kg, dr);
         if (ta && (!o.t || ta < o.t)) o.tAmb = Math.floor(ta / 5) * 5; } catch (e) { elog(e); }
     }
     /* F31: Pacing je Art (Feld, Zeitfahren, RTF/Radmarathon), siehe evPace */
-    const T = o.t || tev, F = o.ftp || p.ftp; o.pace = evPace(kind, T, F);
+    const T = o.t || tev, F = o.ftp || pf.ftp; o.pace = evPace(kind, T, F);
     const lt = p.lthr || 0; if (p.noPwr && lt) { const h = evHrPct(T); o.hr = {lo:Math.round(lt * h[0] / 100), hi:Math.round(lt * h[1] / 100)}; }
     const row = R && R.rows.find(r => r.day === x.date); if (row) o.form = {ctl:Math.round(row.ctl), tsb:Math.round(row.tsb)};
     o.taper = x.main ? 'volles Tapering (1 bis 2 Wochen weniger Umfang)' : x.prio === 'A' ? 'Tapering über 3 Tage, danach eine lockere Woche' : x.prio === 'B' ? 'kurzes Tapering (3 Tage)' : 'kein Tapering, normal weiter trainieren';
