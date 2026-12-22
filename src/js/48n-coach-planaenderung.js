@@ -27,18 +27,18 @@ let coPuSim = null, coPuConf = false;
 const coPuWk = w => coPuSim && coPuSim[w] ? coPuSim[w] : null;
 const coPuCl = P => (P || []).map(x => ({...x}));
 const CO_PU_TXT = {
-  nie:'Beim Umbau einer Woche ordnet der Coach nur vorhandene Einheiten um, kürzt, lockert oder streicht sie. Mehr oder härter plant er nicht.',
+  nie:'Beim Umbau einer Woche ordne ich nur vorhandene Einheiten um, kürze, lockere oder streiche sie. Mehr oder härter plane ich nicht.',
   ganz:'Den Umbau übernehme ich nur ganz oder gar nicht, und ein Teil davon geht nicht.',
   eine:'Ein Umbau gilt für eine Woche. Nenn die Tage bitte für diese oder für die nächste Woche.',
   tage:'Welche Tage sollen sich ändern? Nenn sie bitte in deiner Frage.',
-  viele:'Mehr als vier Änderungen auf einmal übernimmt der Coach nicht. Größere Umbauten machst du selbst in der Woche: Tage halten und ziehen.',
-  check:'Den Fitness-Check streicht der Coach nicht. Verschieben geht.',
-  zone:'Damit würde eine Einheit härter als geplant. Der Coach plant nie höhere Zonen.',
-  checkWeg:'Damit fiele der Fitness-Check weg. Der Coach streicht ihn nicht.',
-  jung:'Unter 18 verlängert der Coach keine Einheit und plant keine zusätzliche Fahrt. Kürzer, lockerer, frei oder anders verteilt geht.',
-  ruhe:'Gerade steht Erholung im Vordergrund. Der Coach schlägt deshalb nur Entlastungen vor: kürzer, locker, leichter oder frei.',
+  viele:'Mehr als vier Änderungen auf einmal übernehme ich nicht. Größere Umbauten machst du selbst in der Woche: Tage halten und ziehen.',
+  check:'Den Fitness-Check streiche ich nicht. Verschieben geht gern.',
+  zone:'Damit würde eine Einheit härter als geplant. Höhere Zonen plane ich nie.',
+  checkWeg:'Damit fiele der Fitness-Check weg. Den streiche ich nicht.',
+  jung:'Unter 18 verlängere ich keine Einheit und plane keine zusätzliche Fahrt. Kürzer, lockerer, frei oder anders verteilt geht.',
+  ruhe:'Gerade steht Erholung im Vordergrund. Deshalb schlage ich nur Entlastungen vor: kürzer, locker, leichter oder frei.',
   jungX:'Unter 18 bleiben Einheiten in ihrer Woche. Innerhalb der Woche tauschen oder verschieben geht.',
-  jungErh:'Unter 18 schiebt der Coach die Erholungswoche nicht nach hinten. Vorziehen geht.',
+  jungErh:'Unter 18 schiebe ich die Erholungswoche nicht nach hinten. Vorziehen geht.',
   evJung:'Termine von Events änderst du selbst in der Event-Liste.',
   ziel:'Ein anderes Ziel baut den ganzen Plan neu auf. Das passt nicht in einen Vorschlag hier, du änderst es selbst.'};
 const CO_PU_FIX = {woche_umbau:'Die Woche wird umgebaut, mehr Training kommt nicht dazu.', xw:'Die Einheiten wechseln die Woche, harte Einheiten und Umfang bleiben im Rahmen.',
@@ -167,10 +167,10 @@ function coPuX(a, o, d, z, okTag, no){
   /* keine harte Einheit in eine Erholungs- oder Taperwoche (PU2); Long Ride und Fitness-Check zählen dort als hart (F3) */
   const ruhig = Wx => coWuPh(Wx.w).key === 'taper' || coPuRec(Wx.w), hart = q => coWuHart(q) || coWuH2(q);
   const hartIn = (Wx, P0, P1) => P1.some((q, k) => hart(q) && !hart(P0[k])) && ruhig(Wx);
-  if (hartIn(C.W, Bc, Pc) || hartIn(N.W, Bn, Pn)) return no('In eine Erholungs- oder Taperwoche legt der Coach keine harte Einheit.');
+  if (hartIn(C.W, Bc, Pc) || hartIn(N.W, Bn, Pn)) return no('In eine Erholungs- oder Taperwoche lege ich keine harte Einheit.');
   /* kein zweiter Long Ride in einer Woche */
   const lr = P => P.filter(q => q && q.m > 0 && q.t === 'long').length;
-  if (lr(Pc) > Math.max(1, lr(Bc)) || lr(Pn) > Math.max(1, lr(Bn))) return no('Damit hätte eine Woche zwei Long Rides. Der Coach legt nur einen Long Ride in eine Woche.');
+  if (lr(Pc) > Math.max(1, lr(Bc)) || lr(Pn) > Math.max(1, lr(Bn))) return no('Damit hätte eine Woche zwei Long Rides. Ich lege nur einen Long Ride in eine Woche.');
   if (coWuMin(Pc) + coWuMin(Pn) > coWuMin(Bc) + coWuMin(Bn)) return no('Damit hätten beide Wochen zusammen mehr Trainingszeit als geplant.');
   const plus = coPuMasters() ? CO_PU_PLUS_M : CO_PU_PLUS, plan0 = S.plan; let g = '';
   try {
@@ -213,15 +213,15 @@ function coPuErh(a){
   const T = r === 'vor' ? S.wk + 1 : R + 1, tot = coWuTot(), ph = coWuPh(T);
   if (r === 'vor' && T >= R) return no('Die nächste Woche ist schon eine Erholungswoche.');
   if (T > tot || ph.key === 'taper') return no('Danach beginnt das Tapering. Die Erholungswoche kann nicht später kommen.');
-  if (r === 'zurueck' && T - von > 1) return no('Die Erholungswoche liegt schon eine Woche später. Weiter nach hinten schiebt der Coach sie nicht.');
+  if (r === 'zurueck' && T - von > 1) return no('Die Erholungswoche liegt schon eine Woche später. Weiter nach hinten schiebe ich sie nicht.');
   if ((p.recW || []).includes(T) || recWk(p, T) || ph.rec) return no('In dieser Woche ist schon Erholung geplant.');
   const L2 = [...L.filter(m => m !== alt), ...(T === von ? [] : [{von, nach:T}])], p2 = {...p, recMv:L2};
   const lim = coPuMasters() ? 3 : 4, n = coPuLauf(p2);
-  if (r === 'zurueck' && n > lim) return no(`Dann stünden ${n} Belastungswochen am Stück. Mehr als ${lim} plant der Coach nicht ohne Erholung.`);
+  if (r === 'zurueck' && n > lim) return no(`Dann stünden ${n} Belastungswochen am Stück. Mehr als ${lim} plane ich nicht ohne Erholung.`);
   /* Korrektur F2: auch beim Vorziehen höchstens lim Belastungswochen am Stück; sonst eine zusätzliche Erholungswoche (die geplante bleibt) */
   /* nur ablehnen, wenn das Vorziehen die längste Folge tatsächlich verlängert (nicht bei einer schon zu langen Folge im Grundplan) */
   if (n > lim && n > coPuLauf(p)) { let gegen = null; try { const q = coWuPruef({aktion:'erholungswoche', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:''}, {ohneGegen:true}); gegen = q.ok ? q : null; } catch (er) { elog(er); }
-    return coPuNo(a, gegen ? `Wird die Erholungswoche vorgezogen, stünden danach ${n} Belastungswochen am Stück. Ich lege dir stattdessen eine zusätzliche Erholungswoche ein, die geplante bleibt.` : `Wird die Erholungswoche vorgezogen, stünden danach ${n} Belastungswochen am Stück. Mehr als ${lim} plant der Coach nicht ohne Erholung.`, {gegen}); }
+    return coPuNo(a, gegen ? `Wird die Erholungswoche vorgezogen, stünden danach ${n} Belastungswochen am Stück. Ich lege dir stattdessen eine zusätzliche Erholungswoche ein, die geplante bleibt.` : `Wird die Erholungswoche vorgezogen, stünden danach ${n} Belastungswochen am Stück. Mehr als ${lim} plane ich nicht ohne Erholung.`, {gegen}); }
   const wk = w => { try { return genWeek({...p}, w); } catch (er) { elog(er); return []; } }, wk2 = w => { try { return genWeek(p2, w); } catch (er) { elog(er); return []; } };
   const lbl = w => w === S.wk + 1 ? 'Nächste Woche' : `Woche ${w}`, [w1, w2] = [Math.min(R, T), Math.max(R, T)];
   return {ok:true, typ:'plan', aktion:'erholung_schieben', titel:r === 'vor' ? 'Erholungswoche vorziehen' : 'Erholungswoche eine Woche später', grund:coWuGrund(a.grund) || CO_PU_FIX.erholung_schieben,

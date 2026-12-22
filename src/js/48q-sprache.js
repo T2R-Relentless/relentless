@@ -263,7 +263,7 @@ function siLeiste(){
        Für Screenreader bleibt eine unsichtbare Statuszeile. Beenden: Welle erneut antippen oder nach 1,5 s Pause. */
     if (siRec) return `<div class="sr-only" role="status" id="fx-sibar">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</div>`;
     if (siBusy) return `<div class="sr-only" role="status" id="fx-sibar">Wird umgeschrieben …</div>`;
-    if (siSv && (coWuSt.st === 'sendet' || coWuSt.busy)) return `<div class="sr-only" role="status" id="fx-sibar">Der Coach denkt nach …</div>`;
+    if (siSv && (coWuSt.st === 'sendet' || coWuSt.busy)) return `<div class="sr-only" role="status" id="fx-sibar">Ich denke kurz nach …</div>`;
     if (siMsg) return `<div class="wp-undo ubar sibar" role="${siMsg.err ? 'alert' : 'status'}" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">${esc(siMsg.t)}</span><button class="ubar-x" aria-label="Hinweis schließen" onclick="siMsg=null;render()">${icX()}</button></div>`;
   } catch (e) { elog(e); }
   return '';

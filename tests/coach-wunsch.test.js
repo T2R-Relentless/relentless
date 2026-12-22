@@ -834,7 +834,7 @@ test('Wunsch nach mehr: Übernehmen und Rückgängig, nächste Woche über woApp
   await cwSend(e, 'Mittwoch habe ich frei und möchte länger fahren'); eq(e.$('coWuSt.st'), 'vorschlag'); ok(!/nicht vor/.test(e.text()) && /Mittwoch verlängern/.test(e.text()), e.text().slice(0, 400));
   const g = await cwApp(); cwFake(g, () => ({status:200, body:cwA('keine', '', '', 0, 'Mehr Umfang schlägt der Coach hier nicht vor.')})); g.page(null);
   await cwSend(g, 'Ich will diese Woche mehr fahren'); eq(g.$('coWuSt.st'), 'keine'); ok(/An welchem Tag hast du denn Zeit\?/.test(g.text()) && !/würde ich so nicht ändern/.test(g.text()) && !/schlägt der Coach hier nicht vor/.test(g.text()), g.text().slice(0, 400));
-  r = JSON.parse(g.$(`JSON.stringify(coWuPruef(${JSON.stringify(cwA('keine', 'diese:Mi'))}, {frage:'Am Mittwoch will ich härter fahren'}))`)); ok(!r.ok && /Härter oder zusätzlich hart plant der Coach nicht/.test(r.grund)); ok(r.gegen && r.gegen.ok && ['tauschen', 'verlaengern'].includes(r.gegen.aktion), 'V10: Gegenvorschlag');
+  r = JSON.parse(g.$(`JSON.stringify(coWuPruef(${JSON.stringify(cwA('keine', 'diese:Mi'))}, {frage:'Am Mittwoch will ich härter fahren'}))`)); ok(!r.ok && /Härter oder zusätzlich hart plane ich nicht/.test(r.grund)); ok(r.gegen && r.gegen.ok && ['tauschen', 'verlaengern'].includes(r.gegen.aktion), 'V10: Gegenvorschlag');
   eq(g.$(`coWuPruef(${JSON.stringify(cwA('keine', 'diese:Mi'))}, {frage:'Mittwoch nur 45 Minuten, nicht länger'}).aktion`), 'keine', 'kürzer bleibt keine');
   eq(g.$("coWuText('Fahr am Mittwoch ruhig länger.')"), '', 'Textfilter der KI unverändert');
   /* Englisch ohne fehlende Übersetzungen */
@@ -1081,7 +1081,7 @@ test('F43 Nachfragen: Fadenende bei Übernehmen, Verwerfen, Schließen, Tageswec
   /* während der Anfrage: Knöpfe gesperrt; Antwort nach dem Schließen ändert die Anzeige nicht, zählt aber */
   const b = await cwApp(); let go; const g = cwFakeN(b, (x, k) => k === 1 ? {status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')} : new Promise(r => { go = () => r({status:200, body:cwQ('plan', 'Am Dienstag steht die harte Einheit.')}); })); b.page(null);
   await cwSend(b, 'Dienstag und Donnerstag tauschen'); b.$("coWuSt.txt = 'und warum?'"); const pr = b.w.coWuSend(1); await b.tick(10);
-  ok(b.$('!!coWuSt.busy'), 'läuft'); ok([...b.w.document.querySelectorAll('#fx-cowu button')].every(x => x.disabled), 'alle Knöpfe gesperrt'); ok(/prüft deine Nachfrage/.test(b.text()));
+  ok(b.$('!!coWuSt.busy'), 'läuft'); ok([...b.w.document.querySelectorAll('#fx-cowu button')].every(x => x.disabled), 'alle Knöpfe gesperrt'); ok(/Moment, ich überlege kurz/.test(b.text()));
   b.$('coWuSt = {st:"leer", txt:"", open:false}'); go(); await pr; await b.tick(10); eq(b.$('coWuSt.st'), 'leer', 'Anzeige bleibt'); eq(b.$('S.coach.wu.n'), 2, 'zählt trotzdem'); eq(g.n(), 2);
   /* Netzfehler und offline in der Nachfrage: Faden und Vorschlag bleiben, Hinweis unter dem Feld */
   const c = await cwApp(); cwFakeN(c, (x, k) => k === 1 ? {status:200, body:cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')} : 'netz'); c.page(null);
@@ -1229,15 +1229,15 @@ test('F44 Zähler: Ersatztext, nicht verstanden, 502, Netzfehler und verworfene 
   /* 429 vom Server: heute keine Anfrage mehr, eine Textzeile */
   const b = await cwApp(), g = cwFake(b, () => ({status:429, body:{error:'rate'}})); b.page(null);
   await cwSend(b, 'Mittwoch geht gar nicht'); eq([b.$('S.coach.wu.n'), b.$('S.coach.wu.r')], [0, 16], '429 setzt r auf 16');
-  await cwSend(b, 'Donnerstag geht gar nicht'); eq(g.n(), 1, 'danach keine Anfrage'); ok(/Heute gingen schon viele Anfragen an den Coach/.test(b.text()), 'Textzeile');
+  await cwSend(b, 'Donnerstag geht gar nicht'); eq(g.n(), 1, 'danach keine Anfrage'); ok(/Heute habe ich schon viele Anfragen von dir bekommen/.test(b.text()), 'Textzeile');
   a.noErrors(); b.noErrors();
 });
 
 test('F44 16er-Grenze: die 16. Anfrage geht noch raus, die 17. nicht, auch wenn noch Fragen frei sind; neuer Tag wieder frei', async () => {
   const a = await cwApp(), f = cwFake(a, () => ({status:200, body:cwQ('ablehnen', 'Nimm 250 Watt.')})); a.page(null);
   a.$("coWuTag(); S.coach.wu.r = 15; S.coach.wu.n = 2"); await cwSend(a, 'Frage 16'); eq(f.n(), 1, '16. Anfrage'); eq(a.$('S.coach.wu.r'), 16);
-  await cwSend(a, 'Frage 17'); eq(f.n(), 1, '17. Anfrage geht nicht raus'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute gingen schon viele Anfragen/.test(a.text()));
-  a.w.coWuDrop(1); ok(/Heute gingen schon viele Anfragen/.test(a.text()) && !/Heute noch/.test(a.text()), 'Fußzeile nennt die Grenze');
+  await cwSend(a, 'Frage 17'); eq(f.n(), 1, '17. Anfrage geht nicht raus'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute habe ich schon viele Anfragen/.test(a.text()));
+  a.w.coWuDrop(1); ok(/Heute habe ich schon viele Anfragen/.test(a.text()) && !/Heute noch/.test(a.text()), 'Fußzeile nennt die Grenze');
   eq([a.$('CO_WU_R'), a.$('CO_WU_N')], [16, 8]); const K = await cwLib('coach-wunsch'); eq(K.KI_WU_MAXN, a.$('CO_WU_R'), 'gleich der Grenze am Server');
   a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 2, 'neuer Tag');
   a.noErrors();
@@ -1488,7 +1488,7 @@ test('F44 Korrektur 8/9: ältere Apps bekommen einen festen Satz; Fokus auf dem 
   a.w.coWuDrop(1); a.$('S.coach.wu.r = 16'); a.w.render();
   eq([a.$("document.getElementById('coWuIn').disabled"), a.$("document.querySelector('[aria-label=\"An Caden senden\"]').disabled")], [false, false], 'Feld und Knopf frei');
   const f2 = cwFake(a); await cwSend(a, 'Nacken verspannt'); eq(f2.n(), 0); ok(['folge', 'foSperre', 'foBereich'].includes(a.$('coWuSt.st')), 'Übungsfolge lokal: ' + a.$('coWuSt.st'));
-  a.w.coWuDrop(1); await cwSend(a, 'Donnerstag kürzer bitte'); eq(f2.n(), 0, 'nichts an die KI'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute gingen schon viele Anfragen an den Coach/.test(a.text()), 'vorhandene Zeile');
+  a.w.coWuDrop(1); await cwSend(a, 'Donnerstag kürzer bitte'); eq(f2.n(), 0, 'nichts an die KI'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute habe ich schon viele Anfragen von dir bekommen/.test(a.text()), 'vorhandene Zeile');
   a.noErrors();
 });
 
@@ -1735,4 +1735,17 @@ test('F73 Karte: Anrede nur in der ersten Runde und nie in einem Paket (auch nic
     const P = f.log.map(x => JSON.stringify(x.b)); eq(f.n(), 3); ok(!P.some(p => /Alex|Klar/.test(p)), 'Name in keinem Paket: ' + P.find(p => /Alex|Klar/.test(p))); a.noErrors(); }
   const b = await cwApp({name:''}), Z = [cwQ('plan', 'Der Dienstag ist hart.'), Q[0]]; cwFakeN(b, (x, k) => ({status:200, body:Z[k - 1]})); b.page(null);
   await cwSend(b, 'Warum?'); eq(b.$('coWuLiveTxt(coWuSt)'), 'Der Dienstag ist hart.'); b.w.coWuDrop(1); await cwSend(b, 'Morgen nur 45 Minuten'); ok(/^Klar\. So bleibt/.test(b.$('coWuLiveTxt(coWuSt)'))); b.noErrors();
+});
+test('F73 Ich-Form: feste Antworten sprechen nicht mehr von „der Coach“ (DE, EN übersetzt); die Schutzaussagen bleiben, auch im Gesundheitskasten und beim Vorlesen', async () => {
+  const a = await cwApp(), T = JSON.parse(a.$('JSON.stringify([...Object.values(CO_PU_TXT), ...Object.values(CO_PU_FIX), ...Object.values(CO_WU_FIX), CO_WU_OFF, ...Object.values(CO_WU_ERR), CO_WU_RF_NEIN])'));
+  T.forEach(t => ok(!/(?:der|des|den) Coachs?(?! Caden)(?![\p{L}])/iu.test(t), t)); ok(/Den Fitness-Check streiche ich nicht/.test(a.$('CO_PU_TXT.check')) && /Höhere Zonen plane ich nie/.test(a.$('CO_PU_TXT.zone')) && /verlängere ich keine Einheit und plane keine zusätzliche Fahrt/.test(a.$('CO_PU_TXT.jung')));
+  a.page(null); const karte = () => a.w.document.getElementById('fx-cowu').textContent;
+  for (const [g, x] of [['schmerz', /Bei Schmerzen oder Verletzungen plane ich nicht auf Fragen hin um\./], ['infekt', /Bei Krankheit plane ich nicht auf Fragen hin um\./], ['sonst', /Zu Gesundheitsthemen gebe ich hier keine Auskunft/]]) for (const si of [0, 1]) {
+    a.$(`coWuSt = {st:'gesund', g:'${g}', txt:'', open:true, si:${si}}; render()`); const t = karte(); ok(x.test(t), t); ok(si ? /ein Satz ging nicht an den Coach/.test(t) && !/nicht gesendet/.test(t) : /ein Satz wurde nicht gesendet/.test(t), g + si + ': ' + t); }
+  a.$("coWuSt = {st:'sendet', txt:'x', open:true}; render()"); ok(/Moment, ich schaue nach …/.test(karte()));
+  /* Verlauf: der Text der Absage geht mit und wird vom Server angenommen */
+  const vl = JSON.parse(a.$("JSON.stringify(coWuPaket('und dann?', [{f:'Check streichen', res:{ok:false, typ:'keine', aktion:'keine', grund:CO_PU_TXT.check, ant:{}}}]))")), K = await cwLib('coach-wunsch'); eq(vl.verlauf[0].g, a.$('CO_PU_TXT.check')); eq(K.kiWuPaket(vl), vl);
+  a.w.__iMiss = new Map(); await a.en(); T.forEach(t => { const e = a.$(`trTxt(${JSON.stringify(t)})`); ok(!/\bthe coach (?:is|does|never|only|checks|can)\b/i.test(e), e); });
+  ["Härter oder zusätzlich hart plane ich nicht, sonst fehlt die Erholung.", 'Mehr Zeit plane ich erst wieder ein, wenn ich dir nicht mehr zur Ruhe rate.', 'Moment, ich schaue nach …', 'Moment, ich überlege kurz …', 'Ich denke kurz nach …', 'Für diese Stelle habe ich keine Übungsfolge.', 'In eine Erholungs- oder Taperwoche lege ich keine harte Einheit.', 'Damit hätte eine Woche zwei Long Rides. Ich lege nur einen Long Ride in eine Woche.', 'Dann stünden 5 Belastungswochen am Stück. Mehr als 4 plane ich nicht ohne Erholung.', 'Die Erholungswoche liegt schon eine Woche später. Weiter nach hinten schiebe ich sie nicht.', 'Für diesen Tag hast du schon einen Vorschlag von mir übernommen.'].forEach(t => { const e = a.$(`trTxt(${JSON.stringify(t)})`); ok(e !== t && !/the coach|[äöüß]/i.test(e), e); });
+  eq([...a.w.__iMiss.keys()].filter(k => /\bich\b|Coach/i.test(k)), [], 'übersetzt'); a.noErrors();
 });

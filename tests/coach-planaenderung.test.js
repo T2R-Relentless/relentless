@@ -59,14 +59,14 @@ test('Woche umbauen gültig: Schritte nacheinander simuliert, ein Vorschlag mit 
 
 test('Woche umbauen ungültig und alles oder nichts: verbotene Schritte, mehr als 4, zwei Wochen, Fitness-Check streichen; ein fehlerhafter Schritt verwirft alles', async () => {
   const a = await pzApp(), s0 = pzSt(a), P = s => pzP(a, pzA('woche_umbau', {schritte:s}));
-  let r = P([pzS('kuerzen', 'diese:Mi', '', 45), pzS('verlaengern', 'diese:Sa', '', 150)]); ok(!r.ok && /Mehr oder härter plant er nicht/.test(r.grund), 'verlaengern ist kein Schritt: ' + r.grund);
+  let r = P([pzS('kuerzen', 'diese:Mi', '', 45), pzS('verlaengern', 'diese:Sa', '', 150)]); ok(!r.ok && /Mehr oder härter plane ich nicht/.test(r.grund), 'verlaengern ist kein Schritt: ' + r.grund);
   r = P([pzS('kuerzen', 'diese:Mi', '', 45), pzS('locker', 'naechste:Di')]); ok(!r.ok && /eine Woche/.test(r.grund), 'zwei Wochen');
   r = P([1, 2, 3, 4, 5].map(() => pzS('locker', 'diese:Di'))); ok(!r.ok && /Mehr als vier/.test(r.grund) && r.fn === 'woplan', 'mehr als 4 mit Verweis');
   r = P([]); ok(!r.ok && /Welche Tage/.test(r.grund), 'leer');
   r = P([pzS('kuerzen', 'diese:Mi', '', 45), pzS('kuerzen', 'diese:Di', '', 15)]); ok(!r.ok && /ganz oder gar nicht/.test(r.grund) && /20 Minuten/.test(r.grund), 'Schritt 2 scheitert, nichts: ' + r.grund);
   r = P([pzS('verschieben', 'diese:Do', 'diese:Mi')]); ok(!r.ok && /zwei harte Tage/.test(r.grund), 'W3 im Schritt');
   a.$("S.plan[3] = {...D('test', 'Fitness-Check', 60, 50, 105, '', 'x', 'y')}; save()"); const s1 = pzSt(a);
-  r = P([pzS('tag_frei', 'diese:Do')]); ok(!r.ok && /Fitness-Check streicht der Coach nicht/.test(r.grund), 'PU6 Check');
+  r = P([pzS('tag_frei', 'diese:Do')]); ok(!r.ok && /Fitness-Check streiche ich nicht/.test(r.grund), 'PU6 Check');
   r = P([pzS('kuerzen', 'diese:Do', '', 30)]); ok(!r.ok && /Fitness-Check kürze ich nicht/.test(r.grund), 'Check kürzen');
   eq(pzSt(a), s1, 'nichts geändert'); a.$(`${PA_WOCHE}; save()`); eq(pzSt(a), s0);
   /* alles oder nichts beim Übernehmen: Plan seit dem Vorschlag geändert → nicht mehr aktuell, nichts übernommen */
@@ -201,12 +201,12 @@ test('PU6 und LF3: Verbote als harte Prüfung, unter 18 und im Krankheitsfenster
   let r = pzP(a, pzA('woche_umbau', {schritte:[pzS('verschieben', 'diese:Do', 'diese:Fr')]})); ok(r.ok, 'Umbau mit Verschieben innerhalb der Woche: ' + r.grund);
   r = pzP(a, pzA('woche_umbau', {schritte:[pzS('kuerzen', 'diese:Mi', '', 45), pzS('locker', 'diese:Do')]})); ok(r.ok, 'Entlastung geht: ' + r.grund);
   ok(pzP(a, pzA('tauschen', {tag:'diese:Mi', nach:'diese:Sa'})).ok, 'tauschen in der Woche');
-  const J = /^Unter 18 verlängert der Coach keine Einheit und plant keine zusätzliche Fahrt\. Kürzer, lockerer, frei oder anders verteilt geht\.$/;
+  const J = /^Unter 18 verlängere ich keine Einheit und plane keine zusätzliche Fahrt\. Kürzer, lockerer, frei oder anders verteilt geht\.$/;
   r = pzP(a, pzA('verlaengern', {tag:'diese:Sa', minuten:120})); ok(!r.ok && J.test(r.grund), 'verlaengern: ' + r.grund);
   r = pzP(a, pzA('zusatz', {tag:'diese:Fr', minuten:45})); ok(!r.ok && J.test(r.grund), 'zusatz');
   r = pzP(a, pzA('tauschen', {tag:'diese:Sa', nach:'naechste:Do'})); eq(r.grund, 'Unter 18 bleiben Einheiten in ihrer Woche. Innerhalb der Woche tauschen oder verschieben geht.', 'Wochengrenze');
   r = pzP(a, pzA('termin_verschieben', {event:'haupt', datum:'+7'})); ok(!r.ok && r.fn === 'evedit' && r.fnZ === '', 'Termin nur selbst, kein doppelter Satz');
-  eq(pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})).grund, 'Unter 18 schiebt der Coach die Erholungswoche nicht nach hinten. Vorziehen geht.', 'Erholung nach hinten nicht'); ok(!/Unter 18/.test(pzP(a, pzA('erholung_schieben', {richtung:'vor'})).grund || ''), 'vorziehen nicht wegen des Alters gesperrt');
+  eq(pzP(a, pzA('erholung_schieben', {richtung:'zurueck'})).grund, 'Unter 18 schiebe ich die Erholungswoche nicht nach hinten. Vorziehen geht.', 'Erholung nach hinten nicht'); ok(!/Unter 18/.test(pzP(a, pzA('erholung_schieben', {richtung:'vor'})).grund || ''), 'vorziehen nicht wegen des Alters gesperrt');
   /* Krankheitsfenster */
   const b = await pzApp(); b.$("S.plan[0] = {...S.plan[0], feel:'sick'}; save()");
   r = pzP(b, pzA('woche_umbau', {schritte:[pzS('tauschen', 'diese:Mi', 'diese:Sa')]})); ok(!r.ok && /Erholung im Vordergrund/.test(r.grund), 'krank: ' + r.grund);
