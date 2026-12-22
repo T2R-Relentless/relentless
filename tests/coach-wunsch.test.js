@@ -1757,3 +1757,17 @@ test('F73 Gegenvorschlag: „nur 15 Minuten“ nennt den freien Tag einmal, ohne
   const e = await cwApp(); cwFake(e, () => ({status:200, body:cwA('kuerzen', 'diese:Di', '', 15, 'Short.')})); e.w.__iMiss = new Map(); await e.en(); e.page(null); await cwSend(e, 'Only 15 minutes'); eq([...e.w.__iMiss.keys()], []); eq(e.$("trTxt('Noch ist nichts geändert. Tipp auf die Karte, wenn du es so willst.')"), 'Nothing has changed yet. Tap the card if you want it that way.');
   a.noErrors(); e.noErrors();
 });
+
+test('F73: „Heute nicht pendeln“ und „doch pendeln“ gehen auch nach dem Hinweg; alles andere an dem Tag bleibt abgelehnt', async () => {
+  const a = await pdApp(); a.$('analyze(); save(); render()'); ok(a.$('!!S.actual[3]') && pdE(a).partial, 'Hinweg gefahren');
+  const P = (f, i) => pdJ(a, `coWuPaket(${JSON.stringify(f)}, []).tage.filter(t => t.woche === 'diese')[${i}].erledigt`), D = cwA('nicht_pendeln', 'diese:Do'), rest = was => ['kuerzen', 'locker', 'leichter', 'tag_frei', 'tauschen', 'verschieben', 'verlaengern', 'zusatz'].forEach(k => { const r = cwP(a, cwA(k, 'diese:Do', 'diese:Sa', 45)); ok(!r.ok && /schon erledigt/.test(r.grund), `${was}, ${k}: ${r.grund}`); });
+  eq(P('Heute nicht pendeln', 3), false, 'Paket: offener Rückweg'); rest('offen'); ok(!cwP(a, cwA('tauschen', 'diese:Sa', 'diese:Do')).ok, 'auch nicht als Ziel');
+  let r = cwP(a, D); ok(r.ok, r.grund); eq(r.ex.k, 'nocom'); a.$(`coWuDo(coWuPruef(${JSON.stringify(D)})); render()`); eq([pdE(a).teilAus, pdE(a).partial, a.$('S.done[3]')], [1, false, true], 'aus');
+  eq([P('Was steht heute an?', 3), P('Heute doch pendeln', 3)], [true, false], 'Paket: erledigt, außer bei der Frage zum Pendeln'); rest('aus');
+  const Z = cwA('doch_pendeln', 'diese:Do'); r = cwP(a, Z); ok(r.ok, r.grund); a.$(`coWuDo(coWuPruef(${JSON.stringify(Z)})); render()`); eq([!!a.$('S.plan[3].parts'), pdE(a).partial, !!a.$('S.done[3]')], [true, true, false], 'wieder an');
+  a.$('S.done[3] = true; save()'); r = cwP(a, D); ok(!r.ok && /schon erledigt/.test(r.grund), 'selbst abgehakt: gesperrt'); eq(P('Heute nicht pendeln', 3), true); a.noErrors();
+});
+
+test('F73: “I will …” wird wie “I’ll …” als Zusage erkannt', async () => {
+  const a = await cwApp(); await a.en(); ['I will shorten Tuesday.', 'I will move it to Friday.', "I'll shorten Tuesday."].forEach(t => eq(a.$(`coWuText(${JSON.stringify(t)}, {})`), '', t)); a.noErrors();
+});

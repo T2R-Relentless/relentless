@@ -7,8 +7,10 @@
 const EXE_TEIL_V = .75;
 const EXE_TEIL_U = {kurz:'T1', iv:'T2', i:'T3', ohne:'T3'};
 const exeTeilDau = (m, L) => { m = Math.round(m); return m <= 90 ? m + (L ? (m === 1 ? ' minute' : ' minutes') : m === 1 ? ' Minute' : ' Minuten') : L ? mm(m).replace('Std.', 'h') : mm(m); };
-const exeTeilPlan = (w, i) => w === S.wk ? (S.plan || [])[i] || null : S.prevPlan && S.prevPlan.w === w ? (S.prevPlan.plan || [])[i] || null : null;
-const exeTeilDone = w => w === S.wk ? (S.done = S.done || {}) : S.prevPlan && S.prevPlan.w === w ? (S.prevPlan.done = S.prevPlan.done || {}) : null;
+/* Vorwoche nur, wenn sie zum offenen Plan gehört; ältere Stände ohne pid gelten als unbekannt */
+const exeTeilVor = w => { const q = S.prevPlan; return q && q.w === w && q.pid && q.pid === S.pid ? q : null; };
+const exeTeilPlan = (w, i) => w === S.wk ? (S.plan || [])[i] || null : ((exeTeilVor(w) || {}).plan || [])[i] || null;
+const exeTeilDone = w => { if (w === S.wk) return (S.done = S.done || {}); const q = exeTeilVor(w); return q ? (q.done = q.done || {}) : null; };
 /* Pendeln aus, obwohl ein Teil bewertet ist? Ist der Plantag nicht mehr bekannt (ältere Woche), zählt die gespeicherte Bewertung */
 function exeTeilIst(w, i){
   if (!exePArr(w, i).some(Boolean)) return false; const x = exeTeilPlan(w, i);
@@ -28,7 +30,7 @@ const exeTeilActs = o => ((o && o.acts) || []).filter(a => a && /^mfSoften\(/.te
 function exeTeilGanz(x, pe, old){
   const s = mfStream(pe.rid), a = {...(pe.a || {}), ...(pe.ah || {}), ...(mfRide(pe.rid) || {}), id:pe.rid, n:pe.n, day:pe.day || (pe.a && pe.a.day), sec:pe.sec, km:pe.km || 0, tss:pe.tss, np:pe.np};
   const P = pe.hasP && s ? s.p : null, lock = EXST.includes(x.t) && !x.iv, dr = pe.sec / 60 / Math.max(1, x.m);
-  const tg = !lock ? (Array.isArray(pe.iv) && pe.iv.length ? 'i' : 'iv') : dr < EXE_TEIL_V ? 'kurz' : pe.hasP && !P ? 'ohne' : '';
+  const tg = !lock ? (pe.x && pe.x.iv ? 'i' : 'iv') : dr < EXE_TEIL_V ? 'kurz' : pe.hasP && !P ? 'ohne' : '';
   const e = {...exeEval(x, a, P, S.p.ftp, pe.hr), ...vzCarry(pe)}, D = exeTeilDau(pe.sec / 60, 0);
   if (!tg) { if (!e.adj) e.adj = e.verdict === 'over' ? 'Der Plan bleibt unverändert. Fahr die nächste lockere Einheit bewusst ruhig.' : 'Der Plan läuft wie vorgesehen weiter.'; }
   else {

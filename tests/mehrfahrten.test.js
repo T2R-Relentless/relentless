@@ -247,3 +247,33 @@ test('F73, 9: Wochenzahlen, Formkurve und Rückblick ohne Doppelzählung; Wochen
   a.$(PD_AUS(60)); eq(tag(), t0, 'Tageswert der Formkurve'); const z = Z(); eq([z[0].nd, z[0].dm, z[1]], [1, 60, 60], 'eine Einheit, 60 Minuten'); eq(z[3].length, 1, 'Rückblick: eine Fahrt');
   a.$(PD_AUS(90)); const e0 = a.$(`JSON.stringify(S.p.exe['${pdKey}'])`); a.setNow(at(2026, 11, 17)); a.$('render(); render()'); eq(a.$('S.wk'), 2, 'neue Woche'); eq(a.$(`JSON.stringify(S.p.exe['${pdKey}'])`), e0, 'Bewertung bleibt'); a.page('logbuch'); ok(!PD_FEHLT.test(a.voll()), 'Logbuch'); a.noErrors();
 });
+
+/* ---------- F73, Korrekturrunde ---------- */
+test('F73: Planwechsel: Die Vorwoche eines anderen Plans rechnet die Bewertung nicht um; alte Stände ohne Kennung ebenso', async () => {
+  const a = await pdApp(); a.$("S.pid = 'B'; S.pname = 'B'; save()"); a.setNow(at(2026, 11, 17)); a.$('render(); save()'); eq([a.$('S.wk'), a.$('S.prevPlan.pid')], [2, 'B'], 'Vorwoche mit Kennung'); const vor = a.$(`JSON.stringify([S.p.exe, S.p.exeP])`); eq(pdE(a).partial, true);
+  a.$(`(() => { const l = readLib(), b = l.plans.B, s = JSON.parse(JSON.stringify(b.snap)); s.wk = 1; s.p.exe = {}; s.p.exeP = {}; delete s.p.mf; s.done = {}; s.plan = genWeek(S.p, 1); s.plan[3] = D('base', 'Plan A Grundlage', 90, 56, 72, '90 U/min', 'x', 'y'); l.plans.A = {...b, id:'A', name:'A', snap:s}; localStorage.setItem(LIBK, JSON.stringify(l)); })()`);
+  a.w.switchTo('A'); eq([a.$('S.pid'), a.$('S.wk'), a.$('S.prevPlan.pid'), a.$('S.prevPlan.plan[3].n')], ['A', 2, 'A', 'Plan A Grundlage']); const dA = a.$('JSON.stringify(S.prevPlan.done)');
+  a.w.switchTo('B'); a.$('render(); exeHrSync(true); render()'); eq([pdE(a).partial, pdE(a).teilAus, pdE(a).plan], [true, undefined, JSON.parse(vor)[0][pdKey].plan], 'B unverändert'); eq(a.$('JSON.stringify(S.p.exeP)'), JSON.stringify(JSON.parse(vor)[1]), 'exeP'); eq(a.$('JSON.stringify(S.prevPlan.done)'), dA, 'kein Haken in der Vorwoche von A');
+  a.$('delete S.prevPlan.pid; save(); render()'); eq(pdE(a).partial, true, 'ohne Kennung: unbekannt');
+  /* eigene Vorwoche: weiter abgeglichen; die Kennung übersteht Speichern und Sicherung */
+  const b = await pdApp(); b.setNow(at(2026, 11, 17)); b.$('render()'); b.$(`S.prevPlan.plan[3] = {...D('base', 'Grundlage Z2', 60, 56, 72, '90 U/min', 'x', 'y'), noCom:true}; save(); render()`); eq([pdE(b).partial, pdE(b).teilAus, b.$('S.prevPlan.done[3]')], [false, 1, true], 'eigene Vorwoche');
+  const c = await boot({now:at(2026, 11, 17, 9), store:b.store()}); eq(c.$('S.prevPlan.pid === S.pid && !!S.pid'), true, 'nach dem Laden'); eq(c.$('(v => v.state.prevPlan.pid === v.state.pid)(secC({state:JSON.parse(JSON.stringify(S))}, true))'), true, 'Sicherung'); a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('F73: Formkurve: Hin- und Rückweg zählen beide, auch gleich lang; Empfinden ohne Watt je Fahrt mit ihrer Dauer', async () => {
+  const tag = a => a.$('vzDaily()[iso(0)]'), weg = (a, h, min, w, n) => { mfImp(a, mfRideR(mfT(h, 30, 12), [[min * 60, w, w == null ? null : 125]], n), n); a.$('analyze(); save(); render()'); };
+  for (const [h, r] of [[60, 60], [60, 50], [30, 30]]) for (const aus of [0, 1]) { const a = await pdApp({ohne:1}); weg(a, 7, h, 150, 'Hin'); weg(a, 17, r, 150, 'Rück'); ok(pdE(a).parts, 'zwei Teile'); if (aus) a.$(PD_AUS(60)); eq(tag(a), a.$('S.man.reduce((s, m) => s + rideLoad(m), 0)'), `${h}+${r} aus:${aus}`); eq(a.$('S.man.length'), 2); a.noErrors(); }
+  const a = await pdApp({ohne:1}); weg(a, 7, 60, null, 'Hin'); weg(a, 17, 60, null, 'Rück'); a.$(`exeFeel(1, 3, 'rpe', 6); render()`); eq(pdE(a).rpe, 6);
+  eq(tag(a), a.$('2 * loadEst(S.man[0].sec, {rpe:6}).tss'), 'Empfinden: je Fahrt einmal'); a.noErrors();
+});
+
+test('F73: Intervall-Hinweg ohne Wattmesser: nicht „ohne die Intervalle“', async () => {
+  const a = await pdApp({ohne:1}); a.$(`S.plan[3].t = 'sst'; S.plan[3].parts[0].iv = ${JSON.stringify(PD_IV)}; save()`); mfImp(a, mfRideR(mfT(7, 30, 12), [[3600, null, 140]], 'Hinweg'), 'Hinweg'); a.$('save(); render()');
+  a.$(PD_AUS(75, 1)); eq([pdE(a).tg, pdE(a).score], ['i', null]); const t = pdKarte(a); ok(/60 Minuten gefahren\./.test(t) && !/ohne die Intervalle/.test(t), t); a.noErrors();
+});
+
+test('F73: gestern verpasst: nach der Fahrt kein Nachholen für heute, weder am Ruhetag noch bei offenem Rückweg', async () => {
+  const yd = "coPack = (f => () => { const pk = f(); pk._i.yd = {miss:true, missHard:true, sameWeek:true, m:60, titel:'Sweet Spot 3×12'}; return pk; })(coPack); mvCheck = () => ({warns:[]}); S.p.avail = [1, 1, 1, 1, 1, 1, 1]", id = a => a.$('coRule(coPack()).id');
+  const a = await pdApp({ohne:1}); a.$(`${pdWx(18)}; S.plan[3] = {...REST}; ${yd}`); eq(id(a), 'R10b', 'Lage erreicht'); 
+  const b = await pdApp(); b.$('analyze()'); b.$(`${pdWx(18)}; ${yd}`); ok(pdE(b).partial && !/^R10/.test(id(b)), 'offener Rückweg: ' + id(b)); b.$('S.plan[3] = {...REST}; save(); render()'); eq(id(b), 'RT', 'Ruhetag nach der Fahrt'); a.noErrors(); b.noErrors();
+});

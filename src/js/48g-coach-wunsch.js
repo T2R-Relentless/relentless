@@ -137,7 +137,13 @@ function coWuWochen(){
   if (S.wk + 1 <= coWuTot()) { try { out.push({w:S.wk + 1, woche:'naechste', cur:false, P:coPuWk(S.wk + 1) || genWeek(S.p, S.wk + 1), off:(S.ov && S.ov[S.wk + 1] && S.ov[S.wk + 1].off) || {}}); } catch (e) { elog(e); } }
   return out;
 }
-const coWuDone = (W, i) => !!W.cur && !!((S.done && S.done[i]) || (S.actual && S.actual[i]));
+/* F73: Pendeltag, erst ein Weg gefahren */
+const coWuHalb = (W, i) => { const x = W.cur && S.plan && S.plan[i], e = ((S.p && S.p.exe) || {})[S.wk + '-' + i]; return !!(x && x.parts && e && e.partial && !(S.done || {})[i]); };
+const coWuDone = (W, i) => !!W.cur && !!((S.done && S.done[i]) || (S.actual && S.actual[i]) || coWuHalb(W, i));
+/* F73: Pendeln aus- und einschalten geht auch nach dem Hinweg; gesperrt nur mit Haken, den nicht die App selbst gesetzt hat (13a) */
+const coWuPdZu = (W, i) => !!W.cur && !!(S.done && S.done[i]) && !exeTeilAuto(i);
+/* „erledigt“ im Paket: ein offener Rückweg ist nicht erledigt; ohne Pendeln (Haken der App) nur bei einer Frage zum Pendeln offen, damit „doch pendeln“ geht */
+const coWuPdErl = (W, i, txt) => coWuDone(W, i) && !coWuHalb(W, i) && !(/pend(?:el|le)|commut/i.test(String(txt || '')) && W.cur && exeTeilAuto(i));
 /* gesperrt: vorbei, gesperrter oder freigenommener Tag, Eventtag, Aktivierung, Rennen, Erholung nach dem Event, Urlaub */
 const coWuFix0 = (W, i) => { const x = W.P[i]; return (W.cur && i < todayIdx()) || !!W.off[i] || mvLocked(x) || rzFix(x) || (!!x && !!x.held && (mvLocked(x.held) || rzFix(x.held))); };
 const coWuFrei = (W, i) => !!W.cur && (!!(S.blocked && S.blocked[i]) || (!!coPuSim && !!(W.P[i] || {}).blocked)); /* selbst gesperrt (Wochenansicht oder tag_frei; F54 Teil 2: auch im simulierten Umbau) */
@@ -160,7 +166,7 @@ const coFsBytes = o => { try { return new TextEncoder().encode(JSON.stringify(o)
 function coWuPaket(txt, faden){
   if ((coVlOk() || coDaIrgend()) && !coWuPakRein) { coWuPakRein = true; try { return coW5Rein(() => coWuPaket(txt, faden)); } finally { coWuPakRein = false; } } /* F54: Paketbau mit w5 ohne Nebenwirkung auf S.wf */
   const L = lang() === 'en' ? 'en' : 'de', tage = [];
-  coWuWochen().forEach(W => W.P.forEach((x, i) => { tage.push({wd:CO_WD[i], woche:W.woche, art:coWuFrei(W, i) ? 'frei' : coWuArt(x), min:Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0))), titel:coWuTitel(x, L), erledigt:coWuDone(W, i), gesperrt:coWuFix0(W, i)}); }));
+  coWuWochen().forEach(W => W.P.forEach((x, i) => { tage.push({wd:CO_WD[i], woche:W.woche, art:coWuFrei(W, i) ? 'frei' : coWuArt(x), min:Math.max(0, Math.min(600, Math.round(x && x.m > 0 ? x.m : 0))), titel:coWuTitel(x, L), erledigt:coWuPdErl(W, i, txt), gesperrt:coWuFix0(W, i)}); }));
   const out = {v:'w4', sprache:L, heute:CO_WD[todayIdx()], wunsch:coWuOhneNamen(String(txt || '').trim(), L).slice(0, CO_WU_TXT), tage};
   const fit = coFsPaket(); if (fit && coFsBytes(fit) <= 1024) out.fit = fit; /* zu groß: ohne Steckbrief senden statt Ablehnung */
   const vl = coWuVerlauf(faden, !!out.fit, L); if (vl.length) out.verlauf = vl;
@@ -357,7 +363,7 @@ const CO_WU_FORM = ['=form', 'deine form', 'formkurve', 'in form', 'fitter', '=f
   'your form', 'progress', 'tired', 'fatigue', 'overtrain', 'recovered'];
 const CO_WU_TUN = ['ich verschieb', 'ich kürz', 'ich tausch', 'ich änder', 'ich plan', 'ich leg', 'ich mach', 'ich habe', 'ich hab', 'habe ich', 'hab ich', 'wird verschoben', 'wird gekürzt', 'schon verschoben', 'ist angepasst',
   /* F73: mit dem Gesprächston naheliegend: „Dann kürze ich …“, „ich streiche …“, “I'll shorten …” (jedes “I'll” wie schon “I will”) */
-  'kürze ich', 'verschiebe ich', 'tausche ich', 'verlege ich', 'streiche ich', 'ich streich', 'ich verleg', 'ich setz', 'ich nehm', "i'll", "i've", 'i have', 'i moved', 'i changed'];
+  'kürze ich', 'verschiebe ich', 'tausche ich', 'verlege ich', 'streiche ich', 'ich streich', 'ich verleg', 'ich setz', 'ich nehm', "i'll", 'i will', "i've", 'i have', 'i moved', 'i changed'];
 const CO_WU_SUPP = ['supplement', 'nahrungsergänz', 'kreatin', 'koffein', 'kaffee', '*espresso', '=cola', 'energy drink', 'energydrink', 'energiedrink', 'nitrat', 'rote bete', 'beta-alanin', 'natron', 'bicarbonat', 'magnesium', 'vitamin', '=eisen', 'protein', 'eiweiß',
   'kalorie', 'kcal', 'abnehm', '*diät', 'fasten', 'nüchtern', 'creatine', 'caffeine', 'coffee', 'beetroot', '=iron', 'calorie', '=diet', 'fasted', 'weight loss'];
 /* Fachprüfung F3, F9: mehr und länger, Ergebnisversprechen, Druck, Alter, Hitzetraining */
@@ -697,7 +703,7 @@ function coWuPruefK(ant0, o){
   if (A === 'verlaengern' || A === 'zusatz') return coPuJung() ? no(CO_PU_TXT.jung) : coWuMehr(a, o); /* F54 Teil 2, LF3: unter 18 nie länger oder zusätzlich */
   if (coWuCalm() && !CO_WU_RUHIG.includes(A)) return no('Gerade steht Erholung im Vordergrund. Ich kann eine Einheit nur kürzen, locker oder leichter machen oder den Tag freigeben.');
   const d = coWuDay(a.tag, WS), z = coWuDay(a.nach, WS);
-  const okTag = (q, ziel) => { if (!q) return 'Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.'; if (q.W.cur && q.i < t) return 'Vergangene Tage ändere ich nicht.'; if (coWuDone(q.W, q.i)) return `Den ${DAYS[q.i]} hast du schon erledigt.`;
+  const okTag = (q, ziel) => { if (!q) return 'Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.'; if (q.W.cur && q.i < t) return 'Vergangene Tage ändere ich nicht.'; if (['nicht_pendeln', 'doch_pendeln'].includes(A) ? coWuPdZu(q.W, q.i) : coWuDone(q.W, q.i)) return `Den ${DAYS[q.i]} hast du schon erledigt.`;
     if (coWuFix(q.W, q.i)) return ziel ? `Auf den ${DAYS[q.i]} lege ich nichts: Der Tag ist gesperrt.` : `Den ${DAYS[q.i]} ändere ich nicht: Eventtag, Aktivierung, Rennen und gesperrte Tage bleiben, wie sie sind.`; return ''; };
   const taper = q => coWuPh(q.W.w).key === 'taper';
   /* F44: rueck (Rücknahme, R12) ist frei; rs merkt den Stand vor und nach einem Umbau für R12 */

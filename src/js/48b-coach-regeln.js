@@ -82,7 +82,7 @@ function coRule(pk){
   return R('OK', null);
 }
 function coR10(pk){
-  const I = pk._i, yd = I.yd, t = I.t, e = pk.einheit; if (!yd.miss || !yd.sameWeek || t < 1) return null;
+  const I = pk._i, yd = I.yd, t = I.t, e = pk.einheit; if (I.done || !yd.miss || /* F73: heute schon gefahren (auch mit offenem Rückweg oder als Zusatzfahrt am Ruhetag): kein Nachholen heute */ !yd.sameWeek || t < 1) return null;
   if (!yd.missHard) return e ? {id:'R10a', kn:null, calm:false} : null;
   if (yd.test || yd.miss2 || I.r10w === S.wk || I.ill.injOk || (e && (paHard(S.plan[t]) || e.test || e.lang))) return null;
   /* freier Tag nur, wenn er verfügbar ist und die Zeit reicht */
