@@ -58,7 +58,7 @@ function wkAblWeg(x){
 }
 /* Nur aus Zeitgründen auf m Minuten gekürzt: Ab 45 Min. bleibt der Ablauf, darunter entfällt er ganz */
 const wkAblKurz = (x, m) => m < 45 && wkAblN(x) ? wkAblMerk(wkAblWeg(x), x.n) : x;
-/* abn {n, o}: Diese Einheit hieße ohne den Wegfall o. paSig rechnet damit, solange der Name n unverändert ist. So bleiben vor Version 274
+/* abn {n, o}: Diese Einheit hieße ohne den Wegfall o. paSig rechnet damit, solange der Name n unverändert ist. So bleiben vor Version 275
    gespeicherte Änderungen kommender Wochen gültig, und Pendeln ein und aus lässt sie nicht verfallen. */
 const wkAblMerk = (y, o) => y.n === o ? y : {...y, abn:{n:y.n, o}};
 const wkAblSigN = x => x.abn && x.abn.n === x.n ? x.abn.o : x.n;

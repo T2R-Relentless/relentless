@@ -203,9 +203,9 @@ test('Bewertung: richtig gefahrene Sprints (400 % FTP) bei 45/60/90 Min. sind �
   const c1 = G(r.e), c2 = G({...r.e, x:{...r.e.x, n:'Grundlage Z2'}}); ok(c1 && c1.hard !== 'hard', 'locker: ' + (c1 && c1.hard)); eq(c2.hard, 'hard', 'Gegenprobe'); c.noErrors();
 });
 
-test('Texte und Hinweis: neue Texte vollständig englisch, alte weiter übersetzt; Hinweis „wkabl“ nur mit passendem Tag, Knopf öffnet ihn; Neuigkeiten 274', async () => {
+test('Texte und Hinweis: neue Texte vollständig englisch, alte weiter übersetzt; Hinweis „wkabl“ nur mit passendem Tag, Knopf öffnet ihn; Neuigkeiten 275', async () => {
   const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']), D = "DYK.find(q => q[0] === 'wkabl')"; a.$('genWeek = () => S.plan.map(() => ({...REST}))'); eq(a.$(D + '[4]()'), false, 'ohne Tag kein Hinweis');
-  a.$(`S.plan[4] = ${JSON.stringify(AB.spr(60))}; save()`); eq(a.$(D + '[4]()'), true); a.page('settings'); a.$(`dykGo(${D}[3])`); await a.tick(150); wtIst1(a, 4, 'Hinweis'); ok(wtD(a).activeElement.classList.contains('wt-gk'), 'Fokus auf der Grafik'); eq(a.$('WN_DATA[274][0].go'), 'fn:wtDykAbl'); ok(a.$('APP_VERSION') >= 274);
+  a.$(`S.plan[4] = ${JSON.stringify(AB.spr(60))}; save()`); eq(a.$(D + '[4]()'), true); a.page('settings'); a.$(`dykGo(${D}[3])`); await a.tick(150); wtIst1(a, 4, 'Hinweis'); ok(wtD(a).activeElement.classList.contains('wt-gk'), 'Fokus auf der Grafik'); eq(a.$('WN_DATA[275][0].go'), 'fn:wtDykAbl'); ok(a.$('APP_VERSION') >= 275);
   const b = await abApp(), U = b.$('Array.from({length:20}, (_, w) => genWeek(S.p, w + 1)).flat()').filter(x => /^Grundlage mit (Sprints|Trittfrequenz)$/.test(x.n)), u = k => U.find(x => x.n.endsWith(k)); await b.en(); const E = [u('Sprints'), u('Trittfrequenz')].flatMap(x => [x.st, x.tip, x.cad]).concat(b.$(D + '[1]'));
   E.push('Zone 2, darin 2 Serien à 3×10 Sek. Maximalsprint aus dem Rollen, dazwischen je 3 Min. ganz locker, zwischen den Serien 10 Min. Zone 2. Die Sprints kurz und explosiv, nie müde sprinten.', '90 U/min, Blöcke 105–115');
   E.forEach(t => ok(!/[äöüß]|U\/min| und | mit /.test(b.w.trText(t)), b.w.trText(t))); ok(/10 sec from a rolling start: all-out, no power target/.test(b.w.trText(E[0])), b.w.trText(E[0])); a.noErrors(); b.noErrors();
