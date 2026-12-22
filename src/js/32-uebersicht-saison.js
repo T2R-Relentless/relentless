@@ -52,7 +52,7 @@ function tdSperreHeil(){
 function tdFix(p){
   try {
     if (!p || S.step !== 0 || !S.plan || !hasStarted(p)) return; tdSperreHeil();
-    /* Vormerkung aus „Woche planen“ für einen älteren Check (alt): schon vorher gemacht, also nichts mehr offen */
+    /* Vormerkung aus dem Sperren (16a) für einen älteren Check (alt): schon vorher gemacht, also nichts mehr offen */
     if (p.testDue && p.testDue.alt && testDoneSince(p, p.testDue.alt)) { delete p.testDue; if (S.d) delete S.d.testDue; save(); }
     if (p.owedSince == null) { p.owedSince = S.wk; save(); }
     const due = testOwed(p), dueOn = !!due && testDueWeek(p, S.wk);

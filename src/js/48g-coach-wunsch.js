@@ -687,7 +687,7 @@ function coWuPruefK(ant0, o){
   /* Pendeln aus und an, gesperrten Tag wieder freigeben (Fachregeln P1–P9, 30.11.2026); nur in der laufenden Woche (P8) */
   if (A === 'nicht_pendeln' || A === 'doch_pendeln' || A === 'tag_wieder') {
     if (!d) return no('Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.');
-    if (!d.W.cur) return no('Das passe ich nur in der laufenden Woche an. Für die nächste Woche trag es in der Woche unter „Woche im Voraus planen“ ein.');
+    if (!d.W.cur) return no('Das passe ich nur in der laufenden Woche an. Für die nächste Woche stellst du es in der Woche in den Details des Tages ein.');
     const W = d.W, B = W.P, i = d.i, x = B[i], ds = coWuDs(W, i), frei = coWuFrei(W, i) || !!(x && x.blocked);
     /* gleiche Absicht, andere Aktion: „doch fahren“ an einem gesperrten Tag gibt ihn frei, „wieder freigeben“ ohne Sperre nach „nicht pendeln“ pendelt wieder */
     if (A === 'doch_pendeln' && frei) return coWuPruef({...a, aktion:'tag_wieder'}, o);

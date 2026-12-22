@@ -23,7 +23,7 @@ export const KI_WU_FN = [
   {id:'day', z:'Tag in der Woche als nicht möglich markieren (Tag fällt aus)'},
   {id:'move', z:'Einheit in der Woche auf einen anderen Tag legen'},
   {id:'variant', z:'Andere Variante: Einheit gegen eine gleichwertige tauschen (Abwechslung)'},
-  {id:'woplan', z:'Woche planen: tauschen, sperren und verteilen (mehrere Tage ändern)'},
+  {id:'woplan', z:'Woche umplanen: tauschen, sperren und verteilen (mehrere Tage ändern)'},
   {id:'rd', z:'Freiwillige lockere Zusatzfahrt an freien Tagen (am Ruhetag fahren)'},
   {id:'commute', z:'Pendelfahrten zur Arbeit in der Woche eintragen (zählt das Pendeln)'},
   {id:'impcmp', z:'Wochenbilanz: wie verpasste Einheiten ausgeglichen werden (nachholen)'},

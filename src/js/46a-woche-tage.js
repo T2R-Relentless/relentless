@@ -29,6 +29,9 @@ function wtMerk(){ wtAlt = {s:wtSel, o:open}; }
 /* Tag der laufenden Woche zeigen (Hinweise, Verschieben); offene Details wechseln mit */
 function wtZeig(i, det){ vw = null; wtSel = {w:S.wk, i}; if (det || open != null) open = i; }
 
+/* Zieltag nach dem Verschieben oder Tauschen zeigen, auch in der gerade gezeigten kommenden Woche */
+function wtZiel(w, i){ if (w === S.wk) wtZeig(i); else if (wtW() === w) { wtSel = {w, i}; if (open != null) open = i; } }
+
 /* ---------- Zahlen ---------- */
 /* Laufende Woche: dieselbe Tagesregel wie hsTz auf „Heute“ (alle Fahrten des Tages, sonst geplanter Wert bei „Erledigt“).
    Vergangene Wochen: alle gespeicherten Fahrten. Kommende Wochen und Wochen ohne Fahrten: nur geplant (null). */
@@ -65,15 +68,17 @@ function wtProfil(x, sk, ist){
   const tr = x.parts ? x.parts.slice(0, -1).map(q => { t += q.m; return `<i class="wt-tr" style="left:${pc(t)}%"></i>`; }).join('') : '';
   return `<span class="wt-g" aria-hidden="true"><span class="wt-pf">${wkSvg(x, {mode:'mini', T:sk.T, top:mx, minW:0, h:+(mx * sk.py + 2).toFixed(2)})}${tr}</span>${ist > 0 ? `<i class="wt-ist" style="width:${pc(ist)}%"></i>` : ''}</span>`;
 }
+/* Zeile lässt sich ziehen: Einheit ab heute bzw. in einer kommenden Woche, nicht erledigt, kein Event- oder Kranktag */
+const wtZieh = (x, i, w, cur) => x.m > 0 && !!S.wk && (cur || w > S.wk) && !mvLocked(x) && !wpSick(x) && !(cur && (i < todayIdx() || S.done[i]));
 function wtRow(x, i, w, cur, sel, sk){
   const ride = x.m > 0, sm = strMap[i], mb = mobMap[i], heute = cur && i === todayIdx(), day = wkDay(w, i), ist = wtFahrt(w, i, cur);
   const dn = ride && wtDone(w, i, cur), zus = xrOfDay(w, i).length > 0 || mfDayRides(day).some(a => mfIsCommute(a.id)), offen = wtOffen(w, i);
   const mk = !mb ? '' : mb.n === 'Mobilität' ? 'mob' : 'stab', mbN = mk && /^(Mobilität|Stabilität)$/.test(mb.n) ? mb.n : 'Übungen'; /* andere Namen („Ruhetag“, „Nach der Fahrt“) sagen in der Zeile nichts */
   const ic = [dn ? wtIc('ok', 'erledigt', 'wt-iok') : '',
-    x.blocked ? wtIc('lock', 'gesperrt') : x.feel === 'sick' ? wtIc('adj', 'Krank') : x.adapted || x.cut || x.soft || x.moved || x.varOf ? wtIc('adj', 'Angepasst') : '',
-    ride && sm ? wtIc('str', 'Kraft') : '', ride && mb ? wtIc(mk, mbN) : '', rzBadge(x, wkDay(w, i)) ? wtIc('reise', 'Reise') : '', zus ? wtIc('plus', 'Zusätzliche Fahrt') : ''].join('');
+    x.blocked || (!cur && wpOvOff(w, i)) ? wtIc('lock', 'gesperrt') : x.feel === 'sick' ? wtIc('adj', 'Krank') : x.adapted || x.cut || x.soft || x.moved || x.varOf ? wtIc('adj', 'Angepasst') : '',
+    ride && sm ? wtIc('str', 'Kraft') : '', ride && mb ? wtIc(mk, mbN) : '', rzBadge(x, day) || rzWpMark(day) ? wtIc('reise', 'Reise') : '', zus ? wtIc('plus', 'Zusätzliche Fahrt') : ''].join('');
   const frei = `<span>${esc(sm && x.n === 'Ruhetag' ? 'Radfrei' : x.n)}</span>${sm ? ` · <span>Kraft ${mm(sm.m)}</span>` : ''}${mb ? ` · <span>${mbN} ${mm(mb.m)}</span>` : ''}`;
-  const zieh = (cur && i >= todayIdx() && !S.done[i] && ride) || (!cur && S.wk && w > S.wk && ride && !mvLocked(x)); /* 37: lange drücken und ziehen; data-ziel = Tag als Ziel, geprüft mit mvTargets */
+  const zieh = wtZieh(x, i, w, cur); /* 37: lange drücken und ziehen; data-ziel = Tag als Ziel, geprüft mit wpZiele */
   return `<button type="button" class="wt-row${heute ? ' wt-heute' : ''}${ride ? '' : ' wt-frei'}${cur && flashIdx === i ? ' flash' : ''}" data-day="${zieh ? i : ''}" data-ziel="${i}" aria-pressed="${sel === i}" style="--b:${i * 60}ms" onclick="wtPick(${ja(i)})"><span class="wt-d"><span aria-hidden="true">${SD[i]}</span><span class="sr-only">${DAYS[i]}</span>${heute ? '<span class="sr-only">, </span><span class="sr-only">Heute</span>' : ''}<span class="sr-only">: </span></span><span class="wt-m"><span class="wt-n"><span class="wt-nm">${ride ? esc(x.n) : frei}</span>${ic}${offen ? `<span class="wt-of">${svgI(WT_IC.ask, 14)}<span class="sr-only">, </span><span>Zuordnung offen</span></span>` : ''}</span>${ride ? wtProfil(x, sk, ist) : ''}</span><span class="wt-z">${ride ? `<span class="sr-only">, </span><span aria-hidden="true">${impHm(x.m)}</span><span class="sr-only">${mm(x.m)}</span>` : '<span aria-hidden="true">–</span>'}</span></button>`;
 }
 function wtHero(p, w, plan, cur, sel, tm, tt){
@@ -81,7 +86,7 @@ function wtHero(p, w, plan, cur, sel, tm, tt){
   const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Gefahren oder erledigt, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
     : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
   wtAkt = sel;
-  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p></div>`;
+  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, sk)).join('')}</div><p class="wt-leg"><span>Breite: Dauer</span> · <span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: Tage tauschen</p>' : ''}</div>`;
 }
 
 /* ---------- Markierung des gewählten Tages (Muster lbcIndSync, senkrecht) ---------- */

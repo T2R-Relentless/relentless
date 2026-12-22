@@ -16,7 +16,7 @@ const srPlain = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&shy;/g, '
 const SR_T = {
   tire:'Reifendruck', wvor:'Essen vor dem Training', wnach:'Essen nach dem Training', clo:'Kleidung für heute', wx:'Wetter', fuel:'Essen zur Einheit', feel:'Befinden',
   hr:'Puls eintragen', age:'Alter und Erholung', hk:'FTP und Gewicht eintragen', tb:'Zeitbudget je Jahreszeit', vac:'Urlaub ohne Rad', rz:'Reisemodus', shift:'Planstart verschieben',
-  day:'Tag nicht möglich', move:'Einheit verschieben', variant:'Andere Variante', woplan:'Woche planen', rd:'Lockere Zusatzfahrt', commute:'Pendeln', impcmp:'Wochenbilanz',
+  day:'Tag sperren', move:'Einheit verschieben', variant:'Andere Variante', woplan:'Tage tauschen', rd:'Lockere Zusatzfahrt', commute:'Pendeln', impcmp:'Wochenbilanz',
   ms:'Fitness-Checks', check:'Plan-Check', subs:'Rennen der Saison', evedit:'Events bearbeiten', lim:'Zeitlimit des Events', evall:'Einschätzung je Rennen', tpshort:'Zwei Rennen kurz nacheinander',
   form:'Formkurve', pb:'Bestwerte', mmprof:'Leistungsprofil', vo2:'VO2max', tsslb:'Trainingsbelastung (TSS)', logbook:'Logbuch', up:'Fahrt hochladen', trace:'Fahrtbewertung', route:'Höhenprofil',
   mfday:'Zwei Fahrten an einem Tag', ex:'Kraftübungen', mob:'Mobilitätsroutinen', seq:'Übungsablauf mit Tönen', sci:'Wissen', exp:'Export', fw:'Wochenpaket für Garmin', garmin:'Garmin Connect verbinden',
@@ -59,7 +59,7 @@ const SR_SYN = [
   [['wx', 'clo', 'set-wx'], 'wetter weather regen kaelte kleidung clothing anziehen'],
   [['age', 'set-age'], 'alter age geburtsdatum birthday'],
   [['shift', 'vac'], 'pause krank krankheit sick'],
-  [['move', 'day', 'woplan'], 'tauschen verschieben swap move'],
+  [['move', 'day', 'woplan'], 'tauschen verschieben swap move'], [['day', 'woplan'], 'tag nicht moeglich sperren woche planen block plan week'],
   [['coach', 'cowu', 'set-coach', 'coki', 'copu'], 'coach ki ai assistent fragen pro'],
   [['check', 'seasonchk'], 'ziel goal zielzeit'],
   [['form', 'tsslb'], 'ctl atl tsb fitness ermuedung fatigue'],

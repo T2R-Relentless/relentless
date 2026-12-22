@@ -26,7 +26,7 @@ const CO_FN = {
   day:{z:'Ist ein Tag nicht möglich, markierst du ihn in der Woche.'},
   move:{z:'Eine Einheit legst du in der Woche auf einen anderen Tag.'},
   variant:{z:'„Andere Variante“ tauscht eine Einheit gegen eine gleichwertige.'},
-  woplan:{z:'Unter „Woche planen“ tauschst, sperrst und verteilst du die Woche.'},
+  woplan:{z:'In der Woche tauschst du Tage durch Halten und Ziehen, gesperrt wird in den Details des Tages.'},
   rd:{z:'An freien Tagen planst du eine freiwillige lockere Zusatzfahrt ein.'},
   commute:{z:'Pendelfahrten zur Arbeit trägst du in der Woche ein.', ok:() => isComm(S.p)},
   impcmp:{z:'Die Wochenbilanz zeigt, wie verpasste Einheiten ausgeglichen werden.', ok:() => impDykOk()},

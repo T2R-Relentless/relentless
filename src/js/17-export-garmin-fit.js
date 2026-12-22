@@ -135,7 +135,7 @@ function dayActs(x, i, cur, dn){
   const done = x.m && cur ? `<button onclick="tick(${ja(i)})" class="${dn ? 'ghost' : 'btn'} w-full" style="min-height:44px;${esc(dn ? 'color:var(--ok);border-color:var(--ok)' : '')}">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : '';
   const und = x.adapted && cur ? `<button onclick="undo(${ja(i)}, 'orig')" class="ghost w-full !py-2 text-sm" style="min-height:44px">Originaleinheit wiederherstellen</button>` : '';
   const c = ctl(x, i, cur), n = (c.match(/<button/g) || []).length;
-  const adj = n < 2 ? (c ? `<div class="flex flex-wrap gap-2">${c}</div>` : '')
+  const adj = !x.m ? (c ? `<div class="dgrid" style="padding:0${n < 2 ? ';grid-template-columns:1fr' : ''}">${c}</div>` : '') /* F70: Ruhetag und gesperrter Tag ohne weitere Klappe */ : n < 2 ? (c ? `<div class="flex flex-wrap gap-2">${c}</div>` : '')
     : `<details class="wsec dadj"${dayAdjOpen === i || feelOpen === i ? ' open' : ''} ontoggle="dayAdjOpen=this.open?${ja(i)}:(dayAdjOpen===${ja(i)}?null:dayAdjOpen)"><summary><span><span class="block font-semibold">Einheit anpassen</span><span class="mt-0.5 block text-xs" style="color:var(--mute)">Zeit, Tag oder Befinden passen nicht? Hier änderst du die Einheit.</span></span><span class="wchev" aria-hidden="true">▾</span></summary><div class="dgrid">${c}</div></details>`;
   return done || und || adj ? `<div class="grid gap-2">${done}${und}${adj}</div>` : '';
 }
@@ -167,7 +167,7 @@ function dayCard(x, i, cur = true){ try { /* npOver gilt nur während dieses Auf
     const tabBar = tabs.length > 1 ? `<div class="dtabs" role="tablist">${tabs.map(([k, l]) => { const d = k === 'ride' ? dn : k === 'str' ? sDn : mDn; return `<button role="tab" aria-selected="${tab === k}" class="${esc(tab === k ? 'on' : '')}" style="flex-direction:column;gap:2px;padding:.6rem .3rem" onclick="setTab(${ja(i)},'${ja(k)}')"><span style="display:flex;align-items:center;gap:6px">${mini(k === 'mob' ? mk : k, tab === k ? '#fff' : undefined)}${esc(l)}${d ? ' ✓' : ''}</span><span style="font-size:.7rem;font-weight:500;opacity:.8">${mm(tmin(k))}</span></button>`; }).join('')}</div>${order}` : '';
     const more = tab === 'ride' && extras ? `<div class="flex flex-wrap items-center gap-2 p-2.5" style="background:#e6f7f6;border:1px solid var(--ice)"><span class="text-sm font-semibold">Zusätzlich an diesem Tag:</span>${sm ? `<button class="ghost !px-3 !py-1.5 text-sm" onclick="setTab(${ja(i)},'str')">Kraft ${mm(sm.m)} · Übungen ›</button>` : ''}${mb ? `<button class="ghost !px-3 !py-1.5 text-sm" onclick="setTab(${ja(i)},'mob')">${esc(mb.n)} ${mm(mb.m)} · Übungen ›</button>` : ''}</div>` : '';
     const pane = tab === 'str' ? strBlock(i, cur, true) : tab === 'mob' ? mobBlock(i, cur, true) : more + ride;
-    det = `<div class="space-y-3 border-t px-4 pb-4 pt-3 text-sm" style="border-color:var(--line)">${bd.more.length ? `<div class="flex flex-wrap items-center gap-2">${bd.more.join('')}</div>` : ''}${tabBar}${pane}</div>`;
+    det = `<div class="space-y-3 border-t px-4 pb-4 pt-3 text-sm" style="border-color:var(--line)">${bd.more.length ? `<div class="flex flex-wrap items-center gap-2">${bd.more.join('')}</div>` : ''}${tabBar}${pane}${!x.m && extras ? dayActs(x, i, cur, dn) : '' /* F70: Radfreier Tag mit Kraft oder Mobilität hat keinen Reiter „Rad“ */}</div>`;
   }
   /* F70: Grafik immer sichtbar, Details darunter aufklappbar; Ziehen (data-day) und Aufblinken sitzen an der Tageszeile (wtRow) */
   const gr = x.m > 0 ? `<div class="wt-gk">${wkSvg(x, {noSum:true, crop:true})}</div>` : '';

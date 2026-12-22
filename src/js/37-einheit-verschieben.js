@@ -37,10 +37,14 @@ function mvPickDay(i, j){
   if (mvRide(mvPlan(mvW())[j])) { mvAsk.step = 'occ'; return render(); }
   mvMode('move');
 }
-function mvMode(mode){ const a = mvAsk; if (!a || (a.co && mode === 'both')) return; a.mode = mode; /* F39: aus dem Coach nie „beide an einem Tag“ (V4) */ const c = mvCheck(a.i, a.j, mode); if (!c.warns.length) return mvDo(false); a.step = 'warn'; a.warns = c.warns; a.easy = c.easy; render(); }
+/* F70: Eigenes Verschieben (Ziehen, „Verschieben“, „Andere Einheit heute“) prüft mit den vollen Regeln (wpSwapCheck: Fitness-Check, Abstand,
+   Tapering, Krankheit, Sperren) und führt mit wpDoSwap aus (a.wp); Vorschläge des Coachs (a.co) weiter mit mvCheck und mvDo. */
+function mvMode(mode){ const a = mvAsk; if (!a || (a.co && mode === 'both')) return; a.mode = mode; /* F39: aus dem Coach nie „beide an einem Tag“ (V4) */
+  const c = a.co ? mvCheck(a.i, a.j, mode) : wpSwapCheck(mvW(), a.i, a.j, mode === 'both'); a.wp = !a.co; if (c.no) { a.step = 'no'; a.t = c.no; return render(); } if (!c.warns.length) return mvDo(false); a.step = 'warn'; a.warns = c.warns; a.easy = c.easy; render(); }
 const mvEasy = o => ({...D('base', 'Grundlage Z2', Math.min(75, o.m), 56, 72, '90 U/min', `Locker in Zone 2 statt „${o.n}“, weil sonst zwei harte Tage aufeinander folgen.`, 'Zwei harte Tage hintereinander kosten mehr, als sie bringen.'), adapted:true, orig:o});
 function mvDo(easy){
-  const a = mvAsk; if (!a) return; const w = mvW(), P0 = mvPlan(w), x = P0[a.i], y = P0[a.j];
+  const a = mvAsk; if (!a) return; if (a.wp && a.mode !== 'both') { const w = mvW(); mvAsk = null; mvToday = false; return wpDoSwap(w, a.i, a.j, a.mode, easy && a.easy != null ? a.easy : null); }
+  const w = mvW(), P0 = mvPlan(w), x = P0[a.i], y = P0[a.j];
   bkPre(a.co && typeof CO_KN !== 'undefined' ? 'Vom Coach vorgeschlagen: ' + CO_KN[a.co] : 'Vor dem Verschieben einer Einheit');
   /* F39: Coach-Vorschlag gilt erst mit der Ausführung als genutzt (ein Vorschlag pro Tag), Abbrechen verbraucht ihn nicht */
   if (a.co && S.coach) { S.coach.act = {d:iso(0), r:a.cor || '', k:a.co}; if (a.co === 'mvmiss') S.coach.r10w = S.wk; }
@@ -49,27 +53,31 @@ function mvDo(easy){
     /* kommende Woche: als Änderung dieser Woche speichern, wird bei jedem Erzeugen der Woche wieder angewendet */
     woAdd(w, {op:'mv', i:a.i, j:a.j, mode:a.mode, easy:easy && a.easy != null ? a.easy : null, a:coWuPreSig(w, a.i), b:coWuPreSig(w, a.j), n:x.n}); /* F45: Signatur */
     note(`Woche ${w}: ${DAYS[a.i]} verschoben`, txt + (easy && a.easy != null ? ` ${DAYS[a.easy]} ist dann locker.` : ''), -1);
-    if (wtW() === w) { wtSel = {w, i:a.j}; if (open != null) open = a.j; } /* F70: Zieltag zeigen */
   } else {
     const P = mvSim(a.i, a.j, a.mode);
     if (easy && a.easy != null) P[a.easy] = mvEasy(P[a.easy]);
-    S.plan = P; flashIdx = a.j; wtZeig(a.j); /* F70: Zieltag zeigen */ woClearCur();
+    S.plan = P; flashIdx = a.j; woClearCur();
     note(`${DAYS[a.i]} verschoben`, txt + (easy && a.easy != null ? ` ${DAYS[a.easy]} ist jetzt locker.` : ''), -1);
   }
-  mvAsk = null; mvToday = false; save(); render();
+  wtZiel(w, a.j); mvAsk = null; mvToday = false; save(); render();
 }
+/* Gemeinsamer Rahmen der Dialoge (auch wpModal in 16a) */
+const mvBtn = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} lbl" style="width:100%;min-height:44px;text-align:center" onclick="${fn}">${l}</button>`;
+const mvBox = (t, body, zu, end = 'Abbrechen') => `<div class="exov" role="dialog" aria-modal="true" aria-label="${esc(t)}" onclick="if(event.target===this)${zu}"><div class="exbox"><div class="flex items-start gap-2"><p class="hd flex-1 text-xl font-semibold">${esc(t)}</p><button class="ghost !px-3 !py-1" style="min-width:44px;min-height:44px" aria-label="Schließen" onclick="${zu}">${ic('close', 22)}</button></div>${body}<button class="mt-3 text-sm" style="color:var(--mute);background:none;border:0;min-height:44px" onclick="${zu}">${end}</button></div></div>`;
 /* Dialog (Woche und Startseite) */
 function mvModal(){
   const a = mvAsk; if (!a || !S.plan) return ''; const MP = mvPlan(mvW()); if (!MP[a.i]) return '';
-  const x = MP[a.i], btn = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} lbl" style="width:100%;min-height:44px;text-align:center" onclick="${fn}">${l}</button>`;
+  const x = MP[a.i], btn = mvBtn;
+  if (a.step === 'no') return mvBox('Einheit verschieben', `<p class="mt-2 text-sm">${esc(a.t)}</p>`, 'mvClose()', 'Schließen');
+  if (a.step === 'warn' && a.wp && a.mode !== 'both') return mvBox(a.mode === 'swap' ? `${DAYS[a.i]} und ${DAYS[a.j]} tauschen?` : `${DAYS[a.i]} auf ${DAYS[a.j]} verschieben?`, wpWarnUi(a, 'mvDo'), 'mvClose()');
   let body = '';
-  if (a.step === 'day') { const L = mvTargets(a.i, mvW());
+  if (a.step === 'day') { const L = a.co ? mvTargets(a.i, mvW()) : wpZiele(a.i, mvW());
     body = `<p class="mt-2 text-sm">Auf welchen Tag soll „<span data-noi18n>${esc(x.n)}</span>“?</p><div class="mt-3 flex flex-wrap gap-2">${L.map(j => `<button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="mvPickDay(${ja(a.i)},${ja(j)})">${SD[j]}${mvRide(MP[j]) ? ' · belegt' : ' · frei'}</button>`).join('') || '<span class="text-sm" style="color:var(--mute)">Diese Woche ist kein Tag mehr frei.</span>'}</div>`; }
   else if (a.step === 'occ') { const y = MP[a.j];
     body = `<p class="mt-2 text-sm">Am ${DAYS[a.j]} steht schon „<span data-noi18n>${esc(y.n)}</span>“ (${mm(y.m)}).</p><div class="mt-3 space-y-2">${btn("mvMode('swap')", `Tauschen: „${esc(y.n)}“ auf ${DAYS[a.i]}`, true)}${a.co ? '' : btn("mvMode('both')", 'Beide an diesem Tag', false)}</div>`; }
   else if (a.step === 'warn') {
     body = `<div class="mt-2 space-y-2 text-sm">${a.warns.map(w => `<p class="flex gap-2">${ic('warn', 18, 'margin-top:2px;color:var(--teal)')}<span>${w}</span></p>`).join('')}</div><div class="mt-3 space-y-2">${a.easy != null ? btn('mvDo(true)', `Verschieben und ${DAYS[a.easy]} locker fahren`, true) : ''}${btn('mvDo(false)', 'Trotzdem so verschieben', a.easy == null)}</div>`; }
-  return `<div class="exov" role="dialog" aria-modal="true" aria-label="Einheit verschieben" onclick="if(event.target===this)mvClose()"><div class="exbox"><div class="flex items-start gap-2"><p class="hd flex-1 text-xl font-semibold">Einheit verschieben</p><button class="ghost !px-3 !py-1" style="min-width:44px;min-height:44px" aria-label="Schließen" onclick="mvClose()">${ic('close', 22)}</button></div>${body}<button class="mt-3 text-sm" style="color:var(--mute);background:none;border:0;min-height:44px" onclick="mvClose()">Abbrechen</button></div></div>`;
+  return mvBox('Einheit verschieben', body, 'mvClose()');
 }
 /* Startseite: andere Einheit heute fahren */
 function mvTodayCard(){
@@ -79,7 +87,7 @@ function mvTodayCard(){
   return `<section class="panel p-3"><button class="flex w-full items-center gap-2 text-left text-sm font-semibold" style="background:none;border:0;min-height:44px;color:var(--teal)" aria-expanded="${!!mvToday}" onclick="mvToday=!mvToday;render()"><span class="flex-1">Andere Einheit heute fahren</span>${ic(mvToday ? 'chevD' : 'chevR', 20)}</button>${mvToday ? `<div class="mt-1 space-y-2">${L.map(j => `<button class="ghost lbl w-full" style="min-height:44px" onclick="mvAsk={i:${ja(j)},w:S.wk};mvPickDay(${ja(j)},${ja(t)})">${SD[j]} · <span data-noi18n>${esc(S.plan[j].n)}</span> ${mm(S.plan[j].m)}</button>`).join('')}</div>` : ''}</section>`;
 }
 /* Woche: Tageszeile gedrückt halten und auf einen anderen Tag ziehen (F70). Freier Tag: verschieben; belegter Tag: tauschen, mit denselben
-   Prüfungen wie im Dialog (mvMode) und „Rückgängig“. „Beide an einem Tag“ gibt es weiter über „Verschieben“ in der Tageskarte.
+   Prüfungen wie im Dialog (mvMode, wpSwapCheck) und „Rückgängig“. „Beide an einem Tag“ gibt es weiter über „Verschieben“ in der Tageskarte.
    Auf dem Telefon beginnt der Browser beim Bewegen sonst zu scrollen und bricht die Zeigerereignisse ab (pointercancel). Deshalb hält mvZieh das
    Scrollen an, solange gezogen wird; der Handler muss nicht passiv sein und schon vor dem Berühren an der Liste hängen (iOS). */
 let mvZiehAn = false;
@@ -87,14 +95,14 @@ function mvZieh(l){ if (l) l.addEventListener('touchmove', e => { if (mvZiehAn &
 (function(){
   let tm = null, row = null, src = null, ziele = [], sx = 0, sy = 0, sc = 0, px = 0, py = 0, raf = 0, just = false;
   const w = () => typeof strWeek === 'number' ? strWeek : S.wk;
-  /* Zieltag unter dem Finger, dieselben Ziele wie „Verschieben“ in der Tageskarte (mvTargets), also auch freie Tage */
+  /* Zieltag unter dem Finger, dieselben Ziele wie „Verschieben“ in der Tageskarte (wpZiele), also auch freie Tage */
   const ziel = () => { const t = document.elementFromPoint(px, py), c = t && t.closest && t.closest('[data-ziel]'); return c && ziele.includes(+c.dataset.ziel) ? c : null; };
   const zeig = () => { if (!row) return; row.style.transform = `translateY(${Math.round(py - sy + scrollY - sc)}px)`; const c = ziel(); document.querySelectorAll('[data-ziel].wt-hin').forEach(q => { if (q !== c) q.classList.remove('wt-hin'); }); if (c) c.classList.add('wt-hin'); };
   /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind (Menüleiste unten etwa 70 px) */
   const lauf = () => { if (!mvZiehAn) return; const d = py > innerHeight - 110 ? 8 : py < 90 ? -8 : 0; if (d) { window.scrollBy(0, d); zeig(); } raf = requestAnimationFrame(lauf); };
   const aus = () => { clearTimeout(tm); tm = null; cancelAnimationFrame(raf); mvZiehAn = false; if (row) { row.classList.remove('wt-zieh'); row.style.transform = ''; } row = null; document.querySelectorAll('.wt-hin,.wt-nein').forEach(q => q.classList.remove('wt-hin', 'wt-nein')); };
   document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '' || e.isPrimary === false || e.button > 0) return; aus(); src = +c.dataset.day; sx = px = e.clientX; sy = py = e.clientY; sc = scrollY;
-    tm = setTimeout(() => { tm = null; if (!c.isConnected) return; mvZiehAn = true; row = c; ziele = mvTargets(src, w()); c.classList.add('wt-zieh'); document.querySelectorAll('[data-ziel]').forEach(q => { if (q !== c && !ziele.includes(+q.dataset.ziel)) q.classList.add('wt-nein'); }); try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } raf = requestAnimationFrame(lauf); }, 350); }, {passive:true});
+    tm = setTimeout(() => { tm = null; if (!c.isConnected) return; mvZiehAn = true; row = c; ziele = wpZiele(src, w()); c.classList.add('wt-zieh'); document.querySelectorAll('[data-ziel]').forEach(q => { if (q !== c && !ziele.includes(+q.dataset.ziel)) q.classList.add('wt-nein'); }); try { navigator.vibrate && navigator.vibrate(15); } catch (er) { elog(er); } raf = requestAnimationFrame(lauf); }, 350); }, {passive:true});
   document.addEventListener('pointermove', e => { if (!mvZiehAn) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(tm); tm = null; } return; } px = e.clientX; py = e.clientY; zeig(); });
   /* B3: Den folgenden Klick nur unterdrücken, wenn wirklich auf einen anderen Tag gezogen wurde. Langes Drücken ohne Ziehen bleibt ein normaler Tipp. */
   document.addEventListener('pointerup', e => { if (!mvZiehAn) { clearTimeout(tm); tm = null; return; } px = e.clientX; py = e.clientY; const c = ziel(), i = src; aus();

@@ -180,9 +180,8 @@ const bkWhen = t => { const d = new Date(t); return fmt(lstr(d)) + ', ' + d.toTi
 let bkUndoKarte = 0;
 function bkUndoBar(){
   if (!bkUndo || bkUndo.zu || Date.now() - bkUndo.at > 10 * 60e3) return '';
-  if (bkUndo.wp && wpShown()) return ''; /* F45: „Woche planen“ zeigt die Leiste selbst */
   if (bkUndoKarte) return '';
-  return `<div class="wp-undo ubar" role="status" id="fx-bkundo"><span class="min-w-0 flex-1"><span class="ubar-t block">Vorheriger Stand gesichert.</span><span class="ubar-w block text-xs">${esc(bkUndo.why)}</span></span><button onclick="bkUndoGo()">Rückgängig</button><button class="ubar-x" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
+  return `<div class="wp-undo ubar" role="status" id="fx-bkundo"><span class="min-w-0 flex-1">${bkUndo.wp ? `<span class="ubar-t block">${esc(bkUndo.why)}</span>` /* F70: Umplanen der Woche nennt nur die Änderung */ : `<span class="ubar-t block">Vorheriger Stand gesichert.</span><span class="ubar-w block text-xs">${esc(bkUndo.why)}</span>`}</span><button onclick="bkUndoGo()">Rückgängig</button><button class="ubar-x" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
 }
 
 /* ---------- Automatische Sicherungen im Gerät (Liste unter „Meine Pläne“) ---------- */
