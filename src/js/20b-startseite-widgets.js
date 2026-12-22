@@ -118,7 +118,7 @@ function hsTagIst(i, w){
 }
 /* Trainingszeit der Planwoche wie weekStrip/Wochenrückblick: Fahrtzeit (hsTagIst), sonst geplante Minuten der erledigten Einheit; kommende Tage ohne Wert */
 function hsTz(){
-  const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = todayIdx(), r = wdRech(S.wk, plan, S.done, t);
+  const p = S.p, plan = S.plan; if (!p || !plan || !hasStarted(p)) return null; const t = wkTag(), r = wdRech(S.wk, plan, S.done, t);
   return {sum:r.dm, tage:r.tage, plan:r.plan, t};
 }
 /* Gemeinsame Rechnung einer Planwoche (Regeln W1 und W2 in claude/plan-fix-wochenzahlen-2026-12-22.md) für „Heute“, „Woche“, „Fortschritt“ und die
@@ -137,7 +137,7 @@ const wdAk = (w, plan, done, t) => { const r = wdRech(w, plan, done, t == null ?
 const wdAnz = r => r && r.ak ? {...r, ...r.ak} : r;
 /* Laufende Woche mit Zustand (W3 bis W5). dy je Tag: r Ruhetag, d erledigt, m nicht erledigt, s krank, e entfallen (gesperrt, Schmerzen), p geplant */
 function wdZahl(){
-  const plan = S.plan || [], done = S.done || {}, started = hasStarted(S.p), t = started ? todayIdx() : -1, R = wdRech(S.wk, plan, done, t);
+  const plan = S.plan || [], done = S.done || {}, started = hasStarted(S.p), t = !started ? -1 : wkVorbei() ? 7 : todayIdx(), R = wdRech(S.wk, plan, done, t); /* 7: Woche vorbei (Planende), kein Tag ist mehr heute */
   let krank = 0, weg = 0, miss = 0, nxt = -1, soll = 0, ist = 0;
   const dy = plan.map((x, i) => { const m = R.plan[i];
     if (m) { const ok = i <= t && !!done[i]; if (i < t) { soll += m; ist += R.tage[i]; if (!ok) miss++; } if (i >= t && !ok && nxt < 0) nxt = i; return ok ? 'd' : i < t ? 'm' : 'p'; }

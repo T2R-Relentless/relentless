@@ -34,7 +34,7 @@ const rcPrevMon = k => { const [y, m] = k.split('-').map(Number); return lstr(ne
 /* Wochenbilanzen des Plans mit Datum */
 function rcWeeks(){
   const p = S.p; if (!p || !p.start) return [];
-  const wh = {...(p.wh || {})}; if (hasStarted(p) && S.plan && S.wk) { try { wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ak:wdAk(S.wk, S.plan, S.done, todayIdx()), live:1}; } catch (e) { elog(e); } }
+  const wh = {...(p.wh || {})}; if (hasStarted(p) && S.plan && S.wk) { try { wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ak:wdAk(S.wk, S.plan, S.done, wkTag()), live:1}; } catch (e) { elog(e); } }
   return Object.keys(wh).map(Number).sort((a, b) => a - b).map(w => ({...wh[w], w, from:addD(p.start, (w - 1) * 7), to:addD(p.start, (w - 1) * 7 + 6)}));
 }
 const rcEvals = () => { const p = S.p || {}; return [...Object.entries(p.exe || {}).map(([k, e]) => ({...e, k, day:(e.a && e.a.day) || null})), ...Object.values(p.exeP || {}).flat().filter(Boolean).map(e => ({...e, day:(e.a && e.a.day) || null}))].filter(e => e.day); };

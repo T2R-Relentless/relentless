@@ -194,7 +194,7 @@ function progCard(){
     <path d="${step}" class="ftpl"/>
     ${tests.map(t => `<circle cx="${X(t.w)}" cy="${Y(t.v)}" r="4.5" class="tdot"/>`).join('')}</svg>`;
   /* Wochenumfang und Fitness */
-  const wh = {}; Object.entries(p.wh || {}).forEach(([w, r]) => { wh[w] = wdAnz(r); }); if (hasStarted(p) && S.plan) wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ...wdAk(S.wk, S.plan, S.done, todayIdx())};
+  const wh = {}; Object.entries(p.wh || {}).forEach(([w, r]) => { wh[w] = wdAnz(r); }); if (hasStarted(p) && S.plan) wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ...wdAk(S.wk, S.plan, S.done, wkTag())};
   const ws = Object.keys(wh).map(Number).filter(w => w <= cw).sort((a, b) => a - b);
   let vol = '';
   if (ws.length) {

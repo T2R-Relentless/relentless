@@ -269,7 +269,7 @@ function exeAdapt(e, i){
   else if (e.verdict === 'nodata') e.adj = e.x && e.x.t === 'test' ? 'Trag dein Testergebnis beim Fitness-Check ein. Erst dann vergleicht die App es mit dem erwarteten Bereich.' : 'Der Plan läuft wie vorgesehen weiter.';
   else e.adj = e.score >= 70 ? 'Der Plan läuft wie vorgesehen weiter.' : 'Der Plan läuft wie vorgesehen weiter. Achte bei der nächsten Einheit auf die Vorgaben.';
 }
-const exeKommt = i => hasStarted(S.p) && i > todayIdx();
+const exeKommt = i => hasStarted(S.p) && i > wkTag();
 async function exeUpload(inp, i, p){
   const f = inp.files && inp.files[0]; inp.value = ''; if (!f || !S.p) return;
   /* Kommender Tag: Die Fahrt von heute bekäme sonst das Datum von morgen. Vor dem Planstart geht es wie bisher. */

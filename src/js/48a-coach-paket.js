@@ -90,7 +90,7 @@ function coPack(){
   const fitT = coFitHeute() && !x.feel; /* F50: „Fit und motiviert“ heute, ohne Befindens-Anpassung des Tages */
   let hs = null; try { hs = coHrSig(); } catch (e) { elog(e); }
   let gap = null; try { gap = gapInfo(); } catch (e) { elog(e); }
-  let zeit = null; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, cur = wdZahl(); try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } const lw = wdAnz((p.wh || {})[S.wk - 1]); zeit = {stdDieseWoche:coR(cur.dm / 60, 2), stdLetzteWoche:lw ? coR((lw.dm || 0) / 60, 2) : null}; } catch (e) { elog(e); }
+  let zeit = null; try { const cur = wdZahl(), lw = wdAnz((p.wh || {})[S.wk - 1]); zeit = {stdDieseWoche:coR(cur.dm / 60, 2), stdLetzteWoche:lw ? coR((lw.dm || 0) / 60, 2) : null}; } catch (e) { elog(e); }
   let kraft = ''; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, {sm, mb} = sickMaps(p, S.wk, S.plan); /* F48 */ try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } kraft = sm[t] ? 'str' : mb[t] ? (mb[t].n === 'Mobilität' ? 'mob' : 'stab') : ''; } catch (e) { elog(e); }
   const nx = (() => { try { const y = t < 6 ? S.plan[t + 1] : genWeek(p, Math.min(S.wk + 1, ph.length ? ph[ph.length - 1].to : S.wk + 1))[0]; return y && y.m > 0 && y.t !== 'rest' ? {titel:y.n, dauerMin:Math.round(y.m / 5) * 5, t:y.t, lo:y.lo, hi:y.hi} : null; } catch (e) { elog(e); return null; } })();
   const hard = ride && (HARD.includes(x.t) || x.t === 'test' || x.t === 'race'), long = ride && (x.t === 'long' || x.m >= 150);

@@ -119,11 +119,14 @@ function heroFeel0Btn(){
   const x = (S.plan || [])[todayIdx()]; if (!x) return '';
   return `<button class="hib hfe2${esc(heroTab === 'feel0' ? ' on' : '')}${esc(x.feel ? ' fe' : '')}" id="hero-feel0" aria-expanded="${heroTab === 'feel0'}" onclick="heroOpen('feel0')">${svgI(HERO_FEEL_IC, 18)}<span>Befinden heute</span></button>`;
 }
+/* Einheit an Tag i erledigt? Nur mit Haken (Regel W2): Eine Teilfahrt zählt Zeit, die Einheit bleibt offen. Zwei Einheiten bzw. Hin- und
+   Rückweg gelten auch ohne Haken als erledigt, sobald alle Teile bewertet sind. */
+const heroDn = i => { const x = (S.plan || [])[i] || {}; return !!(S.done[i] || (x.parts && S.actual && S.actual[i] && exePNext(i) == null)); };
 function heroDay(p){ try { /* npOver gilt nur während dieses Aufbaus, siehe finally */
   t0Fix(p); tdFix(p);
   if (hasStarted(p) && endOf(p) && iso(0) > endOf(p)) return seasonOver(p);
   const started = hasStarted(p), plan = S.plan || [], t = started ? todayIdx() : 0, so = started ? 0 : startOff(p);
-  const has = j => plan[j] && (plan[j].m > 0 || strMap[j] || mobMap[j]), done = j => (!plan[j].m || S.done[j] || (S.actual && S.actual[j] && !(plan[j].parts && exePNext(j) != null))) && (!strMap[j] || (S.strDone || {})[strKey(j)]) && (!mobMap[j] || mobMap[j].opt || (S.mobDone || {})[mobKey(j)]);
+  const has = j => plan[j] && (plan[j].m > 0 || strMap[j] || mobMap[j]), done = j => (!plan[j].m || heroDn(j)) && (!strMap[j] || (S.strDone || {})[strKey(j)]) && (!mobMap[j] || mobMap[j].opt || (S.mobDone || {})[mobKey(j)]);
   /* F48: während einer Pause nach Krankmeldung zeigt die Karte heute die Erholung (06-krank-kraft.js), aber nur, solange heute
      nichts erledigt ist (sonst weiter zur nächsten Einheit) */
   const dn0 = started && plan[t] && (S.done[t] || (S.actual && S.actual[t]) || (S.strDone || {})[strKey(t)] || (S.mobDone || {})[mobKey(t)]);
@@ -131,7 +134,7 @@ function heroDay(p){ try { /* npOver gilt nur während dieses Aufbaus, siehe fin
   let i = -1; for (let j = Math.max(t, so); j < 7; j++) if ((has(j) && !(started && done(j))) || (started && j === t && plan[j] && (plan[j].feel || zT))) { i = j; break; }
   if (i < 0) { const nx = genWeek(p, Math.min(S.wk + 1, phases(p).slice(-1)[0].to)), k = nx.findIndex(x => x.m > 0);
     return `<section class="hero"><p class="eyebrow" style="color:var(--ice)">Diese Woche</p><p class="hd mt-1 text-3xl font-semibold">Alles erledigt. Stark.</p><p class="mt-2 text-sm" style="opacity:.8">${k >= 0 ? `Nächste Einheit: ${DAYS[k]}, ${esc(nx[k].n)} (${mm(nx[k].m)}).` : 'Genieße die freien Tage.'}</p>${started ? `<div class="hact">${heroFeel0Btn()}</div>${heroTab === 'feel0' ? `<div class="hpane" id="fx-hp-feel0">${feelBox(t)}</div>` : ''}` : ''}</section>`; }
-  const x = plan[i], T = TYPES[x.t], sm = strMap[i], mb = mobMap[i], cur = started, rideDn = cur && (S.done[i] || (S.actual && S.actual[i] && !(x.parts && exePNext(i) != null)));
+  const x = plan[i], T = TYPES[x.t], sm = strMap[i], mb = mobMap[i], cur = started, rideDn = cur && heroDn(i);
   const lbl = !started ? `Erste Einheit · ${DAYS[i]}, ${fmt(dstr(i))}` : i === t ? 'Heute' : i === t + 1 ? 'Morgen · ' + DAYS[i] : 'Nächste Einheit · ' + DAYS[i];
   const stat = (v, l) => `<div class="hstat"><div class="hd text-xl font-semibold">${v}</div><div class="text-xs" style="opacity:.75">${l}</div></div>`;
   if ((heroTab === 'str' && !sm) || (heroTab === 'mob' && !mb)) heroTab = null;

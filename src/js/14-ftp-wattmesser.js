@@ -241,8 +241,12 @@ function undo(i, was){
   if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   S.plan[i] = x.schon ? schtgRoot(x) : x.orig; S.log = S.log.filter(l => l.day !== i); [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; /* F49: nur die Formen dieses Auslösers (R5) */ S.log = S.log.filter(l => l.day !== k); } }); save(); render();
 }
+/* Letzter begonnener Tag der Woche S.wk: heute, nach dem Ende dieser Woche 6. Nötig nach dem Planende: S.wk bleibt auf der letzten Woche,
+   todayIdx() zählt aber schon in der neuen Kalenderwoche. */
+const wkVorbei = () => !!(S.p && S.p.start && S.wk) && iso(0) > wkDay(S.wk, 6);
+const wkTag = () => wkVorbei() ? 6 : todayIdx();
 /* Kein Haken auf kommenden Tagen (Regel W6): Ein Haken von morgen gälte morgen als gefahren. Vor dem Planstart sind alle Tage kommend. */
-const tkKommt = i => !hasStarted(S.p) || i > todayIdx();
+const tkKommt = i => !hasStarted(S.p) || i > wkTag();
 /* Hinweis statt des Knopfs. Der Weg über Verschieben oder Tauschen steht nur dabei, wenn er heute offen ist (heute nicht erledigt oder gesperrt) */
 const tkHinweis = i => { let vor = false; try { vor = hasStarted(S.p) && !mvLocked(S.plan[i]) && mvTargets(i, S.wk).includes(todayIdx()); } catch (e) { elog(e); }
   return 'Abhaken geht am Tag selbst.' + (vor ? ' Früher fahren: erst auf heute verschieben oder tauschen.' : ''); };
@@ -251,8 +255,9 @@ const tkHinweis = i => { let vor = false; try { vor = hasStarted(S.p) && !mvLock
 function dnRein(){
   try {
     const p = S.p, w = S.wk; if (!p || !S.plan || !S.done || !hasStarted(p) || w !== curWeek(p)) return 0;
-    const t = todayIdx(), k = i => w + '-' + i, erg = !!((p.res || {})[w] || (p.hrRes || {})[w]), test = i => (S.plan[i] || {}).t === 'test'; let n = 0, tw = false;
+    const t = wkTag(), k = i => w + '-' + i, erg = !!((p.res || {})[w] || (p.hrRes || {})[w]), test = i => (S.plan[i] || {}).t === 'test'; let n = 0, tw = false;
     for (let i = t + 1; i < 7; i++) {
+      if (!(wkDay(w, i) > iso(0))) continue; /* nur Tage, die wirklich noch kommen */
       if (!S.done[i] || (S.actual && S.actual[i]) || (p.exe || {})[k(i)] || ((p.exeP || {})[k(i)] || []).some(Boolean) || (test(i) && erg)) continue;
       delete S.done[i]; n++; if (test(i)) tw = true;
     }
