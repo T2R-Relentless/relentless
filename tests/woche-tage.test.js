@@ -95,6 +95,13 @@ test('Tageskarte ohne Rundungen: Farbstrich, „Heute“ und weitere Etiketten e
   a.noErrors();
 });
 
+test('Kästen Rad, Kraft und Mobilität in der Tageskarte: gleich breit, gleich hoch, einzeilig, bei 375 pt', async () => {
+  const a = await wtApp(WT_W, {strN:2}); await wtBreit(a); let n = 0;
+  try { for (const en of [0, 1]) { if (en) await a.en(); for (let i = 0; i < 7; i++) { a.tag(i); const L = [...wtD(a).querySelectorAll('#fx-wkt .dchips > .dchip')].map(e => e.getBoundingClientRect()); if (L.length < 2) continue; n++;
+    L.forEach(r => { near(r.width, L[0].width, .1, 'Breite Tag ' + i); near(r.height, L[0].height, .1, 'Höhe Tag ' + i); ok(r.height < 32, 'einzeilig: ' + r.height); }); } } ok(n >= 2, 'Tage mit mehreren Kästen: ' + n); } finally { wtBreitZu(a); }
+  a.noErrors();
+});
+
 test('Gekürzter Pendeltag (Dauer kleiner als beide Wege): Profil bleibt in der Zeile, Trennung in der Mitte', async () => {
   const a = await wtApp(WT_W); a.$(`S.plan[1] = ${JSON.stringify({...WT_COM, m:40})}; save(); render()`); const g = wtZ(a)[1].querySelector('.wt-pf'), W = g.getBoundingClientRect(), L = [...g.querySelectorAll('svg > *')];
   near(parseFloat(g.querySelector('.wt-tr').style.left), 50, .02, 'Trennung'); near(L[L.length - 1].getBoundingClientRect().right, W.right, .3, 'füllt die Zeile, ragt nicht hinaus'); a.noErrors();

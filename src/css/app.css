@@ -1126,6 +1126,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 @keyframes wtFl{0%{background:rgba(0,188,179,.55)}100%{background:rgba(0,188,179,0)}}
 .wt-row.flash{animation:wtFl 1.4s ease-out 1}
 .wt-card > .panel{border-width:2px;border-color:var(--teal)}
+.dchips{display:grid;grid-template-columns:minmax(0,max-content);gap:6px}.dchips .dchip{width:100%}.dchips .dchip > b{margin-left:auto} /* Rad, Kraft, Mobilität: alle Kästen so breit wie der breiteste, Pfeil rechts */
 .wt-card .rounded-full{border-radius:0} /* eckig wie die Knöpfe: Farbstrich, „Heute“ und andere Etiketten */
 :root{--wtOk:#087a5a}:root[data-theme=dark]{--wtOk:#34c79a}
 .wt-gk{padding:0 14px 8px;margin-top:-6px}
