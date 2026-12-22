@@ -211,6 +211,8 @@ function splitComDay(p, x, i){
     x = {...D('base', 'Grundlage Z2', x.m, 56, 72, '90 U/min', '', 'Für Intervalle reicht die Zeit auf dem Arbeitsweg an diesem Tag nicht, darum locker.')}; Object.keys(y).forEach(k => delete y[k]); Object.assign(y, x, {unsplit:x});
   }
   {
+    /* F71: im Berufsverkehr keine Sprints und keine Trittfrequenzblöcke; die Einheit am Stück bleibt in unsplit erhalten */
+    const z = wkAblWeg(x); if (z !== x) { Object.assign(y, {n:z.n, st:z.st, cad:z.cad, tip:z.tip}); delete y.vk; }
     const tot = Math.max(2 * L, Math.min(x.m, cp)), a = Math.max(L, Math.round(tot / 2 / 5) * 5), t = x.t === 'rec' ? 'Sehr locker im kleinen Gang, Puls unter 60 % HFmax.' : 'Konstant in Zone 2, Gespräch muss möglich sein.' + (x.t === 'long' ? ' Auch in diesem Teil essen und trinken (30–60 g Kohlenhydrate pro Std.).' : '');
     y.parts = ['Hinweg', 'Rückweg'].map(lbl => ({lbl, m:a, st:t}));
   }
@@ -341,14 +343,14 @@ function genWeekCore(p, w, base){
   /* Intensität statt Umfang: mindestens 2 harte Einheiten, im Aufbau und in der Spitze eine dritte, kurze (bei gleicher Wochenzeit) */
   if (iF && !rec && k !== 'taper' && blkW !== w) { const ex = ev && (ty === 'punch' || ty === 'flach') ? RMP : VOS; if (hard.length < 2) hard = [...hard, hard.some(x => x.t === 'vo2') ? SST : ex]; if ((k === 'build' || k === 'peak') && p.avail.filter(Boolean).length >= 4) hard = [...hard, ex]; }
   const BV = [['Grundlage Z2', 'Gleichmäßig in Zone 2, Gespräch muss möglich sein.', 'Lieber zu leicht als zu hart.'],
-    ['Grundlage mit Trittfrequenz', 'Zone 2, darin 5×2 Min. mit 105–115 U/min bei gleicher Leistung, dazwischen 3 Min. normal treten. Oberkörper ruhig, nicht hüpfen.', 'Hohe Trittfrequenz schult einen runden, ökonomischen Tritt.'],
+    ['Grundlage mit Trittfrequenz', 'Zone 2, nach 15 bis 20 Min. 5×2 Min. mit 105–115 U/min bei gleicher Leistung, dazwischen 3 Min. mit 85–95 U/min. Oberkörper ruhig. Wenn du im Sattel hüpfst, tritt etwas langsamer.', 'So gewöhnst du dich an schnelles Treten. Ein direkter Leistungsvorteil ist nicht belegt.'],
     ['Grundlage mit Fahrtechnik', 'Zone 2. Dazu Technik üben: sauber in Kurven einlenken, vorausschauend schalten, freihändig trinken und essen, kurze Stücke im Stehen fahren.', 'Technik spart im Rennen Kraft und Nerven.'],
     ['Grundlage, ruhiger Einstieg', 'Erste Hälfte unteres Zone 2 (56–65 %), zweite Hälfte oberes Zone 2 (65–75 %). Nie darüber.', 'So lernst du, dir das Tempo einzuteilen.'],
-    ['Grundlage mit Sprints', 'Zone 2, darin 2 Serien à 3×10 Sek. Maximalsprint aus dem Rollen, dazwischen je 3 Min. ganz locker, zwischen den Serien 10 Min. Zone 2. Die Sprints kurz und explosiv, nie müde sprinten.', 'Kurze Sprints verbessern die Spritzigkeit, ohne die Ausdauer zu stören, und kosten kaum Erholung.'],
+    ['Grundlage mit Sprints', 'Zone 2, nach 15 bis 20 Min. 2 Serien mit je 3 Sprints über 10 Sek. aus dem Rollen: maximal, ohne Wattziel. Zwischen den Sprints 3 Min. ganz locker, zwischen den Serien 10 Min. Zone 2. Nur auf freier, sicherer Strecke. Bei müden Beinen lass die Sprints weg.', 'Kurze Sprints können die Spritzigkeit erhalten und machen die Fahrt kaum anstrengender.'],
     ['Grundlage, neue Strecke', 'Zone 2 auf einer Runde, die du noch nicht kennst, gern mit Freunden oder in einer ruhigen Gruppe. Gespräch muss möglich sein.', 'Abwechslung hält die Motivation hoch.']];
-  const BVC = ['85–95 U/min', '90 U/min, Blöcke 105–115', 'frei, 80–100 U/min', '90–100 U/min', '85–95 U/min, Sprints 110–130', '85–95 U/min'];
+  const BVC = ['85–95 U/min', '85–95 U/min, Blöcke 105–115', 'frei, 80–100 U/min', '90–100 U/min', '85–95 U/min, Sprints 110–130', '85–95 U/min'];
   const baseVar = (m, i) => { const n = rec || k === 'taper' || m < 45 ? 0 : ((w - 1) * 3 + i) % BV.length, v = BV[n]; return D('base', v[0], m, 56, 75, BVC[n], v[1], v[2]); };
-  const cap = i => capOf(p, i), capS = (x, i) => x.m <= cap(i) ? x : x.iv ? fitIv(x, cap(i)) : {...x, m: Math.max(30, cap(i)), st: x.st + ' Auf deine verfügbare Zeit gekürzt.'};
+  const cap = i => capOf(p, i), capS = (x, i) => x.m <= cap(i) ? x : x.iv ? fitIv(x, cap(i)) : {...wkAblKurz(x, cap(i)), m: Math.max(30, cap(i)), st: wkAblKurz(x, cap(i)).st + ' Auf deine verfügbare Zeit gekürzt.'};
   const out = Array(7).fill(null), av = p.avail.map((a,i) => a || i === p.longDay), cm = p.commute.map((c,i) => c && av[i] && !comWe(i)); /* F45/F46: am Wochenende kein Pendeln (ältere Daten mit Samstag oder Sonntag werden ignoriert) */
   const splitDay = (x, i) => splitComDay(p, x, i);
   const put = (i, s) => { out[i] = cm[i] && s.t !== 'com' ? splitDay(s, i) : {...s}; };
@@ -508,6 +510,7 @@ function fitBudget(res, p, tol){
   const hd = () => out.filter(x => HARD.includes(x.t) && !fixed(x));
   while (sum > cap && hd().length > 1) { const x = hd().sort((a, b) => a.m - b.m)[0], i = out.indexOf(x); sum -= x.m; out[i] = {...REST}; }
   out.forEach((x, i) => { if (sum > cap && HARD.includes(x.t) && !fixed(x)) { const y = fitIv(x, Math.max(30, x.m - (sum - cap))); sum -= x.m - y.m; out[i] = {...y, cut:1, cutDone:1}; } });
+  out.forEach((x, i) => { if (x.cut) out[i] = wkAblKurz(x, x.m); }); /* F71: unter 45 Min. keine Sprints und keine Trittfrequenzblöcke im Namen */
   out.forEach(x => { if (x.cut && x.m && !x.cutDone && !x.iv) x.st = (x.st || '') + ' Auf deine verfügbare Wochenzeit gekürzt.'; delete x.cutDone; });
   return out;
 }

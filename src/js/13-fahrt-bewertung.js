@@ -126,11 +126,14 @@ function exeEval(x, a, w, ftp, hr){
       else msgs.push('Zu hart gefahrene Intervalle kosten Erholung, ohne mehr zu bringen. Halte dich beim nächsten Mal an die Wattvorgabe.');
     } else if (nOv) msgs.push(`${nOv} ${nOv === 1 ? 'Intervall war' : 'Intervalle waren'} etwas härter als nötig. Kein Problem, aber gleichmäßig im Zielbereich bringt dir am meisten.`);
   } else if (hasP && steady) {
-    const pct = a.np / ftp * 100, lim = x.hi * ftp / 100 * 1.1; let s = 0, above = 0; const roll = [];
+    /* F71: In der Sprint-Einheit hebt schon die richtige Fahrt die Normalized Power über das Ziel. Dort zählen nur der Zeitanteil über dem
+       Limit und die Durchschnittsleistung ohne die Sekunden über 120 % FTP. Ob und wie viele Sprints gefahren wurden, bewertet die App nicht. */
+    const spr = wkAbl(x) === 'spr', oS = spr ? v.filter(q => q <= 1.2 * ftp) : null, avS = spr && oS.length ? Math.round(oS.reduce((q, z) => q + z, 0) / oS.length) : 0;
+    const pct = (spr ? avS : a.np) / ftp * 100, lim = x.hi * ftp / 100 * 1.1; let s = 0, above = 0; const roll = [];
     for (let k = 0; k < v.length; k++) { s += v[k]; if (k >= 30) s -= v[k - 30]; if (k >= 29) { roll.push(s / 30); } }
     roll.forEach(r => { if (r > lim) above++; }); const sh = roll.length ? above / roll.length : 0;
-    if (pct > x.hi * 1.05 || sh > .2) { verdict = 'over'; { const hb = hbList(a); if (hb.length >= 3) mis = true; if (hb.length >= 3) msgs.push(`Geplant war eine lockere Einheit, in der Fahrt stecken aber ${hb.length} harte Abschnitte von je etwa ${Math.round(hb.reduce((q, z) => q + z, 0) / hb.length / 60)} Minuten über deiner Schwelle. Das sieht nach Intervalltraining aus, also nach einer ganz anderen Einheit.`); } sInt = sh > .35 || pct > x.hi * 1.15 ? .4 : .65; msgs.push(`Für diese Einheit warst du zu schnell unterwegs: Normalized Power ${a.np} W (${Math.round(pct)} % FTP), Ziel bis ${watt(x.hi)} W. ${Math.round(sh * 100)} % der Zeit lagen deutlich darüber.`); msgs.push('Locker heißt locker: Genau dieser niedrige Bereich baut die Grundlage auf und lässt dich für die harten Tage frisch.'); }
-    else { sInt = 1; msgs.push(`Die Intensität passt: Normalized Power ${a.np} W (${Math.round(pct)} % FTP), Ziel ${x.lo}–${x.hi} %.`); }
+    if (pct > x.hi * 1.05 || sh > .2) { verdict = 'over'; { const hb = hbList(a); if (hb.length >= 3) mis = true; if (hb.length >= 3) msgs.push(`Geplant war eine lockere Einheit, in der Fahrt stecken aber ${hb.length} harte Abschnitte von je etwa ${Math.round(hb.reduce((q, z) => q + z, 0) / hb.length / 60)} Minuten über deiner Schwelle. Das sieht nach Intervalltraining aus, also nach einer ganz anderen Einheit.`); } sInt = sh > .35 || pct > x.hi * 1.15 ? .4 : .65; msgs.push(`Für diese Einheit warst du zu schnell unterwegs: ${spr ? `Ohne die Sprints im Schnitt ${avS}` : `Normalized Power ${a.np}`} W (${Math.round(pct)} % FTP), Ziel bis ${watt(x.hi)} W. ${Math.round(sh * 100)} % der Zeit lagen deutlich darüber.`); msgs.push('Locker heißt locker: Genau dieser niedrige Bereich baut die Grundlage auf und lässt dich für die harten Tage frisch.'); }
+    else { sInt = 1; msgs.push(`Die Intensität passt: ${spr ? `Ohne die Sprints im Schnitt ${avS}` : `Normalized Power ${a.np}`} W (${Math.round(pct)} % FTP), Ziel ${x.lo}–${x.hi} %.`); }
   } else if (x.t === 'test') { const t = exeTest(x, a, hasP, ftp, hs); msgs.push(...t.msgs); sInt = t.sInt; if (t.wrong) verdict = 'wrong'; if (t.nodata) verdict = 'nodata'; }
   else if (x.t === 'race') { msgs.push('Rennen geschafft. Rennen bewertet die App nicht nach Wattvorgaben, wichtig ist, dass du dich danach gut erholst.'); }
   else if (!hasP && steady && hs && hrCeil(x, a)) {
@@ -167,8 +170,8 @@ function exeSoftOf(old){
     const m = Math.round(v.wu + ivCore(v) + v.cd), txt = dn === 1 ? 'ein Intervall weniger' : dn + ' Intervalle weniger';
     return {x:{...old, iv:v, m, n:(v.seq ? old.n : old.n.replace(/(\d+)×(\d+)/, v.reps + '×$2')) + ' (reduziert)', st:ivTxt(v) + `. Reduziert: ${txt}, Leistung unverändert.`}, dn, m:old.m - m};
   }
-  const m = Math.max(45, Math.round(old.m * .75 / 5) * 5); if (!(m < old.m)) return null;
-  return {x:{...old, m, n:old.n + ' (reduziert)', st:old.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.'}, dn:0, m:old.m - m};
+  const m = Math.max(45, Math.round(old.m * .75 / 5) * 5); if (!(m < old.m)) return null; const z = wkAblWeg(old);
+  return {x:{...z, m, n:z.n + ' (reduziert)', st:z.st + ' Reduziert: etwa ein Viertel kürzer, Leistung unverändert.'}, dn:0, m:old.m - m};
 }
 function exeSoften(j){ const old = S.plan[j], r = exeSoftOf(old); if (!r) return null; S.plan[j] = {...r.x, adapted:true, orig:old}; flashIdx = j; return old; }
 function exeAdapt(e, i){
@@ -368,12 +371,13 @@ function exeFb(e){
     if (e.verdict === 'over') tips.push([1, `Fahr die Intervalle im Bereich ${W(q.lo)}–${W(q.hi)} W. Härter bringt hier nicht mehr, kostet aber Erholung für die nächste Einheit.`]);
     if (e.verdict === 'under') tips.push([1, 'Für harte Einheiten: am Vortag locker, gut schlafen und 2–3 Stunden vorher eine kohlenhydratreiche Mahlzeit. Eine kleine Portion (Banane, Riegel) direkt vor dem Start hilft zusätzlich.']);
   } else if (steady && e.hasP) {
+    const spr = wkAbl(x) === 'spr'; /* F71: geplante Sprints sind keine Leistungsspitzen, weder Tadel noch Lob */
     if (f.inB != null && f.inB >= 70 && e.verdict === 'ok') good.push([1, `${f.inB} % der Zeit lagst du im Zielbereich (${W(x.lo)}–${W(x.hi)} W). Sehr kontrolliert gefahren.`]);
     if (f.vi && f.vi <= 1.06 && e.verdict === 'ok') good.push([4, `Sehr gleichmäßig getreten (Variabilitätsindex ${exeNum(f.vi.toFixed(2))}). Das ist ideal für die Grundlage.`]);
-    if (f.sur === 0 && e.verdict === 'ok' && x.t !== 'rec') good.push([5, 'Keine Leistungsspitzen: Du bist auch an Anstiegen und beim Anfahren ruhig geblieben.']);
+    if (f.sur === 0 && !spr && e.verdict === 'ok' && x.t !== 'rec') good.push([5, 'Keine Leistungsspitzen: Du bist auch an Anstiegen und beim Anfahren ruhig geblieben.']);
     if (f.fade != null && f.fade >= 95 && e.sec >= 4500 && e.verdict === 'ok' && !(hc && hc.flag)) good.push([3, 'Du hast die Leistung bis zum Schluss gehalten. Das zeigt, dass Energie und Tempo gepasst haben.']);
     if (e.verdict === 'over') { tips.push([1, `Stell im Radcomputer einen Alarm bei ${W(x.hi)} W ein und zeig dir die 3-Sekunden-Leistung an. So merkst du sofort, wenn du zu schnell wirst.`]);
-      if (f.sur >= 5) tips.push([2, `Du hattest ${f.sur} Leistungsspitzen über ${W(x.hi * 1.25)} W, meist an Anstiegen oder beim Anfahren. Schalt dort früh in einen leichten Gang und roll lieber langsamer hoch.`]);
+      if (f.sur >= 5 && !spr) tips.push([2, `Du hattest ${f.sur} Leistungsspitzen über ${W(x.hi * 1.25)} W, meist an Anstiegen oder beim Anfahren. Schalt dort früh in einen leichten Gang und roll lieber langsamer hoch.`]);
       tips.push([3, 'In der Gruppe fährst du lockere Einheiten am besten hinten im Windschatten oder mit Leuten, die sich ans Tempo halten.']); }
     else if (f.pct && x.t !== 'rec' && f.pct < x.lo * .9) tips.push([2, `Für die Grundlage darfst du etwas mehr Druck geben: Ziel sind ${W(x.lo)}–${W(x.hi)} W. Du warst bei ${e.np} W, also eher im Erholungsbereich.`]);
     if (f.coast >= 25 && ['base', 'long'].includes(x.t)) tips.push([3, `Du bist ${f.coast} % der Zeit nicht getreten. Tritt bergab und beim Rollen locker weiter oder wähl eine flachere Strecke, dann zählt mehr Zeit für die Grundlage.`]);

@@ -46,10 +46,18 @@ const WK_SPLIT = {'Long Ride, negativer Split':[56, 68, 70, 75, '85–95 U/min',
    wkAblBl liefert die Abschnitte. Nur für Anzeige und Export: x.iv, x.m, x.t und die TSS bleiben unberührt.
    k 'spr' = Sprint (gezeichnet bei 150 %, nie als Ziel genannt), k 'tf' = schnelles Treten bei gleicher Leistung.
    tfm 'hoch'/'niedrig' = Streifen an der Oberkante, tfx = Trittfrequenz gehört zum Ziel und wird vorgelesen, zw = Abschnitt zwischen Serien bzw. Blöcken. */
-function wkAbl(x){
-  if (!x || (x.t !== 'base' && x.t !== 'long') || !(x.m >= 45) || x.iv || x.parts || x.fin || (x.hi || 0) > 76 || wkNb(x)) return null;
-  const n = x.n || ''; return /^Grundlage mit Sprints$/.test(n) ? 'spr' : /^Grundlage mit Trittfrequenz$|, mit Trittfrequenz$/.test(n) ? 'tf' : null;
+function wkAbl(x){ return !x || !(x.m >= 45) || x.parts || (x.hi || 0) > 76 || wkNb(x) ? null : wkAblN(x); }
+function wkAblN(x){
+  if ((x.t !== 'base' && x.t !== 'long') || x.iv || x.fin) return null; const n = x.n || ''; return /^Grundlage mit Sprints$/.test(n) ? 'spr' : /^Grundlage mit Trittfrequenz$|, mit Trittfrequenz$/.test(n) ? 'tf' : null;
 }
+/* Einheit ohne diese Abschnitte: neutraler Name, Text und Trittfrequenz, Dauer und Leistung bleiben. Immer vor dem Anhängen von Zusatz und Text
+   aufrufen, sonst passt der Name nicht mehr. Andere Einheiten kommen unverändert zurück. */
+function wkAblWeg(x){
+  if (!x || !wkAblN(x)) return x; const y = {...x}, w = / Wiedereinstieg nach .*$/.exec(x.tip || ''); delete y.vk;
+  return Object.assign(y, {n:x.t === 'long' ? 'Long Ride' : 'Grundlage Z2', cad:'85–95 U/min', st:'Gleichmäßig in Zone 2, Gespräch muss möglich sein.', tip:'Lieber zu leicht als zu hart.' + (w ? w[0] : '')});
+}
+/* Nur aus Zeitgründen auf m Minuten gekürzt: Ab 45 Min. bleibt der Ablauf, darunter entfällt er ganz */
+const wkAblKurz = (x, m) => m < 45 ? wkAblWeg(x) : x;
 function wkAblBl(x){
   const art = wkAbl(x), out = []; if (!art) return out;
   const z2 = (d, e) => out.push(wkB(d, 65.5, 65.5, 56, 75, 'steady', {cad:'85–95 U/min', tfx:1, ...(e || {})}));
@@ -70,6 +78,9 @@ function wkIvTf(x, bl){
     if (v) { b.cad = v[0]; b.tfx = 1; if (v[1]) b.tfm = v[1]; } });
   return bl;
 }
+/* Trittfrequenz eines Intervallblocks als Schrittname für Garmin („TF 60-70“), sonst der übliche Name */
+function wkTfName(x, k, no, sonst){ const b = wkIvTf(x, [{k, no}])[0]; return b.cad ? wkTfKurz(b.cad) : sonst; }
+const wkTfKurz = c => 'TF ' + c.replace(' U/min', '').replace('–', '-');
 /* glatt = 1: Abschnitte aus wkAbl weglassen (Zuordnung von Fahrten, mfZoneSim: lockeres Durchfahren ist keine Abweichung) */
 function wkBlocks(x, glatt){
   const out = []; if (!x || !(x.m > 0) || x.t === 'rest') return out;

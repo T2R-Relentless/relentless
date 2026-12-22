@@ -113,7 +113,7 @@ function feelPlan(b, lv){
   if (lv === 'inj') return {...REST, n:'Ruhetag (Schmerzen)', st:'Heute kein Training und keine Übungen, die die schmerzende Stelle belasten. Fahr erst wieder, wenn der Alltag schmerzfrei geht, und dann zuerst locker. Wird es beim Fahren schlimmer, hör auf. Werden die Schmerzen stärker, halten sie mehrere Tage an oder schränken sie dich ein, lass sie ärztlich oder physiotherapeutisch abklären.' + noRide, tip:''};
   if (b.parts) {
     const tot = b.parts.reduce((a, q) => a + q.m, 0);
-    if (lv === 'tired') return {...b, t:b.t === 'com' ? 'com' : 'base', n:(b.t === 'com' ? b.n : 'Grundlage Z2') + ' (locker)', iv:null, lo:50, hi:65, m:tot, parts:b.parts.map(q => ({lbl:q.lbl, m:q.m, lo:50, hi:65, st:'Locker in Zone 2, heute ohne Intervalle.'}))};
+    if (lv === 'tired') return {...b, ...(b.unsplit ? {unsplit:wkAblWeg(b.unsplit)} : {}), cad:wkAblN(b) ? wkAblWeg(b).cad : b.cad, t:b.t === 'com' ? 'com' : 'base', n:(b.t === 'com' ? b.n : 'Grundlage Z2') + ' (locker)', iv:null, lo:50, hi:65, m:tot, parts:b.parts.map(q => ({lbl:q.lbl, m:q.m, lo:50, hi:65, st:'Locker in Zone 2, heute ohne Intervalle.'}))};
     /* F49, R4: nur der Arbeitsweg, kein verlängerter Hinweg */
     const L = S.p && isComm(S.p) ? legOf(S.p, 0) : 0, pm = q => L > 0 ? Math.min(q.m, L) : q.m;
     return {...REC, n:'Rekom-Fahrt (Arbeitsweg locker)', m:b.parts.reduce((a, q) => a + pm(q), 0), parts:b.parts.map(q => ({lbl:q.lbl, m:pm(q), lo:45, hi:55, st:'Sehr locker im kleinen Gang, Puls unter 60 % HFmax.'})), tip:lv === 'neck' ? 'Nur wenn du dich auf dem Rad gut fühlst, sonst lieber Bahn oder Auto.' : REC.tip};
@@ -122,7 +122,8 @@ function feelPlan(b, lv){
   if (lv === 'tired') {
     if (b.iv) { const v = {...b.iv, reps:Math.max(2, b.iv.reps - 1)}, m = v.wu + ivCore(v) + v.cd; return {...b, iv:v, m, n:b.n.replace(/(\d+)×(\d+)/, v.reps + '×$2') + ' (leichter)', st:ivTxt(v) + '. Heute ein Intervall weniger und am unteren Ende des Zielbereichs.'}; }
     if (isHardS(b)) return {...b, n:b.n + ' (leichter)', m:Math.max(30, Math.round(b.m * .75 / 5) * 5), hi:Math.max(b.lo, b.hi - 5), st:b.st + ' Heute etwas kürzer und am unteren Ende des Zielbereichs.'};
-    return {...b, n:b.n + ' (kürzer)', m:Math.max(30, Math.round(b.m * .75 / 5) * 5), hi:Math.min(b.hi, 70), st:b.st + ' Heute etwa ein Viertel kürzer und betont locker.'};
+    const z = wkAblWeg(b); /* F71: müde keine Sprints und keine Trittfrequenzblöcke */
+    return {...z, n:z.n + ' (kürzer)', m:Math.max(30, Math.round(b.m * .75 / 5) * 5), hi:Math.min(b.hi, 70), st:z.st + ' Heute etwa ein Viertel kürzer und betont locker.'};
   }
   if (lv === 'heavy') {
     if (b.t === 'rec') return {...b, m:Math.min(b.m, 30), st:recR(Math.min(b.m, 30)).st};

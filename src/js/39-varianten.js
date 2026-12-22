@@ -80,7 +80,7 @@ const VA_LIB = {
     {k:'spr-out', s:'Gleiche Einheit draußen: Antritte aus dem Rollen auf einer sicheren, leeren Straße.', tx:1, cad:'100–120 U/min'}
   ],
   base:[
-    {k:'base-cad', s:'Gleiche Grundlage, darin 5×2 Min. mit 105–115 U/min bei gleicher Leistung.', tx:1, cad:'90 U/min, Blöcke 105–115'},
+    {k:'base-cad', s:'Gleiche Grundlage, darin 5×2 Min. mit 105–115 U/min bei gleicher Leistung.', tx:1, cad:'85–95 U/min, Blöcke 105–115'},
     {k:'base-tech', s:'Gleiche Grundlage, dazu Fahrtechnik: Kurven, vorausschauend schalten, freihändig trinken.', tx:1, cad:'frei, 80–100 U/min'},
     {k:'base-new', s:'Gleiche Grundlage auf einer neuen Runde, gern in einer ruhigen Gruppe.', tx:1, cad:'85–95 U/min'},
     {k:'base-split', s:'Gleiche Grundlage mit Einteilung: erste Hälfte unteres, zweite Hälfte oberes Zone 2.', tx:1, cad:'90–100 U/min'},
@@ -99,6 +99,7 @@ function vaSeqTxt(v){ return `${v.wu} Min. einfahren · Pyramide ${v.seq.join('-
 function vaBuild(x, T, stim){
   const o = x.vOrig || x, base = stim === 'base' || stim === 'rec', st0 = o.n.replace(/\s*\(.*\)$/, '');
   if (T.tx) {
+    if (T.k === 'base-cad' && !(o.m >= 45)) return null; /* F71: der Ablauf braucht 45 Min. */
     const n = (base ? st0.replace(/,.*$|\s+(mit|auf|neue).*$/, '') : st0) + ', ' + VA_NAME[T.k];
     return {...unsplit(o), n, cad:T.cad, st:T.s + (o.iv ? ' ' + ivTxt(o.iv) : ''), tip:o.tip, vk:T.k};
   }

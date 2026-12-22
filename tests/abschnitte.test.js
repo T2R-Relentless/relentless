@@ -105,3 +105,101 @@ test('Ohne Leistungsmesser: Sprints nach Gefühl ohne Puls, Trittfrequenzblöcke
   const a = await abApp({noPwr:true, lthr:165}), s = abTipp(a, AB.spr(60), 1).mitte, t = abTipp(a, AB.tf(60), 1).mitte;
   ok(/maximal, nach Gefühl/.test(s) && !/Puls|%|Watt/.test(s), s); ok(/Puls \d+–\d+ .*Puls darf etwas steigen, das Gefühl bleibt locker · Trittfrequenz 105–115/.test(t), t); ok(!/darf etwas steigen/.test(abTipp(a, AB.tf(60), 0).mitte), 'nur an den Blöcken'); a.noErrors();
 });
+
+/* ---------- Etappe B: Wegfall, Pendeln, Export, Bewertung ---------- */
+const AB_WEG = /Sprint|5×2|105–115|110–130|Trittfrequenz/;
+/* keine Reste des Ablaufs in Name, Text, Tipp und Trittfrequenz; Typ und Bereich bleiben */
+const abFrei = (x, m) => { ok(!AB_WEG.test([x.n, x.st, x.tip, x.cad].join(' | ')), m + ': ' + [x.n, x.st, x.tip, x.cad].join(' | ')); ok(!x.iv, m + ': kein iv'); };
+const abCw = async (x, i) => { const a = await cwApp(); a.$(`S.plan[${i}] = ${JSON.stringify(x)}; save(); render()`); return a; };
+
+test('Wegfall bei Müdigkeit und Entlastung: Befinden, Puls-Hinweis, „reduziert“, „gekürzt“, Keine Lust – Name und Text ohne Sprints und Trittfrequenz, auch ab 45 Min.; Original bleibt', async () => {
+  const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']);
+  for (const x of [AB.spr(90), AB.tf(90)]) {
+    const set = () => a.$(`S.plan[3] = ${JSON.stringify(x)}; S.done = {}; S.p.extra = {}; save()`), P = () => a.$('S.plan[3]');
+    set(); a.$("feelDay(3, 'tired')"); abFrei(P(), 'müde'); eq([P().n, P().m, P().t, P().orig.n], ['Grundlage Z2 (kürzer)', 70, 'base', x.n], 'müde');
+    set(); a.$('coHrEase(3, 1)'); abFrei(P(), 'Puls'); eq(P().n, 'Grundlage Z2 (kürzer)');
+    const r = a.w.exeSoftOf(x).x; abFrei(r, 'reduziert'); eq([r.n, r.m], ['Grundlage Z2 (reduziert)', 70]); ok(/Reduziert: etwa ein Viertel/.test(r.st));
+    const k = a.w.coAwMini(x, {_i:{}}).y; abFrei(k, 'Keine Lust'); eq([k.n, k.m], ['Grundlage Z2 (kurz)', 45]);
+    set(); a.$('xrWeekTss = () => ({planned:200, act:400})'); const e = a.w.exeExtra({id:'xx', ts:'2026-11-10T08:00:00', day:'2026-11-10', n:'Runde', sec:7200, km:60, hm:0, tss:90, np:0, est:true}, null, null), L = JSON.parse(JSON.stringify(e.prop)), U = []; (function s(o){ if (o && typeof o === 'object') { if (/\(gekürzt\)$/.test(o.n || '')) U.push(o); else Object.values(o).forEach(s); } })(L);
+    ok(U.length >= 1, 'Vorschlag da'); U.forEach(u => { abFrei(u, 'gekürzt'); eq(u.n, 'Grundlage Z2 (gekürzt)'); });
+  }
+  const v = {...AB.tf(150), t:'long', n:'Long Ride, mit Trittfrequenz', st:'Gleiche Grundlage, darin 5×2 Min. mit 105–115 U/min', tip:'T Wiedereinstieg nach der Pause: weniger Umfang.'}; a.$(`S.plan[4] = ${JSON.stringify(v)}; coHrEase(4, 1)`); abFrei(a.$('S.plan[4]'), 'Long Ride'); eq(a.$('S.plan[4].n'), 'Long Ride (kürzer)'); ok(/Wiedereinstieg nach der Pause/.test(a.$('S.plan[4].tip')), 'Wiedereinstieg bleibt im Tipp');
+  eq(a.w.wkAblWeg(WT_U.SST), WT_U.SST, 'andere Einheiten unverändert'); a.noErrors();
+});
+
+test('Nur aus Zeitgründen gekürzt: ab 45 Min. bleibt der Ablauf, darunter „Grundlage Z2“ – Kürzen-Knopf, Coach, Zyklus und Wochenbudget des Generators', async () => {
+  const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']), cut = x => { a.$(`S.plan[3] = ${JSON.stringify(x)}; cutDay(3)`); return a.$('S.plan[3]'); };
+  for (const x of [AB.spr(90), AB.tf(90)]) { const y = cut(x); eq([y.n, y.m], [x.n, 65]); ok(a.$('wkAbl')(y), 'Abschnitte bleiben'); const z = cut({...x, m:60}); eq([z.n, z.m], ['Grundlage Z2', 40]); abFrei(z, 'Kürzen'); ok(/Auf die gekürzte Dauer angepasst/.test(z.st)); }
+  const L = cut({...AB.tf(60), t:'long', n:'Long Ride, mit Trittfrequenz'}); eq([L.n, L.m], ['Long Ride', 40]); abFrei(L, 'Long Ride');
+  for (const x of [AB.spr(90), AB.tf(90)]) { const b = await abCw(x, 3), p = m => cwP(b, cwA('kuerzen', 'diese:Do', '', m)); let r = p(60); ok(r.ok, r.grund); eq([r.ex.y.n, r.ex.y.m], [x.n, 60]); r = p(30); ok(r.ok, r.grund); eq([r.ex.y.n, r.ex.y.m], ['Grundlage Z2', 30]); abFrei(r.ex.y, 'Coach'); }
+  eq(a.w.vaBuild({...WT_U.B60, m:40}, a.$("VA_LIB.base.find(q => q.k === 'base-cad')"), 'base'), null, 'Variante erst ab 45 Min.');
+  /* Generator: das Wochenbudget (fitBudget) kürzt Grundlage bis 30 Min.; Dauer, Leistung und Typ wie bisher, nur der Name passt dazu */
+  const q = a.w.fitBudget([AB.spr(60), {...WT_U.L240, m:120}], {hours:2.5}); eq([q[0].n, q[0].m, q[0].t, q[0].hi], ['Grundlage Z2', 30, 'base', 75]); abFrei(q[0], 'Wochenbudget'); ok(/Wochenzeit gekürzt/.test(q[0].st));
+  let n = 0; for (const d of [{}, {hours:4}, {hours:12}, {goal:'ftp'}, {goal:'fitness', ffocus:'endur'}, {eventDate:'2027-07-10', ftp:280, hours:10, dist:180, hm:2500}]) { const b = await abApp(d); b.$('Array.from({length:phases(S.p).slice(-1)[0].to}, (_, w) => genWeek(S.p, w + 1)).flat()').forEach(x => { if (/Sprints$|mit Trittfrequenz$/.test(x.n) && x.t === 'base') { n++; ok(x.m >= 45, x.n + ' ' + x.m); } }); }
+  ok(n > 10, 'Einheiten geprüft: ' + n); a.noErrors();
+});
+
+test('Pendeln: Hin- und Rückweg ohne Sprints, nach dem Ausschalten sind sie zurück; müde am Pendeltag auch im Rollen-Export keine', async () => {
+  const K = {commuter:true, commute:[false, false, false, false, false, false, false], commuteMin:30};
+  for (const x of [AB.spr(75), AB.tf(75)]) {
+    const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240'], K), P = () => a.$('S.plan[3]'); a.$(`S.plan[3] = ${JSON.stringify(x)}; save(); toggleCom(3)`);
+    eq([P().n, P().parts.length, P().cad, P().unsplit.n], ['Grundlage Z2', 2, '85–95 U/min', x.n]); abFrei(P(), 'Pendeltag'); ok(!AB_WEG.test(JSON.stringify(P().parts)), 'Teile'); eq(a.w.wkBlocks(P()).map(b => b.k), ['steady', 'steady'], 'gleichmäßig');
+    a.$('toggleCom(3)'); eq([P().n, P().st, P().m], [x.n, x.st, 75], 'wieder am Stück'); ok(a.$('wkAbl')(P()));
+    a.$("toggleCom(3); feelDay(3, 'tired')"); abFrei(P(), 'müde am Pendeltag'); eq(P().unsplit.n, 'Grundlage Z2', 'Rolle ohne Sprints'); a.noErrors();
+  }
+});
+
+/* .fit: Schritte (Nachricht 27) aus der Datei zurücklesen */
+function abFit(b){
+  const o = [], u32 = i => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0; let i = 14; const L = {};
+  while (i < b.length - 2) { const h = b[i++]; if (h & 0x40) { const n = b[i + 4], f = []; for (let k = 0; k < n; k++) f.push([b[i + 5 + 3 * k], b[i + 6 + 3 * k]]); L[h & 15] = {num:b[i + 2] | b[i + 3] << 8, f}; i += 5 + 3 * n; }
+    else { const d = L[h & 15], v = {}; d.f.forEach(([id, sz]) => { v[id] = sz === 16 ? String.fromCharCode(...b.slice(i, i + 16)).replace(/\0.*$/, '') : sz === 4 ? u32(i) : sz === 2 ? b[i] | b[i + 1] << 8 : b[i]; i += sz; }); if (d.num === 27) o.push({name:v[0], dur:v[1], dv:v[2], tt:v[3], lo:v[5], hi:v[6], it:v[7]}); } }
+  return o;
+}
+test('Export .fit: Schritte wie in der Grafik, Sprint 10 Sek. mit offenem Ziel, Trittfrequenz im Namen, Summe = Dauer, Prüfsumme; auch im Wochenpaket', async () => {
+  const a = await abApp(), p = a.$('S.p'), F = x => { const b = a.w.fitBytes('Test', a.w.fitSteps(p, x, null)); eq(a.w.fitCrc(b), 0, 'Prüfsumme'); return abFit(b); };
+  for (const m of [45, 60, 75, 90, 120]) for (const k of ['spr', 'tf']) { const s = F(AB[k](m)); eq(s.reduce((q, z) => q + z.dv, 0), m * 60000, k + ' ' + m); ok(s.every(z => z.dur === 0 && z.name.length > 0 && z.name.length <= 15)); }
+  const s = F(AB.spr(75)); eq(s.map(z => z.name), ['TF 85-95', 'Sprint maximal', 'Pause', 'Sprint maximal', 'Pause', 'Sprint maximal', 'TF 85-95', 'Sprint maximal', 'Pause', 'Sprint maximal', 'Pause', 'Sprint maximal', 'TF 85-95']);
+  s.filter(z => /Sprint/.test(z.name)).forEach(z => eq([z.dv, z.tt, z.lo, z.hi], [10000, 2, 0, 0], 'offenes Ziel')); eq([s[2].tt, s[2].lo, s[2].hi, s[2].it], [4, 1100, 1138, 1], 'Pause 40–55 %'); eq([s[0].lo, s[0].hi], [1140, 1188], 'Zone 2: 56–75 %');
+  const t = F(AB.tf(60)); eq(t.map(z => z.name), ['TF 85-95', ...Array(5).fill(['TF 105-115', 'TF 85-95']).flat()]); ok(t.every(z => z.tt === 4 && z.lo === 1140), 'gleiche Leistung');
+  const tot = L => { let q = 0; L.forEach((z, i) => { if (z.dur === 6) q += (z.tt === 2 ? 0 : 0) + (a.w.fitSteps(p, L.x, null)[i].tv - 1) * L.slice(z.dv, i).reduce((e, y) => e + y.dv, 0); else q += z.dv; }); return q / 60000; };
+  for (const x of [AB.ka, AB.tw, AB.an]) { const L = F(x); L.x = x; near(tot(L), x.m, .01, x.n + ': Dauer'); }
+  eq(F(AB.tw).map(z => z.name), ['Einfahren', 'TF 85-95', 'Pause', 'TF 65-75', 'Pause', 'TF 100-105', 'Ausfahren'], 'Trittwechsel ohne Schleife'); ok(F(AB.ka).some(z => z.dur === 6) && F(AB.ka).filter(z => /^TF/.test(z.name)).every(z => z.name === 'TF 60-70'), 'Kraftausdauer mit Schleife'); ok(F(AB.an).some(z => z.name === 'TF 100-110') && F(AB.an).some(z => z.name === 'TF 85-95'), 'Antritte');
+  eq(F(WT_U.SST).map(z => z.name), ['Einfahren', 'Intervall', 'Pause', '', 'Intervall', 'Ausfahren'], 'andere Einheiten wie bisher'); eq(F({...AB.spr(60), n:'Grundlage mit Sprints (reduziert)'}).length, 1, 'reduziert: ein Schritt');
+  const b = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']); b.$(`S.plan[4] = ${JSON.stringify(AB.spr(60))}; save()`); await b.$('fwExport(S.wk)'); await b.tick(30); const z = b.w.__downloads.pop(), tx = new TextDecoder('latin1').decode(await z.blob.arrayBuffer()); eq((tx.match(/Sprint maximal/g) || []).length, 6, 'Wochenpaket'); a.noErrors(); b.noErrors();
+});
+
+test('Export .zwo: 6 × FreeRide 10 Sek., Rest mit Leistung, Summe = Dauer; Pendeltag für die Rolle mit passendem Namen', async () => {
+  const a = await abApp(), p = a.$('S.p'), Z = x => [...new DOMParser().parseFromString(a.w.zwoXml(p, x, null, 'T'), 'application/xml').querySelector('workout').children], D = L => L.reduce((s, e) => s + +e.getAttribute('Duration'), 0);
+  for (const m of [45, 75, 120]) { const s = Z(AB.spr(m)), f = s.filter(e => e.tagName === 'FreeRide'); eq([f.length, D(f), D(s)], [6, 60, m * 60], 'Sprints ' + m); ok(f.every(e => e.getAttributeNames().join() === 'Duration'), 'ohne Wattziel'); const t = Z(AB.tf(m)); eq([t.length, D(t)], [11, m * 60]); ok(t.every(e => e.tagName === 'SteadyState' && e.getAttribute('Power') === '0.66' && !e.hasAttribute('Cadence'))); }
+  eq(Z(WT_U.B60).length, 1, 'normale Grundlage');
+  const b = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240'], {commuter:true, commute:Array(7).fill(false), commuteMin:30}); b.$(`S.plan[3] = ${JSON.stringify(AB.spr(75))}; toggleCom(3); viewPlan = S.plan; exportFit(3, -1, 'zwo')`); await b.tick(30); const t = await b.w.__downloads.pop().blob.text(); ok(/<name>Grundlage mit Sprints<\/name>/.test(t) && (t.match(/<FreeRide/g) || []).length === 6, 'Rolle'); a.noErrors(); b.noErrors();
+});
+
+/* Fahrt nach Abschnitten: Leistung je Block in % FTP (Sprints sp, Rest z2, Pausen 48) */
+const abFahrt = (a, x, sp, z2) => a.w.wkBlocks({...x}).flatMap(b => Array(b.d).fill(Math.round(250 * (b.k === 'spr' ? sp : b.k === 'rest' ? 48 : z2) / 100)));
+function abEval(a, x, v){ const s = a.w.summarize(a.w.parseTCX(xml(a, tcx(v.length + 1, i => v[Math.min(i, v.length - 1)]))), 'f.tcx'), e = a.w.exeEval(x, s, v, 250, null); return {e, fb:a.w.exeFb(e), np:s.np}; }
+test('Bewertung: richtig gefahrene Sprints (400 % FTP) bei 45/60/90 Min. sind „ok“ ohne Spitzen-Tipp und ohne Zählung; zu schnell bleibt „over“; andere Einheiten wie bisher', async () => {
+  const a = await abApp(), T = r => JSON.stringify([r.e.msgs, r.fb]);
+  for (const m of [45, 60, 90]) {
+    const x = AB.spr(m), v = abFahrt(a, x, 400, 68), r = abEval(a, x, v), g = abEval(a, {...x, n:'Grundlage Z2'}, v);
+    ok(r.np / 250 > .7875, m + ': NP über dem alten Limit: ' + Math.round(r.np / 2.5)); eq(g.e.verdict, 'over', m + ': als normale Grundlage weiter zu schnell');
+    eq(r.e.verdict, 'ok', m + ': richtig gefahren'); ok(r.e.score >= 85, 'Punkte ' + r.e.score); ok(/Die Intensität passt: Ohne die Sprints im Schnitt \d+ W \(6\d % FTP\), Ziel 56–75 %\./.test(T(r)), T(r)); ok(!/Leistungsspitzen|von 6|\d Sprints/.test(T(r)), 'kein Spitzen-Tipp, keine Zählung');
+    const o = abEval(a, x, abFahrt(a, x, 68, 68)); eq([o.e.verdict, o.e.score], ['ok', r.e.score], 'ausgelassene Sprints: gleiche Punkte'); ok(!/Leistungsspitzen|Sprints? (fehl|ausgel)/.test(T(o)), T(o));
+    const s = abEval(a, x, abFahrt(a, x, 400, 88)); eq(s.e.verdict, 'over', m + ': insgesamt zu schnell'); ok(/zu schnell unterwegs: Ohne die Sprints im Schnitt \d+ W/.test(T(s)) && !/Leistungsspitzen/.test(T(s)), T(s));
+  }
+  const b = WT_U.B60, n = abEval(a, b, Array(3600).fill(165)); eq(n.e.verdict, 'ok'); ok(/Die Intensität passt: Normalized Power 165 W/.test(T(n)) && /Keine Leistungsspitzen/.test(T(n)), 'normale Grundlage unverändert');
+  const x = AB.spr(45), r = abEval(a, x, abFahrt(a, x, 400, 72)); ok(r.np / 250 >= .85, 'NP ' + r.np);
+  await a.en(); for (const v of [68, 88]) abEval(a, x, abFahrt(a, x, 400, v)).e.msgs.forEach(t => ok(!/Sprints im Schnitt|Ziel /.test(a.w.trText(t)), a.w.trText(t))); a.noErrors();
+  /* der Coach stuft den Vortag nicht als hart ein (R9) */
+  const c = await wtApp(WT_W), G = q => { c.$(`S.plan[1] = ${JSON.stringify(x)}; S.done = {1:true}; S.p.exe = {[S.wk + '-1']:${JSON.stringify(q)}}`); return c.$('coYesterday()'); };
+  const c1 = G(r.e), c2 = G({...r.e, x:{...r.e.x, n:'Grundlage Z2'}}); ok(c1 && c1.hard !== 'hard', 'locker: ' + (c1 && c1.hard)); eq(c2.hard, 'hard', 'Gegenprobe'); c.noErrors();
+});
+
+test('Texte und Hinweis: neue Texte vollständig englisch, alte weiter übersetzt; Hinweis „wkabl“ nur mit passendem Tag, Knopf öffnet ihn; Neuigkeiten 274', async () => {
+  const a = await wtApp(['R', 'B60', 'B60', 'B60', 'B60', 'R', 'L240']), D = "DYK.find(q => q[0] === 'wkabl')"; a.$('genWeek = () => S.plan.map(() => ({...REST}))'); eq(a.$(D + '[4]()'), false, 'ohne Tag kein Hinweis');
+  a.$(`S.plan[4] = ${JSON.stringify(AB.spr(60))}; save()`); eq(a.$(D + '[4]()'), true); a.page('settings'); a.$(`dykGo(${D}[3])`); await a.tick(150); wtIst1(a, 4, 'Hinweis'); ok(wtD(a).activeElement.classList.contains('wt-gk'), 'Fokus auf der Grafik'); eq(a.$('WN_DATA[274][0].go'), 'fn:wtDykAbl'); ok(a.$('APP_VERSION') >= 274);
+  const b = await abApp(), U = b.$('Array.from({length:20}, (_, w) => genWeek(S.p, w + 1)).flat()').filter(x => /^Grundlage mit (Sprints|Trittfrequenz)$/.test(x.n)), u = k => U.find(x => x.n.endsWith(k)); await b.en(); const E = [u('Sprints'), u('Trittfrequenz')].flatMap(x => [x.st, x.tip, x.cad]).concat(b.$(D + '[1]'));
+  E.push('Zone 2, darin 2 Serien à 3×10 Sek. Maximalsprint aus dem Rollen, dazwischen je 3 Min. ganz locker, zwischen den Serien 10 Min. Zone 2. Die Sprints kurz und explosiv, nie müde sprinten.', '90 U/min, Blöcke 105–115');
+  E.forEach(t => ok(!/[äöüß]|U\/min| und | mit /.test(b.w.trText(t)), b.w.trText(t))); ok(/10 sec from a rolling start: all-out, no power target/.test(b.w.trText(E[0])), b.w.trText(E[0])); a.noErrors(); b.noErrors();
+});

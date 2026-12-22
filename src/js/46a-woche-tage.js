@@ -124,3 +124,11 @@ function wtDykAkt(fn){
   navGo('week'); dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]');
 }
 DYK_FN.wtDykAkt = a => wtDykAkt(a);
+/* F71, Hinweis „wkabl“ und Neuigkeiten: erster Tag ab heute (sonst nächste Woche) mit Sprints oder vorgegebener Trittfrequenz, Fokus auf der Grafik */
+function wtAblTag(){
+  if (!S.p || !S.plan || !S.wk) return null; const st = hasStarted(S.p), tot = phases(S.p).slice(-1)[0].to;
+  for (const w of [S.wk, S.wk + 1]) { if (w > tot) break; const cur = w === S.wk, i = (cur ? S.plan : genWeek(S.p, w)).findIndex((x, k) => x && x.m > 0 && !(cur && st && (k < todayIdx() || (S.done && S.done[k]))) && wkBlocks(x).some(b => b.k === 'spr' || b.tfm)); if (i >= 0) return {w, i}; }
+  return null;
+}
+function wtDykAbl(){ const z = wtAblTag(); navGo('week'); if (!z) return dykFocus('fx-wkd', '#wt-l .wt-row[aria-pressed=true]'); if (z.w !== S.wk) goWeek(z.w); wtSel = z; open = null; render(); dykFocus('fx-wkt', '#fx-wkt .wt-gk'); }
+DYK_FN.wtDykAbl = () => wtDykAbl();

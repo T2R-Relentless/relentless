@@ -564,7 +564,7 @@ function coAwMini(x, pk){
     return {y:{...x, iv:v, m, n:v.seq || (x.iv.sets || 1) > 1 ? x.n + ' (halb)' : x.n.replace(/(\d+)\s*×\s*(\d+)/, v.reps + '×$2'), st:ivTxt(v) + '. Heute die halbe Zahl, Leistung und Pausen wie geplant.'}, rollen:true, frei:false};
   }
   if (x.t === 'long') { const m = r5(Math.max(60, Math.min(90, x.m / 2))); return m < x.m ? {y:{...D('base', 'Grundlage Z2', m, 56, 72, '90 U/min', `${mm(m)} locker in Zone 2, ohne Rampen und Intervalle.`, ''), ks:'long'}} : null; } /* ks: war eine Schlüsseleinheit (Konstanz zählt sie nicht als gefahren) */
-  const m = r5(Math.max(30, Math.min(60, x.m / 2))); return m < x.m ? {y:{...x, m, hi:Math.min(x.hi || 70, 70), iv:null, n:x.n + ' (kurz)', st:`${mm(m)} locker in Zone 2.`}} : {frei:true, text:['Die Einheit ist schon kurz.', 'The session is already short.']};
+  const m = r5(Math.max(30, Math.min(60, x.m / 2))); return m < x.m ? {y:{...wkAblWeg(x), m, hi:Math.min(x.hi || 70, 70), iv:null, n:wkAblWeg(x).n + ' (kurz)', st:`${mm(m)} locker in Zone 2.`}} : {frei:true, text:['Die Einheit ist schon kurz.', 'The session is already short.']};
 }
 function coAwLustJa(wie){
   const a = coAwNow(); if (!a || a.k !== 'lust') return; const t = todayIdx(), x = S.plan[t]; let pk = null, mi = null;

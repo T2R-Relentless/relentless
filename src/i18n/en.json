@@ -10050,5 +10050,20 @@
 "Bist du doch geradelt, schalte es vorher ein, damit die Belastung stimmt.": "If you did ride, turn it on first so your load is right.",
 "Tippe in der Woche in der Zeile {0} auf den Tag, ein zweiter Tipp schaltet es wieder aus.": "In the week view, tap the day in the {0} row; a second tap turns it off again.",
 "Pendelst du mit dem Rad, schaltest du das in der Zeile unter den Tagen ein und aus.": "If you commute by bike, you turn it on and off in the row below the days.",
-"{0} steht in den Details des Tages.": "{0} is in the day's details."
+"{0} steht in den Details des Tages.": "{0} is in the day's details.",
+"So gewöhnst du dich an schnelles Treten. Ein direkter Leistungsvorteil ist nicht belegt.": "This gets you used to fast pedalling. A direct performance benefit has not been proven.",
+"Kurze Sprints können die Spritzigkeit erhalten und machen die Fahrt kaum anstrengender.": "Short sprints can help keep your punch and hardly make the ride any harder.",
+"{0}–{1} U/min, Blöcke {2}–{3}": "{0}–{1} rpm, blocks {2}–{3}",
+"Du kannst dich in ganzen Sätzen unterhalten · {0}–{1} U/min, Blöcke {2}–{3}": "You can talk in full sentences · {0}–{1} rpm, blocks {2}–{3}",
+"Für diese Einheit warst du zu schnell unterwegs: Ohne die Sprints im Schnitt {0} W ({1} % FTP), Ziel bis {2} W.": "You rode too fast for this session: {0} W on average without the sprints ({1}% FTP), target up to {2} W.",
+"Die Intensität passt: Ohne die Sprints im Schnitt {0} W ({1} % FTP), Ziel {2}–{3} %.": "The intensity fits: {0} W on average without the sprints ({1}% FTP), target {2}–{3}%.",
+"Sprints und schnelles oder langsames Treten siehst du in der Grafik der Einheit: Rote Striche sind Sprints, Streifen zeigen die vorgegebene Trittfrequenz.": "The session chart shows sprints and fast or slow pedalling: red lines are sprints, stripes show the target cadence.",
+"Beim Export für Garmin und Zwift sind dieselben Abschnitte dabei.": "The export for Garmin and Zwift includes the same sections.",
+"Zone {0}, nach {1} bis {2} Min. {3} Serien mit je {4} Sprints über {5} Sek. aus dem Rollen: maximal, ohne Wattziel.": "Zone {0}, after {1} to {2} min {3} sets of {4} sprints of {5} sec from a rolling start: all-out, no power target.",
+"Zwischen den Sprints {0} Min. ganz locker, zwischen den Serien {1} Min. Zone {2}. Nur auf freier, sicherer Strecke.": "{0} min very easy between sprints, {1} min zone {2} between sets. Only on a clear, safe road.",
+"Bei müden Beinen lass die Sprints weg.": "If your legs are tired, skip the sprints.",
+"Zone {0}, nach {1} bis {2} Min. {3}×{4} Min. mit {5}–{6} U/min bei gleicher Leistung, dazwischen {7} Min. mit {8}–{9} U/min.": "Zone {0}, after {1} to {2} min {3}×{4} min at {5}–{6} rpm at the same power, with {7} min at {8}–{9} rpm in between.",
+"Oberkörper ruhig.": "Keep your upper body still.",
+"Wenn du im Sattel hüpfst, tritt etwas langsamer.": "If you bounce in the saddle, pedal a little slower.",
+"Sprints und Trittfrequenz in der Grafik": "Sprints and cadence in the chart"
 }

@@ -9,18 +9,23 @@ function fitSteps(p, x, part){
   const st = [], pw = pct => Math.round(p.ftp * pct / 100) + 1000, T = m => Math.round(m * 60000);
   const add = (name, min, lo, hi, it) => st.push({name, dur:0, dv:T(min), tt:4, tv:0, lo:pw(lo), hi:pw(hi), it});
   if (x && x.vo2t && !part && typeof vo2FitSteps === 'function') return vo2FitSteps(p, x);
-  const iv = part ? part.iv : x.iv;
+  /* F71: Sprints und Trittfrequenz: dieselben Abschnitte wie in der Grafik. Sprint mit offenem Ziel (tt 2), die Trittfrequenz steht im Namen */
+  if (!part && wkAbl(x)) { wkAblBl(x).forEach(b => st.push(b.max ? {name:'Sprint maximal', dur:0, dv:b.d * 1000, tt:2, tv:0, lo:0, hi:0, it:0}
+    : {name:b.k === 'rest' ? 'Pause' : wkTfKurz(b.cad), dur:0, dv:b.d * 1000, tt:4, tv:0, lo:pw(b.lo), hi:pw(b.hi), it:b.k === 'rest' ? 1 : 0})); return st; }
+  const iv = part ? part.iv : x.iv, wn = no => wkTfName(x, 'work', no, 'Intervall');
   if (iv && iv.reps) {
     const total = part ? part.m : x.m, core = ivCore(iv), rem = Math.max(10, total - core - (iv.pad || 0));
     const w0 = iv.wu || 15, c0 = iv.cd || 10, wu = Math.max(5, Math.round(rem * w0 / (w0 + c0))), cd = Math.max(5, rem - wu) + (iv.pad || 0);
     add('Einfahren', wu, 50, 65, 2);
     if (iv.seq) iv.seq.forEach((wk, q) => { add('Intervall', wk, iv.lo, iv.hi, 0); if (q < iv.seq.length - 1) add('Pause', iv.rest, 40, 55, 1); });
+    /* Trittwechsel: jeder Block heißt anders, deshalb ohne Wiederholungsschleife */
+    else if (iv.reps >= 2 && wn(1) !== wn(2)) for (let k = 1; k <= iv.reps; k++) { add(wn(k), iv.work, iv.lo, iv.hi, 0); if (k < iv.reps) add('Pause', iv.rest, iv.rlo || 40, iv.rhi || 55, 1); }
     else for (let s = 0; s < (iv.sets || 1); s++) {
-      add('Intervall', iv.work, iv.lo, iv.hi, 0);
+      add(wn(1), iv.work, iv.lo, iv.hi, 0);
       if (iv.reps >= 2) {
-        add(iv.rlo ? 'Unter Schwelle' : 'Pause', iv.rest, iv.rlo || 40, iv.rhi || 55, iv.rlo ? 0 : 1);
+        add(iv.rlo ? wkTfName(x, 'under', 1, 'Unter Schwelle') : 'Pause', iv.rest, iv.rlo || 40, iv.rhi || 55, iv.rlo ? 0 : 1);
         if (iv.reps - 1 >= 2) st.push({name:'', dur:6, dv:st.length - 2, tt:2, tv:iv.reps - 1, lo:0, hi:0, it:0});
-        add('Intervall', iv.work, iv.lo, iv.hi, 0);
+        add(wn(1), iv.work, iv.lo, iv.hi, 0);
       }
       if (s < (iv.sets || 1) - 1) add('Serienpause', iv.sr || 3, 40, 55, 1);
     }
@@ -47,6 +52,7 @@ function zwoXml(p, x, part, name){
   const E = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), r2 = v => (Math.round(v) / 100).toFixed(2), sec = m => Math.round(m * 60);
   const iv = part ? part.iv : x.iv, b = [];
   if (x && x.vo2t && !part && typeof vo2Zwo === 'function') b.push(...vo2Zwo(p, x));
+  else if (!part && wkAbl(x)) wkAblBl(x).forEach(q => b.push(q.max ? `<FreeRide Duration="${q.d}"/>` : `<SteadyState Duration="${q.d}" Power="${r2((q.lo + q.hi) / 2)}"/>`)); /* F71: Sprint ohne Wattziel */
   else if (iv && iv.reps) {
     const total = part ? part.m : x.m, core = ivCore(iv), rem = Math.max(10, total - core - (iv.pad || 0));
     const w0 = iv.wu || 15, c0 = iv.cd || 10, wu = Math.max(5, Math.round(rem * w0 / (w0 + c0))), cd = Math.max(5, rem - wu) + (iv.pad || 0), mid = (iv.lo + iv.hi) / 2;
@@ -67,7 +73,7 @@ function exportFit(i, k, fmt){
   const x = viewPlan[i]; if (!x || !x.m || !S.p) return;
   const part = k >= 0 && x.parts ? x.parts[k] : null, w = vw ?? S.wk;
   const label = (part ? (part.lbl === 'Hinweg' ? 'Hin ' : 'Rueck ') : '') + x.n, name = asc(label).trim().slice(0, 15).trim();
-  const zw = fmt === 'zwo', zx = zw && x.parts ? (x.unsplit || x) : x, bytes = zw ? new TextEncoder().encode(zwoXml(S.p, zx, null, asc(x.n).trim())) : fitBytes(name, fitSteps(S.p, x, part));
+  const zw = fmt === 'zwo', zx = zw && x.parts ? (x.unsplit || x) : x, bytes = zw ? new TextEncoder().encode(zwoXml(S.p, zx, null, asc(wkAbl(zx) ? zx.n : x.n).trim())) : fitBytes(name, fitSteps(S.p, x, part));
   const file = `relentless-w${w}-${SD[i].toLowerCase()}-${asc(label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.${zw ? 'zwo' : 'fit'}`;
   saveFile(file, bytes).then(f2 => { exMsg = {i, f:f2}; render(); }).catch(e => { if (e && e.code === 'declined') return; exMsg = {i, f:null, err:true}; render(); });
 }
@@ -174,6 +180,6 @@ function dayCard(x, i, cur = true){ try { /* npOver gilt nur während dieses Auf
     det = `<div class="space-y-3 border-t px-4 pb-4 pt-3 text-sm" style="border-color:var(--line)">${bd.more.length ? `<div class="flex flex-wrap items-center gap-2">${bd.more.join('')}</div>` : ''}${tabBar}${pane}${!x.m && extras ? dayActs(x, i, cur, dn) : '' /* F70: Radfreier Tag mit Kraft oder Mobilität hat keinen Reiter „Rad“ */}</div>`;
   }
   /* F70: Grafik immer sichtbar, Details darunter aufklappbar; Ziehen (data-day) und Aufblinken sitzen an der Tageszeile (wtRow) */
-  const gr = x.m > 0 ? `<div class="wt-gk">${wkSvg(x, {noSum:true, crop:true})}</div>` : '';
+  const gr = x.m > 0 ? `<div class="wt-gk" tabindex="-1">${wkSvg(x, {noSum:true, crop:true})}</div>` : '';
   return `<div class="panel overflow-hidden" style="${esc(x.adapted ? 'border-color:#0a8f6a' : '')}">${head}${gr}<button type="button" class="wt-det" aria-expanded="${isOpen}" onclick="tog(${ja(i)})"><span>Details</span><span class="wchev" aria-hidden="true">▾</span></button>${det}</div>`;
 } finally { npOver = null; } }

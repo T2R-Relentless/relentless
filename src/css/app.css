@@ -1131,7 +1131,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .dchips{display:grid;grid-template-columns:minmax(0,max-content);gap:6px}.dchips .dchip{width:100%}.dchips .dchip > b{margin-left:auto} /* Rad, Kraft, Mobilität: alle Kästen so breit wie der breiteste, Pfeil rechts */
 .wt-card .rounded-full{border-radius:0} /* eckig wie die Knöpfe: Farbstrich, „Heute“ und andere Etiketten */
 :root{--wtOk:#087a5a}:root[data-theme=dark]{--wtOk:#34c79a}
-.wt-gk{padding:0 14px 8px;margin-top:-6px}
+.wt-gk{padding:0 14px 8px;margin-top:-6px}.wt-gk:focus{outline:none}
 /* Tippflächen in den Details mindestens 44 pt; das Dreieck der Aufklapper bleibt */
 .wt-card .evfuel summary{padding:12px 0;min-height:44px}.wt-card .evfuel .text-xs > summary{padding:14px 0}
 .wt-card .cloc{min-height:44px;min-width:44px}.wt-card .exl{display:inline-flex;align-items:center;min-height:44px}

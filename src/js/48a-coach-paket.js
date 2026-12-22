@@ -44,7 +44,7 @@ function coYesterday(){
   const ftp = p.ftp || 0;
   if (exs.some(e => e.verdict === 'over' && e.x && !HARD.includes(e.x.t) && e.x.t !== 'long')) o.hard = 'over';
   else if (xs.length) o.hard = 'extra';
-  else if (exs.some(e => (e.rpe || 0) >= 7 || (e.hasP && ftp > 0 && e.np / ftp >= .85))) o.hard = 'hard';
+  else if (exs.some(e => (e.rpe || 0) >= 7 || (e.hasP && ftp > 0 && e.np / ftp >= .85 && wkAbl(e.x) !== 'spr') /* F71: Sprint-Einheit zählt als locker */)) o.hard = 'hard';
   try { o.prop = Object.values(p.extra || {}).some(e => e && e.prop && paLive(e.prop)); } catch (e) { elog(e); }
   return o;
 }
