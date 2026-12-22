@@ -241,7 +241,26 @@ function undo(i, was){
   if (x.orig.t === 'test' && S.p && S.p.testDue && S.p.testDue.w === S.wk) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   S.plan[i] = x.schon ? schtgRoot(x) : x.orig; S.log = S.log.filter(l => l.day !== i); [i + 1, i + 2].forEach(k => { const z = S.plan[k]; if (z && z.fu === i && z.orig) { S.plan[k] = z.schon ? schtgRoot(z, i) : z.orig; /* F49: nur die Formen dieses Auslösers (R5) */ S.log = S.log.filter(l => l.day !== k); } }); save(); render();
 }
-function tick(i){ const t0 = (S.plan[i] || {}).t; /* Typ vor feelNurAuf: Ein Fitness-Check, der dabei zum Ruhetag wird, gilt nicht mehr als gefahren */ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: Nur-Eintrag zum Befinden auflösen (krank, erkältet, Schmerzen werden zur normalen Anpassung, feelNurAuf) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurAuf(i); } catch (e) { elog(e); } try { if (S.plan[i] && (S.plan[i].t === 'test' || t0 === 'test') && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
+/* Kein Haken auf kommenden Tagen (Regel W6): Ein Haken von morgen gälte morgen als gefahren. Vor dem Planstart sind alle Tage kommend. */
+const tkKommt = i => !hasStarted(S.p) || i > todayIdx();
+/* Hinweis statt des Knopfs. Der Weg über Verschieben oder Tauschen steht nur dabei, wenn er heute offen ist (heute nicht erledigt oder gesperrt) */
+const tkHinweis = i => { let vor = false; try { vor = hasStarted(S.p) && !mvLocked(S.plan[i]) && mvTargets(i, S.wk).includes(todayIdx()); } catch (e) { elog(e); }
+  return 'Abhaken geht am Tag selbst.' + (vor ? ' Früher fahren: erst auf heute verschieben oder tauschen.' : ''); };
+/* Früher gesetzte Haken auf kommenden Tagen der laufenden Woche entfernen: einmal beim Start und beim Laden eines Plans, nie in render.
+   Tage mit Fahrt oder Bewertung und ein Fitness-Check mit eingetragenem Ergebnis bleiben. */
+function dnRein(){
+  try {
+    const p = S.p, w = S.wk; if (!p || !S.plan || !S.done || !hasStarted(p) || w !== curWeek(p)) return 0;
+    const t = todayIdx(), k = i => w + '-' + i, erg = !!((p.res || {})[w] || (p.hrRes || {})[w]), test = i => (S.plan[i] || {}).t === 'test'; let n = 0, tw = false;
+    for (let i = t + 1; i < 7; i++) {
+      if (!S.done[i] || (S.actual && S.actual[i]) || (p.exe || {})[k(i)] || ((p.exeP || {})[k(i)] || []).some(Boolean) || (test(i) && erg)) continue;
+      delete S.done[i]; n++; if (test(i)) tw = true;
+    }
+    if (tw && !erg && !S.plan.some((x, i) => test(i) && (S.done[i] || (p.exe || {})[k(i)]))) p.testDone = (p.testDone || []).filter(q => q !== w);
+    return n;
+  } catch (e) { elog(e); return 0; }
+}
+function tick(i){ if (!S.done[i] && tkKommt(i)) return; const t0 = (S.plan[i] || {}).t; /* Typ vor feelNurAuf: Ein Fitness-Check, der dabei zum Ruhetag wird, gilt nicht mehr als gefahren */ S.done[i] = !S.done[i]; /* F51: Haken entfernt und keine Fahrt: Nur-Eintrag zum Befinden auflösen (krank, erkältet, Schmerzen werden zur normalen Anpassung, feelNurAuf) */ try { if (!S.done[i] && !(S.actual && S.actual[i])) feelNurAuf(i); } catch (e) { elog(e); } try { if (S.plan[i] && (S.plan[i].t === 'test' || t0 === 'test') && S.p) { S.p.testDone = (S.p.testDone || []).filter(q => q !== S.wk); if (S.done[i]) S.p.testDone.push(S.wk); } } catch (e) { elog(e); } if (S.done[i]) cheerScan(0); save(); render(); }
 function tog(i){ open = open === i ? null : i; wtSel = {w:wtW(), i}; /* F70: Auswahl bleibt beim Zuklappen */ render(); }
 let askReset = false;
 function reset(){ askReset = true; render(); }

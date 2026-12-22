@@ -142,7 +142,7 @@ let dayAdjOpen = null;
 /* Untertitel von „Einheit anpassen“: nur, was die Knöpfe darin wirklich bieten */
 function dayAdjSub(c){ return [[/mvAskGo\(/, 'Verschieben'], [/cutDay\(/, 'Kürzen'], [/vaOpen\(/, 'Variante'], [/(wpOff|toggleOff)\(/, 'Tag sperren'], [/feel/, 'Befinden']].filter(q => q[0].test(c)).map(q => `<span style="white-space:nowrap">${q[1]}</span>`).join(', '); }
 function dayActs(x, i, cur, dn){
-  const done = x.m && cur ? `<button onclick="tick(${ja(i)})" class="${dn ? 'ghost' : 'btn'} w-full" style="min-height:44px;${esc(dn ? 'color:var(--ok);border-color:var(--ok)' : '')}">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : '';
+  const done = x.m && cur && !dn && tkKommt(i) ? `<p class="text-sm" style="color:var(--mute)">${tkHinweis(i)}</p>` : x.m && cur ? `<button onclick="tick(${ja(i)})" class="${dn ? 'ghost' : 'btn'} w-full" style="min-height:44px;${esc(dn ? 'color:var(--ok);border-color:var(--ok)' : '')}">${dn ? '✓ Erledigt' : 'Als erledigt markieren'}</button>` : '';
   const und = x.adapted && cur ? `<button onclick="undo(${ja(i)}, 'orig')" class="ghost w-full !py-2 text-sm" style="min-height:44px">Originaleinheit wiederherstellen</button>` : '';
   const c = ctl(x, i, cur), n = (c.match(/<button/g) || []).length;
   const adj = !x.m ? (c ? `<div class="dgrid" style="padding:0${n < 2 ? ';grid-template-columns:1fr' : ''}">${c}</div>` : '') /* F70: Ruhetag und gesperrter Tag ohne weitere Klappe */ : n < 2 ? (c ? `<div class="flex flex-wrap gap-2">${c}</div>` : '')
