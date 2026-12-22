@@ -136,7 +136,7 @@ const DYK = [
   /* F68: Fortschritt neu; der Knopf führt zur Saison-Karte oben auf „Fortschritt“ */
   ['fos', 'Unter Fortschritt siehst du jetzt deine ganze Saison auf einen Blick: Tage bis zum Event, alle Wochen als Balken, Prognose für Zielzeit und FTP, Watt pro Kilo, VO2max und deine nächsten Meilensteine.', 'Zur Saison', "dykSet('state', 'fos')", () => !!S.p],
   /* F70: Wochenseite neu; der Knopf führt zum gewählten Tag in der Fläche der Woche (fx-wkd) */
-  ['wotag', 'In der Woche siehst du alle sieben Tage im selben Maßstab: Je breiter das Profil, desto länger die Einheit, je höher, desto härter. Tippe auf einen Tag, dann steht er darunter mit Grafik und Details.', 'Zur Woche', "wtDyk()", () => !!S.p && !!S.plan],
+  ['wotag', 'In der Woche siehst du alle sieben Tage mit ihrem Belastungsprofil: Je höher, desto härter. Die Dauer steht rechts. Tippe auf einen Tag, dann steht er darunter mit Grafik und Details.', 'Zur Woche', "wtDyk()", () => !!S.p && !!S.plan],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
 const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', null, '#gmWipeB'], wx:['set-wx', 'fx-wx', '#wxQ'], hr:['set-hr', 'fx-hr', '#hrMaxI'], wf:['set-wf', null, '#wfKg'], shift:['set-ali', 'fx-shift'], ali:['set-ali', 'fx-ali'],

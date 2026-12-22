@@ -6,7 +6,7 @@
 
 ## Umsetzung
 - **Logbuch-Grafik:** Balken bauen sich bei jedem Aufruf und beim Wechsel der Ansicht auf (`src/js/36-logbuch.js`).
-- **Wochenfläche:** sieben Tageszeilen auf Navy, Belastungsprofile unverzerrt in einem Maßstab je Woche (Breite = Dauer, Höhe = % FTP ab 0, Farbe = Zone); türkise Linie = gefahren (`src/js/46a-woche-tage.js`).
+- **Wochenfläche:** sieben Tageszeilen auf Navy, Belastungsprofile über die volle Breite, Dauer als Zahl (Höhe = % FTP ab 0, Farbe = Zone); türkise Linie = gefahren (`src/js/46a-woche-tage.js`).
 - **Tageskarte:** eine Karte für den gewählten Tag, Details der Einheit unten aufklappbar; offen bleibt offen beim Tageswechsel.
 - **Markierung:** gleitet zum angetippten Tag, auch bei schnellem Tippen ab der aktuellen Position; bei „Bewegung reduzieren“ springt sie.
 - **Zahlen oben:** alle Fahrten des Tages, auch Zusatzfahrten und Historie; ohne Fahrt zählt „Erledigt“ wie geplant. „Heute“ nutzt dieselbe Funktion (`hsTagIst`).
@@ -17,7 +17,7 @@
 - **Ursache:** Beim Bewegen begann der Browser zu scrollen und brach die Zeigerereignisse ab (`pointercancel`). Künstliche Testereignisse zeigen das nicht. `mvZieh` hält das Scrollen jetzt an, solange gezogen wird.
 - **Ziehen:** freier Tag = verschieben, belegter Tag = tauschen. Die gehobene Zeile nennt die Aktion („mit Sa tauschen“). Geprüft wird mit den vollen Regeln (`wpSwapCheck`), eine Rückfrage kommt nur bei Hinweisen, „Rückgängig“ immer.
 - **Neue Plätze:** „Tag sperren“ in den Details des Tages unter „Einheit anpassen“ (Ruhetag und gesperrter Tag: direkt in den Details); Änderungen zurücknehmen, Pendeltage, Reisen und Zurücksetzen unter „Details zur Woche“.
-- **Pendeln (Teil 3):** eigene Zeile Mo–Fr in der blauen Fläche, ein Tipp schaltet um (`wtCom`, `wpComSt`), auch in kommenden Wochen; der Knopf in den Details entfällt. Ein zusätzlich gependelter Ruhetag wird beim Ausschalten wieder Ruhetag (bisher 60 Min. Grundlage).
+- **Pendeln (Teil 3):** eigene Zeile Mo–Fr in der blauen Fläche, ein Tipp schaltet um (`wtCom`, `wpComSt`), auch in kommenden Wochen; der Knopf in den Details entfällt. Ein zusätzlich gependelter Ruhetag wird beim Ausschalten wieder Ruhetag (bisher 60 Min. Grundlage; Vermerk `comRest`). Tageskarte und Pendelzeile eckig.
 - **Entfernt:** Karte „Woche planen“ und Abschnitt „Woche … im Voraus planen“.
 - Bilder: `claude/f70-bilder/f70t2-*.png`
 
@@ -29,7 +29,7 @@
 
 ## Abweichungen vom Entwurf
 - Vergangene Tage sind in der Karte nicht mehr abgeblendet, gefahrene Einheiten nicht mehr durchgestrichen.
-- In Eventwochen sind kurze Einheiten sehr schmal. Das ist die Folge des gemeinsamen Maßstabs.
+- Kurze und lange Einheiten sind gleich breit, die Dauer zeigt nur die Zahl (Wunsch des Nutzers). Fahrten länger als geplant: Die türkise Linie endet am Rand.
 
 ## Offene Fragen und Vorschläge
 Ältere Punkte, die beim Prüfen auffielen und nicht geändert wurden:

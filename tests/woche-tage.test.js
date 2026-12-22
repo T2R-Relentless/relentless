@@ -1,4 +1,4 @@
-/* F70: Wochenseite – Navy-Fläche mit sieben Tageszeilen (#fx-wkd) im selben Maßstab, darunter eine Tageskarte (#fx-wkt).
+/* F70: Wochenseite – Navy-Fläche mit sieben Tageszeilen (#fx-wkd), darunter eine Tageskarte (#fx-wkt).
    Maßstab, Standardtag, Auswahl und Details, Aktionen aller Tage, Ziehen, Verschieben, offene Zuordnung, Markierung, Aufbau-Animation,
    Zahlen wie auf „Heute“, Englisch, ohne Leistungsmesser, Altdaten. Nutzt mfBoot/mfImp (mehrfahrten), hsTGr/hsTZl (startseite). */
 R.file = 'woche-tage';
@@ -41,11 +41,11 @@ function wtNameGanz(a, i, m){
   ok(L.length && L.every(q => q.left >= sp.left - .5 && q.right <= sp.right + .5 && q.right <= zt.left && q.top >= b.top && q.bottom <= b.bottom), m + ': Name ganz in der Zeile: ' + n.textContent);
   for (let e = n; e !== z; e = e.parentElement) { const c = a.w.getComputedStyle(e); ok(c.textOverflow !== 'ellipsis' && c.overflowX === 'visible', m + ': nicht gekürzt'); }
 }
-/* Prüft jeden gezeichneten Block aller Tage gegen Dauer und % FTP; liefert die beiden Maßstäbe der Woche */
+/* Prüft jeden gezeichneten Block aller Tage gegen Dauer und % FTP; liefert den Höhenmaßstab der Woche */
 function wtMass(a, msg){
-  const P = a.$('viewPlan'), T = Math.max(150, ...P.map(x => x.m || 0)) * 60; let py = null, n = 0; const F = a.$('wkBlocks');
+  const P = a.$('viewPlan'); let py = null, n = 0; const F = a.$('wkBlocks');
   wtZ(a).forEach((r, i) => {
-    const g = r.querySelector('.wt-pf'), bl = F(P[i]); if (!bl.length) { ok(!g, `${msg}: Tag ${i} ohne Profil`); return; }
+    const g = r.querySelector('.wt-pf'), bl = F(P[i]), T = P[i].m * 60; if (!bl.length) { ok(!g, `${msg}: Tag ${i} ohne Profil`); return; }
     const W = g.getBoundingClientRect(), S = [...g.querySelectorAll('svg > *')]; eq(S.length, bl.length, `${msg}: Tag ${i} ein Element je Block`); let t = 0;
     const sv = g.querySelector('svg').getBoundingClientRect();
     bl.forEach((b, k) => {
@@ -54,20 +54,18 @@ function wtMass(a, msg){
       const h = Math.max(b.a, b.b), s = q.height / h; if (py == null) py = s; near(q.height, h * py, .15, nm + ' Höhe nur nach % FTP');
       near(q.bottom, sv.bottom, .1, nm + ' beginnt bei 0 %'); t += b.d; n++;
     });
-    near(S[S.length - 1].getBoundingClientRect().right - W.left, P[i].m * 60 / T * W.width, .3, `${msg}: ${P[i].n} endet nach ${P[i].m} Min.`);
+    near(S[S.length - 1].getBoundingClientRect().right - W.left, W.width, .3, `${msg}: ${P[i].n} füllt die Zeile`);
   });
   ok(n > 0, msg + ': Blöcke geprüft'); return {py, n};
 }
 
-test('Maßstab: Breite nur nach Dauer, Höhe nur nach % FTP, für alle Tage gleich – auch VO2max 4×4, 30/15 und Long Ride bei 375 pt', async () => {
+test('Maßstab: jedes Profil füllt die Zeile, Blöcke darin nur nach Dauer, Höhe nach % FTP für alle Tage gleich – auch VO2max 4×4, 30/15 und Long Ride bei 375 pt', async () => {
   const a = await wtApp(WT_W); wtRuhig(a); a.page('week'); await wtBreit(a);
   try {
     const m = wtMass(a, 'Woche'); ok(m.n > 90, '30/15 einzeln gezeichnet: ' + m.n + ' Blöcke');
     const w = wtZ(a).map(r => { const s = r.querySelectorAll('.wt-pf svg > *'); return s.length ? s[s.length - 1].getBoundingClientRect().right - r.querySelector('.wt-pf').getBoundingClientRect().left : 0; });
-    near(w[2] / w[5], 60 / 240, .005, '60 Min. ist ein Viertel von 240 Min.');
-    /* nur kurze Einheiten: Achse bleibt bei 150 Min., eine Stunde füllt nie die Zeile */
+    near(w[2], w[5], .3, '60 und 240 Min. gleich breit'); ok(!/Breite: Dauer/.test(a.text()), 'Legende ohne Breite');
     a.$(`S.plan = ${JSON.stringify(['R', 'B60', 'R', 'B60', 'R', 'SST', 'R'].map(k => WT_U[k]))}; render()`); wtMass(a, 'kurze Woche');
-    const g = wtZ(a)[1].querySelector('.wt-pf'); near(g.querySelector('svg > *').getBoundingClientRect().width / g.getBoundingClientRect().width, .4, .005, '60 von 150 Min.');
     /* sehr hohe Leistung: alle Tage werden gemeinsam flacher, keine Zeile höher als 44 px */
     a.$(`S.plan = ${JSON.stringify(['R', 'SPR', 'B60', 'R', 'SST', 'L240', 'R'].map(k => WT_U[k]))}; render()`); const h = wtMass(a, 'Sprintwoche'); ok(h.py < m.py, 'gemeinsam verkleinert');
     ok(Math.max(...wtZ(a).flatMap(r => [...r.querySelectorAll('.wt-pf svg > *')].map(s => s.getBoundingClientRect().height))) <= 44.1, 'höchster Block höchstens 44 px');
@@ -79,16 +77,32 @@ test('Maßstab gilt auch in echten Planwochen, mit Pendeltag (Trennung am Rückw
   for (const d of [{}, {noPwr:true}, {commuter:true, commute:[false, true, false, true, false, false, false], commuteMin:40}]) {
     const a = await boot(); makePlan(a, WT_D(d)); wtRuhig(a); let tr = 0;
     for (const w of [1, 2, 5, 9, 14]) { a.page('week'); a.$(`goWeek(${w})`); wtMass(a, JSON.stringify(d).slice(0, 20) + ' Woche ' + w);
-      a.$('viewPlan').forEach((x, i) => { const T = Math.max(150, ...a.$('viewPlan').map(q => q.m || 0)), z = [...wtZ(a)[i].querySelectorAll('.wt-tr')].map(e => parseFloat(e.style.left)); if (!x.parts) return eq(z, [], 'keine Trennung'); tr++; eq(z.length, x.parts.length - 1, 'Trennung je Teil'); near(z[0], x.parts[0].m / T * 100, .02, 'Trennung am Ende des Hinwegs'); }); }
+      a.$('viewPlan').forEach((x, i) => { const T = x.m, z = [...wtZ(a)[i].querySelectorAll('.wt-tr')].map(e => parseFloat(e.style.left)); if (!x.parts) return eq(z, [], 'keine Trennung'); tr++; eq(z.length, x.parts.length - 1, 'Trennung je Teil'); near(z[0], x.parts[0].m / T * 100, .02, 'Trennung am Ende des Hinwegs'); }); }
     eq(tr > 0, !!d.commuter, 'Pendeltage geprüft'); a.noErrors();
   }
 });
 
-test('Türkise Linie: gefahrene Zeit im selben Maßstab, höchstens volle Breite; nur bei Fahrt mit Legende', async () => {
+test('Türkise Linie: gefahrene Zeit im Verhältnis zur geplanten, höchstens volle Breite; nur bei Fahrt mit Legende', async () => {
   const a = await wtApp(WT_W); ok(!wtD(a).querySelector('.wt-ist') && !/Linie: gefahren/.test(a.text()), 'ohne Fahrt keine Linie und keine Legende');
   a.$('S.done = {0:false, 1:true}; save(); render()'); ok(!wtD(a).querySelector('.wt-ist'), 'Haken allein zeichnet keine Linie');
-  a.$('S.actual = {1:{sec:5400, tss:80}, 2:{sec:999999, tss:300}}; save(); render()'); const L = wtZ(a).map(r => { const e = r.querySelector('.wt-ist'); return e ? parseFloat(e.style.width) : null; });
-  near(L[1], 90 / 240 * 100, .02, '90 von 240 Min.'); eq(L[2], 100, 'gekappt'); eq(L.filter(v => v != null).length, 2); ok(/Linie: gefahren/.test(a.text()), 'Legende'); a.noErrors();
+  a.$('S.actual = {1:{sec:2130, tss:40}, 2:{sec:999999, tss:300}}; save(); render()'); const L = wtZ(a).map(r => { const e = r.querySelector('.wt-ist'); return e ? parseFloat(e.style.width) : null; });
+  near(L[1], 50, .02, '35,5 von 71 Min.'); eq(L[2], 100, 'gekappt'); eq(L.filter(v => v != null).length, 2); ok(/Linie: gefahren/.test(a.text()), 'Legende'); a.noErrors();
+});
+
+test('Tageskarte ohne Rundungen: Farbstrich, „Heute“ und weitere Etiketten eckig, auch mit offenen Details', async () => {
+  const a = await wtApp(WT_W); a.$("S.plan[2].adapted = true; save(); render()");
+  for (const o of [null, 2]) { a.$(`open = ${o}; render()`); const L = [...wtD(a).querySelectorAll('#fx-wkt .rounded-full')]; ok(L.length >= 3 && L.some(e => e.textContent === 'Heute'), 'Elemente da: ' + L.length); L.forEach(e => eq(a.w.getComputedStyle(e).borderTopLeftRadius, '0px', 'eckig: ' + e.textContent)); }
+  a.noErrors();
+});
+
+test('Zusätzlich gependelter Ruhetag: zählt zum Umfang, „müde“ und „platt“ danach schaden dem Ausschalten nicht, zweite Einheit am Tag geht nicht verloren', async () => {
+  const K = {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30}, W = ['R', 'SST', 'R', 'R', 'B60', 'R', 'L240'], aus = (a, i) => { a.pend(i).click(); if (a.$('wpPend')) a.w.wpGo(false); };
+  for (const lv of ['', 'tired', 'heavy']) {
+    const a = await wtApp(W, K); aus(a, 2); eq(a.$('S.plan[2].t'), 'com', 'an'); eq([a.$('pOrig(S.plan, 2).t'), a.$('pOrig(S.plan, 2).m')], ['com', 60], 'zählt mit 60 Min.');
+    if (lv) { a.$(`feelDay(2, '${lv}')`); eq(a.$('S.plan[2].feel'), lv, 'Befinden gemeldet'); }
+    aus(a, 2); eq([a.$('S.plan[2].t'), a.$('S.plan[2].m')], ['rest', 0], (lv || 'ohne Befinden') + ': ein Tipp, wieder Ruhetag'); a.noErrors();
+  }
+  const b = await wtApp(W, K); aus(b, 3); b.$("S.plan = mvSimP(S.plan, 4, 3, 'both'); save(); render()"); eq([b.$('S.plan[3].m'), b.$('!!S.plan[3].comRest')], [120, false], 'beide an einem Tag'); aus(b, 3); ok(b.$('S.plan[3].m') > 0, 'nicht zum Ruhetag geworden: ' + b.$('S.plan[3].n')); b.noErrors();
 });
 
 test('Standardtag: laufende Woche heute (auch Ruhetag), sonst erster Tag mit Training, Woche 1 ab Starttag, ganze Woche frei Montag', async () => {
@@ -246,7 +260,7 @@ test('Englisch: alle Tage der laufenden, kommenden und vergangenen Woche ohne fe
   const a = await wtApp(WT_W, {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30, strN:2}); a.$("S.done = {1:true}; S.actual = {1:{sec:4000, tss:70}}; S.plan[4] = {...S.plan[4], cut:true}; S.blocked = {}; save()"); a.w.__iMiss = new Map(); await a.en();
   const DE = /Woche|Tage|geplant|gefahren|Fahrt|Breite|Höhe|Farbe|erledigt|Ruhetag|Radfrei|Heute|Kraft|Mobilität|Übungen|Angepasst|Std\.|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Zuordnung/;
   const seh = []; const alle = nm => { for (let i = 0; i < 7; i++) { a.tag(i); const h = wtD(a).getElementById('fx-wkd'), m = DE.exec(h.textContent); seh.push(h.textContent, wtD(a).querySelector('#fx-wkt > .panel > button').textContent); ok(!m, `${nm} Tag ${i}: deutsch in der Fläche: ${m && m[0]}`); ok(wtD(a).querySelector('#wt-l').getAttribute('aria-label') === 'Days of the week', 'aria-label'); const k = DE.exec(wtD(a).querySelector('#fx-wkt > .panel > button').textContent); ok(!k, `${nm} Tag ${i}: deutsch im Kopf der Karte: ${k && k[0]}`); } };
-  a.page('week'); let t = a.text(); ok(/Width: duration · Height: % FTP · Colour: zone · Line: ridden/.test(t.replace(/\s+/g, ' ')), 'Legende'); ok(/Ridden or completed, including extra rides/.test(t) && /\d:\d\d of \d+:\d\d h/.test(t), t.slice(0, 300)); wtD(a).querySelector('#fx-wkt .wt-det').click(); alle('laufend'); a.$('goWeek(2)'); alle('kommend');
+  a.page('week'); let t = a.text(); ok(/(?<!duration · )Height: % FTP · Colour: zone · Line: ridden/.test(t.replace(/\s+/g, ' ')), 'Legende'); ok(/Ridden or completed, including extra rides/.test(t) && /\d:\d\d of \d+:\d\d h/.test(t), t.slice(0, 300)); wtD(a).querySelector('#fx-wkt .wt-det').click(); alle('laufend'); a.$('goWeek(2)'); alle('kommend');
   a.setNow(at(2026, 11, 26)); a.$('render()'); a.page('week'); a.$('goWeek(1)'); alle('vergangen'); eq([...a.w.__iMiss.values()].filter(m => seh.some(x => x.includes(m))), [], 'fehlende Übersetzungen in Fläche und Kopf der Karte'); a.noErrors();
 });
 
@@ -260,7 +274,7 @@ test('375 pt: Zeilen und „Details“ mindestens 44 pt, nichts ragt heraus, Nam
 });
 
 test('Hinweis „Wusstest du schon?“ (wotag) und Suche führen zur Woche mit Fokus auf dem gewählten Tag', async () => {
-  const a = await wtApp(WT_W); const t = a.$("DYK.find(x => x[0] === 'wotag')"); ok(t && /selben Maßstab/.test(t[1]), 'Hinweis'); a.page(null); a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(200); eq(a.$('pg'), 'week'); ok(wtD(a).activeElement === wtZ(a)[2], 'Fokus auf heute'); ok(wtD(a).querySelector('#fx-wkd.dyk-hit'), 'Fläche markiert');
+  const a = await wtApp(WT_W); const t = a.$("DYK.find(x => x[0] === 'wotag')"); ok(t && /Je höher, desto härter/.test(t[1]), 'Hinweis'); a.page(null); a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(200); eq(a.$('pg'), 'week'); ok(wtD(a).activeElement === wtZ(a)[2], 'Fokus auf heute'); ok(wtD(a).querySelector('#fx-wkd.dyk-hit'), 'Fläche markiert');
   ok(a.$('SR_T.wotag'), 'in der Suche'); a.noErrors();
 });
 
@@ -273,7 +287,7 @@ const WT_COM = {t:'com', n:'Pendeln', m:60, lo:56, hi:70, cad:'90 U/min', st:'Pe
 test('Pendeltag, nur Hinweg gefahren: Zeit, TSS und Teillinie zählen, „Heute“ gleich, Tag nicht erledigt; nach dem Abgleich nichts doppelt; Anzeigen speichert nichts', async () => {
   const a = await mfBoot(WT_COM); mfImp(a, mfRideR(mfT(7, 30), [[1800, 150, 118]], 'Hinweg'), 'Hinweg'); a.$('exeShow = null; cheerShow = null; save()'); const e = a.$("S.p.exe['1-1']"); ok(e && e.partial && e.tss > 0, 'nur ein Weg bewertet'); eq(a.$('S.actual[1]'), undefined, 'noch kein Abgleich');
   const pruef = nm => { eq(wtHeute(a), '0:30 Std.', nm + ': „Heute“'); a.page('week'); const K = wtKz(a); ok(/^0:30 von /.test(K[0]), nm + ': Zeit ' + K[0]); ok(K[1].startsWith(e.tss + ' von ~'), nm + ': TSS ' + K[1]);
-    near(parseFloat(wtZ(a)[1].querySelector('.wt-ist').style.width), 30 / Math.max(150, ...a.$('S.plan.map(x => x.m)')) * 100, .05, nm + ': Teillinie'); ok(!wtZ(a)[1].querySelector('.wt-iok') && !a.$('S.done[1]'), nm + ': nicht erledigt'); };
+    near(parseFloat(wtZ(a)[1].querySelector('.wt-ist').style.width), 50, .05, nm + ': Teillinie'); ok(!wtZ(a)[1].querySelector('.wt-iok') && !a.$('S.done[1]'), nm + ': nicht erledigt'); };
   a.page('week'); const s0 = a.$('JSON.stringify(S)'), d0 = JSON.stringify(a.store()); a.$('render()'); a.tag(1); a.tag(2); a.page('logbook'); a.page('week'); eq(a.$('JSON.stringify(S)'), s0, 'Anzeigen ändert nichts'); eq(JSON.stringify(a.store()), d0, 'Anzeigen speichert nichts');
   pruef('vor dem Abgleich'); a.$('analyze(); cheerShow = null; save()'); eq(a.$('S.actual[1].sec > 0'), true); pruef('nach dem Abgleich');
   /* Rückweg dazu: beide Wege, dann erledigt */

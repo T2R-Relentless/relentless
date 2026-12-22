@@ -1104,7 +1104,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
   .wt-cb[aria-pressed=true] .wt-cp{background:#5fe3d8;border-color:#5fe3d8;color:#071747}.wt-cb:disabled{opacity:.45}
   .wt-cb:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
   /* Was beim Loslassen passiert: über der Dauer, ohne Platz zu brauchen (Zeilenhöhe bleibt) */
-  .wt-was{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:5px 10px;border-radius:999px;background:#5fe3d8;color:#071747;font-size:.875rem;font-weight:700;line-height:1.2;white-space:nowrap}
+  .wt-was{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:5px 10px;border-radius:0;background:#5fe3d8;color:#071747;font-size:.875rem;font-weight:700;line-height:1.2;white-space:nowrap}
   .wt-row.wt-hin{outline:2px dashed #5fe3d8;outline-offset:-3px;background:rgba(95,227,216,.16)}.wt-row.wt-nein{opacity:.45}
 .wt-row:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
 .wt-d{font-size:.8125rem;font-weight:700;color:#d4deec}.wt-heute .wt-d{color:#5fe3d8}.wt-heute .wt-d > span:first-child{padding-bottom:2px;border-bottom:2px solid currentColor}
@@ -1126,6 +1126,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 @keyframes wtFl{0%{background:rgba(0,188,179,.55)}100%{background:rgba(0,188,179,0)}}
 .wt-row.flash{animation:wtFl 1.4s ease-out 1}
 .wt-card > .panel{border-width:2px;border-color:var(--teal)}
+.wt-card .rounded-full{border-radius:0} /* eckig wie die Knöpfe: Farbstrich, „Heute“ und andere Etiketten */
 :root{--wtOk:#087a5a}:root[data-theme=dark]{--wtOk:#34c79a}
 .wt-gk{padding:0 14px 8px;margin-top:-6px}
 /* Tippflächen in den Details mindestens 44 pt; das Dreieck der Aufklapper bleibt */

@@ -139,8 +139,10 @@ function wkComNeu(i){
   /* F49: Schontag (R2–R4): pendeln = genau zwei Arbeitswege sehr locker, nicht pendeln = zurück zur Schontag-Form */
   if (x.schon && x.parts && x.orig) return {y:x.orig, t:`${DAYS[i]}: ${x.comAdd ? 'doch nicht pendeln' : 'kein Pendeln'}`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Schontag: ${mm(x.orig.m)} locker.`};
   if (x.schon && !x.parts && !comWe(i) && isComm(S.p) && legOf(S.p, i) > 0 && (x.noCom || comAble(x, i))) { const y = schtgRide(S.p, i, x); return {y, t:`${DAYS[i]}: ${x.noCom ? 'doch pendeln' : 'Pendeltag'}`, x:`Du pendelst am ${DAYS[i]} trotz Schontag mit dem Rad: Hin- und Rückweg je ${mm(y.parts[0].m)}, sehr locker, nichts darauf.`}; }
-  /* F70: zusätzlich gependelter Ruhetag: ausschalten heißt wieder Ruhetag, nicht eine Ersatzfahrt */
-  if (x.comAdd && x.orig && x.orig.t === 'rest') return {y:x.orig, t:`${DAYS[i]}: doch nicht pendeln`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Ruhetag.`};
+  /* F70: zusätzlich gependelter Ruhetag: ausschalten heißt wieder Ruhetag, nicht eine Ersatzfahrt. Eigener Vermerk comRest statt orig,
+     damit die Fahrt in Umfang und Trainingszustand zählt (pOrig folgt orig); auch nach „müde“ oder „platt“ (Vermerk dann evtl. unter orig) */
+  const cr = (x.t === 'com' || x.parts) && !x.both && (x.comRest || (x.adapted && x.orig && x.orig.comRest));
+  if (cr) return {y:cr, t:`${DAYS[i]}: doch nicht pendeln`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Ruhetag.`};
   if (x.comAdd && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch nicht pendeln`, x:`„${x.orig.n}“ fährst du am ${DAYS[i]} wieder am Stück, wie ursprünglich geplant.`};
   if (comWe(i) && !(x.t === 'com' || x.parts)) return null; /* F45/F46: am Wochenende kein Pendeln, ausschalten geht */
   if (comAble(x, i)) { const y = splitComDay(S.p, x, i); return {y:{...y, comAdd:true, orig:x}, t:`${DAYS[i]}: Pendeltag`, x:`Du pendelst am ${DAYS[i]} mit dem Rad. „${x.n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`}; }
@@ -149,7 +151,7 @@ function wkComNeu(i){
     t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. Statt Hin- und Rückweg fährst du ${mm(M)} am Stück locker in Zone 2. Das ist ${d} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. Die ${mm(x.m)} fährst du stattdessen am Stück als lockere Grundlage, der Wochenumfang bleibt gleich.`}; }
   if (x.parts) { let u = unsplit(x); const M = x.t === 'long' ? x.m : Math.max(u.m, Math.min(x.m, lrcComLim(i))), ex = M - u.m, f0 = x.m - u.m >= 10 ? x.m : u.m, d = f0 - (ex >= 10 ? M : u.m); /* d > 0 nur, wenn die Grenze gekürzt hat */ if (ex >= 10) u = u.iv ? {...u, m:M, iv:{...u.iv, cd:u.iv.cd + ex}, st:ivTxt(u.iv) + ` · danach ${ex} Min. locker in Zone 2 (statt des Rückwegs)`} : {...u, m:M, st:u.st + (d > 0 ? ` Insgesamt ${mm(M)}.` : ` Insgesamt ${mm(M)}, so bleibt der Umfang des Pendelns erhalten.`)}; return {y:{...u, noCom:true, orig:x},
     t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt (${mm(u.m)}). Das ist ${d} Min. kürzer als geplant, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt, gleich lang wie geplant (${mm(u.m)}).`}; }
-  if (x.t === 'rest' && !x.blocked) return {y:{...comSes(S.p, i), comAdd:true, orig:x}, t:`${DAYS[i]}: zusätzlich pendeln`, x:`Du pendelst am ${DAYS[i]} außerplanmäßig mit dem Rad. Die lockere Einheit zählt zum Wochenumfang.`};
+  if (x.t === 'rest' && !x.blocked) return {y:{...comSes(S.p, i), comRest:x}, t:`${DAYS[i]}: zusätzlich pendeln`, x:`Du pendelst am ${DAYS[i]} außerplanmäßig mit dem Rad. Die lockere Einheit zählt zum Wochenumfang.`};
   return null;
 }
 function toggleCom(i){ const r = wkComNeu(i); if (r) { S.plan[i] = r.y; note(r.t, r.x, -3); } save(); render(); }
