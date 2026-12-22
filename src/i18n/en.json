@@ -10110,5 +10110,8 @@
 "{0} Std. gefahren, ohne die Intervalle.": "{0} h ridden, without the intervals.",
 "{0} Minuten gefahren.": "{0} minutes ridden.",
 "{0} Std. gefahren.": "{0} h ridden.",
-"Der Plan bleibt unverändert. Fahr die nächste lockere Einheit bewusst ruhig.": "The plan stays as it is. Keep your next easy session deliberately calm."
+"Der Plan bleibt unverändert. Fahr die nächste lockere Einheit bewusst ruhig.": "The plan stays as it is. Keep your next easy session deliberately calm.",
+"Coach Caden spricht dich mit deinem Vornamen an, wenn du ihn einträgst. An die KI, die deine Fragen beantwortet, geht der Name nicht. Liest dir die KI-Stimme von Google eine Antwort vor, bekommt sie ihn mit.": "Coach Caden calls you by your first name once you enter it. Your name isn't sent to the AI that answers your questions. If Google's AI voice reads an answer aloud, it does receive the name.",
+"Vornamen eintragen": "Enter first name",
+"Vorname für den Coach": "First name for the coach"
 }

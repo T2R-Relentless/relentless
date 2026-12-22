@@ -20,7 +20,7 @@ const SR_T = {
   ms:'Fitness-Checks', check:'Plan-Check', subs:'Rennen der Saison', evedit:'Events bearbeiten', lim:'Zeitlimit des Events', evall:'Einschätzung je Rennen', tpshort:'Zwei Rennen kurz nacheinander',
   form:'Formkurve', pb:'Bestwerte', mmprof:'Leistungsprofil', vo2:'VO2max', tsslb:'Trainingsbelastung (TSS)', logbook:'Logbuch', up:'Fahrt hochladen', trace:'Fahrtbewertung', route:'Höhenprofil',
   mfday:'Zwei Fahrten an einem Tag', ex:'Kraftübungen', mob:'Mobilitätsroutinen', seq:'Übungsablauf mit Tönen', sci:'Wissen', exp:'Export', fw:'Wochenpaket für Garmin', garmin:'Garmin Connect verbinden',
-  imp:'Ältere Garmin-Fahrten importieren', backup:'Sicherung speichern', bkcloud:'Sicherung in der Cloud', plans:'Meine Pläne', coauto:'Automatische Entlastung', copu:'Morgennachricht des Coachs',
+  imp:'Ältere Garmin-Fahrten importieren', backup:'Sicherung speichern', bkcloud:'Sicherung in der Cloud', plans:'Meine Pläne', coauto:'Automatische Entlastung', copu:'Morgennachricht des Coachs', coname:'Vorname für den Coach',
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',

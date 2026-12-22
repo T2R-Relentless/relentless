@@ -194,4 +194,4 @@ SET_PAGES['set-coach'] = () => coSetPage();
 SET_T['set-coach'] = 'Coach Caden';
 IA_PAR['set-coach'] = 'settings';
 IA_ICO.coach = CO_IC;
-DYK_AT.coach = ['set-coach', 'fx-coach', '#coOn'];
+DYK_AT.coach = ['set-coach', 'fx-coach', '#coOn']; DYK_AT.coname = ['set-coach', 'fx-coach', '#coName']; /* F73 */

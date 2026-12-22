@@ -140,6 +140,8 @@ const DYK = [
   ['ivstopp', 'Intervalle draußen: Kurze Stopps an der Ampel rechnet die App heraus, etwas verkürzte Intervalle zählen anteilig. Die Grenzen für die Leistung bleiben gleich.', 'Letzte Bewertung ansehen', "dykRides()", () => !!S.p],
   /* F71: Knopf führt zum ersten Tag mit solchen Abschnitten, Fokus auf der Grafik; nur wenn es so einen Tag gibt */
   ['wkabl', 'Sprints und schnelles oder langsames Treten siehst du in der Grafik der Einheit: Rote Striche sind Sprints, Streifen zeigen die vorgegebene Trittfrequenz. Beim Export für Garmin und Zwift sind dieselben Abschnitte dabei.', 'Grafik ansehen', "wtDykAbl()", () => { try { return !!wtAblTag(); } catch (e) { elog(e); return false; } }],
+  /* F73: Anrede mit dem Vornamen; der Knopf führt zum Feld „Vorname“ in den Einstellungen des Coachs */
+  ['coname', 'Coach Caden spricht dich mit deinem Vornamen an, wenn du ihn einträgst. An die KI, die deine Fragen beantwortet, geht der Name nicht. Liest dir die KI-Stimme von Google eine Antwort vor, bekommt sie ihn mit.', 'Vornamen eintragen', "dykSet('settings','coname')", () => !!S.p && coOn() && !String((S.coach || {}).name || '').trim()],
 ];
 /* Ziel eines Hinweises: [Unterseite, Abschnitt, Eingabefeld]. Der Knopf landet direkt am Feld, nicht nur oben auf der Seite. */
 const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', null, '#gmWipeB'], wx:['set-wx', 'fx-wx', '#wxQ'], hr:['set-hr', 'fx-hr', '#hrMaxI'], wf:['set-wf', null, '#wfKg'], shift:['set-ali', 'fx-shift'], ali:['set-ali', 'fx-ali'],

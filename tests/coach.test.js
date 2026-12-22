@@ -534,3 +534,11 @@ test('F73, 5 und 7: nur abgehakt bei Kälte, Hitze, Gewitter, locker und hart: k
 test('F73: Sätze zum ausgeschalteten Pendeln (CO_FAHRT_T) ohne verbotene Wörter, höchstens 15 Wörter, DE und EN', async () => {
   const a = await pdApp({ohne:1}); eq(pdJ(a, "Object.entries(CO_FAHRT_T).flatMap(([k, A]) => A.flatMap(s => [0, 1].map(L => { const t = coFill(s[L], {x:exeTeilDau(60, L)}); return t && !coBanHits(t, L ? 'en' : 'de', {health:true}).length && coWords(t) <= CO_KERN_MAX ? null : k + ': ' + t; }))).filter(Boolean)"), [], 'Sätze'); a.noErrors();
 });
+
+test('F73: Hinweis und Neuigkeit zum Vornamen führen zum Feld #coName; Hinweis nur mit Coach und ohne Vornamen; DE und EN', async () => {
+  const a = await pdApp({ohne:1}), da = () => a.$("dykList().some(t => t[0] === 'coname')"); ok(!da(), 'mit Vornamen kein Hinweis'); a.$("S.coach.name = ' '; save()"); ok(da(), 'ohne Vornamen'); a.$('S.coach.on = false'); ok(!da(), 'Coach aus'); a.$("S.coach.on = true; S.coach.name = ''; save()");
+  const im = () => { const f = a.w.document.activeElement; return [a.$('pg'), f && f.id]; };
+  a.page('settings'); a.$("dykGo(DYK.find(t => t[0] === 'coname')[3])"); await a.tick(150); eq(im(), ['set-coach', 'coName'], 'Hinweis');
+  a.w.navGo(null); a.$('wnShow = {from:276, auto:false}'); const L = pdJ(a, "wnItems(276, APP_VERSION, null, 99).items"); eq(L.length, 1, 'ein Eintrag für 277'); ok(L[0].de && L[0].en && !/Pendel|commut/i.test(L[0].de + L[0].en)); a.w.wnJump(0); await a.tick(150); eq(im(), ['set-coach', 'coName'], 'Neuigkeit');
+  await a.en(); eq(pdJ(a, "(t => [t[1], t[2]].filter(x => trText(x) === x || /[äöüß]/.test(trText(x))))(DYK.find(t => t[0] === 'coname'))"), [], 'englisch'); a.noErrors();
+});
