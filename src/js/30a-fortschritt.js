@@ -2,20 +2,8 @@
    Oben die Karte „Saison“ (Countdown, Saison-Skyline, Kacheln, Summen seit Planstart, Meilensteine), darunter „Diese Woche“
    und die Monatszeile. Fachregeln: f68-fachregeln (Trainingswissenschaftler, 21.12.2026). Alle Werte kommen aus den bestehenden
    Rechnungen (rcWeeks, planStats, seasonForecast, planCheck, evCheck, vo2Pick, rcCtl); keine neue Formel, kein TSS als Kennzahl,
-   W/kg wie in der Skizze (Entscheidung des Nutzers), Rückgänge neutral. Der Aufbau-Effekt der Skyline läuft wie bei F66 nur beim
-   ersten Öffnen am Tag (Merker im Gerät, nicht in der Sicherung) und nie bei „Bewegung reduzieren“. */
-const FO_ANIM_LS = 'relentless.fo.anim';
-let foAnimT0 = 0;
-function foAnimHeute(){
-  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return -1;
-    const now = performance.now(); if (foAnimT0 && now - foAnimT0 < HS_ANIM_MS) return now - foAnimT0;
-    if (localStorage.getItem(FO_ANIM_LS) === iso(0)) return -1;
-    foAnimT0 = now; setTimeout(foAnimMerk, HS_ANIM_MS); return 0; } catch (e) { return -1; }
-}
-function foAnimMerk(){
-  try { const g = document.getElementById('fo-sky'); if (g && g.classList.contains('fo-anim') && document.visibilityState !== 'hidden') localStorage.setItem(FO_ANIM_LS, iso(0)); } catch (e) { elog(e); }
-  foAnimT0 = 0;
-}
+   W/kg wie in der Skizze (Entscheidung des Nutzers), Rückgänge neutral. Der Aufbau-Effekt der Skyline läuft wie auf „Heute“ bei
+   jedem Aufruf der Seite (hsAnimAb) und nie bei „Bewegung reduzieren“. */
 const foTage = (a, b) => Math.round((dOnly(a) - dOnly(b)) / 864e5);
 const foF1 = n => wkL(f1(n), String(Math.round(n * 10) / 10)); /* Zahl allein im Feld läuft nicht durch die Übersetzung: Dezimalzeichen nach Sprache */
 const foPhName = P => !P ? '' : P.prep ? 'Vorbereitung' : P.name === 'Tapering' ? 'Taper' : P.name; /* kurz wie in der Skizze */
@@ -166,7 +154,7 @@ function foSaison(p){
     try { ms = foMeilen(p, D); } catch (e) { elog(e); }
   }
   const z = T.length && /Prognose Zielzeit/.test(T[0]);
-  return `<section class="panel fo-card" id="fx-fos"><div class="fo-cd">${kopf}</div><p class="fo-meta">${meta}</p>${foSky(D, foAnimHeute())}${foLegende(D)}
+  return `<section class="panel fo-card" id="fx-fos"><div class="fo-cd">${kopf}</div><p class="fo-meta">${meta}</p>${foSky(D, hsAnimAb('fo-sky'))}${foLegende(D)}
     <div class="fo-g4">${T.join('')}</div>${sum}${ms ? `<div class="fo-msl">${ms}</div>` : ''}${z ? fnStern('Prognose aus einem Modell, etwa ±10 %. Den Vergleich mit dem Planstart rechnet die App mit deinem FTP zu Beginn nach.') : ''}</section>`;
 }
 

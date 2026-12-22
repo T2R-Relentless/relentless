@@ -3,24 +3,16 @@
    die kleinen Werte und die Seiten (hgStufe/hgBase, hgHeute/hgTitel, vzRows, weekStrip/wsZahl); keine neue Formel, keine Punktzahl, kein Ziel.
    - klein (1 Einheit): hgRing in der gewählten Form (hsWgKlein, Form über hsFoAkt), mittel 2 / groß 4 Einheiten: Verlauf, Wochenbalken,
      Form-Kurve, Bereitschaft. Fehlen Daten: blasser Platzhalter mit Grund, nie ein Ersatzwert.
-   - Aufbau-Effekt: nur beim ersten Öffnen am Tag (Merker im Gerät, nicht in der Sicherung), aus bei „Bewegung reduzieren“. Die Zahl steht immer
+   - Aufbau-Effekt: bei jedem Aufruf der Seite (hsAnimAb), aus bei „Bewegung reduzieren“. Die Zahl steht immer
      als Endwert im HTML; das Hochzählen zeigt nur ein darübergelegtes Bild (CSS ::after), Vorleseprogramme und Tests sehen den Endwert. */
-const HS_ANIM_LS = 'relentless.hs.anim';
 const HS_GN = {hv:'HFV', rh:'Ruhepuls', ctl:'Fitness', tsb:'Form', sl:'Schlaf', sp:'Schritte', it:'Intensität', tz:'Trainingszeit'};
-/* Aufbau heute: −1 = nein; sonst die schon vergangenen ms (0 = beginnt jetzt). Ein weiteres render() in den ersten 1,8 s setzt den Aufbau
-   an derselben Stelle fort (negative Verzögerung --hsv). Der Tagesmerker kommt erst, wenn der Aufbau 1,8 s auf dem Bildschirm stand (hsAnimMerk);
-   war „Heute“ vorher weg oder die App im Hintergrund, beginnt er beim nächsten Öffnen neu. */
-const HS_ANIM_MS = 1800;
-let hsAnimT0 = 0;
-function hsAnimHeute(){
+/* Aufbau bei jedem Aufruf der Seite (wie hgZeich): Steht das Element id noch nicht auf der Seite, beginnt er neu (0). Ein weiteres render()
+   auf derselben Seite setzt ihn in den ersten 1,8 s an derselben Stelle fort (vergangene ms, negative Verzögerung --hsv), danach −1 = steht still. */
+const HS_ANIM_MS = 1800, hsAnimT = {};
+function hsAnimAb(id){
   try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return -1;
-    const now = performance.now(); if (hsAnimT0 && now - hsAnimT0 < HS_ANIM_MS) return now - hsAnimT0;
-    if (localStorage.getItem(HS_ANIM_LS) === iso(0)) return -1;
-    hsAnimT0 = now; setTimeout(hsAnimMerk, HS_ANIM_MS); return 0; } catch (e) { return -1; }
-}
-function hsAnimMerk(){
-  try { const g = document.getElementById('hg-wz'); if (g && g.classList.contains('hs-anim') && document.visibilityState !== 'hidden') localStorage.setItem(HS_ANIM_LS, iso(0)); } catch (e) { elog(e); }
-  hsAnimT0 = 0;
+    const now = performance.now(); if (!document.getElementById(id)) { hsAnimT[id] = now; return 0; }
+    const v = now - hsAnimT[id]; return v < HS_ANIM_MS ? v : -1; } catch (e) { return -1; }
 }
 /* Ganze Zahlen zählen gestaffelt hoch (700 ms, Verzögerung des Platzes); der Text bleibt der Endwert */
 function hsAnimZahl(){
@@ -28,7 +20,7 @@ function hsAnimZahl(){
     g.querySelectorAll('.hg-rgz, .hs-gzl').forEach(el => {
       const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return; const m = /^([+−]?)(\d+)$/.exec(tn.nodeValue.trim()); if (!m || !(+m[2] > 0)) return;
       const z = +m[2], sp = document.createElement('span'); sp.className = 'hs-zc'; sp.textContent = tn.nodeValue; el.replaceChild(sp, tn);
-      const b = el.closest('.hs-wb'), d = b ? parseFloat(getComputedStyle(b).getPropertyValue('--d')) || 0 : 0, t0 = (hsAnimT0 || performance.now()) + d + 150;
+      const b = el.closest('.hs-wb'), d = b ? parseFloat(getComputedStyle(b).getPropertyValue('--d')) || 0 : 0, t0 = (hsAnimT['hg-wz'] || performance.now()) + d + 150;
       const f = n => { if (!sp.isConnected) return; const k = Math.min(1, Math.max(0, (n - t0) / 700)), e = 1 - Math.pow(1 - k, 3); sp.setAttribute('data-c', m[1] + Math.round(z * e)); if (k < 1) requestAnimationFrame(f); else sp.className = ''; };
       sp.setAttribute('data-c', m[1] + '0'); requestAnimationFrame(f);
     }); } catch (e) { elog(e); }

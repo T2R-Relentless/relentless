@@ -258,24 +258,21 @@ test('Englisch: Saison, Diese Woche und Monatszeile vollständig übersetzt, kei
 test('Hinweis „Wusstest du schon?“ führt zur Saison-Karte; stilles Update ohne Neuigkeiten-Eintrag', async () => {
   const a = await foApp(); const t = a.$("DYK.find(x => x[0] === 'fos')"); ok(t && t[3] === "dykSet('state', 'fos')", 'Knopf mit Anker');
   a.$('navGo(null)'); a.w.dykSet('state', 'fos'); await a.tick(120); eq(a.$('pg'), 'state', 'Fortschritt geöffnet'); ok(a.w.document.getElementById('fx-fos'), 'Anker #fx-fos');
-  eq(a.$('APP_VERSION'), 269, 'Version'); eq(a.$("WN_DATA['269']"), undefined, 'kein Eintrag „Neu in dieser Version“ für 269');
+  ok(a.$('APP_VERSION') >= 269, 'Version'); eq(a.$("WN_DATA['269']"), undefined, 'kein Eintrag „Neu in dieser Version“ für 269');
   ok(!a.$("Object.values(WN_DATA).flat().some(x => /Skyline|Meilenstein|Saison auf einen Blick|Fortschritt neu/.test(x.de || ''))"), 'nirgends ein Neuigkeiten-Text zu F68');
-  const v = await (await fetch('../public/version.json', {cache:'no-store'})).json(); eq(v.build, a.$('APP_BUILD'), 'Build-ID in version.json und App gleich'); eq(v.version, 269);
+  const v = await (await fetch('../public/version.json', {cache:'no-store'})).json(); eq(v.build, a.$('APP_BUILD'), 'Build-ID in version.json und App gleich'); eq(v.version, a.$('APP_VERSION'), 'Version in version.json und App gleich');
   a.noErrors();
 });
 
-test('Aufbau-Effekt der Skyline: nur beim ersten Öffnen am Tag, nie bei „Bewegung reduzieren“, Merker nicht in der Sicherung', async () => {
-  const a = await foApp(); a.$("localStorage.removeItem('relentless.fo.anim')"); let {D} = foPg(a);
-  ok(D.getElementById('fo-sky').classList.contains('fo-anim'), 'erstes Öffnen'); eq(a.$("localStorage.getItem('relentless.fo.anim')"), null, 'Merker erst nach dem Aufbau');
-  await a.tick(80); a.$('render()'); const s2 = a.w.document.getElementById('fo-sky'); ok(s2.classList.contains('fo-anim'), 'zweites render() während des Aufbaus bricht nicht ab'); ok(/--hsv:\s*-\d+ms/.test(s2.getAttribute('style') || ''), 'fortgesetzt: ' + s2.getAttribute('style'));
-  await a.tick(1900); eq(a.$("localStorage.getItem('relentless.fo.anim')"), a.$('iso(0)'), 'Merker nach dem Aufbau');
-  ({D} = foPg(a)); ok(!D.getElementById('fo-sky').classList.contains('fo-anim'), 'danach am selben Tag nicht');
-  const b = await boot({store:a.store()}); ok(!foPg(b).D.getElementById('fo-sky').classList.contains('fo-anim'), 'Neustart am selben Tag nicht');
-  const c = await boot({now:at(2026, 11, 12), store:a.store()}); ok(foPg(c).D.getElementById('fo-sky').classList.contains('fo-anim'), 'nächster Tag wieder');
-  const d = await boot({now:at(2026, 11, 12), store:a.store()}); d.w.matchMedia = q => ({matches:/prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}});
-  ok(!foPg(d).D.getElementById('fo-sky').classList.contains('fo-anim'), 'reduzierte Bewegung: kein Effekt'); await d.tick(50); eq(d.$("localStorage.getItem('relentless.fo.anim')"), a.$('iso(0)'), 'kein neuer Merker');
-  ok(!a.$('BK_SIDE').includes('relentless.fo.anim'), 'Merker nicht in der Sicherung');
-  [a, b, c, d].forEach(x => x.noErrors());
+test('Aufbau-Effekt der Skyline: bei jedem Aufruf der Seite, nicht bei render() auf der Seite, nie bei „Bewegung reduzieren“', async () => {
+  const a = await foApp(), an = x => x.w.document.getElementById('fo-sky').classList.contains('fo-anim'); foPg(a); ok(an(a), 'erstes Öffnen');
+  await a.tick(80); a.$('render()'); const s2 = a.w.document.getElementById('fo-sky'); ok(an(a), 'zweites render() während des Aufbaus bricht nicht ab'); ok(/--hsv:\s*-\d+ms/.test(s2.getAttribute('style') || ''), 'fortgesetzt: ' + s2.getAttribute('style'));
+  await a.tick(1900); a.$('render()'); ok(!an(a), 'nach dem Aufbau kein Neustart durch render()');
+  a.$('navGo(null)'); foPg(a); ok(an(a), 'Rückkehr von „Heute“: wieder'); ok(!/--hsv/.test(a.w.document.getElementById('fo-sky').getAttribute('style') || ''), 'von vorn');
+  await a.tick(60); a.$("goPg('sform')"); foPg(a); ok(an(a) && !/--hsv/.test(a.w.document.getElementById('fo-sky').getAttribute('style') || ''), 'Rückkehr von der Unterseite, auch schnell: von vorn');
+  const d = await boot({store:a.store()}); d.w.matchMedia = q => ({matches:/prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}});
+  foPg(d); ok(!an(d), 'reduzierte Bewegung: kein Effekt');
+  [a, d].forEach(x => x.noErrors());
 });
 
 test('Altdaten und alte Sicherung: Plan ohne ftpH, Wochenbilanzen ohne rec/sick/pm, Seite ändert nichts am Speicher', async () => {

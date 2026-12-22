@@ -374,7 +374,6 @@ test('F66: alte Sicherungsdatei mit wg:[\'sl\', \'hv\'] lädt mit gleicher Anzei
   /* Objekt-Einträge: Darstellung, Größe und Zeitraum kommen mit zurück */
   const W = [{k:'hv', f:'v', g:4, t:28}, 'rh', {k:'sl', f:'b', g:2, t:7}, {k:'rh', f:'v', g:2, t:7}, 'wo', 'ftp'];
   a.$(`hsSave({wg:${JSON.stringify(W)}})`); const hs0 = a.$('JSON.stringify(S.hs)'), html1 = hsTWzHtml(a), O1 = a.$('hsWgO()'); eq(hsTSum(a), 11);
-  ok(!a.$('BK_SIDE').includes('relentless.hs.anim'), 'Merker des Aufbau-Effekts nicht in der Sicherung');
   const g = await hsTSicher(a); eq(JSON.stringify(JSON.parse(g.txt).state.hs), hs0, 'Plätze als Objekte in der Datei'); a.noErrors();
   const b = await hsTLaden(f, JSON.stringify(alt)); eq(b.$('hsWgO().map(o => o.k + o.f + o.g)'), ['slr1', 'hvs1']); eq(hsTWzHtml(b), html0, 'gleiche Werte-Reihe wie vor der Sicherung');
   eq(hsTRinge(b).map(q => q.zahl), ['8:00', '60 ms']); eq(hsT(b), t0, 'gleiche Startseite'); b.noErrors();
@@ -540,23 +539,22 @@ test('F66: Bereitschaft heute: Wort der Einschätzung (hgTitel), vier Werte, kei
   c.noErrors();
 });
 
-test('F66: Aufbau-Effekt nur beim ersten Öffnen am Tag, nie bei „Bewegung reduzieren“; Zahlen stehen als Endwert im HTML', async () => {
-  const a = await aeApp({on:false}); htSetz(a); a.$("hsSave({wg:[{k:'hv', f:'v', g:4, t:28}, 'rh', 'wo', {k:'sl', f:'b', g:2}]}); localStorage.removeItem('relentless.hs.anim')");
+test('F66: Aufbau-Effekt bei jedem Aufruf von „Heute“, nie bei „Bewegung reduzieren“; Zahlen stehen als Endwert im HTML', async () => {
+  const a = await aeApp({on:false}); htSetz(a); a.$("hsSave({wg:[{k:'hv', f:'v', g:4, t:28}, 'rh', 'wo', {k:'sl', f:'b', g:2}]}); navGo('state')");
   a.$('navGo(null)'); const D = a.w.document, z = () => [...D.querySelectorAll('#hg-wz :is(.hg-rgz, .hs-gzl)')].map(hsTTx);
-  ok(D.getElementById('hg-wz').classList.contains('hs-anim'), 'erstes Öffnen am Tag'); eq(a.$("localStorage.getItem('relentless.hs.anim')"), null, 'Merker erst, wenn der Aufbau gelaufen ist');
+  ok(D.getElementById('hg-wz').classList.contains('hs-anim'), 'erster Aufruf');
   const z0 = z(); ok(z0.includes('60 ms') && z0.includes('50 /min'), 'Endwerte im HTML: ' + z0.join(' | ')); ok(D.querySelectorAll('#hg-wz .hs-wb')[1].style.getPropertyValue('--d'), 'Plätze gestaffelt');
   await a.tick(60); eq(z(), z0, 'während des Hochzählens bleibt der Text der Endwert'); ok(D.querySelector('#hg-wz .hs-zc[data-c]'), 'Hochzählen nur als Bild');
-  /* zweites render() während des Aufbaus (z. B. nach dem Garmin-Abruf): der Aufbau läuft an derselben Stelle weiter, der Tag ist nicht verbraucht */
+  /* zweites render() während des Aufbaus (z. B. nach dem Garmin-Abruf): der Aufbau läuft an derselben Stelle weiter */
   a.$('render()'); const g2 = D.getElementById('hg-wz'); ok(g2.classList.contains('hs-anim'), 'zweites render() bricht nicht ab'); ok(/--hsv:\s*-\d+ms/.test(g2.getAttribute('style') || ''), 'fortgesetzt: ' + g2.getAttribute('style')); eq(z(), z0);
-  await a.tick(1900); eq(a.$("localStorage.getItem('relentless.hs.anim')"), a.$('iso(0)'), 'Merker im Gerät nach dem Aufbau');
-  a.$('render()'); ok(!D.getElementById('hg-wz').classList.contains('hs-anim'), 'danach am selben Tag: nein'); eq(z(), z0);
-  const b = await boot({now:aeThu, store:a.store()}); ok(!b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart am selben Tag: nein');
-  const c = await boot({now:aeFri, store:a.store()}); ok(c.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'nächster Tag: wieder');
-  /* „Bewegung reduzieren“: nie, und kein Merker */
-  const d = await boot({now:aeFri, store:a.store()}); d.$("localStorage.removeItem('relentless.hs.anim')"); d.w.matchMedia = q => ({matches:/prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}});
-  d.$('navGo(null)'); ok(!d.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'reduzierte Bewegung: kein Effekt'); eq(d.$("localStorage.getItem('relentless.hs.anim')"), null, 'kein Merker gesetzt');
+  await a.tick(1900); a.$('render()'); ok(!D.getElementById('hg-wz').classList.contains('hs-anim'), 'nach dem Aufbau kein Neustart durch render()'); eq(z(), z0);
+  a.$("navGo('state')"); a.$('navGo(null)'); ok(D.getElementById('hg-wz').classList.contains('hs-anim') && !/--hsv/.test(D.getElementById('hg-wz').getAttribute('style') || ''), 'Rückkehr auf „Heute“: wieder von vorn'); eq(z(), z0);
+  const b = await boot({now:aeThu, store:a.store()}); ok(b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart der App am selben Tag: wieder');
+  /* „Bewegung reduzieren“: nie */
+  const d = await boot({now:aeFri, store:a.store()}); d.w.matchMedia = q => ({matches:/prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}});
+  d.$("navGo('state')"); d.$('navGo(null)'); ok(!d.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'reduzierte Bewegung: kein Effekt');
   ok(!d.w.document.querySelector('#hg-wz .hs-zc'), 'keine Hochzähl-Bilder');
-  [a, b, c, d].forEach(x => x.noErrors());
+  [a, b, d].forEach(x => x.noErrors());
 });
 
 test('F66: Englisch: große Plätze, leere Plätze und Auswahl „Darstellung“ vollständig übersetzt; Hinweis und Neuigkeiten führen zur Darstellung', async () => {
