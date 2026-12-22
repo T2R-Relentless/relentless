@@ -237,7 +237,7 @@ function dfxPaket(f){
    höchstens ein Aufruf je Fahrtag (FA-4), online */
 function dfxKiDarf(f, ent){
   try {
-    if (!f || !ent || f.nodata || f.fest || f.vt > 3 || (ent.n || 0) >= 1 || dfxBusy || !coKiOn() || !coKiTeam() || !dfxOk()) return false;
+    if (!f || !ent || f.nodata || f.fest || (f.e && f.e.tg) || f.vt > 3 || (ent.n || 0) >= 1 || dfxBusy || !coKiOn() || !coKiTeam() || !dfxOk()) return false;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
     if (dfxTried.has(f.d + '|' + f.k) || dfxRuhig(dfxRegel()) || (ent.seen && ent.th)) return false; /* schon gesehen und bewertet (etwa nach Netzfehler): kein Aufruf mehr */
     return true;
@@ -358,7 +358,7 @@ function dfxLage(f){
 }
 function dfxSprLokal(f, L){
   try {
-    if (!f || f.nodata || dfxRuhig(dfxRegel())) return '';
+    if (!f || f.nodata || (f.e && f.e.tg) || dfxRuhig(dfxRegel())) return '';
     const ton = DFX_SPR[(S.coach || {}).ton] ? S.coach.ton : 'kumpel', A = DFX_SPR[ton][dfxLage(f)], h = [...String(f.d)].reduce((q, c) => q + c.charCodeAt(0), 0);
     return A[h % A.length][L ? 1 : 0];
   } catch (er) { elog(er); return ''; }
@@ -373,6 +373,7 @@ function dfxLokal(f){
   const e = f.e, m = Array.isArray(e.msgs) ? e.msgs.filter(Boolean) : [];
   if (f.nodata) return {a:`${mm(Math.round(dfxSec(e) / 60))}${e.km > 0 ? ` · ${lang() === 'en' ? String(e.km) : String(e.km).replace('.', ',')} km` : ''}`, b:'Ohne Watt- und Pulsdaten ist die Fahrt nicht bewertbar.', t:''};
   if (f.extra) return {a:m[0] || '', b:m.slice(1, 3).join(' '), t:''};
+  if (e.tg) return {a:m[0] || '', b:m.slice(1).join(' '), t:''}; /* F73: erledigt ohne Note (13a) */
   const warn = e.hrk && e.hrk.l === 'warn' ? e.hrk.t : '';
   return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, e.ivz || e.ivh || (Array.isArray(e.iv) && e.iv.some(q => q.kz)) ? 3 : 2), warn].filter(Boolean).join(' ')};
 }

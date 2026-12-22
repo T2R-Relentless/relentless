@@ -158,7 +158,8 @@ function vzDaily(){
   /* M5: bewertete Fahrten zuerst (ohne Leistungsdaten mit Belastung aus Puls oder Empfinden), dann alle übrigen Fahrten */
   /* F32: dieselbe TSS wie im Logbuch (rideTss, FTP am Fahrtdatum); ohne Leistung und Puls das Empfinden aus der Bewertung. F33: auch importierte Fahrten (Archiv). */
   const p = S.p, R = rideAll(), byId = new Map(R.map(r => [r.id, r]));
-  if (p) Object.values(p.exe || {}).forEach(e => { if (!e || e.grp) return; const r = byId.get(e.rid); add(e.day, r ? rideLoad(r, e) : exeLoad(e), (e.day || '') + '|' + Math.round((e.sec || 0) / 60)); });
+  /* F73: Pendeltag mit zwei Fahrten je Fahrt zählen, sonst käme die Summe zu den beiden Fahrten dazu */
+  if (p) Object.entries(p.exe || {}).flatMap(([k, e]) => { const L = e && e.parts ? ((p.exeP || {})[k] || []).filter(q => q && q.day && q.sec > 0) : []; return L.length ? L : [e]; }).forEach(e => { if (!e || e.grp) return; const r = byId.get(e.rid); add(e.day, r ? rideLoad(r, e) : exeLoad(e), (e.day || '') + '|' + Math.round((e.sec || 0) / 60)); });
   R.forEach(m => add(m.day || (m.ts || '').slice(0, 10), rideLoad(m), (m.day || '') + '|' + Math.round((m.sec || 0) / 60)));
   if (p) {
     /* Erledigte Einheiten ohne hochgeladene Fahrt: geplante Belastung */

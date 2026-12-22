@@ -58,7 +58,7 @@ const coKiNetT = (e, titel, L, evW) => {
    Schmerzen: fester Spruch, damit auch der Merker ruhig nichts über Verletzungen verrät).
    Ohne Spruch-Lage {paket:null, key:null}: dann gibt es heute keinen Spruch und keine Anfrage. */
 function coKiPrep(pk, r){
-  if (!pk || !r || r.calm || /^R0/.test(r.id) || r.id === 'R1' || r.id === 'R2' || r.id === 'VL4' || pk.krankOderVerletzt) return null; /* R10a/R10b sind kein ruhiger Modus */
+  if (!pk || !r || r.calm || /^R0/.test(r.id) || r.id === 'R1' || r.id === 'R2' || r.id === 'VL4' || pk.krankOderVerletzt || pk._i.fertig) return null; /* F73: heute erledigt: kein Spruch zur Einheit */ /* R10a/R10b sind kein ruhiger Modus */
   const cap = {}, rep = coReport(pk, r, {cap}); if (!rep || !(rep.insight || rep.einheit)) return null;
   const L = pk.sprache === 'en' ? 'en' : 'de', Li = L === 'en' ? 1 : 0, T = CO_TXT, I = pk._i, e = pk.einheit, w = pk.wetter, c = S.coach || {};
   const evR3 = r.id === 'R3' && I.evDay, id = evR3 ? 'EV' : r.id, vor = !evR3 && !!(r.kn && CO_PLAN.includes(r.kn));

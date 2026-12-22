@@ -146,6 +146,7 @@ function mfWeekOf(day){ if (!S.p || !S.p.start || !day) return null; const d = M
 function mfUnits(day){
   if (!S.p || !S.plan) return []; const q = mfWeekOf(day); if (!q) return [];
   if (q.w === S.wk) { const x = S.plan[q.i]; if (!x || !(x.m > 0) || x.t === 'rest') return [];
+    if (!x.parts && (z => z && z.teilAus && z.parts)((S.p.exe || {})[q.w + '-' + q.i])) return []; /* F73: Hin- und Rückweg gefahren, dann Pendeln aus: der Tageswert bleibt */
     if (x.parts) return x.parts.map((p, k) => ({key:`${q.w}-${q.i}-${k}`, w:q.w, i:q.i, p:k, x:partX(x, k), n:`${x.n} · ${p.lbl}`}));
     return [{key:`${q.w}-${q.i}`, w:q.w, i:q.i, x, n:x.n}]; }
   if (q.w > S.wk) return [];
@@ -187,6 +188,8 @@ function mfCompute(day){
 const MF_RE = () => mfL('Neu bewertet nach Änderung der Zuordnung. Der Plan bleibt, wie er ist.', 'Re-evaluated after the assignment changed. The plan stays as it is.');
 function mfEvalStore(u, c, cur, re){
   const a = mfAttach({...c.a}, c), ftp = S.p.ftp, sv = exeShow; let e;
+  /* F73: dieselbe Fahrt, mit der das Pendeln begann, wird nach dem Ausschalten überall nach derselben Regel gewertet (13a) */
+  if (u.p == null && c.ids.length === 1 && exeTeilRid(u.w, u.i, c.id)) { delete S.p.exe[u.key]; e = exeCombine(u.w, u.i, 1); try { lbSync(false); } catch (er) { elog(er); } exeShow = sv; return e; }
   if (!re && !u.past && !cur) {
     /* Erste Zuordnung des Tages: wie bisher (exeStore/exePStore, mit Rückmeldung zur Woche) */
     e = u.p != null ? exePStore(u.i, u.p, a, c.P, c.hist) : exeStore(u.i, a, c.P, c.hist);

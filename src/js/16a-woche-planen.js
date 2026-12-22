@@ -178,7 +178,7 @@ function wpSimOv(w, fn){
 function wpComOk(w, i){
   const p = S.p; if (!isComm(p)) return false;
   if (comWe(i) && !wpComOn(w, i)) return true; /* Knopf bleibt, wpCom erklärt „Am Wochenende kein Pendeln.“ */
-  if (w === S.wk) { const y = S.plan[i], t = todayIdx(); return !(i < t || S.blocked[i] || S.done[i] || !y || !(y.t === 'com' || y.t === 'rest' || y.t === 'test' || y.parts || y.noCom || comAble(y))) && !wpSick(y) && !wpEvDay(y); } /* Check: Knopf bleibt, wpCom erklärt */
+  if (w === S.wk) { const y = S.plan[i], t = todayIdx(); return !(i < t || S.blocked[i] || (S.done[i] && !exeTeilAuto(i)) || !y || !(y.t === 'com' || y.t === 'rest' || y.t === 'test' || y.parts || y.noCom || comAble(y))) && !wpSick(y) && !wpEvDay(y); } /* Check: Knopf bleibt, wpCom erklärt */
   const o = (S.ov && S.ov[w]) || {off:{}}; return !(o.off && o.off[i]);
 }
 function wpComOn(w, i){
@@ -342,7 +342,7 @@ function wpComSt(w, i, x){
   const p = S.p, vor = wpVor(w), cur = w === S.wk && !vor, o = (S.ov && S.ov[w] && S.ov[w].com) || {};
   if (!x || !isComm(p) || w < S.wk) return {on:false, ok:false, fn:''};
   const on = vor ? !comWe(i) && (o[i] === undefined ? !!p.commute[i] : !!o[i]) : wpComOn(w, i);
-  const fest = (cur ? i < todayIdx() || !!S.done[i] || !!S.blocked[i] || !!x.blocked : (w === 1 && i < startOff(p)) || wpOvOff(w, i))
+  const fest = (cur ? i < todayIdx() || (!!S.done[i] && !exeTeilAuto(i)) || !!S.blocked[i] || !!x.blocked : (w === 1 && i < startOff(p)) || wpOvOff(w, i))
     || !!x.vac || wpEvDay(x) || wpSick(x) || x.t === 'test' || (comWe(i) && !on) || (!vor && !wpComOk(w, i));
   return {on:fest ? x.t === 'com' || !!x.parts : on, ok:!fest, fn:`${vor ? 'toggleComF' : 'wpCom'}(${ja(w)},${ja(i)})`};
 }

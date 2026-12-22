@@ -344,3 +344,8 @@ test('D4, D5: Erfolgsmeldung in Türkis, Hinweise und Fehler in Bernstein; „Zu
   const en = await (await fetch('../src/i18n/en.json', {cache:'no-store'})).json(); eq(en['Zuerst oben den Coach einschalten.'], 'Switch on the coach above first.');
   a.noErrors(); b.noErrors();
 });
+
+test('F73: heute erledigt: Push-Satz für heute neutral, der für morgen bleibt', async () => {
+  const a = await cpApp(), i = a.$('todayIdx()'); a.$(`S.plan[${i}] = D('base', 'Grundlage Z2', 90, 56, 72, '90 U/min', 'x', 'y'); S.done[${i}] = false; save()`); const v = a.w.copuTeasers(); a.$(`S.done[${i}] = true; save()`); const L = a.w.copuTeasers();
+  ok(v[0].text !== L[0].text, 'vorher Satz zur Einheit: ' + v[0].text); eq(L[0].text, 'Guten Morgen, dein Bericht wartet.'); eq(L[1], v[1], 'morgen unverändert'); a.noErrors();
+});
