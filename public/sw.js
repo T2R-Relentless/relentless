@@ -57,7 +57,7 @@ self.addEventListener('fetch', e => {
    Antippen öffnet die App bzw. holt das offene Fenster nach vorn und zeigt Heute. */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = {}; }
-  const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 60) : 'Relentless Coach';
+  const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 60) : 'Coach Caden';
   const body = typeof d.body === 'string' ? d.body.slice(0, 200) : '';
   e.waitUntil(self.registration.showNotification(title, {body, icon:'/icons/icon-192.png?v=3', badge:'/icons/icon-192.png?v=3', tag:'coach', renotify:false, data:{url:'/'}}));
 });

@@ -199,11 +199,11 @@ function coDaSatzZahlen(t, Z, schutz){
 /* Korrekturrunde 1 (Design): Empfänger, Rechtsgrundlage und Widerruf einmal oben; je Haken ein eigener, kurzer Einwilligungssatz
    (ausdrücklich, Risiko „ohne ihn nicht ausliefern“) und je eine Zeile „Geht mit“ und „Geht nie mit“. [Titel, Einwilligung, geht mit, geht nie mit] */
 const CO_DA_TXT = {
-  sl:['Schlafdauer', 'Ich willige ausdrücklich ein, dass meine Schlafdauer aus Garmin an Claude geht.', 'bei „Frag den Coach“ das Mittel der letzten 7 Nächte, dein üblicher Wert, ein Trendwort.', 'einzelne Nächte, Schlafphasen, Daten.'],
-  hv:['HRV (Herzfrequenz-Variabilität)', 'Ich willige ausdrücklich ein, dass meine HRV aus Garmin an Claude geht.', 'bei „Frag den Coach“ das Mittel der letzten 7 Nächte in Millisekunden, dein Normalbereich, ein Trendwort.', 'einzelne Nächte, Daten.'],
-  rh:['Ruhepuls', 'Ich willige ausdrücklich ein, dass mein Ruhepuls aus Garmin an Claude geht.', 'bei „Frag den Coach“ das Mittel der letzten 7 Tage, dein üblicher Wert, ab wann er auffällig ist, ein Trendwort.', 'einzelne Tage, Daten.'],
-  fv:['Fahrtverläufe', 'Ich willige ein, dass Zusammenfassungen meiner Fahrten an Claude gehen.', 'bei „Frag den Coach“ bis zu 8 Fahrten der letzten 28 Tage: Art, Minuten, ob die Dauer passte, Intervalle im Zielbereich, Pulsanstieg als Wort, Bewertung der App.', 'Strecke, Ort, Datum, Uhrzeit, Name, FTP, höchster Puls, Gewicht.'],
-  no:['Notizen', 'Ich willige ausdrücklich ein, dass meine Notizen aus dem Logbuch an Claude gehen, auch mit Gesundheitsangaben.', 'beim Spruch die von heute und gestern, bei „Deine Fahrt“ die des Fahrtags, bei „Frag den Coach“ bis zu 5 der letzten 14 Tage, vollständig.', 'Namen deiner Events (die App ersetzt sie).']
+  sl:['Schlafdauer', 'Ich willige ausdrücklich ein, dass meine Schlafdauer aus Garmin an Claude geht.', 'bei „Frag Caden“ das Mittel der letzten 7 Nächte, dein üblicher Wert, ein Trendwort.', 'einzelne Nächte, Schlafphasen, Daten.'],
+  hv:['HRV (Herzfrequenz-Variabilität)', 'Ich willige ausdrücklich ein, dass meine HRV aus Garmin an Claude geht.', 'bei „Frag Caden“ das Mittel der letzten 7 Nächte in Millisekunden, dein Normalbereich, ein Trendwort.', 'einzelne Nächte, Daten.'],
+  rh:['Ruhepuls', 'Ich willige ausdrücklich ein, dass mein Ruhepuls aus Garmin an Claude geht.', 'bei „Frag Caden“ das Mittel der letzten 7 Tage, dein üblicher Wert, ab wann er auffällig ist, ein Trendwort.', 'einzelne Tage, Daten.'],
+  fv:['Fahrtverläufe', 'Ich willige ein, dass Zusammenfassungen meiner Fahrten an Claude gehen.', 'bei „Frag Caden“ bis zu 8 Fahrten der letzten 28 Tage: Art, Minuten, ob die Dauer passte, Intervalle im Zielbereich, Pulsanstieg als Wort, Bewertung der App.', 'Strecke, Ort, Datum, Uhrzeit, Name, FTP, höchster Puls, Gewicht.'],
+  no:['Notizen', 'Ich willige ausdrücklich ein, dass meine Notizen aus dem Logbuch an Claude gehen, auch mit Gesundheitsangaben.', 'beim Spruch die von heute und gestern, bei „Deine Fahrt“ die des Fahrtags, bei „Frag Caden“ bis zu 5 der letzten 14 Tage, vollständig.', 'Namen deiner Events (die App ersetzt sie).']
 };
 const coDaZeit = at => { try { const d = new Date(at), en = lang() === 'en'; return d.toLocaleDateString(en ? 'en-GB' : 'de-DE', {day:'numeric', month:'long', year:'numeric'}) + ', ' + d.toLocaleTimeString(en ? 'en-GB' : 'de-DE', {hour:'2-digit', minute:'2-digit'}); } catch (e) { elog(e); return ''; } };
 let coDaAuf = false; /* Abschnitt „Gesundheitswerte, Fahrtverläufe und Notizen“ aufgeklappt (nur im Arbeitsspeicher) */
@@ -243,7 +243,7 @@ function coDaNzFeld(d){
     if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
     const v = coDaNz(d), an = coDaOk('no');
     if (coDaNzTag !== d) { coDaNzKurz = ''; coDaNzMsg = ''; coDaNzTag = d; }
-    const hin = coDaU16() ? 'Deine Notiz bleibt im Gerät.' : an ? 'Nur für dich. Der Coach liest sie mit, weil du „Notizen“ freigegeben hast.' : 'Nur für dich. An den Coach geht sie nur, wenn du unter Einstellungen → Coach „Notizen“ freigibst.';
+    const hin = coDaU16() ? 'Deine Notiz bleibt im Gerät.' : an ? 'Nur für dich. Der Coach liest sie mit, weil du „Notizen“ freigegeben hast.' : 'Nur für dich. An den Coach geht sie nur, wenn du unter Einstellungen → Coach Caden „Notizen“ freigibst.';
     const mk = siMikro('lbnz', d); /* F65: gesprochener Text wird an die Notiz angehängt und gespeichert (bleibt im Gerät) */
     return `<div class="mt-3" id="fx-lbnz">${mk ? `<div class="flex items-center gap-2"><label for="lbNz" class="eyebrow min-w-0 flex-1">Notiz zu diesem Tag</label>${mk}</div>` : '<label for="lbNz" class="eyebrow">Notiz zu diesem Tag</label>'}
       <textarea id="lbNz" class="inp mt-1" rows="5" maxlength="${CO_DA_NZ_MAX}" style="min-height:120px" oninput="coDaNzZ(this)" onpaste="coDaNzPaste(event, this)" onchange="coDaNzSpeichern('${ja(d)}', this.value)" aria-describedby="lbNzH lbNzZ">${esc(v)}</textarea>

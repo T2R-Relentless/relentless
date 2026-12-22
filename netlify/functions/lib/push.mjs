@@ -6,7 +6,7 @@
 import {gmJson, gmErr, gmSameOrigin, gmTeamOk, gmHash, gmIdOk, gmLies, gmFelder, gmText, gmDatumOk, gmZoneOk, gmRate, gmIp, GmFehler} from './gemeinsam.mjs';
 import {b64uDec, wpEndpointOk, wpSend} from './webpush.mjs';
 
-export const PU_TITEL = 'Relentless Coach';
+export const PU_TITEL = 'Coach Caden';
 export const PU_TXT = {
   de:{morgen:'Guten Morgen, dein Bericht wartet.', test:'Test: So kommt deine Morgen-Nachricht an.'},
   en:{morgen:'Good morning, your report is ready.', test:'Test: this is how your morning message arrives.'}

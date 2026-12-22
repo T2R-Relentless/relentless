@@ -186,10 +186,10 @@ test('Übernehmen (W11, W12): neu prüfen, Schnappschuss mit Herkunft, Rückgän
   a.noErrors(); b.noErrors(); c.noErrors(); d.noErrors();
 });
 
-test('Karte: Knopf „Frag den Coach“ klappt das Feld auf (Variante b); offline, Netzfehler, Grenze, Budget, Pro-Code; Kopfzeilen; 44 pt', async () => {
-  let a = await cwApp({on:false}); ok(!/Frag den Coach/.test(a.page(null)), 'Coach aus: kein Knopf');
+test('Karte: Knopf „Frag Caden“ klappt das Feld auf (Variante b); offline, Netzfehler, Grenze, Budget, Pro-Code; Kopfzeilen; 44 pt', async () => {
+  let a = await cwApp({on:false}); ok(!/Frag Caden/.test(a.page(null)) && !a.w.document.getElementById('coWuBtn') && !a.w.document.getElementById('fx-cowu'), 'Coach aus: kein Knopf');
   ok(a.$("typeof CO_WU_VAR === 'undefined'"), 'keine Umschaltung der Varianten mehr');
-  a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok((a.$('siAn()') ? a.w.document.getElementById('coWuBtn').getAttribute('aria-label') === 'Lieber schreiben' : /Frag den Coach/.test(t)) && a.w.document.getElementById('coWuBtn') && !a.w.document.getElementById('coWuIn'), 'zu: nur der Knopf (F65: mit Spracheingabe Sprachknopf und „Lieber schreiben“)');
+  a = await cwApp(); let f = cwFake(a); let t = a.page(null); ok((a.$('siAn()') ? a.w.document.getElementById('coWuBtn').getAttribute('aria-label') === 'Lieber schreiben' : /Frag Caden/.test(t)) && a.w.document.getElementById('coWuBtn') && !a.w.document.getElementById('coWuIn'), 'zu: nur der Knopf (F65: mit Spracheingabe Sprachknopf und „Lieber schreiben“)');
   let h = a.w.document.getElementById('fx-cowu').innerHTML; ok(!/<button(?![^>]*min-(height|width):44px)/.test(h) && /<svg/.test(h), 'Knopf 44 pt, SVG');
   a.w.coWuAuf(); ok(a.w.document.getElementById('coWuIn'), 'aufgeklappt');
   h = a.w.document.getElementById('fx-cowu').innerHTML; ok((h.match(/<button/g) || []).length >= 2 && !/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt (Senden, Schließen)'); ok(/<svg/.test(h), 'Symbol als SVG');
@@ -455,7 +455,7 @@ test('Übungsfolge U5: die sechs Probesätze', async () => {
 });
 
 /* ---------- Schritt 4: Schalter, Englisch, Datenschutz, Hinweise ---------- */
-test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Pro-Code; alte Schalter zählen nicht; Weg zum Pro-Code', async () => {
+test('Ohne eigenen Schalter: „Frag Caden“ nur mit Coach und Pro-Code; alte Schalter zählen nicht; Weg zum Pro-Code', async () => {
   let a = await cwApp({wuKi:undefined, kiOn:undefined}), f = cwFake(a); a.page(null); ok(a.$('coWuKi() && coWuOn()'), 'mit Pro-Code an, ohne Schalter'); ok(a.w.document.getElementById('coWuBtn'), 'Knopf da');
   a.w.coWuAuf(); eq(a.w.document.getElementById('coWuIn').placeholder, a.$('siAn()') ? 'z. B. Nur 45 Min.?' : 'z. B. Morgen nur 45 Minuten?'); /* F65: mit Mikrofon kürzer */
   a = await cwApp({wuKi:false, kiOn:false}); ok(a.$('coWuKi() && coWuOn()'), 'alte Schalter (wuKi, kiOn) zählen nicht');
@@ -464,7 +464,7 @@ test('Ohne eigenen Schalter: „Frag den Coach“ nur mit Coach und Pro-Code; al
   /* Zustand ohneKi (nur noch Altlast) führt zum Pro-Code */
   a = await cwApp(); a.page(null); a.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/den Pro-Code ein/.test(a.text()) && /Zum Pro-Code/.test(a.text()), a.text().slice(0, 300));
   a.w.coWuZumSchalter(); await a.tick(150); eq(a.$('pg'), 'set-coach', 'Sprung in die Coach-Einstellungen'); eq(a.$('document.activeElement && document.activeElement.id'), 'copuTeam', 'Fokus im Pro-Code-Feld');
-  ok(!a.w.document.getElementById('fx-cowuki') && !a.w.document.getElementById('coWuKiOn') && /Frag den Coach/.test(a.w.document.getElementById('fx-coteam').textContent), 'kein eigener Abschnitt, steht in der Karte Pro-Version');
+  ok(!a.w.document.getElementById('fx-cowuki') && !a.w.document.getElementById('coWuKiOn') && /Frag Caden/.test(a.w.document.getElementById('fx-coteam').textContent), 'kein eigener Abschnitt, steht in der Karte Pro-Version');
   a.noErrors(); c.noErrors();
 });
 
@@ -500,16 +500,16 @@ test('Englisch: Karte, Vorschlag, Ablehnung, Antwort, Übungsfolge, Gesundheit, 
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
-test('Datenschutz: Abschnitt „Frag den Coach“ (was gesendet wird, nichts zu Gesundheit, Übungsfolgen im Gerät, Speicherdauer wie beim Spruch), Englisch', async () => {
+test('Datenschutz: Abschnitt „Frag Caden“ (was gesendet wird, nichts zu Gesundheit, Übungsfolgen im Gerät, Speicherdauer wie beim Spruch), Englisch', async () => {
   const a = await cwApp(), ds = a.w.lglDs();
-  ok(/8\. Pro-Version: Frag den Coach \(Anthropic\)/.test(ds) && /7\. Pro-Version: Bericht/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
+  ok(/8\. Pro-Version: Frag Caden \(Anthropic\)/.test(ds) && /7\. Pro-Version: Bericht/.test(ds) && !/Spruch von der KI/.test(ds), 'eigener Abschnitt, neue Bezeichnung'); ok(/9\. Morgen-Benachrichtigung/.test(ds) && /12\. Beschwerderecht/.test(ds), 'Nummern verschoben');
   ['/api/coach-wunsch', 'Art, Minuten und Titel', 'Namen deiner Events', 'Gesundheitsthema, sendet die App nichts', 'verlässt nichts das Gerät', 'dasselbe wie in Abschnitt 7', 'nur mit Pro-Code', 'den Pro-Code löschst'].forEach(w => ok(ds.includes(w), 'nennt ' + w));
   a.w.__iMiss = new Map(); await a.en(); a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))');
-  eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Ask your coach/.test(a.$('document.getElementById("dsx").textContent')));
+  eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); ok(/Ask Caden/.test(a.$('document.getElementById("dsx").textContent')));
   a.noErrors();
 });
 
-test('Hinweise und Neuigkeiten: DYK „Frag den Coach“ springt zum Knopf, ohne Pro-Code Hinweis zum Pro-Code; kein Schalter-Hinweis; WN 229', async () => {
+test('Hinweise und Neuigkeiten: DYK „Frag Caden“ springt zum Knopf, ohne Pro-Code Hinweis zum Pro-Code; kein Schalter-Hinweis; WN 229', async () => {
   const a = await cwApp(), D = a.$('JSON.stringify(dykList().map(t => t[0]))');
   ok(/"cowu"/.test(D) && !/"cowuki"/.test(D), 'Hinweis „Frag den Coach“, kein Schalter-Hinweis: ' + D); ok(a.$("!DYK.some(t => t[0] === 'cowuki')"), 'Schalter-Hinweis entfernt');
   eq(a.$("DYK.find(t => t[0] === 'cowu')[3]"), 'dykCoWu()');
@@ -673,7 +673,7 @@ test('F14: Beispiele im Prompt als Vorschlag, keine Ich-Sätze', async () => {
   const a = await cwApp(); G.filter(g => /^Vorschlag|^Suggestion/.test(g)).forEach(g => ok(a.$(`coWuGrund(${JSON.stringify(g)}, [45, 70])`), 'besteht den Filter: ' + g));
   a.noErrors();
 });
-test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalter, Kontrast des Platzhalters, „Persönlicher Coach“ in Anführungszeichen', async () => {
+test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalter, Kontrast des Platzhalters, „Coach Caden“ in Anführungszeichen', async () => {
   const a = await cwApp(); cwFake(a); await a.en(); a.page(null); await cwSend(a, 'My neck is stiff'); a.w.coFoStart(); eq(a.$('sq.se.n'), 'Exercise sequence: Neck', 'D1'); a.w.sqClose();
   a.page(null); a.w.coWuAuf(); eq(a.$('document.getElementById("coWuIn").placeholder'), (a.$('siAn()') ? 'e.g. Only 45 min?' : 'e.g. Only 45 min tomorrow?'), 'D2');
   const b = await cwApp({}, "S.theme = 'light'"); b.page(null); b.w.coWuAuf();
@@ -681,8 +681,8 @@ test('D1, D2, D3, D5: Titel im Übungsablauf auf Englisch, englischer Platzhalte
   const bgc = b.$('getComputedStyle(document.getElementById("coWuIn")).backgroundColor'), bg = bgc.match(/\d+/g).slice(0, 3).map(Number); /* Feld liegt in der Coach-Karte, im hellen Design weiß */
   const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   const L1 = lum(rgb), L2 = lum(bg); ok((Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05) >= 4.5, 'D3 Kontrast hell ' + col + ' auf ' + bgc);
-  const c = await cwApp(); cwFake(c); c.page(null); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/unter „Persönlicher Coach“ den Pro-Code ein/.test(c.text()), 'D5');
-  c.w.__iMiss = new Map(); await c.en(); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}"); c.page(null); ok(/under “Personal coach”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
+  const c = await cwApp(); cwFake(c); c.page(null); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}; render()"); ok(/unter „Coach Caden“ den Pro-Code ein/.test(c.text()), 'D5');
+  c.w.__iMiss = new Map(); await c.en(); c.$("coWuSt = {st:'ohneKi', txt:'', open:true}"); c.page(null); ok(/under “Coach Caden”/.test(c.text()), 'D5 englisch'); eq([...c.w.__iMiss.keys()], []);
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
@@ -1486,7 +1486,7 @@ test('F44 Korrektur 8/9: ältere Apps bekommen einen festen Satz; Fokus auf dem 
   const live = a.$("document.getElementById('coWuLive').textContent"); ok(/Donnerstag etwas leichter/.test(live) && /Nichts ändern/.test(live), live);
   /* 16 erreicht: Feld und Knopf bleiben frei, lokale Übungsfolge geht, an die KI geht nichts mehr */
   a.w.coWuDrop(1); a.$('S.coach.wu.r = 16'); a.w.render();
-  eq([a.$("document.getElementById('coWuIn').disabled"), a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').disabled")], [false, false], 'Feld und Knopf frei');
+  eq([a.$("document.getElementById('coWuIn').disabled"), a.$("document.querySelector('[aria-label=\"An Caden senden\"]').disabled")], [false, false], 'Feld und Knopf frei');
   const f2 = cwFake(a); await cwSend(a, 'Nacken verspannt'); eq(f2.n(), 0); ok(['folge', 'foSperre', 'foBereich'].includes(a.$('coWuSt.st')), 'Übungsfolge lokal: ' + a.$('coWuSt.st'));
   a.w.coWuDrop(1); await cwSend(a, 'Donnerstag kürzer bitte'); eq(f2.n(), 0, 'nichts an die KI'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute gingen schon viele Anfragen an den Coach/.test(a.text()), 'vorhandene Zeile');
   a.noErrors();
@@ -1686,4 +1686,16 @@ test('Thema wissen (WI-19 bis WI-24): Musterantworten und gute Prüfsätze gehen
   B.forEach(b => { a.$(`S.lang = '${/[äöüß]| der | die | und /.test(b.grund) ? 'de' : 'en'}'`); eq(cwP(a, b).quelle, 'ki', 'Prompt-Beispiel: ' + b.grund); });
   ok(/Fragen zu einer anderen Sportart im Verhältnis zum Radfahren sind wissen/.test(KI_WU_PROMPT) && !/ohne Bezug\s+zum Radtraining/.test(KI_WU_PROMPT), 'wissen breiter, ablehnen nur ohne Sportbezug');
   a.noErrors();
+});
+
+test('F73: Antwort auf die Frage nach dem Namen besteht App und Server, Beispiele im Prompt; sonst kein Name', async () => {
+  const a = await cwApp(), W = await cwLib('coach-wunsch'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt');
+  ok(/Du heißt Caden\./.test(KI_WU_PROMPT) && /das Feld heißt "Frag Caden"/.test(KI_WU_PROMPT) && !/Frag den Coach/.test(KI_WU_PROMPT), 'Prompt');
+  const bsp = q => JSON.parse(KI_WU_PROMPT.split('\n').find(z => z.includes(q)).match(/(\{"aktion".*\})/)[1]);
+  const de = bsp('"Wie heißt du?"'), en = bsp(`"What's your name?"`); eq(de.grund, 'Ich bin Caden, dein Coach in der App.'); eq(en.grund, "I'm Caden, your coach in the app.");
+  for (const x of [de, en]) { const p = JSON.parse(a.$("JSON.stringify(coWuPaket('Wie heißt du?'))")), s = W.kiWuAntwort(x, p); eq([s && s.aktion, s && s.thema, s && s.grund], ['antwort', 'plan', x.grund], 'Server'); }
+  eq(a.$(`coWuText(${JSON.stringify(de.grund)}, {frage:'Wie heißt du?'})`), de.grund, 'App'); eq(cwP(a, cwQ('plan', de.grund)).quelle, 'ki');
+  await a.en(); eq(a.$(`coWuText(${JSON.stringify(en.grund)}, {frage:"What's your name?"})`), en.grund, 'App englisch');
+  const w5 = await cwApp({fitOk:{at:1, v:2}}); const r = JSON.parse(w5.$(`JSON.stringify(coW5AntRes({aktion:'antwort', thema:'plan', grund:${JSON.stringify(de.grund)}, mehr:'', funktion:'keine'}, {w5:coWuPaket('Wie heißt du?'), frage:'Wie heißt du?'}))`)); ok(r.quelle === 'ki' && r.grund.includes('Ich bin Caden'), 'w5: ' + JSON.stringify(r).slice(0, 300));
+  a.noErrors(); w5.noErrors();
 });

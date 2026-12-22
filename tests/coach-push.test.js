@@ -162,7 +162,7 @@ test('/api/push: aktualisieren, Sätze prüfen, ab, test (410 löscht)', async (
   eq(e.teaser.length, 7, 'höchstens 7 Sätze'); eq(e.teaser[0].text.length, 90, 'auf 90 Zeichen gekürzt'); eq(e.teaser[1], {datum:'2026-11-28', aus:true});
   ok(!e.teaser.some(t => t.datum === 'kaputt'), 'ungültiges Datum verworfen'); eq(e.teaser[2].text, 'Zeile zwei', 'Steuerzeichen entfernt');
   let sent = []; const send = async (s, p) => { sent.push(JSON.parse(p)); return {status:201}; };
-  eq((await cpCall(P, {...deps, send}, {body:{aktion:'test'}})).s, 200); eq(sent[0], {title:'Relentless Coach', body:'Test: this is how your morning message arrives.', tag:'coach', url:'/'});
+  eq((await cpCall(P, {...deps, send}, {body:{aktion:'test'}})).s, 200); eq(sent[0], {title:'Coach Caden', body:'Test: this is how your morning message arrives.', tag:'coach', url:'/'});
   eq((await cpCall(P, {...deps, send:async () => ({status:500})}, {body:{aktion:'test'}})).s, 502);
   eq((await cpCall(P, {...deps, send:async () => ({status:410})}, {body:{aktion:'test'}})).s, 410, 'Abo abgelaufen');
   eq(st.m.size, 0, '410 löscht den Eintrag');

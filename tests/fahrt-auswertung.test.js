@@ -631,7 +631,7 @@ test('F60: Minimieren – Knopf 44 pt, eine Zeile, bleibt nach Neustart, in der 
   eq(dfMin(a), 'true'); const r = a.$("(() => { const q = document.getElementById('fx-comin').getBoundingClientRect(); return [q.width, q.height]; })()"); ok(r[0] >= 44 && r[1] >= 44, 'Knopf ' + r);
   ok(a.$("!!document.querySelector('#fx-comin svg')"), 'SVG-Chevron');
   a.$("document.getElementById('fx-comin').click()"); await a.tick(20);
-  eq(a.$('S.coach.min'), 1); eq(dfMin(a), 'false'); eq(dfCard(a), '', 'Auswertung verborgen'); eq(dfCo(a).trim(), 'Dein Coach', 'eine Zeile ohne Hinweis: ' + dfCo(a));
+  eq(a.$('S.coach.min'), 1); eq(dfMin(a), 'false'); eq(dfCard(a), '', 'Auswertung verborgen'); eq(dfCo(a).trim().toUpperCase(), 'COACH CADEN', 'eine Zeile ohne Hinweis: ' + dfCo(a));
   ok(a.$("document.getElementById('fx-comin').getBoundingClientRect().height >= 44 && document.getElementById('fx-comin').getBoundingClientRect().width > 300"), 'ganze Zeile tippbar');
   ok(/\\?"min\\?":1/.test(a.$('JSON.stringify(bkRaw(false))')), 'Teil der Sicherung');
   const a2 = await boot({now:dfNow + 6e4, store:a.store()}); a2.page(null); eq(dfMin(a2), 'false', 'nach Neustart minimiert');
@@ -640,7 +640,7 @@ test('F60: Minimieren – Knopf 44 pt, eine Zeile, bleibt nach Neustart, in der 
   const b = await dfApp(); b.$("delete S.coach.min; delete S.coach.minAuf; save()"); const b2 = await boot({now:dfNow, store:b.store()}); b2.page(null); eq(dfMin(b2), 'true', 'ohne Feld offen');
   b2.$("S.coach.min = true; S.coach.minAuf = 5; save()"); b2.page(null); eq(dfMin(b2), 'true', 'kaputter Wert: offen'); eq(b2.$("JSON.stringify([S.coach.min, Array.isArray(S.coach.minAuf)])"), '[null,false]');
   /* Englisch */
-  const e = await dfApp({min:1}); await e.en(); e.page(null); ok(/Your coach/.test(dfCo(e)) && /Ride reviewed/.test(dfCo(e)), 'EN-Zeile: ' + dfCo(e));
+  const e = await dfApp({min:1}); await e.en(); e.page(null); ok(/coach caden/i.test(dfCo(e)) && /Ride reviewed/.test(dfCo(e)), 'EN-Zeile: ' + dfCo(e));
   e.$("document.getElementById('fx-comin').click()"); await e.tick(20); eq(e.$("document.getElementById('fx-comin').getAttribute('aria-label')"), 'Minimise coach');
   [a, a2, b, b2, e].forEach(x => x.noErrors());
 });
@@ -668,7 +668,7 @@ test('F60: Karte öffnet sich einmal je Fall (Vorschlag, Zustimmungsfrage, Krank
   eq(dfMin(c), 'true', 'R0 öffnet'); const k = c.$("document.getElementById('fx-cokern').innerText.trim()"); ok(k, 'Kernsatz');
   c.$("document.getElementById('fx-comin').click()"); await c.tick(20); eq(dfMin(c), 'false'); ok(dfCo(c).includes(k), 'Sicherheitssatz minimiert sichtbar: ' + dfCo(c));
   /* ohne neuen Fall bleibt sie zu */
-  const d = await dfApp({min:1}); d.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, seen:1, th:1}; save()"); d.page(null); eq(dfMin(d), 'false', 'nichts Neues: bleibt minimiert'); eq(dfCo(d).trim(), 'Dein Coach');
+  const d = await dfApp({min:1}); d.$("S.coach.df = {}; S.coach.df[iso(-1)] = {at:1, k:S.wk + '-2', n:0, seen:1, th:1}; save()"); d.page(null); eq(dfMin(d), 'false', 'nichts Neues: bleibt minimiert'); eq(dfCo(d).trim().toUpperCase(), 'COACH CADEN');
   [a, a2, b, c, d].forEach(x => x.noErrors());
 });
 
@@ -693,7 +693,7 @@ test('F60: minimierte Zeile – ein echter Knopf (Tastatur), Klick auf Text oder
   const a = await dfApp({min:1}); a.$(DFX_SEEN_TH); a.page(null); eq(dfMin(a), 'false');
   const k = dfJ(a, "(() => { const b = document.getElementById('fx-comin'); return {tag:b.tagName, ti:b.tabIndex, dis:b.disabled, n:document.querySelectorAll('#fx-cocard button, #fx-cocard [tabindex]').length}; })()");
   eq(k.tag, 'BUTTON', 'Zeile ist ein Knopf (Enter und Leertaste ohne eigenen Code)'); ok(k.ti >= 0 && !k.dis, 'per Tab erreichbar'); eq(k.n, 1, 'genau ein Bedienelement in der Zeile');
-  ok(/Dein Coach/.test(a.$("document.getElementById('fx-comin').textContent")), 'Name des Knopfs aus dem Text');
+  ok(/Coach Caden/.test(a.$("document.getElementById('fx-comin').textContent")), 'Name des Knopfs aus dem Text');
   a.$("document.getElementById('fx-comin').focus()"); eq(a.$('document.activeElement.id'), 'fx-comin', 'Fokus auf der Zeile');
   /* Klick auf den Text (nicht auf den Pfeil) */
   a.$("document.querySelector('#fx-comin .flex-1').click()"); await a.tick(20);
@@ -705,7 +705,7 @@ test('F60: minimierte Zeile – ein echter Knopf (Tastatur), Klick auf Text oder
   a.$("document.querySelector('#fx-comin svg').dispatchEvent(new MouseEvent('click', {bubbles:true}))"); await a.tick(20); eq(dfMin(a), 'true', 'Pfeil öffnet');
   /* Englisch: Name der Zeile */
   a.$("document.getElementById('fx-comin').click()"); await a.tick(20); await a.en(); a.page(null);
-  ok(/Your coach/.test(a.$("document.getElementById('fx-comin').textContent")) && dfMin(a) === 'false', 'EN-Zeile: ' + a.$("document.getElementById('fx-comin').textContent"));
+  ok(/coach caden/i.test(a.$("document.getElementById('fx-comin').textContent")) && dfMin(a) === 'false', 'EN-Zeile: ' + a.$("document.getElementById('fx-comin').textContent"));
   a.noErrors();
 });
 
@@ -723,7 +723,7 @@ test('F60: „gesehen“ nie bei minimierter Karte – auch nicht beim Minimiere
   eq(dfMin(b), 'false'); ok(!b.$('!!S.coach.df[iso(-1)].seen'), 'Ersatzrahmen minimiert: nicht gesehen');
   /* ohne Leistungsmesser (nicht bewertbar): kein Kurzhinweis „Neue Auswertung“, trotzdem nicht gesehen */
   const c = await dfApp({min:1}, {exe:"{verdict:'nodata', hasP:false, np:0, hrAvg:0, hr:null, hrc:null, acts:[], adj:''}"}); c.page(null); await c.tick(30);
-  eq(dfMin(c), 'false'); eq(dfCo(c).trim(), 'Dein Coach', 'ohne Daten kein Kurzhinweis: ' + dfCo(c)); ok(!c.$('!!(S.coach.df[iso(-1)] || {}).seen'), 'ohne Leistungsmesser: nicht gesehen');
+  eq(dfMin(c), 'false'); eq(dfCo(c).trim().toUpperCase(), 'COACH CADEN', 'ohne Daten kein Kurzhinweis: ' + dfCo(c)); ok(!c.$('!!(S.coach.df[iso(-1)] || {}).seen'), 'ohne Leistungsmesser: nicht gesehen');
   c.$("document.getElementById('fx-comin').click()"); await c.tick(30); ok(/nicht bewertbar/.test(dfCard(c)), 'geöffnet: ' + dfCard(c));
   [a, a2, b, c].forEach(x => x.noErrors());
 });

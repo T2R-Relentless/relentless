@@ -699,7 +699,6 @@ button.btn,button.ghost{min-height:44px}
 :root[data-theme=dark] .bk-warn{color:#f6d58a}
 /* F39: Häkchen in der Markenfarbe, hell und dunkel */
 input[type=checkbox],input[type=radio]{accent-color:var(--teal)}
-@media (max-width:340px){ .co-tt{font-size:.88em} } /* F39: langer Titel „Persönlicher Coach“ */
 /* F45: Hinweiskasten mit Rückfrage (Wochenbilanz) und Leiste „Rückgängig“ (Tippflächen 44 pt, hell und dunkel) */
 .wp-warn{margin:0 8px 8px 50px;padding:6px 8px;background:#fff6dc;border-left:3px solid #d9a400;color:#5a4100;font-size:.78rem;line-height:1.35}
 .wp-warn p{display:flex;gap:6px;align-items:flex-start}
@@ -1139,3 +1138,11 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .wt-det{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--teal);font-weight:700;font-size:.9375rem;text-align:left}
 .wt-det[aria-expanded=true] .wchev{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.wt-ind{transition:none}.wt-anim .wt-pf,.wt-anim .wt-ist,.wt-row.flash{animation:none}}
+/* F73: Schriftzug „Coach Caden“ im Kopf der Coach-Karte. Er bricht nie um; der Zusatz darf in die zweite Zeile, dort liegt sein Punkt im abgeschnittenen Rand */
+.co-name{display:inline-block;font-family:'Geist',sans-serif;font-weight:900;font-size:19px;letter-spacing:-.035em;line-height:1;text-transform:uppercase;color:var(--coach);transform:skewX(-11deg);transform-origin:0 100%;white-space:nowrap;margin:0 4px 0 -1px}
+.co-name-g{font-size:23px}
+.co-zeile{overflow:hidden;padding-left:2px;margin-left:-2px}
+.co-zeile-i{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:2px;margin-left:-10px}
+.co-zeile-i>.co-name{margin-left:9px}
+.co-zusatz{position:relative;padding-left:10px;white-space:nowrap;color:var(--coach)}
+.co-punkt{position:absolute;left:3px;color:var(--ink)}

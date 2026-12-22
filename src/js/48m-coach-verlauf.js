@@ -466,7 +466,7 @@ function coVlKarteTxt(k){
       <p class="mt-1 text-xs">Ist ein Geburtsdatum unter 18 Jahren hinterlegt, geht nur das Merkmal „unter 18“ mit, damit der Coach keine Mengen nennt.</p>
       <p class="mt-1 text-xs">Puls und VO2max-Schätzung können Gesundheitsangaben sein. Deshalb gehen sie nur mit deiner ausdrücklichen Zustimmung mit.</p>
       <p class="mt-1 text-xs">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App, der nichts speichert. Anthropic löscht Anfragen und Antworten in der Regel nach spätestens 30 Tagen; bei Verdacht auf Missbrauch bis zu 2 Jahre.</p>
-      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen.</p>${RL_LEGAL_ON ? `<p class="mt-1 text-xs"><button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--coach);font:inherit" onclick="lglOpen('ds')">Datenschutz, Abschnitt 8a</button></p>` : ''}</details>
+      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Coach Caden löschen.</p>${RL_LEGAL_ON ? `<p class="mt-1 text-xs"><button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--coach);font:inherit" onclick="lglOpen('ds')">Datenschutz, Abschnitt 8a</button></p>` : ''}</details>
     <p class="mt-1 text-xs" style="color:var(--mute)">Ohne Zustimmung bleibt alles wie bisher.</p>`;
 }
 /* Einstellungen: Gedächtnis ansehen und löschen (GS4); Korrektur C2: nach dem Löschen „Rückgängig“ (bis zum Verlassen der Seite) */

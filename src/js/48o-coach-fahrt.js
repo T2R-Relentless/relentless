@@ -539,7 +539,7 @@ function dfxKzUi(){
   } catch (e) { elog(e); return ''; }
 }
 function dfxKzVerweis(){
-  return `<p class="mt-3 text-xs" style="color:var(--mute)">Die Coach-Kennzahlen (Daumen, Vorschläge, Fragen ohne Antwort) zählt die App nur auf diesem Gerät: <button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--teal);font:inherit" onclick="dykSet('settings', 'dfxkz')">Persönlicher Coach</button></p>`;
+  return `<p class="mt-3 text-xs" style="color:var(--mute)">Die Coach-Kennzahlen (Daumen, Vorschläge, Fragen ohne Antwort) zählt die App nur auf diesem Gerät: <button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--teal);font:inherit" onclick="dykSet('settings', 'dfxkz')">Coach Caden</button></p>`;
 }
 DYK_AT.dfxkz = ['set-coach', 'fx-dfxkz'];
 /* Hinweis „Wusstest du schon?“: zur Auswertung in der Coach-Karte auf Heute; ohne aktuelle Fahrt zu den Kennzahlen */

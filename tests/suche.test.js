@@ -156,7 +156,7 @@ test('Anzeigebedingung t[4]: „schon gesehen“ ändert die Suche nicht; bereit
   a.$("dykOff(false)"); eq(a.$('srIndex().map(h => h.k).join()'), k0, 'Tipps abgeschaltet: Index gleich');
   /* Dunkles Design schon an: Hinweis „Dunkles Design“ fällt weg (t[4]), „dunkel“ findet aber die Einstellung Sprache und Design */
   a.$("S.theme = 'dark'; save(); render()"); const d = srKeys(a, 'dunkel'); ok(!d.includes('dark'), 'Hinweis dark entfällt bei dunklem Design (Befund)'); eq(d[0], 'set-lang', 'dunkel → Einstellung');
-  /* Coach an: Hinweis „Persönlicher Coach“ entfällt (t[4] = !coOn()), „coach“ findet die Coach-Einstellung */
+  /* Coach an: Hinweis „Coach Caden“ entfällt (t[4] = !coOn()), „coach“ findet die Coach-Einstellung */
   const c = srKeys(a, 'coach'); ok(!c.includes('coach') && c.includes('set-coach'), 'coach → Einstellung: ' + c);
   /* Fahrten im Logbuch finden erst ab 5 Fahrten; „logbuch“ findet das Logbuch immer */
   ok(!srKeys(a, 'fahrten finden').includes('lbf'), 'lbf unter 5 Fahrten nicht im Index (Befund)'); eq(srKeys(a, 'logbuch')[0], 'logbook');
@@ -174,4 +174,11 @@ test('Einstellung Garmin aus der Suche: Sprung landet auf der Seite, nicht auf �
   const b = await srApp('B'); srType(b, 'garmin connect'); const i = b.$("srHits.findIndex(h => h.k === 'set-gm')"); ok(i >= 0, 'Treffer Einstellung Garmin');
   b.$(`srGo(${i})`); await b.tick(150); eq(b.$('pg'), 'set-gm');
   ok(b.$("!document.activeElement || document.activeElement.id !== 'gmWipeB'"), 'Fokus nicht auf dem Knopf zum Trennen und Löschen des Schlüssels'); b.noErrors();
+});
+
+test('F73: „coach“, „caden“ und „persönlicher coach“ finden die Coach-Einstellung, ohne doppelten Treffer', async () => {
+  const a = await srApp('A'); a.$("S.coach = {on:false}; save(); render()");
+  for (const q of ['coach', 'caden', 'persönlicher coach', 'coach caden']) { const k = srKeys(a, q); ok(k.includes('set-coach') || k.includes('coach'), q + ': ' + k);
+    const T = a.$(`srFind(${JSON.stringify(q)}).map(h => h.t)`).filter(t => t === 'Coach Caden'); ok(T.length === 1, q + ': genau ein Treffer „Coach Caden“: ' + T.length); }
+  await a.en(); ok(srKeys(a, 'caden').length > 0, 'EN'); a.noErrors();
 });

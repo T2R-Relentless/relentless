@@ -89,7 +89,7 @@ test('Mikrofon startet: kein Leuchtrand, Welle lädt; erst mit laufender Aufnahm
 /* ---------- Text ins Feld, nichts gesendet ---------- */
 test('Sprachassistent (großes Symbol): Aufnahme, Pause beendet sie, Satz geht ohne Feld an den Coach, Antwort nur gesprochen; Tastatur öffnet das Feld', async () => {
   const {a, L} = await siApp();
-  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Mit dem Coach sprechen');
+  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Mit Caden sprechen');
   eq(a.$("document.getElementById('si-heute').hasAttribute('aria-pressed')"), false, 'kein aria-pressed, der Name wechselt (Design 11)');
   siKlick(a, 'si-heute'); await a.tick(30);
   eq(L.gum, 1, 'Mikrofon angefragt'); eq(L.c.audio.echoCancellation, true); eq(L.recs.length, 1); eq(L.recs[0].mimeType, 'audio/webm;codecs=opus', 'WebM/Opus');
@@ -290,7 +290,7 @@ test('Vorlesen: Antwort auf eine Frage per Sprache mit der Google-Stimme; getipp
   a.$("coWuDrop(1)"); a.$("coWuSt.txt = 'Morgen nur 30 Minuten'"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 2); eq(L.n('/api/sprache/stimme'), 1, 'getippte Frage: still');
   /* Schalter aus */
   a.page('settings'); a.page('set-coach'); ok(a.$("document.getElementById('siVorT').checked")); a.$("const x = document.getElementById('siVorT'); x.checked = false; x.dispatchEvent(new Event('change'))");
-  eq(a.$('S.si.vor'), 0); a.page(null); a.$("coWuDrop(1)"); await siSprechen(a, L, 'si-cowu'); a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(60);
+  eq(a.$('S.si.vor'), 0); a.page(null); a.$("coWuDrop(1)"); await siSprechen(a, L, 'si-cowu'); a.$("document.querySelector('[aria-label=\"An Caden senden\"]').click()"); await a.tick(60);
   eq(L.n('/api/coach-wunsch'), 3); eq(L.n('/api/sprache/stimme'), 1, 'aus: keine Stimme'); eq(L.sys, [], 'auch keine Systemstimme');
   a.$('siVorSet(true)'); eq(a.$("'vor' in S.si"), false, 'an = Standard');
   /* Rückfall: Server-Fehler, Netz weg, offline */
