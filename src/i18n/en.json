@@ -10102,5 +10102,13 @@
 "Diese Woche steht keine Einheit mehr an.": "No more sessions this week.",
 "{0} Einheit ist entfallen.": "{0} session was dropped.",
 "{0} Einheiten sind entfallen.": "{0} sessions were dropped.",
-"entfallen": "dropped"
+"entfallen": "dropped",
+"Erledigt": "Done",
+"{0} Minuten gefahren, kürzer als geplant.": "{0} minutes ridden, shorter than planned.",
+"{0} Std. gefahren, kürzer als geplant.": "{0} h ridden, shorter than planned.",
+"{0} Minuten gefahren, ohne die Intervalle.": "{0} minutes ridden, without the intervals.",
+"{0} Std. gefahren, ohne die Intervalle.": "{0} h ridden, without the intervals.",
+"{0} Minuten gefahren.": "{0} minutes ridden.",
+"{0} Std. gefahren.": "{0} h ridden.",
+"Der Plan bleibt unverändert. Fahr die nächste lockere Einheit bewusst ruhig.": "The plan stays as it is. Keep your next easy session deliberately calm."
 }

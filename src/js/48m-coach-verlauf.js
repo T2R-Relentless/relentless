@@ -203,7 +203,7 @@ function coFwBlock(f){
   const A = coVlArch(), vortage = coFwVortage(A, d), temp = coFwIn(tAvg != null ? Math.round(tAvg) : null, -30, 50), tempMax = coFwIn(coFwWxMax(d), -30, 50), rolle = !!(a.in || (e.a && e.a.in));
   const geplant = x && x.t ? {art:CO_FW_ART[x.t] || (HARD.includes(x.t) ? 'hart' : 'locker'), min:Math.max(0, Math.min(600, Math.round(x.m || 0))), ifMax:x.hi > 0 ? coFwIn(Math.round(x.hi) / 100, .3, 1.5) : null} : null;
   const pulsMittel = coFwIn(Math.round(+(e.hrAvg || a.hr || 0)) || null, 50, 230);
-  const v = e.verdict, urteil = v === 'over' ? 'haerter' : v === 'ok' ? 'passend' : v === 'under' ? 'lockerer' : v === 'wrong' ? 'anders' : 'offen';
+  const v = e.tg ? '' : e.verdict, urteil = v === 'over' ? 'haerter' : v === 'ok' ? 'passend' : v === 'under' ? 'lockerer' : v === 'wrong' ? 'anders' : 'offen';
   const G = [];
   if (ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) G.push('haerter'); /* nur nach Leistung (F2) */
   if ((temp != null && temp >= 25) || (tempMax != null && tempMax >= 25) || rolle) G.push('hitze');

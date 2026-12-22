@@ -101,7 +101,7 @@ function copuTeasers(){
       const x = W.plan[j] || null;
       if (vacOn(p, datum) || (j === i && S.blocked && S.blocked[i])) { out.push({datum, aus:true}); continue; }
       let text;
-      if (ruhig || (x && ['sick', 'neck', 'inj'].includes(x.feel))) text = T.leer;
+      if (ruhig || (x && ['sick', 'neck', 'inj'].includes(x.feel)) || (k === 0 && coFertig(t0))) text = T.leer; /* F73: heute schon erledigt */
       else {
         const art = copuArt(x, W.kr(j), W.recw);
         /* PU-4: frische Vorhersage mit Gewitter oder Böen ab 60 km/h an einem Tag draußen → neutraler Satz */

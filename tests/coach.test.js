@@ -517,3 +517,20 @@ test('F73: Kopfzeile bei 320 und 375 pt, Deutsch und Englisch: Name nie umgebroc
       R.forEach(x => ok(x.name && x.zusatz && x.punkt && x.mitte, `${L} ${w}: ${JSON.stringify(x)}`)); if (w === 375 && L === 'de') eq(R[0].unten, false, '„Fahrt ausgewertet“ in einer Zeile'); } }
   a.f.style.width = ''; a.noErrors();
 });
+
+/* ---------- F73: Einheit von heute erledigt ---------- */
+test('F73, 5 und 7: nur abgehakt bei Kälte, Hitze, Gewitter, locker und hart: keine Empfehlung für heute, auch nicht unter „Mehr“; krank und Schmerzen gehen vor', async () => {
+  const bad = [];
+  for (const hart of [0, 1]) for (const [k, T, C] of [['kalt', 0, 1], ['heiß', 36, 1], ['Gewitter', 18, 95]]) {
+    const a = await pdApp({ohne:1}); a.$(pdWx(T, C)); a.$(`S.plan[3] = ${hart ? "{...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}" : "D('base', 'Grundlage Z2', 75, 56, 72, '90 U/min', 'x', 'y')"}; save(); render()`);
+    const r0 = a.$('coRule(coPack()).id'); if (r0 === 'OK') bad.push(k + hart + ': Lage nicht erreicht'); a.$('S.done[3] = true; save(); render()'); const r1 = a.$('coRule(coPack()).id'), t = pdKarte(a);
+    if (r1 !== 'OK') bad.push(k + hart + ': ' + r1); if (/Rolle|°C|Gewitter|Hitze|Heute „|drinnen/.test(t) || !/Erledigt für heute/.test(t)) bad.push(k + hart + ': ' + t); a.noErrors();
+  }
+  eq(bad, [], 'erledigt');
+  const a = await pdApp(); a.$(PD_AUS(60)); a.$("S.plan[3].feel = 'sick'; save(); render()"); ok(/^R0/.test(a.$('coRule(coPack()).id')), 'krank trotz Haken: ' + a.$('coRule(coPack()).id')); ok(!/fehlt noch/.test(pdKarte(a)));
+  a.$("S.plan[3].feel = 'inj'; save(); render()"); ok(/^R0/.test(a.$('coRule(coPack()).id')), 'Schmerzen trotz Haken: ' + a.$('coRule(coPack()).id')); a.noErrors();
+});
+
+test('F73: Sätze zum ausgeschalteten Pendeln (CO_FAHRT_T) ohne verbotene Wörter, höchstens 15 Wörter, DE und EN', async () => {
+  const a = await pdApp({ohne:1}); eq(pdJ(a, "Object.entries(CO_FAHRT_T).flatMap(([k, A]) => A.flatMap(s => [0, 1].map(L => { const t = coFill(s[L], {x:exeTeilDau(60, L)}); return t && !coBanHits(t, L ? 'en' : 'de', {health:true}).length && coWords(t) <= CO_KERN_MAX ? null : k + ': ' + t; }))).filter(Boolean)"), [], 'Sätze'); a.noErrors();
+});

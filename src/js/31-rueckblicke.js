@@ -37,7 +37,7 @@ function rcWeeks(){
   const wh = {...(p.wh || {})}; if (hasStarted(p) && S.plan && S.wk) { try { wh[S.wk] = {...whSum(p, S.wk, S.plan, S.done || {}, S.actual || {}), ak:wdAk(S.wk, S.plan, S.done, wkTag()), live:1}; } catch (e) { elog(e); } }
   return Object.keys(wh).map(Number).sort((a, b) => a - b).map(w => ({...wh[w], w, from:addD(p.start, (w - 1) * 7), to:addD(p.start, (w - 1) * 7 + 6)}));
 }
-const rcEvals = () => { const p = S.p || {}; return [...Object.entries(p.exe || {}).map(([k, e]) => ({...e, k, day:(e.a && e.a.day) || null})), ...Object.values(p.exeP || {}).flat().filter(Boolean).map(e => ({...e, day:(e.a && e.a.day) || null}))].filter(e => e.day); };
+const rcEvals = () => { const p = S.p || {}; return [...Object.entries(p.exe || {}).map(([k, e]) => ({...e, k, day:(e.a && e.a.day) || null})), ...Object.entries(p.exeP || {}).flatMap(([k, L]) => (L || []).filter(e => e && !(e.rid && ((p.exe || {})[k] || {}).rid === e.rid))).map(e => ({...e, day:(e.a && e.a.day) || null}))].filter(e => e.day); };
 /* F52 (Fachregeln claude/f53-fachregeln.md, R1–R6): Nur eine tatsächlich gefahrene Einheit darf „Stärkste Einheit“ bzw. „Beste
    Umsetzung“ werden. Bewertung gültig (nicht wrong/nodata), echte Fahrt mit Dauer, mindestens 60 % der geplanten Dauer (wie das
    automatische Abhaken), keine Teilfahrt und kein einzelner Teil eines Pendeltags, Fahrt noch dieser Einheit zugeordnet (nicht

@@ -96,7 +96,7 @@ function coDaFahrten(){
       const dec = e.hrc && e.hrc.dec != null ? e.hrc.dec : (e.ah || {}).dec, drift = dec != null && isFinite(dec) && sec >= 3600 && e.verdict === 'ok' && e.hasP && EXST.includes(x.t) ? (dec > 10 ? 'deutlich' : dec >= 5 ? 'gestiegen' : 'stabil') : null;
       const a0 = x.t ? CO_FW_ART[x.t] || (HARD.includes(x.t) ? 'hart' : 'locker') : 'locker', N = Array.isArray(e.iv) ? Math.min(40, e.iv.length) : 0;
       return {s:e.day + '|' + String(e.at || 0).padStart(15, '0'), f:{art:CO_DA_ART.includes(a0) ? a0 : 'locker', min:Math.max(1, Math.min(900, Math.round(sec / 60))), dauer:DFX_DAUER(e.dr),
-        iv:N && !exeIvTeil(e) ? {n:Math.min(N, e.iv.filter(q => q && q.st === 'in').length), N} : null, drift, urteil:urt(e.verdict)}};
+        iv:N && !exeIvTeil(e) ? {n:Math.min(N, e.iv.filter(q => q && q.st === 'in').length), N} : null, drift, urteil:urt(e.tg ? '' : e.verdict)}};
     }).filter(Boolean).sort((p, q) => q.s.localeCompare(p.s)).slice(0, 8).map(r => r.f);
     return rows.length ? rows : null;
   } catch (e) { elog(e); return null; }
