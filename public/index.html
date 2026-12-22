@@ -599,6 +599,8 @@
 .wk .wk-act{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
 .wk .wk-sx0{fill:var(--teal)}.wk .wk-sx1{fill:var(--navy)}.wk .wk-sp{fill:var(--line)}
 :root[data-theme=dark] .wk .wk-sx1{fill:#6f86c2}
+.wk .wk-tf{fill:var(--ink)}.hero .wk .wk-tf,.wt-hero .wk .wk-tf{fill:#fff} /* F71: Streifen für schnelles bzw. langsames Treten */
+.wk-leg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:.75rem;color:var(--mute)}.wk-leg svg{display:inline-block;margin-right:6px;vertical-align:.25em}.hero .wk-leg{color:rgba(255,255,255,.8)}
 .wk-mw{display:block;margin-top:6px;opacity:.95}
 .wk-tip{margin-top:4px;min-height:2.6em;color:var(--mute)}
 .wk-zb{display:flex;height:8px;margin-top:4px;overflow:hidden;border-radius:2px}.wk-zb i{display:block;height:100%}
@@ -1103,7 +1105,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 /* F70: Wochenseite – Navy-Fläche mit Tageszeilen (46a-woche-tage.js). Eigene Zonenfarben für den dunklen Grund in beiden Designs */
 .wt-hero{--wtBg:#0b1c49;--wz1:#7f8ea3;--wz2:#4b9cf0;--wz3:#45c071;--wz4:#f0c43e;--wz5:#f59547;--wz6:#f0565d;background:var(--wtBg);color:#fff;margin:0 -16px 12px;padding:14px 16px 12px}
 :root[data-theme=dark] .wt-hero{--wtBg:#13244a}
-.wt-kl,.wt-leg{font-size:.75rem;color:#b4c3d8}
+.wt-kl,.wt-hero .wt-leg{font-size:.75rem;color:#b4c3d8}
 .wt-k{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:4px;color:#b4c3d8;font-size:.875rem;font-variant-numeric:tabular-nums}
 .wt-k b{color:#fff;font-size:1.125rem;font-weight:800}.wt-k .wt-gr{font-size:2.125rem;line-height:1;letter-spacing:-.03em}
 .wt-l{position:relative;isolation:isolate;margin:10px -14px 0}
@@ -1136,7 +1138,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .wt-tr{position:absolute;top:2px;bottom:0;width:2px;margin-left:-1px;background:var(--wtBg)}
 .wt-row[aria-pressed=true] .wt-tr{background:#283762}:root[data-theme=dark] .wt-row[aria-pressed=true] .wt-tr{background:#2f3e60}
 .wt-ist{display:block;height:3px;margin-top:1px;background:var(--ice);transform-origin:left}
-.wt-leg{margin-top:8px;letter-spacing:-.01em}.wt-leg2{margin-top:2px}
+.wt-leg{margin-top:8px;letter-spacing:-.01em}.wt-hero .wt-leg2{margin-top:2px}
 .wt-anim .wt-pf{animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--b,0ms) + var(--hsv,0ms))}
 .wt-anim .wt-ist{animation:hsIn .5s ease-out both;animation-delay:calc(500ms + var(--b,0ms) + var(--hsv,0ms))}
 @keyframes wtFl{0%{background:rgba(0,188,179,.55)}100%{background:rgba(0,188,179,0)}}
@@ -10509,7 +10511,37 @@ function wkTest(x, out){
 }
 /* Einheiten mit gesteigerter zweiter Hälfte (Text im Plangenerator): erste Hälfte lo–hi, zweite Hälfte lo–hi, Trittfrequenz je Hälfte */
 const WK_SPLIT = {'Long Ride, negativer Split':[56, 68, 70, 75, '85–95 U/min', '90–100 U/min'], 'Grundlage, ruhiger Einstieg':[56, 65, 65, 75, '90–100 U/min', '90–100 U/min']};
-function wkBlocks(x){
+/* ---------- F71: Sprints und Trittfrequenz als Abschnitte ----------
+   Der Ablauf stand bisher nur im Text. wkAbl erkennt die Einheit am Namen (Zeilenende: Zusätze wie „(reduziert)“ fallen heraus),
+   wkAblBl liefert die Abschnitte. Nur für Anzeige und Export: x.iv, x.m, x.t und die TSS bleiben unberührt.
+   k 'spr' = Sprint (gezeichnet bei 150 %, nie als Ziel genannt), k 'tf' = schnelles Treten bei gleicher Leistung.
+   tfm 'hoch'/'niedrig' = Streifen an der Oberkante, tfx = Trittfrequenz gehört zum Ziel und wird vorgelesen, zw = Abschnitt zwischen Serien bzw. Blöcken. */
+function wkAbl(x){
+  if (!x || (x.t !== 'base' && x.t !== 'long') || !(x.m >= 45) || x.iv || x.parts || x.fin || (x.hi || 0) > 76 || wkNb(x)) return null;
+  const n = x.n || ''; return /^Grundlage mit Sprints$/.test(n) ? 'spr' : /^Grundlage mit Trittfrequenz$|, mit Trittfrequenz$/.test(n) ? 'tf' : null;
+}
+function wkAblBl(x){
+  const art = wkAbl(x), out = []; if (!art) return out;
+  const z2 = (d, e) => out.push(wkB(d, 65.5, 65.5, 56, 75, 'steady', {cad:'85–95 U/min', tfx:1, ...(e || {})}));
+  z2((x.m < 60 ? 15 : 20) * 60);
+  if (art === 'spr') for (let s = 1; s <= 2; s++) {
+    for (let k = 1; k <= 3; k++) { out.push(wkB(10, 150, 150, 150, 150, 'spr', {no:k, of:3, set:s, sets:2, max:1, cad:'110–130 U/min', tfx:1})); if (k < 3) out.push(wkB(180, 47.5, 47.5, 40, 55, 'rest')); }
+    if (s < 2) z2(600, {zw:1});
+  }
+  else for (let k = 1; k <= 5; k++) { out.push(wkB(120, 65.5, 65.5, 56, 75, 'tf', {no:k, of:5, tfm:'hoch', cad:'105–115 U/min', tfx:1})); if (k < 5) z2(180, {zw:1}); }
+  z2(Math.round(x.m * 60) - out.reduce((s, b) => s + b.d, 0)); /* Rest: Summe bleibt genau die geplante Dauer */
+  return out;
+}
+/* Intervalle mit vorgegebener Trittfrequenz: Angabe je Block statt Sammeltext. Erkennung über den Anfang von cad, das Logbuch kürzt den Text */
+const WK_TW = [['85–95 U/min'], ['65–75 U/min', 'niedrig'], ['100–105 U/min', 'hoch']];
+function wkIvTf(x, bl){
+  const c = x.cad || '', ka = /^60–70 U\/min in/.test(c), tw = /Trittwechsel/.test(x.n || '') && /^Block 1: /.test(c), an = /^Antritte 100–110/.test(c); if (!ka && !tw && !an) return bl;
+  bl.forEach(b => { const v = b.k === 'work' ? (ka ? ['60–70 U/min', 'niedrig'] : an ? ['100–110 U/min'] : WK_TW[b.no - 1] || WK_TW[0]) : b.k === 'under' && an ? ['85–95 U/min'] : null;
+    if (v) { b.cad = v[0]; b.tfx = 1; if (v[1]) b.tfm = v[1]; } });
+  return bl;
+}
+/* glatt = 1: Abschnitte aus wkAbl weglassen (Zuordnung von Fahrten, mfZoneSim: lockeres Durchfahren ist keine Abweichung) */
+function wkBlocks(x, glatt){
   const out = []; if (!x || !(x.m > 0) || x.t === 'rest') return out;
   const steady = (m, lo, hi, k, extra) => { lo = lo || 56; hi = hi || 72; const mid = (lo + hi) / 2; out.push(wkB(m * 60, mid, mid, lo, hi, k || 'steady', {cad:x.cad, ...(extra || {})})); };
   if (x.parts) x.parts.forEach((q, j) => { const n0 = out.length; if (q.iv) wkIv(q.iv, q.m, out, x.cad); else steady(q.m, q.lo || x.lo, q.hi || x.hi); if (out[n0]) out[n0].part = q.lbl || (j ? 'Rückweg' : 'Hinweg'); });
@@ -10523,8 +10555,9 @@ function wkBlocks(x){
   else if (x.t === 'long' && x.hi >= 82) { const t = Math.min(60, x.m * .25), a = Math.round((x.m - t) * .6); steady(a, 56, 75); out.push(wkB(t * 60, 83, 83, 76, 88, 'tempo', {cad:x.cad})); steady(x.m - t - a, 56, 75); }
   else if (WK_SPLIT[x.n]) { const v = WK_SPLIT[x.n], h = Math.round(x.m / 2);
     steady(h, v[0], v[1], 'steady', {cad:v[4], part:wkL('1. Hälfte', '1st half')}); steady(x.m - h, v[2], v[3], 'steady', {cad:v[5], part:wkL('2. Hälfte', '2nd half')}); }
+  else if (!glatt && wkAbl(x)) out.push(...wkAblBl(x));
   else steady(x.m, x.lo, x.hi);
-  return out.filter(b => b.d > 0);
+  return wkIvTf(x, out).filter(b => b.d > 0);
 }
 const wkMid = b => (b.a + b.b) / 2;
 /* Zeit je Zone in Sekunden (Rampen anteilig nach ihrem Mittelwert) */
@@ -10533,30 +10566,44 @@ function wkZoneSec(bl){ const z = WK_Z.map(() => 0); bl.forEach(b => { z[wkZi(wk
 /* ---------- Texte ---------- */
 const wkMin = s => { const m = s / 60; return m < 1 ? wkL(Math.round(s) + ' Sek.', Math.round(s) + ' sec') : m % 1 ? wkL(f1(m) + ' Min.', (Math.round(m * 10) / 10) + ' min') : wkL(m + ' Min.', m + ' min'); };
 const wkMinSay = s => { const m = Math.round(s / 60 * 10) / 10; return s < 60 ? wkL(Math.round(s) + ' Sekunden', Math.round(s) + ' seconds') : wkL(String(m).replace('.', ',') + (m === 1 ? ' Minute' : ' Minuten'), m + (m === 1 ? ' minute' : ' minutes')); };
-const WK_KN = {wu:['einfahren', 'warm-up'], cd:['ausfahren', 'cool-down'], work:['Intervall', 'interval'], rest:['locker', 'easy'], under:['knapp unter der Schwelle', 'just below threshold'], sr:['Serienpause', 'set break'], easy:['locker', 'easy'], steady:['gleichmäßig', 'steady'], tempo:['Tempo', 'tempo'], race:['Renntempo', 'race pace'], test:['Testabschnitt', 'test effort']};
+const WK_KN = {wu:['einfahren', 'warm-up'], cd:['ausfahren', 'cool-down'], work:['Intervall', 'interval'], rest:['locker', 'easy'], under:['knapp unter der Schwelle', 'just below threshold'], sr:['Serienpause', 'set break'], easy:['locker', 'easy'], steady:['gleichmäßig', 'steady'], tempo:['Tempo', 'tempo'], race:['Renntempo', 'race pace'], test:['Testabschnitt', 'test effort'], spr:['Sprint', 'sprint'], tf:['schnell treten', 'fast pedalling']};
 const wkKn = k => { const v = WK_KN[k] || WK_KN.steady; return wkL(v[0], v[1]); };
 /* Zielangabe: Watt (aus FTP), sonst Puls (ohne Wattmesser), sonst Empfinden */
 /* Lauf und Laufband (Reisemodus): Grafik, Beschreibung und Kennzahlen ohne FTP-Anteil, dafür Puls oder Empfinden */
 const wkNb = x => !!(x && (x.nb || (typeof rzNoBike === 'function' && rzNoBike(x))));
 function wkTgt(b, ftp, x){
+  if (b.max) return typeof noPwr === 'function' && noPwr() ? wkL('maximal, nach Gefühl', 'all-out, by feel') : wkL('maximal, ohne Wattziel', 'all-out, no power target');
   if (wkNb(x)) { const a = Math.min(b.lo, b.hi), c = Math.max(b.lo, b.hi), h = typeof hrRng === 'function' ? hrRng(a, c) : null; return h ? wkL('Puls ', 'HR ') + hrTxt(h) : b.k === 'work' || b.k === 'steady' ? wkL('Empfinden ', 'RPE ') + rpeTxt(x) : wkL('locker', 'easy'); }
   const np = typeof noPwr === 'function' && noPwr(), lo = Math.min(b.lo, b.hi), hi = Math.max(b.lo, b.hi), pc = `${Math.round(lo)}–${Math.round(hi)} % FTP`;
+  if (np && b.k === 'tf') return wkTgt({...b, k:'steady'}, ftp, x) + wkL(' · Puls darf etwas steigen, das Gefühl bleibt locker', ' · heart rate may rise a little, it should still feel easy');
   if (np) { const h = typeof hrRng === 'function' ? hrRng(lo, hi) : null; return h ? wkL('Puls ', 'HR ') + hrTxt(h) + ' · ' + pc : wkL('Empfinden ', 'RPE ') + rpeTxt(x || {t:'base'}) + ' · ' + pc; }
   return ftp ? `${Math.round(ftp * lo / 100)}–${Math.round(ftp * hi / 100)} W · ${pc}` : pc;
 }
+/* Trittfrequenz zum Vorlesen: „mit 105 bis 115 Umdrehungen“ */
+const wkCadSay = c => String(c).replace(' U/min', '').replace('–', wkL(' bis ', ' to '));
+const wkRpm = c => wkL(` mit ${wkCadSay(c)} Umdrehungen pro Minute`, ` at ${wkCadSay(c)} revolutions per minute`);
 /* Zusammenfassung für VoiceOver: „Einheit 75 Minuten: 15 Minuten einfahren, 3 mal 12 Minuten bei 88 bis 94 Prozent FTP mit 5 Minuten Pause, 10 Minuten ausfahren“ */
+function wkIvSay(g){
+  const w = g.filter(b => b.k === 'work').map(b => b.cad), u = g.find(b => b.k === 'under' && b.tfx), L = [...new Set(w)];
+  if (u) return wkL(', im Antritt', ', in the surges') + wkRpm(w[0]) + wkL(`, dazwischen ${wkCadSay(u.cad)}`, `, ${wkCadSay(u.cad)} in between`);
+  return L.length < 2 ? ',' + wkRpm(w[0]) : wkL(', Trittfrequenz je Block: ', ', cadence per block: ') + w.map(wkCadSay).join(', ') + wkL(' Umdrehungen pro Minute', ' revolutions per minute');
+}
 function wkSay(x, bl){
   bl = bl || wkBlocks(x); if (!bl.length) return '';
   const nb = wkNb(x), pct = b => { if (nb) { const h = typeof hrRng === 'function' ? hrRng(Math.min(b.lo, b.hi), Math.max(b.lo, b.hi)) : null; return h ? wkL(`bei Puls ${h[0]} bis ${h[1]}`, `at heart rate ${h[0]} to ${h[1]}`) : wkL('nach Gefühl', 'by feel'); } return wkL(`bei ${Math.round(b.lo)} bis ${Math.round(b.hi)} Prozent FTP`, `at ${Math.round(b.lo)} to ${Math.round(b.hi)} percent FTP`); }, out = []; let i = 0;
   while (i < bl.length) {
     const b = bl[i];
+    if (b.k === 'spr' || b.k === 'tf') { let j = i; while (j < bl.length && (bl[j].k === b.k || bl[j].k === 'rest' || bl[j].zw)) j++; const g = bl.slice(i, j), zw = g.find(q => q.zw), rs = g.find(q => q.k === 'rest');
+      out.push(b.k === 'spr' ? wkL(`${b.sets} Serien mit je ${b.of} Sprints über ${wkMinSay(b.d)}, ${wkTgt(b)}`, `${b.sets} sets of ${b.of} sprints of ${wkMinSay(b.d)}, ${wkTgt(b)}`) + ',' + wkRpm(b.cad) + wkL(`, nach jedem Sprint ${wkMinSay(rs.d)} ganz locker, zwischen den Serien ${wkMinSay(zw.d)} in Zone 2`, `, ${wkMinSay(rs.d)} very easy between sprints, ${wkMinSay(zw.d)} in zone 2 between sets`)
+        : wkL(`${b.of} mal ${wkMinSay(b.d)} schnell treten`, `${b.of} times ${wkMinSay(b.d)} fast pedalling`) + wkRpm(b.cad) + ' ' + pct(b) + wkL(`, dazwischen ${wkMinSay(zw.d)}`, `, ${wkMinSay(zw.d)} in between`) + wkRpm(zw.cad));
+      i = j; continue; }
     if (b.k === 'work') { let j = i, n = 0, rest = null; while (j < bl.length && (bl[j].k === 'work' || bl[j].k === 'rest' || bl[j].k === 'under' || bl[j].k === 'sr') && (bl[j].k !== 'work' || (bl[j].d === b.d && bl[j].lo === b.lo))) { if (bl[j].k === 'work') n++; else if (!rest && bl[j].k !== 'sr') rest = bl[j]; j++; }
       while (j > i + 1 && bl[j - 1].k !== 'work') j--;
       const sets = b.sets > 1 ? b.sets : 0, reps = sets ? n / sets : n;
-      out.push((sets ? wkL(`${sets} Serien mit je `, `${sets} sets of `) : '') + wkL(`${reps} mal ${wkMinSay(b.d)} ${pct(b)}`, `${reps} times ${wkMinSay(b.d)} ${pct(b)}`) + (rest ? wkL(` mit ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'knapp unter der Schwelle' : 'Pause'}`, ` with ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'just below threshold' : 'recovery'}`) : ''));
+      out.push((sets ? wkL(`${sets} Serien mit je `, `${sets} sets of `) : '') + wkL(`${reps} mal ${wkMinSay(b.d)} ${pct(b)}`, `${reps} times ${wkMinSay(b.d)} ${pct(b)}`) + (rest ? wkL(` mit ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'knapp unter der Schwelle' : 'Pause'}`, ` with ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'just below threshold' : 'recovery'}`) : '') + (b.tfx ? wkIvSay(bl.slice(i, j)) : ''));
       i = Math.max(j, i + 1); continue; }
     if (b.k === 'rest' || b.k === 'sr') { i++; continue; }
-    out.push(b.k === 'wu' || b.k === 'cd' ? `${wkMinSay(b.d)} ${wkKn(b.k)}` : `${wkMinSay(b.d)} ${wkKn(b.k)} ${pct(b)}`);
+    out.push(b.k === 'wu' || b.k === 'cd' ? `${wkMinSay(b.d)} ${wkKn(b.k)}` : `${wkMinSay(b.d)} ${wkKn(b.k)} ${pct(b)}${b.tfx ? wkRpm(b.cad) : ''}`);
     i++;
   }
   return wkL(`Einheit ${wkMinSay(x.m * 60)}: `, `Workout ${wkMinSay(x.m * 60)}: `) + out.join(', ');
@@ -10576,18 +10623,31 @@ function wkScale(bl, W, T, minW){
 }
 let wkReg = {}, wkN = 0;
 const wkCls = k => 'wkz' + (k + 1);
+/* F71: Streifen an der Oberkante eines Blocks: durchgehend = schnell treten, gestrichelt = langsam treten. Der Block endet WK_SH + WK_SG tiefer,
+   mit dem Streifen bleibt die Gesamthöhe gleich; der Spalt trennt den Streifen auf jeder Zonenfarbe. */
+const WK_SH = 2.5, WK_SG = 1.5;
+function wkStreif(x0, w, y, art){
+  const n = art === 'niedrig' ? Math.max(2, Math.round((w + 2) / 5)) : 1, d = Math.max(.6, (w - 2 * (n - 1)) / n); /* fein gestrichelt, damit fünf kurze Blöcke nicht wie „langsam“ aussehen */
+  return `<path class="wk-tf" d="${Array.from({length:n}, (_, k) => `M${(x0 + k * (d + 2)).toFixed(2)},${y.toFixed(2)}h${d.toFixed(2)}v${WK_SH}h-${d.toFixed(2)}z`).join('')}"/>`;
+}
+/* Legende dazu, nur für vorkommende Streifen; bl = Abschnitte einer oder mehrerer Einheiten */
+function wkTfLeg(bl, cls){
+  const L = [['hoch', wkL('schnell treten', 'pedal fast')], ['niedrig', wkL('langsam treten', 'pedal slowly')]].filter(v => bl.some(b => b.tfm === v[0])); if (!L.length) return '';
+  return `<p class="wk-leg ${cls || ''}" data-noi18n><span>${wkL('Streifen:', 'Stripes:')}</span> ${L.map(v => `<span><svg class="wk" viewBox="0 0 21 ${WK_SH}" width="21" height="${WK_SH}" aria-hidden="true" focusable="false">${wkStreif(0, 21, 0, v[0])}</svg>${v[1]}</span>`).join(' ')}</p>`;
+}
 function wkSvg(x, o = {}){
   try {
     const bl = o.blocks || wkBlocks(x); if (!bl.length) return '';
     const mini = o.mode === 'mini', W = mini ? 300 : 340, H = mini ? (o.h || 28) : (o.h || 132), L = mini ? 0 : 30, R = mini ? 0 : 6, T = mini ? 2 : 8, B = mini ? 0 : 18, pw = W - L - R, ph = H - T - B;
     const act = o.act && o.act.p && o.act.p.some(v => v != null) ? o.act : null, aTot = act ? act.p.length * act.b : 0;
-    const sc = wkScale(bl, pw, Math.max(o.T || 0, aTot), o.minW != null ? o.minW : mini ? 1.2 : 1.6), nk = o.minW === 0 ? 3 : 1, mx = Math.max(...bl.map(b => Math.max(b.a, b.b, b.hi * .97)));
+    const sc = wkScale(bl, pw, Math.max(o.T || 0, aTot), o.minW === 0 && bl.some(b => b.k === 'spr') ? 2 : o.minW != null ? o.minW : mini ? 1.2 : 1.6), nk = o.minW === 0 ? 3 : 1, mx = Math.max(...bl.map(b => Math.max(b.a, b.b, b.hi * .97)));
     const top = o.top || Math.max(mini ? 125 : 130, mx * 1.08), Y = v => T + ph * (1 - Math.min(v, top) / top), base = T + ph;
     const ftp = o.ftp || (S.p && S.p.ftp) || 0, id = 'wk' + (++wkN); if (wkN > 400) { wkReg = {}; wkN = 1; }
     const op = act ? .38 : 1;
-    const shapes = bl.map((b, i) => { const x0 = L + sc.xs[i], x1 = L + sc.xs[i + 1], c = wkCls(wkZi(wkMid(b))), g = mini ? 0 : Math.min(.6, (x1 - x0) * .15);
-      return b.a === b.b ? `<rect x="${(x0 + g / 2).toFixed(nk)}" y="${Y(b.a).toFixed(nk)}" width="${Math.max(o.minW === 0 ? 0 : .6, x1 - x0 - g).toFixed(nk)}" height="${(base - Y(b.a)).toFixed(nk)}" class="${c}" fill-opacity="${op}"/>`
-        : `<path d="M${x0.toFixed(nk)},${base.toFixed(nk)}L${x0.toFixed(nk)},${Y(b.a).toFixed(nk)}L${(x1 - g).toFixed(nk)},${Y(b.b).toFixed(nk)}L${(x1 - g).toFixed(nk)},${base.toFixed(nk)}Z" class="${c}" fill-opacity="${op}"/>`; }).join('');
+    const tfs = []; /* Streifen liegen über den Blöcken */
+    const shapes = bl.map((b, i) => { const x0 = L + sc.xs[i], x1 = L + sc.xs[i + 1], c = wkCls(wkZi(wkMid(b))), g = mini ? 0 : Math.min(.6, (x1 - x0) * .15), st = b.tfm ? WK_SH + WK_SG : 0; if (st) tfs.push(wkStreif(x0 + g / 2, x1 - x0 - g, Y(b.a), b.tfm));
+      return b.a === b.b ? `<rect x="${(x0 + g / 2).toFixed(nk)}" y="${(Y(b.a) + st).toFixed(nk)}" width="${Math.max(o.minW === 0 ? 0 : .6, x1 - x0 - g).toFixed(nk)}" height="${(base - Y(b.a) - st).toFixed(nk)}" class="${c}" fill-opacity="${op}"/>`
+        : `<path d="M${x0.toFixed(nk)},${base.toFixed(nk)}L${x0.toFixed(nk)},${Y(b.a).toFixed(nk)}L${(x1 - g).toFixed(nk)},${Y(b.b).toFixed(nk)}L${(x1 - g).toFixed(nk)},${base.toFixed(nk)}Z" class="${c}" fill-opacity="${op}"/>`; }).join('') + tfs.join('');
     const say = esc(wkSay(x, bl) || (x && x.n) || '');
     let axes = '', line = '';
     if (!mini) {
@@ -10607,10 +10667,10 @@ function wkSvg(x, o = {}){
       line = `<path d="${d}" class="wk-act"/>`; }
     if (!mini) wkReg[id] = {bl, xs:sc.xs.map(v => v + L), ts:sc.ts, wide:sc.wide, ftp, x:x ? {t:x.t, cad:x.cad, ...(wkNb(x) ? {nb:1} : {})} : null, act:act && ftp ? {p:act.p, b:act.b} : null, X:null, sc};
     const y0 = o.crop && !mini && !wkNb(x) ? Math.max(0, Math.floor(Math.min(Y(100) - 8, Y(Math.max(...bl.map(b => Math.max(b.a, b.b)))) - 16))) : 0;
-    const svg = `<svg viewBox="0 ${y0} ${W} ${H - y0}" ${mini ? `preserveAspectRatio="none" style="width:100%;height:${H}px;display:block"` : ''} class="wk ${mini ? 'wk-mini' : 'pchart'}" ${mini && !o.label ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${say}"`}${mini ? '' : ` data-wk="${id}" onpointerdown="wkTip(event,'${id}')" onpointermove="wkTip(event,'${id}')"`}>${shapes}${axes}${line}${mini ? '' : `<line class="wk-cur" x1="0" x2="0" y1="${T}" y2="${base}" style="display:none"/>`}</svg>`;
+    const svg = `<svg viewBox="0 ${y0} ${W} ${H - y0}" ${mini ? `preserveAspectRatio="none" style="width:100%;height:${H}px;display:block"` : ''} class="wk ${mini ? 'wk-mini' : 'pchart'}"${mini && bl.some(b => b.k === 'tf') ? ' shape-rendering="crispEdges"' : '' /* gleich hohe Nachbarblöcke ohne Haarlinien */} ${mini && !o.label ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${say}"`}${mini ? '' : ` data-wk="${id}" onpointerdown="wkTip(event,'${id}')" onpointermove="wkTip(event,'${id}')"`}>${shapes}${axes}${line}${mini ? '' : `<line class="wk-cur" x1="0" x2="0" y1="${T}" y2="${base}" style="display:none"/>`}</svg>`;
     if (mini) return `<span class="wk-mw" data-noi18n>${svg}</span>`;
     const tip = `<p class="wk-tip text-xs" id="${id}-t" aria-live="polite">${esc(wkL('Tippe oder wische über die Grafik für Details zu jedem Abschnitt.', 'Tap or swipe across the chart for details on each section.'))}</p>`;
-    return `<div class="wk-box" data-noi18n>${svg}${tip}${o.noSum ? '' : wkSum(x, bl, act)}</div>`;
+    return `<div class="wk-box" data-noi18n>${svg}${wkTfLeg(bl)}${tip}${o.noSum ? '' : wkSum(x, bl, act)}</div>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Kennzahlen und Zonenleiste unter der Grafik */
@@ -10625,10 +10685,12 @@ function wkSum(x, bl, act){
 function wkTip(ev, id){
   try {
     const g = wkReg[id], svg = ev.currentTarget || document.querySelector(`[data-wk="${id}"]`); if (!g || !svg) return;
-    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, px = (ev.clientX - r.left) / r.width * vb.width;
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, p0 = (ev.clientX - r.left) / r.width * vb.width;
+    /* Sprints sind nur ein Strich: In ihrer Nähe rastet der Finger ein, höchstens 5 Einheiten bzw. 30 % der Pause */
+    const mi = k => (g.xs[k] + g.xs[k + 1]) / 2, sp = g.bl.map((b, k) => k).filter(k => g.bl[k].k === 'spr' && Math.abs(mi(k) - p0) <= Math.max((g.xs[k + 1] - g.xs[k]) / 2, Math.min(5, .3 * (g.xs[k + 2] - g.xs[k + 1])))).sort((a, b) => Math.abs(mi(a) - p0) - Math.abs(mi(b) - p0))[0], px = sp != null ? mi(sp) : p0;
     let i = g.xs.findIndex((v, k) => k < g.bl.length && px >= v && px < g.xs[k + 1]); if (i < 0) i = px < g.xs[0] ? 0 : g.bl.length - 1;
     const b = g.bl[i], cur = svg.querySelector('.wk-cur'); if (cur) { cur.setAttribute('x1', px.toFixed(1)); cur.setAttribute('x2', px.toFixed(1)); cur.style.display = ''; }
-    const at = Math.round(g.ts[i] / 60), name = b.k === 'work' ? (b.opener ? wkL('Kurz zügig', 'Short opener') : wkL('Intervall', 'Interval')) + ` ${b.no}/${b.of}` + (b.set ? wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : '') : b.part && b.k === 'steady' ? b.part : wkKn(b.k).replace(/^./, c => c.toUpperCase());
+    const at = Math.round(g.ts[i] / 60), name = b.k === 'work' ? (b.opener ? wkL('Kurz zügig', 'Short opener') : wkL('Intervall', 'Interval')) + ` ${b.no}/${b.of}` + (b.set ? wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : '') : b.k === 'spr' ? `Sprint ${b.no}/${b.of}` + wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : b.k === 'tf' ? wkL('Schnell treten', 'Fast pedalling') + ` ${b.no}/${b.of}` : b.part && b.k === 'steady' ? b.part : wkKn(b.k).replace(/^./, c => c.toUpperCase());
     const ramp = b.a !== b.b ? wkL(` · steigt von ${Math.round(b.a)} auf ${Math.round(b.b)} %`, ` · from ${Math.round(b.a)} to ${Math.round(b.b)} %`).replace(/steigt von (\d+) auf (\d+)/, (m, a, c) => +a > +c ? `sinkt von ${a} auf ${c}` : m) : '';
     let ist = '';
     if (g.act) { const f = (px - g.xs[0]) / (g.xs[g.bl.length] - g.xs[0]), sec = g.ts[i] + Math.max(0, Math.min(1, (px - g.xs[i]) / Math.max(.01, g.xs[i + 1] - g.xs[i]))) * b.d, k = Math.floor(sec / g.act.b), v = g.act.p[k]; if (v != null && isFinite(f)) ist = wkL(` · gefahren ${Math.round(v)} W`, ` · ridden ${Math.round(v)} W`); }
@@ -16708,7 +16770,7 @@ function mfAttach(a, c){
 /* ---- Passwert ---- */
 const mfZi = pct => { const k = VZ_ZP.findIndex(z => pct < z[1]); return k < 0 ? VZ_ZP.length - 1 : k; };
 function mfZoneSim(x, P, ftp){
-  try { const bl = wkBlocks(x); if (!bl.length) return null; const ex = VZ_ZP.map(() => 0), ac = VZ_ZP.map(() => 0); let te = 0, ta = 0;
+  try { const bl = wkBlocks(x, 1); if (!bl.length) return null; const ex = VZ_ZP.map(() => 0), ac = VZ_ZP.map(() => 0); let te = 0, ta = 0;
     bl.forEach(b => { ex[mfZi(wkMid(b))] += b.d; te += b.d; });
     let s = 0; for (let k = 0; k < P.length; k++) { s += P[k] || 0; if (k >= 30) s -= P[k - 30] || 0; if (k >= 29) { ac[mfZi(s / 30 / ftp * 100)]++; ta++; } }
     if (!te || !ta) return null; let d = 0; for (let k = 0; k < ex.length; k++) d += Math.abs(ex[k] / te - ac[k] / ta); return Math.max(0, 1 - d / 2);
@@ -18332,7 +18394,7 @@ function wtHero(p, w, plan, cur, sel, tm, tt){
   const kopf = z ? `<p class="wt-kl">${z.k === 'plan' ? 'Gefahren oder erledigt, mit Zusatzfahrten' : 'Alle Fahrten der Woche, mit Zusatzfahrten'}</p><div class="wt-k"><p><b class="wt-gr">${hgH(z.min)}</b> <span>von ${impHm(tm)} Std.</span></p><p><b>${z.tss}</b> <span>von ~${tt} TSS</span></p></div>`
     : `<p class="wt-kl">Geplant</p><div class="wt-k"><p><b class="wt-gr">${impHm(tm)}</b> <span>Std.</span></p><p><b>~${tt}</b> <span data-noi18n>TSS</span></p></div>`;
   wtAkt = sel;
-  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, py)).join('')}</div>${wtCom(w, plan)}<p class="wt-leg"><span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: verschieben oder tauschen</p>' : ''}</div>`;
+  return `<div class="wt-hero" id="fx-wkd">${kopf}<div class="wt-l${an >= 0 ? ' wt-anim' : ''}" id="wt-l" role="group" aria-label="Tage der Woche"${an > 0 ? ` style="--hsv:-${Math.round(an)}ms"` : ''}>${wtIndH()}${plan.map((x, i) => wtRow(x, i, w, cur, sel, py)).join('')}</div>${wtCom(w, plan)}<p class="wt-leg"><span>Höhe: % FTP</span> · <span>Farbe: Zone</span>${linie ? ' · <span>Linie: gefahren</span>' : ''}</p>${wkTfLeg(plan.flatMap(x => wkBlocks(x)), 'wt-leg wt-leg2')}${plan.some((x, i) => wtZieh(x, i, w, cur)) ? '<p class="wt-leg wt-leg2">Halten und ziehen: verschieben oder tauschen</p>' : ''}</div>`;
 }
 
 /* ---------- Markierung des gewählten Tages (Muster lbcIndSync, senkrecht) ---------- */

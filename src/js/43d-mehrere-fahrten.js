@@ -110,7 +110,7 @@ function mfAttach(a, c){
 /* ---- Passwert ---- */
 const mfZi = pct => { const k = VZ_ZP.findIndex(z => pct < z[1]); return k < 0 ? VZ_ZP.length - 1 : k; };
 function mfZoneSim(x, P, ftp){
-  try { const bl = wkBlocks(x); if (!bl.length) return null; const ex = VZ_ZP.map(() => 0), ac = VZ_ZP.map(() => 0); let te = 0, ta = 0;
+  try { const bl = wkBlocks(x, 1); if (!bl.length) return null; const ex = VZ_ZP.map(() => 0), ac = VZ_ZP.map(() => 0); let te = 0, ta = 0;
     bl.forEach(b => { ex[mfZi(wkMid(b))] += b.d; te += b.d; });
     let s = 0; for (let k = 0; k < P.length; k++) { s += P[k] || 0; if (k >= 30) s -= P[k - 30] || 0; if (k >= 29) { ac[mfZi(s / 30 / ftp * 100)]++; ta++; } }
     if (!te || !ta) return null; let d = 0; for (let k = 0; k < ex.length; k++) d += Math.abs(ex[k] / te - ac[k] / ta); return Math.max(0, 1 - d / 2);
