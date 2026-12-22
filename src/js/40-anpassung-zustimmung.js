@@ -100,7 +100,7 @@ function rdExtraOk(p, w, plan, i){
 /* F47: freiwillige Zusatzfahrt allein (Knopf oder Rückfrage); steht in der Wochenbilanz, wenn die Karte sichtbar ist */
 function rdExtraUi(p, w, plan, cur){
   if (!p || !Array.isArray(plan) || !cur || !plan.some(x => !(x && x.m))) return '';
-  const ix = plan.map((x, i) => !(x && x.m) && p.avail[i] ? i : -1).filter(i => i >= 0).find(i => rdExtraOk(p, w, plan, i));
+  const ix = plan.map((x, i) => !(x && (x.m || x.blocked)) && !(S.blocked && S.blocked[i]) /* F70: nicht am gesperrten Tag */ && p.avail[i] ? i : -1).filter(i => i >= 0).find(i => rdExtraOk(p, w, plan, i));
   if (ix == null) return '';
   return (rdAsk === ix ? rdAskUi(p, w, plan, ix) : `<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="rdAsk=${ja(ix)};render()">Lockere Zusatzfahrt am ${SD[ix]} (freiwillig)</button>`).replace(/^(<\w+ class="(?:[^"]*? )?)mt-2 /, '$1');
 }

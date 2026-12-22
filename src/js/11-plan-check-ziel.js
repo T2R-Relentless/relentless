@@ -413,7 +413,7 @@ function togglePerDay(){
 function setDayMin(i, v){ S.d.dayMin[i] = Math.max(0, Number(v) || 0); S.d.hours = dsum(S.d) / 60; save(); const e = document.getElementById('dtot'); if (e) { e.innerHTML = dayTotal(S.d); postRender(e); } }
 const dayTotal = d => { const t = dsum(d); return `${SD.map((x, i) => d.avail[i] ? x + ' ' + (d.dayMin[i] || 0) : null).filter(Boolean).join(' + ')} Min. = ${hm2(t)} Std. pro Woche`; };
 function setLong(i){ S.d.longDay = i; S.d.avail[i] = true; save(); render(); }
-function goWeek(n){ const t = phases(S.p).slice(-1)[0].to; n = Math.min(t, Math.max(1, n)); vw = n === S.wk ? null : n; render(); }
+function goWeek(n){ const t = phases(S.p).slice(-1)[0].to; n = Math.min(t, Math.max(1, n)); vw = n === S.wk ? null : n; open = null; wtSel = null; /* F70 */ render(); }
 const wd = (p, w) => new Date(dOnly(p.start).getTime() + (w - 1) * 6048e5).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'});
 const fmt = x => dOnly(x).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
 const SD = ['Mo','Di','Mi','Do','Fr','Sa','So'];

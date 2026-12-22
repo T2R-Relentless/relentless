@@ -50,16 +50,18 @@ function woNote(P, w){
   const L = P && P.woLost; if (!L || !L.length || !(S.wk && w >= S.wk)) return '';
   return L.map(x => `<div class="panel p-3 text-sm" style="border-left:3px solid var(--teal)"><p>${x.wu === 'mv' ? `Deine Verschiebung${x.n ? ` von „<span data-noi18n>${esc(x.n)}</span>“` : ''} passt nach der Änderung nicht mehr zu dieser Woche. Die Woche bleibt, wie sie jetzt geplant ist. Verschiebe die Einheit bei Bedarf noch einmal.</p>` : x.wu === 'set' ? (x.n ? `Die Änderung des Coachs an „<span data-noi18n>${esc(x.n)}</span>“ passt nach der Änderung nicht mehr zu diesem Tag. Die Woche bleibt, wie sie jetzt geplant ist.</p>` : 'Die Änderung des Coachs passt nach der Änderung nicht mehr zu diesem Tag. Die Woche bleibt, wie sie jetzt geplant ist.</p>') : x.wu === 'imp' ? `Dein Ausgleich „<span data-noi18n>${esc(x.n)}</span>“ passt nach der Änderung nicht mehr zu diesem Tag. Die Woche bleibt, wie sie jetzt geplant ist. Plane den Ausgleich bei Bedarf unter „Wochenbilanz“ neu ein.</p>` : x.wu ? `${x.wu === 'add' ? 'Deine Zusatzfahrt' : 'Deine Verlängerung'} „<span data-noi18n>${esc(x.n)}</span>“ passt nach der Änderung nicht mehr zu diesem Tag. Die Woche bleibt, wie sie jetzt geplant ist. Frag den Coach bei Bedarf noch einmal.</p>` : `Deine Variante „<span data-noi18n>${esc(x.n)}</span>“${x.bn ? ` (statt „<span data-noi18n>${esc(x.bn)}</span>“)` : ''} passt nach der Änderung nicht mehr in diese Woche. Die Woche bleibt, wie sie jetzt geplant ist. Wähle bei Bedarf an einem Tag eine neue Variante.</p>`}<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="woDel(${ja(w)},${ja(x.k)});save();render()">Hinweis entfernen</button></div>`).join('');
 }
-/* Tageskarte in kommenden Wochen: Verschieben, Andere Variante, Original, Hinweise */
+/* Tageskarte in kommenden Wochen: Pendeln, Verschieben, Andere Variante, Original, Tag sperren, Hinweise. Vor dem Planstart in der Startwoche
+   nur Sperren (F70, wpTagCtl). */
 function woCtl(x, i){
-  const w = typeof strWeek === 'number' ? strWeek : 0; if (!(S.wk && w > S.wk) || !x) return '';
+  const w = typeof strWeek === 'number' ? strWeek : 0; if (!S.wk || !x || w < S.wk) return ''; const T = wpTagCtl(w, i, x);
+  if (w === S.wk) return hasStarted(S.p) ? '' : T; if (wpOvOff(w, i)) return T;
   const b = (fn, l) => `<button onclick="${fn}" class="ghost !py-2 text-sm">${l}</button>`;
   let h = '';
   if (x.vaLost) h += `<p class="w-full text-sm" style="color:var(--mute)">Deine Variante „<span data-noi18n>${esc(x.vaLost)}</span>“ passt nach der Änderung nicht mehr zu dieser Einheit. Wähle eine neue Variante oder behalte das Original.</p>`;
   else if (x.vaRe) h += `<p class="fnst w-full">Deine Variante wurde an die geänderte Einheit angepasst (gleicher Reiz, Belastung innerhalb von ±10 %).</p>`;
-  if (x.m > 0 && !mvLocked(x) && mvTargets(i, w).length) h += b(`mvAskGo(${ja(i)})`, 'Verschieben');
+  if (x.m > 0 && wpZiele(i, w).length) h += b(`mvAskGo(${ja(i)})`, 'Verschieben');
   if (vaStim(x.vOrig || x)) h += b(`vaOpen(${ja(i)})`, 'Andere Variante');
   if (x.ovk != null && (x.vOrig || x.vaLost)) h += b(`vaReset(${ja(i)},${ja(w)})`, x.vaLost ? 'Original behalten' : 'Zurück zum Original');
-  return h;
+  return h + T;
 }
 

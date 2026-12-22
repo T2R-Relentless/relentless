@@ -687,7 +687,7 @@ function coWuPruefK(ant0, o){
   /* Pendeln aus und an, gesperrten Tag wieder freigeben (Fachregeln P1–P9, 30.11.2026); nur in der laufenden Woche (P8) */
   if (A === 'nicht_pendeln' || A === 'doch_pendeln' || A === 'tag_wieder') {
     if (!d) return no('Welcher Tag ist gemeint? Nenn ihn bitte in deiner Frage.');
-    if (!d.W.cur) return no('Das passe ich nur in der laufenden Woche an. Für die nächste Woche trag es in der Woche unter „Woche im Voraus planen“ ein.');
+    if (!d.W.cur) return no('Das passe ich nur in der laufenden Woche an. Für die nächste Woche stellst du es in der Woche in den Details des Tages ein.');
     const W = d.W, B = W.P, i = d.i, x = B[i], ds = coWuDs(W, i), frei = coWuFrei(W, i) || !!(x && x.blocked);
     /* gleiche Absicht, andere Aktion: „doch fahren“ an einem gesperrten Tag gibt ihn frei, „wieder freigeben“ ohne Sperre nach „nicht pendeln“ pendelt wieder */
     if (A === 'doch_pendeln' && frei) return coWuPruef({...a, aktion:'tag_wieder'}, o);
@@ -716,7 +716,7 @@ function coWuPruefK(ant0, o){
       /* P7: wie „Heute nicht pendeln“ in der Woche (lrcComLim, Intervalle bleiben); W2 gegen die Einheit ohne Aufteilung */
       const P = B.slice(), ref = B.slice(), rf = x.comAdd && x.orig ? x.orig : unsplit(x); P[i] = r1.y; ref[i] = {...rf, m:Math.max(x.m, rf.m || 0)};
       const g = coWuGrenz(W, P, B, {w2:ref}); if (g) return no(g);
-      return res(W, P, B, {k:'nocom', i}, {ziel:[ds], j:i, chg:true, titel:`${DAYS[i]} nicht pendeln`, zeilen:[`${DAYS[i]}: „${r1.y.n}“ am Stück statt auf Hin- und Rückweg (${mm(r1.y.m)}).`]});
+      return res(W, P, B, {k:'nocom', i}, {ziel:[ds], j:i, chg:true, titel:`${DAYS[i]} nicht pendeln`, zeilen:[r1.y.t === 'rest' ? `${DAYS[i]}: wieder Ruhetag statt Pendeln.` : `${DAYS[i]}: „${r1.y.n}“ am Stück statt auf Hin- und Rückweg (${mm(r1.y.m)}).`]});
     }
     /* doch_pendeln */
     if (x.noCom && x.orig) {

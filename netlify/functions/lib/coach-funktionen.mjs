@@ -23,7 +23,7 @@ export const KI_WU_FN = [
   {id:'day', z:'Tag in der Woche als nicht möglich markieren (Tag fällt aus)'},
   {id:'move', z:'Einheit in der Woche auf einen anderen Tag legen'},
   {id:'variant', z:'Andere Variante: Einheit gegen eine gleichwertige tauschen (Abwechslung)'},
-  {id:'woplan', z:'Woche planen: tauschen, sperren und verteilen (mehrere Tage ändern)'},
+  {id:'woplan', z:'Woche umplanen: tauschen, sperren und verteilen (mehrere Tage ändern)'},
   {id:'rd', z:'Freiwillige lockere Zusatzfahrt an freien Tagen (am Ruhetag fahren)'},
   {id:'commute', z:'Pendelfahrten zur Arbeit in der Woche eintragen (zählt das Pendeln)'},
   {id:'impcmp', z:'Wochenbilanz: wie verpasste Einheiten ausgeglichen werden (nachholen)'},
@@ -64,4 +64,4 @@ export const KI_WU_FN_AUS = {coda:'Einwilligung (F63: Haken für Daten an die KI
   coki:'Verkauf', coach:'selbstverständlich', cowu:'selbstbezüglich', cowumehr:'selbstbezüglich', cowunach:'selbstbezüglich', cowurf:'selbstbezüglich', coantw:'selbstbezüglich', cofn:'selbstbezüglich',
   cofahrt:'Dublette', v2r:'Dublette', vo2g:'Dublette', vo2h:'Spezialfall', pcp:'Dublette', seasonchk:'Dublette', rzday:'kontextabhängig', sqk:'Feinheit', sqt:'Feinheit', wkprof:'Einheitenansicht',
   rpe:'ohne Sprungziel', fitmeld:'Gesundheit', pulshin:'Gesundheit', cofit:'Pro-Einstellung', covl:'Pro-Einstellung', rzwp:'Ersatzziel', copla:'selbstbezüglich', dfx:'kontextabhängig (F59: Karte nur nach einer Fahrt)', comin:'Bedienung (F60: Coach-Karte minimieren)', hs:'Bedienung (F61: Startseite anpassen)', hsl:'Bedienung (F62: Werte-Reihe mit 7-Tage-Linien)', hswg:'Bedienung (F66: große Widgets, Darstellung je Wert)',
-  lbf:'Bedienung (F64: Suchfeld und Filter im Logbuch)', lbfx:'Bedienung (F67: weitere Filter und Sortierung im Logbuch)', srch:'Bedienung (F64: Suche auf „Mehr“)', si:'Bedienung und Einwilligung (F65: Spracheingabe, Zustimmung setzt nur die Person selbst)', fos:'Ansicht (F68: Saison-Karte auf Fortschritt)'};
+  lbf:'Bedienung (F64: Suchfeld und Filter im Logbuch)', lbfx:'Bedienung (F67: weitere Filter und Sortierung im Logbuch)', srch:'Bedienung (F64: Suche auf „Mehr“)', si:'Bedienung und Einwilligung (F65: Spracheingabe, Zustimmung setzt nur die Person selbst)', fos:'Ansicht (F68: Saison-Karte auf Fortschritt)', wotag:'Ansicht (F70: Wochenseite mit Tageszeilen)'};

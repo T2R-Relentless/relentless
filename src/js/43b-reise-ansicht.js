@@ -21,8 +21,8 @@ function rzTzSel(id, val, fn, withUtc){
   const zones = [...new Map(RZ_CITY.map(c => [c[2], c])).values()], has = zones.some(c => c[2] === val), opt = (v, l, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(l)}</option>`;
   return `<select id="${id}" class="inp" style="min-height:44px" onchange="${fn}">${withUtc ? opt('', rzL('Zeitzone wählen', 'Choose time zone'), !val) : ''}${!has && val && !/^Etc\//.test(val) ? opt(val, val.replace(/_/g, ' '), true) : ''}${zones.map(c => opt(c[2], `${rzL(c[0], c[1] || c[0])} (${c[2].split('/').pop().replace(/_/g, ' ')})`, c[2] === val)).join('')}</select>`;
 }
-function rzStat(t){ return t.status === 'applied' ? [rzL('Im Plan berücksichtigt', 'Applied to the plan'), 'var(--ok)'] : t.declined ? [rzL('Plan nicht angepasst', 'Plan not adjusted'), 'var(--mute)'] : S.p && S.plan ? [rzL('Vorschlag offen', 'Proposal open'), '#c2410c'] : [rzL('Eingetragen', 'Entered'), 'var(--mute)']; }
-/* Rückfrage vor dem Löschen einer berücksichtigten Reise (Liste und „Woche planen“) */
+function rzStat(t){ return t.status === 'applied' ? [rzL('Im Plan berücksichtigt', 'Applied to the plan'), 'var(--wtOk)'] : t.declined ? [rzL('Plan nicht angepasst', 'Plan not adjusted'), 'var(--mute)'] : S.p && S.plan ? [rzL('Vorschlag offen', 'Proposal open'), '#c2410c'] : [rzL('Eingetragen', 'Entered'), 'var(--mute)']; }
+/* Rückfrage vor dem Löschen einer berücksichtigten Reise (Liste und „Details zur Woche“) */
 function rzDelAskUi(t, b){ const id = ja(t.id); return rzDelAsk === t.id ? `<div class="mt-2 p-2.5 text-sm" style="background:var(--tint);border:1px solid var(--line)"><p>${rzL('Die Reise ist im Plan berücksichtigt. Beim Löschen wird die Anpassung zurückgenommen.', 'This trip is applied to your plan. Deleting it takes the adjustment back.')}</p><div class="mt-2 flex flex-wrap gap-2">${b(`rzDel('${id}',true)`, rzL('Löschen und zurücknehmen', 'Delete and take back'), true)}${b('rzDelAsk=null;render()', rzL('Abbrechen', 'Cancel'))}</div></div>` : ''; }
 function rzTripRow(t){
   const st = rzStat(t), past = rzRet(t) < iso(0), b = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" onclick="${fn}">${l}</button>`, id = ja(t.id);
@@ -158,9 +158,9 @@ function rzHome(){
   return out.join('');
 }
 function rzGo(id){ rzOpen = id || null; navGo('more'); goPg('settings'); goPg('set-rz'); dykFocus('fx-rz'); }
-function dykRzDay(){ navGo('week'); setTimeout(() => { try { const e = document.querySelector('.rzpick'); if (e) { e.scrollIntoView({block:'center'}); const b = e.querySelector('button'); if (b) b.focus({preventScroll:true}); } } catch (x) { elog(x); } }, 60); }
+function dykRzDay(){ navGo('week'); try { const t = todayIdx(), i = [0, 1, 2, 3, 4, 5, 6].map(k => (t + k) % 7).find(k => /class="rzpick"/.test(rzDayUi(S.plan[k], k, true, dstr(k)))); if (i != null) { wtZeig(i, true); render(); } } catch (e) { elog(e); } setTimeout(() => { try { const e = document.querySelector('.rzpick'); if (e) { e.scrollIntoView({block:'center'}); const b = e.querySelector('button'); if (b) b.focus({preventScroll:true}); } } catch (x) { elog(x); } }, 60); }
 function dykRz(){ navGo('more'); goPg('settings'); goPg('set-rz'); dykFocus('fx-rz', '#fx-rz .rzsw'); }
-/* ---- F49: „Woche planen“ → Bereich „Unterwegs“ (ersetzt den Knopf „Ich bin unterwegs“) ----
+/* ---- F49/F70: „Details zur Woche“ → Bereich „Unterwegs“ (16a wpWeekCtl) ----
    Reisen, die die Woche w berühren, mit Bearbeiten und Löschen (Rückfrage wie in der Liste), dazu „Reise eintragen“. */
 function rzWpSec(w){
   try {
@@ -178,9 +178,9 @@ function rzWpSec(w){
       ${z >= today ? `<button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="rzGo();rzNew('${d0}')"><span class="rzib">${ic('luggage', 16)}<span>${rzL('Reise eintragen', 'Add trip')}</span></span></button>` : ''}</div>`;
   } catch (e) { elog(e); return ''; }
 }
-/* F49: Hinweis „Wusstest du schon?“: „Woche planen“ öffnen und zum Bereich „Unterwegs“ springen */
-function rzWpDyk(){ if (!rzOn()) { rzGo(); return; } /* Reisemodus aus: zu den Einstellungen, nicht automatisch einschalten */ try { vw = null; wpReset(); wpUiSet({on:true, nx:0}); } catch (e) { elog(e); } dykSet('week', 'wprz'); }
-/* F49: Reisetag in der Tagesliste von „Woche planen“ */
+/* F49: Hinweis „Wusstest du schon?“: „Details zur Woche“ öffnen und zum Bereich „Unterwegs“ springen */
+function rzWpDyk(){ if (!rzOn()) { rzGo(); return; } /* Reisemodus aus: zu den Einstellungen, nicht automatisch einschalten */ wkSumOpen = true; navGo('week'); dykFocus('fx-wprz', '#fx-wprz button'); }
+/* F49: Tag liegt in einer eingetragenen Reise (Kennzeichen der Tageszeile, 46a) */
 function rzWpMark(ds){ try { if (!rzOn() || !ds || !rzAt(ds)) return ''; const l = rzL('Reisetag', 'Travel day'); return `<span class="wp-rzm" role="img" aria-label="${esc(l)}" title="${esc(l)}" data-noi18n style="color:var(--teal);margin-right:4px">${ic('luggage', 14, 'vertical-align:-2px')}</span>`; } catch (e) { elog(e); return ''; } }
 /* ---- Planerstellung: Frage nach dem Zeitbudget ---- */
 function rzWizSet(v){ const z = rzS(); if (v === 'no') { if (z.mode === 'on') rzOffDo(true); else { z.mode = 'off'; rzF = null; save(); render(); } return; } if (z.mode !== 'on') rzSetMode('on'); if (v === 'now') rzNew(); else { rzF = null; render(); } }

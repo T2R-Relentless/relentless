@@ -9,6 +9,11 @@ Fenster, wartet auf runAll() und gibt das Ergebnis aus. Gleiche Optionen und Aus
                                         const a = await boot(); a.page('logbuch'); return await shot(a, 'f34-logbuch');
                                         (Helfer aus tests/lib/harness.js; der Rückgabewert wird ausgegeben)
 
+    python3 tools/test.py --finger      nur der Lauf mit echtem Finger (Ziehen und Wischen auf der Wochenseite, F70)
+
+Der Finger-Lauf gehört zum Lauf aller Tests (ohne --nur, --neu, --skript). Nur hier, nicht in tools/test.mjs: Bricht der Browser das
+Ziehen auf dem Telefon ab, weil er scrollt (pointercancel), zeigen das künstliche Zeigerereignisse in tests/ nicht.
+
 Rückgabewert: 0 bestanden, 1 Test oder Skript fehlgeschlagen, 2 Lauf abgebrochen.
 Ohne Abhängigkeiten: Python ab 3.7 und Google Chrome oder Chromium (gesucht unter $CHROME, im macOS-Programmordner, im Pfad).
 Beendet nur die selbst gestarteten Prozesse. Zeitzone wie in der CI Europe/Berlin, außer TZ ist gesetzt.
@@ -152,11 +157,102 @@ class Chrome:
                       + str(self.wert("((document.querySelector('#list') || {}).lastChild || {}).textContent")))
 
 
+def finger(c, basis):
+    """Echte Berührungen (DevTools) in der App unter Test: Tageszeile halten und ziehen, danach wischen. Liefert [(Name, Fehler oder '')]."""
+    c.befehl('Page.navigate', url=basis)
+    warte(lambda: c.wert("typeof boot === 'function' && document.readyState === 'complete'"), 'Testseite lädt')
+    c.befehl('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=True)
+    c.befehl('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
+
+    def beruehre(typ, *p):
+        c.befehl('Input.dispatchTouchEvent', type=typ, touchPoints=[{'x': p[0], 'y': p[1]}] if p else [])
+
+    def app(tage, woche=1):
+        r = c.ergebnis("(async () => { const a = window.fA = await wtApp(%s); a.$('goWeek(%d)'); const s = a.f.parentNode; "
+                       "s.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:844px;z-index:9999;opacity:1;visibility:visible;overflow:hidden'; "
+                       "a.f.style.cssText = 'width:390px;height:844px;border:0'; await a.tick(300); })()" % (json.dumps(tage), woche), 60)
+        if 'f' in r:
+            raise Abbruch(r['f'])
+
+    def zeile(i):
+        return c.wert("(() => { const r = wtZ(fA)[%d].getBoundingClientRect(), f = fA.f.getBoundingClientRect(); return [f.left + r.left + 120, f.top + r.top + r.height / 2]; })()" % i)
+
+    def zweiter(i, j):
+        """Zeile i zu Zeile j ziehen, dann einen zweiten Finger aufsetzen und beide abheben"""
+        (x, y), (_, z) = zeile(i), zeile(j)
+        beruehre('touchStart', x, y)
+        time.sleep(.6)
+        for k in range(1, 9):
+            beruehre('touchMove', x, y + (z - y) * k / 8)
+            time.sleep(.02)
+        an = c.wert("fA.$('mvZiehAn')")
+        c.befehl('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': z, 'id': 0}, {'x': 60, 'y': 700, 'id': 1}])
+        time.sleep(.1)
+        beruehre('touchEnd')
+        time.sleep(.6)
+        return an
+
+    def zieh(i, j):
+        (x, y), (_, z) = zeile(i), zeile(j)
+        beruehre('touchStart', x, y)
+        time.sleep(.6)
+        for k in range(1, 15):
+            beruehre('touchMove', x, y + (z - y) * k / 14)
+            time.sleep(.02)
+        beruehre('touchEnd')
+        time.sleep(.6)
+
+    def stand():
+        return c.wert("[fA.$('viewPlan.map(x => x.m)'), !!fA.$('mvAsk'), fA.w.scrollY > 0, fA.w.__errs.length]")
+    W, aus = ['R', 'R', 'B60', 'R', 'L240', 'R', 'R'], []
+
+    def pruef(name, ist, soll):
+        aus.append((name, '' if ist == soll else f'erwartet {soll}, erhalten {ist}'))
+    app(W)
+    zieh(2, 4)
+    pruef('Ziehen auf einen belegten Tag tauscht, die Seite scrollt nicht', stand(), [[0, 0, 240, 0, 60, 0, 0], False, False, 0])
+    app(W)
+    zieh(4, 3)
+    pruef('Ziehen auf einen freien Tag verschiebt', stand(), [[0, 0, 60, 240, 0, 0, 0], False, False, 0])
+    app(W)
+    an = zweiter(2, 4)
+    pruef('Zweiter Finger bricht das Ziehen ab, ohne zu tauschen', [an, c.wert("fA.$('mvZiehAn')"), stand()[:2]], [True, False, [[0, 0, 60, 0, 240, 0, 0], False]])
+    app(W, 2)
+    m = c.wert("fA.$('viewPlan.map(x => x.m)')")
+    i, j = [k for k, v in enumerate(m) if v][0], [k for k, v in enumerate(m) if not v][-1]
+    zieh(i, j)
+    c.wert("fA.$('mvAsk') && fA.w.mvDo(false), 1")
+    soll = list(m)
+    soll[i], soll[j] = 0, m[i]
+    pruef('Ziehen in der nächsten Woche', stand()[0], soll)
+    app(W)
+    x, y = zeile(4)
+    beruehre('touchStart', x, y)
+    for k in range(1, 16):
+        beruehre('touchMove', x, y - 16 * k)
+        time.sleep(.016)
+    beruehre('touchEnd')
+    time.sleep(.5)
+    pruef('Wischen über die Zeilen scrollt und verschiebt nichts', stand(), [[0, 0, 60, 0, 240, 0, 0], False, True, 0])
+    return aus
+
+
+def finger_aus(c, basis):
+    r = finger(c, basis)
+    for name, f in r:
+        if f:
+            print(f'✗ finger › {name}\n    {f}')
+    n = sum(1 for _, f in r if f)
+    print(f"{'✗' if n else '✓'} Finger: {len(r) - n} bestanden, {n} fehlgeschlagen")
+    return 1 if n else 0
+
+
 def lauf(args, proz, profil):
     nur = next((a[6:] for a in args if a.startswith('--nur=')), '')
     skript = next((a[9:] for a in args if a.startswith('--skript=')), '')
     neu = '--neu' in args
-    fremd = [a for a in args if a != '--neu' and not a.startswith(('--nur=', '--skript='))]
+    nur_finger = '--finger' in args
+    fremd = [a for a in args if a not in ('--neu', '--finger') and not a.startswith(('--nur=', '--skript='))]
     if fremd:
         raise Abbruch('Unbekannte Option: ' + ' '.join(fremd))
     code = ''
@@ -184,6 +280,9 @@ def lauf(args, proz, profil):
     c = Chrome(warte(seite, 'Chrome startet')['webSocketDebuggerUrl'])
     c.befehl('Runtime.enable')
     c.befehl('Page.enable')
+
+    if nur_finger:
+        return finger_aus(c, basis)
 
     if skript:
         c.befehl('Page.navigate', url=basis)
@@ -217,7 +316,8 @@ def lauf(args, proz, profil):
     if not e['results']:
         print('Keine Tests gelaufen.')
         return 1
-    return 1 if e['failed'] else 0
+    f = finger_aus(c, basis) if not nur and not neu else 0
+    return 1 if e['failed'] or f else 0
 
 
 def main():

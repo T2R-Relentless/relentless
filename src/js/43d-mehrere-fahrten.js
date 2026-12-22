@@ -496,4 +496,4 @@ function mfLbSections(gid){
 }
 const mfLbAny = () => Object.values((S.lb || {})).some(l => l && l.k === 'c');
 /* Wusstest du schon? → Woche, Karte des Tages mit mehreren Fahrten, Knopf „Zuordnung“ */
-function dykMf(){ navGo('week'); setTimeout(() => { try { const L = [...document.querySelectorAll('[id^="mf-"]')].filter(e => e.id !== 'mf-old'), e = L[L.length - 1]; if (e) { e.scrollIntoView({block:'center'}); const b = [...e.querySelectorAll('button')].find(x => /Zuordnung|Assign/.test(x.textContent)); if (b) b.focus({preventScroll:true}); } } catch (x) { elog(x); } }, 60); }
+function dykMf(){ navGo('week'); try { const i = [6, 5, 4, 3, 2, 1, 0].find(k => mfDayCard(S.wk, k) != null); if (i != null) { wtZeig(i); render(); } } catch (e) { elog(e); } setTimeout(() => { try { const L = [...document.querySelectorAll('[id^="mf-"]')].filter(e => e.id !== 'mf-old'), e = L[L.length - 1]; if (e) { e.scrollIntoView({block:'center'}); const b = [...e.querySelectorAll('button')].find(x => /Zuordnung|Assign/.test(x.textContent)); if (b) b.focus({preventScroll:true}); } } catch (x) { elog(x); } }, 60); }

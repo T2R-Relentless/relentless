@@ -86,8 +86,8 @@ function cutDay(i){
 /* Zurücksetzen betrifft nur heute und die kommenden Tage: Vergangene und erledigte Tage bleiben, wie sie sind */
 const keepDay = (i, t = todayIdx()) => i < t || !!(S.done && S.done[i]);
 function resetWeek(){
-  try { if (typeof wpShown === 'function' && wpShown()) wpPre('Wochenplan zurückgesetzt'); else bkPre('Wochenplan zurückgesetzt'); } catch (e) { elog(e); } /* F46: Rückgängig */
-  /* F46: eigene Vormerkung des Fitness-Checks aus „Woche planen“ (wp:1) gilt nur, solange der Check in der Woche fehlt */
+  try { wpPre('Wochenplan zurückgesetzt'); } catch (e) { elog(e); } /* F46: Rückgängig */
+  /* F46: eigene Vormerkung des Fitness-Checks aus dem Sperren (wp:1) gilt nur, solange der Check in der Woche fehlt */
   const td = S.p && S.p.testDue, mine = !!(td && td.wp && td.w === S.wk); if (mine) { delete S.p.testDue; if (S.d) delete S.d.testDue; }
   const t = todayIdx(), old = S.plan || [], fresh = genWeek(S.p, S.wk), bl = {};
   /* Wurde eine Einheit schon auf einen vergangenen Tag vorgezogen, bleibt ihr ursprünglicher Tag frei */
@@ -103,14 +103,14 @@ const ctl0 = (x, i, cur) => {
   if (!cur) return woCtl(x, i);
   if (i < todayIdx()) return '';
   const b = (fn, l) => `<button onclick="${fn}" class="ghost !py-2 text-sm">${l}</button>`;
-  if (x.blocked) return b(`toggleBlock(${ja(i)})`, 'Tag wieder freigeben');
-  if (x.comAdd && x.orig && !S.done[i]) return b(`toggleCom(${ja(i)})`, 'Doch nicht pendeln') + b(`toggleBlock(${ja(i)})`, 'Tag nicht möglich');
-  if (x.t === 'com' || (x.parts && !S.done[i])) return b(`toggleCom(${ja(i)})`, 'Heute nicht pendeln') + b(`toggleBlock(${ja(i)})`, 'Tag nicht möglich');
-  if (x.noCom && x.orig && !S.done[i]) return (comWe(i) ? '' : b(`toggleCom(${ja(i)})`, 'Doch pendeln')) /* F46: am Wochenende kein Pendeln */ + b(`cutDay(${ja(i)})`, 'Kürzen (−30 %)') + b(`toggleBlock(${ja(i)})`, 'Tag nicht möglich');
-  if (!x.m) return x.feel === 'sick' || x.feel === 'inj' ? '' : b(`toggleBlock(${ja(i)})`, 'Tag sperren');
+  const T = wpTagCtl(S.wk, i, x); /* F70: „Tag sperren“ an jedem Tag ab heute (16a); Pendeln steht oben in der Pendelzeile (46a) */
+  if (x.blocked) return T;
   if (S.done[i]) return '';
-  const fr = [0,1,2,3,4,5,6].filter(j => j >= todayIdx() && j !== i && freeDay(j));
-  return (comAble(x, i) ? b(`toggleCom(${ja(i)})`, 'Pendeln') : '') + (x.cut || x.parts ? '' : b(`cutDay(${ja(i)})`, 'Kürzen (−30 %)')) + (mvTargets(i).length ? b(`mvAskGo(${ja(i)})`, 'Verschieben') : '') + (vaStim(x) ? b(`vaOpen(${ja(i)})`, 'Andere Variante') : '') + b(`toggleBlock(${ja(i)})`, 'Tag nicht möglich');
+  if (!x.m) return x.feel === 'sick' || x.feel === 'inj' ? '' : T;
+  const mv = wpZiele(i, S.wk).length ? b(`mvAskGo(${ja(i)})`, 'Verschieben') : '', kz = b(`cutDay(${ja(i)})`, 'Kürzen (−30 %)');
+  if (x.t === 'com' || x.parts || (x.comAdd && x.orig)) return mv + T;
+  if (x.noCom && x.orig) return kz + mv + T;
+  return (x.cut ? '' : kz) + mv + (vaStim(x) ? b(`vaOpen(${ja(i)})`, 'Andere Variante') : '') + T;
 };
 /* Trainingstag, der sich in einen Pendeltag umwandeln lässt (nicht Event, nicht schon geteilt) */
 const comAble = (x, i) => !comWe(i) /* F45/F46: am Wochenende kein Pendeln */ && !!x && x.m > 0 && !x.parts && !x.noCom && !x.blocked && x.t !== 'com' && x.t !== 'race' && x.t !== 'test' /* F45: kein Pendeln am Fitness-Check */ && !/^Eventtag|^Deine Zieltour|^Aktivierung/.test(x.n || '') && isComm(S.p) && legOf(S.p, 0) > 0;
@@ -121,7 +121,7 @@ function toggleComF(w, i){ if (comWe(i)) { const q = ovw(w); delete q.com[i]; cl
 /* F46: mit Schnappschuss; ein eingeplanter Ausgleich (src:'imp') bleibt, er wird über die Karte „Auswirkungen auf deinen Plan“ zurückgenommen */
 const ovHasOwn = w => { const o = S.ov && S.ov[w]; return !!o && (Object.keys(o.off || {}).length > 0 || Object.keys(o.com || {}).length > 0 || woOps(w).some(q => !impIsOp(q))); };
 function clearOv(w){
-  try { const m = `Angaben für Woche ${w} gelöscht`; if (typeof wpShown === 'function' && wpShown()) wpPre(m); else bkPre(m); } catch (e) { elog(e); }
+  try { wpPre(`Angaben für Woche ${w} gelöscht`); } catch (e) { elog(e); }
   if (S.ov && S.ov[w]) { const k = woOps(w).filter(impIsOp); if (k.length) S.ov[w] = {off:{}, com:{}, ops:k}; else delete S.ov[w]; }
   if (w !== S.wk) try { wpTestSync(null, w); } catch (e) { elog(e); } /* eigene Vormerkung des Fitness-Checks zurücknehmen, wenn er wieder in der Woche liegt */
   save(); render();
@@ -139,43 +139,25 @@ function wkComNeu(i){
   /* F49: Schontag (R2–R4): pendeln = genau zwei Arbeitswege sehr locker, nicht pendeln = zurück zur Schontag-Form */
   if (x.schon && x.parts && x.orig) return {y:x.orig, t:`${DAYS[i]}: ${x.comAdd ? 'doch nicht pendeln' : 'kein Pendeln'}`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Schontag: ${mm(x.orig.m)} locker.`};
   if (x.schon && !x.parts && !comWe(i) && isComm(S.p) && legOf(S.p, i) > 0 && (x.noCom || comAble(x, i))) { const y = schtgRide(S.p, i, x); return {y, t:`${DAYS[i]}: ${x.noCom ? 'doch pendeln' : 'Pendeltag'}`, x:`Du pendelst am ${DAYS[i]} trotz Schontag mit dem Rad: Hin- und Rückweg je ${mm(y.parts[0].m)}, sehr locker, nichts darauf.`}; }
+  /* F70: zusätzlich gependelter Ruhetag: ausschalten heißt wieder Ruhetag, nicht eine Ersatzfahrt. Eigener Vermerk comRest statt orig,
+     damit die Fahrt in Umfang und Trainingszustand zählt (pOrig folgt orig); auch nach „müde“ oder „platt“ (Vermerk dann evtl. unter orig) */
+  const cr = (x.t === 'com' || x.parts) && !x.both && (x.comRest || (x.adapted && x.orig && x.orig.comRest));
+  if (cr) return {y:cr, t:`${DAYS[i]}: doch nicht pendeln`, x:`Du pendelst am ${DAYS[i]} nicht. Es bleibt beim Ruhetag.`};
   if (x.comAdd && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch nicht pendeln`, x:`„${x.orig.n}“ fährst du am ${DAYS[i]} wieder am Stück, wie ursprünglich geplant.`};
   if (comWe(i) && !(x.t === 'com' || x.parts)) return null; /* F45/F46: am Wochenende kein Pendeln, ausschalten geht */
   if (comAble(x, i)) { const y = splitComDay(S.p, x, i); return {y:{...y, comAdd:true, orig:x}, t:`${DAYS[i]}: Pendeltag`, x:`Du pendelst am ${DAYS[i]} mit dem Rad. „${x.n}“ fährst du deshalb auf Hin- und Rückweg verteilt (${mm(y.parts[0].m)} und ${mm(y.parts[1].m)}).`}; }
   if (x.noCom && x.orig) return {y:x.orig, t:`${DAYS[i]}: doch pendeln`, x:`Du fährst am ${DAYS[i]} wieder mit dem Rad zur Arbeit, wie ursprünglich geplant.`};
-  if (x.t === 'com') { const M = Math.min(x.m, lrcComLim(i)), d = x.m - M; return {y:{...D('base', 'Grundlage Z2', M, 56, 72, '90 U/min', `Statt Hin- und Rückweg eine Fahrt am Stück: ${mm(M)} konstant in Zone 2, Gespräch muss möglich sein.`, d > 0 ? 'Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.' : 'Gleicher Umfang wie das Pendeln, nur in einer Fahrt. Wenn die Zeit heute nicht reicht, nimm „Kürzen“ oder „Tag nicht möglich“.'), noCom:true, orig:x},
+  if (x.t === 'com') { const M = Math.min(x.m, lrcComLim(i)), d = x.m - M; return {y:{...D('base', 'Grundlage Z2', M, 56, 72, '90 U/min', `Statt Hin- und Rückweg eine Fahrt am Stück: ${mm(M)} konstant in Zone 2, Gespräch muss möglich sein.`, d > 0 ? 'Etwas kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.' : 'Gleicher Umfang wie das Pendeln, nur in einer Fahrt. Wenn die Zeit heute nicht reicht, nimm „Kürzen“ oder „Tag sperren“.'), noCom:true, orig:x},
     t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. Statt Hin- und Rückweg fährst du ${mm(M)} am Stück locker in Zone 2. Das ist ${d} Min. kürzer als das Pendeln, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. Die ${mm(x.m)} fährst du stattdessen am Stück als lockere Grundlage, der Wochenumfang bleibt gleich.`}; }
   if (x.parts) { let u = unsplit(x); const M = x.t === 'long' ? x.m : Math.max(u.m, Math.min(x.m, lrcComLim(i))), ex = M - u.m, f0 = x.m - u.m >= 10 ? x.m : u.m, d = f0 - (ex >= 10 ? M : u.m); /* d > 0 nur, wenn die Grenze gekürzt hat */ if (ex >= 10) u = u.iv ? {...u, m:M, iv:{...u.iv, cd:u.iv.cd + ex}, st:ivTxt(u.iv) + ` · danach ${ex} Min. locker in Zone 2 (statt des Rückwegs)`} : {...u, m:M, st:u.st + (d > 0 ? ` Insgesamt ${mm(M)}.` : ` Insgesamt ${mm(M)}, so bleibt der Umfang des Pendelns erhalten.`)}; return {y:{...u, noCom:true, orig:x},
     t:`${DAYS[i]}: kein Pendeln`, x:d > 0 ? `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt (${mm(u.m)}). Das ist ${d} Min. kürzer als geplant, damit dein Long Ride die längste Fahrt der Woche bleibt.` : `Du pendelst am ${DAYS[i]} nicht. „${u.n}“ fährst du deshalb am Stück statt auf Hin- und Rückweg verteilt, gleich lang wie geplant (${mm(u.m)}).`}; }
-  if (x.t === 'rest' && !x.blocked) return {y:comSes(S.p, i), t:`${DAYS[i]}: zusätzlich pendeln`, x:`Du pendelst am ${DAYS[i]} außerplanmäßig mit dem Rad. Die lockere Einheit zählt zum Wochenumfang.`};
+  if (x.t === 'rest' && !x.blocked) return {y:{...comSes(S.p, i), comRest:x}, t:`${DAYS[i]}: zusätzlich pendeln`, x:`Du pendelst am ${DAYS[i]} außerplanmäßig mit dem Rad. Die lockere Einheit zählt zum Wochenumfang.`};
   return null;
 }
 function toggleCom(i){ const r = wkComNeu(i); if (r) { S.plan[i] = r.y; note(r.t, r.x, -3); } save(); render(); }
 function applyGoal(k, v){ S.p[k] = v; S.d[k] = v; if (k === 'targetTime') S.d.tgtMan = S.p.tgtMan = true; if (k === 'ftpTarget') S.d.ftpTargetManual = true; replanCyc(); save(); render(); }
 const dis = x => `<span class="rounded-xl px-3.5 py-2.5 text-sm" style="opacity:.3;border:1px solid var(--line);color:var(--mute)">${x}</span>`;
-/* F46: Für diese und die nächste Woche (nach Planstart) ersetzt „Woche planen“ (wpCard) den Abschnitt „Diese Woche nicht alles machbar?“;
-   Zurücksetzen, Löschen und die Standard-Pendeltage stehen dort am Ende der Liste (wpTail). Für spätere Wochen und vor dem
-   Planstart bleibt der Abschnitt der einzige Weg. */
 const wkStdCom = p => p.commute.map((v, i) => v && !comWe(i) ? SD[i] : null).filter(Boolean).join(', ') || 'keine';
-const weekPanel = (w, cur) => {
-  const wc = wpCard(w);
-  if (wc) return `<div class="mb-3" id="fx-wp">${wc}</div>`;
-  const o = (S.ov && S.ov[w]) || {off:{}, com:{}}, t = todayIdx(), p = S.p, has = !cur && ovHasOwn(w);
-  const offRow = SD.map((x, i) => cur ? (i < t ? dis(x) : chip(x, S.blocked[i], `toggleBlock(${ja(i)})`)) : chip(rzWpMark(wpDate(w, i)) + x + (o.off[i] ? '*' : ''), o.off[i], `toggleOff(${ja(w)},${ja(i)})`)).join(''); /* F49: Reisetage mit Koffer */
-  const comRow = SD.map((x, i) => {
-    if (comWe(i) && !(cur ? S.plan[i] && (S.plan[i].t === 'com' || S.plan[i].parts) : (S.ov && S.ov[w] && S.ov[w].com && S.ov[w].com[i]))) return dis(x);
-    if (cur) { const y = S.plan[i]; return i < t || S.blocked[i] || S.done[i] || !(y.t === 'com' || y.t === 'rest' || y.parts || y.noCom || comAble(y, i)) ? dis(x) : chip(x, y.t === 'com' || !!y.parts, `toggleCom(${ja(i)})`); }
-    if (o.off[i]) return dis(x);
-    return chip(x + (o.com[i] !== undefined ? '*' : ''), o.com[i] === undefined ? p.commute[i] : o.com[i], `toggleComF(${ja(w)},${ja(i)})`);
-  }).join('');
-  const showCom = isComm(p), std = wkStdCom(p);
-  return `<div class="mb-3" id="fx-wp">${fold('wp', cur ? 'Diese Woche nicht alles machbar?' : `Woche ${w} im Voraus planen`, `
-  ${infoK('So funktioniert es', `${cur ? 'Sperre Tage, an denen du nicht trainieren kannst: Die Einheit rutscht auf einen freien Tag. Pendeln kannst du zusätzlich ein- oder ausschalten. Einzelne Einheiten lassen sich in der Karte kürzen oder verschieben.' : 'Trage ein, wann du in dieser Woche nicht fahren kannst oder anders pendelst als sonst. Der Plan wird sofort neu verteilt.'}`)}
-  <p class="mb-1.5 text-sm font-semibold">Kein Training möglich</p><div class="chips mb-3">${offRow}</div>
-  ${showCom ? `<p class="mb-1.5 text-sm font-semibold">Mit dem Rad zur Arbeit</p><div class="chips">${comRow}</div>
-  <p class="mt-2 text-xs" style="color:var(--mute)"><span>Standard-Pendeltage: ${std}.</span>${cur ? '' : ' <span>Ein Stern markiert Abweichungen vom Standard.</span>'} <span>Am Wochenende kein Pendeln.</span></p>` : ''}
-  ${cur ? '<button onclick="resetWeek()" class="ghost mt-3 !py-2 text-sm">Wochenplan zurücksetzen</button>' : has ? `<button onclick="clearOv(${ja(w)})" class="ghost mt-3 !py-2 text-sm">Angaben für diese Woche löschen</button>` : ''}${rzWpSec(w)}`, false)}</div>`;
-};
 /* ---------- Auswirkungen auf den Gesamtplan ----------
    F46: Ausgleich (Fachregeln A1–A12, Trainingswissenschaftler 30.11.2026). Der Knopf verlängert in Woche cw2 höchstens zwei lockere
    Einheiten (Grundlage, dann Long Ride) als Änderung der Woche (woAdd, op 'len' mit src:'imp'); die Einheit trägt imp:1 und wuLen
@@ -361,7 +343,7 @@ function impactCard(rdx = ''){
     else cmpL.push(!(r.lostC > 0) ? 'Ausfälle wegen Krankheit holst du nicht nach. Der Plan läuft normal weiter.' : impKrank7() ? 'Nach Krankheit, Schmerzen oder großer Müdigkeit plant die App keinen Ausgleich ein. Erst wieder fit werden, ein Ausgleich ist kein Muss.'
       : !r.cw2 ? 'In den nächsten drei Wochen passt kein Ausgleich (Erholung, Entlastung, Event oder Fitness-Check).' + rest : impWhy === 'ctx' ? `In Woche ${r.cw2} plant die App gerade keinen Ausgleich ein.` : `In Woche ${r.cw2} passt kein Ausgleich, ohne einzelne Einheiten zu stark zu verlängern.${rest}`); /* F46, B1: nie mehr „rund … Min.“ ohne Knopf */
     if (r.lvl === 'high' && !sick) goalB = impGoal(r, goalL);
-    if (pl) cmpB = impAsk && impAsk.w === pl.w ? `<div class="wp-warn wp-ask mt-3" role="alert"><p class="wp-q">Ausgleich in Woche ${pl.w} trotzdem einplanen?</p>${impAsk.warns.map(t => `<p>${wpI('warn', 16)}<span>${esc(t)}</span></p>`).join('')}<div class="mt-2 flex flex-wrap items-center gap-2">${B('impCmpGo(true)', 'Trotzdem einplanen', true).replace(' mt-3', '')}<button class="wp-txt" onclick="impCmpAbbr()">Abbrechen</button></div></div>` : B('impCmpGo()', 'Ausgleich einplanen', true);
+    if (pl) cmpB = impAsk && impAsk.w === pl.w ? `<div class="wp-warn wp-ask mt-3" role="alert"><p class="wp-q">Ausgleich in Woche ${pl.w} trotzdem einplanen?</p>${impAsk.warns.map(t => `<p>${ic('warn', 16)}<span>${esc(t)}</span></p>`).join('')}<div class="mt-2 flex flex-wrap items-center gap-2">${B('impCmpGo(true)', 'Trotzdem einplanen', true).replace(' mt-3', '')}<button class="wp-txt" onclick="impCmpAbbr()">Abbrechen</button></div></div>` : B('impCmpGo()', 'Ausgleich einplanen', true);
   }
   /* Zwei Punkte: was fehlt; Ausgleich (mit Knopf) bzw. kurzer Grund. Das Ziel steht im Kopf; nur bei größerer Auswirkung der Vorschlag zum Ziel im zweiten Punkt */
   const li = [miss.length ? `<li>${miss.map(t => `<span>${t}</span>`).join(' ')}</li>` : '',

@@ -195,7 +195,7 @@ shift: Planstart verschieben nach Pause oder Krankheit (Plan später beginnen, n
 day: Tag in der Woche als nicht möglich markieren (Tag fällt aus)
 move: Einheit in der Woche auf einen anderen Tag legen
 variant: Andere Variante: Einheit gegen eine gleichwertige tauschen (Abwechslung)
-woplan: Woche planen: tauschen, sperren und verteilen (mehrere Tage ändern)
+woplan: Woche umplanen: tauschen, sperren und verteilen (mehrere Tage ändern)
 rd: Freiwillige lockere Zusatzfahrt an freien Tagen (am Ruhetag fahren)
 commute: Pendelfahrten zur Arbeit in der Woche eintragen (zählt das Pendeln)
 impcmp: Wochenbilanz: wie verpasste Einheiten ausgeglichen werden (nachholen)

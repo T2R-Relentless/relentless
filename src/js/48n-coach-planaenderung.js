@@ -31,7 +31,7 @@ const CO_PU_TXT = {
   ganz:'Den Umbau übernehme ich nur ganz oder gar nicht, und ein Teil davon geht nicht.',
   eine:'Ein Umbau gilt für eine Woche. Nenn die Tage bitte für diese oder für die nächste Woche.',
   tage:'Welche Tage sollen sich ändern? Nenn sie bitte in deiner Frage.',
-  viele:'Mehr als vier Änderungen auf einmal übernimmt der Coach nicht. Größere Umbauten machst du unter „Woche planen“.',
+  viele:'Mehr als vier Änderungen auf einmal übernimmt der Coach nicht. Größere Umbauten machst du selbst in der Woche: Tage halten und ziehen.',
   check:'Den Fitness-Check streicht der Coach nicht. Verschieben geht.',
   zone:'Damit würde eine Einheit härter als geplant. Der Coach plant nie höhere Zonen.',
   checkWeg:'Damit fiele der Fitness-Check weg. Der Coach streicht ihn nicht.',
