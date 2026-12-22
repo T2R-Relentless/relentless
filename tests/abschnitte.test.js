@@ -55,7 +55,9 @@ test('Kraftausdauer, Trittwechsel und Antritte: Trittfrequenz je Block, Aufbau u
     const o = a.w.wkBlocks(f(AB.an)); ok(o.filter(b => b.k === 'work').every(b => b.cad === '100–110 U/min' && !b.tfm) && o.filter(b => b.k === 'under').every(b => b.cad === '85–95 U/min' && !b.tfm), 'Antritte ohne Streifen');
   }
   for (const x of [AB.ka, AB.tw, AB.an]) { const G = L => L.map(b => [b.d, b.a, b.b, b.lo, b.hi, b.k]); eq(G(a.w.wkBlocks(x)), G(a.w.wkBlocks({...x, cad:'90 U/min'})), x.n + ': gleicher Aufbau'); }
-  ok(!W({...AB.tw, n:'Sweet Spot 3×15 Trittwechsel, draußen', cad:'75–85 U/min'}).some(b => b.tfm), 'andere Trittfrequenz: keine Streifen'); a.noErrors();
+  ok(!W({...AB.tw, n:'Sweet Spot 3×15 Trittwechsel, draußen', cad:'75–85 U/min'}).some(b => b.tfm), 'andere Trittfrequenz: keine Streifen');
+  for (const x of [AB.spr(75), AB.tf(60)]) { const G = q => a.w.wkBlocks(q).map(b => [b.d, b.lo, b.hi, b.k, b.cad || '']); eq(G(a.w.lbUnit(x)), G(x), x.n + ': im Logbuch gleich'); }
+  a.noErrors();
 });
 
 test('Passwert mfZoneSim: rechnet mit dem gleichmäßigen Block, vorher = nachher', async () => {
@@ -133,6 +135,11 @@ test('Nur aus Zeitgründen gekürzt: ab 45 Min. bleibt der Ablauf, darunter „G
   const L = cut({...AB.tf(60), t:'long', n:'Long Ride, mit Trittfrequenz'}); eq([L.n, L.m], ['Long Ride', 40]); abFrei(L, 'Long Ride');
   for (const x of [AB.spr(90), AB.tf(90)]) { const b = await abCw(x, 3), p = m => cwP(b, cwA('kuerzen', 'diese:Do', '', m)); let r = p(60); ok(r.ok, r.grund); eq([r.ex.y.n, r.ex.y.m], [x.n, 60]); r = p(30); ok(r.ok, r.grund); eq([r.ex.y.n, r.ex.y.m], ['Grundlage Z2', 30]); abFrei(r.ex.y, 'Coach'); }
   eq(a.w.vaBuild({...WT_U.B60, m:40}, a.$("VA_LIB.base.find(q => q.k === 'base-cad')"), 'base'), null, 'Variante erst ab 45 Min.');
+  /* Zyklus: die harte Einheit tauscht mit der Grundlage, die am kurzen Tag gekürzt wird */
+  for (const [c, n, m] of [[30, 'Grundlage Z2', 30], [60, 'Grundlage mit Sprints', 60]]) {
+    const z = a.$(`(() => { const p = {...S.p, sex:'f', cycMode:'track', cycSym:'mens', cycLast:'2027-01-04', start:'2026-12-28', perDay:true, dayMin:[${c}, 600, 600, 600, 600, 600, 600]}, R = {...REST}; return applyCyc([${JSON.stringify(WT_U.SST)}, R, R, ${JSON.stringify(AB.spr(90))}, R, R, R], p, 2); })()`);
+    ok(z[0].cycMoved, 'Zyklus: getauscht'); eq([z[0].n, z[0].m], [n, m], 'Zyklus'); if (m < 45) abFrei(z[0], 'Zyklus');
+  }
   /* Generator: das Wochenbudget (fitBudget) kürzt Grundlage bis 30 Min.; Dauer, Leistung und Typ wie bisher, nur der Name passt dazu */
   const q = a.w.fitBudget([AB.spr(60), {...WT_U.L240, m:120}], {hours:2.5}); eq([q[0].n, q[0].m, q[0].t, q[0].hi], ['Grundlage Z2', 30, 'base', 75]); abFrei(q[0], 'Wochenbudget'); ok(/Wochenzeit gekürzt/.test(q[0].st));
   let n = 0; for (const d of [{}, {hours:4}, {hours:12}, {goal:'ftp'}, {goal:'fitness', ffocus:'endur'}, {eventDate:'2027-07-10', ftp:280, hours:10, dist:180, hm:2500}]) { const b = await abApp(d); b.$('Array.from({length:phases(S.p).slice(-1)[0].to}, (_, w) => genWeek(S.p, w + 1)).flat()').forEach(x => { if (/Sprints$|mit Trittfrequenz$/.test(x.n) && x.t === 'base') { n++; ok(x.m >= 45, x.n + ' ' + x.m); } }); }
