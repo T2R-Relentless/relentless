@@ -35,6 +35,12 @@ const WT_W = ['R', 'SST', 'B60', 'R', 'VO2', 'L240', 'K30'];
 const wtBreit = async (a, w = 375) => { a.f.style.width = w + 'px'; a.f.parentNode.style.width = w + 'px'; await a.tick(60); };
 const wtBreitZu = a => { a.f.style.width = ''; if (a.f.parentNode) a.f.parentNode.style.width = ''; };
 
+/* Name vollständig sichtbar: jede Textzeile liegt in der Spalte, nichts gekürzt oder abgeschnitten, Dauer daneben frei */
+function wtNameGanz(a, i, m){
+  const z = wtZ(a)[i], n = z.querySelector('.wt-nm'), g = wtD(a).createRange(), sp = z.querySelector('.wt-m').getBoundingClientRect(), zt = z.querySelector('.wt-z').getBoundingClientRect(), b = z.getBoundingClientRect(); g.selectNodeContents(n); const L = [...g.getClientRects()].filter(q => q.width);
+  ok(L.length && L.every(q => q.left >= sp.left - .5 && q.right <= sp.right + .5 && q.right <= zt.left && q.top >= b.top && q.bottom <= b.bottom), m + ': Name ganz in der Zeile: ' + n.textContent);
+  for (let e = n; e !== z; e = e.parentElement) { const c = a.w.getComputedStyle(e); ok(c.textOverflow !== 'ellipsis' && c.overflowX === 'visible', m + ': nicht gekürzt'); }
+}
 /* Prüft jeden gezeichneten Block aller Tage gegen Dauer und % FTP; liefert die beiden Maßstäbe der Woche */
 function wtMass(a, msg){
   const P = a.$('viewPlan'), T = Math.max(150, ...P.map(x => x.m || 0)) * 60; let py = null, n = 0; const F = a.$('wkBlocks');
@@ -79,10 +85,10 @@ test('Maßstab gilt auch in echten Planwochen, mit Pendeltag (Trennung am Rückw
 });
 
 test('Türkise Linie: gefahrene Zeit im selben Maßstab, höchstens volle Breite; nur bei Fahrt mit Legende', async () => {
-  const a = await wtApp(WT_W); ok(!wtD(a).querySelector('.wt-ist') && !/türkise Linie/.test(a.text()), 'ohne Fahrt keine Linie und keine Legende');
+  const a = await wtApp(WT_W); ok(!wtD(a).querySelector('.wt-ist') && !/Linie: gefahren/.test(a.text()), 'ohne Fahrt keine Linie und keine Legende');
   a.$('S.done = {0:false, 1:true}; save(); render()'); ok(!wtD(a).querySelector('.wt-ist'), 'Haken allein zeichnet keine Linie');
   a.$('S.actual = {1:{sec:5400, tss:80}, 2:{sec:999999, tss:300}}; save(); render()'); const L = wtZ(a).map(r => { const e = r.querySelector('.wt-ist'); return e ? parseFloat(e.style.width) : null; });
-  near(L[1], 90 / 240 * 100, .02, '90 von 240 Min.'); eq(L[2], 100, 'gekappt'); eq(L.filter(v => v != null).length, 2); ok(/türkise Linie: gefahren/.test(a.text()), 'Legende'); a.noErrors();
+  near(L[1], 90 / 240 * 100, .02, '90 von 240 Min.'); eq(L[2], 100, 'gekappt'); eq(L.filter(v => v != null).length, 2); ok(/Linie: gefahren/.test(a.text()), 'Legende'); a.noErrors();
 });
 
 test('Standardtag: laufende Woche heute (auch Ruhetag), sonst erster Tag mit Training, Woche 1 ab Starttag, ganze Woche frei Montag', async () => {
@@ -224,7 +230,7 @@ test('Zahlen: „Heute“ und Woche zeigen dieselbe gefahrene und geplante Zeit;
   }
   /* vergangene Woche: geplante Einheit und Zusatzfahrt zusammen, mit Hinweis */
   const b = await mfBoot(); const A = mfImp(b, RIDE_A(), 'Anfahrt'), B = mfImp(b, RIDE_B(), 'Training'); b.$("mfAfterImport(['2026-11-10']); save()"); const S = b.$(`S.man.filter(x => ['${A}', '${B}'].includes(x.id)).reduce((s, x) => [s[0] + x.sec, s[1] + x.tss], [0, 0])`);
-  b.page('week'); ok(/Einheiten aus dem Plan, ohne Zusatzfahrten/.test(b.text()), 'laufende Woche: Hinweis'); b.setNow(at(2026, 11, 18)); b.$('render()'); b.page('week'); b.$('goWeek(1)');
+  b.page('week'); ok(/Fahrten und erledigte Einheiten, mit Zusatzfahrten/.test(b.text()), 'laufende Woche: Hinweis'); b.setNow(at(2026, 11, 18)); b.$('render()'); b.page('week'); b.$('goWeek(1)');
   const H = wtD(b).querySelector('#fx-wkd').innerText.replace(/\s+/g, ' '); ok(/^Alle Fahrten der Woche, mit Zusatzfahrten/.test(H), H.slice(0, 60)); ok(H.includes(`${b.$(`hgH(${Math.round(S[0] / 60)})`)} von `) && H.includes(`${Math.round(S[1])} von ~`), 'beide Fahrten gezählt: ' + H.slice(0, 120)); b.noErrors();
 });
 
@@ -239,14 +245,14 @@ test('Englisch: alle Tage der laufenden, kommenden und vergangenen Woche ohne fe
   const a = await wtApp(WT_W, {commuter:true, commute:[false, true, false, false, false, false, false], commuteMin:30, strN:2}); a.$("S.done = {1:true}; S.actual = {1:{sec:4000, tss:70}}; S.plan[4] = {...S.plan[4], cut:true}; S.blocked = {}; save()"); a.w.__iMiss = new Map(); await a.en();
   const DE = /Woche|Tage|geplant|gefahren|Fahrt|Breite|Höhe|Farbe|erledigt|Ruhetag|Radfrei|Heute|Kraft|Mobilität|Übungen|Angepasst|Std\.|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Zuordnung/;
   const seh = []; const alle = nm => { for (let i = 0; i < 7; i++) { a.tag(i); const h = wtD(a).getElementById('fx-wkd'), m = DE.exec(h.textContent); seh.push(h.textContent, wtD(a).querySelector('#fx-wkt > .panel > button').textContent); ok(!m, `${nm} Tag ${i}: deutsch in der Fläche: ${m && m[0]}`); ok(wtD(a).querySelector('#wt-l').getAttribute('aria-label') === 'Days of the week', 'aria-label'); const k = DE.exec(wtD(a).querySelector('#fx-wkt > .panel > button').textContent); ok(!k, `${nm} Tag ${i}: deutsch im Kopf der Karte: ${k && k[0]}`); } };
-  a.page('week'); let t = a.text(); ok(/Width: duration · Height: % FTP · Colour: zone · turquoise line: ridden/.test(t.replace(/\s+/g, ' ')), 'Legende'); ok(/Planned sessions, without extra rides/.test(t) && /\d:\d\d of \d+:\d\d h/.test(t), t.slice(0, 300)); wtD(a).querySelector('#fx-wkt .wt-det').click(); alle('laufend'); a.$('goWeek(2)'); alle('kommend');
+  a.page('week'); let t = a.text(); ok(/Width: duration · Height: % FTP · Colour: zone · Line: ridden/.test(t.replace(/\s+/g, ' ')), 'Legende'); ok(/Rides and completed sessions, including extra rides/.test(t) && /\d:\d\d of \d+:\d\d h/.test(t), t.slice(0, 300)); wtD(a).querySelector('#fx-wkt .wt-det').click(); alle('laufend'); a.$('goWeek(2)'); alle('kommend');
   a.setNow(at(2026, 11, 26)); a.$('render()'); a.page('week'); a.$('goWeek(1)'); alle('vergangen'); eq([...a.w.__iMiss.values()].filter(m => seh.some(x => x.includes(m))), [], 'fehlende Übersetzungen in Fläche und Kopf der Karte'); a.noErrors();
 });
 
 test('375 pt: Zeilen und „Details“ mindestens 44 pt, nichts ragt heraus, Name bleibt lesbar; hell und dunkel; Vorlesetext der Zeile', async () => {
   const a = await wtApp(WT_W, {strN:2}); a.$("S.done = {1:true}; S.actual = {1:{sec:4000, tss:70}}; S.plan[5] = {...S.plan[5], n:'Long Ride mit gesteigerter zweiter Hälfte', adapted:true, orig:S.plan[5]}; save()");
   try { for (const th of ['light', 'dark']) { a.$(`S.theme = '${th}'; save(); render()`); a.page('week'); await wtBreit(a); const D = wtD(a);
-    ok(D.documentElement.scrollWidth <= 375, th + ': kein seitliches Scrollen ' + D.documentElement.scrollWidth); wtZ(a).forEach((r, i) => { const b = r.getBoundingClientRect(); ok(b.height >= 44, `${th} Zeile ${i}: ${b.height}`); ok(b.left >= 0 && b.right <= 375.5 && r.scrollWidth <= r.clientWidth + 1, `${th} Zeile ${i} passt`); const n = r.querySelector('.wt-nm'); ok(n.clientWidth >= Math.min(60, n.scrollWidth), `${th} Zeile ${i}: Name lesbar`); });
+    ok(D.documentElement.scrollWidth <= 375, th + ': kein seitliches Scrollen ' + D.documentElement.scrollWidth); wtZ(a).forEach((r, i) => { const b = r.getBoundingClientRect(); ok(b.height >= 44, `${th} Zeile ${i}: ${b.height}`); ok(b.left >= 0 && b.right <= 375.5 && r.scrollWidth <= r.clientWidth + 1, `${th} Zeile ${i} passt`); wtNameGanz(a, i, `${th} Zeile ${i}`); });
     ok(D.querySelector('#fx-wkt .wt-det').getBoundingClientRect().height >= 44, th + ': Details'); } } finally { wtBreitZu(a); }
   const v = wtZ(a)[1].cloneNode(true); v.querySelectorAll('[aria-hidden=true]').forEach(e => e.remove()); eq(v.textContent.replace(/\s+/g, ' ').trim().startsWith('Dienstag: Sweet Spot 3×12, erledigt'), true, 'Vorlesetext: ' + v.textContent); ok(/, 1:11 Std\.$/.test(v.textContent.trim()), 'Dauer vorgelesen: ' + v.textContent);
   ok(/Mittwoch, Heute: /.test((() => { const q = wtZ(a)[2].cloneNode(true); q.querySelectorAll('[aria-hidden=true]').forEach(e => e.remove()); return q.textContent; })()), 'Heute vorgelesen'); a.noErrors();
@@ -255,4 +261,83 @@ test('375 pt: Zeilen und „Details“ mindestens 44 pt, nichts ragt heraus, Nam
 test('Hinweis „Wusstest du schon?“ (wotag) und Suche führen zur Woche mit Fokus auf dem gewählten Tag', async () => {
   const a = await wtApp(WT_W); const t = a.$("DYK.find(x => x[0] === 'wotag')"); ok(t && /selben Maßstab/.test(t[1]), 'Hinweis'); a.page(null); a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(200); eq(a.$('pg'), 'week'); ok(wtD(a).activeElement === wtZ(a)[2], 'Fokus auf heute'); ok(wtD(a).querySelector('#fx-wkd.dyk-hit'), 'Fläche markiert');
   ok(a.$('SR_T.wotag'), 'in der Suche'); a.noErrors();
+});
+
+/* ---------- Korrekturrunde ---------- */
+const wtKz = a => [...wtD(a).querySelectorAll('#fx-wkd .wt-k p')].map(p => p.innerText.replace(/\s+/g, ' '));
+const wtHeute = a => hsTZl(hsTGr(a, {k:'tz', f:'b', g:4}));
+const wtGefahren = a => { const t = [...wtD(a).querySelectorAll('#app p')].map(p => p.innerText).find(q => /^Gefahren: \d+ Fahrt/.test(q)); return t || ''; };
+const WT_COM = {t:'com', n:'Pendeln', m:60, lo:56, hi:70, cad:'90 U/min', st:'Pendeln', tip:'Tipp', parts:[{lbl:'Hinweg', m:30, lo:56, hi:70, st:'Locker'}, {lbl:'Rückweg', m:30, lo:56, hi:70, st:'Locker'}]};
+
+test('Pendeltag, nur Hinweg gefahren: Zeit, TSS und Teillinie zählen, „Heute“ gleich, Tag nicht erledigt; nach dem Abgleich nichts doppelt; Anzeigen speichert nichts', async () => {
+  const a = await mfBoot(WT_COM); mfImp(a, mfRideR(mfT(7, 30), [[1800, 150, 118]], 'Hinweg'), 'Hinweg'); a.$('exeShow = null; cheerShow = null; save()'); const e = a.$("S.p.exe['1-1']"); ok(e && e.partial && e.tss > 0, 'nur ein Weg bewertet'); eq(a.$('S.actual[1]'), undefined, 'noch kein Abgleich');
+  const pruef = nm => { eq(wtHeute(a), '0:30 Std.', nm + ': „Heute“'); a.page('week'); const K = wtKz(a); ok(/^0:30 von /.test(K[0]), nm + ': Zeit ' + K[0]); ok(K[1].startsWith(e.tss + ' von ~'), nm + ': TSS ' + K[1]);
+    near(parseFloat(wtZ(a)[1].querySelector('.wt-ist').style.width), 30 / Math.max(150, ...a.$('S.plan.map(x => x.m)')) * 100, .05, nm + ': Teillinie'); ok(!wtZ(a)[1].querySelector('.wt-iok') && !a.$('S.done[1]'), nm + ': nicht erledigt'); };
+  a.page('week'); const s0 = a.$('JSON.stringify(S)'), d0 = JSON.stringify(a.store()); a.$('render()'); a.tag(1); a.tag(2); a.page('logbook'); a.page('week'); eq(a.$('JSON.stringify(S)'), s0, 'Anzeigen ändert nichts'); eq(JSON.stringify(a.store()), d0, 'Anzeigen speichert nichts');
+  pruef('vor dem Abgleich'); a.$('analyze(); cheerShow = null; save()'); eq(a.$('S.actual[1].sec > 0'), true); pruef('nach dem Abgleich');
+  /* Rückweg dazu: beide Wege, dann erledigt */
+  mfImp(a, mfRideR(mfT(17, 30), [[1800, 150, 118]], 'Rückweg'), 'Rückweg'); a.$('exeShow = null; analyze(); cheerShow = null; save()'); eq(wtHeute(a), '1:00 Std.'); a.page('week'); ok(/^1:00 von /.test(wtKz(a)[0])); ok(wtZ(a)[1].querySelector('.wt-iok'), 'beide Wege: erledigt'); a.noErrors();
+});
+
+test('Kopfzeile „mit Zusatzfahrten“: Fahrt am Ruhetag und zweite Fahrt am Trainingstag zählen mit, gleich wie „Gefahren: …“ und „Heute“', async () => {
+  const F = [['Fahrt am Ruhetag', [[mfRideR(mfT(17, 0, 9), [[2400, 140, 118]]), 'Montagsrunde']], 1], ['zweite Fahrt am Trainingstag', [[RIDE_B(), 'Training'], [mfRideR(mfT(20, 0), [[1800, 140, 118]]), 'Abendrunde']], 1], ['beides', [[mfRideR(mfT(17, 0, 9), [[2400, 140, 118]]), 'Montagsrunde'], [RIDE_B(), 'Training'], [mfRideR(mfT(20, 0), [[1800, 140, 118]]), 'Abendrunde']], 2]];
+  for (const [nm, L, nx] of F) { const a = await mfBoot(); a.$('S.plan[0] = {...REST}'); L.forEach(([r, n]) => mfImp(a, r, n)); a.$('exeShow = null; analyze(); cheerShow = null; save()'); const h = wtHeute(a).replace(' Std.', ''); a.page('week'); const K = wtKz(a), g = wtGefahren(a), m = a.$('Math.round(S.man.reduce((s, x) => s + x.sec, 0) / 60)');
+    ok(K[0].startsWith(`${a.$(`hgH(${m})`)} von `), `${nm}: Zeit ${K[0]}`); eq(K[0].split(' ')[0], h, nm + ': „Heute“'); ok(g.includes(` · ${a.$(`mm(${m})`)} · `), `${nm}: ${g}`); eq(K[1].split(' ')[0], /TSS (\d+)/.exec(g)[1], nm + ': TSS wie „Gefahren“'); ok(g.includes(`davon ${nx} zusätzliche`), nm + ': ' + g); a.noErrors(); }
+});
+
+test('Tageswechsel bei offener App: Auswahl von gestern gilt nicht mehr, auch über den Wochenwechsel; ein eben angetippter Tag bleibt; andere Woche bleibt', async () => {
+  const a = await wtApp(WT_W); a.tag(5); wtD(a).querySelector('#fx-wkt .wt-det').click(); a.$('dayTick()'); wtIst1(a, 5, 'gleicher Tag: bleibt'); a.setNow(at(2026, 11, 12, 0, 1)); a.$('dayTick()'); wtIst1(a, 3, 'neuer Tag: heute'); ok(!wtOffenDet(a), 'Details zu');
+  a.$('render()'); wtIst1(a, 3, 'weiteres render()'); a.tag(6); a.$('render()'); wtIst1(a, 6, 'Auswahl am neuen Tag bleibt');
+  a.setNow(at(2026, 11, 16, 7)); a.$('dayTick()'); eq(a.$('S.wk'), 2, 'neue Woche'); wtIst1(a, 0, 'Wochenwechsel: heute Montag');
+  /* erste Handlung am neuen Tag ist das Antippen selbst */
+  a.setNow(at(2026, 11, 17, 7)); a.tag(4); wtIst1(a, 4, 'eben angetippt'); a.setNow(at(2026, 11, 18, 7)); a.$('openDay(5)'); wtIst1(a, 5, 'eben über „Heute“ geöffnet'); ok(wtOffenDet(a));
+  a.w.navGo('week'); a.$('goWeek(4)'); a.tag(6); a.setNow(at(2026, 11, 19, 7)); a.$('dayTick()'); eq(a.$('vw'), 4, 'angesehene Woche bleibt'); wtIst1(a, 6, 'andere Woche: Auswahl bleibt'); a.noErrors();
+});
+
+test('Verschieben in einer kommenden Woche wählt den Zieltag, mit und ohne offene Details', async () => {
+  for (const auf of [false, true]) { const a = await boot(); makePlan(a, WT_D()); a.page('week'); a.$('goWeek(3)'); const P = a.$('viewPlan'), i = P.findIndex((x, k) => k > P.findIndex(q => q.m > 0) && x.m > 0), j = a.$(`mvTargets(${i}, 3)`).filter(k => !P[k].m).pop(); ok(i > 0 && j != null, 'Einheit und freier Tag');
+    a.tag(i); if (auf) wtD(a).querySelector('#fx-wkt .wt-det').click(); a.w.mvAskGo(i); a.w.mvPickDay(i, j); if (a.$('mvAsk')) a.w.mvDo(false);
+    eq(a.$('vw'), 3, 'Woche bleibt'); eq(a.$(`viewPlan[${j}].n`), P[i].n, 'verschoben'); wtIst1(a, j, 'Zieltag'); eq(wtOffenDet(a), auf, 'Details wie vorher'); ok(wtD(a).getElementById('fx-wkt').textContent.includes(P[i].n), 'Karte zeigt die Einheit'); a.noErrors(); }
+});
+
+test('Ziehen: genau die Ziele aus mvTargets, auch Ruhetage; gesperrte, erledigte und vergangene Tage nicht; Ablegen auf dem Ruhetag verschiebt', async () => {
+  const a = await wtApp(['B60', 'R', 'SST', 'R', 'B60', 'R', 'L240']); a.f.style.height = '1500px'; await wtBreit(a);
+  const mitte = i => { const r = wtZ(a)[i].getBoundingClientRect(); return {x:r.left + r.width / 2, y:r.top + r.height / 2}; }, ev = (t, el, p) => el.dispatchEvent(new a.w.PointerEvent(t, {bubbles:true, cancelable:true, clientX:p.x, clientY:p.y, pointerId:1}));
+  const greif = async i => { ev('pointerdown', wtZ(a)[i], mitte(i)); await a.tick(560); }, ziele = src => [0, 1, 2, 3, 4, 5, 6].filter(j => { ev('pointermove', wtZ(a)[src], mitte(j)); return /3px/.test(wtZ(a)[j].style.boxShadow); });
+  try {
+    a.$('S.blocked = {5:true}; S.done = {2:true}; save(); render()'); await greif(4); const Z = ziele(4); eq(Z, a.$('mvTargets(4, S.wk)'), 'laufende Woche'); eq(Z, [3, 6], 'Ruhetag ja; vergangen, erledigt, gesperrt und der Tag selbst nein');
+    const v0 = a.$('JSON.stringify(S.plan)'); ev('pointermove', wtZ(a)[4], mitte(5)); ev('pointerup', wtZ(a)[5], mitte(5)); eq(a.$('mvAsk'), null, 'gesperrter Tag: nichts'); eq(a.$('JSON.stringify(S.plan)'), v0); ok(!wtZ(a).some(r => /3px/.test(r.style.boxShadow) || r.style.outline), 'Markierung weg');
+    a.$('S.done = {}; S.blocked = {}; save(); render()'); await greif(4); ev('pointermove', wtZ(a)[4], mitte(3)); ev('pointerup', wtZ(a)[3], mitte(3)); if (a.$('mvAsk')) { ok(a.$('mvAsk.j') === 3); a.w.mvDo(false); } eq([a.$('S.plan[3].n'), a.$('S.plan[4].m')], ['Grundlage Z2', 0], 'auf den Ruhetag verschoben'); wtIst1(a, 3, 'Zieltag'); await a.tick(420);
+    a.$('goWeek(3)'); const q = a.$('viewPlan.findIndex(x => x.m > 0 && !mvLocked(x))'); await greif(q); eq(ziele(q), a.$(`mvTargets(${q}, 3)`), 'kommende Woche'); ev('pointerup', wtZ(a)[q], mitte(q)); eq(a.$('mvAsk'), null, 'auf sich selbst: nichts');
+  } finally { a.f.style.height = ''; wtBreitZu(a); }
+  a.noErrors();
+});
+
+test('Hinweise „Verschieben“ und „Andere Variante“ öffnen einen passenden Tag mit Fokus auf dem Knopf, notfalls in der nächsten Woche', async () => {
+  const geh = async (a, k, fn) => { const c = a.$(`DYK.find(x => x[0] === '${k}')[3]`); a.page(null); a.$(`dykGo(${JSON.stringify(c)})`); await a.tick(200); const b = wtD(a).activeElement, i = wtGew(a)[0]; eq(b && b.getAttribute('onclick'), `${fn}(${i})`, k + ': Fokus auf dem Knopf des gewählten Tages'); ok(wtOffenDet(a) && b.getBoundingClientRect().height >= 44, k + ': sichtbar'); wtIst1(a, i, k); return {i, b}; };
+  for (const [k, fn] of [['move', 'mvAskGo'], ['variant', 'vaOpen']]) {
+    const a = await wtApp(['SST', 'SST', 'R', 'SST', 'R', 'R', 'L240']); let g = await geh(a, k, fn); eq([a.$('vw'), g.i], [null, 3], k + ': nächster Tag ab heute'); g.b.click(); ok(wtD(a).querySelector('.exov'), k + ': Knopf öffnet den Dialog');
+    const b = await wtApp(['SST', 'SST', 'R', 'R', 'R', 'R', 'R']); g = await geh(b, k, fn); eq(b.$('vw'), 2, k + ': diese Woche nichts mehr, nächste Woche'); ok(b.$(`viewPlan[${g.i}].m`) > 0);
+    const c = await wtApp(['R', 'R', 'SST', 'R', 'R', 'R', 'R']); c.$('S.done = {2:true}; save()'); await geh(c, k, fn); eq(c.$('vw'), 2, k + ': heute erledigt, nächste Woche'); [a, b, c].forEach(x => x.noErrors()); }
+  /* vor dem Planstart (Hinweis „Andere Variante“ erscheint auch dann) */
+  const d = await boot(); makePlan(d, WT_D({startDate:'2026-12-10'})); await geh(d, 'variant', 'vaOpen'); d.noErrors();
+});
+
+test('Markierung: neuer Tipp mitten im Gleiten startet an der aktuellen Position, ohne Sprung', async () => {
+  const a = await wtApp(WT_W); await wtBreit(a); const ind = () => wtD(a).querySelector('#wt-l .wt-ind'), y = () => ind().getBoundingClientRect().top - wtD(a).getElementById('wt-l').getBoundingClientRect().top;
+  try { await a.tick(20); a.tag(6); await a.tick(110); const p = y(), v = wtZ(a)[2].offsetTop, n = wtZ(a)[6].offsetTop; ok(p > v + 2 && p < n - 2, `unterwegs: ${p} zwischen ${v} und ${n}`); a.tag(0); await a.tick(0);
+    const L = ind().getAnimations().filter(x => x.transitionProperty === 'transform'); eq(L.length, 1, 'gleitet weiter'); L[0].pause(); L[0].currentTime = 0; near(y(), p, 1.5, 'Start an der aktuellen Position'); L[0].finish(); near(y(), wtZ(a)[0].offsetTop, .6, 'Ziel');
+  } finally { wtBreitZu(a); } a.noErrors();
+});
+
+test('Gefahrene Einheit: Name nicht durchgestrichen und nicht blass, in Zeile und Karte; ersetzter alter Name weiterhin durchgestrichen', async () => {
+  const a = await wtApp(WT_W); a.$('S.done = {1:true}; S.actual = {1:{sec:4260, tss:75}}; save()'); a.page('week'); a.tag(1); const h = wtD(a).querySelector('#fx-wkt .hd'), n = wtZ(a)[1].querySelector('.wt-nm'); eq([h.textContent, n.textContent], ['Sweet Spot 3×12', 'Sweet Spot 3×12']);
+  for (const e of [h, n]) for (let q = e; q && q.id !== 'app'; q = q.parentElement) { const c = a.w.getComputedStyle(q); ok(!/line-through/.test(c.textDecorationLine) && +c.opacity === 1, 'nicht durchgestrichen: ' + q.className); }
+  a.$("S.plan[1] = {...S.plan[1], n:'Erholung locker', adapted:true, orig:S.plan[1]}; render()"); const s = wtD(a).querySelector('#fx-wkt .hd s'); ok(s && s.textContent === 'Sweet Spot 3×12' && /line-through/.test(a.w.getComputedStyle(s).textDecorationLine), 'alter Name'); a.noErrors();
+});
+
+test('Lange Namen werden umgebrochen, nicht abgeschnitten: 320 und 375 pt, mit allen Kennzeichen und „Zuordnung offen“, auch englisch', async () => {
+  const a = await wtApp(WT_W, {strN:2}); const N = 'VO2max 4×4 mit langem Einrollen und gesteigerter zweiter Hälfte'; a.$(`[1, 4, 5].forEach(i => { S.plan[i] = {...S.plan[i], n:'${N}', adapted:true, orig:S.plan[i]}; }); S.plan[6] = {...S.plan[6], n:'Schwellenintervallgrundlagenausdauerblock'}; S.done = {1:true}; S.actual = {1:{sec:4000, tss:70}}; wtOffen = () => true; save()`);
+  try { for (const en of [false, true]) { if (en) await a.en(); for (const w of [375, 320]) { a.page('week'); await wtBreit(a, w); ok(wtZ(a)[1].querySelectorAll('.wt-i').length >= 2 && wtZ(a)[1].querySelector('.wt-of'), 'Kennzeichen'); for (let i = 0; i < 7; i++) { wtNameGanz(a, i, `${w} pt ${en ? 'en' : 'de'} Zeile ${i}`); const o = wtZ(a)[i].querySelector('.wt-of').getBoundingClientRect(), z = wtZ(a)[i].querySelector('.wt-z').getBoundingClientRect(); ok(o.right <= z.left, 'Rückfrage neben der Dauer frei'); }
+    if (!en) eq(wtZ(a)[4].querySelector('.wt-nm').textContent, N, 'voller Name'); ok(wtD(a).getElementById('fx-wkd').scrollWidth <= w, w + ' pt: nichts ragt heraus'); } } } finally { wtBreitZu(a); } a.noErrors();
 });
