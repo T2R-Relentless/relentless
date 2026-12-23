@@ -29,6 +29,9 @@ Der Schlüssel wird nur aus der Umgebungsvariable ANTHROPIC_API_KEY gelesen, nie
                     Dazu 8 Nachfragen (F43, Paket w2 mit verlauf): das Paket geht unverändert mit verlauf an die KI.
                     Danach auf der Seite „Wunsch auswerten“ tippen -> claude/probe/probetexte-wunsch.md. Mit --attrappe
                     ohne Schlüssel und ohne Netz.
+  --wissen          F74: Antwortzeit, Kosten und Qualität von „Frag Caden“ messen (Varianten, kalt und warm, Fragenkatalog
+                    tests/coach-wissen-fragen.json). Schlüssel nur per verdeckter Eingabe. Alles dazu in tools/coach_messung.py:
+                        python3 tools/coach-probe.py --wissen --variante=alle --trocken
 
 Nur Python-Standardbibliothek, Python ab 3.7.
 """
@@ -219,6 +222,10 @@ def main_wunsch(probe, key):
 
 def main():
     args = sys.argv[1:]
+    if '--wissen' in args:  # F74: Antwortzeit, Kosten und Qualität messen, eigener Schlüsselweg (verdeckte Eingabe)
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import coach_messung
+        return coach_messung.main(args)
     probe = '--attrappe' in args
     wahl = next((a[9:] for a in args if a.startswith('--effort=')), '')
     if wahl and wahl not in EFFORTS:

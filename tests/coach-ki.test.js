@@ -264,12 +264,12 @@ test('lib/coach.mjs: Fast Mode nur mit schnell (gleiches Modell und gleiche Denk
   const K = await ckLib('coach'), W = await ckLib('coach-wunsch'), pk = ckPk(), bodies = [];
   const ok200 = (sp) => ({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:1000, output_tokens:100, ...(sp ? {speed:sp} : {})}});
   let r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { bodies.push(JSON.parse(o.body)); return ckResp(ok200('fast')); }});
-  eq(bodies[0].speed, 'fast'); eq([bodies[0].model, bodies[0].output_config.effort], [K.KI_MODELL, K.KI_EFFORT], 'gleiches Modell, gleiche Denktiefe'); eq(r.tokens, 2200, 'doppelt gezählt');
+  eq(bodies[0].speed, 'fast'); eq([bodies[0].model, bodies[0].output_config.effort], [K.KI_MODELL, K.KI_EFFORT], 'gleiches Modell, gleiche Denktiefe'); eq(r.tokens, 3000, 'doppelt gezählt');
   bodies.length = 0; r = await K.kiAufruf(pk, {key:'k', fetch:async (u, o) => { bodies.push(JSON.parse(o.body)); return ckResp(ok200()); }});
-  ok(!('speed' in bodies[0]), 'ohne schnell kein Fast Mode'); eq(r.tokens, 1100);
+  ok(!('speed' in bodies[0]), 'ohne schnell kein Fast Mode'); eq(r.tokens, 1500);
   for (const st of [429, 529]) { bodies.length = 0;
     r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { const b = JSON.parse(o.body); bodies.push(b); return b.speed ? ckResp({type:'error'}, st) : ckResp(ok200('standard')); }});
-    eq(bodies.map(b => b.speed || 'normal'), ['fast', 'normal'], st + ': einmal normal'); ok(r.ok, st + ': Antwort kommt'); eq(r.tokens, 1100); }
+    eq(bodies.map(b => b.speed || 'normal'), ['fast', 'normal'], st + ': einmal normal'); ok(r.ok, st + ': Antwort kommt'); eq(r.tokens, 1500); }
   bodies.length = 0; r = await K.kiAufruf(pk, {key:'k', schnell:true, fetch:async (u, o) => { bodies.push(1); return ckResp({type:'error'}, 500); }});
   eq([bodies.length, r.code], [1, 'ki-server'], 'andere Fehler ohne zweiten Aufruf');
   eq(W.KI_WU_CFG.schnell, true, '„Frag den Coach“ nutzt den Fast Mode');
@@ -285,18 +285,24 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort medium, 40
     output_config:{effort:'medium', format:{type:'json_schema', schema:{type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false}}}}, 'Body exakt (F54: Systemprompt als Block mit Cache-Haltepunkt)');
   eq(K.KI_FELDER, ['spruch']); eq(K.KI_EFFORT, 'medium');
   ok(!/thinking|temperature|top_p/.test(got.o.body), 'kein thinking, keine temperature/top_p'); eq((got.o.body.match(/cache_control/g) || []).length, 1, 'F54 (Entscheidung Runde 2): Prompt-Caching, genau ein Haltepunkt am Systemprompt'); ok(got.o.signal, 'mit Zeitlimit (AbortSignal)');
-  eq(r, {ok:true, antwort:CK_OK, tokens:1260}, 'Antwort und Tokens');
+  eq(r, {ok:true, antwort:CK_OK, tokens:1500}, 'Antwort und Tokens');
   r = await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CK_OK)}]})}); ok(r.ok && r.antwort.spruch === CK_OK.spruch, 'Denk-Block vor dem Text wird übersprungen');
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, stop_reason:'refusal'})})).code, 'refusal');
-  eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, stop_reason:'max_tokens'})})), {ok:false, code:'max_tokens', tokens:1260}, 'max_tokens zählt aufs Budget');
+  eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, stop_reason:'max_tokens'})})), {ok:false, code:'max_tokens', tokens:1500}, 'max_tokens zählt aufs Budget');
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'text', text:'kein json'}]})})).code, 'format');
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'text', text:JSON.stringify({...CK_OK, teaser:'x'})}]})})).code, 'format', 'nur das Feld spruch');
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, content:[{type:'text', text:JSON.stringify({insight:'a', einheit:'b', spruch:'c', teaser:'d'})}]})})).code, 'format', 'alte Antwortform mit 4 Feldern');
   eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({type:'error'}, 429)})).code, 'ki-rate'); eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({}, 529)})).code, 'ki-server'); eq((await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({}, 400)})).code, 'http');
-  eq(await K.kiAufruf(pk, {key:'k', fetch:async () => { throw new TypeError('x'); }}), {ok:false, code:'netz', tokens:4000}, 'Netzfehler nach abgeschickter Anfrage: pauschal 4000 Tokens (C3)');
+  eq(await K.kiAufruf(pk, {key:'k', fetch:async () => { throw new TypeError('x'); }}), {ok:false, code:'netz', tokens:6000}, 'Netzfehler nach abgeschickter Anfrage: pauschal 6000 Einheiten (C3)');
   const slow = (u, o) => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); });
-  eq(await K.kiAufruf(pk, {key:'k', frist:30, fetch:slow}), {ok:false, code:'zeit', tokens:4000}, 'Zeitlimit: pauschal 4000 Tokens (C3)'); eq(K.KI_PAUSCHAL, 4000);
-  eq(K.KI_FRIST, 20e3, 'Zeitlimit 20 s'); eq(K.kiBudget(''), 3e6, 'Standardbudget 3 Mio. Tokens (etwa 18 $, gemeinsam mit den Fragen)'); eq(K.kiBudget('2500000'), 2500000);
+  eq(await K.kiAufruf(pk, {key:'k', frist:30, fetch:slow}), {ok:false, code:'zeit', tokens:6000}, 'Zeitlimit: pauschal 6000 Einheiten (C3)'); eq(K.KI_PAUSCHAL, 6000);
+  const halb = (u, o) => Promise.resolve({ok:true, status:200, json:() => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); })});
+  eq(await K.kiAufruf(pk, {key:'k', frist:30, fetch:halb}), {ok:false, code:'zeit', tokens:6000}, 'Abbruch beim Lesen der Antwort: Pauschale gebucht, nicht 0');
+  /* Budget nach Preis: Einheit = Eingabe-Token zu 4 $ je 1 Mio. (Ausgabe 5, Cache schreiben 1,25, lesen 0,05, Fast Mode 2) */
+  const vb = async usage => (await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, usage})})).tokens, U = {input_tokens:1000, output_tokens:900, cache_creation_input_tokens:8000, cache_read_input_tokens:20000};
+  eq([await vb(U), await vb({...U, speed:'fast'})], [16500, 33000], '1000 + 4500 + 10000 + 1000, Fast Mode doppelt');
+  eq([await vb({input_tokens:1e6}), await vb({output_tokens:1e6}), await vb({cache_creation_input_tokens:1e6}), await vb({cache_read_input_tokens:1e6})].map(n => n * 4 / 1e6), [4, 20, 5, .2], 'Preise in Dollar je 1 Mio. Tokens'); eq(K.KI_BUDGET_STD * 4 / 1e6, 19, '19 $ im Monat');
+  eq(K.KI_FRIST, 20e3, 'Zeitlimit 20 s'); eq(K.kiBudget(''), 4.75e6, 'Standardbudget 4,75 Mio. Einheiten (19 $, gemeinsam mit den Fragen)'); eq(K.kiBudget('2500000'), 2500000);
   ok(KI_PROMPT.startsWith('Du schreibst den Spruch des Tages für den Trainings-Coach der Rennrad-App Relentless.') && KI_PROMPT.endsWith('{"spruch":"The bike has the day off. So do you."}') && KI_PROMPT.includes('STILVORLAGE (stil.spruch)') && KI_PROMPT.includes('Ist ruhig true: nie Härte'), 'Systemprompt aus §1');
   ok(!/[`\\]|\$\{/.test(KI_PROMPT), 'Prompt ohne Backticks, Backslashes, Dollar-Klammer');
   /* Probeskript schickt denselben Body, im Standard ein Lauf je Lage mit Modell und effort der Funktion */
@@ -338,19 +344,19 @@ test('/api/coach: Herkunft, Pro-Code, Einrichtung, Größe, nur v3 mit festen Fe
   const P = JSON.parse(sent[0].messages[0].content), J = JSON.stringify(P);
   ok(!/gewicht|ftp|_i|Köln|fitness"|tss|"lo"|Alex|vorname/.test(J), 'unbekannte Felder verworfen: ' + J); eq(P.verlauf[0].length, 120, 'Texte gekürzt');
   ok(!JSON.stringify(sent[0]).includes('Rot-Weiss-2027') && !JSON.stringify(sent[0]).includes('geraet-'), 'kein Pro-Code, keine Kennung an die KI');
-  eq([...st.m.entries()], [['tokens-2026-11', JSON.stringify({tokens:1200})]], 'nur ein Zähler je Monat, ohne Personenbezug');
+  eq([...st.m.entries()], [['tokens-2026-11', JSON.stringify({tokens:2000})]], 'nur ein Zähler je Monat, ohne Personenbezug');
   r = await ckCall(K, {...deps, fetch:async () => ckResp({stop_reason:'refusal', content:[], usage:{input_tokens:900, output_tokens:5}})}); eq(r, {s:502, j:{error:'ki', grund:'refusal'}}, 'KI-Fehler ohne Inhalte');
-  eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2105, 'auch verbrauchte Tokens bei Fehlern zählen');
-  eq((await ckCall(K, {...deps, store:{get:async () => { throw new Error('x'); }, set:async () => {}}})).s, 503);
+  eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2925, 'auch verbrauchte Tokens bei Fehlern zählen');
+  eq((await ckCall(K, {...deps, store:{get:async () => { throw new Error('x'); }, set:async () => {}}})).j.error, 'server', 'Zähler nicht lesbar: keine Budget-Meldung');
 });
 
 test('/api/coach: 2 Aufrufe je Gerät und Tag, Grenze je IP, Monatsbudget (ohne KI-Aufruf), Zähler je Monat', async () => {
   const K = await ckLib('coach'), st = ckStore(); let n = 0;
-  const deps = {store:st, env:{...CK_ENV, budget:'5000'}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async () => { n++; return ckResp({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:2000, output_tokens:300}}); }};
+  const deps = {store:st, env:{...CK_ENV, budget:'7500'}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async () => { n++; return ckResp({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:2000, output_tokens:300}}); }};
   const id = 'geraet-fest-0000000001';
   eq((await ckCall(K, deps, {id})).s, 200); eq((await ckCall(K, deps, {id})).s, 200); eq((await ckCall(K, deps, {id})).s, 429, 'drittes Mal am Tag');
-  eq((await ckCall(K, {...deps, now:deps.now + 864e5 + 1000}, {id})).s, 200, 'nächster Tag wieder erlaubt (Zähler 4600 unter 5000)');
-  eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 6900);
+  eq((await ckCall(K, {...deps, now:deps.now + 864e5 + 1000}, {id})).s, 200, 'nächster Tag wieder erlaubt (Zähler 7000 unter 7500)');
+  eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 10500);
   eq((await ckCall(K, {...deps, now:deps.now + 864e5 + 2000})).s, 503, 'Budget erreicht'); eq(n, 3, 'Budget erreicht: kein KI-Aufruf');
   eq((await ckCall(K, {...deps, now:Date.parse('2026-12-01T06:00:00Z')})).s, 200, 'neuer Monat: neuer Zähler'); ok(st.m.has('tokens-2026-12'));
   const ip = {ip:'10.9.9.9'}, codes = []; for (let k = 0; k < 22; k++) { const r = await K.kiAnfrage(ckReq({body:{...ckPk(), v:1}}), ip, deps); codes.push(r.status); }
@@ -490,12 +496,12 @@ test('18b, Lage hart bei müder Form: großspurige Varianten entfallen, plangebu
   a.noErrors();
 });
 
-test('C3, C5: abgebrochene Anfrage bucht pauschal 4000 Tokens; Gerätegrenze gilt je Kalendertag (UTC)', async () => {
+test('C3, C5: abgebrochene Anfrage bucht pauschal 6000 Einheiten; Gerätegrenze gilt je Kalendertag (UTC)', async () => {
   const K = await ckLib('coach'), st = ckStore(), deps = {store:st, env:CK_ENV, now:Date.parse('2026-11-27T06:00:00Z')};
-  let r = await ckCall(K, {...deps, fetch:async () => { throw new TypeError('offline'); }}); eq(r, {s:502, j:{error:'ki', grund:'netz'}}); eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 4000, 'Netzfehler: 4000 gebucht');
+  let r = await ckCall(K, {...deps, fetch:async () => { throw new TypeError('offline'); }}); eq(r, {s:502, j:{error:'ki', grund:'netz'}}); eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 6000, 'Netzfehler: 6000 gebucht');
   const slow = (u, o) => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); });
-  r = await ckCall(K, {...deps, fetch:slow, frist:20}); eq(r.j.grund, 'zeit'); eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 8000, 'Zeitlimit: weitere 4000 gebucht');
-  const src = await (await fetch('../netlify/functions/lib/coach.mjs', {cache:'no-store'})).text(); ok(/etwa\s+18 \$/.test(src) && /bis etwa 38 \$/.test(src) && /20 \$ im Monat/.test(src) && /Ausgabenlimit in der Anthropic-Console/.test(src), 'Kommentar zum Budget nennt beide Beträge und die harte Grenze');
+  r = await ckCall(K, {...deps, fetch:slow, frist:20}); eq(r.j.grund, 'zeit'); eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 12000, 'Zeitlimit: weitere 6000 gebucht');
+  const src = await (await fetch('../netlify/functions/lib/coach.mjs', {cache:'no-store'})).text(); ok(/4,75 Mio\. Einheiten sind 19 \$/.test(src) && /20 \$ im Monat/.test(src) && /Ausgabenlimit in der Anthropic-Console/.test(src), 'Kommentar zum Budget nennt Betrag und die harte Grenze');
   /* C5: zwei Aufrufe kurz vor Mitternacht UTC, der dritte scheitert, kurz nach Mitternacht geht es wieder */
   const fetchOk = async () => ckResp({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CK_OK)}], usage:{input_tokens:10, output_tokens:5}});
   const d2 = {store:ckStore(), env:CK_ENV, fetch:fetchOk}, id = 'geraet-tag-00000000001', spaet = Date.parse('2026-11-27T23:30:00Z');

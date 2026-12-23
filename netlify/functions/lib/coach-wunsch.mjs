@@ -1,6 +1,6 @@
 /* Kern von /api/coach-wunsch (F41 „Coach versteht Wünsche als Satz“), Regeln: claude/f41-fachregeln.md (Paket und
    Schnittstelle). Nutzt Team-Code, Budget, Grenzen und den KI-Aufruf aus lib/coach.mjs (kiAnfrageMit) mit eigenem
-   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_MAXN je Gerät und UTC-Tag). Das Monatsbudget
+   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_MAXN je Gerät und Kalenderwoche, UTC). Das Monatsbudget
    teilt sich der Wunsch mit dem Spruch (gleicher Zähler). An die KI geht nur Systemprompt + bereinigtes Paket w1, ohne IP,
    Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, thema, grund}; ob die Aktion gilt, prüft und
    rechnet die App (W1 bis W12, bei verlaengern und zusatz V1 bis V12 mit den Obergrenzen). Gesundheitswörter fängt die App vor dem Senden ab.
@@ -9,7 +9,8 @@
    (coWuAntwort), zeigt bei verpflegung immer ihren festen Text und ändert auf eine Antwort hin nie den Plan. */
 import {gmText, gmRate, GmFehler, GM_MAX} from './gemeinsam.mjs';
 import {kiAnfrageMit, KI_FS_TREND, KI_FS_FORM, KI_FS_PHASE} from './coach.mjs';
-import {KI_WU_PROMPT, KI_WU_PROMPT_W5, KI_WU_PROMPT_A2, KI_F1_PROMPT} from './coach-wunsch-prompt.mjs';
+import {KI_WU_PROMPT, KI_WU_PROMPT_W5, KI_WU_PROMPT_A2, KI_WU_PROMPT_WIS, KI_F1_PROMPT} from './coach-wunsch-prompt.mjs';
+import {KI_FAKTEN_TXT, KI_FAKTEN_TXT_U18} from './coach-fakten.mjs';
 import {KI_WU_FN_IDS} from './coach-funktionen.mjs';
 import {kiDaWerte, kiDaFahrten, kiDaNotizen, kiDaText, kiDaHat, KI_DA_PROMPT, KI_DA_NOTIZEN_N} from './coach-daten.mjs';
 
@@ -30,6 +31,9 @@ export const KI_WU_SCHEMA = {type:'object', properties:{aktion:{type:'string', e
 /* F54: Schema für Paket w5: neue Themen und mehr (Pflichtfeld, leer außer bei aktion antwort) */
 export const KI_WU_SCHEMA5 = {...KI_WU_SCHEMA, properties:{...KI_WU_SCHEMA.properties, thema:{type:'string', enum:['plan', 'wissen', 'verpflegung', 'ablehnen', 'fitness', 'ernaehrung', 'material', 'technik', 'fahrt', 'verlauf']}, mehr:{type:'string'}},
   required:[...KI_WU_SCHEMA.required, 'mehr']};
+/* F74: Schema für Paket w4 mit wis (Wissensantworten): wie w4, dazu thema ernaehrung und mehr. w5 hat beides schon. */
+export const KI_WU_THEMEN_WIS = [...KI_WU_THEMEN, 'ernaehrung'];
+export const KI_WU_SCHEMA_WIS = {...KI_WU_SCHEMA, properties:{...KI_WU_SCHEMA.properties, thema:{type:'string', enum:KI_WU_THEMEN_WIS}, mehr:{type:'string'}}, required:[...KI_WU_SCHEMA.required, 'mehr']};
 /* F54 Teil 2 (Version 242, Fachregeln PU0–PU6): Planänderungen. Nur, wenn die App sie mit akt2:true im Paket w4 oder w5 ankündigt;
    ältere Apps schicken das Feld nie und bekommen Schema, Prompt und Antwort exakt wie bisher. Neue Aktionen: woche_umbau (bis zu 4
    vorhandene Einzelaktionen in schritte, eine Woche), termin_verschieben (event aus events und datum: MM-TT oder Verschiebung +N/-N
@@ -93,8 +97,10 @@ export const KI_WU_VL_N = 2, KI_WU_VL_MAX = 2048;
 export const KI_WU_VL_N5 = 6, KI_WU_VL_MAX5 = 4096, KI_WU_VL_G5 = 300;
 const KI_WU_VL_KEYS = ['f', 'aktion', 'tag', 'nach', 'minuten', 'thema', 'g'];
 const vlTxt = (v, lo, hi) => typeof v === 'string' && v.length <= hi && gmText(v, hi).length >= lo;
-export function kiWuVerlauf(vl, fit, w5, akt2){
-  const N = w5 ? KI_WU_VL_N5 : KI_WU_VL_N, MX = w5 ? KI_WU_VL_MAX5 : KI_WU_VL_MAX, G = w5 ? KI_WU_VL_G5 : 200, TH = w5 ? KI_WU_THEMEN5 : KI_WU_THEMEN;
+/* F74: mit wis bis zu KI_WU_VL_N5 Runden auch ohne die erweiterte Zustimmung (Nachfragen zu Wissensfragen), gleiche Größe wie w5 */
+export function kiWuVerlauf(vl, fit, w5, akt2, wis){
+  const w5n = w5; w5 = w5 || wis;
+  const N = w5 ? KI_WU_VL_N5 : KI_WU_VL_N, MX = w5 ? KI_WU_VL_MAX5 : KI_WU_VL_MAX, G = w5 ? KI_WU_VL_G5 : 200, TH = w5n ? KI_WU_THEMEN5 : wis ? KI_WU_THEMEN_WIS : KI_WU_THEMEN;
   if (!Array.isArray(vl) || vl.length < 1 || vl.length > N) return undefined;
   try { if (new TextEncoder().encode(JSON.stringify(vl)).length > MX) return undefined; } catch (e) { return undefined; }
   const out = [];
@@ -175,7 +181,7 @@ function w5Frueher(a, akt2){
 }
 /* u18: nur true (Fachregel LF3, Person unter 18: keine Mengen, keine Gewichtsthemen); fehlt sonst */
 /* F63: werte, fahrten, notizen nur mit eigener Zustimmung je Datenart (lib/coach-daten.mjs) */
-const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher', 'u18', 'akt2', 'events', 'werte', 'fahrten', 'notizen'];
+const W5_KEYS = ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'hist', 'vergleich', 'fahrt', 'frueher', 'u18', 'akt2', 'events', 'werte', 'fahrten', 'notizen', 'wis'];
 /* F54 Teil 2: events (nur mit akt2): kommende Events ohne Namen und ohne Datum, je {id (haupt, z1 … z6), prio, inTagen} */
 const kiWuEvents = e => Array.isArray(e) && e.length <= 7 && e.every(x => obj(x) && genau(x, ['id', 'prio', 'inTagen']) && KI_WU_EV.includes(x.id) && x.id !== 'keins' && ['A', 'B', 'C'].includes(x.prio) && ganz(x.inTagen, 0, 730))
   && new Set(e.map(x => x.id)).size === e.length;
@@ -217,11 +223,13 @@ export function kiWuPaket(o){
   o = obj(o); if (!o || !['w1', 'w2', 'w3', 'w4', 'w5'].includes(o.v)) return undefined;
   let n = 0; try { n = new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { return undefined; }
   if (n > (o.v === 'w5' ? KI_WU_V5_MAX : GM_MAX)) throw new GmFehler(413, 'size');
-  const w5 = o.v === 'w5', K = w5 ? W5_KEYS : o.v === 'w4' ? ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'akt2', 'events'] : ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'];
+  const w5 = o.v === 'w5', K = w5 ? W5_KEYS : o.v === 'w4' ? ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf', 'akt2', 'events', 'wis', 'u18'] : ['v', 'sprache', 'heute', 'wunsch', 'tage', 'fit', 'verlauf'];
   /* F54 Teil 2: akt2 nur als true, events nur zusammen mit akt2 (w1–w3 kennen beides nicht und weisen es ab) */
   const akt2 = o.akt2 === true; if (('akt2' in o && !akt2) || ('events' in o && (!akt2 || !kiWuEvents(o.events)))) return undefined;
+  /* F74: wis (App kennt Wissensantworten mit Fakten-Marken) und u18 nur als true, nur in w4 und w5; ältere Apps schicken beides nicht */
+  const wis = o.wis === true; if (o.v !== 'w1' && (('wis' in o && !wis) || ('u18' in o && o.u18 !== true))) return undefined;
   let fit, verlauf; if (o.v !== 'w1') { if (Object.keys(o).some(k => !K.includes(k))) return undefined; if ('fit' in o) { fit = kiWuFit(o.fit); if (!fit) return undefined; }
-    if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit, w5, akt2); if (!verlauf) return undefined; } }
+    if ('verlauf' in o) { verlauf = kiWuVerlauf(o.verlauf, fit, w5, akt2, wis); if (!verlauf) return undefined; } }
   if (w5 && (('hist' in o && !w5Hist(o.hist)) || ('vergleich' in o && !w5Vj(o.vergleich)) || ('fahrt' in o && !w5Fahrt(o.fahrt)) || ('frueher' in o && !w5Frueher(o.frueher, akt2)) || ('u18' in o && o.u18 !== true))) return undefined;
   const da = {}; if (w5) { if ('werte' in o && !(da.werte = kiDaWerte(o.werte))) return undefined; if ('fahrten' in o && !(da.fahrten = kiDaFahrten(o.fahrten))) return undefined;
     if ('notizen' in o && !(da.notizen = kiDaNotizen(o.notizen, KI_DA_NOTIZEN_N, 13))) return undefined; }
@@ -234,14 +242,15 @@ export function kiWuPaket(o){
     tage.push({wd:x.wd, woche:x.woche, art:x.art, min:x.min, titel:gmText(x.titel, 60) || '', erledigt:x.erledigt === true, gesperrt:x.gesperrt === true});
   }
   const a2 = akt2 ? {akt2:true, ...('events' in o ? {events:o.events.map(x => ({id:x.id, prio:x.prio, inTagen:x.inTagen}))} : {})} : {};
-  if (w5) { const out = {v:'w5', sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {}), ...a2};
+  const wi = wis ? {wis:true} : {};
+  if (w5) { const out = {v:'w5', sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {}), ...a2, ...wi};
     /* geprüfte Blöcke unverändert (tiefe Kopie über JSON: nur Zahlen, Wahrheitswerte, Aufzählungen und der geprüfte Fragetext) */
     ['hist', 'vergleich', 'fahrt'].forEach(k => { if (k in o) out[k] = JSON.parse(JSON.stringify(o[k])); });
     if (o.u18 === true) out.u18 = true;
     if ('frueher' in o) out.frueher = o.frueher.map(e => ({vorTagen:e.vorTagen, thema:e.thema, frage:gmText(e.frage, KI_WU_MAX), ergebnis:{aktion:e.ergebnis.aktion, uebernommen:e.ergebnis.uebernommen}}));
     Object.assign(out, da); /* F63: geprüfte und neu aufgebaute Blöcke */
     return out; }
-  return o.v !== 'w1' ? {v:o.v, sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {}), ...a2} : {v:'w1', sprache, heute, wunsch, tage};
+  return o.v !== 'w1' ? {v:o.v, sprache, heute, wunsch, tage, ...(fit ? {fit} : {}), ...(verlauf ? {verlauf} : {}), ...a2, ...wi, ...(o.u18 === true ? {u18:true} : {})} : {v:'w1', sprache, heute, wunsch, tage};
 }
 /* Form der Antwort: genau die sechs Felder, Aufzählungen, ganze Minuten 0 bis 600, Grund gekürzt. Inhalt prüft die App. */
 /* F43: Eine ältere App (Paket w1) kennt das Thema fitness nicht; dort wird es zu ablehnen.
@@ -255,27 +264,28 @@ const kiWuOpt = o => { o = obj(o); return o && genau(o, ['aktion', 'tag', 'nach'
 export const KI_WU_RF_ALT = {de:'Das habe ich nicht eindeutig verstanden. Sag bitte genauer, welcher Tag und was.', en:"I didn't understand that clearly. Please say more precisely which day and what."};
 /* F54: Paket w5 bekommt dazu mehr (bis zu vier weitere Sätze, aufklappbar; höchstens KI_WU_MEHR_MAX Zeichen) und die neuen Themen
    (KI_WU_THEMEN5). Ältere Pakete kennen beides nicht: mehr entfällt, ein neues Thema wird zu ablehnen. */
-export const KI_WU_MEHR_MAX = 600;
+export const KI_WU_MEHR_MAX = 600, KI_WU_MEHR_WIS = 2000; /* F74: mit wis ist mehr der lange Teil einer Wissensantwort; die App prüft Satz für Satz */
 const KI_WU_F2 = ['schritte', 'event', 'datum', 'richtung'];
 const kiWuSchritt = o => { o = obj(o); return o && genau(o, ['aktion', 'tag', 'nach', 'minuten']) && KI_WU_SCHRITT.includes(o.aktion) && KI_WU_TAGE.includes(o.tag) && KI_WU_TAGE.includes(o.nach) && ganz(o.minuten, 0, 600)
   ? {aktion:o.aktion, tag:o.tag, nach:o.nach, minuten:o.minuten} : null; };
+const kiWuWis = p => !!p && p.wis === true && (p.v === 'w4' || p.v === 'w5');
 export function kiWuAntwort(a, paket){
   if (paket && paket.v === 'f1') return kiF1Antwort(a); /* F59 */
   if (!obj(a)) return undefined;
-  const v = paket && paket.v, w5 = v === 'w5', akt2 = !!paket && paket.akt2 === true && (v === 'w4' || w5);
-  const k = Object.keys(a).filter(f => f !== 'optionen' && f !== 'funktion' && !(w5 && f === 'mehr') && !(akt2 && KI_WU_F2.includes(f))); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
+  const v = paket && paket.v, w5 = v === 'w5', akt2 = !!paket && paket.akt2 === true && (v === 'w4' || w5), wis = kiWuWis(paket), mehrOk = w5 || wis;
+  const k = Object.keys(a).filter(f => f !== 'optionen' && f !== 'funktion' && !(mehrOk && f === 'mehr') && !(akt2 && KI_WU_F2.includes(f))); if (k.length !== KI_WU_FELDER.length || !KI_WU_FELDER.every(f => k.includes(f))) return undefined;
   /* F54 Teil 2: Felder der neuen Aktionen nur mit akt2; ein ungültiger Schritt, ein unbekanntes Event oder ein falsches Datum → Format */
   if (akt2 && (('schritte' in a && (!Array.isArray(a.schritte) || a.schritte.length > KI_WU_SCHRITT_N || !a.schritte.every(kiWuSchritt))) || ('event' in a && !KI_WU_EV.includes(a.event))
     || ('datum' in a && (typeof a.datum !== 'string' || !kiWuDatumOk(a.datum))) || ('richtung' in a && !KI_WU_RICHTUNG.includes(a.richtung)))) return undefined;
   if (!(akt2 ? KI_WU_AKTIONEN2 : KI_WU_AKTIONEN).includes(a.aktion) || !KI_WU_TAGE.includes(a.tag) || !KI_WU_TAGE.includes(a.nach) || !Number.isInteger(a.minuten) || a.minuten < 0 || a.minuten > 600 || !KI_WU_THEMEN5.includes(a.thema) || typeof a.grund !== 'string') return undefined;
   if ('optionen' in a && !Array.isArray(a.optionen)) return undefined;
-  if ((w5 && 'mehr' in a && typeof a.mehr !== 'string') || (!w5 && !KI_WU_THEMEN.includes(a.thema))) return undefined;
+  if ((mehrOk && 'mehr' in a && typeof a.mehr !== 'string') || (!w5 && !(wis ? KI_WU_THEMEN_WIS : KI_WU_THEMEN).includes(a.thema))) return undefined;
   const thema = a.thema === 'fitness' && !(v === 'w2' || v === 'w3' || v === 'w4' || w5) ? 'ablehnen' : a.thema;
-  const out = {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema, grund:a.grund.slice(0, 300)};
+  const out = {aktion:a.aktion, tag:a.tag, nach:a.nach, minuten:a.minuten, thema, grund:a.grund.slice(0, wis ? 500 : 300)};
   if (v !== 'w3' && v !== 'w4' && !w5) { if (out.aktion === 'rueckfrage') { out.aktion = 'keine'; out.thema = 'plan'; out.grund = KI_WU_RF_ALT[paket && paket.sprache === 'en' ? 'en' : 'de']; } return out; }
   out.optionen = out.aktion === 'rueckfrage' ? (a.optionen || []).map(kiWuOpt).filter(Boolean).slice(0, KI_WU_OPT_N) : [];
   if (v === 'w4' || w5) { const f = KI_WU_FN_IDS.includes(a.funktion) ? a.funktion : 'keine'; out.funktion = out.aktion === 'rueckfrage' || (f === 'hk' && thema === 'ablehnen') ? 'keine' : f; }
-  if (w5) out.mehr = out.aktion === 'antwort' && typeof a.mehr === 'string' ? a.mehr.slice(0, KI_WU_MEHR_MAX) : '';
+  if (mehrOk) out.mehr = out.aktion === 'antwort' && typeof a.mehr === 'string' ? a.mehr.slice(0, wis ? KI_WU_MEHR_WIS : KI_WU_MEHR_MAX) : '';
   if (akt2) { const A = out.aktion;
     out.schritte = A === 'woche_umbau' ? (a.schritte || []).map(kiWuSchritt) : [];
     out.event = A === 'termin_verschieben' && a.event ? a.event : 'keins';
@@ -283,23 +293,31 @@ export function kiWuAntwort(a, paket){
     out.richtung = A === 'erholung_schieben' && a.richtung ? a.richtung : 'keine'; }
   return out;
 }
-/* Fragen je Gerät und Tag: zu Beginn 8 (Entscheidung des Nutzers, 29.11.2026), gleich CO_WU_N in der App. Die App zählt
-   seit F44 nur verwertbare Antworten gegen die 8; die harte Grenze am Server für alle Anfragen ist KI_WU_MAXN (gleich CO_WU_R). */
-export const KI_WU_N = 8, KI_WU_MAXN = 16;
-/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_MAXN Anfragen je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
-const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 864e5);
-/* F44: die IP-Grenze meldet 'rate-ip' (mit Retry-After), die Gerätegrenze 'rate'; nur 'rate' sperrt in der App den Tag */
+/* Fragen je Gerät und Kalenderwoche ab Montag: 100, kein Tageslimit (Entscheidung des Nutzers, 23.12.2026; vorher 8 je Tag), gleich
+   CO_WU_N in der App. Die App zählt seit F44 nur verwertbare Antworten gegen die 100; die harte Grenze am Server für alle Anfragen ist KI_WU_MAXN (gleich CO_WU_R). */
+export const KI_WU_N = 100, KI_WU_MAXN = 200;
+/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_MAXN Anfragen je Gerät und Kalenderwoche (Schlüssel mit dem UTC-Montag,
+   cfg.woche), 20 je IP und Stunde. Startet Netlify die Funktion neu, beginnt der Zähler von vorn; die harte Grenze bleibt das Monatsbudget. */
+const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 7 * 864e5);
+/* F44: die IP-Grenze meldet 'rate-ip' (mit Retry-After), die Gerätegrenze 'rate'; die App zeigt dazu nur die Meldung und sperrt nicht */
 /* F54: w5 mit Prompt-Ergänzung (eigener Cache-Haltepunkt) und eigenem Schema; w1–w4 wie bisher. Anfragen bis 10 KB lesen. */
 /* F54 Teil 2: mit akt2 ein weiterer Prompt-Block (eigener Cache-Haltepunkt, höchstens 3 von 4) und das erweiterte Schema */
 const kiWuA2 = p => !!p && p.akt2 === true && (p.v === 'w4' || p.v === 'w5');
-export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiWuSchema2(KI_WU_SCHEMA5);
+export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiWuSchema2(KI_WU_SCHEMA5), KI_WU_SCHEMA_WIS_A2 = kiWuSchema2(KI_WU_SCHEMA_WIS);
 /* F63: mit werte, fahrten oder notizen (w5) bzw. notiz (f1) der Zusatzblock KI_DA_PROMPT (höchstens 4 Haltepunkte: w5 + A2 + Daten) */
-const kiWuPrompt0 = p => { if (p && p.v === 'f1') return KI_F1_PROMPT; const b = p && p.v === 'w5' ? [KI_WU_PROMPT, KI_WU_PROMPT_W5] : KI_WU_PROMPT; return kiWuA2(p) ? [...(Array.isArray(b) ? b : [b]), KI_WU_PROMPT_A2] : b; };
+/* F74: mit wis hängen Regeln und Faktensammlung am letzten Block (kein eigener Haltepunkt); unter 18 ohne die gesperrten Fakten */
+/* Mit wis entfallen überholte Stellen der älteren Teile: Beispiele „ohne wis“ und die Zahlen-Wendungen bei wissen (der Teil WISSEN geht vor) */
+const kiWuKurz = t => t.split('\n').filter(z => !/^- (?:en, )?ohne wis, /.test(z)).join('\n').replace(/\n  Zahlen bei wissen \(ohne wis;[\s\S]*?sonst nur min aus tage\./, '');
+const kiWuWisTxt = p => KI_WU_PROMPT_WIS + (p.u18 === true ? KI_FAKTEN_TXT_U18 : KI_FAKTEN_TXT);
+const kiWuPrompt0 = p => { if (p && p.v === 'f1') return KI_F1_PROMPT;
+  const b = [KI_WU_PROMPT, ...(p && p.v === 'w5' ? [KI_WU_PROMPT_W5] : []), ...(kiWuA2(p) ? [KI_WU_PROMPT_A2] : [])];
+  if (kiWuWis(p)) { b.forEach((x, i) => { b[i] = kiWuKurz(x); }); const t = kiWuWisTxt(p); if (kiWuA2(p)) b[b.length - 1] += '\n\n' + t; else b.push(t); }
+  return b.length === 1 ? b[0] : b; };
 export const kiWuPrompt = p => { const b = kiWuPrompt0(p); return kiDaHat(p) && p && (p.v === 'w5' || p.v === 'f1') ? [...(Array.isArray(b) ? b : [b]), KI_DA_PROMPT] : b; };
-export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
+export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuWis(p) ? (kiWuA2(p) ? KI_WU_SCHEMA_WIS_A2 : KI_WU_SCHEMA_WIS) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
 /* Korrektur „erste Frage schlägt fehl“ (22.12.2026): Beim ersten Aufruf nach einer Pause übersetzt Anthropic das Antwortschema neu
    (danach 24 h vorgehalten) und liest den langen Prompt ohne Zwischenspeicher. Mit 20 s brach diese Anfrage ab, die nächste ging.
    45 s liegen unter der Grenze von Netlify (60 s); die App wartet 55 s (CO_WU_FRIST in 48g). */
 export const KI_WU_FRIST = 45e3;
-export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true, frist:KI_WU_FRIST};
+export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', woche:true, ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true, frist:KI_WU_FRIST};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }

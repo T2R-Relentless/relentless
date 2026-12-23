@@ -506,7 +506,7 @@ function coAwZeitKurz(){ const a = coAwNow(); if (!a || a.k !== 'zeit') return; 
 function coAwZeitVerl(){ const a = coAwNow(); if (!a || a.k !== 'zeit' || !a.g) return; coAw = {d:a.d, k:'geht', von:a.von || '', g:a.g, sig:a.sig, w:a.w}; coAwGehtJa(); }
 function coAwZeitNeu(){ coAw = {d:iso(0), k:'zeit', von:(coAwNow() || {}).von || ''}; render(); }
 /* W11 (2.0, 2.12): übernommene Antworten zählen wie übernommene Wünsche (S.coach.wu.acc); die lokale Prüfung selbst zählt nicht
-   zu den Anfragen des Tages (n, r zählt nur coWuSend). Hinweise bei vielen Entlastungen kommen aus coWuW11 (höchstens einmal je Woche). */
+   zu den Fragen der Woche (n, r zählt nur coWuSend). Hinweise bei vielen Entlastungen kommen aus coWuW11 (höchstens einmal je Woche). */
 function coAwW11(akt, o){ try { const w = coWuW11([dstr(todayIdx())], akt, o); return {hin:w.hin || [], r6:w.r6 || {}}; } catch (e) { elog(e); return {hin:[], r6:{}}; } }
 function coAwAcc(akt, h, o){
   try { const T = coWuTag(), w = (o && o.w) || {}; T.acc = [...T.acc, {d:iso(0), z:(o && o.z) || [dstr(todayIdx())], e:CO_WU_ENTL.includes(akt) ? 1 : 0, h:h ? 1 : 0, a:akt}].slice(-20);

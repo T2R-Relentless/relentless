@@ -99,7 +99,7 @@ const DYK = [
   ['cowumehr', 'Mehr Zeit an einem freien Tag? Sag es dem Coach, er verlängert deine lockere Einheit im sicheren Rahmen. Was übernommen wird, entscheidest du.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   ['cofit', 'Mit Pro kann der Coach deine Fitness einordnen: Trend, Form, FTP und Bestwerte, erklärt in Alltagssprache. Dafür gehen Trainingswerte mit, nur wenn du zustimmst.', 'Zur Einstellung', "dykSet('settings','cofit')", () => !!S.p && coKiOn()],
   /* F43: Nachfragen in „Frag den Coach“ (Feld unter der Antwort); der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
-  ['cowunach', 'Reicht dir die erste Antwort nicht? Frag unter der Antwort einfach nach, etwa „Und warum?“. Bis zu zwei Nachfragen, der Coach kennt dabei deine vorigen Fragen.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
+  ['cowunach', 'Reicht dir die erste Antwort nicht? Frag unter der Antwort einfach nach, etwa „Und warum?“. Bis zu zwei Nachfragen, bei allgemeinen Fragen bis zu fünf. Der Coach kennt dabei deine vorigen Fragen.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F54: Verlauf, Fahrt und Gedächtnis; der Knopf führt mit Zustimmung ins Feld „Frag den Coach“, sonst zum Schalter */
   ['covl', 'Dein Coach vergleicht mit früher: Frag etwa „Wo stehe ich im Vergleich zu vor einem Jahr?“ oder „Warum war mein Puls gestern so hoch?“. Dafür gehen Monatswerte und bei Fahrtfragen auch Pulswerte mit, nur wenn du zustimmst.', 'Ausprobieren', "dykCoVl()", () => !!S.p && coKiOn()],
   /* F54 Teil 2: Planänderungen (Woche umbauen, Tausch über die Wochengrenze, Event und Erholungswoche verschieben); Anker: Feld „Frag den Coach“ */
@@ -107,6 +107,10 @@ const DYK = [
   /* F44: Rückfrage statt Raten; der Knopf öffnet „Frag den Coach“ mit dem Cursor im Feld */
   /* F53: Coach verweist auf Funktionen der App (Anker: Feld „Frag den Coach“ mit dem Cursor im Feld) */
   ['cofn', '„Frag Caden“ kennt die Funktionen der App: Unter der Antwort steht, wo du mehr findest, etwa der Reifendruckrechner oder die Kleidung für heute. Ein Tipp auf den Knopf führt direkt hin.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
+  /* F74: allgemeine Fragen zu Training und Ernährung, Sprung ins Fragefeld */
+  ['cowis', 'Caden beantwortet auch allgemeine Fragen zu Training und Ernährung, etwa „Wie viel Eiweiß brauche ich?“ oder „Was bringt mir Schlaf?“. Unter „Mehr erfahren“ steht der Hintergrund.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
+  /* F74: Wochengrenze statt Tageslimit, Sprung ins Fragefeld */
+  ['cowuwo', 'Du kannst Caden bis zu 100 Fragen in der Woche stellen, solange das gemeinsame Monatsbudget reicht. Ein Tageslimit gibt es nicht, ab Montag zählt es neu.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   ['cowurf', 'Ist dein Satz nicht eindeutig, fragt der Coach kurz nach und bietet dir passende Knöpfe an. Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit „Übernehmen“.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   ['hg', 'Trägst du nachts eine Garmin-Uhr? Unter Fortschritt → Gesundheitsdaten vergleicht die App Schlaf, HFV und Ruhepuls mit deinem eigenen Normalbereich und sagt dir, ob heute etwas gegen die Einheit spricht. Nur mit deiner Zustimmung, der Plan ändert sich nur, wenn du es willst.', 'Gesundheitsdaten ansehen', "dykHg()", () => { try { return !gmInClaude(); } catch (e) { return false; } }],
   /* F57: weitere Werte von Garmin in aufklappbaren Abschnitten; der Knopf öffnet „Body Battery und Stress“ */

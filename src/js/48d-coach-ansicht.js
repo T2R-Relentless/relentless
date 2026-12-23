@@ -116,12 +116,12 @@ function coCard(zw){
   const auH = au.nach, auMehr = au.mehr || '';
   const dfIn = dfH && !dfI.zu ? dfH : '', dfMehr = dfH ? (dfI.zu ? dfH : dfI.mehr || '') : '';
   /* Korrekturrunde 1: Mit Auswertung steht „Frag den Coach“ unter „Mehr“, solange das Feld zu ist und kein „Rückgängig“ daran hängt */
-  let wuH = coWuKarte(), siH = ''; let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
-  /* F65 (Design 1): das große Mikrofon bleibt auch dann außerhalb von „Mehr“ sichtbar */
-  if (wuMehr) { try { const mk = siMikro('heute', null, true); if (mk && wuH.includes(mk)) { wuH = wuH.replace(mk, ''); siH = `<div class="mt-2 flex items-center gap-3" id="fx-sigross"><span class="min-w-0 flex-1 text-sm" style="color:var(--mute)">Frag Caden per Sprache</span>${mk}</div>`; } } catch (e) { elog(e); } }
+  const wuH = coWuKarte(); let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
+  /* F65 (Design 1): Mit Spracheingabe bleibt das ganze Feld außerhalb von „Mehr“, wie an Tagen ohne Auswertung: Welle mittig, Tastatur rechts, ohne Schriftzug (Wunsch) */
+  if (wuMehr) { try { if (/id="si-heute"/.test(wuH)) wuMehr = false; } catch (e) { elog(e); } }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}">${coMinKopf()}${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
-    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${auH}${kern || dfMehr || wuMehr || auMehr ? coMehrUi((kern ? mehr : '') + auMehr, L, dfMehr, wuMehr ? wuH : '') : ''}${siH}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
+    ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${auH}${kern || dfMehr || wuMehr || auMehr ? coMehrUi((kern ? mehr : '') + auMehr, L, dfMehr, wuMehr ? wuH : '') : ''}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
 }
 /* Teile eines Textes weglassen, die wörtlich im Kernsatz stehen (ganze Sätze ab 12 Zeichen) */
 function coMehrOhne(txt, kern){

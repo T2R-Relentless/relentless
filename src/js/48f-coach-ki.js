@@ -96,7 +96,7 @@ function coKiPrep(pk, r){
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
   if (nacht && nacht.stufe !== 'Bereit') pruef.ruhig = true; /* dann prüft die App den Spruch wie an einem ruhigen Tag */
   const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|') + (nacht ? '|' + nacht.stufe : '');
-  return {paket, pruef, rep, key};
+  return {paket:cwNetz(paket), pruef, rep, key}; /* F74: kein Gewicht, auch nicht aus Notizen */
 }
 function coKiFit(pk, cap){
   try { if (!coFitOk()) return null;
@@ -323,7 +323,7 @@ function coTeamSec(){
     ${warn || !co ? `<p class="mt-2 text-sm font-semibold" role="status"${warn ? ' style="color:#9a6a00"' : ''}>${esc(warn || 'Schalte oben den Coach ein, um Pro zu nutzen.')}</p>` : ''}${on ? coDaBlock() + siBlock() : ''}
     ${infoK('Was verlässt bei Pro das Gerät?', `
       ${x('Bericht, höchstens zweimal am Tag: Sprache, Ton, Wochentag, Art und Name der Einheit, Wetter als ein Wort.')}
-      ${x('„Frag Caden“, höchstens achtmal am Tag: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
+      ${x('„Frag Caden“, höchstens 200-mal je Woche: dein Satz ohne Namen und die Einheiten dieser und der nächsten Woche.')}
       ${x('Nur mit „Fitness und Verlauf einordnen lassen“ zusätzlich: bei „Frag Caden“ FTP, Stunden je Woche, erledigte Einheiten, Bestwerte in Watt, Planphase, Tage bis zum Event, Fitness-Trend und Form als Wort. Beim Bericht nur Trend, Form, Phase und Tage bis zum Event.')}
       ${x('Bei Fragen zum Verlauf außerdem Monatswerte der letzten 24 Monate und ein Vergleich mit dem Vorjahr, bei Fragen zu einer Fahrt deren Kennzahlen mit Puls (ohne Datum, Strecke und Ort) und bis zu drei frühere Fragen aus dem Coach-Gedächtnis.')}
       ${x('Nur mit „Fahrten automatisch auswerten lassen“: nach jeder eingelesenen Fahrt automatisch, höchstens einmal je Fahrtag, deren Kennzahlen mit Puls für die Karte „Deine Fahrt“, ohne FTP, Trittfrequenz und Anstrengung als Zahl.')}
