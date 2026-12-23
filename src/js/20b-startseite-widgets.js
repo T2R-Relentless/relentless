@@ -275,10 +275,11 @@ function hsAnKlein(k, nm){
 /* Entkopplung als Verlauf: jede Fahrt ein Punkt nach Datum mit Strich zur Nulllinie, nie verbunden (die Fahrten sind verschieden lang, eine Linie täuschte einen Trend vor).
    Kräftig sind die Fahrten, die in der Zahl stecken. Achse 0 bis 15 %, bei negativen oder höheren Werten weiter. Nur groß: 5-%-Marke und Dauer im Schnitt */
 function hsAnEkV(o){
-  const gr = o.g === 4, x = {c:'pef', nm:HS_GN.pef, rz:gr ? '8 Wochen' : ''}, z = hsAnEk(); if (z.n < 2) return hsWgLeerG(o, x, z.grund);
-  const [W, H0] = hsWgWH(o.g), H = H0 + 6, yb = H - 16, f = q => q.toFixed(1), V = z.L.map(r => r.dec), lo = Math.min(0, ...V), hi = Math.max(15, ...V), X = r => 4 + (56 - daysAgo(r.day)) * (W - 20) / 56, Y = v => 4 + (yb - 4) * (1 - (v - lo) / (hi - lo));
+  const gr = o.g === 4, x = {c:'pef', nm:HS_GN.pef, rz:''}, z = hsAnEk(); if (z.n < 2) return hsWgLeerG(o, x, z.grund);
+  const sp = ekSpanne(z.L), wo = Math.round(sp / 7); if (gr) x.rz = `${wo} Wochen`; /* F76: Zeitraum der vorhandenen Fahrten wie auf der Seite, nicht fest 8 Wochen */
+  const [W, H0] = hsWgWH(o.g), H = H0 + 6, yb = H - 16, f = q => q.toFixed(1), V = z.L.map(r => r.dec), lo = Math.min(0, ...V), hi = Math.max(15, ...V), X = r => 4 + (sp - daysAgo(r.day)) * (W - 20) / sp, Y = v => 4 + (yb - 4) * (1 - (v - lo) / (hi - lo));
   const y0 = Y(0), m5 = gr ? `<path class="hs-ek5" d="M2 ${f(Y(5))}H${W - 12}"/>` : '';
-  const s = `<path class="hs-gbl" d="M2 ${f(y0)}H${W - 12}"/><text class="hs-gax" x="${W - 2}" y="${f(y0 + 3.3)}" text-anchor="end">0</text>${m5}<text class="hs-gax" x="4" y="${H - 2}">${wkL('vor 8 Wo.', '8 wk ago')}</text><text class="hs-gax" x="${W - 4}" y="${H - 2}" text-anchor="end">${wkL('heute', 'today')}</text>`
+  const s = `<path class="hs-gbl" d="M2 ${f(y0)}H${W - 12}"/><text class="hs-gax" x="${W - 2}" y="${f(y0 + 3.3)}" text-anchor="end">0</text>${m5}<text class="hs-gax" x="4" y="${H - 2}">${wkL(`vor ${wo} Wo.`, `${wo} wk ago`)}</text><text class="hs-gax" x="${W - 4}" y="${H - 2}" text-anchor="end">${wkL('heute', 'today')}</text>`
     + z.L.map((r, i) => { const b = z.v == null || i < z.n - z.nz ? ' hs-ekb' : ''; return `<path class="hs-eks${b}" d="M${f(X(r))} ${f(y0)}V${f(Y(r.dec))}"/><circle class="hg-spd${b}" cx="${f(X(r))}" cy="${f(Y(r.dec))}" r="2.6"/>`; }).join('');
   const le = t => `<span class="hs-le">${t}</span>`, zahl = z.v == null ? '–' : ekZ(z.v), eng = !gr && zahl.length > 3;
   const lg = (z.si ? le(hsAnSi(z.si)) : '') + (gr && z.v != null ? le(`Dauer im Schnitt <span data-noi18n>${hgH(Math.round(z.sek / 60))} ${wkL('Std.', 'h')}</span>`) : '') + (gr && z.v != null && z.n > z.nz ? hsWgLg('hs-lgek', 'frühere Fahrten') : '') + (gr ? hsWgLg('hs-lg5', '5 %: Erfahrungswert, keine Grenze') : '');

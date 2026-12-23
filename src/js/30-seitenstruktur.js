@@ -211,7 +211,7 @@ const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'sperf'
 let ppMemo = {k:null, v:null};
 /* F75: Schlüssel direkt aus den Eingaben der Auswertungen: Sprache (Zahlformat), Gewicht, jede Bewertung, jede Fahrt mit Tag. Sonst bliebe die Seite nach einer Änderung stehen */
 function ppKey(){
-  const p = S.p || {}, d = S.d || {}, R = L => (L || []).map(r => r && [r.id, r.day, r.n, r.ef, r.dec, r.hb]), A = S.arch || [];
+  const p = S.p || {}, d = S.d || {}, R = L => (L || []).map(r => r && [r.id, r.day, r.n, r.ef, r.dec, r.hb, r.sec, r.tAvg, r.np, r.m5, r.m5L, r.kj, r.kjkg]), A = S.arch || [];
   return JSON.stringify([lang(), iso(0), p.start, S.wk, S.step, p.ftp, kgOf(p), p.hrMax, p.lthr, d.hrMax, d.lthr, d.age, S.allOut, S.mo, Object.entries(p.exe || {}).map(([k, e]) => e && [k, e.rpe, e.sec, e.tss, e.rid, e.grp, e.x && e.x.t]), Object.values(p.exeP || {}).flat().map(e => e && [e.rid, e.x && e.x.t]), R(S.man), R(S.hist), A.length, (A[A.length - 1] || {}).id]);
 }
 function ppParts(){
@@ -231,7 +231,7 @@ function ppPage(){
   const rows = [
     ppRow('pcp', cp && cp.ok ? `Critical Power ${cp.cp} W · ${f1(cp.cp / kg)} W/kg · W′ ${f1(cp.wp)} kJ` : 'Braucht harte Anstrengungen über etwa 3, 7 und 12 Minuten', x.conf.cp),
     ppRow('pef', ek.v == null && !ek.alt && ef.n < 4 ? `Braucht 2 gleichmäßige Fahrten ab 60 Min. mit Watt und Puls (bisher ${ek.n})`
-      : `<span data-noi18n>${[ek.v != null ? `${wkL('Entkopplung', 'Decoupling')} ${ekZ(ek.v)} %` : ek.alt ? wkL('Letzte gleichmäßige Fahrt mehr als 28 Tage her', 'Last steady ride more than 28 days ago') : '', ef.n >= 4 ? `${vzSgn(Math.round(ef.ch))} % ${wkL('Watt pro Herzschlag', 'watts per heartbeat')}` : ''].filter(Boolean).join(' · ')}</span>`, x.conf.ef),
+      : `<span data-noi18n>${[ek.v != null ? `${wkL('Entkopplung', 'Decoupling')} ${ekZ(ek.v)} %` : ek.alt ? wkL('Letzte gleichmäßige Fahrt mehr als 28 Tage her', 'Last steady ride more than 28 days ago') : '', ef.n >= 4 ? `${ekP(ef.ch, 1)} ${wkL('Watt pro Herzschlag', 'watts per heartbeat')}` : ''].filter(Boolean).join(' · ')}</span>`, x.conf.ef),
     ppRow('pdu', duLage(du) === 'frisch' ? 'Frischer 5-Min.-Bestwert fehlt zum Vergleich' : du.best ? `<span data-noi18n>${((q, k, v) => wkL(`${q} % der 5-Min.-Leistung nach ${k} kJ${v ? ', evtl. nicht voll gefahren' : ''}`, `${q}% of 5-min power after ${k} kJ${v ? ', maybe not all out' : ''}`))(Math.round(du.ratio * 100), hgZahl(du.kj, 0), duLage(du) === 'voll')}</span>` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
     ppRow('psw', sw.length >= 2 ? (z => z ? `Zuletzt ${hsZ1(z.v)} von 10 · ${sw.length} Wochen mit Angaben` : `${sw.length} Wochen mit Angaben zum Empfinden`)(hsAnEmW().z) : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
     ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
@@ -241,8 +241,8 @@ function ppPage(){
 const ppSec = (body, conf) => `<section class="panel p-4">${conf ? `<div class="mb-2">${confPill(conf)}</div>` : ''}${body}</section>`;
 const PP_PAGES = {
   pcp:() => { const x = ppParts(); return ppSec(x.cpB, x.conf.cp); },
-  pef:() => { const x = ppParts(); return ppSec(x.efB, ''); },
-  pdu:() => { const x = ppParts(); return ppSec(x.duB, x.conf.du); },
+  pef:() => ekSeite() /* F76: direkt, nicht über ppParts: Aufklappen und Ladezustand dürfen nicht im Merker stehen bleiben */,
+  pdu:() => erSeite() /* F77: ebenso direkt */,
   psw:() => { const x = ppParts(); return ppSec(x.swB, x.conf.sw); },
   pmor:() => ppSec(morCard(false), '')
 };

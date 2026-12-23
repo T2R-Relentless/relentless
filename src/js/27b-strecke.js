@@ -94,7 +94,7 @@ function trkKeep(a, r){
 /* Aus dem Zwischenspeicher, sonst im Hintergrund laden und danach neu zeichnen. undefined = wird geladen, null = keine Spur */
 function trkGet(id){
   if (id in trkC) return trkC[id] === 'busy' ? undefined : trkC[id];
-  trkC[id] = 'busy'; trkGetDb(id).then(v => { trkC[id] = v || null; try { render(); } catch (e) { elog(e); } }).catch(e => { elog(e); trkC[id] = null; });
+  trkC[id] = 'busy'; trkGetDb(id).then(v => { trkC[id] = v || null; try { render(); } catch (e) { elog(e); } }).catch(e => { elog(e); trkC[id] = null; try { render(); } catch (er) { elog(er); } /* F76: sonst bliebe „wird geladen“ stehen */ });
   return undefined;
 }
 

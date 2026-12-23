@@ -23,7 +23,7 @@
    direkt als Notiz von heute (an eine vorhandene angehängt), mit Rückgängig; nichts geht dafür an die KI.
    Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:3} (Zustimmung; v2 seit dem Sprachassistenten ohne Feld, v3 seit F73: der vorgelesene Text enthält den Vornamen; ältere Zustimmungen fragen einmal neu), vor:0 (Vorlesen aus; fehlt = an),
    d (Tag), s (Sekunden Aufnahme an diesem Tag)}. Ältere Sicherungen ohne S.si laden ohne Zustimmung. */
-const SI_V = 3, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1100, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
+const SI_V = 3, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1100, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024, SI_BYTE_MIN = 1000;
 /* Symbol: Schallwelle aus fünf Balken (Sprachassistent), runde Enden; beim Aufnehmen bewegen sich die Balken (.siw1–5 in app.css) */
 const SI_IC = [[4, 10, 14], [8, 7, 17], [12, 4, 20], [16, 7, 17], [20, 10, 14]].map((b, i) => `<path class="siw siw${i + 1}" stroke-linecap="round" stroke-width="2.2" d="M${b[0]} ${b[1]}V${b[2]}"/>`).join('');
 /* Tastatur: „Lieber schreiben“ neben dem großen Sprachknopf */
@@ -35,6 +35,7 @@ const SI_T = {
   mikro:'Das Mikrofon ließ sich nicht starten.',
   lang:'Die Aufnahme ist zu groß. Sprich bitte kürzer.',
   offline:'Du bist offline. Die Spracheingabe geht nur mit Internet.',
+  leer:'Von der Aufnahme ist kein Ton angekommen. Tippe noch einmal aufs Mikrofon.',
   tag:'Für heute ist die Spracheingabe aufgebraucht. Morgen geht es wieder.',
   tipp:'Zum Übernehmen tippe bitte auf einen der Knöpfe.',
   ip:'Gerade zu viele Anfragen, versuch es in einer Stunde wieder.',
@@ -122,6 +123,8 @@ async function siStart(z, a){
   catch (e) { if (siRec === tok) siRec = null; siSession(); return siMeld(k, e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? SI_T.erlaubnis : SI_T.mikro, 1); }
   if (siRec !== tok) { siSpuren(stream); siSession(); return; } /* inzwischen beendet */
   tok.stream = stream;
+  /* Angehaltenen Audio-Kontext erst fortsetzen (höchstens 0,8 s), dann „hört zu“ zeigen: sonst fehlte der Satzanfang in Pegel und Ersatzaufnahme */
+  if (sqAC && sqAC.state !== 'running' && typeof sqAC.resume === 'function') { try { await siFrist(sqAC.resume(), 800); } catch (e) { /* läuft ohne weiter, siWeiter versucht es erneut */ } if (siRec !== tok) { siAufraeumen(tok); return; } }
   const typ = siTyp(); let mr = null;
   try { mr = new MediaRecorder(stream, typ ? {mimeType:typ, audioBitsPerSecond:32000} : {audioBitsPerSecond:32000}); }
   catch (e) { try { mr = new MediaRecorder(stream); } catch (e2) { elog(e2); } }
@@ -132,12 +135,15 @@ async function siStart(z, a){
   try { mr.start(250); } catch (e) { elog(e); siRec = null; siAufraeumen(tok); return siMeld(k, SI_T.mikro, 1); }
   tok.t0 = Date.now();
   /* Pegel für die Pause: über den vorhandenen Audio-Kontext (sqAC aus 42), ohne den Typ der Audio-Sitzung zurückzusetzen */
-  try { const c = sqAC; if (c) { const src = c.createMediaStreamSource(stream), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an); tok.src = src; tok.an = an; tok.pegel = true; tok.buf = new Float32Array(an.fftSize); tok.leise = Date.now(); } } catch (e) { elog(e); }
+  try { const c = sqAC; if (c) { siWeiter(c); const src = c.createMediaStreamSource(stream), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an); tok.src = src; tok.an = an; tok.pegel = true; tok.buf = new Float32Array(an.fftSize); tok.leise = Date.now(); siPcmAn(tok, c, src); } } catch (e) { elog(e); }
   tok.tm = setInterval(() => siTick(tok), 100);
   render();
 }
+/* Nach der Mikrofon-Frage hält iOS den Audio-Kontext gern an: fortsetzen, sonst fehlen Pegel (Pause) und Ersatzaufnahme */
+const siWeiter = c => { try { if (c && c.state !== 'running' && typeof c.resume === 'function') Promise.resolve(c.resume()).catch(() => {}); } catch (e) { elog(e); } };
 function siTick(tok){
   if (siRec !== tok) return;
+  if (tok.an && sqAC && sqAC.state !== 'running') { tok.luecke = true; siWeiter(sqAC); } /* Lücke: „keine Sprache“ ist dann nicht sicher */
   const t = Date.now() - tok.t0;
   if (tok.an) { try { tok.an.getFloatTimeDomainData(tok.buf); let q = 0; for (let i = 0; i < tok.buf.length; i++) q += tok.buf[i] * tok.buf[i]; const rms = Math.sqrt(q / tok.buf.length);
     if (rms > tok.maxRms) tok.maxRms = rms;
@@ -153,7 +159,31 @@ function siStop(){
   try { if (tok.mr && tok.mr.state !== 'inactive') tok.mr.stop(); else siFertig(tok); } catch (e) { elog(e); siFertig(tok); }
   render();
 }
-function siAufraeumen(tok){ try { if (tok.src) tok.src.disconnect(); } catch (e) { elog(e); } tok.src = null; tok.an = null; siSpuren(tok.stream); tok.stream = null; siSession(); }
+/* Korrektur „erste Frage schlägt fehl“ (23.12.2026): Auf dem iPhone kam von der ersten Aufnahme nach dem Öffnen am Server so gut wie
+   nichts an (Protokoll: 400 input = unter 200 Byte). Darum läuft über den Audio-Kontext des Pegels eine Ersatzaufnahme mit
+   (16 kHz, mono, nur im Arbeitsspeicher, höchstens 60 s). Gesendet wird sie nur, wenn die Aufnahme des Rekorders unbrauchbar ist. */
+function siPcmAn(tok, c, src){
+  try { if (typeof c.createScriptProcessor !== 'function' || !(c.sampleRate > 0)) return;
+    const n = c.createScriptProcessor(4096, 1, 1), q = c.sampleRate / 16000; tok.pcm = []; tok.pn = n;
+    n.onaudioprocess = ev => { if (siRec !== tok || !tok.pcm) return; const x = ev.inputBuffer.getChannelData(0), y = new Int16Array(Math.floor(x.length / q));
+      for (let i = 0; i < y.length; i++) { const v = Math.floor(i * q), b = Math.min(x.length, Math.max(v + 1, Math.floor((i + 1) * q))); let s = 0; for (let k = v; k < b; k++) s += x[k];
+        y[i] = Math.round(Math.max(-1, Math.min(1, s / (b - v))) * 32767); }
+      tok.pcm.push(y); };
+    src.connect(n); n.connect(c.destination); /* ohne Ziel läuft der Knoten nicht; er gibt nur Stille aus */
+  } catch (e) { elog(e); tok.pcm = null; }
+}
+/* Ersatzaufnahme als WAV; null, wenn sie zu kurz (unter 0,4 s), ganz still oder unvollständig ist (über 0,7 s kürzer als die
+   Aufnahme): ein halber Satz geht nie hinaus, ihm könnte das „nicht“ fehlen */
+function siWav(tok, ms){
+  const L = tok.pcm || []; tok.pcm = null; const n = Math.min(SI_MAX * 16000, L.reduce((s, y) => s + y.length, 0));
+  if (n < 6400 || n / 16 < (ms || 0) - 700 || !L.some(y => y.some(v => v !== 0))) return null;
+  const u = new Uint8Array(44 + 2 * n), d = new DataView(u.buffer), t = (o, s) => { for (let i = 0; i < s.length; i++) u[o + i] = s.charCodeAt(i); };
+  t(0, 'RIFF'); d.setUint32(4, 36 + 2 * n, true); t(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 16000, true); d.setUint32(28, 32000, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); t(36, 'data'); d.setUint32(40, 2 * n, true);
+  let o = 0; for (const y of L) for (let i = 0; i < y.length && o < n; i++, o++) d.setInt16(44 + 2 * o, y[i], true);
+  return u;
+}
+function siAufraeumen(tok){ try { if (tok.pn) { tok.pn.onaudioprocess = null; tok.pn.disconnect(); } } catch (e) { elog(e); } tok.pn = null; try { if (tok.src) tok.src.disconnect(); } catch (e) { elog(e); } tok.src = null; tok.an = null; siSpuren(tok.stream); tok.stream = null; siSession(); }
 /* Kurze Störung (Netz weg, Server oder Anbieter gerade nicht erreichbar): einmal wiederholen, aber nur, wenn sie schnell kam.
    Abgelehnte Anfragen (Code, Grenzen, Budget, Eingabe) und Zeitüberschreitungen werden nie wiederholt. */
 const siGrund = j => j && typeof j.grund === 'string' ? j.grund : '';
@@ -161,7 +191,7 @@ const siWieder = (s, j, t0) => Date.now() - t0 < 12e3 && !(typeof navigator !== 
   && (s === 0 || s === 500 || s === 504 || (s === 502 && ['', 'netz', 'stt-server', 'ki-server'].includes(siGrund(j))));
 const siPause = () => new Promise(r => setTimeout(r, 400));
 /* Fehler mit Stelle, Grund und Dauer ins Fehlerprotokoll (nur auf diesem Gerät, ohne Satz oder Aufnahme) */
-function siProt(wo, s, j, t0){ if (s === 200) return; const g = siGrund(j) || (j && typeof j.error === 'string' ? j.error : ''); elog(`${wo}: ${s || 'keine Verbindung'}${g ? ' ' + g.slice(0, 24) : ''}, nach ${Math.round((Date.now() - t0) / 1e3)} s`, 'Anfrage'); }
+function siProt(wo, s, j, t0, zus){ if (s === 200) return; const g = siGrund(j) || (j && typeof j.error === 'string' ? j.error : ''); elog(`${wo}: ${s || 'keine Verbindung'}${g ? ' ' + g.slice(0, 24) : ''}, nach ${Math.round((Date.now() - t0) / 1e3)} s${zus ? ', ' + zus : ''}`, 'Anfrage'); }
 /* Aufnahme fertig: Spuren stoppen, an den Vermittler, Text ins Feld. Die Aufnahme bleibt nur in dieser Funktion im Speicher. */
 async function siFertig(tok){
   if (tok.fertig) return; tok.fertig = true;
@@ -170,19 +200,33 @@ async function siFertig(tok){
   if (!tok.mr) return render();
   const typ = String(tok.mr.mimeType || siTyp() || 'audio/webm').split(';')[0];
   let blob = new Blob(tok.chunks, {type:typ}); tok.chunks = [];
-  if (ms < SI_MIN_MS || !blob.size || (tok.pegel && tok.maxRms > 0 && !tok.sprach)) return siMeld(k, SI_T.nichts);
+  const wav = siWav(tok, ms);
+  if (ms < SI_MIN_MS || (tok.pegel && tok.maxRms > 0 && !tok.sprach && !tok.luecke)) return siMeld(k, SI_T.nichts);
   if (blob.size > SI_AUDIO_MAX) return siMeld(k, SI_T.lang, 1);
   const dev = copuDev(true); if (!dev) return siMeld(k, SI_T.fehler, 1);
   siBusy = {k}; render();
-  let s = 0, j = null;
+  /* Als Bytes aus dem Arbeitsspeicher senden, nicht als Blob: Safari kann einen Blob mit leerem Inhalt verschicken */
+  let roh = null; try { roh = new Uint8Array(await siFrist(blob.arrayBuffer(), 3e3)); } catch (e) { elog(e, 'Aufnahme'); }
+  const nR = roh ? roh.length : 0, gut = nR >= SI_BYTE_MIN, Q = [];
+  if (gut || (!wav && nR)) Q.push({typ, b:roh}); if (wav) Q.push({typ:'audio/wav', b:wav});
+  if (!gut) elog(`Umschrift: Rekorder lieferte nur ${nR} von ${blob.size} Byte in ${Math.round(ms / 1e3)} s${wav ? ', Ersatzaufnahme gesendet' : ''}`, 'Anfrage');
+  blob = null; roh = null;
+  if (!Q.length) { siBusy = null; return siMeld(k, SI_T.leer, 1); }
+  /* Zustimmung inzwischen widerrufen: nichts (mehr) senden und nichts übernehmen */
+  const ende = () => { if (siOk()) return false; siBusy = null; render(); return true; };
+  if (ende()) return;
+  let q = Q[0], s = 0, j = null;
   const ruf = async () => { s = 0; j = null; try { const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) { elog(e); } }, 30e3);
-    try { const r = await fetch('/api/sprache/text', {method:'POST', headers:{'content-type':typ, 'x-coach-team':coKiTeam(), 'x-coach-geraet':dev.id, 'x-sprache-sprache':lang() === 'en' ? 'en' : 'de', 'x-sprache-dauer':String(Math.round(ms))}, body:blob, signal:ctl ? ctl.signal : undefined});
+    try { const r = await fetch('/api/sprache/text', {method:'POST', headers:{'content-type':q.typ, 'x-coach-team':coKiTeam(), 'x-coach-geraet':dev.id, 'x-sprache-sprache':lang() === 'en' ? 'en' : 'de', 'x-sprache-dauer':String(Math.round(ms))}, body:q.b, signal:ctl ? ctl.signal : undefined});
       s = r.status; try { j = await r.json(); } catch (e) { j = null; } }
     finally { clearTimeout(tm); }
   } catch (e) { s = 0; } };
-  const t0 = Date.now(); await ruf(); if (siWieder(s, j, t0)) { await siPause(); await ruf(); }
-  siProt('Umschrift', s, j, t0);
-  blob = null; siBusy = null;
+  const t0 = Date.now(), zus = () => `${q.b.length} Byte ${q.typ.replace('audio/', '')}`; await ruf(); if (siWieder(s, j, t0)) { await siPause(); if (ende()) return; await ruf(); }
+  if (ende()) return;
+  siProt('Umschrift', s, j, t0, zus());
+  /* Aufnahme nicht angekommen oder für den Dienst nicht lesbar: einmal mit der Ersatzaufnahme, die Person muss nicht neu sprechen */
+  if (Q[1] && (s === 400 || s === 415 || (s === 502 && ['http', 'format'].includes(siGrund(j))))) { q = Q[1]; const t1 = Date.now(); await ruf(); siProt('Umschrift Ersatz', s, j, t1, zus()); if (ende()) return; }
+  siBusy = null;
   if (s === 200 && j && typeof j.text === 'string') {
     siBuch(Math.max(ms / 1e3, isFinite(+j.sek) ? +j.sek : 0)); try { save(); } catch (e) { elog(e); }
     const t = j.text.replace(/\s+/g, ' ').trim();
@@ -194,7 +238,7 @@ async function siFertig(tok){
      413 „size“: zu lange Aufnahme, verworfen; die vom Server gebuchten Sekunden zählen auch hier */
   if (s === 413 && j && isFinite(+j.sek) && +j.sek > 0) { siBuch(+j.sek); try { save(); } catch (er) { elog(er); } }
   try { coKiErr(e ? 'si-' + e : 'si-http-' + s); } catch (er) { elog(er); }
-  siMeld(k, s === 0 ? SI_T.netz : e === 'rate' ? SI_T.tag : e === 'rate-ip' ? SI_T.ip : e === 'budget' ? SI_T.budget : e === 'team' ? SI_T.team : e === 'config' ? SI_T.config : e === 'size' || s === 413 ? SI_T.lang : SI_T.fehler, 1);
+  siMeld(k, s === 0 ? SI_T.netz : e === 'rate' ? SI_T.tag : e === 'rate-ip' ? SI_T.ip : e === 'budget' ? SI_T.budget : e === 'team' ? SI_T.team : e === 'config' ? SI_T.config : e === 'size' || s === 413 ? SI_T.lang : s === 400 ? SI_T.leer : SI_T.fehler, 1);
 }
 /* Erkannten Text in das Feld des Mikrofons setzen (an vorhandenen Text angehängt). Nichts wird gesendet oder ausgeführt (A1). */
 function siFokus(id){ setTimeout(() => { try { const el = document.getElementById(id); if (el && !el.disabled) { if (el.tagName === 'TEXTAREA') siWachs(el); el.focus({preventScroll:false}); const n = (el.value || '').length; if (typeof el.setSelectionRange === 'function') el.setSelectionRange(n, n); } } catch (e) { elog(e); } }, 0); }
@@ -384,7 +428,7 @@ async function siSprich(t, nurSys){
     const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = () => { if (siPlaySrc === s) siPlaySrc = null; }; siPlaySrc = s; s.start(0);
     /* Sicherung: endet die Wiedergabe ohne onended (unterbrochener Kontext), hängt „spricht“ nicht */
     setTimeout(() => { if (siPlaySrc === s) siPlaySrc = null; }, Math.round(((b && b.duration) || 30) * 1e3) + 2e3);
-  } catch (e) { elog(e); sys(); }
+  } catch (e) { elog(e, 'Stimme'); sys(); }
   finally { if (siSprLad === gen) siSprLad = -1; }
 }
 /* Nach einer Frage per Sprache (coWuNachSend): Antwort vorlesen, wenn eingeschaltet. Gilt genau einmal je Senden. */

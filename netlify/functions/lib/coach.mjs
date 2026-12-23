@@ -24,9 +24,9 @@ export const KI_BUDGET_STD = 4.75e6;
 /* Bricht eine abgeschickte Anfrage ab (Zeitlimit, Netzfehler), kommt keine Verbrauchsangabe zurück, Anthropic rechnet sie
    aber womöglich ab: pauschal buchen, damit das Budget nicht unbemerkt überzogen wird: 6.000 Einheiten (2,4 Cent), etwas mehr als ein Spruch. */
 export const KI_PAUSCHAL = 6000;
-/* F74: Der Prompt von „Frag Caden“ ist viel länger als der des Spruchs. Mit Fast Mode darum aus der wirklichen Länge: etwa 3 Zeichen je
-   Token, alles neu in den Zwischenspeicher (1,25), dazu 1.000 Tokens Ausgabe (×5), alles doppelt wie in kiTokens. */
-export const kiPauschal = (paket, prompt, schnell) => schnell ? Math.max(KI_PAUSCHAL, Math.round(2 * (1.25 * ([].concat(prompt).join('').length + JSON.stringify(paket).length) / 3 + 5 * 1000))) : KI_PAUSCHAL;
+/* F74: Der Prompt von „Frag Caden“ ist viel länger als der des Spruchs. Mit Fast Mode darum aus der wirklichen Länge: gemessen etwa 1,8 Zeichen je
+   Token (23.12.2026: 31.400 Tokens), alles neu in den Zwischenspeicher (1,25), dazu 1.000 Tokens Ausgabe (×5), alles doppelt wie in kiTokens. */
+export const kiPauschal = (paket, prompt, schnell) => schnell ? Math.max(KI_PAUSCHAL, Math.round(2 * (1.25 * ([].concat(prompt).join('').length + JSON.stringify(paket).length) / 1.8 + 5 * 1000))) : KI_PAUSCHAL;
 export const KI_ANTWORT_SCHEMA = {type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false};
 export const KI_FELDER = ['spruch'];
 export const KI_EFFORT = 'medium';
