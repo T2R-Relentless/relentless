@@ -218,7 +218,7 @@ function coWuAnrede(st){
    F54 (w5): bis zu 6 Runden, g bis 300 Zeichen, 4 KB, neue Themen; lokale Absagen (Sperrthemen) gehen nie mit. */
 function coWuVerlauf(faden, mitFit, L, w5, wis){ /* wis (F74): Paket w4 mit Wissensantworten, bis zu CW_NF Runden in der Größe von w5 */
   const lg = w5 || wis, N = w5 ? CO_W5_NF : wis ? CW_NF : CO_WU_NF, G = lg ? CO_W5_G : 200, MX = lg ? CO_W5_VL_MAX : CO_WU_VL_MAX, TH = w5 ? [...CO_WU_THEMEN, ...CO_W5_THEMEN] : wis ? [...CO_WU_THEMEN, 'ernaehrung'] : CO_WU_THEMEN;
-  const out = (Array.isArray(faden) ? faden : []).filter(r => !(r && r.res && r.res.quelle === 'absage')).slice(-N).map(r => {
+  const out = (Array.isArray(faden) ? faden : []).filter(r => !(r && ((r.res && r.res.quelle === 'absage') || cwGesF(r.f)))).slice(-N).map(r => {
     const res = (r && r.res) || {}, a = res.ant && typeof res.ant === 'object' ? res.ant : {}, ak = CO_WU_AKT.includes(res.aktion) ? res.aktion : CO_WU_AKT.includes(a.aktion) ? a.aktion : 'keine';
     const thema = ak === 'antwort' && TH.includes(res.thema) ? res.thema : 'plan', tg = x => CO_WU_TAGE.includes(x) ? x : 'keiner';
     let g = coWuOhneNamen(coWuNfG(res), L).replace(/\s+/g, ' ').trim(); if (coWuGesund(g) || (thema === 'fitness' && !mitFit)) g = '';
@@ -1069,7 +1069,7 @@ async function coWuSend(nf){
   /* F74: Essstörung vor „krank“; schwanger, Herz und Medikamente sowie Schmerzmittel mit festem Text (48r) */
   { let v = null; const fd = nf ? [...(st.faden || []), {f:st.frage}] : []; try { v = cwVorGes(txt, g, fd); } catch (e) { elog(e); }
     if (nf && !v && !g) { try { g = cwFdKrank(fd); } catch (e) { elog(e); } } /* früher im Faden genannte Krankheit */
-    if (v === 'ess') g = {g:'ess', w:''}; else if (v) { coW5Auf = false; coWuSt = cwFest(txt, nf, st, v.k); render(); return coWuNachSend(); } }
+    if (v === 'ess') g = {g:'ess', w:''}; else if (v) { coW5Auf = false; coWuSt = cwFest(txt, nf, st, v.k, v.plan); render(); return coWuNachSend(); } }
   if (g) { /* F65: si (Satz per Sprache, Text A3), kopf (B6), nz (Notiz im selben Satz, nur im Gerät gespeichert; nicht bei Nachfragen) */
     let nz = ''; if (!nf) { try { const x = siNzErk(txt); if (x) nz = siNzSpeichern(x); } catch (e) { elog(e); } }
     let kopf = false; try { kopf = g.g === 'warn' && siKopf(txt); } catch (e) { elog(e); }
@@ -1101,7 +1101,7 @@ async function coWuSend(nf){
   const dev = copuDev(true); if (!dev) { if (nf) return nfE('fehler'); coWuSt = {...st, st:'fehler', code:'fehler', open:true}; render(); return coWuNachSend(); }
   if (!nf) coGdCur = 0; /* F54: neues Gespräch, noch kein Gedächtnis-Eintrag */
   coGdUndo = null; /* neue Frage: „Rückgängig“ des Gedächtnisses verfällt */
-  const faden = nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], paket = coWuPaket(txt, faden), tok = {};
+  const faden = nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], paket = coWuPaket(txt, faden), jung = !!paket.u18, tok = {}; /* jung: merken, cwAlt nimmt u18 aus dem Paket */
   coWuSt = nf ? {...st, busy:tok, nfErr:'', txt, open:true} : {st:'sendet', txt, open:true}; render();
   let s = 0, j = null;
   const ruf = async () => { s = 0; j = null; try {
@@ -1119,7 +1119,7 @@ async function coWuSend(nf){
   T2.r++; /* F44: jede Anfrage zählt für CO_WU_R, nur verwertbare Antworten für CO_WU_N */
   if (s === 0) { zeig(nf ? {...st, nfErr:'netz', txt, open:true} : {st:'fehler', code:'netz', txt, open:true}); coKiErr('wu-netz'); }
   else if (s === 200) {
-    const res = coWuPruef(j, {frage:txt, fit:paket.fit || null, verlauf:paket.verlauf || [], rf:!!nf && !!st.rf, w5:paket.v === 'w5' ? paket : null, cw:paket.wis ? {jung:!!paket.u18, krank:cwKrank(), alter:[txt, ...faden.map(r => r.f)].map(cwAlterTxt).find(Boolean) || 0} : null}); coW5Auf = false; if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.aktion === j.aktion && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
+    const res = coWuPruef(j, {frage:txt, fit:paket.fit || null, verlauf:paket.verlauf || [], rf:!!nf && !!st.rf, w5:paket.v === 'w5' ? paket : null, jung, cw:paket.wis ? {jung, krank:cwKrank(), alter:[txt, ...faden.map(r => r.f)].map(cwAlterTxt).find(Boolean) || 0} : null}); coW5Auf = false; if (!coWuForm(j)) coKiErr('wu-form'); else if (res.ok && res.aktion === j.aktion && res.grund === CO_WU_FIX[res.aktion] && j.grund) coKiErr('wu-grund'); else if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') coKiErr('wu-antwort');
     if (res.quelle === 'ersatz' && res.thema !== 'ablehnen') dfxKz('leer'); /* F59: Frage ohne Antwort (Ersatzsatz), nur lokal gezählt */
     if (coWuForm(j) && res.quelle !== 'ersatz' && !res.nz) { T2.n++; /* nicht verstanden, Ersatztext und verworfene Rückfrage zählen nicht */
       if (!nf && paket.v === 'w5') { try { coGdNeu(txt, res); } catch (e) { elog(e); } } } /* F54: Gedächtnis, je Gespräch ein Eintrag */

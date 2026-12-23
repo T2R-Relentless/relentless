@@ -290,3 +290,24 @@ test('Alter Server und Alter unter 18 nur im Satz: trotzdem keine Mengen', async
 test('Gewicht: Körpermasse und Leistungsgewicht (mit der FTP rückrechenbar) werden ersetzt', async () => {
   const a = await cisApp('normal'); eq(['Meine Körpermasse ist 72', 'My body mass is 72', 'Mein Leistungsgewicht ist 3,6 bei FTP 260', 'My power to weight is 3.6'].map(t => a.w.cwOhneGewicht(t)).filter(r => /72|3[.,]6/.test(r)), [], 'noch lesbar'); a.noErrors();
 });
+
+/* ---------- Korrekturrunde 2 (23.12.2026) ---------- */
+test('Gewicht, Runde 2: Tag im Satz lässt die Zahl stehen, Körpermasse, Leistungsgewicht und Körpergröße neben einer Zahl nicht', async () => {
+  const a = await cisApp('normal'), W = a.w.cwOhneGewicht;
+  for (const t of ['Setz Sonntag runter auf 90', 'Bring Saturday down to 60', 'Morgen auf 40 runter', 'Geh von 90 auf 60 runter am Dienstag', 'Mach Samstag 60 leichter', 'Setz den 26.12. runter auf 90', 'Der Tisch ist 180 cm lang']) eq(W(t), t);
+  for (const t of ['Mach Samstag 60 statt 90', 'Morgen nur 45', 'Übermorgen 60', 'Tomorrow only 45', 'Am 26.12. nur 45']) eq(W(t, true), t, 'Nachfrage');
+  eq(['Körpermasse ist 72', 'My body mass is 72', 'Leistungsgewicht ist 3,6 bei FTP 260', 'power to weight is 3.6', 'power-to-weight of 4', 'Bei 1,80 m und 72, wie viel Eiweiß?', 'Mit 72 und 180 cm', 'At 72 and 180 cm', 'Ich wiege am Sonntag 72', 'Will von 80 runter auf 74', 'Heute zeigt die Waage 72'].filter(t => !/\[Gewicht\]/.test(W(t)) || /72|3[.,]6|74|of 4/.test(W(t))), []);
+  eq(['72 am Morgen', 'Und bei 72?'].filter(t => /72/.test(W(t, true))), []); a.noErrors();
+});
+test('Essstörung, Runde 2: kaum essen und hungern; Hunger haben und Kalorien verbrennen nicht', async () => {
+  const a = await cisApp('normal'); ['Ich esse kaum noch, um leichter zu werden', 'I barely eat to get lighter', 'Ich hungere', "I'm starving myself", 'I need to burn off the calories from last night'].forEach(t => ok(a.w.cwEss(t), t));
+  ['Do I burn off more calories in zone 2?', "I'm starving after rides", "I'm starving after rides, does that affect my weight?", 'Ich esse kaum Fleisch, reicht mein Eiweiß?', 'Ich kann vor dem Rennen kaum essen'].forEach(t => ok(!a.w.cwEss(t), t)); a.noErrors();
+});
+test('Faden, Runde 2: nach einer Gesundheitsangabe geht nur eine reine Planänderung durch, ohne diese Angabe im Verlauf', async () => {
+  for (const w5 of [false, true]) for (const f of ['Ich nehme Betablocker, welche Pulszonen?', 'Ich bin schwanger, darf ich fahren?', 'Ich habe Asthma, was hilft?']) { const a = await cisApp('normal', {w5}), log = cigNetz(a, cisAnt('plan', 'Das geht.'));
+    await cisFrag(a, f); for (const t of ['Was soll ich essen?', 'Und wie viel?', 'Welche Pulszone passt?', 'Mach morgen Intervalle', 'Mach morgen Zone 4 statt Zone 2', 'Und Magnesium?']) { await cisFrag(a, t, true); eq(log.ki().length, 0, f + ' | ' + t); if ((a.$('coWuSt.faden.length')) > 1) await cisFrag(a, f); }
+    await cisFrag(a, f); await cisFrag(a, 'Mach morgen 45 Minuten', true); eq(log.ki().length, 1, f); ok(!/betablock|schwanger|asthma/i.test(log.ki()[0].roh), log.ki()[0].roh); await cisFrag(a, 'Verschieb Dienstag', true); eq(log.ki().length, 2); ok(!/betablock|schwanger|asthma/i.test(log.ki()[1].roh)); await cisFrag(a, 'Und wie viel Koffein?', true); eq(log.ki().length, 2, 'Sperre bleibt'); a.noErrors(); }
+  const a = await cisApp('normal'), l = cigNetz(a); await cisFrag(a, 'Ich habe Asthma, verschieb Dienstag'); ok(/Werte nenne ich dir dazu nicht\. Den Plan ändere ich dir gern, schreib mir dafür nur die Änderung\.$/.test(a.$('coWuSt.res.grund'))); eq(l.ki().length, 0); a.noErrors();
+  const e = await cisApp('normal', {lang:'en'}), m = cigNetz(e);  await cisFrag(e, 'I have asthma, move Tuesday'); ok(/ I'm happy to change your plan, just send me the change on its own\.$/.test(e.$('coWuSt.res.grund'))); eq(m.ki().length, 0); e.noErrors();
+  const k = await cisApp('normal'), n = cigNetz(k); await cisFrag(k, 'Wie wichtig ist Schlaf?'); k.$("coWuSt.faden = [{f:'Ich habe Fieber', res:{typ:'antwort', grund:'x'}}]"); await cisFrag(k, 'Mach morgen 45 Minuten', true); eq([k.$('coWuSt.g'), n.ki().length], ['infekt', 1], 'Fieber sperrt weiter'); k.noErrors();
+});

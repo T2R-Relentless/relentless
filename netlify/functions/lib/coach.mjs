@@ -119,7 +119,7 @@ export function kiAntwort(a){
 /* Fast Mode kostet das Doppelte: zählt doppelt, damit das Monatsbudget in Euro gleich bleibt */
 const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = Math.round(((+u.input_tokens || 0) + (+u.output_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + .1 * (+u.cache_read_input_tokens || 0)) * (u.speed === 'fast' ? 2 : 1)); return isFinite(n) && n > 0 ? n : 0; };
 /* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz.
-   Bei zeit und netz ist tokens die Pauschale kiPauschal. F41: o.schema und o.antwort (Formprüfung) als Parameter,
+   Bei zeit und netz ist tokens die Pauschale: bei zeit kiPauschal (die Anfrage lief und wird berechnet), bei netz KI_PAUSCHAL. F41: o.schema und o.antwort (Formprüfung) als Parameter,
    ohne Angabe Spruch-Schema und kiAntwort. */
 export async function kiAufruf(paket, o){
   o = o || {}; const f = o.fetch || globalThis.fetch, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.frist || KI_FRIST); let pr;
@@ -142,7 +142,7 @@ export async function kiAufruf(paket, o){
     let a; try { a = JSON.parse(b.text); } catch (e) { return {ok:false, code:'format', tokens}; }
     const antwort = (o.antwort || kiAntwort)(a, paket); if (!antwort) return {ok:false, code:'format', tokens};
     return {ok:true, antwort, tokens};
-  } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:kiPauschal(paket, pr || KI_PROMPT, !!o.schnell)}; }
+  } catch (e) { const zeit = !!e && e.name === 'AbortError'; return {ok:false, code:zeit ? 'zeit' : 'netz', tokens:zeit ? kiPauschal(paket, pr || KI_PROMPT, !!o.schnell) : KI_PAUSCHAL}; }
   finally { clearTimeout(tm); }
 }
 

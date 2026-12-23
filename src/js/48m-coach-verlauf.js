@@ -404,10 +404,10 @@ function coW5AntRes(a, o){
   const L = coW5L(), pk = o.w5, x = coW5X.get(pk) || {sicher:[]}, sicher = x.sicher || [], th = a.thema, fwTag = x.fwTag || null;
   const done = r => ({...r, mehr:r.mehr || [], sicher, ...(fwTag ? {fwTag} : {})});
   const base = {ok:false, typ:'antwort', aktion:'antwort', thema:th, zeilen:[], hin:[], ant:a}, ers = () => done({...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'});
-  if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit, {jung:!!(o.cw && o.cw.jung)}));
+  if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit, {jung:!!(o.jung || (o.cw && o.cw.jung))}));
   const g = String(a.grund || '').trim(), M0 = coKiSz(String(a.mehr || '').trim());
   if (th === 'ablehnen') { const r = coWuAntRes(a, o.frage, o.fit); return done({...r, mehr:[]}); }
-  const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung() || !!(o.cw && o.cw.jung)};
+  const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung() || !!(o.jung || (o.cw && o.cw.jung))};
   const prof = CO_W5_THEMEN.includes(th) ? th : null;
   const chk = (s, mehr) => { const r = chk0(s, mehr); return r && coDaText(r, pk) ? r : ''; }; /* F63: AU-21 bis AU-24 in jedem Satz */
   const chk0 = (s, mehr) => {

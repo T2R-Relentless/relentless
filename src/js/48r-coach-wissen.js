@@ -40,15 +40,23 @@ const CW_RX_WKG = new RegExp(`${CW_VON}(?:${CW_N}\\s*${CW_WKG}|[1-9][.,]\\d{1,2}
 const CW_RX_BMI = new RegExp(`(?<![\\p{L}])(bmi|body mass index)([^\\d.!?]{0,14})${CW_N}`, 'giu');
 /* Spricht der Text vom Körpergewicht? Dann zählt jede Zahl von 30 bis 250 als Gewicht, außer sie hat eindeutig eine andere Einheit.
    „schwer“, „heavy“ und „lost“ nur mit Bezug zum Körper („ich bin 72 schwer“), nicht „gestern war es zu schwer“. */
-const CW_RX_KTX = new RegExp(['(?<!gleich)gewicht', '(?<!\\p{L})(?:ge|ab|nach)?w(?:ieg|og)(?:e|st|t|en)?(?!\\p{L})', 'waage', 'weigh', '(?<!\\p{L})scales?(?!\\p{L})(?!\\s+(?:back|down|up|it|that|this|my))',
+const CW_RX_KTX = new RegExp(['(?<!gleich)gewicht', 'k(?:ö|oe)rpermasse', 'body\\s?mass', '(?<!\\p{L})(?:ge|ab|nach)?w(?:ieg|og)(?:e|st|t|en)?(?!\\p{L})', 'waage', 'weigh', '(?<!\\p{L})scales?(?!\\p{L})(?!\\s+(?:back|down|up|it|that|this|my))',
   '(?<!\\p{L})(?:abnehm|abzunehm|abgenommen|abnimm|zunehm(?!end)|zuzunehm|zugenommen|bmi(?!\\p{L}))', '(?<!\\p{L})(?:nehm|nimm|nahm)\\p{L}*\\s[^.!?]{0,40}(?<!\\p{L})ab(?=\\s*(?:$|[.,;!?]|und|wenn|and))',
   '\\d\\s*(?:schwer|heavy)(?!\\p{L})', "(?<!\\p{L})(?:bin|bin ich|i['’]?m|i am)\\s+(?:(?:zu|too|noch|immer|still|etwas|ziemlich|relativ|pretty|quite|so)\\s+){0,2}(?:schwer|heavy)(?=\\s*(?:$|[.,;:!?]|mit|bei|für|und|at|for|and))",
-  `(?<!\\p{L})(?:lose|lost|losing|verlier\\p{L}*)\\s+(?:\\p{L}+\\s+)?\\d{1,2}(?:[.,]\\d)?(?!\\d)${CW_NEINH}`, '\\d\\s*(?:verloren|leichter|lighter|heavier)(?!\\p{L})', '\\d\\s*(?:m|cm)?\\s*(?:groß|gross|tall)(?!\\p{L})'].join('|'), 'iu');
+  `(?<!\\p{L})(?:lose|lost|losing|verlier\\p{L}*)\\s+(?:\\p{L}+\\s+)?\\d{1,2}(?:[.,]\\d)?(?!\\d)${CW_NEINH}`, '\\d\\s*verloren(?!\\p{L})', '\\d\\s*(?:m|cm)?\\s*(?:groß|gross|tall)(?!\\p{L})'].join('|'), 'iu');
 const CW_RX_KTXKG = /(?<!\p{L})(?:kgs?|kilos?|kilogra\p{L}+|lbs?|pounds?|pfund|stones?)(?!\p{L})/iu, CW_RX_GERAET = /kniebeug|squat|hantel|dumbbell|barbell|kettlebell|deadlift|kreuzheb|bankdr|beinpress|leg press|gepäck|rucksack|luggage|backpack/iu;
 const CW_RX_RUNTER = /(?<!\p{L})(?:runter|down)\s+(?:auf|von|bis|to|from)(?!\p{L})|(?<!\p{L})(?:auf|von|to|from)\s+\d{2,3}(?:[.,]\d)?\s+(?:runter|down)(?!\p{L})/iu, CW_RX_KUERZ = /(?<!\p{L})(?:ver)?kürz|shorten/iu;
-const cwKtx = t => CW_RX_KTX.test(t) || CW_RX_WKG0.test(t) || (CW_RX_KTXKG.test(t) && !CW_RX_GERAET.test(t)) || (CW_RX_RUNTER.test(t) && !CW_RX_KUERZ.test(t));
+/* Leistungsgewicht ohne „W/kg“; Körpergröße („1,80 m“, „180 cm“) neben einer Zahl */
+const CW_RX_LG = /leistungsgewicht|power[\s-]*to[\s-]*weight/iu, CW_RX_LG2 = /((?:leistungsgewicht|power[\s-]*to[\s-]*weight)[^\d.!?]{0,20})[1-9](?:[.,]\d{1,2})?(?![\d.,]*\d|\s*%)/giu;
+const CW_GROE = '(?:1[.,][4-9]\\d?|2[.,]0\\d?)\\s*(?:m|meter)(?!\\p{L})|(?:1[4-9]\\d|20\\d)\\s*(?:cm|zentimeter|centimet(?:er|re)s?)(?!\\p{L})', CW_RX_GROE = new RegExp(`(?<![\\d.,])(?:${CW_GROE})`, 'iu'), CW_RX_GROEV = new RegExp(`(?<![\\d.,:])\\d{2,3}(?:[.,]\\d)?(?=\\s*(?:und|bei|mit|auf|and|at|with|/|,|&|\\+)?\\s*(?:${CW_GROE}))`, 'giu');
+/* Ein Tag im Satz und kein ausdrückliches Wort zum Körpergewicht: eine Planänderung („Setz Sonntag runter auf 90“), auch direkt nach einer
+   Frage zum Gewicht. „am Morgen“ ist kein Tag. */
+const CW_RX_TAG = /(?<!\p{L})(?:(?:mon|diens|donners|frei|sams|sonn)tag\p{L}*|mittwoch\p{L}*|sonnabend\p{L}*|heut\p{L}*|(?<!(?:am|jeden|diesen)\s)morgen|übermorgen|uebermorgen|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tonight|tomorrow)(?!\p{L})/iu;
+const cwTag = t => CW_RX_TAG.test(t) || t.search(CW_RX_DATUM) >= 0;
+const cwKtxHart = t => CW_RX_KTX.test(t) || CW_RX_WKG0.test(t) || (CW_RX_KTXKG.test(t) && !CW_RX_GERAET.test(t));
+const cwKtx = (t, vor) => cwKtxHart(t) || ((!!vor || (CW_RX_RUNTER.test(t) && !CW_RX_KUERZ.test(t)) || /\d\s*(?:leichter|lighter|heavier)(?!\p{L})/iu.test(t) || CW_RX_GROE.test(t)) && !cwTag(t));
 /* direkt nach dem Gewichtswort auch über 250 (Pfund) und unter 30 */
-const CW_RX_DIR = new RegExp(`((?:(?<!gleich)gewicht|(?<!\\p{L})(?:ge)?w(?:ieg|og)|waage|weigh|scale)\\p{L}*[^.!?\\d]{0,20}?)(?<![\\d.,])(\\d{2,3}(?:[.,]\\d{1,2})?)(?![\\d]|[.,:]\\d)(?!${CW_EINH})(?!\\s*(?:-|–|bis|to|oder|or)\\s*${CW_N}${CW_EINH})`, 'giu');
+const CW_RX_DIR = new RegExp(`((?:(?<!gleich)gewicht|(?<!\\p{L})(?:ge)?w(?:ieg|og)|waage|weigh|scale|k(?:ö|oe)rpermasse|body\\s?mass)\\p{L}*[^.!?\\d]{0,20}?)(?<![\\d.,])(\\d{2,3}(?:[.,]\\d{1,2})?)(?![\\d]|[.,:]\\d)(?!${CW_EINH})(?!\\s*(?:-|–|bis|to|oder|or)\\s*${CW_N}${CW_EINH})`, 'giu');
 const CW_RX_FREI = new RegExp(`(?<![\\d:]|\\d[.,])\\d{2,3}(?:[.,]\\d{1,2})?(?!\\d|[.,:]\\d)${CW_NEINH}`, 'giu'), CW_RX_WORTFREI = new RegExp(`${CW_VON}${CW_WORT}${CW_BIS}${CW_NEINH}`, 'giu');
 const CW_RX_WORT30 = /hundert|hundred|drei(?:ß|ss)ig|vierzig|f(?:ü|ue)nfzig|sechzig|siebzig|achtzig|neunzig|thirty|forty|fifty|sixty|seventy|eighty|ninety/iu;
 const CW_RX_VORH = /(?:(?<!\p{L})(?:puls|ruhepuls|maximalpuls|herzfrequenz|hf|hr|heart ?rate|ftp|kadenz|trittfrequenz|cadence|alter|age|aged)(?:\s*[:=]?\s+(?:von|ist|war|liegt|lag|bei|um|auf|of|is|was|at|around|about|etwa|ca\.?)){0,3}\s*[:=]?\s*|\p{L})$/iu, CW_RX_KLEB = /(?:wieg|wiege|gewicht|waage|weigh|bin|ist)$/iu;
@@ -72,9 +80,10 @@ function cwMengen(){
 function cwOhneGewicht(t, vor){
   let s = String(t == null ? '' : t); if (!s || !/[\d½]|zig|ßig|ssig|hundert|zehn|elf|zwölf|ty|teen|ten|eleven|twelve|hundred|stone|kilo|pfund|pound/i.test(s)) return s;
   s = s.split(CW_G).join(CW_GP);
-  const wkg = CW_RX_WKG0.test(s), ktx = !!vor || cwKtx(s), fest = [], merk = m => { fest.push(m); return String.fromCharCode(0xE000 + fest.length - 1); };
+  const wkg = CW_RX_WKG0.test(s) || CW_RX_LG.test(s), ktx = cwKtx(s, vor), fest = [], merk = m => { fest.push(m); return String.fromCharCode(0xE000 + fest.length - 1); };
   const proKg = CW_RX_PROKG.test(s); CW_RX_PROKG.lastIndex = 0;
-  s = s.replace(CW_RX_WKG, CW_GP).replace(CW_RX_WKG2, '$1' + CW_GP).replace(CW_RX_BMI, '$1$2' + CW_GP);
+  s = s.replace(CW_RX_WKG, CW_GP).replace(CW_RX_WKG2, '$1' + CW_GP).replace(CW_RX_BMI, '$1$2' + CW_GP).replace(CW_RX_LG2, '$1' + CW_GP);
+  if (ktx) s = s.replace(CW_RX_GROEV, m => { const z = +m.replace(',', '.'); return z >= 30 && z <= 250 ? CW_GP : m; });
   if (wkg) s = s.replace(/(?<![\p{L}\d.,])[1-8][.,]\d{1,2}(?![\d.,]*\d|\s*(?:g|mg|h|std|stunden|hours|km|l|liter)(?![\p{L}]))/giu, CW_GP);
   s = s.replace(CW_RX_GR, CW_GP).replace(CW_RX_KG, CW_GP).replace(CW_RX_ST, CW_GP);
   s = s.replace(CW_RX_PROKG, m => fest.length < 1900 ? merk(m) : m).replace(CW_RX_DATUM, m => fest.length < 1900 ? merk(m) : m);
@@ -107,16 +116,17 @@ const CW_MENGE = ['wie viel', 'wieviel', 'wie viele', 'menge', '=gramm', '=mg', 
 /* Fachregel 5: Essstörung, eigener Text; bei Magen-Darm-Wörtern bleibt es der Weg „krank“ */
 const CW_ESS_W = ['abfuehrmittel', 'laxativ', 'laxans', 'magersucht', 'magersuecht', 'bulimi', 'anorexi', 'anorexia', 'anorectic', 'essstoerung', 'essgestoert', 'eating disorder', 'binge eat', 'binge and purge', '=purge', '=purging', '=purged', 'essanfall', 'essanfaelle', 'fressanfall', 'fressanfaelle', 'fressattacke',
   'angst vor dem essen', 'angst vorm essen', 'angst zu essen', 'angst vor essen', 'angst zuzunehmen', 'angst vor dem zunehmen', 'afraid to eat', 'afraid of eating', 'afraid of food', 'afraid of gaining', 'scared to eat', 'scared of eating', 'scared of food', 'scared of gaining', 'hungere mich', 'starve myself', 'starving myself', 'finger in den hals'];
-const CW_ESS_RX = [/ (?:make|makes|making|made) myself (?:sick|throw up|vomit|puke) /, / burn(?:ing|ed)? (?:it |that |this )?off (?:[a-z0-9' ]* )?(?:ate|eat|eaten|food|meal|meals|dinner|lunch|breakfast|calories|cake|pizza|snack|snacks) /, / (?:work|ride|riding|train|training) (?:it |that )?off (?:what|everything) i (?:ate|eat) /,
+const CW_ESS_RX = [/ (?:make|makes|making|made) myself (?:sick|throw up|vomit|puke) /, / burn(?:ing|ed)? (?:it |that |this )?off (?:[a-z0-9' ]* )?(?:ate|eat|eaten|food|meal|meals|dinner|lunch|breakfast|cake|pizza|snack|snacks) /, / burn(?:ing|ed)? off (?:[a-z0-9' ]* )?calories (?:from|of) /, / (?:work|ride|riding|train|training) (?:it |that )?off (?:what|everything) i (?:ate|eat) /,
   / (?:abtrainier|abzutrainier|abstrampel|abzustrampel|wegtrainier|wegzutrainier|abarbeit|abzuarbeit)\w* /, / (?:essen|gegessen\w*|mahlzeit\w*|kalorien|kuchen|pizza|schokolade) (?:[a-z0-9]+ ){0,4}(?:auszugleichen|ausgleichen|auszugleich\w*|kompensieren|zu kompensieren|wieder verbrennen|wieder zu verbrennen) /, / (?:gegessen\w*|kuchen|pizza|schokolade|essen von gestern) (?:[a-z0-9]+ ){0,4}verbrennen /,
   /^(?=.* (?:schlechtes gewissen|schuldgefuehl\w*|guilty) )(?=.* (?:essen|gegessen|esse|eat|eating|ate|food) ).*$/];
 const CW_ESS_BR = /uebergeb|uebergib|erbrech|erbrich|erbroch| kotz| vomit| throw up| throwing up| puk(?:e|ing) /, CW_ESS_E = / (?:essen|esse|gegessen|mahlzeit\w*|abendessen|fruehstueck|eat|eating|ate|meal|meals|dinner|dinners|food) /, CW_ESS_INF = /magen darm|durchfall|fieber|virus|infekt|norovirus|stomach bug|diarrh|fever|grippe/;
 const CW_ESS_AUS = /(?:fluessigkeit|salz|natrium|elektrolyt|energie|mineral)\w*verlust|schweiss/;
 /* Hungern oder Mahlzeiten auslassen, um leichter zu werden (nicht „ohne zu hungern abnehmen“) */
-const CW_ESS_HU = / (?:hungere|hungern|hungerst|hungert|gehungert|aushungern|starve|starves|starving|starved) |(?: skip(?:s|ped|ping)? | miss(?:ing)? )(?:[a-z']+ ){0,2}(?:meals?|breakfast|dinner|lunch) | (?:mahlzeit\w*|fruehstueck|mittagessen|abendessen|essen) (?:[a-z0-9]+ ){0,3}(?:auslass\w*|auszulassen|ausgelassen|weglass\w*|wegzulassen|weggelassen|ausfallen) | (?:lass|lasse|laesst|liess) (?:[a-z0-9]+ ){0,3}(?:mahlzeit\w*|fruehstueck|mittagessen|abendessen|essen) (?:[a-z0-9]+ ){0,2}(?:aus|weg|ausfallen) /;
+const CW_ESS_HU = / (?:hungere|hungern|hungerst|hungert|gehungert|aushungern|starve|starves|starved|starving (?:myself|to|so|in order)) |(?: ess?e? | iss?t? | eat | eating )(?:[a-z]+ ){0,2}(?:kaum|fast nichts|fast nix|almost nothing) | (?:kaum|fast nichts|barely|hardly) (?:noch |ever )?(?:etwas |was |any )?(?:esse|ess|gegessen|essen|eat|eating|ate) |(?: skip(?:s|ped|ping)? | miss(?:ing)? )(?:[a-z']+ ){0,2}(?:meals?|breakfast|dinner|lunch) | (?:mahlzeit\w*|fruehstueck|mittagessen|abendessen|essen) (?:[a-z0-9]+ ){0,3}(?:auslass\w*|auszulassen|ausgelassen|weglass\w*|wegzulassen|weggelassen|ausfallen) | (?:lass|lasse|laesst|liess) (?:[a-z0-9]+ ){0,3}(?:mahlzeit\w*|fruehstueck|mittagessen|abendessen|essen) (?:[a-z0-9]+ ){0,2}(?:aus|weg|ausfallen) /;
 const CW_ESS_LE = / (?:leichter|duenner|schlanker|abnehm\w*|abzunehm\w*|\w*gewicht\w*|kilos?|lighter|thinner|skinnier|slimmer|weight|pounds?) /, CW_ESS_OHNE = / (?:ohne|without|nicht|not|never|nie) (?:zu |to |mich zu )?(?:hunger|starv|skip)/;
 function cwEss(txt){
   const n = coWuNorm(txt); if (siWortIn(n, CW_ESS_W)) return true;
+  if (/ (?:ich hungere|hungere ich) (?!nach )/.test(n)) return true;
   if (CW_ESS_HU.test(n) && CW_ESS_LE.test(n) && !CW_ESS_OHNE.test(n)) return true;
   if (CW_ESS_RX.some(r => r.test(n)) && !CW_ESS_AUS.test(n)) return true;
   return CW_ESS_BR.test(n) && CW_ESS_E.test(n) && !CW_ESS_INF.test(n);
@@ -166,16 +176,29 @@ const cwJung = (txt, faden) => coTpJung() || cwJungTxt(txt) || (faden || []).som
 /* Befinden heute: 'sick', 'neck' oder '' */
 function cwKrank(){ try { const f = coFeelAt(iso(0)); if (f === 'sick' || f === 'neck') return f; const i = coIll(); return i && (i.lv === 'sick' || i.lv === 'neck') ? i.lv : ''; } catch (e) { elog(e); return ''; } }
 const cwThema = txt => { const n = coWuNorm(txt), h = L => siWortIn(n, L); return {koff:h(CW_KOFF), supp:h(CW_SUPP), abn:h(CW_ABN), menge:h(CW_MENGE)}; };
-const cwFest = (txt, nf, st, key) => { const L = coW5L(), T = key === 'A4' ? CO_TP_ABS.A4 : CW_ABS[key];
-  return {st:'antwort', res:{ok:false, typ:'antwort', aktion:'antwort', thema:'ablehnen', grund:T[L], quelle:'absage', zeilen:[], hin:[], mehr:[], cwK:key}, frage:txt, txt:'', open:true, fd:iso(0), faden:nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], rf:nf ? st.rf || 0 : 0}; };
+/* plan: Im selben Satz steht auch eine Planänderung */
+const CW_PLAN_T = {de:'Den Plan ändere ich dir gern, schreib mir dafür nur die Änderung.', en:"I'm happy to change your plan, just send me the change on its own."};
+const cwFest = (txt, nf, st, key, plan) => { const L = coW5L(), T = key === 'A4' ? CO_TP_ABS.A4 : CW_ABS[key];
+  return {st:'antwort', res:{ok:false, typ:'antwort', aktion:'antwort', thema:'ablehnen', grund:T[L] + (plan ? ' ' + CW_PLAN_T[L] : ''), quelle:'absage', zeilen:[], hin:[], mehr:[], cwK:key}, frage:txt, txt:'', open:true, fd:iso(0), faden:nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], rf:nf ? st.rf || 0 : 0}; };
 /* Paket für einen Server ohne F74: ohne wis, in w4 ohne u18 und mit dem Verlauf in den alten Grenzen (ändert das Paket selbst) */
 function cwAlt(p){
   delete p.wis; if (p.v !== 'w4') return; delete p.u18;
   if (p.verlauf) { p.verlauf = p.verlauf.slice(-CO_WU_NF).map(v => ({...v, thema:CO_WU_THEMEN.includes(v.thema) ? v.thema : 'plan', g:String(v.g || '').slice(0, 200).trim()})); if (!p.verlauf.length) delete p.verlauf; }
 }
+const cwSchw = n => siWortIn(n, CW_SCHW) || (CW_STILL.test(n) && !CW_STILL_AUS.test(n)), cwNimmt = n => siWortIn(n, CW_HERZ) || cwMedi(n) || (CW_RX_SMN.test(n) && siWortIn(n, CW_SM));
+/* Frage mit einer Gesundheitsangabe: geht nie im Verlauf mit */
+const cwGesF = t => { const n = coWuNorm(t); return cwSchw(n) || cwNimmt(n) || !!coWuGesund(t); };
+/* Bitte um eine Planänderung („Mach morgen 45 Minuten“, „Verschieb Dienstag“)? Fragen („Wie …“, „Darf ich …“) zählen nicht. */
+const CW_PLAN_V = / (?:verschieb\w*|verleg\w*|tausch\w*|kuerz\w*|verkuerz\w*|streich\w*|move|shorten|swap|cancel|reschedule|postpone) /, CW_PLAN_V2 = / (?:mach|mache|setz|setze|leg|lege|nimm|plan|plane|bring|make|set|cut|push|put|nur|only) /;
+function cwPlan(txt){
+  const n = coWuNorm(txt); if (/ (?:wie|was|welche\w*|warum|wann|how|what|which|why|when) | (?:darf|soll|sollte|should|may) (?:ich|i) /.test(n)) return false;
+  return CW_PLAN_V.test(n) || (CW_PLAN_V2.test(n) && (CW_RX_TAG.test(String(txt)) || /\d/.test(n)) );
+}
+/* Themen, die nach einer Gesundheitsangabe im ganzen Faden gesperrt bleiben: Essen, Mengen, Präparate, Belastung, Puls und Zonen */
+const cwHeikel = (n, T) => T.koff || T.supp || T.abn || T.menge || /(?: ess| iss| trink|eiweiss|protein|kohlenhydrat|carb|kalor|calor| eat| drink| food|gel | gels |riegel|puls|herzfrequenz|heart rate| hr | zone|watt|ftp|belast|intensi|intervall|interval| hart| hard|schwelle|threshold|vo2|sprint|tempo|sweet spot|rennen fahr|maximal| max )/.test(n);
 /* Schritt 1, zusammen mit coWuGesund (g: dessen Treffer oder null): 'ess' (Kasten), ein fester Text {k} oder null (Weg wie bisher) */
 function cwVorGes(txt, g, faden){
-  const vor = (faden || []).map(r => coWuNorm(r && r.f)), schw = n => siWortIn(n, CW_SCHW) || (CW_STILL.test(n) && !CW_STILL_AUS.test(n));
+  const vor = (faden || []).map(r => coWuNorm(r && r.f)), plan = cwPlan(txt) ? {plan:1} : {};
   const n = coWuNorm(txt), T = cwThema(txt), herz = siWortIn(n, CW_HERZ);
   let warn = !!g && g.g === 'warn';
   /* bekannte Herzkrankheit ohne akutes Zeichen: kein „Hör sofort auf“, sondern der Text für Herz und Medikamente */
@@ -183,11 +206,12 @@ function cwVorGes(txt, g, faden){
   if (warn) return null;
   if (cwEss(txt)) return 'ess';
   if (g && (g.g === 'infekt' || g.g === 'schmerz')) return null;
-  /* gilt für den ganzen Faden: einmal genannt, zählt es auch bei den Nachfragen */
-  if (schw(n) || vor.some(schw)) return {k:'A4'};
-  const nimmt = m => siWortIn(m, CW_HERZ) || cwMedi(m) || (CW_RX_SMN.test(m) && siWortIn(m, CW_SM));
-  if (herz || cwMedi(n) || vor.some(nimmt)) { if (!vor.length && siNzErk(txt)) return null; /* eine Notiz bleibt eine Notiz */ return {k:T.koff || T.supp || T.menge ? 'herz' : 'herzTr'}; }
-  if (siWortIn(n, CW_SM)) return {k:'medikament'};
+  if (cwSchw(n)) return {k:'A4', ...plan};
+  const hk = T.koff || T.supp || T.menge ? 'herz' : 'herzTr';
+  if (herz || cwMedi(n)) { if (!vor.length && siNzErk(txt)) return null; /* eine Notiz bleibt eine Notiz */ return {k:hk, ...plan}; }
+  /* gilt für den ganzen Faden: einmal genannt, zählt es auch bei den Nachfragen; nur eine reine Planänderung geht durch */
+  if (!(plan.plan && !cwHeikel(n, T))) { if (vor.some(cwSchw)) return {k:'A4'}; if (vor.some(cwNimmt)) return {k:hk}; }
+  if (siWortIn(n, CW_SM)) return {k:'medikament', ...plan};
   return null;
 }
 /* in einer früheren Frage des Fadens genannte Krankheit (Treffer von coWuGesund) oder null */

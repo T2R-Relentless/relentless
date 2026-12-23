@@ -171,7 +171,7 @@ test('Prompt mit wis ohne überholte Stellen; Sicherheitsregeln und älterer Pro
 });
 
 test('Budget: Abbruch bucht bei „Frag Caden“ nach der Prompt-Länge, beim Tagesspruch weiter 4000 Tokens', async () => {
-  const K = await cisLib('coach-wunsch'), C = await cisLib('coach'), a = await cisApp('normal', {w5:true}), p = K.kiWuPaket(JSON.parse(a.$("JSON.stringify(coWuPaket('Was bringt Koffein?', []))"))), weg = async () => { throw new TypeError('netz'); };
-  const r = await C.kiAufruf(p, {key:'k', fetch:weg, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true}); eq([r.ok, r.code], [false, 'netz']); ok(r.tokens > 40000 && r.tokens < 70000, String(r.tokens));
-  eq((await C.kiAufruf(p, {key:'k', fetch:weg})).tokens, 4000); a.noErrors();
+  const K = await cisLib('coach-wunsch'), C = await cisLib('coach'), a = await cisApp('normal', {w5:true}), p = K.kiWuPaket(JSON.parse(a.$("JSON.stringify(coWuPaket('Was bringt Koffein?', []))"))), weg = async () => { throw new TypeError('netz'); }, zeit = async () => { throw new DOMException('x', 'AbortError'); };
+  const r = await C.kiAufruf(p, {key:'k', fetch:zeit, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true}); eq([r.ok, r.code], [false, 'zeit']); ok(r.tokens > 40000 && r.tokens < 70000, String(r.tokens));
+  eq((await C.kiAufruf(p, {key:'k', fetch:weg, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true})).tokens, 4000, 'ohne Verbindung'); eq((await C.kiAufruf(p, {key:'k', fetch:zeit})).tokens, 4000); a.noErrors();
 });
