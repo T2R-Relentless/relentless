@@ -3,7 +3,7 @@
    (vor dem Start: die erste) ist offen, jede andere klappt über <details> auf, ohne render(). Ein Tipp auf eine Woche öffnet sie.
    Keine neue Rechnung: Stunden aus foWochen (30a, wie die Saison-Skyline), Phasen und Farben aus phases(p), Erholung wie im
    Plan-Generator (genWeekCore), Stunden je Monat aus tbSeason (41). Alles eckig. Der Aufbau-Effekt läuft bei jedem Aufruf der Seite
-   (hsAnimAb), dauert höchstens 1,6 s, ändert nur Deckkraft und Maßstab und fehlt bei „Bewegung reduzieren“. */
+   (hsAnimAb), dauert höchstens 1,75 s (unter HS_ANIM_MS), ändert nur Deckkraft und Maßstab und fehlt bei „Bewegung reduzieren“. */
 let gzAuf = {}, gzMon = false; /* Aufgeklapptes: beim Öffnen der Seite zu (goPg), bei „Zurück“ (goBack) wie verlassen */
 const gzRec = (p, w, P) => (recWk(p, w) || (p.recW || []).includes(w) || !!P.rec) && P.key !== 'taper';
 function gzZu(w){ goWeek(w); goPg('week'); }
@@ -15,7 +15,7 @@ function gzLage(p){
   /* Reihenfolge am Zeitstrahl: Phasen, nach der letzten Phase vor einem weiteren A-Event dessen Zeile, am Ende das Hauptevent bzw. Planende */
   L.zl = []; D.ph.forEach((P, k) => { const n = D.ph[k + 1]; L.zl.push({P}); if (P.ev && !P.ev.main && (!n || n.ev !== P.ev)) L.zl.push({A:P.ev}); });
   L.zl.push({A:{date:endOf(p), name:ev ? p.eventName || '' : '', main:true}});
-  L.s = Math.min(160, 800 / L.zl.length); return L;
+  L.s = Math.min(240, 900 / L.zl.length); return L;
 }
 function gzKopf(L){
   const {p, cw, tot, rest} = L, zu = L.ev ? 'zum Event' : 'zum Planende', fert = L.vorbei ? tot : L.live ? cw - 1 : 0; /* geschafft = abgeschlossene Wochen */
@@ -34,7 +34,7 @@ function gzWochen(P, L, akt){
   const z = os.map((o, i) => { const w = o.w, rec = gzRec(p, w, P), cur = w === L.cw, sb = L.ev ? subsInWeek(p, w) : []; er = er || rec;
     const nm = sb.map(s => String(s.name || '').replace(/[„“”]/g, '')).filter(Boolean).join(', ').slice(0, 88);
     const say = `Woche ${w}, ${f1(o.pm / 60)} Std. geplant${rec ? ', Erholungswoche' : ''}${nm ? `, Event: „${nm}“` : ''}`;
-    return `<button class="gz-w${rec ? ' gz-er' : ''}${cur ? ' gz-cu' : ''}${akt && w < L.cw ? ' gz-al' : ''}" onclick="gzZu(${ja(w)})" aria-label="${esc(say)}"${cur ? ' aria-current="true"' : ''}><span class="gz-ba"><i style="height:${Math.max(2, Math.round(40 * o.pm / L.mx))}px${akt ? `;--b:${Math.round(i * Math.min(30, 200 / n))}ms` : ''}"></i></span><span class="gz-nr">${sb.length ? gzFahne(11) : ''}${w}</span></button>`; }).join('');
+    return `<button class="gz-w${rec ? ' gz-er' : ''}${cur ? ' gz-cu' : ''}${akt && w < L.cw ? ' gz-al' : ''}" onclick="gzZu(${ja(w)})" aria-label="${esc(say)}"${cur ? ' aria-current="true"' : ''}><span class="gz-ba"><i style="height:${Math.max(2, Math.round(52 * o.pm / L.mx))}px${akt ? `;--b:${Math.round(i * Math.min(30, 150 / n))}ms` : ''}"></i></span><span class="gz-nr">${sb.length ? gzFahne(11) : ''}${w}</span></button>`; }).join('');
   return `<div class="gz-ws" style="--n:${gzSp(n)}">${z}</div><p class="gz-kl gz-lg" data-nogl><span>Balkenhöhe: geplante Stunden.</span>${er ? ' <span>Gestrichelt: Erholungswoche.</span>' : ''}</p>`;
 }
 function gzPhase(P, L, j){
@@ -55,7 +55,7 @@ function gzEvent(A, L, j){
 const gzMonate = () => tbSeason();
 function gzSeite(p){
   const L = gzLage(p);
-  return `<div id="fx-gz" class="${L.an >= 0 ? 'gz-an' : ''}" style="--l:${Math.round(L.s)}ms${L.an > 0 ? `;--gzv:-${Math.round(L.an)}ms` : ''}">${gzKopf(L)}<ol class="gz-tl" id="gz-tl">${L.zl.map((z, j) => z.P ? gzPhase(z.P, L, j) : gzEvent(z.A, L, j)).join('')}</ol>${gzMonate()}</div>`;
+  return `<div id="fx-gz" class="${L.an >= 0 ? 'gz-an' : ''}" style="--l:${Math.round(L.s)}ms;--dm:${Math.round(100 + L.zl.length * L.s)}ms${L.an > 0 ? `;--gzv:-${Math.round(L.an)}ms` : ''}">${gzKopf(L)}<ol class="gz-tl" id="gz-tl">${L.zl.map((z, j) => z.P ? gzPhase(z.P, L, j) : gzEvent(z.A, L, j)).join('')}</ol>${gzMonate()}</div>`;
 }
 /* „Wusstest du schon?“, Neuigkeiten und Suche: zur aktuellen Phase, Fokus auf ihrem Knopf */
 function gzDyk(){ navGo('state'); goPg('overview'); dykFocus(document.getElementById('gz-hier') ? 'gz-hier' : 'fx-gz', '#gz-go'); }
