@@ -24,6 +24,9 @@ export const KI_BUDGET_STD = 3e6;
 /* Bricht eine abgeschickte Anfrage ab (Zeitlimit, Netzfehler), kommt keine Verbrauchsangabe zurück, Anthropic rechnet sie
    aber womöglich ab: pauschal buchen, damit das Budget nicht unbemerkt überzogen wird. */
 export const KI_PAUSCHAL = 4000;
+/* F74: Der Prompt von „Frag Caden“ ist viel länger als der des Spruchs. Mit Fast Mode darum aus der wirklichen Länge: etwa 3 Zeichen je
+   Token, alles neu in den Zwischenspeicher (1,25), dazu 1.000 Tokens Ausgabe, doppelt gezählt wie in kiTokens. */
+export const kiPauschal = (paket, prompt, schnell) => schnell ? Math.max(KI_PAUSCHAL, Math.round(2 * (1.25 * ([].concat(prompt).join('').length + JSON.stringify(paket).length) / 3 + 1000))) : KI_PAUSCHAL;
 export const KI_ANTWORT_SCHEMA = {type:'object', properties:{spruch:{type:'string'}}, required:['spruch'], additionalProperties:false};
 export const KI_FELDER = ['spruch'];
 export const KI_EFFORT = 'medium';
@@ -116,13 +119,13 @@ export function kiAntwort(a){
 /* Fast Mode kostet das Doppelte: zählt doppelt, damit das Monatsbudget in Euro gleich bleibt */
 const kiTokens = j => { const u = j && obj(j.usage); if (!u) return 0; const n = Math.round(((+u.input_tokens || 0) + (+u.output_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + .1 * (+u.cache_read_input_tokens || 0)) * (u.speed === 'fast' ? 2 : 1)); return isFinite(n) && n > 0 ? n : 0; };
 /* Ergebnis: {ok:true, antwort, tokens} oder {ok:false, code, tokens}. code: http, ki-rate, ki-server, refusal, max_tokens, format, zeit, netz.
-   Bei zeit und netz ist tokens die Pauschale KI_PAUSCHAL. F41: o.schema und o.antwort (Formprüfung) als Parameter,
+   Bei zeit und netz ist tokens die Pauschale kiPauschal. F41: o.schema und o.antwort (Formprüfung) als Parameter,
    ohne Angabe Spruch-Schema und kiAntwort. */
 export async function kiAufruf(paket, o){
-  o = o || {}; const f = o.fetch || globalThis.fetch, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.frist || KI_FRIST);
+  o = o || {}; const f = o.fetch || globalThis.fetch, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.frist || KI_FRIST); let pr;
   try {
     /* F54: Prompt und Schema dürfen vom Paket abhängen (Wunsch-Weg: w5 mit Ergänzung und eigenem Schema) */
-    const pr = typeof o.prompt === 'function' ? o.prompt(paket) : o.prompt, sc = typeof o.schema === 'function' ? o.schema(paket) : o.schema;
+    pr = typeof o.prompt === 'function' ? o.prompt(paket) : o.prompt; const sc = typeof o.schema === 'function' ? o.schema(paket) : o.schema;
     const ruf = schnell => f(KI_URL, {method:'POST', headers:{'content-type':'application/json', 'x-api-key':String(o.key || ''), 'anthropic-version':KI_VERSION}, body:JSON.stringify(kiBody(paket, pr, sc, schnell)), signal:ctl.signal});
     let r = await ruf(!!o.schnell);
     /* Fast Mode ausgelastet (429/529): sofort einmal in normaler Geschwindigkeit, statt zu warten oder zu scheitern */
@@ -139,7 +142,7 @@ export async function kiAufruf(paket, o){
     let a; try { a = JSON.parse(b.text); } catch (e) { return {ok:false, code:'format', tokens}; }
     const antwort = (o.antwort || kiAntwort)(a, paket); if (!antwort) return {ok:false, code:'format', tokens};
     return {ok:true, antwort, tokens};
-  } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:KI_PAUSCHAL}; }
+  } catch (e) { return {ok:false, code:e && e.name === 'AbortError' ? 'zeit' : 'netz', tokens:kiPauschal(paket, pr || KI_PROMPT, !!o.schnell)}; }
   finally { clearTimeout(tm); }
 }
 

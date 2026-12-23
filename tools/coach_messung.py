@@ -185,6 +185,16 @@ def kosten(u, b):
     return round(((u.get('input_tokens') or 0) * p[0] + s5 * p[2] + s1 * p[3] + (u.get('cache_read_input_tokens') or 0) * p[4] + (u.get('output_tokens') or 0) * p[1]) / 1e6, 6)
 
 
+def buchen(r, b, hoechst):
+    """Kosten einer Anfrage. Ohne vollständige Verbrauchsangabe (Zeitüberschreitung, Netzfehler, abgerissener Strom) kann sie trotzdem
+    berechnet werden: dann der Höchstwert der Schätzung. Vom Server abgelehnte Anfragen (HTTP-Fehler) kosten nichts."""
+    if re.match(r'\d{3} ', r.get('fehler') or ''):
+        return {'kosten': 0}
+    if r.get('fehler') or not r.get('stopp') or not (r.get('usage') or {}).get('output_tokens'):
+        return {'kosten': round(hoechst, 6), 'kosten_geschaetzt': True}
+    return {'kosten': kosten(r['usage'], b)}
+
+
 def strom(zeilen, uhr):
     """Ereignisse lesen und Zeiten merken. uhr(): Sekunden seit dem Absenden."""
     r = {'t_ereignis': None, 't_block': None, 't_denken': None, 't_zeichen': None, 't_grund': None, 'usage': {}, 'stopp': None}
@@ -411,7 +421,7 @@ def main(args):
         key = getpass.getpass('API-Schlüssel (Eingabe bleibt unsichtbar): ').strip()
         if not key:
             sys.exit('Kein Schlüssel, nichts gesendet.')
-    Z, summe, abbruch, antw, kenn = [], 0.0, '', {}, {}
+    Z, summe, offen, abbruch, antw, kenn = [], 0.0, 0.0, '', {}, {}  # offen: teuerster Fall der gerade laufenden Anfrage
     try:
         for i, (name, f, lage, folge) in enumerate(S, 1):
             v, art = VARIANTEN[name], (name, f['vorlage'], f['id'] if not anzahl or f['art'] != 'wissen' else 'wissen')
@@ -419,24 +429,27 @@ def main(args):
                 kenn[art] = secrets.token_hex(6)
             p = folge_paket(f['paket'], f, antw.get((name, f['id'])), fakten) if folge else f['paket']
             b = anfrage_body(P, f, p, v, kenn.setdefault(art, secrets.token_hex(6)))
-            if summe + schaetzung(b, False)[1] > grenze:
+            hoechst = schaetzung(b, False)[1]
+            if summe + hoechst > grenze:
                 abbruch = 'Obergrenze %.2f $ erreicht, %d von %d Anfragen gesendet.' % (grenze, i - 1, len(S))
                 break
             print('%d/%d %s, %s, %s%s …' % (i, len(S), name, lage, f['id'], ' (Folge)' if folge else ''), end=' ', flush=True)
+            offen = 0.0 if probe else hoechst
             r, txt = attrappe(b, lage == 'warm') if probe else senden(b, key, P['version'])
             a, M = pruefen(txt, r, p, fakten)
             if not folge:
                 antw[(name, f['id'])] = a
             z = {'variante': name, 'modell': b['model'], 'effort': b['output_config']['effort'], 'fast': b.get('speed') == 'fast', 'id': f['id'], 'art': f['art'], 'sprache': f['sprache'], 'person': f['lage'], 'lage': lage, 'folge': folge, 'frage': p['wunsch'],
-                 **r, 'kosten': 0 if probe else kosten(r.get('usage') or {}, b), 'maengel': M, 'antwort': a}
-            summe += z['kosten']
+                 **r, **({'kosten': 0} if probe else buchen(r, b, hoechst)), 'maengel': M, 'antwort': a}
+            summe, offen = summe + z['kosten'], 0.0
             Z.append(z)
             print(M[0] if a is None and M else '%.1f s, %.4f $' % (r['t_gesamt'], z['kosten']), flush=True)
             if (r.get('fehler') or '').startswith('401'):
                 abbruch = 'Der Schlüssel wurde nicht angenommen.'
                 break
     except KeyboardInterrupt:
-        abbruch = 'Von Hand abgebrochen.'
+        summe += offen
+        abbruch = 'Von Hand abgebrochen.' + (' Laufende Anfrage mit dem Höchstwert %.2f $ gebucht.' % offen if offen else '')
     key = ''
     if not Z:
         sys.exit(abbruch or 'Keine Anfrage gesendet.')

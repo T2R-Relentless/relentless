@@ -169,3 +169,9 @@ test('Prompt mit wis ohne überholte Stellen; Sicherheitsregeln und älterer Pro
   ok(!/^- (?:en, )?ohne wis,/m.test(T) && !/Zahlen bei wissen/.test(T) && /Zahlen bei wissen/.test(T0), 'überholte Stellen nur ohne wis');
   ['GRENZEN, immer:', 'In der Antwort nie:', 'IMMER ablehnen', 'NIE, auch nicht auf Wunsch', 'Kein Ausgleichssport und keine Kraft am Ruhetag', 'AUFGABE:'].forEach(x => ok(T.includes(x), x)); a.noErrors();
 });
+
+test('Budget: Abbruch bucht bei „Frag Caden“ nach der Prompt-Länge, beim Tagesspruch weiter 4000 Tokens', async () => {
+  const K = await cisLib('coach-wunsch'), C = await cisLib('coach'), a = await cisApp('normal', {w5:true}), p = K.kiWuPaket(JSON.parse(a.$("JSON.stringify(coWuPaket('Was bringt Koffein?', []))"))), weg = async () => { throw new TypeError('netz'); };
+  const r = await C.kiAufruf(p, {key:'k', fetch:weg, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true}); eq([r.ok, r.code], [false, 'netz']); ok(r.tokens > 40000 && r.tokens < 70000, String(r.tokens));
+  eq((await C.kiAufruf(p, {key:'k', fetch:weg})).tokens, 4000); a.noErrors();
+});
