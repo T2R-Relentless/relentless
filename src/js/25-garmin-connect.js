@@ -110,10 +110,10 @@ async function gmSync(target, quiet){
       try {
         const {r, name} = await gmRide(g); const a = summarize(r, name); a.src = 'garmin'; a.gid = g.id; try { vzAttach(a, r); } catch (e) { elog(e); }
         if (target === 'hist') {
-          S.hist = S.hist || []; if (S.hist.some(m => m.id === a.id)) skip++;
+          S.hist = S.hist || []; const da = S.hist.find(m => m.id === a.id); if (da) { ekNach(da, a); skip++; }
           else { S.hist.push({...Object.fromEntries(Object.entries(a).filter(([k, v]) => v == null || typeof v !== 'object')), np:a.np || 0, m1:a.m1 || null, m5:a.m5 || null, m20:a.m20 || null, m60:a.m60 || null}); n++; }
         } else {
-          S.man = S.man || []; if (S.man.some(m => m.id === a.id)) skip++;
+          S.man = S.man || []; const da = S.man.find(m => m.id === a.id); if (da) { ekNach(da, a); skip++; }
           else { const hw = hrHist(r, 600); if (hw) a.hrW = hw; S.man.push(a); mfD.push(a.day); const sv = exeShow, st = streamOf(r), hh = hrHist(r); const e0 = exeAuto(a, st, hh), isX = !!(e0 && String(e0.k || '').startsWith('x-')), e = isX ? null : e0 || gmPrevWeek(a, st, hh); if (e) { nPl++; gmNews.push({k:e.k || exeShow, n:e.plan || e.n, s:e.score, pr:!!(e.pr && e.pr.length)}); } else if (isX) { nX++; gmNews.push({x:e0.id, n:e0.n, pr:!!(e0.pr && e0.pr.length)}); } if (quiet || !e) exeShow = sv; n++; }
         }
         seen.add(g.id);

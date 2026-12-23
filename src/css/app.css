@@ -1158,3 +1158,24 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .co-zeile-i>.co-name{margin-left:9px}
 .co-zusatz{position:relative;padding-left:10px;white-space:nowrap;color:var(--coach)}
 .co-punkt{position:absolute;left:3px;color:var(--ink)}
+/* F76: Seite „Effizienz und Entkopplung“ */
+:root{--ekPuls:#a83a6b}:root[data-theme=dark]{--ekPuls:#f08bb4}
+#fx-ek{--ekc:var(--hgc-pef)}#fx-ekef{--ekc:var(--teal)}
+.ek-gr{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.ek-m{display:block;font-size:12px;font-weight:400;line-height:1.45;color:var(--mute)}.ek-m2{font-size:12px;color:var(--mute)}.ek-nw{white-space:nowrap}
+.ek-h{font-weight:600;margin:18px 0 6px}
+.ek-z{border-top:1px solid var(--line)}.ek-s{padding:10px 0}
+.ek-k{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 0;background:none;border:0;color:inherit;font:inherit;font-size:14px;line-height:1.4;text-align:left;cursor:pointer}
+.ek-k > span{flex:1;min-width:0;overflow-wrap:anywhere}.ek-n{display:block;font-weight:600}.ek-w{font-size:16px;white-space:nowrap}
+.ek-pf{flex:none;fill:none;stroke:var(--teal);stroke-width:2}.ek-k[aria-expanded=true] .ek-pf{transform:rotate(180deg)}
+.ek-i{padding-bottom:10px}.ek-in{padding-left:12px;border-left:2px solid var(--line);margin-bottom:10px}.ek-in .ek-z:first-child{border-top:0}
+.ek-weg{margin-top:8px;overflow-wrap:anywhere}.ek-er{font-size:13px;line-height:1.5;color:var(--mute)}.ek-er p + p{margin-top:8px}.ek-er b{color:var(--ink)}
+.ek-l{min-height:44px;padding:0;background:none;border:0;color:var(--teal);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.ek-t{width:100%;margin-top:10px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ek-t th,.ek-t td{text-align:right;padding:6px 0 6px 8px;border-top:1px solid var(--line);font-weight:400}.ek-t thead th,.ek-t thead td{font-size:12px;font-weight:500;color:var(--mute);padding:3px 0 3px 8px;border-top:0;vertical-align:bottom}
+.ek-t th[scope=row]{text-align:left;padding-left:0;overflow-wrap:anywhere}.ek-t .ek-b th,.ek-t .ek-b td,.ek-t b{font-weight:700}.ek-np{white-space:nowrap}.ek-ta{margin:0 0 10px}.ek-ta thead th{padding:0}
+.ek-g{display:block;width:100%;margin-top:12px}.ek-g text{font-size:11px;fill:var(--mute)}.ek-g path{fill:none}.ek-g .ek-mt{font-size:12px;font-weight:700;fill:var(--ink);stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+.ek-li{stroke:var(--line)}.ek-l0{stroke:var(--mute);stroke-opacity:.6}.ek-5{stroke:var(--mute);stroke-dasharray:1 3;stroke-linecap:round}.ek-tr{stroke:var(--mute);stroke-dasharray:3 3}
+.ek-st{stroke:var(--ekc);stroke-width:1}.ek-stz{stroke-width:2}.ek-pu{fill:var(--panel);stroke:var(--ekc);stroke-width:1.5}.ek-puz{fill:var(--ekc)}
+.ek-g .ek-mi{stroke:var(--ink);stroke-width:2}.ek-kw{stroke:var(--hgc-pef);stroke-width:1.5}.ek-kp{stroke:var(--ekPuls);stroke-width:1.5}.ek-bl{stroke-opacity:.45}
+.ek-p{display:inline-block;width:9px;height:9px;margin-right:5px;border:1.5px solid var(--ekc);border-radius:50%}.ek-pz{background:var(--ekc)}.ek-m .ek-nw{margin-right:12px}

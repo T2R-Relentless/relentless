@@ -24,7 +24,7 @@ const HS_WG = {
 };
 /* F66: erlaubte Darstellungen je Wert (f66-fachregeln, Trainingswissenschaftler), die erste ist der Standard und entspricht F61/F62.
    z Zahl, r Ring, s 7-Tage-Linie, v Verlauf 7/28 Tage mit Normalbereich, b Wochenbalken, k Form-Kurve, e Bereitschaft. Kein Ring ohne Füllwert,
-   kein Verlauf für Schätzwerte, Gewicht nur als Zahl (Entscheidung A). a Verlauf der Entkopplung: jede Fahrt ein Punkt, feste 8 Wochen (F75). HS_WG_G: erlaubte Größen je Darstellung (Einheiten) */
+   kein Verlauf für Schätzwerte, Gewicht nur als Zahl (Entscheidung A). a Verlauf der Entkopplung: jede Fahrt ein Punkt, Zeitraum der vorhandenen Fahrten, höchstens 8 Wochen (F75, F76). HS_WG_G: erlaubte Größen je Darstellung (Einheiten) */
 const HS_WG_F = {wo:['r', 'z'], tsb:['s', 'v'], ctl:['z', 's', 'v'], ev:['z'], ftp:['z'], wkg:['z'], vo:['z'], sl:['r', 'z', 's', 'b'], hv:['s', 'z', 'v'], rh:['s', 'z', 'v'],
   bb:['r', 'z', 's'], st:['z', 's'], sp:['z', 'b'], it:['z', 'b'], ox:['z', 's'], re:['z', 's'], kg:['z'], tz:['b', 'z'], fk:['k'], be:['e'],
   pef:['z', 'a'], pdu:['z'], psw:['b', 'z']};
