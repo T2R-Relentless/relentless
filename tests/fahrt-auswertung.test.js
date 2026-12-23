@@ -847,7 +847,10 @@ test('F60 K2: R7 übernommen, danach „Hart“ für gestern – morgen bleibt u
 test('F60 K1: kurze Karte – Einordnung und Schlusssatz unter „Mehr“, „Frag den Coach“ unter „Mehr“ nur mit Auswertung, Begrüßung entfällt', async () => {
   const a = await dfApp(DF_PRO, {exe:DFZ_OVER}); dfFake(a); a.page(null);
   ok(a.$("!!document.querySelector('#fx-comehr #fx-dfxmehr')"), 'Einordnung unter „Mehr“'); ok(!a.$("!!document.querySelector('#fx-dfx #fx-dfxmehr')"), 'nicht im offenen Teil');
-  ok(a.$("!!document.querySelector('#fx-comehr #fx-cowu')"), '„Frag den Coach“ unter „Mehr“'); eq(a.$("document.querySelectorAll('#fx-cowu').length"), 1);
+  /* mit Spracheingabe steht das ganze Feld außerhalb von „Mehr“, ohne sie darunter */
+  ok(a.$("!!document.getElementById('si-heute') && !document.querySelector('#fx-comehr #fx-cowu')"), 'mit Mikrofon außerhalb von „Mehr“');
+  a.$('window.siT0 = window.MediaRecorder; window.MediaRecorder = undefined; render()'); ok(a.$("!!document.querySelector('#fx-comehr #fx-cowu')"), 'ohne Mikrofon unter „Mehr“'); a.$('window.MediaRecorder = window.siT0; render()');
+  eq(a.$("document.querySelectorAll('#fx-cowu').length"), 1);
   ok(!/Wie geht es dir\?/.test(dfCo(a)), 'keine Begrüßung: ' + dfCo(a));
   /* Reihenfolge: Vorschlag, Knöpfe, Daumen, Mehr */
   const y = dfJ(a, "['#fx-dfxvor', '.dfxth', '#fx-comehr'].map(s => document.querySelector('#fx-cocard ' + s).getBoundingClientRect().top)"); ok(y[0] < y[1] && Math.abs(y[1] - y[2]) <= 2, 'Reihenfolge, Daumen und „Mehr“ in einer Zeile ' + y);
