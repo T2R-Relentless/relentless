@@ -1266,7 +1266,7 @@ const CO_WU_ERR = {rate:'Für heute sind keine Fragen mehr frei. Morgen geht es 
   team:'Der Pro-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Coach Caden“ ändern.', config:'Der Dienst ist noch nicht eingerichtet.', netz:'Das hat gerade nicht geklappt. Versuch es später noch einmal.', fehler:'Das hat gerade nicht geklappt. Versuch es später noch einmal.'};
 function coWuBox(inner, warn){ return `<div class="mt-3 p-3" style="background:var(--tint);border:1px solid ${warn ? 'var(--coWarnLine)' : 'var(--line)'}">${inner}</div>`; }
 const coWuB = (fn, l, main) => `<button class="${main ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px"${coWuSt.busy ? ' disabled' : ''} onclick="${fn}">${l}</button>`; /* während einer Nachfrage gesperrt */
-const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(t)}</p>`;
+const coWuP = (t, st) => `<p class="mt-1 text-sm"${st ? ` style="${st}"` : ''}>${esc(cwNb(t))}</p>`;
 /* Gegenvorschlag: der feste Satz (CO_WU_FIX) wiederholt nur Titel und Zeile, dann entfällt er; gerechnete Gründe und Hinweise bleiben */
 const coWuGegenGr = r => Array.isArray(r.gs) || (!!r.grund && r.grund !== CO_WU_FIX[r.aktion]);
 /* F73: wie im Gespräch zuerst die Anrede (anr, nur erste Runde) und der Grund, darunter „Mein Vorschlag“; beim Gegenvorschlag (g) bleibt der Titel oben */

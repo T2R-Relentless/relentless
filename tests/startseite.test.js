@@ -148,7 +148,7 @@ test('Werte-Reihe: 2 Plätze bis 12 Einheiten, Reihen zu 4, Tausch bei doppelter
   eq(a.$('S.hs.wg'), [w0[1], w0[0]], 'getauscht, kein Wert doppelt'); eq(a.$('document.activeElement && document.activeElement.id'), 'hs-wg-0', 'Fokus bleibt in der Auswahl');
   const s1 = D.getElementById('hs-wg-1'); s1.value = 'ftp'; s1.dispatchEvent(new a.w.Event('change')); await a.tick(60); eq(a.$('S.hs.wg'), [w0[1], 'ftp']);
   a.w.hsWgSet(0, 'gibtsnicht'); a.w.hsWgSet(9, 'wo'); eq(a.$('S.hs.wg'), [w0[1], 'ftp'], 'ungültige Wahl ändert nichts');
-  ok([...D.querySelectorAll('#hs-wg-0 optgroup')].length === 2 && D.querySelectorAll('#hs-wg-0 option').length === 20, 'alle 20 Werte (F66: mit Trainingszeit, Form-Kurve, Bereitschaft) in zwei Gruppen');
+  ok([...D.querySelectorAll('#hs-wg-0 optgroup')].length === 2 && D.querySelectorAll('#hs-wg-0 option').length === 23, 'alle 23 Werte (F66: mit Trainingszeit, Form-Kurve, Bereitschaft; F75: Entkopplung, Ermüdungsresistenz, Empfinden) in zwei Gruppen');
   await hsTKlick(a, 'hs-fertig'); eq(hsTRinge(a).map(q => q.k), [w0[1], 'ftp']);
   /* Tippen öffnet die Seite mit demselben Wert */
   a.$("hsSave({wg:['ftp', 'tsb', 'vo', 'sl']})"); const ziel = k => { hsTRinge(a); const b = a.w.document.querySelector('#fx-hswg .hg-k-' + k).closest('button'); b.click(); return a.$('pg'); };
@@ -334,7 +334,7 @@ test('F62: „Wusstest du schon?“ und Neuigkeiten führen zur Werte-Reihe', as
 /* ---------- F66: große Widgets, Darstellung je Wert, Aufbau-Effekt (f66-fachregeln, Plan f66-plan) ---------- */
 /* Einen Platz (Objekt) vorn, dazu einen kleinen Wert (mindestens 2 Plätze); gibt die Grafik des ersten Platzes zurück */
 const hsTGr = (a, o, zw = 'wo') => { a.$(`hsSave({wg:[${JSON.stringify(o)}, ${JSON.stringify(zw)}]}); hsEdit = false; navGo(null)`);
-  const w = a.w.document.querySelector('#fx-hswg #hg-wz > .hs-wb .hs-gw'); ok(w, 'großer Platz da: ' + JSON.stringify(o)); return w; };
+  const w = a.w.document.querySelector('#fx-hswg #hg-wz > .hs-wp .hs-gw'); ok(w, 'großer Platz da: ' + JSON.stringify(o)); return w; };
 const hsTTx = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim();
 const hsTZl = w => hsTTx(w.querySelector('.hs-gzl'));
 const hsTSum = a => a.$('hsWgO().reduce((s, o) => s + o.g, 0)');
@@ -407,9 +407,9 @@ test('F66: höchstens 12 Einheiten: Zähler, Hinzufügen gesperrt, zu große Dar
 });
 
 test('F66: Darstellung nur in den erlaubten Formen je Wert (Fachregeln), Standard wie bisher; Gewicht nur Zahl, HFV und Ruhepuls ohne Ring', async () => {
-  /* f66-fachregeln, Tabelle „Kennzahl → erlaubte Formen“: z Zahl, r Ring, s 7-Tage-Linie, v Verlauf, b Wochenbalken, k Form-Kurve, e Bereitschaft */
-  const ERL = {sl:'rzsb', hv:'zsv', rh:'zsv', bb:'rzs', st:'zs', re:'zs', ox:'zs', sp:'zb', it:'zb', tz:'zb', wo:'rz', ctl:'zsv', tsb:'rsv', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e'};
-  const STD = {sl:'r', hv:'s', rh:'s', bb:'r', st:'z', re:'z', ox:'z', sp:'z', it:'z', tz:'b', wo:'r', ctl:'z', tsb:'s', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e'};
+  /* f66-fachregeln, Tabelle „Kennzahl → erlaubte Formen“: z Zahl, r Ring, s 7-Tage-Linie, v Verlauf, b Wochenbalken, k Form-Kurve, e Bereitschaft; F75 (f75-fachregeln): a Verlauf der Entkopplung */
+  const ERL = {sl:'rzsb', hv:'zsv', rh:'zsv', bb:'rzs', st:'zs', re:'zs', ox:'zs', sp:'zb', it:'zb', tz:'zb', wo:'rz', ctl:'zsv', tsb:'rsv', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e', pef:'za', pdu:'z', psw:'bz'};
+  const STD = {sl:'r', hv:'s', rh:'s', bb:'r', st:'z', re:'z', ox:'z', sp:'z', it:'z', tz:'b', wo:'r', ctl:'z', tsb:'s', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e', pef:'z', pdu:'z', psw:'b'};
   const a = await aeApp(); eq(Object.keys(a.$('HS_WG')).sort(), Object.keys(ERL).sort(), 'jeder Wert hat eine Regel');
   for (const k of Object.keys(ERL)) {
     a.$(`S.hs = {wg:[${JSON.stringify(k)}, ${JSON.stringify(k === 'ev' ? 'wo' : 'ev')}]}; save()`); eq(a.$('hsWgO()[0].f'), STD[k], 'Standard ' + k);
@@ -419,7 +419,7 @@ test('F66: Darstellung nur in den erlaubten Formen je Wert (Fachregeln), Standar
     ok(C.every(c => c.getBoundingClientRect().height >= 44), k + ': Tippflächen');
     eq(C.filter(c => c.getAttribute('aria-pressed') === 'true').length, 1, k + ': genau eine Darstellung gewählt');
     /* verbotene Form direkt aufgerufen: nichts passiert */
-    for (const f of 'zrsvbke'.split('').filter(f => !ERL[k].includes(f))) for (const g of [1, 2, 4]) { a.w.hsWgDar(0, f, g); eq(a.$('hsWgO()[0].f'), STD[k], `${k}: ${f}${g} abgelehnt`); }
+    for (const f of 'zrsvbkea'.split('').filter(f => !ERL[k].includes(f))) for (const g of [1, 2, 4]) { a.w.hsWgDar(0, f, g); eq(a.$('hsWgO()[0].f'), STD[k], `${k}: ${f}${g} abgelehnt`); }
   }
   /* ausdrücklich: Gewicht nur Zahl, Ruhepuls und HFV ohne Ring, Form-Kurve und Bereitschaft nur groß, Fitness-Verlauf nur 28 Tage */
   const chips = (k, zw = 'ev') => { a.$(`S.hs = {wg:[${JSON.stringify(k)}, '${zw}']}; save()`); const D = hsTEdit(a); a.w.hsWgAuf(0); return [...D.querySelectorAll('#fx-hswgd .hs-chip')].map(c => c.id.replace(/^hs-wf-0-/, '')); };
@@ -594,7 +594,7 @@ test('F66: 375 pt, hell und dunkel, gemischte Größen: Raster mit 4 Spalten, ni
   a.$("hsSave({wg:['sl', {k:'hv', f:'v', g:2, t:28}, 'rh', {k:'fk', f:'k', g:4}, {k:'tz', f:'b', g:2}, 'wo', 'tsb']})"); a.f.style.width = '375px'; await a.tick(30);
   for (const th of ['light', 'dark']) {
     a.$(`S.theme = '${th}'; document.documentElement.dataset.theme = '${th}'; hsEdit = false; navGo(null)`); await a.tick(30); const D = a.w.document, g = D.getElementById('hg-wz');
-    ok(g.classList.contains('hs-gx'), 'Raster für gemischte Größen'); const B = [...g.querySelectorAll(':scope > .hs-wb')]; eq(B.length, 7);
+    ok(g.classList.contains('hs-gx'), 'Raster für gemischte Größen'); const B = [...g.querySelectorAll(':scope > .hs-wp')]; eq(B.length, 7);
     const br = b => b.getBoundingClientRect(), W0 = br(g).width; B.forEach(b => { const r = br(b); ok(r.height >= 44 && r.width >= 44 && r.right <= 375.5, `Tippfläche ${b.className}: ${Math.round(r.width)}×${Math.round(r.height)}`);
       b.querySelectorAll('svg').forEach(s => ok(br(s).right <= r.right + .5 && br(s).left >= r.left - .5, 'Grafik im Platz')); });
     B.filter(b => b.classList.contains('hs-g4')).forEach(b => ok(br(b).width > W0 * .9, 'groß: ganze Breite'));

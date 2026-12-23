@@ -308,6 +308,8 @@ function cwAntRes(a, o){
 }
 
 /* ---------- Anzeige: „Für dich“, Hinweise, Quellen ---------- */
+/* Zahl und Einheit in der Anzeige nicht trennen (nur beim Zeichnen, der gespeicherte Text bleibt gleich) */
+const cwNb = t => String(t == null ? '' : t).replace(/(\d) (?=(?:mg|g|ml)(?![\p{L}]))/gu, '$1\u00a0');
 const CW_HIN = {
   koff:{de:'Nur für gesunde Erwachsene. Lass Koffein weg, wenn du krank oder schwanger bist, stillst, herzkrank bist oder Medikamente nimmst, und frag erst ärztlich nach.', en:'For healthy adults only. Skip caffeine if you are ill, pregnant, breastfeeding, have a heart condition or take medication, and ask a doctor first.'},
   alt:{de:'Für ältere Sportler gibt es kaum Daten. Fang mit der kleineren Menge an.', en:'There is little data for older athletes. Start with the smaller amount.'},
@@ -344,7 +346,7 @@ function cwUiOben(r){
   const cw = r && r.cw; if (!cw) return ''; const L = coW5L(), u = cwFuer(cw), p = (t, x) => `<p class="mt-2 text-sm"${x || ''}>${t}</p>`;
   const hin = cwHin(cw, L);
   const kn = [u.kg ? coWuB("cwZu('kg')", 'Gewicht eintragen', false) : '', u.geb ? coWuB("cwZu('geb')", 'Geburtsdatum eintragen', false) : ''].filter(Boolean).join('');
-  return `${u.txt ? `<p class="mt-2 text-sm" id="fx-cwfuer"><b>Für dich:</b> <span data-noi18n>${u.txt.includes('\n') ? u.txt.split('\n').map(z => `<span style="display:block">${esc(z)}</span>`).join('') : esc(u.txt)}</span></p>` : ''}${u.kg ? p('Trag dein Gewicht ein, dann rechne ich dir die Menge aus.') : ''}${u.geb ? p('Koffein rechne ich nur für Erwachsene um. Dafür brauche ich dein Geburtsdatum.') : ''}${kn ? `<div class="mt-2 flex flex-wrap gap-2">${kn}</div>` : ''}${hin.length ? `<p class="mt-2 text-xs" id="fx-cwhin" style="color:var(--mute)" data-noi18n>${esc(hin.join(' '))}</p>` : ''}`;
+  return `${u.txt ? `<p class="mt-2 text-sm" id="fx-cwfuer"><b>Für dich:</b> <span data-noi18n>${u.txt.includes('\n') ? u.txt.split('\n').map(z => `<span style="display:block;margin-top:8px">${esc(z)}</span>`).join('') : esc(u.txt)}</span></p>` : ''}${u.kg ? p('Trag dein Gewicht ein, dann rechne ich dir die Menge aus.') : ''}${u.geb ? p('Koffein rechne ich nur für Erwachsene um. Dafür brauche ich dein Geburtsdatum.') : ''}${kn ? `<div class="mt-2 flex flex-wrap gap-2">${kn}</div>` : ''}${hin.length ? `<p class="mt-2 text-xs" id="fx-cwhin" style="color:var(--mute)" data-noi18n>${esc(hin.join(' '))}</p>` : ''}`;
 }
 /* unter „Mehr erfahren“ */
 function cwUiUnten(r){ const q = cwQuellen(r && r.cw); return q.length ? `<p class="mt-2 text-xs" id="fx-cwquelle" style="color:var(--mute)" data-noi18n>${coW5L() === 'en' ? (q.length > 1 ? 'Sources' : 'Source') : q.length > 1 ? 'Quellen' : 'Quelle'}: ${esc(q.join(' · '))}</p>` : ''; }

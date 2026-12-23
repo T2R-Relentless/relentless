@@ -155,10 +155,10 @@ test('Koffein überall gleich: 2 bis 3 mg pro kg, höchstens 200 mg; unter 18 ni
   eq(a.$('JSON.stringify([S.plan, S.week])'), plan0, 'bestehender Plan unverändert'); a.noErrors();
 });
 
-test('Hinweis, Neuigkeiten 279 und Datenschutz (Deutsch und Englisch), Sprung ins Fragefeld', async () => {
+test('Hinweis, Neuigkeiten 280 und Datenschutz (Deutsch und Englisch), Sprung ins Fragefeld', async () => {
   const a = await cisApp('normal', {}); const d = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'cowis'))")); ok(d && /dykCoWu/.test(d[3]));
   a.$('dykCoWu()'); await a.tick(400); eq(a.$('document.activeElement.id'), 'coWuIn');
-  ok(a.$("WN_DATA['279'].length >= 1 && WN_DATA['279'].every(x => x.de && x.en && x.go === 'fn:dykCoWu')"));
+  ok(a.$("WN_DATA['280'].length >= 1 && WN_DATA['280'].every(x => x.de && x.en && x.go === 'fn:dykCoWu')"));
   ok(/ein Körpergewicht, ersetzt sie es vor dem Senden durch einen Platzhalter/.test(a.w.lglDs()));
   a.$('S.hlthOk = true; save()'); await a.en(); eq(a.$(`trTxt(${JSON.stringify(d[1])})`).match(/ (?:auch|und|stehen) /), null); ok(/other|general questions/.test(a.$(`trTxt(${JSON.stringify(d[1])})`))); a.noErrors();
 });

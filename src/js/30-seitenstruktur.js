@@ -206,28 +206,34 @@ const PP_ICO = {
   psw:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   pmor:'<path d="M12 3v2M5.6 5.6l1.4 1.4M3 12h2M19 12h2M17 7l1.4-1.4"/><path d="M7 16a5 5 0 0 1 10 0"/><path d="M3 20h18"/>'
 };
-const PP_T = {pcp:'Leistungskurve und Schwelle', pef:'Aerobe Effizienz', pdu:'Ermüdungsresistenz', psw:'Belastung aus Empfinden', pmor:'Morgenwerte'};
+const PP_T = {pcp:'Leistungskurve und Schwelle', pef:'Effizienz und Entkopplung', pdu:'Ermüdungsresistenz', psw:'Belastung aus Empfinden', pmor:'Morgenwerte'};
 const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'sperf'};
 let ppMemo = {k:null, v:null};
+/* F75: Schlüssel direkt aus den Eingaben der Auswertungen: Sprache (Zahlformat), Gewicht, jede Bewertung, jede Fahrt mit Tag. Sonst bliebe die Seite nach einer Änderung stehen */
+function ppKey(){
+  const p = S.p || {}, d = S.d || {}, R = L => (L || []).map(r => r && [r.id, r.day, r.n, r.ef, r.dec, r.hb]), A = S.arch || [];
+  return JSON.stringify([lang(), iso(0), p.start, S.wk, S.step, p.ftp, kgOf(p), p.hrMax, p.lthr, d.hrMax, d.lthr, d.age, S.allOut, S.mo, Object.entries(p.exe || {}).map(([k, e]) => e && [k, e.rpe, e.sec, e.tss, e.rid, e.grp, e.x && e.x.t]), Object.values(p.exeP || {}).flat().map(e => e && [e.rid, e.x && e.x.t]), R(S.man), R(S.hist), A.length, (A[A.length - 1] || {}).id]);
+}
 function ppParts(){
-  const k = JSON.stringify([(S.man || []).length, (S.hist || []).length, Object.keys((S.p && S.p.exe) || {}).length, S.p && S.p.ftp, S.allOut, S.mo && Object.keys(S.mo).length, S.p && S.p.hrMax, S.p && S.p.lthr, iso(0)]);
+  const k = ppKey();
   if (ppMemo.k !== k) ppMemo = {k, v:perfPage('parts')};
   return ppMemo.v;
 }
 const ppRow = (k, sub, conf) => `<button class="mrow" onclick="goPg('${ja(k)}')"><span class="mi">${svgI(PP_ICO[k])}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${PP_T[k]}</span><span class="block text-xs" style="color:var(--mute)">${sub}</span>${conf ? `<span class="mt-1 block">${confPill(conf)}</span>` : ''}</span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`;
 function ppPage(){
-  const p = S.p, x = ppParts(), kg = x.kg, sgn = v => (v >= 0 ? '+' : '') + Math.round(v);
+  const p = S.p, x = ppParts(), kg = x.kg;
   const top = `<section class="panel p-4"><p class="eyebrow">Dein FTP</p><p class="mt-1"><span class="hd font-semibold" style="font-size:2.3rem;line-height:1.1">${p.ftp} W</span> <span class="text-sm" style="color:var(--mute)">${f1(p.ftp / kg)} W/kg</span></p>
     ${infoK('Wozu dient der Wert?', 'Nach diesem Wert richten sich alle Wattbereiche im Plan. Am genauesten bestimmt ihn ein Fitness-Check, die Fahrten liefern eine Schätzung.')}
     ${x.ftpSug || '<p class="mt-3 text-sm" style="color:var(--mute)">Noch keine Schätzung aus deinen Fahrten. Dafür braucht die App harte, gleichmäßige Abschnitte, z. B. Intervalle, Anstiege, Rennen oder einen Fitness-Check.</p>'}
     <div class="mt-3 flex flex-wrap gap-2"><button class="ghost !py-2 text-sm" onclick="goPg('ms')">Fitness-Checks</button></div>
     ${x.ao ? `<details class="mt-3 text-sm"><summary class="cursor-pointer" style="color:var(--teal)">Vollgas-Fahrten markieren</summary><div class="mt-2">${x.ao}</div></details>` : ''}</section>`;
-  const cp = x.cp, ef = x.ef, du = x.du, sw = x.sw, mo = (() => { try { return Object.keys(S.mo || {}).length; } catch (e) { elog(e); return 0; } })();
+  const cp = x.cp, ef = x.ef, ek = x.ek, du = x.du, sw = x.sw, mo = (() => { try { return Object.keys(S.mo || {}).length; } catch (e) { elog(e); return 0; } })();
   const rows = [
     ppRow('pcp', cp && cp.ok ? `Critical Power ${cp.cp} W · ${f1(cp.cp / kg)} W/kg · W′ ${f1(cp.wp)} kJ` : 'Braucht harte Anstrengungen über etwa 3, 7 und 12 Minuten', x.conf.cp),
-    ppRow('pef', ef.n >= 4 ? `${sgn(ef.ch)} % Watt pro Herzschlag${ef.dec != null ? ` · Entkopplung ${f1(ef.dec)} %` : ''}` : `Braucht 4 lockere Fahrten ab 60 Min. mit Watt und Puls (bisher ${ef.n})`, x.conf.ef),
-    ppRow('pdu', du.best ? `${Math.round(du.ratio * 100)} % der 5-Min.-Leistung nach ${du.kj} kJ` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
-    ppRow('psw', sw.length >= 2 ? `${sw.length} Wochen mit Angaben zum Empfinden` : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
+    ppRow('pef', ek.v == null && !ek.alt && ef.n < 4 ? `Braucht 2 gleichmäßige Fahrten ab 60 Min. mit Watt und Puls (bisher ${ek.n})`
+      : `<span data-noi18n>${[ek.v != null ? `${wkL('Entkopplung', 'Decoupling')} ${ekZ(ek.v)} %` : ek.alt ? wkL('Letzte gleichmäßige Fahrt mehr als 28 Tage her', 'Last steady ride more than 28 days ago') : '', ef.n >= 4 ? `${vzSgn(Math.round(ef.ch))} % ${wkL('Watt pro Herzschlag', 'watts per heartbeat')}` : ''].filter(Boolean).join(' · ')}</span>`, x.conf.ef),
+    ppRow('pdu', duLage(du) === 'frisch' ? 'Frischer 5-Min.-Bestwert fehlt zum Vergleich' : du.best ? `<span data-noi18n>${((q, k, v) => wkL(`${q} % der 5-Min.-Leistung nach ${k} kJ${v ? ', evtl. nicht voll gefahren' : ''}`, `${q}% of 5-min power after ${k} kJ${v ? ', maybe not all out' : ''}`))(Math.round(du.ratio * 100), hgZahl(du.kj, 0), duLage(du) === 'voll')}</span>` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
+    ppRow('psw', sw.length >= 2 ? (z => z ? `Zuletzt ${hsZ1(z.v)} von 10 · ${sw.length} Wochen mit Angaben` : `${sw.length} Wochen mit Angaben zum Empfinden`)(hsAnEmW().z) : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
     ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
   ].join('');
   return top + `<div><p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten${fnMark()}</p><div class="mlist">${rows}</div>${fnStern('Aus allen hochgeladenen Fahrten der letzten Wochen, mit Watt, Puls und deinem Empfinden zusammen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.')}</div>`;
@@ -235,7 +241,7 @@ function ppPage(){
 const ppSec = (body, conf) => `<section class="panel p-4">${conf ? `<div class="mb-2">${confPill(conf)}</div>` : ''}${body}</section>`;
 const PP_PAGES = {
   pcp:() => { const x = ppParts(); return ppSec(x.cpB, x.conf.cp); },
-  pef:() => { const x = ppParts(); return ppSec(x.efB, x.conf.ef); },
+  pef:() => { const x = ppParts(); return ppSec(x.efB, ''); },
   pdu:() => { const x = ppParts(); return ppSec(x.duB, x.conf.du); },
   psw:() => { const x = ppParts(); return ppSec(x.swB, x.conf.sw); },
   pmor:() => ppSec(morCard(false), '')

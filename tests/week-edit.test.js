@@ -109,7 +109,7 @@ test('Wusstest du schon: jeder Knopf wirkt auch ohne eval (wie unter der CSP der
   const D = a.$('DYK').filter(t => t[3]);
   a.w.Function = function(){ throw new a.w.EvalError('CSP: eval blockiert'); }; a.w.open = () => { a.w.__opened = (a.w.__opened || 0) + 1; return null; };
   for (const t of D) {
-    a.page(null); a.$('instHelp = false'); const pg0 = a.$('pg'), before = a.text();
+    a.$('hsEdit = false; hsWgOffen = -1'); a.page(null); a.$('instHelp = false'); const pg0 = a.$('pg'), before = a.text();
     a.$(`dykGo(${JSON.stringify(t[3])})`); await a.tick(100);
     const changed = a.$('pg') !== pg0 || a.text() !== before || (t[0] === 'team' && a.w.__opened) || (t[0] === 'inst' && a.$('instHelp') === true) || (t[0] === 'wkprof' && !!a.f.contentDocument.querySelector('#fx-wk.dyk-hit')) || (['coantw', 'comin'].includes(t[0]) && !!a.f.contentDocument.querySelector('#fx-cocard.dyk-hit')) || (t[0] === 'hs' && !!a.f.contentDocument.querySelector('#fx-hs.dyk-hit') && a.f.contentDocument.activeElement === a.f.contentDocument.getElementById('fx-hs')) || (t[0] === 'hsl' && !!a.f.contentDocument.querySelector('#fx-hswg.dyk-hit') && !!a.f.contentDocument.activeElement.closest('#fx-hswg')); /* F51: Anker sind die Antwort-Kacheln der Coach-Karte auf Heute; F60: der Knopf „Minimieren“; F61: der Knopf „Startseite anpassen“ */
     ok(changed, `Knopf „${t[2]}“ (${t[0]}) bleibt folgenlos`);
