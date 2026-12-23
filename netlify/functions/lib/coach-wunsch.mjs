@@ -305,10 +305,12 @@ const kiWuA2 = p => !!p && p.akt2 === true && (p.v === 'w4' || p.v === 'w5');
 export const KI_WU_SCHEMA_A2 = kiWuSchema2(KI_WU_SCHEMA), KI_WU_SCHEMA5_A2 = kiWuSchema2(KI_WU_SCHEMA5), KI_WU_SCHEMA_WIS_A2 = kiWuSchema2(KI_WU_SCHEMA_WIS);
 /* F63: mit werte, fahrten oder notizen (w5) bzw. notiz (f1) der Zusatzblock KI_DA_PROMPT (höchstens 4 Haltepunkte: w5 + A2 + Daten) */
 /* F74: mit wis hängen Regeln und Faktensammlung am letzten Block (kein eigener Haltepunkt); unter 18 ohne die gesperrten Fakten */
+/* Mit wis entfallen überholte Stellen der älteren Teile: Beispiele „ohne wis“ und die Zahlen-Wendungen bei wissen (der Teil WISSEN geht vor) */
+const kiWuKurz = t => t.split('\n').filter(z => !/^- (?:en, )?ohne wis, /.test(z)).join('\n').replace(/\n  Zahlen bei wissen \(ohne wis;[\s\S]*?sonst nur min aus tage\./, '');
 const kiWuWisTxt = p => KI_WU_PROMPT_WIS + (p.u18 === true ? KI_FAKTEN_TXT_U18 : KI_FAKTEN_TXT);
 const kiWuPrompt0 = p => { if (p && p.v === 'f1') return KI_F1_PROMPT;
   const b = [KI_WU_PROMPT, ...(p && p.v === 'w5' ? [KI_WU_PROMPT_W5] : []), ...(kiWuA2(p) ? [KI_WU_PROMPT_A2] : [])];
-  if (kiWuWis(p)) { const t = kiWuWisTxt(p); if (kiWuA2(p)) b[b.length - 1] += '\n\n' + t; else b.push(t); }
+  if (kiWuWis(p)) { b.forEach((x, i) => { b[i] = kiWuKurz(x); }); const t = kiWuWisTxt(p); if (kiWuA2(p)) b[b.length - 1] += '\n\n' + t; else b.push(t); }
   return b.length === 1 ? b[0] : b; };
 export const kiWuPrompt = p => { const b = kiWuPrompt0(p); return kiDaHat(p) && p && (p.v === 'w5' || p.v === 'f1') ? [...(Array.isArray(b) ? b : [b]), KI_DA_PROMPT] : b; };
 export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === 'w5' ? (kiWuA2(p) ? KI_WU_SCHEMA5_A2 : KI_WU_SCHEMA5) : kiWuWis(p) ? (kiWuA2(p) ? KI_WU_SCHEMA_WIS_A2 : KI_WU_SCHEMA_WIS) : kiWuA2(p) ? KI_WU_SCHEMA_A2 : KI_WU_SCHEMA;
