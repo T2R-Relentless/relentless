@@ -97,7 +97,8 @@ let tbSeaC = null;
 function tbSeason(){
   const p = S.p; if (!p || !p.start) return '';
   let tot = 0; try { tot = phases(p).slice(-1)[0].to; } catch (e) { elog(e); return ''; }
-  const key = JSON.stringify([p.start, p.hours, p.avail, p.tb, p.ftp, rhyOf(p), gapOf(p), S.wk, tot, (S.plan || []).map(x => x.m), p.recW, p.recMv, p.subs, p.eventDate, p.tpShort]);
+  /* aus dem ganzen Plan wie planStats, dazu die laufende Woche und die angenommenen Reisen: So folgt jeder Monat jeder Planänderung (Urlaub, Reise, Pause, Event) */
+  const key = JSON.stringify([{...p, course:p.course ? p.course.hm + ':' + p.course.seg.length + ':' + (p.course.laps || 1) : 0}, S.wk, tot, (S.plan || []).map(x => [x.m, x.t]), rzPlanTrips()]);
   if (!tbSeaC || tbSeaC.k !== key) {
     const pl = {}, av = {}, add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
     for (let w = 1; w <= tot; w++) {
@@ -109,9 +110,9 @@ function tbSeason(){
     tbSeaC = {k:key, rows:Object.keys(av).map(ym => { const [y, m] = ym.split('-').map(Number); return {y, m, pl:pl[ym] || 0, av:av[ym]}; })};
   }
   const M = TB_MON(), mx = Math.max(1, ...tbSeaC.rows.map(r => Math.max(r.pl, r.av)));
-  const row = r => `<div class="py-1.5" style="border-top:1px solid var(--line)"><div class="flex items-baseline gap-2 text-sm"><span class="w-16 shrink-0 font-semibold">${M[r.m]} ${String(r.y).slice(2)}</span><span class="flex-1">geplant ${hStd(r.pl / 60)} Std.</span><span style="color:var(--mute)">verfügbar ${hStd(Math.round(r.av / 30) / 2)} Std.</span></div>
+  const row = r => `<div class="py-1.5" style="border-top:1px solid var(--line)"><div class="gz-mo"><span class="font-semibold">${M[r.m]} ${String(r.y).slice(2)}</span><span>geplant ${hStd(r.pl / 60)} Std.</span><span style="color:var(--mute)">verfügbar ${hStd(Math.round(r.av / 30) / 2)} Std.</span></div>
     <div class="mt-1 h-2" style="background:var(--tint);position:relative"><div class="h-2" style="position:absolute;left:0;top:0;width:${(100 * r.av / mx).toFixed(1)}%;background:var(--line)"></div><div class="h-2" style="position:absolute;left:0;top:0;width:${(100 * Math.min(r.pl, mx) / mx).toFixed(1)}%;background:${r.pl > r.av * 1.1 ? '#e0464e' : 'var(--teal)'}"></div></div></div>`;
-  return `<details class="panel gz-mon"${gzMon ? ' open' : ''} ontoggle="gzMon=this.open"><summary><span>Stunden je Monat</span>${ic('chevR', 16)}</summary><div class="px-4 pb-1"><p class="text-xs" style="color:var(--mute)">Geplante Trainingszeit neben der verfügbaren Zeit${p.tb && p.tb.on && tbOk(p.tb) ? ' aus dem Zeitbudget (Winter und Sommer)' : ''}. Rot: mehr geplant als verfügbar.</p><div class="mt-2">${tbSeaC.rows.map(row).join('')}</div><button class="mt-2 text-sm font-semibold" style="color:var(--teal);background:none;border:0;min-height:44px" onclick="goPg('settings');goPg('set-ali')"><span class="inline-flex items-center gap-1"><span>Zeitbudget ändern</span>${ic('chevR', 16)}</span></button></div></details>`;
+  return `<details class="panel gz-mon"${gzMon ? ' open' : ''} ontoggle="gzMon=this.open"><summary><span>Stunden je Monat</span>${ic('chevR', 16)}</summary><div class="gz-mi"><p class="text-xs" style="color:var(--mute)">Geplante Trainingszeit neben der verfügbaren Zeit${p.tb && p.tb.on && tbOk(p.tb) ? ' aus dem Zeitbudget (Winter und Sommer)' : ''}. Rot: mehr geplant als verfügbar.</p><div class="mt-2">${tbSeaC.rows.map(row).join('')}</div><button class="mt-2 text-sm font-semibold" style="color:var(--teal);background:none;border:0;min-height:44px" onclick="goPg('settings');goPg('set-ali')"><span class="inline-flex items-center gap-1"><span>Zeitbudget ändern</span>${ic('chevR', 16)}</span></button></div></details>`;
 }
 function tbSub(){ const tb = S.p && S.p.tb; if (!tb || !tb.on || !tbOk(tb)) return ''; return `Zeitbudget: Winter ${hStd(tb.prof.w.h)} Std., Sommer ${hStd(tb.prof.s.h)} Std. pro Woche`; }
 /* Verfügbare Stunden für Prognose und Plan-Check: mit Zeitbudget der Mittelwert der Budgets aller Planwochen

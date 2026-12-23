@@ -101,7 +101,7 @@ test('Mehrere A-Events: Eventzeilen nach ihrem Tapering, nächstes A-Event im Ko
   const i = n => L.findIndex(x => x.endsWith(n)); ['Winterpokal', 'Osterrennen', 'Aprilklassiker', 'Sommerrennen', 'Herbstfinale'].forEach(n => { ok(i(n) > 0, n + ' vorhanden'); eq(L[i(n) - 1], 'Tapering', 'vor ' + n); });
   eq(L[i('Winterpokal') + 1], 'Regeneration', 'danach Regeneration'); eq(i('Herbstfinale'), L.length - 1, 'Hauptevent am Ende'); ok(!L.some(x => /Bergzeitfahren|Kriterium/.test(x)), 'B/C ohne eigene Zeile');
   ok(/Nächstes A-Event: Winterpokal am 16\. Januar/.test(gtTx(g.querySelector('.gz-kopf'))), 'nächstes A-Event'); ok(/noch 45 Wochen bis zum Event/.test(gtTx(g)), 'zählt zum Hauptevent');
-  const fahne = [...g.querySelectorAll('.gz-w')].filter(b => b.querySelector('.gz-nr svg')).map(b => +gtNr(b)), wo = ds => a.$(`seasWk(S.p, '${ds}')`); eq(fahne, GT_SAISON.map(s => wo(s.date)), 'Fahnen'); ok(/Event: „Kriterium“/.test(gtW(a, wo('2027-06-12')).getAttribute('aria-label')), 'Name im Vorlesetext');
+  const fahne = [...g.querySelectorAll('.gz-w')].filter(b => b.querySelector('.gz-nr svg')).map(b => +gtNr(b)), wo = ds => a.$(`seasWk(S.p, '${ds}')`); eq(fahne, [...GT_SAISON.map(s => wo(s.date)), 46], 'Fahnen, auch am Hauptevent'); ok(/Event: „Herbstfinale“/.test(gtW(a, 46).getAttribute('aria-label')), 'Hauptevent im Vorlesetext'); eq([...g.querySelectorAll('.gz-lg')].map(e => /Fahne: Event\./.test(e.textContent)), [...g.querySelectorAll('.gz-ws')].map(e => !!e.querySelector('.gz-nr svg')), 'Fahne erklärt, wo sie vorkommt'); ok(/Event: „Kriterium“/.test(gtW(a, wo('2027-06-12')).getAttribute('aria-label')), 'Name im Vorlesetext');
   const rg = gtW(a, 11).closest('li'); ok(/Regeneration ab 18\.01\. Woche 11 ·/.test(gtTx(rg)), 'eine Woche: ' + gtTx(rg)); eq(D.defaultView.getComputedStyle(rg.querySelector('.gz-ws')).getPropertyValue('--n').trim(), '4', 'Raster mit vier Spalten');
   ok(![...g.querySelectorAll('li')].some(li => /^Tapering/.test(gtTx(li)) && /im Schnitt/.test(gtTx(li))), 'kein Durchschnitt im Tapering');
   a.setNow(at(2027, 4, 5)); a.w.render(); ok(/Nächstes A-Event: Aprilklassiker am 24\. April/.test(gtTx(gtSeite(a))), 'nach zwei Rennen das dritte'); a.setNow(at(2027, 7, 12)); a.w.render(); ok(!/Nächstes A-Event/.test(gtTx(gtSeite(a))), 'nur noch das Hauptevent'); a.noErrors();
@@ -188,4 +188,46 @@ test('Ohne Leistungsmesser, alte Daten ohne neue Felder, beschädigte Felder und
 test('Hinweis „Wusstest du schon?“ und Neuigkeiten führen zur aktuellen Phase mit Fokus auf dem Knopf', async () => {
   const a = await gtApp(), D = a.w.document, e = a.$("DYK.find(x => x[0] === 'gz')"); ok(e && /Zeitstrahl/.test(e[1]), 'Hinweis vorhanden'); ok(e && a.$('WN_DATA["284"]').some(x => x.go === 'fn:gzDyk' && x.de && x.en), 'Neuigkeit DE und EN');
   gtUhr(a, 10); a.page('more'); a.w.dykGo(e[3]); await a.tick(500); eq(a.$('pg'), 'overview'); ok(D.getElementById('gz-hier') && D.getElementById('gz-hier').contains(D.activeElement), 'Fokus in der aktuellen Phase: ' + (D.activeElement || {}).id); a.w.goBack(); eq(a.$('pg'), 'state', 'zurück zu Fortschritt'); a.noErrors();
+});
+
+const gtStd = a => [...a.w.document.querySelectorAll('#fx-gz .gz-w')].map(b => /([\d,]+) Std/.exec(b.getAttribute('aria-label'))[1]), gtHoch = a => [...a.w.document.querySelectorAll('#fx-gz .gz-ba i')].map(e => e.style.height);
+
+test('Restwochen nach Kalendertagen: Montag nach der Umstellung auf Sommerzeit zählt nicht eine Woche zu viel', async () => {
+  const a = await boot({now:at(2027, 1, 4)}); makePlan(a, gtEv({eventDate:'2027-05-30'})); a.$('cheerShow = null'); eq(a.$('S.p.start'), '2027-01-04'); const tot = gtTot(a), K = () => gtTx(gtSeite(a).querySelector('.gz-kopf'));
+  for (const [t, soll] of [[[2027, 3, 22], 'noch 9 Wochen'], [[2027, 3, 29], 'noch 8 Wochen'], [[2027, 5, 17], 'noch 1 Woche bis'], [[2027, 5, 24], 'Event diese Woche'], [[2027, 5, 30], 'Event diese Woche']]) { a.setNow(at(...t)); a.w.render(); const k = K(); ok(k.includes(soll), `${t.join('-')}: ${k}`); }
+  a.setNow(at(2027, 5, 24)); a.w.render(); ok(new RegExp(`^Woche ${tot} .*von ${tot} · Event diese Woche$`).test(K()), K()); a.noErrors();
+});
+
+test('Stunden je Monat und Balken folgen Urlaub und angenommener Reise und gehen beim Zurücknehmen zurück', async () => {
+  const a = await gtApp(); gtSeite(a); const m0 = gtMon(a), h0 = gtStd(a); eq(m0, gtMonSoll(a), 'Ausgang');
+  a.$("S.p.vac = [{from:'2027-01-04', to:'2027-01-17'}]; save()"); gtSeite(a); let m = gtMon(a), h = gtStd(a); eq(m, gtMonSoll(a), 'mit Urlaub'); ok(m[2] !== m0[2], `Januar mit Urlaub: ${m0[2]} → ${m[2]}`); ok(h[8] !== h0[8] || h[9] !== h0[9], 'Balken mit Urlaub'); a.$('S.p.vac = []; save()'); gtSeite(a); eq([gtMon(a), gtStd(a)], [m0, h0], 'ohne Urlaub wie vorher');
+  a.$("S.rz = {mode:'on', trips:[{id:'t1', from:'2027-01-11', to:'2027-01-17', dest:'Rom', mode:'flight', travelHours:3, facilities:['room'], freeMinPerDay:30, status:'planned', pid:S.pid || ''}]}; save()"); gtSeite(a); eq([gtMon(a), gtStd(a)], [m0, h0], 'nur eingetragen: unverändert');
+  a.w.rzAccept('t1'); eq(a.$('S.rz.trips[0].status'), 'applied'); gtSeite(a); m = gtMon(a); h = gtStd(a); eq(m, gtMonSoll(a), 'mit Reise'); ok(m[2] !== m0[2], `Januar mit Reise: ${m0[2]} → ${m[2]}`); ok(h[9] !== h0[9], `Balken Woche 10: ${h0[9]} → ${h[9]}`);
+  a.w.rzRevert('t1'); gtSeite(a); eq([gtMon(a), gtStd(a)], [m0, h0], 'Reise zurückgenommen'); a.noErrors();
+});
+
+test('Eventtag zählt nie zu den Balken: gleiche Stunden und Höhen vor, in und nach der Eventwoche (Hauptevent und A-Event)', async () => {
+  const a = await gtApp({eventDate:'2027-04-24', targetTime:'8:00', season:true}, [{name:'Frühling', date:'2027-02-14', prio:'A', dist:150, hm:2000}]), wa = a.$("subsInWeek(S.p, 14).length && 14"), T = gtTot(a); eq(wa, 14, 'A-Event in Woche 14');
+  const bild = () => { gtSeite(a); return [gtStd(a)[wa - 1], gtStd(a)[T - 1], gtHoch(a)[wa - 1], gtHoch(a)[T - 1], gtHoch(a)[2]]; }, v = bild(); ok(a.$(`genWeek(S.p, ${T}).some(x => /^Eventtag/.test(x.n) && x.m >= 400)`), 'Eventtag im Plan');
+  const live = w => { a.setNow(new Date(a.$(`wkStart(S.p, ${w})`) + 'T09:30:00').getTime() + 2 * 864e5); a.$(`cheerShow = null; S.wk = ${w}; S.plan = genWeek(S.p, ${w}); S.done = {}; save(); render()`); };
+  for (const w of [wa, wa + 1, T]) { live(w); eq(bild(), v, 'in Woche ' + w); }
+  a.$(`S.p.wh = {...S.p.wh, ${T}:{n:6, nd:6, pm:900, dm:900}}; save()`); a.setNow(at(2027, 4, 27)); a.w.render(); eq(bild(), v, 'nach dem Event'); a.noErrors();
+});
+
+test('Vorlesetext: Eventname wird nie übersetzt, der Rest ist englisch', async () => {
+  const a = await gtApp({eventName:'Ruhetag'}, [{name:'Rennen', date:'2027-02-13', prio:'B'}]), w = a.$("seasWk(S.p, '2027-02-13')"), l = n => gtW(a, n).getAttribute('aria-label'); gtSeite(a); ok(/Event: „Rennen“$/.test(l(w)) && /Event: „Ruhetag“$/.test(l(19)), l(w) + ' | ' + l(19));
+  await a.en(); gtSeite(a); ok(/^Week \d+, [\d.]+ h planned.*, event: “Rennen”$/.test(l(w)), l(w)); ok(/^Week 19, [\d.]+ h planned, event: “Ruhetag”$/.test(l(19)), l(19)); a.noErrors();
+});
+
+test('Vor dem Start „Wochen Training“, vergangene Wochen blass (nach Planende nicht), lange Saison: Beschreibung erst aufgeklappt', async () => {
+  const b = await gtApp({eventDate:'2027-05-01', startDate:'2026-12-07'}); ok(/21 Wochen Training bis zum Event$/.test(gtTx(gtSeite(b).querySelector('.gz-kopf'))), 'Vorstart'); await b.en(); ok(/21 weeks of training to the event$/.test(gtTx(gtSeite(b).querySelector('.gz-kopf'))), 'Vorstart EN');
+  b.$("S.p.eventDate = '2028-01-15'; save()"); ok(/^Starts 07\/12.* 52 weeks of training · 61 weeks to the event$/.test(gtTx(gtSeite(b).querySelector('.gz-kopf')).replace(/0% done /, '')), gtTx(b.w.document.querySelector('.gz-kopf')));
+  const a = await gtApp(), al = () => [...a.w.document.querySelectorAll('.gz-al')].map(x => +gtNr(x)); gtUhr(a, 11); gtSeite(a); eq(al(), Array.from({length:10}, (_, i) => i + 1), 'alle Wochen vor Woche 11'); a.setNow(at(2027, 3, 21)); a.w.render(); gtSeite(a); eq(al(), [], 'nach Planende kräftig');
+  const c = await gtSaison(), g = gtSeite(c), d = g.querySelector('.gz-fu details'), t = d.querySelector('.gz-de'); eq(t.offsetHeight, 0, 'zu: ohne Beschreibung'); d.open = true; ok(t.offsetHeight > 0, 'offen: mit Beschreibung'); [a, b, c].forEach(x => x.noErrors());
+});
+
+test('375 pt: Stunden je Monat stehen einzeilig in festen Spalten, Legende bricht nur zwischen den Sätzen', async () => {
+  const a = await gtApp({hours:12}), D = a.w.document, s = D.createElement('style'); s.textContent = '::-webkit-scrollbar{display:none}'; D.head.appendChild(s); a.f.style.width = '375px'; a.f.parentNode.style.width = '375px';
+  try { for (const en of [0, 1]) { if (en) await a.en(); const g = gtSeite(a); g.querySelectorAll('details').forEach(d => { d.open = true; }); await a.tick(40); const Z = [...g.querySelectorAll('.gz-mo')]; ok(Z.length >= 5); Z.forEach(z => { ok(z.offsetHeight < 24, 'eine Zeile: ' + gtTx(z)); ok(z.scrollWidth <= z.clientWidth, `passt: ${gtTx(z)} ${z.scrollWidth} > ${z.clientWidth}`); });
+    eq(new Set(Z.map(z => Math.round(z.children[1].getBoundingClientRect().left))).size, 1, 'Spalte fest'); g.querySelectorAll('.gz-lg span').forEach(e => ok(e.offsetHeight < 24, 'Satz ungeteilt: ' + e.textContent)); } } finally { a.f.style.width = ''; a.f.parentNode.style.width = ''; } a.noErrors();
 });

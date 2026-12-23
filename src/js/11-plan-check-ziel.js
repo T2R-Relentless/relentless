@@ -8,7 +8,7 @@ function mkPrev(d){
 }
 const _psC = new Map();
 function planStats(p){
-  const key = JSON.stringify({...p, course:p.course ? p.course.hm + ':' + p.course.seg.length + ':' + (p.course.laps || 1) : 0});
+  const key = JSON.stringify({...p, course:p.course ? p.course.hm + ':' + p.course.seg.length + ':' + (p.course.laps || 1) : 0, rz:rzPlanTrips()}); /* angenommene Reisen ändern genWeek, stehen aber nicht in p */
   if (_psC.has(key)) return _psC.get(key);
   const ph = phases(p), tot = ph[ph.length - 1].to, tpS = (ph.find(x => x.key === 'taper') || {from:tot + 1}).from; let sum = 0, n = 0, maxL = 0, maxL10 = 0, wkT = 0, weT = 0, L2 = 0; const wm = []; /* F68: geplante Minuten je Woche für die Saison-Skyline (Fortschritt) */
   for (let w = 1; w <= tot; w++) {
