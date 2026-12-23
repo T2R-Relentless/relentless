@@ -1182,7 +1182,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .ek-h{font-weight:600;margin:18px 0 6px}
 .ek-z{border-top:1px solid var(--line)}.ek-s{padding:10px 0}
 .ek-k{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 0;background:none;border:0;color:inherit;font:inherit;font-size:14px;line-height:1.4;text-align:left;cursor:pointer}
-.ek-k > span{flex:1;min-width:0;overflow-wrap:anywhere}.ek-n{display:block;font-weight:600}.ek-w{font-size:16px;white-space:nowrap}
+.ek-k > span{flex:1;min-width:0;overflow-wrap:anywhere}.ek-n{display:block;font-weight:600;-webkit-hyphens:auto;hyphens:auto}.ek-w{font-size:16px;white-space:nowrap}
 .ek-pf{flex:none;fill:none;stroke:var(--teal);stroke-width:2}.ek-k[aria-expanded=true] .ek-pf{transform:rotate(180deg)}
 .ek-i{padding-bottom:10px}.ek-in{padding-left:12px;border-left:2px solid var(--line);margin-bottom:10px}.ek-in .ek-z:first-child{border-top:0}
 .ek-weg{margin-top:8px;overflow-wrap:anywhere}.ek-er{font-size:13px;line-height:1.5;color:var(--mute)}.ek-er p + p{margin-top:8px}.ek-er b{color:var(--ink)}
@@ -1199,11 +1199,11 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 #fx-er{--ekc:var(--hgc-pdu)}
 .er-g{margin-top:14px}.er-g .ek-g{margin-top:0}.er-le{min-height:35px;margin-top:6px}.er-leer{margin-top:14px}
 .er-g .er-t{font-size:12px;font-weight:600;fill:var(--ink);stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}.er-g .er-w{font-size:15px;font-weight:800}.er-g .er-d{font-weight:600}
-.er-be{fill:var(--mute);fill-opacity:.09}.er-gr{stroke:var(--mute);stroke-opacity:.55}.er-ax,.er-ti{stroke:var(--mute);stroke-opacity:.6}
+.er-be{fill:var(--mute);fill-opacity:.09}.er-gr{stroke:var(--mute);stroke-opacity:.8}.er-ax,.er-ti{stroke:var(--mute);stroke-opacity:.6}
 .er-bw{stroke:var(--ink);stroke-width:1}.er-kl{stroke:var(--ink);stroke-width:1.2}
 .er-s1{stop-color:var(--ekc);stop-opacity:.24}.er-s2{stop-color:var(--ekc);stop-opacity:.03}
 .er-ku{stroke:var(--ekc);stroke-width:2.2;stroke-linejoin:miter;stroke-miterlimit:3}.er-p{fill:var(--ekc);stroke:var(--panel);stroke-width:2}
-.er-b1{fill:var(--mute);fill-opacity:.35}.er-b0{fill:var(--mute);fill-opacity:.1}.er-b2{fill:var(--ekc)}
+.er-b1{fill:var(--mute);fill-opacity:.35;stroke:var(--mute);stroke-width:1}.er-b0{fill:var(--mute);fill-opacity:.1}.er-b2{fill:var(--ekc)}
 .er-re{margin-top:8px}.er-nw{white-space:nowrap}#fx-er .ek-w{min-width:58px;text-align:right}.er-ba{display:block;height:6px;margin-top:7px;background:var(--line)}.er-ba i{display:block;height:6px;background:var(--ekc)}.er-best{font-weight:600;color:var(--ink)}
 .er-ul{padding:10px 0;border-top:1px solid var(--line)}.er-ol{list-style:decimal;padding-left:20px}.er-ol li + li{margin-top:6px}
 /* F77: Aufbau der Grafiken beider Seiten (ekAnim, 19a). Nur rückwärts gefüllt: Nach dem Ende gilt das normale Bild. Beschriftungen ändern nur die Deckkraft */
@@ -7482,35 +7482,49 @@ const erFrisch = d => perfRides(ER_TAGE).filter(r => r.m5 === d.fresh).pop() || 
 const erGibt = () => [...(S.man || []), ...(S.hist || [])].some(r => r && r.day && r.m5L > 0 && daysAgo(r.day) <= ER_TAGE);
 
 /* ---------- Grafik ---------- */
-const erW = v => `${Math.round(v)} W`, erKj = v => hgZahl(Math.round(v), 0), erAb = v => wkL(`ab ${erKj(v)} kJ`, `from ${erKj(v)} kJ`), erDrunter = v => wkL(`${v} W darunter`, `${v} W below`);
+const erW = v => `${Math.round(v)} W`, erKj = v => hgZahl(Math.round(v), 0), erAb = v => wkL(`ab ${erKj(v)} kJ`, `from ${erKj(v)} kJ`), erDrunter = v => wkL(`${v} W darunter`, `${v} W below`), erBestT = q => wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`);
 const ER_BT = ekAk('e', 'er-t', 350, 450), erF = v => (+v).toFixed(1);
 /* q: {w bester Wert ab der Grenze, best Bestwert (0 = keiner zum Vergleich), gr Grenze in kJ, H Höhe, id} */
 const erSr = q => wkL(`Beste 5 Minuten ${erAb(q.gr)}: ${erW(q.w)}`, `Best 5 minutes ${erAb(q.gr)}: ${erW(q.w)}`) + (q.best ? wkL(`, Bestwert ${erW(q.best)}, ${erDrunter(q.best - q.w)}.`, `, best ${erW(q.best)}, ${erDrunter(q.best - q.w)}.`) : '.');
 /* an: Aufbau (ekAnim), Kennung je Darstellung verschieden: er-g- Kurve, er-b- Balken, er-l- Balken beim Laden (ohne Aufbau). So läuft die Kurve auch nach dem Laden */
 const erHuelle = (q, s, an) => `<div class="er-g${an.c}"${an.a}>${ekSvg(q.H, s, erSr(q))}</div>`;
 /* Verlauf: Watt ab 0 über der Arbeit. Über der Zeichenfläche zwei Zeilen: ganz oben die Grenze, darunter der Bestwert; darunter die Achse mit eigener Titelzeile. So trifft keine feste
-   Beschriftung auf eine andere, nur die Werte am Punkt wechseln Seite und Höhe */
+   Beschriftung auf eine andere; die Werte am Punkt setzt erOrte */
 function erGraf(q, k){
   const yb = q.H - 34, y0 = 40, top = Math.max(q.best, q.w, ...k.P.map(p => p.w)), X = v => 30 + v / k.E * 279, Y = v => yb - Math.max(0, v) / top * (yb - y0), st = [50, 100, 200, 500].find(s => top / s <= 4.5) || 1000, sx = [50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => k.E / s <= 5.5) || 10000;
   const bx = X(q.gr), px = X(k.best.x), py = Y(q.w), yf = Y(q.best), d = k.P.map((p, i) => `${i ? 'L' : 'M'}${erF(X(p.x))} ${erF(Y(p.w))}`).join(''), gid = 'er-f-' + q.id;
   let s = `<defs><linearGradient id="${esc(gid)}" x1="0" y1="0" x2="0" y2="1"><stop class="er-s1" offset="0"/><stop class="er-s2" offset="1"/></linearGradient></defs><rect ${ekAk('e', 'er-be', 500, 900)} x="${erF(bx)}" y="4" width="${erF(309 - bx)}" height="${yb - 4}"/>`;
   for (let v = st; v <= top; v += st) s += `<path class="ek-li" d="M30 ${erF(Y(v))}H309"/>` + ekT(24, Y(v) + 4, v, EK_R);
-  s += ekT(24, yb + 4, '0', EK_R) + ekT(0, 13, wkL('Watt', 'Watts'));
+  s += ekT(24, yb + 4, '0', EK_R) + ekT(0, 14, wkL('Watt', 'Watts'));
   for (let v = 0; v <= k.E; v += sx) { const x = X(v); s += `<path class="er-ti" d="M${erF(x)} ${yb}v4"/>` + ekT(x > 296 ? 311 : x, yb + 16, erKj(v), x > 296 ? EK_R : EK_MI); }
-  s += `<path class="er-fl ek-ae" style="fill:url(#${esc(gid)});--d:1000ms;--l:700ms" d="${d}V${yb}H${erF(X(k.P[0].x))}Z"/><path ${ekAk('e', 'er-gr', 500, 900)} d="M${erF(bx)} 4V${yb}"/><path class="er-ax" d="M30 ${yb}H309"/>`
+  s += `<path class="er-fl ek-ae" style="fill:url(#${esc(gid)});--d:1300ms;--l:700ms" d="${d}V${yb}H${erF(X(k.P[0].x))}Z"/><path ${ekAk('e', 'er-gr', 500, 900)} d="M${erF(bx)} 4V${yb}"/><path class="er-ax" d="M30 ${yb}H309"/>`
     + (bx + 92 <= 309 ? ekT(bx + 5, 14, erAb(q.gr), ekAk('e', 'er-ab', 500, 900)) : ekT(bx - 5, 14, erAb(q.gr), ekAk('e', 'er-ab', 500, 900) + ' ' + EK_R))
-    + (q.best ? `<path ${ekAk('z', 'er-bw', 0, 600)} d="M30 ${erF(yf)}H309"/>` + (bx >= 140 ? ekT(30, yf - 6, wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`), ER_BT) : ekT(309, yf - 6, wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`), ER_BT + ' ' + EK_R)) : '')
+    + (q.best ? `<path ${ekAk('z', 'er-bw', 0, 600)} d="M30 ${erF(yf)}H309"/>` + (bx >= 140 ? ekT(30, yf - 6, erBestT(q), ER_BT) : ekT(309, yf - 6, erBestT(q), ER_BT + ' ' + EK_R)) : '')
     + `<path ${ekAk('z', 'er-ku', 300, 1100)} d="${d}"/>`;
-  /* Werte am Punkt: rechts, wenn Platz ist, sonst links. Viel Abstand zum Bestwert: beide über dem Punkt an der Klammer; wenig: die Watt unter den Punkt, ganz wenig: beide darunter */
-  const t2 = q.best ? erDrunter(q.best - q.w) : '', br = Math.max(52, t2.length * 6.9), re = px + 9 + br <= 309, tx = re ? px + 9 : px - 9, an = re ? '' : ' ' + EK_R, h = py - yf;
-  const [y1, y2] = !q.best ? [py - 9, 0] : h >= 38 ? [py - 5, Math.min(yf + h / 2 + 4, py - 23)] : h >= 19 ? [py + 20, yf + h / 2 + 4] : [py + 21, py + 36];
-  s += `${q.best ? `<path ${ekAk('z', 'er-kl', 1550, 350)} d="M${erF(px)} ${erF(yf)}V${erF(py)}"/>${h > 12 ? `<path ${ekAk('e', 'er-kl', 1550, 200)} d="M${erF(px - 4)} ${erF(yf)}h8"/>` : ''}` + ekT(tx, y2, t2, ekAk('e', 'er-t er-d', 1800, 400) + an) : ''}<rect ${ekAk('e', 'er-p', 1350, 300)} x="${erF(px - 4)}" y="${erF(py - 4)}" width="8" height="8"/>${q.best ? ekT(tx, y1, erW(q.w), ekAk('e', 'er-t er-w', 1800, 400) + an) : ekT(Math.min(284, px), y1 - 1, erW(q.w), ekAk('e', 'er-t er-w', 1800, 400) + ' ' + EK_MI)}` + ekT(309, q.H - 3, wkL('Arbeit seit dem Start (kJ)', 'Work since the start (kJ)'), EK_R);
+  const o = erOrte(q, {bx, px, py, yf, K:k.P.map(p => [X(p.x), Y(p.w)])}), t = (p, txt, c) => ekT(p.x, p.y, txt, ekAk('e', c, 1800, 400) + (p.a ? ` text-anchor="${p.a}"` : ''));
+  s += `${q.best ? `<path ${ekAk('z', 'er-kl', 1550, 350)} d="M${erF(px)} ${erF(yf)}V${erF(py)}"/>${py - yf > 12 ? `<path ${ekAk('e', 'er-kl', 1550, 200)} d="M${erF(px - 4)} ${erF(yf)}h8"/>` : ''}` + t(o.d, erDrunter(q.best - q.w), 'er-t er-d') : ''}<rect ${ekAk('e', 'er-p', 1350, 300)} x="${erF(px - 4)}" y="${erF(py - 4)}" width="8" height="8"/>${t(o.w, erW(q.w), 'er-t er-w')}` + ekT(309, q.H - 3, wkL('Arbeit seit dem Start (kJ)', 'Work since the start (kJ)'), EK_R);
   return erHuelle(q, s, ekAnim('er-g-' + q.id, 2200));
+}
+/* Orte für die Wattzahl (w) und den Abstand (d): Stellen der Reihe nach durchprobieren, die erste nehmen, deren Textfeld weder Kurve noch Grenzlinie, Bestwert-Linie, Klammer oder den anderen Text
+   trifft. K: Kurve in Bildpunkten. Textbreiten geschätzt (15 pt fett bzw. 12 pt). Rückgabe je {x, y, a Ausrichtung} */
+function erOrte(q, {bx, px, py, yf, K}){
+  const feld = (p, w, h) => { const l = p.a === 'end' ? p.x - w : p.a === 'middle' ? p.x - w / 2 : p.x; return [l, p.y - h, l + w, p.y + 2]; }, quer = (r, x) => x > r[0] - 2 && x < r[2] + 2;
+  const frei = (r, T = []) => r[0] >= 30 && r[2] <= 310 && !quer(r, bx) && !(q.best && (quer(r, px) || (yf > r[1] - 3.5 && yf < r[3] + 1.5))) && !T.some(t => r[0] < t[2] + 3 && r[2] > t[0] - 3 && r[1] < t[3] + 3 && r[3] > t[1] - 3)
+    && !K.some(([x2, y2], i) => { if (!i) return false; const [x1, y1] = K[i - 1], a = Math.max(x1, r[0] - 2), b = Math.min(x2, r[2] + 2); if (a > b) return false; const y = x => x2 > x1 ? y1 + (y2 - y1) * (x - x1) / (x2 - x1) : y2, A = y(a), B = y(b); return Math.max(A, B) > r[1] - 2 && Math.min(A, B) < r[3] + 2; });
+  const re = {x:px + 7}, li = {x:px - 8, a:'end'}, vor = {x:bx - 5, a:'end'}, rand = {x:309, a:'end'}, suche = (X, Y, w, h, T) => { for (const y of Y) for (const x of X) { const p = {...x, y}; if (frei(feld(p, w, h), T)) return p; } return null; };
+  const w1 = erW(q.w).length * 9.4, h = py - yf;
+  if (!q.best) return {w:suche([{x:px, a:'middle'}, {x:bx + 5}, {x:309, a:'end'}, vor], [py - 10], w1, 11) || {x:Math.min(284, px), y:py - 10, a:'middle'}};
+  const Y1 = [...(h >= 19 ? [py - 5] : []), ...[5, 9, 13, 17, 21, 25, 30, 35, 40, 45].map(v => py + v)], ok = px + 7 + 46 <= 309;
+  const w = suche(ok ? [re] : [li], Y1.slice(0, 1), w1, 11) || suche(ok ? [re, li, vor] : [li, vor], Y1, w1, 11) || suche([rand, vor], Array.from({length:30}, (_, i) => py + 13 + i * 4).filter(y => y < q.H - 40), w1, 11) /* unter der Kurve */ || {...(ok ? re : li), y:h >= 19 ? py - 5 : py + 20};
+  const w2 = erDrunter(q.best - q.w).length * (hsEn() ? 6.8 : 6.25), wb = erBestT(q).length * (hsEn() ? 7.1 : 6.6), W = [feld(w, w1, 11)], m = yf + h / 2 + 4, Y2 = []; for (let y = yf + 14; y <= py + 3; y += 3) Y2.push(y);
+  /* sonst über der Bestwert-Linie, möglichst nah am Punkt, neben „Bestwert …“ (links, wenn die Grenze rechts liegt, sonst rechts) */
+  const links = bx >= 140, a1 = bx + 4, a2 = (links ? 309 : 303 - wb) - w2, b1 = links ? 35 + wb : 30, z = a2 >= a1 ? {x:Math.min(a2, Math.max(a1, px - w2 / 2))} : bx - 4 - w2 >= b1 ? {x:bx - 4, a:'end'} : links ? {x:309, a:'end'} : {x:30};
+  return {w, d:suche([re, li, vor], Y2.sort((a, b) => Math.abs(a - m) - Math.abs(b - m)), w2, 10, W) || {...z, y:yf - 6}};
 }
 /* Ohne passende Kurve und während des Ladens: zwei Balken ab 0 mit gleicher Skala, gleiche Höhe wie die Kurve */
 function erBalken(q, laedt){
-  const m = (q.H - 190) / 2 + 34, x = q.w / q.best * 309, y2 = m + 66;
-  return erHuelle(q, `${ekT(0, m, wkL('Bestwert', 'Best'))}${ekT(309, m, erW(q.best), 'class="er-t er-w" text-anchor="end"')}<rect ${ekAk('x', 'er-b1', 0, 700)} x="0" y="${m + 9}" width="309" height="20"/>${ekT(0, y2, wkL(`Ab ${erKj(q.gr)} kJ`, `From ${erKj(q.gr)} kJ`))}${ekT(309, y2, erW(q.w), 'class="er-t er-w" text-anchor="end"')}<rect class="er-b0" x="0" y="${y2 + 9}" width="309" height="20"/><rect ${ekAk('x', 'er-b2', 350, 800)} x="0" y="${y2 + 9}" width="${erF(x)}" height="20"/><path ${ekAk('z', 'er-kl', 1150, 450)} d="M${erF(x)} ${y2 + 34}v5H309v-5"/>${ekT(309, y2 + 54, erDrunter(q.best - q.w), ekAk('e', 'er-t er-d', 1500, 400) + ' ' + EK_R)}`, laedt ? {c:'', a:` id="er-l-${esc(q.id)}"`} : ekAnim('er-b-' + q.id, 1900));
+  const m = (q.H - 190) / 2 + 34, x = q.w / q.best * 309, y2 = m + 72;
+  return erHuelle(q, `${ekT(0, m, wkL('Bestwert', 'Best'))}${ekT(309, m, erW(q.best), 'class="er-t er-w" text-anchor="end"')}<rect ${ekAk('x', 'er-b1', 0, 700)} x="0.5" y="${m + 9.5}" width="308" height="25"/>${ekT(0, y2, wkL(`Ab ${erKj(q.gr)} kJ`, `From ${erKj(q.gr)} kJ`))}${ekT(309, y2, erW(q.w), 'class="er-t er-w" text-anchor="end"')}<rect class="er-b0" x="0" y="${y2 + 9}" width="309" height="26"/><rect ${ekAk('x', 'er-b2', 350, 800)} x="0" y="${y2 + 9}" width="${erF(x)}" height="26"/><path ${ekAk('z', 'er-kl', 1150, 450)} d="M${erF(x)} ${y2 + 40}v5H309v-5"/>${ekT(309, y2 + 60, erDrunter(q.best - q.w), ekAk('e', 'er-t er-d', 1500, 400) + ' ' + EK_R)}`, laedt ? {c:'', a:` id="er-l-${esc(q.id)}"`} : ekAnim('er-b-' + q.id, 1900));
 }
 /* Grafik samt Zeile darunter; die Zeile hält immer zwei Zeilen Platz, damit beim Laden nichts springt. frisch (best 0): kein Vergleich, also keine Balken */
 function erBild(q, z){

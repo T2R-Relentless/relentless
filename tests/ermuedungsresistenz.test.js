@@ -100,6 +100,26 @@ test('Hinweis „erweg“: nur mit langer Fahrt, öffnet die Seite mit Fokus auf
   a.w.dykRun('erDyk()'); await a.tick(400); eq([a.$('pg'), D.activeElement.id], ['pdu', 'ek-er-lang']); eq(a.$('JSON.stringify([S.plan, S.p])'), st, 'nichts geändert'); a.$('goBack()'); eq(a.$('pg'), 'sperf'); for (const q of ['Ermüdungsresistenz', 'Bestwert', 'Kurve']) ok(a.$(`srFind('${q}').some(h => h.k === 'erweg')`), q); await a.en(); ok(a.$("srFind('durability').some(h => h.k === 'erweg')")); a.noErrors();
 });
 
+/* Kurve, Grenzlinie und Texte aus dem gezeichneten Bild (in Einheiten der Grafik); liefert, was sich trifft */
+const erTreffer = svg => { const s = svg.getBoundingClientRect(), k = 311 / s.width, F = e => { const r = e.getBoundingClientRect(), h = parseFloat(svg.ownerDocument.defaultView.getComputedStyle(e).fontSize), y = +e.getAttribute('y'); return [(r.left - s.left) * k, y - h * .72, (r.right - s.left) * k, y]; } /* Ziffernhöhe statt Zeilenhöhe */, zahl = d => [...d.matchAll(/([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]]);
+  const K = zahl(svg.querySelector('.er-ku').getAttribute('d')), bx = +svg.querySelector('.er-gr').getAttribute('d').match(/^M([\d.]+)/)[1], bw = svg.querySelector('.er-bw'), yf = bw && +bw.getAttribute('d').match(/^M30 ([\d.]+)/)[1], T = [...svg.querySelectorAll('.er-t')].map(e => [e.textContent, F(e), e]), aus = [];
+  T.forEach(([t, r, e], i) => { if (bx > r[0] && bx < r[2]) aus.push('Grenze:' + t); if (yf && yf > r[1] && yf < r[3]) aus.push('Bestwert-Linie:' + t); T.slice(i + 1).forEach(([u, f]) => { if (r[0] < f[2] && r[2] > f[0] && r[1] < f[3] && r[3] > f[1]) aus.push(t + '/' + u); });
+    if (K.some(([x2, y2], n) => n && [0, .25, .5, .75, 1].some(v => { const [x1, y1] = K[n - 1], x = x1 + (x2 - x1) * v, y = y1 + (y2 - y1) * v; return x > r[0] && x < r[2] && y > r[1] && y < r[3]; }))) aus.push('Kurve:' + t); }); return aus; };
+
+test('Werte am Punkt: kein Text verdeckt Kurve, Grenzlinie, Bestwert-Linie oder anderen Text; 46 bis 97 %, Punkt an der Grenze, rechts, zweiter Gipfel links; „frisch“; DE und EN', async () => {
+  const a = await awApp(), D = a.w.document; a.f.style.width = '375px'; await a.tick(30); let n = 0; const mist = [];
+  for (const en of [false, true]) { if (en) await a.en(); a.page('pdu'); const bx = D.createElement('div'); bx.style.width = '311px'; D.getElementById('fx-er').appendChild(bx);
+    for (const p of [.46, .5, .62, .75, .88, .92, .97, 0]) for (const E of [1700, 1917, 2300, 3200, 5000]) for (const wo of ['grenze', 'mitte', 'rechts']) for (const links of [0, .8, .95]) for (const H of [200, 170]) {
+      const best = 369, w = Math.round(best * (p || 1)), x = {grenze:1338, mitte:(1335 + E - 60) / 2, rechts:E - 60}[wo], P = []; for (let i = 0; i * 3.4 < E - 50; i++) { const v = i * 3.4, g = (m, h) => Math.max(0, 1 - Math.abs(v - m) / 55) * h, ba = Math.min(170, w - 8) + 12 * Math.sin(v / 60) - 12; P.push({x:v, w:v < 1335 && links ? Math.max(ba, ba + g(x - 130 < 1200 ? x - 130 : 1200, best * links - ba)) : ba}); }
+      P.forEach(q => { q.w += Math.max(0, 1 - Math.abs(q.x - x) / 55) * (w - q.w); }); P.push({x, w}); P.sort((q, r) => q.x - r.x); P.forEach(q => { if (q.x >= 1335) q.w = Math.min(q.w, w); });
+      a.w.__q = [{w, best:p ? best : 0, gr:1335, H, id:'t'}, {E, best:{x, w}, P}]; bx.innerHTML = a.$('erGraf(__q[0], __q[1])'); const t = erTreffer(bx.querySelector('svg')); if (t.length) mist.push(JSON.stringify([en, p, E, wo, links, H]) + ' ' + t.join(', ')); n++; } }
+  eq(mist.slice(0, 12), [], `${mist.length} von ${n}`); a.noErrors();
+});
+
+test('Fall des Nutzers: nichts unterbricht Kurve und Grenzlinie; Wattzahl rechts neben dem Punkt', async () => {
+  const a = await awApp(), D = a.w.document; a.f.style.width = '375px'; await a.tick(30); for (const en of [false, true]) { if (en) await a.en(); a.$('S.man = []; save()'); erFall(a, {lang:{sec:11400, W:erMit(i => Math.round(168 + 22 * Math.sin(i / 410)), [9300, 230])}}); a.page('pdu'); const s = D.querySelector('#er-g-haupt svg'); eq(erTreffer(s), []); ok(+s.querySelector('.er-w').getAttribute('x') > +s.querySelector('.er-p').getAttribute('x')); } a.noErrors();
+});
+
 /* ---------- Aufbau der Grafiken (ekAnim), beide Seiten ---------- */
 const erEl = (a, id) => a.w.document.getElementById(id), erKl = (a, id) => { const e = erEl(a, id); return e ? ['ek-an', 'ek-wart'].filter(k => e.classList.contains(k)).join(' ') : 'fehlt'; };
 const erBis = async (a, f, ms = 2500) => { for (let t = 0; t < ms; t += 25) { if (f()) return true; await a.tick(25); } return false; };
