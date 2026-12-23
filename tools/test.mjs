@@ -25,7 +25,8 @@ const update = args.includes('--neu');
 const skript = (args.find(a => a.startsWith('--skript=')) || '').slice(9);
 const PORT = 8700 + Math.floor(Math.random() * 60);
 const DBG = PORT + 100;
-const TIMEOUT_MS = 28 * 60 * 1000; /* F51/F63: Suite mit über 1000 Tests braucht in der CI 15–19 Min.; Job-Grenze 30 Min. */
+const TIMEOUT_MIN = only ? 28 : 60; /* Alle Tests am Stück brauchen auf GitHub über 28 Min.; ci.yml teilt sie mit --nur in drei Teile (Job-Grenze 30 Min.) */
+const TIMEOUT_MS = TIMEOUT_MIN * 60 * 1000;
 
 function findChrome() {
   const c = [process.env.CHROME,
@@ -99,7 +100,7 @@ async function main() {
   const t0 = Date.now();
   const r = await Promise.race([
     send('Runtime.evaluate', { expression: 'window.__run.then(x => JSON.stringify(x))', awaitPromise: true, returnByValue: true }),
-    sleep(TIMEOUT_MS).then(() => { throw new Error('Tests laufen länger als 28 Minuten'); }),
+    sleep(TIMEOUT_MS).then(() => { throw new Error(`Tests laufen länger als ${TIMEOUT_MIN} Minuten`); }),
   ]);
   if (r.result?.exceptionDetails) throw new Error('runAll() ist abgebrochen: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text));
   const { passed, failed, results } = JSON.parse(r.result.result.value);
