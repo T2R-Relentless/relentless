@@ -86,10 +86,10 @@ test('Empfinden: nach Minuten gewichtet „4,0 von 10“, immer eine Nachkommast
   const a = await awApp(), neu = () => a.$('S.hist = []; S.arch = []; S.p.exe = {}; save()');
   eq(awK(a, 'psw'), ['–', 'ab 2 Wochen'], 'ohne Bewertung'); awGl(a, 4, 5); awGl(a, 3, 5); eq(awK(a, 'psw'), ['–', 'ab 2 Wochen'], 'nur Woche 4 (läuft) und 3');
   neu(); awGl(a, 2, 5); awWo(a, 3, [[1, 270, 3], [4, 90, 7]]); awGl(a, 4, 9);
-  let z = awK(a, 'psw'); eq(z[0], '4,0 von 10', '270 Min. mit 3, 90 Min. mit 7: gewichtet, Woche 3 statt der laufenden'); eq(z[1].replace(/\s/g, ''), 'Anstrengungletzte Woche'.replace(/\s/g, '')); ok(awSr(a, 'psw').includes('Anstrengung im Schnitt 4,0 von 10, nach Fahrzeit gewichtet, letzte Woche'), awSr(a, 'psw')); ok(awSr(a, 'psw').includes('Sicherheit: mittel'));
+  let z = awK(a, 'psw'); eq(z[0], '4,0 von 10', '270 Min. mit 3, 90 Min. mit 7: gewichtet, Woche 3 statt der laufenden'); eq(z[1].replace(/\s/g, ''), 'Anstrengungletzte Woche'.replace(/\s/g, '')); ok(awSr(a, 'psw').includes('Durchschnitt nach Fahrzeit gewichtet') && !/4,0|letzte Woche/.test(awSr(a, 'psw')), 'nennt nichts doppelt: ' + awSr(a, 'psw')); ok(awSr(a, 'psw').includes('Sicherheit: mittel'));
   neu(); awGl(a, 2, 5); awGl(a, 3, 5); eq(awK(a, 'psw')[0], '5,0 von 10', 'nur Fünfen');
   /* Abdeckung: 6:00 gefahren */
-  neu(); awGl(a, 2, 5); awWo(a, 3, [[1, 120, 5], [2, 150, 5], [4, 90, 0]]); eq(awK(a, 'psw'), ['5,0 von 10', 'lückenhaft'], '4:30 von 6:00 = 75 %');
+  neu(); awGl(a, 2, 5); awWo(a, 3, [[1, 120, 5], [2, 150, 5], [4, 90, 0]]); eq(awK(a, 'psw'), ['5,0 von 10', 'lückenhaft'], '4:30 von 6:00 = 75 %'); ok(/Anstrengung, letzte Woche, Durchschnitt/.test(awSr(a, 'psw')), 'verdrängter Zusatz wird vorgelesen: ' + awSr(a, 'psw'));
   neu(); awGl(a, 2, 5); awWo(a, 3, [[1, 150, 5], [2, 150, 5], [4, 60, 0]]); ok(!/lückenhaft/.test(awK(a, 'psw')[1]), '5:00 von 6:00 = 83 %');
   neu(); awGl(a, 2, 5); awWo(a, 3, [[1, 120, 5], [2, 120, 5], [4, 60, 0]]); ok(!/lückenhaft/.test(awK(a, 'psw')[1]), 'genau 80 % ist nicht „unter 80 %“');
   /* Fahrt ohne geplante Einheit zählt in die gefahrene Zeit */
@@ -132,10 +132,10 @@ test('Kachel = Listenzeile = Seite: nach geändertem Empfinden, Gewicht ohne pas
   /* gelöschte und dafür neue Fahrt: gleiche Anzahl, andere Werte */
   a.$("S.man = S.hist.filter(r => r.id === 'e6'); S.hist = S.hist.filter(r => r.id !== 'e6'); save()"); pef('−4'); a.$('navGo(null)'); /* gelöscht und ersetzt, ohne dass die Seite dazwischen neu rechnet */ a.w.delMan('e6'); awFahrt(a, 'neu', 6, {ef:2.5}, 'man'); pef('+6');
   /* Ermüdungsresistenz mit Fahrt */
-  awDu(a, 368, 3); const pdu = (soll, kj) => { eq(awK(a, 'pdu')[0], soll + ' %'); eq(awK(a, 'pdu')[1], `nach ${kj} kJ`); const roh = kj.replace(/\D/g, ''), g = t => t.replace(/(\d)[.,](\d{3}) kJ/g, '$1$2 kJ'); ok(g(awZeile(a, 'pdu')).includes(`${soll} % der 5-Min.-Leistung nach ${roh} kJ`), awZeile(a, 'pdu')); const s = g(awSeite(a, 'pdu')); ok(s.includes(`Nach ${roh} kJ`) && s.includes(soll + ' %'), 'Seite'); }; pdu('92', '1.335');
+  awDu(a, 368, 3); const pdu = (soll, kj) => { eq(awK(a, 'pdu')[0], soll + ' %'); eq(awK(a, 'pdu')[1], `nach ${kj} kJ`);  ok(awZeile(a, 'pdu').includes(`${soll} % der 5-Min.-Leistung nach ${kj} kJ`), awZeile(a, 'pdu')); const s = awSeite(a, 'pdu'); ok(s.includes(`Nach ${kj} kJ`) && s.includes(soll + ' %'), 'Seite'); }; pdu('92', '1.335');
   a.$('S.p.weight = 80; save()'); pdu('92', '1.200'); a.w.delMan('gibtsnicht');
   /* Gewicht geändert, keine passende lange Fahrt: der Hinweis nennt die neue Arbeit */
-  a.$("S.hist = S.hist.filter(r => !r.m5L); save()"); eq(awK(a, 'pdu'), ['–', 'keine passende Fahrt']); ok(/etwa 1200 kJ/.test(awSeite(a, 'pdu')), 'Seite mit 80 kg'); a.$('S.p.weight = 70; save()'); ok(/etwa 1050 kJ/.test(awSeite(a, 'pdu')), 'Seite mit 70 kg'); ok(/Braucht eine lange Fahrt/.test(awZeile(a, 'pdu')));
+  a.$("S.hist = S.hist.filter(r => !r.m5L); save()"); eq(awK(a, 'pdu'), ['–', 'keine passende Fahrt']); ok(/etwa 1\.200 kJ/.test(awSeite(a, 'pdu')), 'Seite mit 80 kg'); a.$('S.p.weight = 70; save()'); ok(/etwa 1\.050 kJ/.test(awSeite(a, 'pdu')), 'Seite mit 70 kg'); ok(/Braucht eine lange Fahrt/.test(awZeile(a, 'pdu')));
   a.noErrors();
 });
 
@@ -160,7 +160,7 @@ test('Englisch: Zahlen, Einheiten und Gründe übersetzt, Sprachwechsel wirkt so
   /* Gründe und Einschränkungen */
   const grund = (k, soll) => { eq(awK(a, k)[1], soll); pruef(hsTTx(a.w.document.querySelector('#hg-wz .hg-k-' + k))); };
   awEf(a, [2, 2, 2], [21, 14, 7]); grund('pef', '3 of 4 rides'); awEf(a, [2, 2, 1.8, 1.8], [28, 21, 14, 7]); grund('pef', 'uncertain'); awEf(a, [2, 2, 2, 2, 2, 2], AW_VOR7.slice(1)); grund('pef', 'about the same'); awEf(a, [2, 2, 2, 2], [51, 44, 37, 30]); grund('pef', 'too long ago');
-  grund('pdu', 'no suitable ride'); awDu(a, 248, 3); grund('pdu', 'maybe not max'); awDu(a, 400, 3); grund('pdu', 'no fresh value'); grund('psw', 'from 2 weeks');
+  grund('pdu', 'no suitable ride'); awDu(a, 248, 3); grund('pdu', 'maybe not max'); awDu(a, 400, 3); grund('pdu', 'no fresh value'); grund('psw', 'needs 2 weeks');
   awGl(a, 1, 4); awGl(a, 2, 4); grund('psw', 'too few ratings'); awWo(a, 3, [[1, 60, 4], [2, 60, 4], [4, 90, 0]]); grund('psw', 'incomplete');
   ok(/4\.0 of 10/.test(awSeite(a, 'psw')), 'Seite auf Englisch gerechnet'); a.w.setLang('de'); eq(awK(a, 'psw'), ['4,0 von 10', 'lückenhaft'], 'zurück auf Deutsch'); ok(/Schnitt 4,0 von 10/.test(awSeite(a, 'psw')), 'Seite wieder deutsch'); a.noErrors();
 });
@@ -237,4 +237,28 @@ test('375 pt, Deutsch und Englisch: kein Text der drei Kacheln läuft über, in 
   const z1 = zl(0, 9), z2 = zl(n + 1, n + 9) /* ohne den ersten Buchstaben: Dort zählt der Browser den Trennstrich mit */; eq([z1.length, z2.length], [1, 1], 'beide Wortteile auf je einer Zeile'); ok(z2[0] > z1[0], 'Trennung nach „Ermüdungs“');
   for (const en of [false, true]) { if (en) await a.en(); for (const [n, fn] of Object.entries(L)) { fn(); for (const [i, w] of [['wo', ...AW_KL], [{k:'pef', f:'a', g:2}, {k:'psw', f:'b', g:2}], [{k:'pef', f:'a', g:4}, {k:'psw', f:'b', g:4}]].entries()) { awWg(a, w); a.$('hsEdit = false; navGo(null)'); await a.tick(20); a.w.document.getElementById('hg-wz').classList.remove('hs-anim'); awPasst(a, `${en ? 'EN' : 'DE'} ${n} ${['klein', 'mittel', 'groß'][i]}`); } } }
   a.noErrors();
+});
+
+test('Seite Empfinden: Schlusssatz nur zur laufenden oder letzten abgeschlossenen Woche, „zuletzt“ statt „diese Woche“, Grenze 20 %; englische Tabelle mit Punkt', async () => {
+  const a = await awApp(), SATZ = /fühlten sich zuletzt deutlich härter an|fühlt sich leichter an als zuletzt|gemessene Belastung passen zusammen/, neu = L => { a.$('S.hist = []; S.p.exe = {}; save()'); L.forEach(([w, r]) => awGl(a, w, r)); return awSeite(a, 'psw'); };
+  let t = neu([[1, 5], [2, 5], [3, 6.1]]); ok(/fühlten sich zuletzt deutlich härter an/.test(t) && !/diese Woche/.test(t), 'letzte abgeschlossene, +22 %: ' + t); ok(/passen zusammen/.test(neu([[1, 5], [2, 5], [3, 5.9]])), '+18 %'); ok(/leichter an als zuletzt/.test(neu([[1, 5], [2, 5], [3, 3.9]])), '−22 %');
+  ok(/deutlich härter/.test(neu([[2, 5], [4, 7]])), 'laufende Woche'); t = neu([[1, 5], [2, 7]]); ok(!SATZ.test(t) && /Verhältnis/.test(t), 'jüngste bewertete Woche liegt weiter zurück: nur Tabelle: ' + t);
+  neu([[1, 5], [2, 5], [3, 6.5]]); await a.en(); t = awSeite(a, 'psw'); ok(/recently felt clearly harder/.test(t) && !/this week/i.test(t), t); const z = [...a.w.document.querySelectorAll('#app table.wtab td:last-child')].map(hsTTx); ok(z.includes('6.5') && !z.some(q => q.includes(',')), 'Tabelle: ' + z); a.noErrors();
+});
+
+test('„lückenhaft“ mit Kontur und Legende auch mittel; ohne Hauptzahl keine Sicherheit; Vorlesetexte mit Einheit und Zusatz', async () => {
+  const a = await awApp(), cs = (e, p) => a.w.getComputedStyle(e, p), lgd = w => w.querySelector('i.hs-lgbl2'); [1, 3].forEach(w => awGl(a, w, 4)); awWo(a, 2, [[1, 60, 6], [2, 60, 6], [4, 120, 0]]);
+  for (const g of [2, 4]) { const w = hsTGr(a, {k:'psw', f:'b', g}), r = w.querySelector('rect.hs-gbl2'); ok(cs(r).stroke !== 'none' && cs(r).strokeWidth === '1px' && +cs(r).opacity === 1 && +cs(r).fillOpacity < .5, g + ': Kontur voll, Fläche blass'); ok(lgd(w) && cs(lgd(w)).borderTopWidth === '1px' && cs(lgd(w)).borderTopStyle === 'solid', g + ': Legendenfeld'); ok(/lückenhaft/.test(hsTTx(w.querySelector('.hs-glg'))) && /Sicherheit: mittel/.test(hsTTx(w)), hsTTx(w)); ok(/Woche 2: 6,0, lückenhaft bewertet/.test(hsTTx(w)), 'Vorlesetext der Vorwoche: ' + hsTTx(w)); eq((hsTTx(w).match(/4,0/g) || []).length, 1, 'Wert nur einmal'); }
+  a.$('S.hist = []; S.p.exe = {}'); [1, 2, 3].forEach(w => awGl(a, w, 4)); ok(!lgd(hsTGr(a, {k:'psw', f:'b', g:2})), 'ohne Lücke keine Legende');
+  a.$('S.hist = []; S.p.exe = {}'); [1, 2].forEach(w => awGl(a, w, 4)); for (const g of [2, 4]) { const w = hsTGr(a, {k:'psw', f:'b', g}); eq(hsTZl(w), '–'); ok(!/Sicherheit/.test(hsTTx(w)), 'zu wenig bewertet: ' + hsTTx(w)); }
+  awEf(a, [2, 2, 2, 2.1], [51, 44, 37, 30]); let w = hsTGr(a, {k:'pef', f:'a', g:2}); ok(/zu lange her/.test(hsTTx(w)) && !/Sicherheit/.test(hsTTx(w)), hsTTx(w)); awEf(a, [2, 2, 2, 2.1], [28, 21, 14, 7]); w = hsTGr(a, {k:'pef', f:'a', g:2}); ok(/2,00 Watt pro Herzschlag/.test(hsTTx(w)), 'Effizienz mit Einheit: ' + hsTTx(w)); a.noErrors();
+});
+
+test('375 pt, Grenzwerte „10,0 von 10“ und „−10 %“: Zusatz und Einheit einzeilig, Nachbarn auf einer Linie, DE und EN; Seitentitel trennt nur nach „Ermüdungs“, Auswahl nennt nur den Namen', async () => {
+  const a = await awApp(), D = a.w.document; a.f.style.width = '375px'; await a.tick(30); awEf(a, [2, 2, 2, 2, 1.8, 1.8, 1.8], AW_VOR7); [1, 2, 3].forEach(w => awGl(a, w, 10));
+  const zl = e => { const r = D.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter(q => q.width > .5).map(q => Math.round(q.bottom / 8))).size; };
+  for (const en of [false, true]) { if (en) await a.en(); const n = en ? 'EN ' : 'DE '; awWg(a, ['wo', {k:'psw', f:'z', g:1}, 'pef', 'pdu']); eq(hsTR(a, 'psw').zahl, en ? '10.0 of 10' : '10,0 von 10'); a.$('navGo(null)'); D.getElementById('hg-wz').classList.remove('hs-anim'); const s = D.querySelector('#hg-wz .hg-k-psw .hg-rgz small'); ok(s && zl(s) === 1, n + '„von 10“ einzeilig: ' + (s && [zl(s), s.getBoundingClientRect().height, s.textContent])); awPasst(a, n + 'klein'); const gl = k => { const e = D.querySelector(`#hg-wz .hg-k-${k} .hg-rgz`), m = D.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0'; (e.querySelector('.hs-kl') || e.querySelector('small')).append(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; }; near(gl('psw'), gl('pef'), 1, n + 'Grundlinie wie nebenan');
+    awWg(a, [{k:'pef', f:'a', g:2}, {k:'psw', f:'b', g:2}]); a.$('navGo(null)'); D.getElementById('hg-wz').classList.remove('hs-anim'); awPasst(a, n + 'mittel'); D.querySelectorAll('#hg-wz .hs-gzs').forEach(e => { eq(zl(e), 1, n + hsTTx(e)); const p = e.closest('.hs-gw').getBoundingClientRect().right - 4; ok(e.getBoundingClientRect().right <= p + .6 && e.scrollWidth <= e.clientWidth + 1, n + 'Innenrand: ' + hsTTx(e)); }); const y = [...D.querySelectorAll('#hg-wz .hs-gsv')].map(e => e.getBoundingClientRect().top); near(y[0], y[1], .6, n + 'Grafiken auf einer Linie');
+    const h = [...D.querySelectorAll('#hg-wz .hs-gh2')].map(e => e.getBoundingClientRect().height); h.forEach(q => near(q, 24, .6, n + 'Wertzeile bleibt so hoch wie bei den vorhandenen Kacheln')); }
+  a.w.setLang('de'); a.page('pdu'); ok(D.querySelector('#app h1').textContent.includes('Ermüdungs\u00adresistenz'), 'Seitentitel'); hsTEdit(a); eq(hsTTx(D.querySelector('#hs-wg-0 option[value=pdu]')), 'Ermüdungsresistenz'); a.noErrors();
 });

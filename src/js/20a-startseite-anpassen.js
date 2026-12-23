@@ -20,7 +20,7 @@ const HS_WG = {
   /* F66: Trainingszeit der Planwoche, Form-Kurve (Fitness, Ermüdung, Form) und Bereitschaft heute (nur groß) */
   tz:['Trainingszeit', 'Trainingszeit (diese Woche)', 't'], fk:['Form-Kurve', 'Form-Kurve (Fitness, Ermüdung, Form)', 't'], be:['Bereitschaft heute', 'Bereitschaft heute (Einschätzung)', 'g'],
   /* F75: Analysen aus deinen Fahrten; Kennung = Zielseite (30-seitenstruktur) */
-  pef:['Effizienz', 'Aerobe Effizienz (Watt pro Herzschlag)', 't'], pdu:['Ermüdungsresistenz', 'Ermüdungsresistenz (5 Min. nach langer Arbeit)', 't'], psw:['Empfinden', 'Empfinden (Skala 1–10)', 't']
+  pef:['Effizienz', 'Aerobe Effizienz (Watt pro Herzschlag)', 't'], pdu:['Ermüdungsresistenz', 'Ermüdungsresistenz', 't'], psw:['Empfinden', 'Empfinden (Skala 1–10)', 't']
 };
 /* F66: erlaubte Darstellungen je Wert (f66-fachregeln, Trainingswissenschaftler), die erste ist der Standard und entspricht F61/F62.
    z Zahl, r Ring, s 7-Tage-Linie, v Verlauf 7/28 Tage mit Normalbereich, b Wochenbalken, k Form-Kurve, e Bereitschaft. Kein Ring ohne Füllwert,
@@ -33,7 +33,7 @@ const HS_WG_FN = {z:'Zahl', r:'Ring', s:'7-Tage-Linie', v:'Verlauf', b:'Wochenba
 /* Warum eine Form fehlt (eine Zeile im Editor, nur wo sie naheliegt) */
 const HS_WG_WARUM = {hv:'Kein Ring: Für die HFV gibt es kein Ziel zum Auffüllen.', rh:'Kein Ring: Für den Ruhepuls gibt es kein Ziel zum Auffüllen.', kg:'Gewicht nur als Zahl, den Verlauf zeigt die Seite Gesundheitsdaten.',
   bb:'Kein Verlauf: Body Battery ist eine Schätzung von Garmin.', ctl:'Fitness ohne Normalbereich, Verlauf nur über 28 Tage.', tsb:'Form ohne Bereiche, nur mit Nulllinie.',
-  pef:'Kein Ring: Für Watt pro Herzschlag gibt es kein Ziel zum Auffüllen. Keine 7-Tage-Linie: Dafür gibt es zu wenige passende Fahrten.', pdu:'Kein Ring: 100 % ist kein Ziel. Kein Verlauf: Der Wert kommt aus einer einzigen Fahrt.',
+  pef:'Kein Ring: Für Watt pro Herzschlag gibt es kein Ziel zum Auffüllen. Keine 7-Tage-Linie: Dafür gibt es zu wenige passende Fahrten.', pdu:'Beste 5 Minuten nach langer Arbeit, verglichen mit deinem frischen Bestwert. Kein Ring: 100 % ist kein Ziel. Kein Verlauf: Der Wert kommt aus einer einzigen Fahrt.',
   psw:'Durchschnitt deiner Angaben von 1 bis 10, längere Fahrten zählen mehr. Kein Ring: Mehr Anstrengung ist kein Ziel. Keine Tageslinie: Aussagekräftig ist erst die ganze Woche.'};
 const hsHat = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(HS_WG, k);
 const HS_IC = {up:'<path d="M6 15l6-6 6 6"/>', dn:'<path d="M6 9l6 6 6-6"/>', an:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',

@@ -231,7 +231,7 @@ function ppPage(){
   const rows = [
     ppRow('pcp', cp && cp.ok ? `Critical Power ${cp.cp} W · ${f1(cp.cp / kg)} W/kg · W′ ${f1(cp.wp)} kJ` : 'Braucht harte Anstrengungen über etwa 3, 7 und 12 Minuten', x.conf.cp),
     ppRow('pef', ef.n >= 4 ? `${vzSgn(Math.round(ef.ch))} % Watt pro Herzschlag${ef.dec != null ? ` · Entkopplung ${f1(ef.dec)} %` : ''}` : `Braucht 4 lockere Fahrten ab 60 Min. mit Watt und Puls (bisher ${ef.n})`, x.conf.ef),
-    ppRow('pdu', duLage(du) === 'frisch' ? 'Frischer 5-Min.-Bestwert fehlt zum Vergleich' : du.best ? `${Math.round(du.ratio * 100)} % der 5-Min.-Leistung nach ${du.kj} kJ${duLage(du) === 'voll' ? ', evtl. nicht voll gefahren' : ''}` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
+    ppRow('pdu', duLage(du) === 'frisch' ? 'Frischer 5-Min.-Bestwert fehlt zum Vergleich' : du.best ? `<span data-noi18n>${((q, k, v) => wkL(`${q} % der 5-Min.-Leistung nach ${k} kJ${v ? ', evtl. nicht voll gefahren' : ''}`, `${q}% of 5-min power after ${k} kJ${v ? ', maybe not all out' : ''}`))(Math.round(du.ratio * 100), hgZahl(du.kj, 0), duLage(du) === 'voll')}</span>` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
     ppRow('psw', sw.length >= 2 ? (z => z ? `Zuletzt ${hsZ1(z.v)} von 10 · ${sw.length} Wochen mit Angaben` : `${sw.length} Wochen mit Angaben zum Empfinden`)(hsAnEmW().z) : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
     ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
   ].join('');

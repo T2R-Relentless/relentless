@@ -18,8 +18,8 @@ function hsAnimAb(id){
 function hsAnimZahl(){
   try { const g = document.getElementById('hg-wz'); if (!g || !g.classList.contains('hs-anim')) return;
     g.querySelectorAll('.hg-rgz, .hs-gzl').forEach(el => {
-      const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return; const m = /^([+−]?)(\d+)$/.exec(tn.nodeValue.trim()); if (!m || !(+m[2] > 0)) return;
-      const z = +m[2], sp = document.createElement('span'); sp.className = 'hs-zc'; sp.textContent = tn.nodeValue; el.replaceChild(sp, tn);
+      const p = el.querySelector(':scope > .hs-kl') || el, tn = p.firstChild; if (!tn || tn.nodeType !== 3) return; const m = /^([+−]?)(\d+)$/.exec(tn.nodeValue.trim()); if (!m || !(+m[2] > 0)) return;
+      const z = +m[2], sp = document.createElement('span'); sp.className = 'hs-zc'; sp.textContent = tn.nodeValue; p.replaceChild(sp, tn);
       const b = el.closest('.hs-wb'), d = b ? parseFloat(getComputedStyle(b).getPropertyValue('--d')) || 0 : 0, t0 = (hsAnimT['hg-wz'] || performance.now()) + d + 150;
       const f = n => { if (!sp.isConnected) return; const k = Math.min(1, Math.max(0, (n - t0) / 700)), e = 1 - Math.pow(1 - k, 3); sp.setAttribute('data-c', m[1] + Math.round(z * e)); if (k < 1) requestAnimationFrame(f); else sp.className = ''; };
       sp.setAttribute('data-c', m[1] + '0'); requestAnimationFrame(f);
@@ -235,6 +235,8 @@ function hsWgBeGo(){
    Grenzen (Annahmen der App): 28 Tage bis „zu lange her“, 21 Tage Abstand ohne Linie, mindestens ±10 % Höhe, 80 % bewertete Zeit. */
 const HS_AN_ALT = 28, HS_AN_LUECKE = 21, HS_AN_VOLL = .8;
 const hsAnSr = t => `<span class="sr-only">, ${t.filter(Boolean).map(x => `<span>${x}</span>`).join(', ')}</span>`;
+/* Lange Zahl („10,0“, „−10“ neben einem Zusatz) etwas kleiner; die Zeile behält Höhe und Grundlinie, Nachbarkacheln bleiben auf einer Linie */
+const hsAnKl = (t, n) => t.length >= n ? `<span class="hs-kl">${t}</span>` : t;
 const hsAnSi = c => c ? `Sicherheit: ${c}` : '';
 /* Zahl und Grund der aeroben Effizienz: erste gegen letzte bis zu 3 Fahrten in 8 Wochen */
 function hsAnEfW(){
@@ -259,7 +261,8 @@ function hsAnEmZeit(){
   rideAll().forEach(r => { if (!r.day || (!da.has(r.id) && !r.imp && daysAgo(r.day) < 42)) return; const w = wkOfDate(S.p, r.day); G[w] = (G[w] || 0) + (+r.sec || 0); });
   return G;
 }
-const hsAnEmSr = (z, mehr) => hsAnSr([...(z.z ? [`Anstrengung im Schnitt ${hsZ1(z.z.v)} von 10`, 'nach Fahrzeit gewichtet', 'letzte Woche'] : []), ...(mehr || [hsAnSi(z.si)])]); /* mehr: größere Plätze, dort steht die Sicherheit sichtbar */
+/* Zahl und „Anstrengung letzte Woche“ stehen schon sichtbar da, hier nur, was fehlt (bei „lückenhaft“ verdrängt das den Zusatz) */
+const hsAnEmSr = (z, mehr) => hsAnSr([...(z.z ? [z.z.luecke && !mehr ? 'Anstrengung' : '', z.z.luecke ? 'letzte Woche' : '', 'Durchschnitt nach Fahrzeit gewichtet'] : []), ...(mehr || [hsAnSi(z.si)])]); /* mehr: größere Plätze, dort steht die Sicherheit sichtbar */
 /* kleine Plätze (nur Zahl) */
 function hsAnKlein(k, nm){
   if (k === 'psw' && hsEn()) nm = '<span data-noi18n>Effort</span>'; /* „Perceived effort“ passt klein nicht */
@@ -270,7 +273,7 @@ function hsAnKlein(k, nm){
     const kj = `<span data-noi18n>${wkL('nach', 'after')} ${hgZahl(d.kj, 0)} kJ</span>`;
     return hgRing(k, {nm, zahl:String(Math.round(d.ratio * 100)), einh:'%', zus:la === 'voll' ? 'evtl. nicht voll' : d.conf === 'gering' ? 'unsicher' : kj, sr:hsAnSr([`${b.m5L} von ${d.fresh} W`, kj, `Fahrt vom ${fmt(b.day)}`, hsAnSi(d.conf)])}); }
   const z = hsAnEmW(); if (!z.ok) return leer('ab 2 Wochen'); if (!z.z) return leer(z.alt ? 'zu lange her' : 'zu wenig bewertet');
-  return hgRing(k, {nm, zahl:hsZ1(z.z.v), einh:wkL('von 10', 'of 10'), zus:z.z.luecke ? 'lückenhaft' : 'Anstrengung<br>letzte Woche', sr:hsAnEmSr(z)});
+  return hgRing(k, {nm, zahl:hsAnKl(hsZ1(z.z.v), 4), einh:wkL('von 10', 'of 10'), zus:z.z.luecke ? 'lückenhaft' : 'Anstrengung<br>letzte Woche', sr:hsAnEmSr(z)});
 }
 /* Effizienz als Verlauf: jede Fahrt ein Punkt nach Datum, gerade Linie, bei mehr als 21 Tagen Abstand keine; ohne Band und ohne Punkt „heute“ */
 function hsAnEf(o){
@@ -281,10 +284,10 @@ function hsAnEf(o){
   /* Zeitachse wie bei den Wochenbalken: erklärt den leeren Teil, wenn die Fahrten erst später beginnen */
   const ax = `<path class="hs-gbl" d="M2 ${f(yb)}H${W - 2}"/><text class="hs-gax" x="4" y="${H - 2}">${wkL('vor 8 Wo.', '8 wk ago')}</text><text class="hs-gax" x="${W - 4}" y="${H - 2}" text-anchor="end">${wkL('heute', 'today')}</text>`;
   const s = ax + T.filter(L => L.length > 1).map(L => `<path class="hg-spl hs-gl" pathLength="1" d="M${L.map(q => `${f(X(q.i))} ${f(Y(q.v))}`).join('L')}"/>`).join('') + P.map(q => `<circle class="hg-spd" cx="${f(X(q.i))}" cy="${f(Y(q.v))}" r="2.2"/>`).join('');
-  const z2 = v => Number(v).toLocaleString(hsEn() ? 'en-US' : 'de-DE', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const z2 = v => Number(v).toLocaleString(hsEn() ? 'en-US' : 'de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + wkL('Watt pro Herzschlag', 'watts per heartbeat');
   const dec = o.g === 4 && e.dec != null ? `Entkopplung ${hsZ1(e.dec)} % (${e.nDec > 1 ? `Ø letzte ${e.nDec} Fahrten` : 'eine Fahrt'})` : '';
-  const lg = [hsAnSi(z.si || ppConf(e, {}, []).ef), z.gleich && z.si !== 'gering' ? 'etwa gleich' : '', dec].filter(Boolean).map(t => `<span class="hs-le">${t}</span>`).join('');
-  return hsWgGross({...x, zahl:z.zahl == null ? '–' : z.zahl, einh:z.zahl == null ? '' : '%', zus:z.zahl == null ? z.grund : 'Watt pro Herzschlag', sr:hsWgSr(P, 57, z2) + hsAnSr([`aus ${e.n} Fahrten`]), svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
+  const lg = [hsAnSi(z.si), /* ohne Zahl keine Sicherheit */ z.gleich && z.si !== 'gering' ? 'etwa gleich' : '', dec].filter(Boolean).map(t => `<span class="hs-le">${t}</span>`).join('');
+  return hsWgGross({...x, c:o.g === 2 && z.zahl != null && z.zahl.length > 2 ? 'pef hs-eng' : 'pef', /* „−10 %“: „Watt pro Herzschlag“ braucht den Platz */ zahl:z.zahl == null ? '–' : o.g === 2 ? hsAnKl(z.zahl, 3) : z.zahl, einh:z.zahl == null ? '' : '%', zus:z.zahl == null ? z.grund : 'Watt pro Herzschlag', sr:hsWgSr(P, 57, z2) + hsAnSr([`aus ${e.n} Fahrten`]), svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
 }
 /* Empfinden als Wochenbalken: ein Balken je Woche, feste Skala 0 bis 10 (nie an die Werte angepasst); laufende Woche nur Umriss, lückenhafte Woche blass, ohne Angabe Lücke mit Beschriftung */
 function hsAnEm(o){
@@ -297,7 +300,7 @@ function hsAnEm(o){
     /* schmale Balken: jede zweite Woche beschriftet, die gezeigte immer */
     if (!eng || (hi - i) % 2 === 0) s += `<text class="hs-gax${i === hi && !z.alt ? ' hs-gaxh' : ''}" x="${f(X + bw / 2)}" y="${H - 2}" text-anchor="middle">W${q.w}</text>`; });
   const la = L.find(q => q.lauf && q.v != null), vor = L.filter(q => !q.lauf && q.v != null && (z.alt || q.w !== z.lz)).pop(), pk = v => `<span data-noi18n>${hsZ1(v)}</span>`;
-  const lg = `<span class="hs-le">${hsAnSi(z.si)}</span>` + (o.g === 4 ? (L.some(q => q.luecke && !q.lauf) ? hsWgLg('hs-lgbl2', 'lückenhaft bewertet') : '') + (la ? hsWgLg('hs-lgpl', 'läuft noch') : '') + '<span class="hs-le">1 = sehr leicht · 10 = maximal</span>' : '');
-  return hsWgGross({...x, zahl:z.z ? hsZ1(z.z.v) : '–', einh:z.z ? wkL('von 10', 'of 10') : '', zus:z.alt ? 'zu lange her' : !z.z ? 'zu wenig bewertet' : z.z.luecke ? 'lückenhaft' : 'letzte Woche',
-    sr:hsAnEmSr(z, [vor ? `Woche ${vor.w}</span>: ${pk(vor.v)}<span>` : '', la ? `Woche ${la.w}</span>: ${pk(la.v)}, <span>läuft noch` : '']), svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
+  const lg = (z.z ? `<span class="hs-le">${hsAnSi(z.si)}</span>` : '') + (L.some(q => q.luecke && !q.lauf) ? hsWgLg('hs-lgbl2', gr || !z.z ? 'lückenhaft bewertet' : 'lückenhaft') : '') + (gr ? (la ? hsWgLg('hs-lgpl', 'läuft noch') : '') + '<span class="hs-le">1 = sehr leicht · 10 = maximal</span>' : '');
+  return hsWgGross({...x, c:!gr && z.z && hsZ1(z.z.v).length > 3 ? 'psw hs-eng' : 'psw', zahl:z.z ? hsAnKl(hsZ1(z.z.v), gr ? 9 : 4) : '–', einh:z.z ? wkL('von 10', 'of 10') : '', zus:z.alt ? 'zu lange her' : !z.z ? 'zu wenig bewertet' : z.z.luecke ? 'lückenhaft' : 'letzte Woche',
+    sr:hsAnEmSr(z, [vor ? `Woche ${vor.w}</span>: ${pk(vor.v)}<span>${vor.luecke ? ', lückenhaft bewertet' : ''}` : '', la ? `Woche ${la.w}</span>: ${pk(la.v)}, <span>läuft noch` : '']), svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
 }
