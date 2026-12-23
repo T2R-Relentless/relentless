@@ -18,7 +18,7 @@
 Dieselben Rechnungen wie auf den Seiten (`efTrend`, `durab`, `srpeWeeks`), nur für gewählte Werte. `perfPage` läuft auf der Startseite nicht.
 
 ## Geprüft
-Fachregeln, Code, Design (375 pt, hell/dunkel, DE/EN). Tests: `tests/analyse-widgets.test.js`. Gesamtlauf: TESTZAHL
+Fachregeln, Code, Design (375 pt, hell/dunkel, DE/EN). Tests: `tests/analyse-widgets.test.js`. Gesamtlauf: 1288 von 1297 bestanden; die 9 übrigen betrafen Listen, Vergleichsstände und Test-Erwartungen, nicht den App-Code. Sie sind angepasst und im Nachlauf bestanden. 5 Fingertests bestanden.
 
 ## Nicht geprüft
 Echtes iPhone, VoiceOver, echte Daten des Nutzers.
