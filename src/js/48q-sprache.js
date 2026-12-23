@@ -585,9 +585,8 @@ function siDyk(){
   if (!coWuOn() || !siAn()) return dykSet('settings', coKiOn() ? 'si' : 'coki');
   try { if (coMinAn()) { S.coach.min = 0; save(); } } catch (e) { elog(e); }
   coWuFdTag(); if (!coWuNfKann(coWuSt)) coWuSt = {st:'leer', txt:'', open:false};
-  navGo(null); /* nach einer Fahrt steht das große Mikrofon außerhalb von „Mehr“ (fx-sigross) */
-  let id = 'fx-cowu'; try { if (document.getElementById('fx-sigross')) id = 'fx-sigross'; } catch (e) { elog(e); }
-  dykFocus(id, ['#si-heute', '#si-cowu', '#coWuBtn']);
+  navGo(null);
+  dykFocus('fx-cowu', ['#si-heute', '#si-cowu', '#coWuBtn']);
 }
 DYK_FN.siDyk = () => siDyk();
 WN_IC.si = SI_IC;
