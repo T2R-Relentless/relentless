@@ -100,7 +100,7 @@ test('Sprachassistent (großes Symbol): Aufnahme, Pause beendet sie, Satz geht o
   a.setNow(t0 + 900 + 1200); await a.tick(150); await a.tick(60);
   eq(a.$('siRec'), null, 'nach mehr als 1,1 s Pause beendet'); ok(L.stops >= 1, 'Spuren gestoppt'); ok(L.disc >= 1, 'Pegel getrennt');
   eq(L.n('/api/sprache/text'), 1, 'eine Umschrift'); const r = L.net.find(x => x.u === '/api/sprache/text');
-  eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2100']); ok(r.body instanceof a.w.Blob && r.body.size === 4000, 'Aufnahme als Körper');
+  eq([r.h['content-type'], r.h['x-sprache-sprache'], r.h['x-coach-team'], r.h['x-sprache-dauer']], ['audio/webm', 'de', 'Rot-Weiss-2027', '2100']); ok(r.body.byteLength > 0, 'Aufnahme als Körper');
   await a.tick(60); await a.tick(60);
   eq(L.n('/api/coach-wunsch'), 1, 'direkt an den Coach (S1)'); eq(JSON.parse(L.net.find(x => x.u === '/api/coach-wunsch').body).wunsch, 'Morgen nur 45 Minuten', 'Satz der Umschrift');
   eq(a.$('siSv'), true, 'Sprachassistent'); eq(a.w.document.getElementById('coWuIn'), null, 'kein Textfeld'); eq(a.w.document.getElementById('coWuNf'), null, 'auch kein Feld zum Nachfragen');
@@ -218,6 +218,40 @@ test('Erste Frage: kurze Störung bei Umschrift oder Coach wird einmal wiederhol
   eq([a.$('siWieder(0, null, Date.now() - 13e3)'), a.$('siWieder(0, null, Date.now())')], [false, true]);
   const e = await siApp({wunsch:() => 'netz'}); e.a.$("coWuSt = {st:'leer', txt:'Mittwoch geht nicht', open:true}"); await e.a.w.coWuSend(); await e.a.tick(20); eq(e.L.n(C), 1, 'getippt');
   ok(a.$('CO_WU_FRIST') > 45e3, 'App wartet länger als der Server');
+});
+
+/* Korrektur 23.12.2026 (iPhone: „Umschrift: 400 input“): Rekorder liefert beim ersten Mal nur den leeren Rahmen bzw. die Aufnahme kommt nicht an */
+function siPcmFake(L, a){ const c = a.w.__siCtx; c.createScriptProcessor = () => { const n = {connect(){ n.an = true; }, disconnect(){ n.aus = true; }, onaudioprocess:null}; L.pn = n; return n; };
+  L.pcm = (sek, w) => { for (let i = 0; i < Math.ceil(sek * 48000 / 4096); i++) if (L.pn && L.pn.onaudioprocess) L.pn.onaudioprocess({inputBuffer:{getChannelData:() => new a.w.Float32Array(4096).fill(w)}}); }; }
+async function siErste(a, L, w){ siKlick(a, 'si-heute'); await a.tick(30); const t = a.$('siRec.t0'); L.lvl = .1; a.setNow(t + 1500); await a.tick(150); L.pcm(2, w == null ? .25 : w); L.lvl = 0; a.setNow(t + 3100); for (let i = 0; i < 8; i++) await a.tick(100); }
+test('Erste Aufnahme leer: die Ersatzaufnahme geht als WAV an den Dienst und die Antwort kommt; gute Aufnahme bleibt beim Rekorder; ohne Ton klarer Hinweis', async () => {
+  const T = '/api/sprache/text', prot = a => a.$('elogRead().map(x => x.m).join(" | ")'), P = await siLib('sprache'), anf = L => L.net.filter(x => x.u === T);
+  /* a) Rekorder liefert nur 150 Byte (leerer Rahmen): gleich die Ersatzaufnahme */
+  const {a, L} = await siApp(); siPcmFake(L, a); L.groesse = 150; await siErste(a, L);
+  const r = anf(L); eq(r.length, 1, 'ein Aufruf'); eq(r[0].h['content-type'], 'audio/wav'); eq(P.spTyp('audio/wav'), 'audio/wav', 'Server nimmt WAV an');
+  const u = r[0].body, d = new DataView(u.buffer); eq([String.fromCharCode(...u.slice(0, 4)), String.fromCharCode(...u.slice(8, 12)), d.getUint32(24, true), d.getUint32(40, true)], ['RIFF', 'WAVE', 16000, u.length - 44]);
+  near((u.length - 44) / 32000, 2, .1, 'rund 2 s'); near(d.getInt16(44, true), 8192, 2, 'Pegel erhalten');
+  eq(a.$('coWuSt.st'), 'keine', 'Antwort ist da'); ok(!/nicht geklappt|kein Ton/.test(a.text())); ok(/nur 150 von 150 Byte in \d s, Ersatzaufnahme gesendet/.test(prot(a)), prot(a)); ok(L.pn.aus, 'Knoten getrennt'); eq(L.pn.onaudioprocess, null);
+  /* b) Aufnahme gut, am Server kommt nichts an (400) bzw. Groq kann sie nicht lesen (502 http): einmal die Ersatzaufnahme */
+  for (const x of [{status:400, body:{error:'input', grund:'leer'}}, {status:502, body:{error:'sprache', grund:'http'}}]) { let n = 0;
+    const b = await siApp({text:() => ++n === 1 ? x : {status:200, body:{text:'Morgen nur 45 Minuten', sek:3, heute:3}}}); siPcmFake(b.L, b.a); await siErste(b.a, b.L);
+    eq(anf(b.L).map(y => y.h['content-type']), ['audio/webm', 'audio/wav']); eq(b.a.$('coWuSt.st'), 'keine'); ok(/Umschrift: \d+ (leer|http), nach \d+ s, 4000 Byte webm/.test(prot(b.a)), prot(b.a)); b.a.noErrors(); }
+  /* c) alles gut: Bytes statt Blob, keine Ersatzaufnahme */
+  const c = await siApp(); siPcmFake(c.L, c.a); await siErste(c.a, c.L); const rc = anf(c.L); eq(rc.length, 1); eq([rc[0].h['content-type'], rc[0].body.length, typeof rc[0].body.byteLength], ['audio/webm', 4000, 'number'], 'aus dem Arbeitsspeicher');
+  /* d) weder Rekorder noch Ersatz haben Ton: der Server lehnt ab, Hinweis zum Wiederholen */
+  const e = await siApp({text:() => ({status:400, body:{error:'input', grund:'leer'}})}); siPcmFake(e.L, e.a); e.L.groesse = 150; await siErste(e.a, e.L, 0); eq(anf(e.L).length, 1); ok(/kein Ton angekommen/.test(e.a.text())); eq(e.a.$('siBusy'), null);
+  /* höchstens 60 s, damit die WAV-Datei unter der Grenze des Servers bleibt */
+  ok(44 + 2 * 16000 * a.$('SI_MAX') < P.SP_AUDIO_MAX); eq(a.$("siWav({pcm:[new Int16Array(16000 * 61).fill(5)]}).length"), 44 + 32000 * 60);
+  [a, c.a, e.a].forEach(x => x.noErrors());
+});
+
+test('Ersatzaufnahme mit echter Tonverarbeitung des Browsers: 440-Hz-Ton kommt als 16-kHz-WAV mit richtiger Höhe und Lautstärke an; angehaltener Kontext wird fortgesetzt', async () => {
+  const {a, L} = await siApp(), sr = 48000, c = new OfflineAudioContext(1, sr * 2, sr), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 440; g.gain.value = .5; o.connect(g);
+  a.w.__c = c; a.w.__g = g; a.$('window.__t = {}; siRec = window.__t; siPcmAn(window.__t, window.__c, window.__g)'); o.start(0); await c.startRendering(); await a.tick(50);
+  const u = a.$('siWav(window.__t)'); a.$('siRec = null'); ok(u && u.length > 44, 'WAV da');
+  const b = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(u.buffer.slice(0)); near(b.duration, 2, .15, 'Dauer'); const x = b.getChannelData(0); let n = 0, mx = 0; for (let i = 1; i < x.length; i++) { if (x[i - 1] < 0 && x[i] >= 0) n++; mx = Math.max(mx, x[i]); }
+  near(n / b.duration, 440, 8, 'Tonhöhe'); near(mx, .5, .03, 'Lautstärke');
+  let k = 0; a.w.__siCtx.state = 'suspended'; a.w.__siCtx.resume = () => { k++; a.w.__siCtx.state = 'running'; return Promise.resolve(); }; siKlick(a, 'si-heute'); a.w.__siCtx.state = 'suspended'; k = 0; await a.tick(200); ok(k >= 1, 'fortgesetzt'); a.$('siStop()'); await a.tick(60); a.noErrors();
 });
 
 /* ---------- Grenzen ---------- */
@@ -580,7 +614,7 @@ test('lib/sprache.mjs: Herkunft, Methode, Weg, Einrichtung, Pro-Code, Kennung, S
   await fall({origin:'https://fremd.example'}, 403, 'origin'); await fall({method:'GET'}, 405, 'method'); await fall({weg:'anders'}, 404, 'input');
   await fall({}, 503, 'config', {...deps, env:{...deps.env, groq:''}}); await fall({weg:'stimme'}, 503, 'config', {...deps, env:{...deps.env, google:''}}); await fall({}, 503, 'config', {...deps, store:null});
   await fall({team:'falsch'}, 403, 'team'); await fall({team:null}, 403, 'team'); await fall({id:'kurz'}, 400, 'input');
-  await fall({sprache:'fr'}, 400, 'input'); await fall({sprache:null}, 400, 'input'); await fall({ct:'audio/wav'}, 415, 'input'); await fall({ct:null}, 415, 'input');
+  await fall({sprache:'fr'}, 400, 'input'); await fall({sprache:null}, 400, 'input'); await fall({ct:'audio/flac'}, 415, 'input'); await fall({ct:null}, 415, 'input');
   await fall({len:P.SP_AUDIO_MAX + 1}, 413, 'size'); await fall({body:new Uint8Array(P.SP_AUDIO_MAX + 1).buffer}, 413, 'size'); await fall({body:new Uint8Array(199).buffer}, 400, 'input');
   eq(sent.length, 0, 'kein Aufruf beim Anbieter'); eq(P.SP_AUDIO_MAX, 2 * 1024 * 1024); eq(P.SP_SEK_MAX, 60); eq(P.SP_TAG_SEK, 900);
   eq((await spCall(P, deps, {body:new Uint8Array(200).buffer})).s, 200, '200 Byte reichen');
