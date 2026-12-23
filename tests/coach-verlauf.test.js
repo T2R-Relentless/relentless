@@ -132,13 +132,13 @@ test('Unter 18 (LF3): keine Mengen je kg; Ernährung nur als Grundsatz', async (
   eq(a.$('coWuSt.res.quelle'), 'ki', 'Grundsatz ohne Menge erlaubt'); a.noErrors();
 });
 
-test('Gespräch: 6 Nachfragen je Faden (w5), Tageslimit 8 bleibt; ohne w5 weiter 2', async () => {
+test('Gespräch: 6 Nachfragen je Faden (w5), Wochengrenze bleibt; ohne w5 weiter 2', async () => {
   const a = await cvApp(), f = cvFake(a, (b, n) => ({status:200, body:cvAnt('plan', 'Der Mittwoch ist locker.')})); a.page(null);
   await cvSend(a, 'Warum ist Mittwoch locker?'); for (let k = 1; k <= 6; k++) { ok(a.$('coWuNfKann(coWuSt)'), 'Nachfrage ' + k + ' möglich'); await cvSend(a, 'Und warum ' + k + '?', true); }
   eq(f.n(), 7, 'erste Frage und 6 Nachfragen'); ok(!a.$('coWuNfKann(coWuSt)'), 'danach Schluss'); ok(/Sieben Fragen in diesem Faden/.test(a.text()));
   ok(f.last().verlauf.length === 6, 'Verlauf mit 6 Runden'); eq(a.$('coWuTag().n'), 7);
   await cvSend(a, 'Und noch was?', true); eq(f.n(), 7, 'keine 8. Frage im Faden');
-  a.w.coWuDrop(1); await cvSend(a, 'Neue Frage'); eq(f.n(), 8); a.w.coWuDrop(1); await cvSend(a, 'Noch eine'); eq(f.n(), 8, 'Tageslimit 8 bleibt'); ok(/Für heute sind keine Fragen mehr frei/.test(a.text()));
+  a.w.coWuDrop(1); a.$('coWuTag().n = CO_WU_N - 1'); await cvSend(a, 'Neue Frage'); eq(f.n(), 8); a.w.coWuDrop(1); await cvSend(a, 'Noch eine'); eq(f.n(), 8, 'Wochengrenze bleibt'); ok(/Diese Woche sind keine Fragen mehr frei/.test(a.text()));
   const b = await cvApp({fitOk:{at:1, v:1}, vlNo:{at:1}}), g = cvFake(b, () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Der Mittwoch ist locker.', funktion:'keine', optionen:[]}})); b.page(null);
   await cvSend(b, 'Warum ist Mittwoch locker?'); await cvSend(b, 'Und warum?', true); await cvSend(b, 'Und dann?', true); ok(!b.$('coWuNfKann(coWuSt)'), 'w4: höchstens 2 Nachfragen'); ok(/Drei Fragen in diesem Faden/.test(b.text()));
   a.noErrors(); b.noErrors();
@@ -199,11 +199,11 @@ test('Server: w5 gültig, unbekannte Felder (Datum, GPS, Ruhepuls) abgewiesen, G
   const h = new Headers({origin:'https://app.example', 'content-type':'application/json', 'x-coach-team':'Rot-Weiss-2027', 'x-coach-geraet':'verlauf-0000000000000001'}), body = JSON.stringify(pv);
   const r = await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h, text:async () => body}, {ip:'10.9.9.9'}, deps); eq(r.status, 200, 'w5 über den Server'); eq((await r.json()).mehr, 'Mehr.');
   eq(sent.system.length, 3, 'w5 mit akt2: Grundprompt, Ergänzung w5 und Planänderungen'); eq(sent.output_config.format.schema, K.KI_WU_SCHEMA5_A2);
-  /* Budget: Lesen aus dem Zwischenspeicher zählt mit 0,1, Schreiben mit 1,25 */
+  /* Budget: Lesen aus dem Zwischenspeicher zählt mit 0,05, Ausgabe mit 5 */
   const st2 = {m:new Map(), get:async k => st2.m.has(k) ? JSON.parse(st2.m.get(k)) : null, set:async (k, v) => { st2.m.set(k, JSON.stringify(v)); }};
   const d2 = {...deps, store:st2, fetch:async () => new Response(JSON.stringify({stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(ant)}], usage:{input_tokens:3000, output_tokens:200, cache_creation_input_tokens:0, cache_read_input_tokens:10000}}), {status:200})};
   const h2 = new Headers({origin:'https://app.example', 'content-type':'application/json', 'x-coach-team':'Rot-Weiss-2027', 'x-coach-geraet':'verlauf-0000000000000002'});
-  eq((await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h2, text:async () => body}, {ip:'10.9.9.8'}, d2)).status, 200); eq(JSON.parse(st2.m.get('tokens-2026-11')).tokens, 4200, '3000 + 200 + 0,1 × 10000');
+  eq((await K.kiWuAnfrage({method:'POST', url:'https://app.example/api/coach-wunsch', headers:h2, text:async () => body}, {ip:'10.9.9.8'}, d2)).status, 200); eq(JSON.parse(st2.m.get('tokens-2026-11')).tokens, 4500, '3000 + 5 × 200 + 0,05 × 10000');
   a.noErrors();
 });
 

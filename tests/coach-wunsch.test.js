@@ -196,22 +196,44 @@ test('Karte: Knopf „Frag Caden“ klappt das Feld auf (Variante b); offline, N
   a.w.coWuDrop(); ok(!a.w.document.getElementById('coWuIn'), 'Schließen klappt zu'); a.w.coWuDrop(1); ok(a.w.document.getElementById('coWuIn'), '„Neue Frage“ lässt das Feld offen');
   await cwSend(a, 'Mittwoch geht gar nicht'); eq(f.n(), 1); const q = f.log.find(x => x.u === '/api/coach-wunsch');
   eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet'])); eq(q.b.v, 'w4'); ok(!('fit' in q.b), 'ohne Zustimmung kein Steckbrief'); ok(/Dafür passt nichts/.test(a.text()), 'keine Aktion: Grund');
-  for (let k = 2; k <= 8; k++) await cwSend(a, 'Frage ' + k); eq(f.n(), 8); await cwSend(a, 'Neunte'); eq(f.n(), 8, 'höchstens 8 am Tag'); eq(a.$('CO_WU_N'), 8); ok(/keine Fragen mehr frei/.test(a.text()));
-  a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 9, 'neuer Tag: wieder erlaubt');
+  for (let k = 2; k <= 9; k++) await cwSend(a, 'Frage ' + k); eq(f.n(), 9, 'kein Tageslimit von 8 mehr'); eq(a.$('CO_WU_N'), 100); a.$('S.coach.wu.n = 99; S.coach.wu.r = 99'); await cwSend(a, 'Hundertste'); eq(f.n(), 10); await cwSend(a, 'Eine mehr'); eq(f.n(), 10, 'höchstens 100 in der Woche'); ok(/Diese Woche sind keine Fragen mehr frei\. Ab Montag geht es wieder\./.test(a.text()));
+  a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 10, 'neuer Tag in derselben Woche: weiter gesperrt'); a.setNow(cwMon + 7 * 864e5); await cwSend(a, 'Neue Woche'); eq(f.n(), 11, 'neue Woche: wieder erlaubt');
   a = await cwApp(); f = cwFake(a); a.page(null); Object.defineProperty(a.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(a, 'Mittwoch geht nicht'); eq(f.n(), 0, 'offline: kein fetch'); ok(/offline/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => 'netz'); a.page(null); await cwSend(a, 'Mittwoch geht nicht'); eq(a.$('S.coach.wu.n'), 0, 'Netzfehler zählt nicht'); ok(/nicht geklappt/.test(a.text()));
-  a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('S.coach.wu.n'), 8, 'Budget: heute keine weiteren'); ok(/keine Fragen annehmen/.test(a.text()));
+  a = await cwApp(); f = cwFake(a, () => ({status:503, body:{error:'budget'}})); a.page(null); await cwSend(a, 'x y'); eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r')], [0, 1], 'Budget: Zähler nicht vollgesetzt'); ok(/Das Monatsbudget für Fragen ist aufgebraucht\. Ab dem 1\. geht es wieder\./.test(a.text()) && !/noch \d+ Fragen?|keine Fragen mehr frei/i.test(a.text()), 'Budget: Meldung ohne Rest'); await cwSend(a, 'x y z'); eq(f.n(), 2, 'Budget: neue Anfrage möglich');
   a = await cwApp(); f = cwFake(a, () => ({status:403, body:{error:'team'}})); a.page(null); await cwSend(a, 'x y'); ok(/Pro-Code stimmt nicht/.test(a.text()));
   a = await cwApp(); f = cwFake(a, () => ({status:200, body:{spruch:'falsche Form'}})); a.page(null); await cwSend(a, 'x y'); eq(a.$('coWuSt.st'), 'keine'); ok(/nicht verstanden/.test(a.text())); ok(a.$('S.coach.kiErr["wu-form"]') >= 1);
   a.noErrors();
 });
 
 test('Sicherung und Altdaten: S.coach.wu gehört zur Sicherung; ohne wu startet der Zähler leer', async () => {
-  const a = await cwApp(); eq(a.$('JSON.stringify(coWuTag())'), JSON.stringify({d:'2026-11-09', n:0, r:0, acc:[], hw:{a:'', b:''}}));
+  const a = await cwApp(); eq(a.$('JSON.stringify(coWuTag())'), JSON.stringify({d:'2026-11-09', w:'2026-11-09', n:0, r:0, acc:[], hw:{a:'', b:''}}));
   a.$("S.coach.wu = {d:'2026-11-09', n:2, acc:[{d:'2026-11-09', z:['2026-11-16'], e:1, h:0}]}; save()");
   const raw = JSON.stringify(a.w.bkRaw(false)); ok(/wu.{0,6}d.{0,6}2026-11-09.{0,8}n.{0,4}2/.test(raw), 'in der Sicherung');
-  const b = await boot({now:cwMon + 864e5, store:a.store()}); eq(b.$('coWuTag().n'), 0, 'neuer Tag'); eq(b.$('coWuTag().acc.length'), 1, 'übernommene Wünsche bleiben 14 Tage');
+  const b = await boot({now:cwMon + 864e5, store:a.store()}); eq(b.$('coWuTag().n'), 2, 'neuer Tag, gleiche Woche: Zähler bleibt'); eq(b.$('coWuTag().acc.length'), 1, 'übernommene Wünsche bleiben 14 Tage');
   const c = await cwApp(); c.$("S.coach.wu = 'kaputt'"); eq(c.$('coWuTag().n'), 0, 'kaputte Altdaten'); a.noErrors(); b.noErrors(); c.noErrors();
+});
+
+test('Wochengrenze: Zähler gilt je Kalenderwoche ab Montag; Altdaten ohne w nur aus dieser Woche; dasselbe Objekt bleibt', async () => {
+  const a = await cwApp(), z = () => { const T = JSON.parse(a.$('JSON.stringify(coWuTag())')); return [T.d, T.w, T.n, T.r]; }, tag = 864e5;
+  a.$("S.coach.wu = {d:'2026-11-09', w:'2026-11-09', n:7, r:9, acc:[{d:'2026-11-09', z:[], e:1, h:0}], hw:{a:'2026-11-09', b:''}}");
+  a.setNow(cwMon + 6 * tag); eq(z(), ['2026-11-15', '2026-11-09', 7, 9], 'Sonntag derselben Woche: Zähler bleibt'); eq(a.$('coWuTag().hw.a'), '2026-11-09');
+  a.setNow(cwMon + 7 * tag); eq(z(), ['2026-11-16', '2026-11-16', 0, 0], 'nächster Montag: 0'); eq(a.$('coWuTag().acc.length'), 1, 'übernommene Wünsche bleiben');
+  a.$('coWuTag().n = 3'); a.setNow(cwMon); eq(z(), ['2026-11-09', '2026-11-09', 0, 0], 'Uhr zurück in eine andere Woche: 0');
+  /* Altdaten ohne w (Tageszähler, heute Donnerstag) */
+  a.setNow(cwMon + 3 * tag);
+  a.$("S.coach.wu = {d:'2026-11-10', n:5, r:6, acc:[]}"); eq(z(), ['2026-11-12', '2026-11-09', 5, 6], 'Tag in dieser Woche: übernommen');
+  a.$("S.coach.wu = {d:'2026-11-08', n:8, r:16, acc:[]}"); eq(z(), ['2026-11-12', '2026-11-09', 0, 0], 'Sonntag der vorigen Woche: 0');
+  a.$("S.coach.wu = {d:'kaputt', n:8, r:16}"); eq(z().slice(2), [0, 0], 'ungültiges Datum: 0');
+  ok(a.$('(() => { const T = coWuTag(); return T === coWuTag() && T === S.coach.wu; })()'), 'dasselbe Objekt'); a.noErrors();
+});
+
+test('Wochengrenze auf Englisch: Rest, Grenze und Budget', async () => {
+  const a = await cwApp(); let k = 0; cwFake(a, () => k++ ? {status:429, body:{error:'rate'}} : {status:503, body:{error:'budget'}}); await a.en(); a.page(null); a.w.coWuAuf();
+  a.$('coWuTag().n = 58; save()'); a.w.render(); ok(/42 questions left this week\./.test(a.text()), a.text().slice(0, 900)); a.$('coWuTag().n = 99'); a.w.render(); ok(/1 question left this week\./.test(a.text()));
+  await cwSend(a, 'Why is Tuesday hard?'); ok(/This month's budget for questions is used up\. You can ask again from the 1st\./.test(a.text().replace(/’/g, "'")), 'Budget');
+  await cwSend(a, 'Why is Tuesday hard?'); ok(/I've already had many requests from you this week\. You can ask again from Monday\./.test(a.text().replace(/’/g, "'")), 'Grenze');
+  a.$('coWuTag().n = 100'); await cwSend(a, 'Why?'); ok(/No questions left this week\. You can ask again from Monday\./.test(a.text()), 'Woche voll'); a.noErrors();
 });
 
 /* ---------- Antworten auf Fragen (F1–F7) ---------- */
@@ -267,7 +289,7 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   a.w.coWuDrop(); eq(a.$('coWuSt.st'), 'leer');
   await cwSend(a, 'Was soll ich beim Long Ride essen?'); t = a.text(); ok(/30–60 g Kohlenhydrate pro Stunde/.test(t) && !/100 g/.test(t), 'Verpflegung: fester Text');
   await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/Da bin ich mir nicht sicher/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
-  eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r')], [2, 3], 'F44: Ersatztext zählt nicht'); a.$('S.coach.wu.n = 8'); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'neunte Anfrage am Tag geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
+  eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r')], [2, 3], 'F44: Ersatztext zählt nicht'); a.$('S.coach.wu.n = CO_WU_N'); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'Woche voll: Anfrage geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
   /* nach einer Antwort lässt sich am selben Tag ein Vorschlag übernehmen (W11 unberührt) */
   const b = await cwApp(); cwFake(b, (x, k) => ({status:200, body:k === 1 ? cwQ('wissen', 'Sweet Spot ist lang, gleichmäßig und knapp unter der Schwelle. Sweet Spot wird hier 90 % FTP.') : cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')})); b.page(null);
   await cwSend(b, 'Was bringt Sweet Spot?'); ok(/Da bin ich mir nicht sicher/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
@@ -305,7 +327,7 @@ test('lib/coach-wunsch.mjs: Whitelist kiWuPaket, Formprüfung kiWuAntwort, Schem
   eq(K.kiWuPaket(JSON.parse(a.$(`JSON.stringify(coWuPaket('Mittwoch geht gar nicht'))`))).tage.length, 14, 'Paket der App besteht die Whitelist'); a.noErrors();
 });
 
-test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkunft, Pro-Code, 16 je Gerät und Tag, Budget gemeinsam mit dem Spruch; F40 unverändert', async () => {
+test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkunft, Pro-Code, 200 je Gerät und Woche, Budget gemeinsam mit dem Spruch; F40 unverändert', async () => {
   const K = await cwLib('coach-wunsch'), C = await cwLib('coach'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt'), {KI_PROMPT} = await cwLib('coach-prompt'), st = cwStore(); let sent = [];
   const ok200 = {stop_reason:'end_turn', content:[{type:'thinking', thinking:'…'}, {type:'text', text:JSON.stringify(CW_OK)}], usage:{input_tokens:2500, output_tokens:150}};
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async (u, o) => { sent.push({u, o, b:JSON.parse(o.body)}); return cwResp(ok200); }};
@@ -313,13 +335,14 @@ test('/api/coach-wunsch: Anfrage an die KI mit eigenem Prompt und Schema, Herkun
   const b = sent[0].b; eq(sent[0].u, 'https://api.anthropic.com/v1/messages'); eq([b.model, b.max_tokens, b.output_config.effort], ['claude-opus-5-5', 4000, 'medium'], 'Modell wie F40');
   eq(b.system, [{type:'text', text:KI_WU_PROMPT, cache_control:{type:'ephemeral'}}], 'eigener Prompt (F54: als Block mit Cache-Haltepunkt)'); eq(b.output_config.format, {type:'json_schema', schema:K.KI_WU_SCHEMA}, 'eigenes Schema');
   ok(!/Alex|2026-11-09|Rot-Weiss|wunsch-0/.test(JSON.stringify(b)), 'kein Name, kein Datum, kein Pro-Code, keine Kennung an die KI');
-  eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 2650, 'gemeinsamer Monatszähler');
+  eq(JSON.parse(st.m.get('tokens-2026-11')).tokens, 3250, 'gemeinsamer Monatszähler: 2500 + 5 × 150');
   eq((await cwCall(K, deps, {team:'falsch'})).s, 403); eq((await cwCall(K, deps, {body:{...cwPk(), v:3}})).s, 400, 'nur Paket w1 und w2');
   eq((await cwCall(K, {...deps, fetch:async () => cwResp({...ok200, content:[{type:'text', text:JSON.stringify({...CW_OK, aktion:'haerter'})}]})})).j, {error:'ki', grund:'format'}, 'unbekannte Aktion: format');
   const id = 'wunsch-fest-000000000001'; const n0 = sent.length;
-  /* F44: harte Grenze am Server 16 je Gerät und Tag (die App zählt nur verwertbare Antworten gegen 8) */
-  for (let k = 0; k < 16; k++) eq((await cwCall(K, deps, {id})).s, 200, 'Anfrage ' + (k + 1)); eq((await cwCall(K, deps, {id})).s, 429, '17. Anfrage am Tag'); eq(K.KI_WU_MAXN, 16);
-  eq((await cwCall(K, {...deps, now:deps.now + 864e5}, {id})).s, 200, 'nächster UTC-Tag'); eq(sent.length, n0 + 17);
+  /* F44: harte Grenze am Server 200 je Gerät und Kalenderwoche (die App zählt nur verwertbare Antworten gegen 100); 27.11.2026 ist ein Freitag */
+  eq([K.KI_WU_N, K.KI_WU_MAXN], [100, 200]); for (let k = 0; k < 200; k++) { const s = (await cwCall(K, deps, {id})).s; if (s !== 200) eq(s, 200, 'Anfrage ' + (k + 1)); } { const g = await cwCall(K, deps, {id}); eq([g.s, g.j.error], [429, 'rate'], '201. Anfrage in der Woche'); }
+  eq((await cwCall(K, {...deps, now:Date.parse('2026-11-29T23:59:00Z')}, {id})).s, 429, 'Sonntag derselben Woche: weiter Grenze'); eq((await cwCall(K, {...deps, now:Date.parse('2026-11-30T00:01:00Z')}, {id})).s, 200, 'Montag (UTC): wieder frei'); eq(sent.length, n0 + 201);
+  eq(['2026-11-29T23:59:00Z', '2026-11-30T00:00:00Z', '2027-01-01T12:00:00Z'].map(t => C.kiMontag(Date.parse(t))), ['2026-11-23', '2026-11-30', '2026-12-28'], 'UTC-Montag, auch über den Jahreswechsel');
   /* Budget gemeinsam: Spruch und Wunsch zählen auf denselben Zähler, voll → beide 503 ohne KI-Aufruf */
   const st2 = cwStore(); st2.m.set('tokens-2026-11', JSON.stringify({tokens:5000})); const d2 = {...deps, store:st2, env:{...deps.env, budget:'5000'}}; const n1 = sent.length;
   eq((await cwCall(K, d2)).s, 503); eq(sent.length, n1, 'Budget erreicht: kein KI-Aufruf');
@@ -1035,7 +1058,7 @@ test('F43 Nachfragen: Faden auf der Karte, Paket mit verlauf (Inhalt, Längen, o
   a.w.coWuDrop(1); ok(d.getElementById('coWuIn') && !d.getElementById('coWuNf'), '„Neue Frage“ beginnt einen neuen Faden'); eq(a.$('coWuSt.faden'), undefined);
   await cwSend(a, 'Morgen nur 45 Minuten'); eq(f.log.filter(x => x.u === '/api/coach-wunsch')[3].b.verlauf, undefined, 'neuer Faden ohne Verlauf');
   /* Grenze des Tages: Nachfrage wird nicht gesendet, Faden bleibt */
-  a.$('S.coach.wu.n = 8; render()'); ok(/keine Fragen mehr frei/.test(a.text()) && !d.getElementById('coWuNf'), 'keine Fragen mehr: kein Feld'); await cwNf(a, 'und warum?'); eq(f.n(), 4);
+  a.$('S.coach.wu.n = CO_WU_N; render()'); ok(/keine Fragen mehr frei/.test(a.text()) && !d.getElementById('coWuNf'), 'keine Fragen mehr: kein Feld'); await cwNf(a, 'und warum?'); eq(f.n(), 4);
   a.noErrors();
 });
 
@@ -1219,27 +1242,27 @@ const cwO = (aktion, tag, nach, minuten) => ({aktion, tag, nach:nach || 'keiner'
 /* Übernehmen wie über die Karte (coWuDo nach erneuter Prüfung); Ergebnis: Prüfergebnis */
 const cwUeb = (a, ant) => { const r = cwP(a, ant); if (r.ok) a.$(`coWuDo(coWuPruef(${JSON.stringify(ant)}))`); return r; };
 
-test('F44 Zähler: Ersatztext, nicht verstanden, 502, Netzfehler und verworfene Rückfrage zählen nicht gegen 8; alle Anfragen zählen gegen 16; 429 sperrt', async () => {
+test('F44 Zähler: Ersatztext, nicht verstanden, 502, Netzfehler und verworfene Rückfrage zählen nicht gegen 100; alle Anfragen zählen gegen 200; 429 sperrt die App nicht', async () => {
   const a = await cwApp(), R = [{status:200, body:cwQ('ablehnen', 'Nimm 250 Watt.')}, {status:200, body:{spruch:'falsche Form'}}, {status:502, body:{error:'ki'}}, 'netz',
     {status:200, body:cwRf('Welchen Tag meinst du?', [cwO('verlaengern', 'diese:Sa', '', 120)])}, {status:200, body:cwA('keine', '', '', 0, 'Dafür passt nichts.')}];
   const f = cwFake(a, b => R[+b.wunsch.split(' ')[1] - 1]); a.page(null);
   const st = []; for (let k = 0; k < R.length; k++) { await cwSend(a, 'Frage ' + (k + 1)); st.push([a.$('S.coach.wu.n'), a.$('S.coach.wu.r')]); }
   eq(st, [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 6]], 'n: nur die verwertbare Antwort; r: jede Anfrage');
-  eq(f.n(), 6); ok(/Heute noch 7 Fragen/.test(a.$("(coWuSt = {st:'leer', txt:'', open:true}, coWuUi())").replace(/<[^>]+>/g, ' ')), 'Rest aus beiden Zählern');
-  /* 429 vom Server: heute keine Anfrage mehr, eine Textzeile */
+  eq(f.n(), 6); ok(/Diese Woche noch 99 Fragen/.test(a.$("(coWuSt = {st:'leer', txt:'', open:true}, coWuUi())").replace(/<[^>]+>/g, ' ')), 'Rest'); a.$('coWuTag().r = 150'); ok(/Diese Woche noch 50 Fragen/.test(a.$('coWuUi()').replace(/<[^>]+>/g, ' ')), 'Rest aus beiden Zählern');
+  /* 429 vom Server: nur die Meldung, der Zähler wird nicht vollgesetzt */
   const b = await cwApp(), g = cwFake(b, () => ({status:429, body:{error:'rate'}})); b.page(null);
-  await cwSend(b, 'Mittwoch geht gar nicht'); eq([b.$('S.coach.wu.n'), b.$('S.coach.wu.r')], [0, 16], '429 setzt r auf 16');
-  await cwSend(b, 'Donnerstag geht gar nicht'); eq(g.n(), 1, 'danach keine Anfrage'); ok(/Heute habe ich schon viele Anfragen von dir bekommen/.test(b.text()), 'Textzeile');
+  await cwSend(b, 'Mittwoch geht gar nicht'); eq([b.$('S.coach.wu.n'), b.$('S.coach.wu.r')], [0, 1], '429 setzt den Zähler nicht voll'); ok(/Diese Woche habe ich schon viele Anfragen von dir bekommen\. Ab Montag geht es wieder\./.test(b.text()) && !/noch \d+ Fragen?/i.test(b.text()), 'Meldung ohne Rest');
+  await cwSend(b, 'Donnerstag geht gar nicht'); eq(g.n(), 2, 'neue Anfrage bleibt möglich'); ok(/Diese Woche habe ich schon viele Anfragen von dir bekommen/.test(b.text()), 'Textzeile');
   a.noErrors(); b.noErrors();
 });
 
-test('F44 16er-Grenze: die 16. Anfrage geht noch raus, die 17. nicht, auch wenn noch Fragen frei sind; neuer Tag wieder frei', async () => {
+test('F44 200er-Grenze: die 200. Anfrage geht noch raus, die 201. nicht, auch wenn noch Fragen frei sind; neue Woche wieder frei', async () => {
   const a = await cwApp(), f = cwFake(a, () => ({status:200, body:cwQ('ablehnen', 'Nimm 250 Watt.')})); a.page(null);
-  a.$("coWuTag(); S.coach.wu.r = 15; S.coach.wu.n = 2"); await cwSend(a, 'Frage 16'); eq(f.n(), 1, '16. Anfrage'); eq(a.$('S.coach.wu.r'), 16);
-  await cwSend(a, 'Frage 17'); eq(f.n(), 1, '17. Anfrage geht nicht raus'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute habe ich schon viele Anfragen/.test(a.text()));
-  a.w.coWuDrop(1); ok(/Heute habe ich schon viele Anfragen/.test(a.text()) && !/Heute noch/.test(a.text()), 'Fußzeile nennt die Grenze');
-  eq([a.$('CO_WU_R'), a.$('CO_WU_N')], [16, 8]); const K = await cwLib('coach-wunsch'); eq(K.KI_WU_MAXN, a.$('CO_WU_R'), 'gleich der Grenze am Server');
-  a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 2, 'neuer Tag');
+  a.$("coWuTag(); S.coach.wu.r = 199; S.coach.wu.n = 2"); await cwSend(a, 'Frage 200'); eq(f.n(), 1, '200. Anfrage'); eq(a.$('S.coach.wu.r'), 200);
+  await cwSend(a, 'Frage 201'); eq(f.n(), 1, '201. Anfrage geht nicht raus'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Diese Woche habe ich schon viele Anfragen/.test(a.text()));
+  a.w.coWuDrop(1); ok(/Diese Woche habe ich schon viele Anfragen/.test(a.text()) && !/Diese Woche noch/.test(a.text()), 'Fußzeile nennt die Grenze');
+  eq([a.$('CO_WU_R'), a.$('CO_WU_N')], [200, 100]); const K = await cwLib('coach-wunsch'); eq(K.KI_WU_MAXN, a.$('CO_WU_R'), 'gleich der Grenze am Server');
+  a.setNow(cwMon + 864e5); await cwSend(a, 'Neuer Tag'); eq(f.n(), 1, 'neuer Tag, gleiche Woche: weiter Grenze'); a.setNow(cwMon + 7 * 864e5); await cwSend(a, 'Neue Woche'); eq(f.n(), 2, 'neue Woche');
   a.noErrors();
 });
 
@@ -1360,7 +1383,7 @@ test('F44 Rückfrage: Kandidaten geprüft und sortiert, härter abgelehnt, Knopf
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
-test('F44 Server: Rückfrage nur für Paket w3 (w1/w2: keine, ohne optionen), optionen geprüft und gekürzt, Grenze 16', async () => {
+test('F44 Server: Rückfrage nur für Paket w3 (w1/w2: keine, ohne optionen), optionen geprüft und gekürzt, Grenze 200 je Woche', async () => {
   const K = await cwLib('coach-wunsch'), {KI_WU_PROMPT} = await cwLib('coach-wunsch-prompt');
   const rf = {...cwRf('Leichter oder frei?', [cwO('leichter', 'diese:Do'), cwO('tag_frei', 'diese:Do'), cwO('kuerzen', 'diese:Do', '', 45), cwO('locker', 'diese:Do')])};
   for (const v of ['w1', 'w2']) { const x = K.kiWuAntwort(rf, {v}); eq([x.aktion, 'optionen' in x, Object.keys(x).length], ['keine', false, 6], v); }
@@ -1373,12 +1396,12 @@ test('F44 Server: Rückfrage nur für Paket w3 (w1/w2: keine, ohne optionen), op
   ok(!K.KI_WU_OPT_AKT.includes('rueckfrage') && !K.KI_WU_OPT_AKT.includes('antwort') && !K.KI_WU_OPT_AKT.includes('keine'));
   eq(K.kiWuPaket({...cwPk(), v:'w3'}).v, 'w3', 'Paket w3 angenommen');
   ok(/RÜCKFRAGE/.test(KI_WU_PROMPT) && /Höchstens eine Rückfrage je/.test(KI_WU_PROMPT) && (KI_WU_PROMPT.match(/"aktion":"rueckfrage"/g) || []).length === 3 && /en, "I only have an hour/.test(KI_WU_PROMPT), 'Prompt mit Abschnitt, drei Beispielen DE/EN');
-  /* Grenze 16 am Server */
+  /* Grenze 200 am Server */
   const st = cwStore(), ok200 = {stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify({...rf, optionen:rf.optionen.slice(0, 2)})}], usage:{input_tokens:10, output_tokens:10}};
   const deps = {store:st, env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async () => cwResp(ok200)}, id = 'wunsch-f44-0000000000001';
   let r = await cwCall(K, deps, {id, body:{...cwPk(), v:'w3'}}); eq([r.s, r.j.aktion, r.j.optionen.length], [200, 'rueckfrage', 2], 'w3 bekommt die Rückfrage');
   r = await cwCall(K, deps, {id, body:{...cwPk(), v:'w2'}}); eq([r.s, r.j.aktion, 'optionen' in r.j], [200, 'keine', false], 'w2 bekommt keine');
-  for (let k = 2; k < 16; k++) await cwCall(K, deps, {id}); eq((await cwCall(K, deps, {id})).s, 429, '17. Anfrage');
+  for (let k = 2; k < 200; k++) await cwCall(K, deps, {id}); eq((await cwCall(K, deps, {id})).s, 429, '201. Anfrage');
 });
 
 /* ---------- F44: Korrekturen nach Code-, Design- und Fachprüfung ---------- */
@@ -1396,20 +1419,20 @@ test('F44 Korrektur 1: nach „leichter“ über den Coach bleibt Rückgängig i
   a.noErrors(); b.noErrors();
 });
 
-test('F44 Korrektur 2: IP-Grenze meldet rate-ip mit Retry-After und sperrt den Tag nicht; nur rate sperrt', async () => {
+test('F44 Korrektur 2: IP-Grenze meldet rate-ip mit Retry-After und sperrt nicht; die Gerätegrenze meldet rate', async () => {
   const K = await cwLib('coach-wunsch'), ok200 = {stop_reason:'end_turn', content:[{type:'text', text:JSON.stringify(CW_OK)}], usage:{input_tokens:10, output_tokens:10}};
   const deps = {store:cwStore(), env:{team:'Rot-Weiss-2027', key:'sk-test', budget:''}, now:Date.parse('2026-11-27T06:00:00Z'), fetch:async () => cwResp(ok200)};
   for (let k = 0; k < 20; k++) eq((await K.kiWuAnfrage(cwReq({}), {ip:'10.200.1.1'}, deps)).status, 200, 'Anfrage ' + (k + 1));
   const r = await K.kiWuAnfrage(cwReq({}), {ip:'10.200.1.1'}, deps), j = await r.json();
   eq([r.status, j.error], [429, 'rate-ip'], '21. Anfrage je IP und Stunde'); const ra = +r.headers.get('retry-after'); ok(ra > 0 && ra <= 3600, 'Retry-After ' + ra);
   /* Gerätegrenze bleibt rate */
-  const id = 'wunsch-f44-geraet-000001'; for (let k = 0; k < 16; k++) await cwCall(K, deps, {id}); const g = await cwCall(K, deps, {id}); eq([g.s, g.j.error], [429, 'rate']);
+  const id = 'wunsch-f44-geraet-000001'; for (let k = 0; k < 200; k++) await cwCall(K, deps, {id}); const g = await cwCall(K, deps, {id}); eq([g.s, g.j.error], [429, 'rate']);
   /* App */
   const a = await cwApp(); let code = 'rate-ip'; const f = cwFake(a, () => ({status:429, body:{error:code}})); a.page(null);
   await cwSend(a, 'Mittwoch geht gar nicht'); eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r'), a.$('coWuSt.code')], [0, 1, 'rate-ip'], 'rate-ip: keine Zählersperre');
   ok(/Gerade zu viele Anfragen, versuch es in einer Stunde wieder\./.test(a.text()), 'Fehlerzeile'); ok(!a.$("document.getElementById('coWuIn').disabled"), 'Feld frei');
   await cwSend(a, 'Donnerstag geht gar nicht'); eq(f.n(), 2, 'weitere Anfrage geht raus'); eq(a.$('S.coach.wu.r'), 2);
-  code = 'rate'; await cwSend(a, 'Freitag geht gar nicht'); eq(a.$('S.coach.wu.r'), 16, 'rate sperrt den Tag');
+  code = 'rate'; await cwSend(a, 'Freitag geht gar nicht'); eq([a.$('S.coach.wu.r'), a.$('coWuSt.code')], [3, 'grenze'], 'rate zeigt die Grenze, setzt den Zähler aber nicht voll');
   await a.en(); a.w.coWuDrop(1); a.$("coWuSt = {st:'fehler', code:'rate-ip', txt:'', open:true}"); a.w.render(); ok(/Too many requests right now\. Try again in an hour\./.test(a.text()), 'Englisch');
   a.noErrors();
 });
@@ -1484,11 +1507,11 @@ test('F44 Korrektur 8/9: ältere Apps bekommen einen festen Satz; Fokus auf dem 
   eq(a.$("document.activeElement === document.querySelector('#fx-cowurf button')"), true, 'Fokus auf dem ersten Knopf');
   eq(a.$("document.querySelectorAll('#fx-cowu [role=status]').length"), 0, 'keine zweite Ansage in der Box');
   const live = a.$("document.getElementById('coWuLive').textContent"); ok(/Donnerstag etwas leichter/.test(live) && /Nichts ändern/.test(live), live);
-  /* 16 erreicht: Feld und Knopf bleiben frei, lokale Übungsfolge geht, an die KI geht nichts mehr */
-  a.w.coWuDrop(1); a.$('S.coach.wu.r = 16'); a.w.render();
+  /* 200 erreicht: Feld und Knopf bleiben frei, lokale Übungsfolge geht, an die KI geht nichts mehr */
+  a.w.coWuDrop(1); a.$('S.coach.wu.r = CO_WU_R'); a.w.render();
   eq([a.$("document.getElementById('coWuIn').disabled"), a.$("document.querySelector('[aria-label=\"An Caden senden\"]').disabled")], [false, false], 'Feld und Knopf frei');
   const f2 = cwFake(a); await cwSend(a, 'Nacken verspannt'); eq(f2.n(), 0); ok(['folge', 'foSperre', 'foBereich'].includes(a.$('coWuSt.st')), 'Übungsfolge lokal: ' + a.$('coWuSt.st'));
-  a.w.coWuDrop(1); await cwSend(a, 'Donnerstag kürzer bitte'); eq(f2.n(), 0, 'nichts an die KI'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Heute habe ich schon viele Anfragen von dir bekommen/.test(a.text()), 'vorhandene Zeile');
+  a.w.coWuDrop(1); await cwSend(a, 'Donnerstag kürzer bitte'); eq(f2.n(), 0, 'nichts an die KI'); eq(a.$('coWuSt.code'), 'grenze'); ok(/Diese Woche habe ich schon viele Anfragen von dir bekommen/.test(a.text()), 'vorhandene Zeile');
   a.noErrors();
 });
 
@@ -1581,7 +1604,7 @@ test('F53 lokal: Reifendruck, Kleidung, Sicherung, Export ohne KI – kein fetch
     ['Kann ich die Intervalle morgen auf Zwift fahren?', [null, 1]], ['Wie trage ich das Rennen in den Kalender ein?', [null, 1]],
     ['Morgen kürzer, was ziehe ich an?', [null, 1]], ['Mit Erkältung, was ziehe ich an?', [null, 0]], ['Hilft Kreatin beim Reifendruck?', [null, 1]], ['Mittwoch geht gar nicht', [null, 1]]]) await L(q, s, en)();
   const c = await cwApp(), h = cwFake(c); c.page(null); Object.defineProperty(c.w.navigator, 'onLine', {configurable:true, get:() => false}); await cwSend(c, 'Reifendruck?'); eq([c.$('coWuSt.st'), h.n()], ['funktion', 0], 'offline');
-  const d = await cwApp(), k = cwFake(d); d.page(null); d.$('coWuTag().r = CO_WU_R; save()'); await cwSend(d, 'Was ziehe ich an?'); eq([d.$('coWuSt.st'), k.n()], ['funktion', 0], 'auch nach der Tagesgrenze');
+  const d = await cwApp(), k = cwFake(d); d.page(null); d.$('coWuTag().r = CO_WU_R; save()'); await cwSend(d, 'Was ziehe ich an?'); eq([d.$('coWuSt.st'), k.n()], ['funktion', 0], 'auch nach der Wochengrenze');
   const e = await cwApp(); cwFake(e); e.$('S.hlthOk = true; save()'); await e.en(); e.page(null); await cwSend(e, 'What should I wear?'); ok(/“Clothing” shows what to wear today for the weather\./.test(e.text()) && /View clothing/.test(e.text()), 'Englisch: ' + e.text().slice(0, 300));
   a.noErrors(); c.noErrors(); d.noErrors(); e.noErrors();
 });

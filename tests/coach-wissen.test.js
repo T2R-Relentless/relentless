@@ -156,7 +156,7 @@ test('Koffein überall gleich: 2 bis 3 mg pro kg, höchstens 200 mg; unter 18 ni
 });
 
 test('Hinweis, Neuigkeiten 280 und Datenschutz (Deutsch und Englisch), Sprung ins Fragefeld', async () => {
-  const a = await cisApp('normal', {}); const d = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'cowis'))")); ok(d && /dykCoWu/.test(d[3]));
+  const a = await cisApp('normal', {}); const d = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'cowis'))")); ok(d && /dykCoWu/.test(d[3])); const w = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'cowuwo'))")); ok(w && /100 Fragen in der Woche/.test(w[1]) && /dykCoWu/.test(w[3]), 'Hinweis Wochengrenze'); ok(a.$("WN_DATA['280'].some(x => /100 Fragen in der Woche/.test(x.de) && /100 questions a week/.test(x.en))"), 'Neuigkeit Wochengrenze');
   a.$('dykCoWu()'); await a.tick(400); eq(a.$('document.activeElement.id'), 'coWuIn');
   ok(a.$("WN_DATA['280'].length >= 1 && WN_DATA['280'].every(x => x.de && x.en && x.go === 'fn:dykCoWu')"));
   ok(/ein Körpergewicht, ersetzt sie es vor dem Senden durch einen Platzhalter/.test(a.w.lglDs()));
@@ -170,8 +170,8 @@ test('Prompt mit wis ohne überholte Stellen; Sicherheitsregeln und älterer Pro
   ['GRENZEN, immer:', 'In der Antwort nie:', 'IMMER ablehnen', 'NIE, auch nicht auf Wunsch', 'Kein Ausgleichssport und keine Kraft am Ruhetag', 'AUFGABE:'].forEach(x => ok(T.includes(x), x)); a.noErrors();
 });
 
-test('Budget: Abbruch bucht bei „Frag Caden“ nach der Prompt-Länge, beim Tagesspruch weiter 4000 Tokens', async () => {
+test('Budget: Abbruch bucht bei „Frag Caden“ nach der Prompt-Länge, beim Tagesspruch pauschal 6000 Einheiten', async () => {
   const K = await cisLib('coach-wunsch'), C = await cisLib('coach'), a = await cisApp('normal', {w5:true}), p = K.kiWuPaket(JSON.parse(a.$("JSON.stringify(coWuPaket('Was bringt Koffein?', []))"))), weg = async () => { throw new TypeError('netz'); }, zeit = async () => { throw new DOMException('x', 'AbortError'); };
-  const r = await C.kiAufruf(p, {key:'k', fetch:zeit, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true}); eq([r.ok, r.code], [false, 'zeit']); ok(r.tokens > 40000 && r.tokens < 70000, String(r.tokens));
-  eq((await C.kiAufruf(p, {key:'k', fetch:weg, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true})).tokens, 4000, 'ohne Verbindung'); eq((await C.kiAufruf(p, {key:'k', fetch:zeit})).tokens, 4000); a.noErrors();
+  const r = await C.kiAufruf(p, {key:'k', fetch:zeit, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true}); eq([r.ok, r.code], [false, 'zeit']); ok(r.tokens > 48000 && r.tokens < 78000, String(r.tokens));
+  eq((await C.kiAufruf(p, {key:'k', fetch:weg, prompt:K.kiWuPrompt, schema:K.kiWuSchema, schnell:true})).tokens, 6000, 'ohne Verbindung'); eq((await C.kiAufruf(p, {key:'k', fetch:zeit})).tokens, 6000); a.noErrors();
 });

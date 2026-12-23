@@ -1,6 +1,6 @@
 /* Kern von /api/coach-wunsch (F41 „Coach versteht Wünsche als Satz“), Regeln: claude/f41-fachregeln.md (Paket und
    Schnittstelle). Nutzt Team-Code, Budget, Grenzen und den KI-Aufruf aus lib/coach.mjs (kiAnfrageMit) mit eigenem
-   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_MAXN je Gerät und UTC-Tag). Das Monatsbudget
+   Prompt, eigenem Antwortschema, eigener Formprüfung und eigener Gerätegrenze (KI_WU_MAXN je Gerät und Kalenderwoche, UTC). Das Monatsbudget
    teilt sich der Wunsch mit dem Spruch (gleicher Zähler). An die KI geht nur Systemprompt + bereinigtes Paket w1, ohne IP,
    Geräte-Kennung und Team-Code. Die KI liefert nur {aktion, tag, nach, minuten, thema, grund}; ob die Aktion gilt, prüft und
    rechnet die App (W1 bis W12, bei verlaengern und zusatz V1 bis V12 mit den Obergrenzen). Gesundheitswörter fängt die App vor dem Senden ab.
@@ -293,12 +293,13 @@ export function kiWuAntwort(a, paket){
     out.richtung = A === 'erholung_schieben' && a.richtung ? a.richtung : 'keine'; }
   return out;
 }
-/* Fragen je Gerät und Tag: zu Beginn 8 (Entscheidung des Nutzers, 29.11.2026), gleich CO_WU_N in der App. Die App zählt
-   seit F44 nur verwertbare Antworten gegen die 8; die harte Grenze am Server für alle Anfragen ist KI_WU_MAXN (gleich CO_WU_R). */
-export const KI_WU_N = 8, KI_WU_MAXN = 16;
-/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_MAXN Anfragen je Gerät und Kalendertag (UTC, wie der Spruch), 20 je IP und Stunde */
-const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 864e5);
-/* F44: die IP-Grenze meldet 'rate-ip' (mit Retry-After), die Gerätegrenze 'rate'; nur 'rate' sperrt in der App den Tag */
+/* Fragen je Gerät und Kalenderwoche ab Montag: 100, kein Tageslimit (Entscheidung des Nutzers, 23.12.2026; vorher 8 je Tag), gleich
+   CO_WU_N in der App. Die App zählt seit F44 nur verwertbare Antworten gegen die 100; die harte Grenze am Server für alle Anfragen ist KI_WU_MAXN (gleich CO_WU_R). */
+export const KI_WU_N = 100, KI_WU_MAXN = 200;
+/* Grenzen bestmöglich im Arbeitsspeicher: KI_WU_MAXN Anfragen je Gerät und Kalenderwoche (Schlüssel mit dem UTC-Montag,
+   cfg.woche), 20 je IP und Stunde. Startet Netlify die Funktion neu, beginnt der Zähler von vorn; die harte Grenze bleibt das Monatsbudget. */
+const kiWuIpRate = gmRate(20, 36e5), kiWuGerRate = gmRate(KI_WU_MAXN, 7 * 864e5);
+/* F44: die IP-Grenze meldet 'rate-ip' (mit Retry-After), die Gerätegrenze 'rate'; die App zeigt dazu nur die Meldung und sperrt nicht */
 /* F54: w5 mit Prompt-Ergänzung (eigener Cache-Haltepunkt) und eigenem Schema; w1–w4 wie bisher. Anfragen bis 10 KB lesen. */
 /* F54 Teil 2: mit akt2 ein weiterer Prompt-Block (eigener Cache-Haltepunkt, höchstens 3 von 4) und das erweiterte Schema */
 const kiWuA2 = p => !!p && p.akt2 === true && (p.v === 'w4' || p.v === 'w5');
@@ -318,5 +319,5 @@ export const kiWuSchema = p => p && p.v === 'f1' ? KI_F1_SCHEMA : p && p.v === '
    (danach 24 h vorgehalten) und liest den langen Prompt ohne Zwischenspeicher. Mit 20 s brach diese Anfrage ab, die nächste ging.
    45 s liegen unter der Grenze von Netlify (60 s); die App wartet 55 s (CO_WU_FRIST in 48g). */
 export const KI_WU_FRIST = 45e3;
-export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true, frist:KI_WU_FRIST};
+export const KI_WU_CFG = {paket:kiWuPaket, antwort:kiWuAntwort, schema:kiWuSchema, prompt:kiWuPrompt, ipRate:kiWuIpRate, gerRate:kiWuGerRate, tag:'coach-wu', woche:true, ipCode:'rate-ip', max:KI_WU_V5_MAX, schnell:true, frist:KI_WU_FRIST};
 export async function kiWuAnfrage(req, context, deps){ return kiAnfrageMit(req, context, deps, KI_WU_CFG); }
