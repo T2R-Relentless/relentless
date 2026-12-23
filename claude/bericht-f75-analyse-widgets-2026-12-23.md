@@ -19,7 +19,7 @@
 Dieselben Rechnungen wie auf den Seiten (`ekFahrten`, `durab`, `srpeWeeks`), nur für gewählte Werte. `perfPage` läuft auf der Startseite nicht.
 
 ## Geprüft
-Fachregeln, Code, Design (375 pt, hell/dunkel, DE/EN). Tests: `tests/analyse-widgets.test.js`. Gesamtlauf: TESTZAHL
+Fachregeln, Code, Design (375 pt, hell/dunkel, DE/EN). Tests: `tests/analyse-widgets.test.js`. Gesamtlauf: alle 1298 Tests und 5 Fingertests bestanden.
 
 ## Nicht geprüft
 Echtes iPhone, VoiceOver, echte Daten des Nutzers.
