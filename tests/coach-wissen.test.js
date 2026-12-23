@@ -139,3 +139,33 @@ test('Feste Texte: Essstörung mit Beratungstelefon, Warnzeichen auch beim Tippe
   const e = await cisApp('normal', {lang:'en'}); cisFake(e); await cisFrag(e, 'I make myself sick after big dinners'); ok(/you shouldn't have to face alone/.test(e.text()) && /eating disorder helpline 0221 892031/.test(e.text()));
   await cisFrag(e, "I'm pregnant, how much caffeine is ok?"); ok(/it belongs with your doctor/.test(e.text())); a.noErrors(); e.noErrors();
 });
+
+test('Koffein überall gleich: 2 bis 3 mg pro kg, höchstens 200 mg; unter 18 nirgends; ohne Gewicht oder Geburtsdatum keine Umrechnung; bestehende Pläne unverändert', async () => {
+  const a = await cisApp('normal', {}), plan0 = a.$('JSON.stringify([S.plan, S.week])');
+  const setz = o => a.$(`Object.assign(S.p, ${JSON.stringify(o)})`), txt = f => a.$(`(() => { const d = document.createElement('div'); d.innerHTML = ${f}; return d.textContent.replace(/\\s+/g, ' '); })()`);
+  setz({weight:80, birthDate:'1990-01-01'}); eq(a.$('kofMg(S.p)'), [160, 200]); ok(/Etwa 160 bis 200 mg/.test(txt('eventFuelPlan(S.p)')), 'Verpflegungsplan gekappt');
+  setz({weight:110}); ok(/Höchstens 200 mg/.test(txt('eventFuelPlan(S.p)'))); eq(a.$('kofTxt(S.p)'), 'höchstens 200 mg');
+  for (const o of [{weight:0, birthDate:'1990-01-01'}, {weight:130}, {weight:80, birthDate:null}]) { setz(o); eq(a.$('kofMg(S.p)'), null, JSON.stringify(o)); const t = txt('eventFuelPlan(S.p)'); ok(/Koffein2 bis 3 mg pro kg, höchstens 200 mg\./.test(t) && !/Etwa \d+ bis \d+ mg/.test(t), t.slice(0, 80)); }
+  setz({weight:80, birthDate:'1990-01-01', lev:{caf:1}});
+  const sim = () => a.$("(() => { for (let w = 1; w <= 40; w++) { const m = /Koffein testen[^\"]*?Eventtag\\./.exec(JSON.stringify(genWeek(S.p, w) || '')); if (m) return m[0]; } return ''; })()");
+  eq(sim(), 'Koffein testen: 60 Min. vor dem Start etwa 160 bis 200 mg, so wie am Eventtag.');
+  ok(/2 bis 3 mg pro kg/.test(txt('wissenPage(S.p)')) && !/3 bis 6 mg|etwa 3 mg|80 % der Zeit/.test(txt('wissenPage(S.p)')), 'Wissen'); ok(/höchstens 200 mg/.test(a.$("TIPS.find(t => t[0] === 'n18')[3]")));
+  setz({birthDate:a.$('iso(-365 * 16)')}); ok(!/Koffein|caffein/i.test(txt('wissenPage(S.p)') + txt('eventFuelPlan(S.p)')), 'unter 18: nichts zu Koffein'); eq(sim(), '');
+  eq(a.$("tipFit(TIPS.find(t => t[0] === 'n18'), {d:['race'], wx:[], rz:[]})"), -1); eq(a.$("levKeys({...S.p, lev:{}}).includes('caf')"), false); eq(a.$("levKeys({...S.p, lev:{caf:1}}).includes('caf')"), true, 'übernommen: weiter abschaltbar');
+  eq(a.$('JSON.stringify([S.plan, S.week])'), plan0, 'bestehender Plan unverändert'); a.noErrors();
+});
+
+test('Hinweis, Neuigkeiten 279 und Datenschutz (Deutsch und Englisch), Sprung ins Fragefeld', async () => {
+  const a = await cisApp('normal', {}); const d = JSON.parse(a.$("JSON.stringify(DYK.find(x => x[0] === 'cowis'))")); ok(d && /dykCoWu/.test(d[3]));
+  a.$('dykCoWu()'); await a.tick(400); eq(a.$('document.activeElement.id'), 'coWuIn');
+  ok(a.$("WN_DATA['279'].length >= 1 && WN_DATA['279'].every(x => x.de && x.en && x.go === 'fn:dykCoWu')"));
+  ok(/ersetzt die App vor dem Senden durch einen Platzhalter/.test(a.w.lglDs()));
+  a.$('S.hlthOk = true; save()'); await a.en(); eq(a.$(`trTxt(${JSON.stringify(d[1])})`).match(/ (?:auch|und|stehen) /), null); ok(/other|general questions/.test(a.$(`trTxt(${JSON.stringify(d[1])})`))); a.noErrors();
+});
+
+test('Prompt mit wis ohne überholte Stellen; Sicherheitsregeln und älterer Prompt ohne wis bleiben unverändert', async () => {
+  const K = await cisLib('coach-wunsch'), P = await cisLib('coach-wunsch-prompt'), a = await cisApp('normal', {w5:true}), p = K.kiWuPaket(JSON.parse(a.$("JSON.stringify(coWuPaket('Was bringt Koffein?', []))"))), {wis, ...alt} = p;
+  const T = K.kiWuPrompt(p).join('\n'), T0 = K.kiWuPrompt(alt).join('\n'); eq(K.kiWuPrompt(alt), [P.KI_WU_PROMPT, P.KI_WU_PROMPT_W5, P.KI_WU_PROMPT_A2]);
+  ok(!/^- (?:en, )?ohne wis,/m.test(T) && !/Zahlen bei wissen/.test(T) && /Zahlen bei wissen/.test(T0), 'überholte Stellen nur ohne wis');
+  ['GRENZEN, immer:', 'In der Antwort nie:', 'IMMER ablehnen', 'NIE, auch nicht auf Wunsch', 'Kein Ausgleichssport und keine Kraft am Ruhetag', 'AUFGABE:'].forEach(x => ok(T.includes(x), x)); a.noErrors();
+});

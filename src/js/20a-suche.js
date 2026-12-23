@@ -82,7 +82,7 @@ const SR_SYN = [
 const SR_OHNE = {
   pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
   team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
-  cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
+  cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cowis:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
   cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
 };
 const SR_JUNG = ['hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */

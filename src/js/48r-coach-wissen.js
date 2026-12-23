@@ -225,6 +225,8 @@ const CW_HIN = {
   koff:{de:'Nur für gesunde Erwachsene. Lass Koffein weg, wenn du krank oder schwanger bist, stillst, herzkrank bist oder Medikamente nimmst, und frag erst ärztlich nach.', en:'For healthy adults only. Skip caffeine if you are ill, pregnant, breastfeeding, have a heart condition or take medication, and ask a doctor first.'},
   alt:{de:'Für ältere Sportler gibt es kaum Daten. Fang mit der kleineren Menge an.', en:'There is little data for older athletes. Start with the smaller amount.'},
   kr:{de:'Du bist heute krank gemeldet: kein Training, bis du wieder gesund bist.', en:"You've reported being ill today: no training until you're well again."}};
+/* fester Koffeinhinweis für „Wissen“ und Verpflegungsplan (46), in der Sprache der App */
+const kofHin = () => `<span data-noi18n>${esc([CW_HIN.koff, cwAlter() >= 50 ? CW_HIN.alt : null].filter(Boolean).map(x => x[coW5L()]).join(' '))}</span>`;
 /* gleiche Bezeichnung zweimal (Kohlenhydrate am Tag): dann mit der Lage dahinter */
 const CW_LAGE = {'kh-ruhetag':{de:'an lockeren Tagen', en:'on easy days'}, 'kh-trainingstag':{de:'an langen oder harten Tagen', en:'on long or hard days'}, 'kh-laden':{de:'vor dem Rennen', en:'before the race'}};
 /* Umrechnung eines Fakts auf das Gewicht: „etwa 85 bis 145 g“; auf runden gerundet, danach an der Obergrenze gekappt */

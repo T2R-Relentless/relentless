@@ -326,7 +326,7 @@ function genWeekCore(p, w, base){
   if (nDays <= 2 && !rec && k !== 'taper' && !sim && LONG.m >= 90) LONG.st = 'Bei zwei Trainingstagen zählt jede Fahrt: Fahr die letzten 20 bis 30 Min. im Sweet Spot (88–94 % FTP), wenn die Beine gut sind. ' + LONG.st; /* vorangestellt, damit der Satz einzeln übersetzt wird */
   const lev = (ev && p.lev) || {};
   if (lev.fuel && k !== 'taper' && prof) { const tg = prof.tev > 150 ? 80 : 45, pk = (ph.find(x => x.key === 'peak' && x.to >= w) || P).from, gh = Math.round((40 + (tg - 40) * Math.min(1, (w - 1) / Math.max(1, pk - 1))) / 5) * 5; LONG.st += ` Darmtraining: diese Woche etwa ${gh} g Kohlenhydrate pro Stunde, mit den Produkten, die du auch im Rennen nutzt.`; }
-  if (lev.caf && sim) LONG.st += ` Koffein testen: 60 Min. vor dem Start etwa ${Math.round(kgOf(p0) * 3 / 10) * 10} mg, so wie am Eventtag.`;
+  if (lev.caf && sim && !kofJung(p0)) LONG.st += ` Koffein testen: 60 Min. vor dem Start ${kofTxt(p0)}, so wie am Eventtag.`;
   if (lev.pace && sim) LONG.st += ' ' + paceTxt(p0, prof);
   const H = {event:HE[ty] || HE.huegel, ftp:{base:[SST],build:[VO2,THR],peak:[VOL,VO2],taper:[OPN]}, fitness:{endur:{base:[SST],build:[SST],peak:[SSL],taper:[]}, speed:{base:[SST],build:[VOS,SST],peak:[V30,THR],taper:[OPN]}, health:{base:[],build:[SST],peak:[SST],taper:[]}, restart:{base:[],build:[SST],peak:[VOS],taper:[]}}[p.ffocus] || {base:[SST],build:[VOS],peak:[VOS],taper:[]}};
   const fF = p.goal === 'fitness' ? p.ffocus : null, iF = !!p.intF && fF !== 'health' && fF !== 'restart';
