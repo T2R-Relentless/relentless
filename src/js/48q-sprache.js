@@ -304,7 +304,7 @@ function siSvUi(st, body, puU){
   if (busy) b = '';
   else if (st.nfErr) b = `<p class="mt-2 text-center text-sm" role="status" style="color:var(--coWarn)">${esc(st.nfErr === 'offline' ? CO_WU_OFF : CO_WU_ERR[st.nfErr] || CO_WU_ERR.fehler)}</p>${st.st === 'vorschlag' ? body : ''}`;
   else if (siStumm && ['antwort', 'keine', 'rueckfrage'].includes(st.st) && st.res) b = body; /* E2 a: ohne Stimme als Text */
-  else if (st.st === 'antwort' && st.res) { const r = st.res; b = zeile(`${r.quelle === 'fitOhne' ? coWuB('coFsEin()', 'Einschalten', true) : ''}${fnK(r.fn)}`); }
+  else if (st.st === 'antwort' && st.res) { const r = st.res; b = zeile(`${r.quelle === 'fitOhne' ? coWuB('coFsEin()', 'Einschalten', true) : ''}${fnK(r.fn)}`); if (r.cw) { const z = cwUiOben(r) + coW5MehrUi(r) + cwUiUnten(r); if (z) b = coWuBox(z) + b; } } /* F74: Hinweise, Umrechnung, langer Teil und Quellen bleiben sichtbar, vorgelesen wird nur der Kern */
   else if (st.st === 'keine' && st.res) b = `${st.res.gegen ? coWuBox(coWuVor(st.res.gegen, true)) : ''}${zeile(fnK(st.res.fn))}`;
   else if (st.st === 'rueckfrage' && st.res) b = `<div class="mt-3 flex flex-wrap justify-center gap-2" id="fx-cowurf">${(st.res.wahl || []).map((w, k) => coWuB(`coWuWahl(${k})`, `<span data-noi18n>${esc(w.lbl)}</span>`, k === 0)).join('')}${coWuB('coWuDrop()', 'Nichts ändern', false)}</div>`;
   else if (st.st === 'funktion') b = zeile(fnK(st.fn));
@@ -458,9 +458,11 @@ function siNzUi(st){
    „FTP-Test“ bzw. „FTP-Check“ ist kein Wert; nur ganze Zahlen 50–600 nach „FTP“ (Jahreszahlen und Datumsteile zählen nicht);
    bei „von … auf …“ gilt die letzte Zahl. */
 const SI_WF_ZIEL = / (?:will|willst|wollen|soll|sollte|sollen|moechte|moechten|ziel\w*|\w+ziel|bringen|bis|want|wants|wanna|goal|target|aim|aiming|hope|plan to|would like) /;
+/* F74: Fragewort oder Hilfe-Verb ohne Fragezeichen („ich wiege 72 kg wie viel Eiweiß brauche ich“) ist eine Frage an den Coach */
+const SI_WF_FRAGE = / (?:wie viel|wieviel|wie viele|wie oft|wie|was|welche\w*|warum|wann|brauch\w*|darf|kann|how|what|which|why|when|should|can|need) /;
 function siWfErk(t){
   const s = String(t || '').replace(/\s+/g, ' ').trim(); if (!s || /\?\s*$/.test(s)) return null;
-  if (SI_WF_ZIEL.test(coWuNorm(s))) return null;
+  if (SI_WF_ZIEL.test(coWuNorm(s)) || SI_WF_FRAGE.test(coWuNorm(s))) return null;
   const z = v => { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
   const o = {};
   if (!/\bftp[\s-]*(?:test|check)|\bftptest/i.test(s)) {

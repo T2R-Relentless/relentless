@@ -96,7 +96,7 @@ function coKiPrep(pk, r){
   /* Schlüssel der Lage ohne Anführungszeichen (gespeicherte Texte werden beim Laden gesäubert) */
   if (nacht && nacht.stufe !== 'Bereit') pruef.ruhig = true; /* dann prüft die App den Spruch wie an einem ruhigen Tag */
   const key = [L, paket.ton, lage, anrede, erf7, art, titel, paket.tagesart].map(v => String(v == null ? '' : v).replace(/["“”„|]/g, '')).join('|') + (nacht ? '|' + nacht.stufe : '');
-  return {paket, pruef, rep, key};
+  return {paket:cwNetz(paket), pruef, rep, key}; /* F74: kein Gewicht, auch nicht aus Notizen */
 }
 function coKiFit(pk, cap){
   try { if (!coFitOk()) return null;

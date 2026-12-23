@@ -56,7 +56,7 @@ test('Gesundheitswort: nichts gesendet, Befindensstufen offen, passende Stufe vo
 test('Paket w1: Wochentag, Wunsch, je Tag Art, Minuten, Titel, erledigt, gesperrt; kein Datum, kein Name, keine Eventnamen, keine Form', async () => {
   const a = await cwApp({}, `S.p.subs = [{id:'k1', name:'Kriterium Rheinau', date:'2026-11-21', prio:'B'}]; S.plan[5] = D('base', 'Locker vor Kriterium Rheinau', 60, 56, 70, '', 'x', 'y'); S.done[0] = true`);
   const p = JSON.parse(a.$(`JSON.stringify(coWuPaket('Alex hier: vor dem Kriterium Rheinau und dem Testrennen Nord lieber ruhiger'))`));
-  eq(Object.keys(p), ['v', 'sprache', 'heute', 'wunsch', 'tage', 'akt2', 'events'], 'ohne Zustimmung kein Steckbrief (F43); F54 Teil 2: akt2 und events ohne Namen'); eq([p.v, p.sprache, p.heute], ['w4', 'de', 'Mo']);
+  eq(Object.keys(p), ['v', 'sprache', 'heute', 'wunsch', 'tage', 'akt2', 'events', 'wis'], 'ohne Zustimmung kein Steckbrief (F43); F54 Teil 2: akt2 und events ohne Namen'); eq([p.v, p.sprache, p.heute], ['w4', 'de', 'Mo']);
   eq(p.tage.length, 14, 'laufende und nächste Woche'); eq(Object.keys(p.tage[0]), ['wd', 'woche', 'art', 'min', 'titel', 'erledigt', 'gesperrt']);
   eq(p.tage.slice(0, 7).map(x => x.art), ['ruhetag', 'hart', 'locker', 'hart', 'ruhetag', 'locker', 'lang']); eq(p.tage[1].min, 70); eq(p.tage[0].erledigt, true);
   ok(p.tage.slice(7).every(x => x.woche === 'naechste' && x.erledigt === false), 'nächste Woche');
@@ -263,7 +263,7 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   ok(/Alex, am Dienstag steht VO2max an/.test(t) && /Warum ist morgen so hart\?/.test(t) && /Neue Frage/.test(t), t.slice(0, 500)); ok(!/Das würde ich so nicht ändern|Übernehmen|Verwerfen/.test(t), 'kein Vorschlag, keine Ablehnung');
   const h = a.w.document.getElementById('fx-cowu').innerHTML; ok(!/<button(?![^>]*min-(height|width):44px)/.test(h), 'Tippflächen 44 pt'); ok((h.match(/<svg/g) || []).length >= 2, 'Symbol als SVG');
   eq(a.$('JSON.stringify(S.plan)'), p0, 'Plan unverändert'); ok(!a.$('bkUndo'), 'kein Schnappschuss'); eq(a.$('S.coach.wu.acc.length'), 0, 'zählt nicht für W11'); eq(a.$('S.coach.wu.n'), 1, 'zählt zu den Anfragen');
-  eq(Object.keys(f.log.filter(x => x.u === '/api/coach-wunsch').pop().b), ['v', 'sprache', 'heute', 'wunsch', 'tage', 'akt2'], 'Paket unverändert (F54 Teil 2: akt2; events nur bei Termin-Fragen)');
+  eq(Object.keys(f.log.filter(x => x.u === '/api/coach-wunsch').pop().b), ['v', 'sprache', 'heute', 'wunsch', 'tage', 'akt2', 'wis'], 'Paket unverändert (F54 Teil 2: akt2; F74: wis; events nur bei Termin-Fragen)');
   a.w.coWuDrop(); eq(a.$('coWuSt.st'), 'leer');
   await cwSend(a, 'Was soll ich beim Long Ride essen?'); t = a.text(); ok(/30–60 g Kohlenhydrate pro Stunde/.test(t) && !/100 g/.test(t), 'Verpflegung: fester Text');
   await cwSend(a, 'Welche Wattzahl heute?'); t = a.text(); ok(/Da bin ich mir nicht sicher/.test(t) && !/250/.test(t), 'ablehnen ohne Wert: Ersatztext'); ok(a.$('S.coach.kiErr["wu-antwort"]') == null, 'ablehnen zählt nicht als Fehler');
@@ -1587,16 +1587,17 @@ test('F53 lokal: Reifendruck, Kleidung, Sicherung, Export ohne KI – kein fetch
 });
 
 /* ---------- F53, Nutzerbefund: Essen nach dem Training, Verweis statt Ersatzsatz ---------- */
-test('F53 Essen: Nutzerfrage nach dem Training (DE, EN) lokal mit Satz und Knopf, Sprung auf „Nach dem Training“; vorher → „Vor dem Training“; unterwegs nicht lokal', async () => {
-  const a = await cwApp(), f = cwFake(a); a.page(null);
-  await cwSend(a, 'Was sollte ich nach dem Training essen?'); eq([f.n(), a.$('coWuSt.st'), a.$('coWuSt.fn')], [0, 'funktion', 'wnach']); let t = a.text();
+test('F53 Essen: Verweis nach dem Training (DE, EN) mit Satz und Knopf, wenn die Antwort der KI durchfällt (F74: die Frage geht an die KI); vorher → „Vor dem Training“; unterwegs kein Verweis', async () => {
+  const schlecht = () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'ernaehrung', grund:'Iss 30 g Eiweiß.', funktion:'keine', optionen:[], mehr:''}});
+  const a = await cwApp(), f = cwFake(a, schlecht); a.page(null);
+  await cwSend(a, 'Was sollte ich nach dem Training essen?'); eq([f.n(), a.$('coWuSt.st'), a.$('coWuSt.res.fn'), a.$('coWuSt.res.nurFn')], [1, 'antwort', 'wnach', 1]); let t = a.text();
   ok(/Was und wie viel du nach dem Training essen solltest, steht unter Wissen – mit Mengen pro Kilogramm Körpergewicht\./.test(t) && !/nicht sicher|keine sichere Antwort/.test(t), t.slice(0, 300));
   eq(a.$("document.querySelector('#fx-cofn button').textContent.trim()"), 'Nach dem Training');
   a.$("window.scrollTo(0, 0); document.querySelector('#fx-cofn button').click()"); await a.tick(250); eq(a.$('pg'), 'science');
   eq(a.$("(() => { const e = document.getElementById('w-nach'); if (!e) return 'fehlt'; const q = e.getBoundingClientRect(); return [e.open, e.classList.contains('dyk-hit'), q.top >= 0 && q.top < innerHeight - 40].join(); })()"), 'true,true,true', 'aufgeklappt, hervorgehoben, sichtbar');
   for (const [q, soll, en] of [['What should I eat after training?', 'wnach', 1], ['Wie viel Eiweiß nach der Fahrt?', 'wnach'], ['Was esse ich vor dem Training?', 'wvor'], ['What should I eat before the ride?', 'wvor', 1], ['Was esse ich unterwegs auf der Fahrt?', null], ['Nach dem Training Kreatin nehmen?', null]]) {
-    const b = await cwApp(), g = cwFake(b); if (en) { b.$('S.hlthOk = true; save()'); await b.en(); } b.page(null); await cwSend(b, q);
-    eq(b.$("coWuSt.st === 'funktion' ? coWuSt.fn : null"), soll, q); if (soll) eq(g.n(), 0, q + ': kein fetch');
+    const b = await cwApp(), g = cwFake(b, schlecht); if (en) { b.$('S.hlthOk = true; save()'); await b.en(); } b.page(null); await cwSend(b, q);
+    eq(b.$('coWuSt.res.fn || null'), soll, q); eq(g.n(), 1, q);
     if (en && soll === 'wnach') ok(/What and how much to eat after training is under Knowledge – with amounts per kilogram of body weight/.test(b.text()) && /After training/.test(b.text()), 'EN: ' + b.text().slice(0, 300));
     b.noErrors();
   }

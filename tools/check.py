@@ -69,6 +69,8 @@ def pruefe_build():
         cur = f.read()
     if build.comparable(cur) != build.comparable(build.build()):
         fehler.append('public/index.html passt nicht zu src/ → python3 tools/build.py ausführen und mit committen')
+    if not build.fakten_aktuell():
+        fehler.append('netlify/functions/lib/coach-fakten.mjs passt nicht zu src/wissen/fakten.json → python3 tools/build.py ausführen und mit committen')
 
 
 def pruefe_versionen():

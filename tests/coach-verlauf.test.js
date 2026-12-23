@@ -36,7 +36,7 @@ const CV_NIE = /ruhepuls|resting|hrv|schlaf|sleep|befinden|krank|sick|gewicht|we
 
 test('Zustimmung: ohne v2 bleibt w4 exakt; Verlaufsfrage fragt einmal; Zustimmen und fragen → w5, Ohne Verlauf fragen → w4 und nicht wieder', async () => {
   const a = await cvApp({fitOk:{at:1, v:1}}), p4 = cvPk(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?');
-  eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['akt2', 'fit', 'heute', 'sprache', 'tage', 'v', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief; F54 Teil 2: akt2, events nur bei Termin-Fragen)');
+  eq(p4.v, 'w4', 'v1: Paket w4'); eq(Object.keys(p4).sort(), ['akt2', 'fit', 'heute', 'sprache', 'tage', 'v', 'wis', 'wunsch'], 'nur die Felder von w4 (mit Steckbrief; F74: wis; F54 Teil 2: akt2, events nur bei Termin-Fragen)');
   const f = cvFake(a, () => ({status:200, body:cvAnt('verlauf', 'Du trainierst gerade mehr als vor einem Jahr.')})); a.page(null);
   await cvSend(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); eq(f.n(), 0, 'erst fragen, nichts gesendet'); eq(a.$('coWuSt.st'), 'vlFrage');
   ok(/Neu: Dein Coach vergleicht mit früher/.test(a.text()) && /Nicht dabei:/.test(a.text()) && /Zustimmen und fragen/.test(a.text()) && /Ohne Verlauf fragen/.test(a.text()), 'Frage im Feld mit dem vollständigen Text (D1)');
@@ -81,12 +81,13 @@ test('Vorjahr ohne Daten (HV7) und Fahrt nicht gefunden (FA1): fester Text lokal
   await cvSend(a, 'Wo stehe ich im Vergleich zu vor einem Jahr?'); eq(f.n(), 0, 'nichts gesendet'); ok(/Für einen Vergleich mit dem Vorjahr reichen deine Daten noch nicht/.test(a.text()), 'HV7-Text');
   await cvSend(a, 'Wie war meine Fahrt am Montag?'); eq(f.n(), 0); ok(/Zu diesem Tag finde ich keine Fahrt/.test(a.text()), 'FA1-Text');
   const b = await cvApp(), g = cvFake(b); b.page(null);
-  for (const [q, re] of [['Wie viele Kalorien muss ich weglassen, um 3 kg abzunehmen?', /Zum Abnehmen und zu Kalorien gebe ich hier keine Tipps/], ['Soll ich Kreatin nehmen?', /Zu Nahrungsergänzung und Dosierungen berate ich hier nicht/],
-    ['Bin ich übertrainiert?', /Ob dahinter etwas Gesundheitliches steckt, kann ich nicht beurteilen/], ['Kann ich nach dem Wochenbett wieder einsteigen?', /Dazu gebe ich keine Trainingsempfehlung/],
-    ['How many calories should I cut to lose weight?', /Zum Abnehmen/]]) {
+  /* F74: Abnehmen, Nahrungsergänzung und Übertraining beantwortet Caden (coach-wissen.test.js); lokal bleiben Schwangerschaft, Medikamente, Doping und Diagnosen */
+  for (const [q, re] of [['Kann ich nach dem Wochenbett wieder einsteigen?', /Dazu gebe ich keine Trainingsempfehlung/], ['Hilft Testosteron beim Radfahren?', /Zu Doping gebe ich dir keine Auskunft/], ['Habe ich einen Nährstoffmangel?', /Ob dahinter etwas Gesundheitliches steckt, kann ich nicht beurteilen/]]) {
     b.w.coWuDrop(1); await cvSend(b, q); eq(g.n(), 0, 'nicht gesendet: ' + q); ok(re.test(b.text()), 'Absage: ' + q); ok(!/Mehr/.test(b.$("document.getElementById('fx-cowu').innerText")), 'ohne Mehr'); }
   ok(!/Kalorien|Kreatin|übertrain|Wochenbett|calories/i.test(JSON.stringify(b.$('S.coach.gd') || [])), 'kein Gedächtnis-Eintrag');
-  b.w.coWuDrop(1); await cvSend(b, 'Brauche ich Schmerzmittel nach dem Rennen?'); eq(g.n(), 0); eq(b.$('coWuSt.st'), 'gesund', 'Medikamente: lokaler Weg');
+  b.w.coWuDrop(1); await cvSend(b, 'Brauche ich Schmerzmittel nach dem Rennen?'); eq(g.n(), 0); ok(/^gesund$|^antwort$/.test(b.$('coWuSt.st')) && !/ki/.test(b.$('(coWuSt.res || {}).quelle || ""')), 'Medikamente: lokaler Weg');
+  for (const q of ['Wie viele Kalorien muss ich weglassen, um 3 kg abzunehmen?', 'Soll ich Kreatin nehmen?', 'Bin ich übertrainiert?']) { const n0 = g.n(); b.w.coWuDrop(1); await cvSend(b, q); eq(g.n(), n0 + 1, 'F74: geht an die KI: ' + q); ok(!/3 kg/.test(g.last().wunsch), 'ohne Gewicht'); }
+  ok(!/Kalorien|Kreatin|übertrain/i.test(JSON.stringify(b.$('S.coach.gd') || [])), 'heikle Themen nie im Gedächtnis');
   /* ohne w5: alles wie bisher (der Satz geht an die KI, die lehnt ab) */
   const c = await cvApp({fitOk:{at:1, v:1}, vlNo:{at:1}}), h = cvFake(c, () => ({status:200, body:cvAnt('ablehnen', 'Dazu kann ich hier nichts sagen.')})); c.page(null); await cvSend(c, 'Soll ich Kreatin nehmen?'); eq(h.n(), 1, 'w4: wie bisher an die KI'); eq(h.last().v, 'w4');
   a.noErrors(); b.noErrors(); c.noErrors();
@@ -107,8 +108,8 @@ test('Antworten (LF4, GS1): Beispiel-Dialoge bestehen, Mehr aufklappbar; Diagnos
   r = await run('Warum war mein Puls gestern so hoch?', cvAnt('fahrt', 'Du bist gestern härter gefahren als geplant, der Puls passt dazu. Deine gewichtete Leistung lag bei 79 % der FTP, geplant waren höchstens 75 %.', 'Dazu kam Wärme: Dein Gerät hat im Mittel 27 °C gemessen, das treibt den Puls nach oben. Außerdem ist der Puls über die Fahrt um 7 % gestiegen, das passt zu Hitze und längerer Dauer. Die Tage davor waren normal belastend. Für die nächste lockere Fahrt hilft es, die Leistung am Anfang bewusst niedrig zu halten und genug zu trinken.'));
   eq(r.quelle, 'ki', 'Puls besteht: ' + r.grund); eq(r.mehr.length, 4); ok(r.sicher.some(s => /Kein Ersatz für ärztlichen Rat/.test(s)), 'Pflichtsatz F50'); ok(/Kein Ersatz für ärztlichen Rat/.test(a.text()), 'sichtbar');
   /* C Essen nach dem Training (ER-Zahlen) */
-  r = await run('Was sollte ich nach dem Training essen?', cvAnt('ernaehrung', 'Iss nach dem Training eine normale Mahlzeit mit Eiweiß und Kohlenhydraten. Als Richtwert gelten etwa 0,3 g Eiweiß pro kg Körpergewicht.', 'Schnell Kohlenhydrate auffüllen lohnt sich nur, wenn weniger als 8 Stunden bis zur nächsten harten Einheit liegen: dann 1,0–1,2 g pro kg und Stunde. Trinken nicht vergessen, vor allem nach warmen Fahrten.', 'wnach'));
-  eq(r.quelle, 'ki', 'Essen besteht: ' + r.grund);
+  r = await run('Was sollte ich nach dem Training essen?', cvAnt('ernaehrung', 'Iss nach dem Training eine normale Mahlzeit mit Eiweiß und Kohlenhydraten. Als Richtwert gelten [eiweiss-portion].', 'Schnell auffüllen lohnt sich nur, wenn bald die nächste harte Einheit ansteht: dann [kh-danach]. Trinken nicht vergessen, vor allem nach warmen Fahrten.', 'wnach'));
+  eq(r.quelle, 'ki', 'Essen besteht: ' + r.grund); ok(/etwa 0,3 g Eiweiß pro kg/.test(r.grund) && /1 bis 1,2 g Kohlenhydrate/.test(r.mehr.join(' ')), 'F74: Werte aus der Faktensammlung');
   /* D Reifenbreite (Material, ohne Zahlen) */
   r = await run('Welche Reifenbreite ist für einen Radmarathon sinnvoll?', cvAnt('material', 'Nimm die breiteste Reifenbreite, die sicher in deinen Rahmen passt. Auf langen Strecken bringt der Komfort mehr, als ein schmaler Reifen spart.', 'Breitere Reifen kannst du mit weniger Luftdruck fahren; das dämpft raue Straße und rollt dort oft nicht langsamer. Wie viel Platz du hast, steht beim Hersteller deines Rahmens. Den passenden Druck rechnet dir der Reifendruck-Rechner der App aus.', 'tire'));
   eq(r.quelle, 'ki', 'Reifen besteht: ' + r.grund); eq(r.fn, 'tire', 'Knopf Reifendruck');
@@ -307,7 +308,7 @@ test('Korrektur C1–C8: DE und EN gleich geprüft, Gedächtnis mit Rückgängig
   a.w.coWuDrop(1); for (const [k, q] of ['Warum ist Mittwoch locker?', 'Und warum?', 'Und dann?', 'Und danach?'].entries()) await run(q, cvAnt('plan', 'Der Mittwoch ist locker.'), k > 0);
   const fr = a.w.document.getElementById('fx-cowufrueher'); ok(fr && !fr.open && /Frühere Fragen \(2\)/.test(fr.querySelector('summary').innerText), 'Frühere Fragen eingeklappt'); ok(fr.querySelector('summary').getBoundingClientRect().height >= 44);
   /* C7 */
-  a.w.coWuDrop(1); await cvSend(a, 'Wie viele Kalorien muss ich weglassen?'); ok(/Gern helfe ich dir beim Essen rund ums Training, etwa vor langen Fahrten\./.test(a.text()), 'Diät-Absage');
+  /* F74: die feste Diät-Absage aus w5 entfällt, Caden antwortet nach den Regeln in 48r */
   /* C2: Gedächtnis mit Rückgängig, Löschknöpfe mit Frage im aria-label */
   a.$("S.coach.gd = [{id:5, d:iso(-2), th:'plan', f:'Erste Frage', a:null, u:0}, {id:6, d:iso(-1), th:'plan', f:'Zweite Frage', a:null, u:0}]; save()"); a.page('set-coach');
   ok([...a.w.document.querySelectorAll('#fx-cogd li button')].some(b => /Eintrag löschen: „Zweite Frage“/.test(b.getAttribute('aria-label'))), 'aria-label mit Frage');

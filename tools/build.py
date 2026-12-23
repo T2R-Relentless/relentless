@@ -8,6 +8,8 @@ Workers bleiben unverändert). Bearbeitet wird aber in src/:
     src/css/*.css       Stylesheets
     src/js/NN-*.js      JavaScript, nach Nummer in dieser Reihenfolge zu einem Skript verbunden
     src/i18n/en.json    Englisches Wörterbuch (wird beim Bauen komprimiert eingebettet)
+    src/wissen/fakten.json  Faktensammlung für Cadens Wissensantworten (F74): kompakt eingebettet und zusätzlich als
+                            netlify/functions/lib/coach-fakten.mjs für den Server erzeugt (eine Quelle für beide)
 
 Aufruf:
     python3 tools/build.py          baut public/index.html
@@ -30,6 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'public', 'index.html')
 INC = re.compile(r'\{\{include ([^}\s]+)\}\}')
+FAKTEN = os.path.join(SRC, 'wissen', 'fakten.json')
+FAKTEN_OUT = os.path.join(ROOT, 'netlify', 'functions', 'lib', 'coach-fakten.mjs')
 
 
 
@@ -64,7 +68,48 @@ def i18n_blob(path):
     return base64.b64encode(buf.getvalue()).decode('ascii')
 
 
+def fakten():
+    """Faktensammlung lesen und Form prüfen: eindeutige Kennungen, Quelle, bekannte Sperren, Werte in beiden Sprachen."""
+    with open(FAKTEN, encoding='utf-8') as f:
+        L = json.load(f)
+    ids = set()
+    for x in L:
+        i = x.get('id', '')
+        ok = (re.fullmatch(r'[a-z0-9-]{3,24}', i) and i not in ids and x.get('aussage') and not re.search(r'[\d`\\]|\$\{', x['aussage'])
+              and x.get('quelle', {}).get('kurz') and x['quelle'].get('url', '').startswith('https://')
+              and set(x.get('sperre', ['?'])) <= {'u18', 'krank', 'schwanger'} and ('wert' not in x or (x['wert'].get('de') and x['wert'].get('en'))))
+        if not ok:
+            raise SystemExit(f'src/wissen/fakten.json: Eintrag „{i}“ ist ungültig (Kennung, Aussage ohne Ziffern, Quelle, Sperre, Wert)')
+        ids.add(i)
+    return L
+
+
+def fakten_json():
+    return json.dumps(fakten(), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+
+def fakten_mjs():
+    """Serverseite: nur die Zeilen für den Prompt (je Fakt „id: Aussage | Wert“)."""
+    L = fakten()
+    zeile = lambda x: f"{x['id']}: {x['aussage']}" + (f" | {x['wert']['de']}" if 'wert' in x else '')
+    txt = lambda q: json.dumps('\n'.join(zeile(x) for x in q), ensure_ascii=False)
+    return ('/* Erzeugt von tools/build.py aus src/wissen/fakten.json (F74). Nicht von Hand ändern. */\n'
+            f'export const KI_FAKTEN_TXT = {txt(L)};\n'
+            '/* unter 18: ohne die für Jugendliche gesperrten Fakten */\n'
+            f"export const KI_FAKTEN_TXT_U18 = {txt([x for x in L if 'u18' not in x['sperre']])};\n")
+
+
+def fakten_aktuell():
+    try:
+        with open(FAKTEN_OUT, encoding='utf-8', newline='') as f:
+            return f.read() == fakten_mjs()
+    except OSError:
+        return False
+
+
 def include(spec):
+    if spec == 'wissen/fakten.json':
+        return fakten_json()
     if spec.endswith('.json.gz.b64'):
         return i18n_blob(os.path.join(SRC, spec[:-len('.gz.b64')]))
     if '*' in spec:
@@ -105,8 +150,14 @@ def main():
         if comparable(cur) != comparable(html):
             print('public/index.html passt nicht zu src/. Bitte "python3 tools/build.py" ausführen.')
             sys.exit(1)
+        if not fakten_aktuell():
+            print('netlify/functions/lib/coach-fakten.mjs passt nicht zu src/wissen/fakten.json. Bitte "python3 tools/build.py" ausführen.')
+            sys.exit(1)
         print('public/index.html ist aktuell.')
         return
+    if not fakten_aktuell():
+        with open(FAKTEN_OUT, 'w', encoding='utf-8', newline='') as f:
+            f.write(fakten_mjs())
     with open(OUT, 'w', encoding='utf-8', newline='') as f:
         f.write(html)
     js = srcFiles(os.path.join('js', '*.js'))
