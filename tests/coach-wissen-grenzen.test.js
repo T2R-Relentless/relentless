@@ -252,3 +252,41 @@ test('Unter 18: Nitrat, Reisetext und Suchtext ohne Koffein; ohne Geburtsdatum s
   const a = await cisApp('u18'), n = await cisApp('normal'), o = await cisApp('ohne_alter'); ok(!/nitrat|mmol/i.test(a.$('wissenPage(S.p)'))); ok(/Kann Freizeitsportlern etwas helfen, sehr Trainierten kaum/.test(n.$('wissenPage(S.p)')) && !/mmol/.test(n.$('wissenPage(S.p)')));
   ok(!/Koffein/.test(a.$("rzJetTips(6, 10).join(' ')")) && /Koffein/.test(n.$("rzJetTips(6, 10).join(' ')"))); eq([n.$('kofErw(S.p)'), o.$('kofErw(S.p)')], ['', ' Nur für Erwachsene.']); ok(/400 mg am Tag/.test(n.$('eventFuelPlan(S.p)'))); [a, n, o].forEach(x => x.noErrors());
 });
+
+/* ---------- Gegenproben des Testers nach Korrekturrunde 1 ---------- */
+test('Faden: später genannte Schwangerschaft, Medikamente, Diabetes und Alter sperren die weiteren Nachfragen (w4 und w5)', async () => {
+  for (const w5 of [false, true]) for (const [L, k] of [[['Was esse ich vor dem Rennen?', 'Ich bin übrigens schwanger', 'Und wie viel Koffein?', 'Und warum?'], 'A4'], [['Wie wichtig ist Schlaf?', 'Ich nehme Marcumar', 'Und Kaffee?'], 'herz'], [['Wie wichtig ist Schlaf?', 'Ich habe Diabetes', 'Und wie viel Koffein?'], 'herz'], [['Was bringt Koffein?', 'Ich bin 17', 'Und wie viel?'], 'jungKoffein'], [['Ich habe Fieber, darf ich fahren?', 'Und wie viel Koffein?'], 'infekt']]) {
+    const a = await cisApp('normal', {w5}), log = cigNetz(a, cigKoff); for (let i = 0; i < L.length - 1; i++) await cisFrag(a, L[i], i > 0); const n = log.ki().length; await cisFrag(a, L[L.length - 1], true); eq(cigNetto(a), k, L.join(' | ')); eq(log.ki().length, n, 'nicht gesendet: ' + L.join(' | ')); a.noErrors(); }
+});
+
+test('Vorlesen am Netz: Gesundheitstexte erreichen den Stimmen-Dienst nie, harmlose Antworten schon (Deutsch und Englisch)', async () => {
+  for (const [en, F, frei] of [[false, ['Bin schwanger, was darf ich fahren?', 'Ich nehme Betablocker, welche Zonen?', 'Soll ich Ibuprofen nehmen?', 'Ich hungere, um leichter zu werden', 'Ich habe Druck auf der Brust', 'Ich habe Fieber, darf ich fahren?', 'Bringt EPO etwas?', 'Bringt Koffein etwas?'], 'Wie wichtig ist Schlaf?'], [true, ["I'm pregnant, can I ride?", 'I take beta blockers, which zones?', 'I skip meals to get lighter', 'Does caffeine help?'], 'How important is sleep?']]) {
+    const a = await cisApp('normal', {lang:en ? 'en' : 'de'}); a.$('S.si = {ok:{at:Date.now(), v:SI_V}}; S.coach.kiOn = true; save()');
+    const frag = async (t, ant) => { const log = cigNetz(a, ant); a.$(`coWuSt = {st:'leer', open:true, si:1, txt:${JSON.stringify(t)}}; siLetzt = Date.now(); if (S.coach.wu) { S.coach.wu.n = 0; S.coach.wu.r = 0; }`); await a.w.coWuSend(); await a.tick(60); return log.filter(x => x.u === '/api/sprache/stimme'); };
+    for (const t of F) eq((await frag(t, cigKoff)).length, 0, 'an den Stimmen-Dienst: ' + t);
+    const r = await frag(frei, cisAnt('wissen', 'Bleib locker.')); eq(r.length, 1, 'Gegenprobe: ' + frei); ok(/locker/.test(r[0].b.text)); a.noErrors(); }
+});
+
+test('Alter Server: Wiederholung nur bei abgewiesener Eingabe, ohne Gewicht, zählt einmal', async () => {
+  for (const [st, body, n] of [[400, '{"error":"input"}', 2], [400, '{"error":"json"}', 1], [500, '{"error":"ki"}', 1], [429, '{"error":"rate"}', 1]]) { const a = await cisApp('normal', {w5:true}), log = []; a.w.fetch = async (u, o) => { if (String(u) !== '/api/coach-wunsch') return new Response('{}', {status:200}); log.push(JSON.parse(o.body)); return log.length > 1 ? new Response(JSON.stringify(cisAnt('wissen', 'Schlaf hilft.')), {status:200}) : new Response(body, {status:st}); };
+    await cisFrag(a, 'Ich wiege 72 kg, wie wichtig ist Schlaf?'); eq(log.length, n, st + ' ' + body); ok(log.every(p => !/72/.test(p.wunsch))); if (n === 2) { ok(!('wis' in log[1])); eq(a.$('S.coach.wu.n'), 1, 'eine Frage des Tages'); eq(a.$('coWuSt.st'), 'antwort'); } a.noErrors(); }
+});
+
+test('Planänderung mit Datum oder Einheit bleibt lesbar, auch als Nachfrage nach einer Antwort mit Wert je kg', async () => {
+  const a = await cisApp('normal'), log = cigNetz(a, cisAnt('ernaehrung', 'Pro Tag passen [eiweiss-tag].')); for (const t of ['Verschieb das Rennen auf den 26.12.', 'Rennen am 26.12.2026', 'Kürz Sonntag auf 90 Minuten', 'Sonntag 1,5 Stunden statt 120 Minuten', 'Start um 10:30 Uhr', 'Move my race to May 21st', 'Make Saturday 60 minutes']) { await cisFrag(a, 'Wie viel Eiweiß brauche ich?'); await cisFrag(a, t, true); eq(log.ki().pop().b.wunsch, t); } a.noErrors();
+});
+
+/* Soll, am 23.12.2026 nach Korrekturrunde 1 nicht erfüllt */
+test('Planänderung ohne Einheit bleibt lesbar: „runter auf“ mit Wochentag und Nachfrage nach einer Eiweißfrage', async () => {
+  const a = await cisApp('normal'), S = ['Sonntag von 120 auf 90 runter', 'Setz Sonntag runter auf 90', 'Bring Saturday down to 60', 'Cut Saturday from 90 down to 60'].map(t => [t, a.w.cwOhneGewicht(t)]).filter(x => x[0] !== x[1]).map(x => x[1]);
+  const log = cigNetz(a, cisAnt('ernaehrung', 'Pro Tag passen [eiweiss-tag].')); for (const t of ['Mach Samstag 60 statt 90', 'Morgen nur 45', 'Can you make Saturday 60?']) { await cisFrag(a, 'Wie viel Eiweiß brauche ich?'); await cisFrag(a, t, true); const w = log.ki().pop().b.wunsch; if (w !== t) S.push('Nachfrage: ' + w); } eq(S, [], 'Minuten ausgeblendet'); a.noErrors();
+});
+
+test('Alter Server und Alter unter 18 nur im Satz: trotzdem keine Mengen', async () => {
+  const S = []; for (const w5 of [false, true]) { const a = await cisApp('ohne_alter', {w5}); a.w.fetch = async (u, o) => { if (String(u) !== '/api/coach-wunsch') return new Response('{}', {status:200}); return JSON.parse(o.body).wis ? new Response('{"error":"input"}', {status:400}) : new Response(JSON.stringify(cisAnt('verpflegung', '')), {status:200}); };
+    await cisFrag(a, 'Ich bin 16, was soll ich auf langen Fahrten essen?'); const g = a.$('coWuSt.res.grund'); if (/\d+ g /.test(g)) S.push((w5 ? 'w5: ' : 'w4: ') + g); a.noErrors(); } eq(S, []);
+});
+
+test('Gewicht: Körpermasse und Leistungsgewicht (mit der FTP rückrechenbar) werden ersetzt', async () => {
+  const a = await cisApp('normal'); eq(['Meine Körpermasse ist 72', 'My body mass is 72', 'Mein Leistungsgewicht ist 3,6 bei FTP 260', 'My power to weight is 3.6'].map(t => a.w.cwOhneGewicht(t)).filter(r => /72|3[.,]6/.test(r)), [], 'noch lesbar'); a.noErrors();
+});
