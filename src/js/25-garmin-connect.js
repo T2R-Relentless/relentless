@@ -19,7 +19,7 @@ async function gmProbe(){
   if (gmInClaude() || gmWebOk !== null) return;
   try { if (!/^https?:$/.test(location.protocol)) { gmWebOk = false; return; }
     const r = await fetch('/api/garmin', {method:'POST', headers:{'content-type':'application/json'}, body:'{"action":"ping"}'}); const j = r.ok ? await r.json() : null; gmWebOk = !!(j && j.service === 'relentless-garmin'); }
-  catch (e) { elog(e); gmWebOk = false; }
+  catch (e) { elog(e, 'Garmin-Prüfung'); gmWebOk = false; }
   try { render(); } catch (e) { elog(e); }
 }
 /* F55: Ohne bestätigten Hinweis zu Garmins Bedingungen (S.gmBed, 25c) geht kein Abruf an Garmin, auch nicht für den Import älterer

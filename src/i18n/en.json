@@ -9787,6 +9787,7 @@
 "Ich habe nichts verstanden. Tippe noch einmal aufs Mikrofon und sprich etwas näher am Gerät.": "I didn't catch that. Tap the microphone again and speak a little closer to the device.",
 "Die App darf das Mikrofon nicht nutzen. Erlaube es in den Einstellungen deines Geräts bzw. Browsers. Auf dem iPhone fragt das System bei jedem Start der App neu.": "The app isn't allowed to use the microphone. Allow it in your device or browser settings. On iPhone the system asks again every time the app starts.",
 "Das Mikrofon ließ sich nicht starten.": "The microphone could not be started.",
+"Von der Aufnahme ist kein Ton angekommen. Tippe noch einmal aufs Mikrofon.": "No sound came through from the recording. Tap the microphone again.",
 "Die Aufnahme ist zu groß. Sprich bitte kürzer.": "The recording is too large. Please keep it shorter.",
 "Du bist offline. Die Spracheingabe geht nur mit Internet.": "You're offline. Voice input only works with an internet connection.",
 "Für heute ist die Spracheingabe aufgebraucht ({0} von {1} Min.). Morgen geht es wieder.": "You've used up today's voice input ({0} of {1} min). It works again tomorrow.",
