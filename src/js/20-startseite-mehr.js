@@ -50,7 +50,7 @@ function homePage(){
     });
     /* Offene Krankheitsfrage: Die Einschätzung erscheint oben, auch wenn sie ausgeblendet ist */
     if (aus.includes('einsch')) { try { if (hgKfOffen(hgHeute())) pflicht += hgKarte(); } catch (e) { elog(e); } }
-    return `${top}${pflicht}${hsOrd().map(id => K[id] || '').join('')}${mvModal()}${vaModal()}${startCard()}${hsKnopf()}`;
+    return `${top}${pflicht}${hsOrd().map(id => K[id] || '').join('')}${mvModal()}${vaModal()}${hsInfoModal()}${startCard()}${hsKnopf()}`;
   } finally { coMemo = null; hsVzMemo = undefined; }
 }
 /* F37: Plan-Check und Gesamtplan direkt von Heute aus (früher unter Mehr) */
