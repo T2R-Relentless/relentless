@@ -148,7 +148,7 @@ test('Werte-Reihe: 2 Plätze bis 12 Einheiten, Reihen zu 4, Tausch bei doppelter
   eq(a.$('S.hs.wg'), [w0[1], w0[0]], 'getauscht, kein Wert doppelt'); eq(a.$('document.activeElement && document.activeElement.id'), 'hs-wg-0', 'Fokus bleibt in der Auswahl');
   const s1 = D.getElementById('hs-wg-1'); s1.value = 'ftp'; s1.dispatchEvent(new a.w.Event('change')); await a.tick(60); eq(a.$('S.hs.wg'), [w0[1], 'ftp']);
   a.w.hsWgSet(0, 'gibtsnicht'); a.w.hsWgSet(9, 'wo'); eq(a.$('S.hs.wg'), [w0[1], 'ftp'], 'ungültige Wahl ändert nichts');
-  ok([...D.querySelectorAll('#hs-wg-0 optgroup')].length === 2 && D.querySelectorAll('#hs-wg-0 option').length === 20, 'alle 20 Werte (F66: mit Trainingszeit, Form-Kurve, Bereitschaft) in zwei Gruppen');
+  ok([...D.querySelectorAll('#hs-wg-0 optgroup')].length === 2 && D.querySelectorAll('#hs-wg-0 option').length === 23, 'alle 23 Werte (F66: mit Trainingszeit, Form-Kurve, Bereitschaft; F75: Effizienz, Ermüdungsresistenz, Empfinden) in zwei Gruppen');
   await hsTKlick(a, 'hs-fertig'); eq(hsTRinge(a).map(q => q.k), [w0[1], 'ftp']);
   /* Tippen öffnet die Seite mit demselben Wert */
   a.$("hsSave({wg:['ftp', 'tsb', 'vo', 'sl']})"); const ziel = k => { hsTRinge(a); const b = a.w.document.querySelector('#fx-hswg .hg-k-' + k).closest('button'); b.click(); return a.$('pg'); };
@@ -407,9 +407,9 @@ test('F66: höchstens 12 Einheiten: Zähler, Hinzufügen gesperrt, zu große Dar
 });
 
 test('F66: Darstellung nur in den erlaubten Formen je Wert (Fachregeln), Standard wie bisher; Gewicht nur Zahl, HFV und Ruhepuls ohne Ring', async () => {
-  /* f66-fachregeln, Tabelle „Kennzahl → erlaubte Formen“: z Zahl, r Ring, s 7-Tage-Linie, v Verlauf, b Wochenbalken, k Form-Kurve, e Bereitschaft */
-  const ERL = {sl:'rzsb', hv:'zsv', rh:'zsv', bb:'rzs', st:'zs', re:'zs', ox:'zs', sp:'zb', it:'zb', tz:'zb', wo:'rz', ctl:'zsv', tsb:'rsv', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e'};
-  const STD = {sl:'r', hv:'s', rh:'s', bb:'r', st:'z', re:'z', ox:'z', sp:'z', it:'z', tz:'b', wo:'r', ctl:'z', tsb:'s', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e'};
+  /* f66-fachregeln, Tabelle „Kennzahl → erlaubte Formen“: z Zahl, r Ring, s 7-Tage-Linie, v Verlauf, b Wochenbalken, k Form-Kurve, e Bereitschaft; F75 (f75-fachregeln): a Verlauf der Effizienz */
+  const ERL = {sl:'rzsb', hv:'zsv', rh:'zsv', bb:'rzs', st:'zs', re:'zs', ox:'zs', sp:'zb', it:'zb', tz:'zb', wo:'rz', ctl:'zsv', tsb:'rsv', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e', pef:'za', pdu:'z', psw:'bz'};
+  const STD = {sl:'r', hv:'s', rh:'s', bb:'r', st:'z', re:'z', ox:'z', sp:'z', it:'z', tz:'b', wo:'r', ctl:'z', tsb:'s', ftp:'z', wkg:'z', vo:'z', ev:'z', kg:'z', fk:'k', be:'e', pef:'z', pdu:'z', psw:'b'};
   const a = await aeApp(); eq(Object.keys(a.$('HS_WG')).sort(), Object.keys(ERL).sort(), 'jeder Wert hat eine Regel');
   for (const k of Object.keys(ERL)) {
     a.$(`S.hs = {wg:[${JSON.stringify(k)}, ${JSON.stringify(k === 'ev' ? 'wo' : 'ev')}]}; save()`); eq(a.$('hsWgO()[0].f'), STD[k], 'Standard ' + k);
@@ -419,7 +419,7 @@ test('F66: Darstellung nur in den erlaubten Formen je Wert (Fachregeln), Standar
     ok(C.every(c => c.getBoundingClientRect().height >= 44), k + ': Tippflächen');
     eq(C.filter(c => c.getAttribute('aria-pressed') === 'true').length, 1, k + ': genau eine Darstellung gewählt');
     /* verbotene Form direkt aufgerufen: nichts passiert */
-    for (const f of 'zrsvbke'.split('').filter(f => !ERL[k].includes(f))) for (const g of [1, 2, 4]) { a.w.hsWgDar(0, f, g); eq(a.$('hsWgO()[0].f'), STD[k], `${k}: ${f}${g} abgelehnt`); }
+    for (const f of 'zrsvbkea'.split('').filter(f => !ERL[k].includes(f))) for (const g of [1, 2, 4]) { a.w.hsWgDar(0, f, g); eq(a.$('hsWgO()[0].f'), STD[k], `${k}: ${f}${g} abgelehnt`); }
   }
   /* ausdrücklich: Gewicht nur Zahl, Ruhepuls und HFV ohne Ring, Form-Kurve und Bereitschaft nur groß, Fitness-Verlauf nur 28 Tage */
   const chips = (k, zw = 'ev') => { a.$(`S.hs = {wg:[${JSON.stringify(k)}, '${zw}']}; save()`); const D = hsTEdit(a); a.w.hsWgAuf(0); return [...D.querySelectorAll('#fx-hswgd .hs-chip')].map(c => c.id.replace(/^hs-wf-0-/, '')); };
