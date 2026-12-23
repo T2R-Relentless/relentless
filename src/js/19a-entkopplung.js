@@ -44,10 +44,10 @@ function ekHaelften(rec, sek, dec){
     for (let i = k; i < T.length; i++) { const v = i ? T[i - 1] : 0; if (v >= e) break; const d = Math.min(e, T[i]) - Math.max(a, v); if (d > 0 && H[i] != null) { hs += H[i] * d; hn += d; } }
     let g = b * (j && w[j - 1] == null ? .5 : 1) * (j < n - 1 && w[j + 1] == null ? .5 : 1); if (j === n - 1 && ende > a && ende < e) g *= (ende - a) / b;
     F.push({a:z, d:g, w:w[j], h:hn > 0 ? hs / hn : null}); z += g; }
-  if (!(z > EK_EIN) || Math.abs(z / sek - 1) > .03) return null;
+  if (!(z > EK_EIN) || !(Math.abs(z / sek - 1) <= .03)) return null; /* alle Prüfungen so, dass NaN aus einer beschädigten Spur durchfällt */
   const mid = EK_EIN + (z - EK_EIN) / 2, mw = (von, bis) => { let ps = 0, hs = 0, c = 0; F.forEach(f => { const d = Math.min(bis, f.a + f.d) - Math.max(von, f.a); if (d > 0 && f.h != null) { ps += f.w * d; hs += f.h * d; c += d; } }); return c > 0 ? {w:ps / c, h:hs / c, c:c / (bis - von)} : null; };
-  const A = mw(EK_EIN, mid), B = mw(mid, z); if (!A || !B || A.c < .8 || B.c < .8 || !(A.w > 0) || !(B.w > 0)) return null;
-  if (Math.abs(((A.w / A.h) / (B.w / B.h) - 1) * 100 - dec) > 1 + 1e-9) return null;
+  const A = mw(EK_EIN, mid), B = mw(mid, z); if (!A || !B || !(A.c >= .8) || !(B.c >= .8) || !(A.w > 0) || !(B.w > 0)) return null;
+  if (!(Math.abs(((A.w / A.h) / (B.w / B.h) - 1) * 100 - dec) <= 1 + 1e-9)) return null;
   /* Kurve: 5-Min.-Mittel; ein Rest unter 1 Min. fällt weg */
   const K = []; for (let v = 0; v + 60 <= z; v += 300) { const q = mw(v, Math.min(z, v + 300)); K.push({t:(v + Math.min(z, v + 300)) / 2, w:q ? q.w : null, h:q ? q.h : null}); }
   return {w1:A.w, h1:A.h, w2:B.w, h2:B.h, K, mid, z};
@@ -57,7 +57,7 @@ function ekSpur(rec, r){ const m = EK_MERK.get(rec); if (m && m.sec === r.sec &&
 /* Sichtbare Werte: eine Nachkommastelle, alles Weitere aus diesen Zahlen, damit die gezeigte Rechnung aufgeht. satz 1 bis 4 nach A2, 0 = genähert und nahe 5 % (nicht sicher zuzuordnen) */
 function ekWerte(x, ex){
   const [w1, h1, w2, h2] = x.map(ekR1), d = ekR1(((w1 / h1) / (w2 / h2) - 1) * 100), dw = ekR1((w2 / w1 - 1) * 100), dh = ekR1((h2 / h1 - 1) * 100);
-  return {st:'ok', ex, w1, h1, w2, h2, d, dw, dh, satz:!ex && Math.abs(dw) >= 4 && Math.abs(dw) <= 6 ? 0 : dw > 5 ? 4 : dw >= -5 ? 1 : dh <= -3 ? 2 : 3};
+  return {st:'ok', ex, w1, h1, w2, h2, d, dw, dh, satz:!ex && Math.abs(dw) >= 4 && Math.abs(dw) <= 6 ? 0 : dw >= 5 ? 4 : dw > -5 ? 1 : dh <= -3 ? 2 : 3} /* genau −5 % zählt wie in ekZahl als „mindestens 5 % weniger“ */;
 }
 /* Hälften einer Fahrt. laden: Strecke holen, wenn sie noch nicht da ist (render folgt, trkGet). st: ok | laden | offen (nicht geholt) | ohne (nur Ergebnis) | reicht (Aufzeichnung reicht nicht) */
 function ekHalb(r, laden){
@@ -86,31 +86,39 @@ function ekZeile(k, kopf, wert, inhalt){
 }
 /* Sätze A2: immer genau einer, nie eine Ursache in Prozent */
 const EK_SATZ = [
-  '',
+  'Der Unterschied bei den Watt liegt nahe 5 % und lässt sich hier nicht sicher einordnen.',
   'Du bist beide Hälften etwa gleich stark gefahren. Der Wert zeigt hier vor allem den Puls.',
   'Du bist später ruhiger gefahren, der Puls ging mit zurück. Der Wert kommt hier wahrscheinlich zum großen Teil vom Tempo.',
   'Du bist später weniger Watt gefahren, der Puls ging kaum zurück. Das Tempo allein erklärt das nicht; Ermüdung, Hitze, wenig Trinken oder Pausen sind möglich.',
   'Du bist später stärker gefahren. Der Wert fällt dadurch eher zu niedrig aus.'
 ];
+const EK_GENAU = '≈: Die App rechnet mit genaueren Werten, als hier stehen.';
 function ekFahrt(r, h){
-  const k = 'r-' + r.id, neb = h.st === 'ok' ? ekQ(`${h.ex ? '2. Hälfte:' : '2. Hälfte etwa:'} Watt ${ekP(h.dw, 1)}, Puls ${ekP(h.dh, 1)}`, `${h.ex ? '2nd half:' : '2nd half, approx.:'} watts ${ekP(h.dw, 1)}, heart rate ${ekP(h.dh, 1)}`) : h.st === 'laden' ? 'Strecke wird geladen …' : '';
+  const k = 'r-' + r.id, neb = h.st === 'ok' ? ekQ(`${h.ex ? '2. Hälfte:' : '2. Hälfte etwa:'} <span class="ek-np">Watt ${ekP(h.dw, 1)},</span> <span class="ek-np">Puls ${ekP(h.dh, 1)}</span>`, `${h.ex ? '2nd half:' : '2nd half, approx.:'} <span class="ek-np">watts ${ekP(h.dw, 1)},</span> <span class="ek-np">heart rate ${ekP(h.dh, 1)}</span>`) : h.st === 'laden' ? 'Strecke wird geladen …' : h.st === 'offen' ? '' : 'ohne Hälften';
   return ekZeile(k, `<span class="ek-n" data-noi18n>${esc(r.n || wkL('Fahrt', 'Ride'))}</span><span class="ek-m" data-noi18n>${ekD(r.day)} · ${ekStd(r.sec)}</span>${neb ? `<span class="ek-m">${neb}</span>` : ''}`, `<b class="ek-w" data-noi18n>${ekP(r.dec)}</b>`, () => `<div class="ek-i">${ekFahrtI(r, h)}</div>`);
+}
+/* Was hilft, wenn die Hälften fehlen? Nur sagen, was wirklich geht: Dieselbe Datei erneut hochladen ergänzt eh (ekNach; über 42 Tage alte Fahrten nur, wenn sie in S.hist stehen).
+   Garmin: Bekannte Fahrten holt der Abgleich nicht noch einmal, aber das Logbuch lädt eine fehlende Strecke nach (trkBlock), daraus wird die Näherung */
+function ekWegZu(r, h, lb){
+  if (r.gid || r.src === 'garmin') return h.st === 'ohne' && lb && !r.in && r.gid && gmMode() ? 'Öffnest du die Fahrt im Logbuch, lädt die App die Strecke von Garmin nach. Reicht sie aus, stehen danach hier beide Hälften.' : '';
+  return r.src === 'file' && (daysAgo(r.day) < 42 || (S.hist || []).some(q => q && q.id === r.id)) ? 'Lade die Datei noch einmal hoch, dann zeigt die App beide Hälften.' : '';
 }
 function ekFahrtI(r, h){
   const lb = lbRides().some(a => a.id === r.id) ? `<button class="ek-l" onclick="lbOpenRide('${ja(r.id)}')">Fahrt im Logbuch öffnen ›</button>` : '';
-  if (h.st !== 'ok') return `<p class="text-sm">${h.st === 'ohne' ? 'Für diese Fahrt ist nur das Ergebnis gespeichert.' : h.st === 'reicht' ? 'Die Aufzeichnung reicht zum Nachrechnen nicht aus.' : 'Strecke wird geladen …'}</p>${lb}`;
+  if (h.st !== 'ok') return `<p class="text-sm">${h.st === 'ohne' ? 'Für diese Fahrt ist nur das Ergebnis gespeichert.' : h.st === 'reicht' ? 'Die Aufzeichnung reicht zum Nachrechnen nicht aus.' : 'Strecke wird geladen …'}</p>${(t => t ? `<p class="mt-1 text-sm">${t}</p>` : '')(h.st === 'ohne' || h.st === 'reicht' ? ekWegZu(r, h, !!lb) : '')}${lb}`;
   const z = v => ekN(v, 1), q = (a, b) => `<span class="ek-nw">(${z(a)} ÷ ${z(b)})</span>`, gl = h.d === r.dec;
   const tab = `<table class="ek-t"><thead><tr><td></td>${[wkL('1. Hälfte', '1st half'), wkL('2. Hälfte', '2nd half')].map(t => `<th scope="col" data-noi18n>${t}</th>`).join('')}<th scope="col">Änderung</th></tr></thead><tbody>${[[`<span data-noi18n>${wkL('Watt', 'Watts')}</span>`, h.w1, h.w2, h.dw], ['Puls', h.h1, h.h2, h.dh]].map(([n, a, b, d]) => `<tr><th scope="row">${n}</th><td data-noi18n>${z(a)}</td><td data-noi18n>${z(b)}</td><td data-noi18n>${ekP(d, 1)}</td></tr>`).join('')}</tbody></table>`;
   const erg = h.ex ? `${gl ? '=' : '≈'} <b>${ekP(r.dec)}</b>` : `= ${wkL('etwa', 'about')} <b>${ekP(h.d)}</b>`;
-  const note = h.ex ? (gl ? '' : 'Mit ungerundeten Werten gerechnet.') : gl ? 'Aus der gespeicherten Strecke genähert.' : ekQ(`Aus der gespeicherten Strecke genähert, genau berechnet ${ekP(r.dec)}.`, `Approximated from the saved route, exact calculation ${ekP(r.dec)}.`);
-  return `${h.satz ? `<p class="text-sm">${EK_SATZ[h.satz]}</p>` : ''}${tab}<p class="mt-2.5 text-sm" data-noi18n>${wkL('Rechnung:', 'Calculation:')} ${q(h.w1, h.h1)} ÷ ${q(h.w2, h.h2)} <span class="ek-nw">− 1</span> <span class="ek-nw">${erg}</span></p>${note ? `<p class="ek-m mt-1">${note}</p>` : ''}${h.k ? ekGFahrt(r, h) : h.lad ? '<p class="ek-m mt-2">Strecke wird geladen …</p>' : ''}${lb}`;
+  const note = h.ex ? (gl ? '' : EK_GENAU) : gl ? 'Aus der gespeicherten Strecke genähert.' : ekQ(`Aus der gespeicherten Strecke genähert, genau berechnet ${ekP(r.dec)}.`, `Approximated from the saved route, exact calculation ${ekP(r.dec)}.`);
+  return `<p class="text-sm">${EK_SATZ[h.satz]}</p>${tab}<p class="mt-4 text-sm" data-noi18n>${wkL('Rechnung:', 'Calculation:')} ${q(h.w1, h.h1)} ÷ ${q(h.w2, h.h2)} <span class="ek-nw">− 1</span> <span class="ek-nw">${erg}</span></p>${note ? `<p class="ek-m mt-1">${note}</p>` : ''}${h.k ? ekGFahrt(r, h) : h.lad ? '<p class="ek-m mt-2">Strecke wird geladen …</p>' : ''}${lb}`;
 }
 /* Diagramme: Breite 311 = Inhalt der Karte bei 375 pt. Alle aria-hidden, daneben ein Satz für Vorleser */
 const ekT = (x, y, t, o = '') => `<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" ${o}>${t}</text>`, EK_R = 'text-anchor="end"', EK_MI = 'text-anchor="middle"';
 const ekSvg = (h, s, sr) => `<svg class="ek-g" viewBox="0 0 311 ${h}" aria-hidden="true" data-noi18n>${s}</svg><p class="sr-only" data-noi18n>${sr}</p>`;
+const ekSpanne = L => Math.max(14, daysAgo(L[0].day));
 /* Zeitachse über den Zeitraum der vorhandenen Fahrten (nie fest 8 Wochen: ältere hochgeladene Fahrten sind oft nicht mehr da), mindestens 14 Tage */
 function ekZeit(L){
-  const sp = Math.max(14, daysAgo(L[0].day)), X = r => 40 + (sp - daysAgo(r.day)) * 261 / sp, tag = n => { const d = new Date(lstr(new Date()) + 'T12:00:00'); d.setDate(d.getDate() - n); return ekD(lstr(d)); };
+  const sp = ekSpanne(L), X = r => 40 + (sp - daysAgo(r.day)) * 261 / sp, tag = n => { const d = new Date(lstr(new Date()) + 'T12:00:00'); d.setDate(d.getDate() - n); return ekD(lstr(d)); };
   return {X, a:y => ekT(30, y, tag(sp)) + ekT(170.5, y, tag(Math.round(sp / 2)), EK_MI) + ekT(309, y, wkL('heute', 'today'), EK_R)};
 }
 function ekGDec(L, nz){
@@ -153,20 +161,22 @@ function ekSecA(al, z){
   else { const c = ekZahl(HZ), n = z.nz;
     kopf = `<p class="mt-2 ek-gr" data-noi18n>${ekP(z.v)}</p><p class="mt-1 text-sm">${z.v === 0 ? `In beiden Hälften hast du gleich viel Puls je Watt gebraucht, im Schnitt deiner letzten ${n} gleichmäßigen Fahrten.` : `So viel ${z.v > 0 ? 'mehr' : 'weniger'} Puls hast du in der zweiten Hälfte je Watt gebraucht, im Schnitt deiner letzten ${n} gleichmäßigen Fahrten.`}</p>`
       + (z.v < -5 ? '<p class="mt-2 text-sm">Dein Puls war im Verhältnis zur Leistung in der zweiten Hälfte niedriger. Meist liegt das am Tempo oder an Pausen, über deine Ausdauer sagt der Wert dann wenig.</p>' : '')
-      + (c.laden || !c.n ? '' : `<p class="mt-2 text-sm">${c.n === c.von ? `Bei ${c.w} von ${c.n} Fahrten bist du in der 2. Hälfte mindestens 5 % weniger Watt gefahren.` : `Bei ${c.w} von ${c.n} ${c.n === 1 ? 'Fahrt' : 'Fahrten'} mit Aufzeichnung bist du in der 2. Hälfte mindestens 5 % weniger Watt gefahren.`}</p>`)
+      + (c.laden || !c.n ? '' : `<p class="mt-2 text-sm">${c.n === c.von ? `Bei ${c.w} von ${c.n} Fahrten bist du in der 2. Hälfte mindestens 5 % weniger Watt gefahren.` : `Bei ${c.w} von ${c.n} ${c.n === 1 ? 'Fahrt' : 'Fahrten'} mit eindeutigem Vergleich bist du in der 2. Hälfte mindestens 5 % weniger Watt gefahren.`}</p>`)
       + (!c.laden && c.gl >= 2 && z.v > 10 ? '<p class="mt-2 text-sm">Mehr lange, ruhige Fahrten können helfen.</p>' : ''); }
   const teil = (r, i) => i ? `${r.dec < 0 ? '−' : '+'} ${ekN(Math.abs(r.dec), 1)}` : ekN(r.dec, 1);
   return `<section class="panel p-4" id="fx-ek">${ekKopf('Entkopplung', z.si)}${kopf}${z.n ? ekGDec(z.L, ok ? z.nz : 0) : ''}
     ${zl.length && !z.alt ? `<h3 class="ek-h">${ok ? 'Diese Fahrten zählen' : 'Gleichmäßige Fahrten bisher'}</h3>${zl.map((r, i) => ekFahrt(r, HZ[i])).join('')}` : '<div class="mt-4"></div>'}
     ${ok ? `<div class="ek-z ek-s"><p class="text-sm" data-noi18n>${wkL('Schnitt:', 'Average:')} (${zl.map(teil).join(' ')}) ÷ ${z.nz} = <b class="ek-nw">${ekP(z.v)}</b></p></div>` : ''}
     ${fr.length ? ekZeile('frueh', `Früher, nicht im Schnitt<span class="ek-m">${ekZahlN(fr.length, 'Fahrt', 'Fahrten')}</span>`, '', () => `<div class="ek-in">${fr.map(r => ekFahrt(r, ekHalb(r, ekAuf['r-' + r.id]))).join('')}</div>`) : ''}${ekWeg(al)}
-    ${ekZeile('wieA', 'Wie wird das berechnet?', '', () => `<div class="ek-i ek-er"><p>Die ersten 10 Minuten zählen nicht. Den Rest teilt die App nach Fahrzeit in zwei Hälften, Pausen zählen nicht mit. Verglichen wird, wie viel Watt du je Herzschlag gefahren bist.</p><p>Es zählen gleichmäßige Fahrten ab 60 Minuten mit Watt und Puls und unter 25 °C, höchstens 8 Wochen alt. Der Wert ist der Schnitt der letzten bis zu 3 Fahrten.</p><p>Intervallfahrten zählen nicht: Nach harten Abschnitten sinkt die Leistung, das sähe wie ein Pulsanstieg aus.</p><p>Warum sich das Verhältnis ändert, zeigt der Wert nicht. Tempo, Ermüdung, Hitze, wenig Trinken und Pausen wirken zusammen.</p><p>Die 5 % sind ein Erfahrungswert aus der Praxis, keine Grenze und kein Ziel.</p></div>`)}</section>`;
+    ${ekZeile('wieA', 'Wie wird das berechnet?', '', () => `<div class="ek-i ek-er"><p>Die ersten 10 Minuten zählen nicht. Den Rest teilt die App nach Fahrzeit in zwei Hälften. Pausen, in denen die Aufzeichnung stoppt, zählen nicht mit. Verglichen wird, wie viel Watt du je Herzschlag gefahren bist.</p><p>Es zählen gleichmäßige Fahrten ab 60 Minuten mit Watt und Puls und unter 25 °C, höchstens 8 Wochen alt. Der Wert ist der Schnitt der letzten bis zu 3 Fahrten.</p><p>Intervallfahrten zählen nicht: Nach harten Abschnitten sinkt die Leistung, das sähe wie ein Pulsanstieg aus.</p><p>Warum sich das Verhältnis ändert, zeigt der Wert nicht. Tempo, Ermüdung, Hitze, wenig Trinken und Pausen wirken zusammen.</p><p>Die 5 % sind ein Erfahrungswert aus der Praxis, keine Grenze und kein Ziel.</p></div>`)}</section>`;
 }
+/* Leistung der beiden Gruppen mindestens 5 % verschieden (aus den gezeigten Watt)? Dann sagt der Vergleich wenig, die Sicherheit ist gering (efTrend) */
+const ekNpAb = (a, b) => a.np > 0 && b.np > 0 && Math.abs(b.np / a.np - 1) >= .05;
 /* Satz zur Effizienz (C4): erst die Größe, dann die Leistung der Gruppen, dann die Richtung; nie ein Rat zur Erholung */
 function ekSatzEf(e){
   if (Math.abs(e.ch) < 5) return 'Kaum verändert. So kleine Unterschiede entstehen schon durch Tagesform, Temperatur und Tempo.';
   if (!e.a.np || !e.b.np) return '';
-  if (Math.abs(e.b.np / e.a.np - 1) >= .05) return e.b.np < e.a.np ? 'Du bist zuletzt auch mit weniger Watt gefahren. Der Vergleich sagt deshalb wenig über deine Form.' : 'Du bist zuletzt auch mit mehr Watt gefahren. Der Vergleich sagt deshalb wenig über deine Form.';
+  if (ekNpAb(e.a, e.b)) return e.b.np < e.a.np ? 'Du bist zuletzt auch mit weniger Watt gefahren. Der Vergleich sagt deshalb wenig über deine Form.' : 'Du bist zuletzt auch mit mehr Watt gefahren. Der Vergleich sagt deshalb wenig über deine Form.';
   return e.ch < 0 ? 'Bei ähnlicher Leistung war dein Puls zuletzt höher. Mögliche Gründe: Wärme, Müdigkeit, wenig Schlaf oder eine Trainingspause.' : 'Bei ähnlicher Leistung war dein Puls zuletzt niedriger. Das passt zu einer besseren Ausdauer, ist aber kein Beweis.';
 }
 function ekSecB(e){
@@ -175,7 +185,7 @@ function ekSecB(e){
     return `<div class="ek-i ek-er"><p>Für jede Fahrt: Leistung ÷ Durchschnittspuls. Der Wert einer Gruppe ist der Mittelwert ihrer Fahrten.</p>${da ? gr(e.a) + gr(e.b) + `<p data-noi18n>${wkL('Änderung:', 'Change:')} ${ekN(e.b.ef, 2)} ÷ ${ekN(e.a.ef, 2)} − 1 = <b>${ekP(e.ch, 1)}</b></p>` : ''}<p>Leistung hier gewichtet (NP), bei der Entkopplung einfacher Durchschnitt. Die beiden Werte sind deshalb nicht vergleichbar.</p><p>Es sind dieselben Fahrten wie bei der Entkopplung, mindestens 4.</p>
       <p>Leistung bei festgelegtem Puls ist ein zuverlässiger Fitnessmarker (${pLink('Lamberts et al. 2011', 'lamberts')}). Der Puls schwankt aber auch von Tag zu Tag (${pLink('Achten und Jeukendrup 2003', 'achten')}). Training hat eine äußere (Watt) und eine innere Seite (Puls, Empfinden), erst beides zusammen zeigt die Anpassung (${pLink('Impellizzeri et al. 2019', 'impell')}).</p></div>`; };
   const alle = () => { let un = false; const Z = [...e.rs].reverse().map(r => { const zr = r.np > 0 && r.hrAvg > 0, un1 = zr && Math.round(r.np / r.hrAvg * 100) / 100 !== r.ef; un = un || un1; return `<tr><th scope="row"><span data-noi18n>${ekD(r.day)} ${esc(r.n || wkL('Fahrt', 'Ride'))}</span>${r.in ? ' <span class="ek-m2">drinnen</span>' : ''}</th><td data-noi18n class="ek-nw">${zr ? `${r.np} ÷ ${r.hrAvg}` : '–'}</td><td data-noi18n class="ek-nw"><b>${un1 ? '≈ ' : ''}${ekN(r.ef, 2)}</b></td></tr>`; }).join('');
-    return `<table class="ek-t ek-ta"><tbody>${Z}</tbody></table>${un ? '<p class="ek-m ek-i">≈: mit ungerundeten Watt gerechnet.</p>' : ''}`; };
+    return `<table class="ek-t ek-ta"><thead><tr>${['Fahrt', 'Leistung ÷ Puls', 'Watt pro Herzschlag'].map(t => `<th scope="col"><span class="sr-only">${t}</span></th>`).join('')}</tr></thead><tbody>${Z}</tbody></table>${un ? `<p class="ek-m ek-i">${EK_GENAU}</p>` : ''}`; };
   const vgl = !da ? '' : `<h3 class="ek-h">Der Vergleich im Einzelnen</h3><table class="ek-t"><thead><tr><td></td>${[e.a, e.b].map(q => `<th scope="col" data-noi18n>${bis(q)}</th>`).join('')}</tr></thead><tbody>${[['Fahrten', q => q.n], ['Leistung (NP)', q => q.np ? q.np + ' W' : '–'], ['Puls', q => q.hr || '–']].map(([n, f]) => `<tr><th scope="row">${n}</th><td data-noi18n>${f(e.a)}</td><td data-noi18n>${f(e.b)}</td></tr>`).join('')}<tr class="ek-b"><th scope="row" data-noi18n>${wkL('Watt pro Herzschlag', 'Watts per heartbeat')}</th><td data-noi18n>${ekN(e.a.ef, 2)}</td><td data-noi18n>${ekN(e.b.ef, 2)}</td></tr></tbody></table>`;
   const kopf = !da ? `<p class="mt-2 text-sm">Dafür braucht die App mindestens 4 gleichmäßige Fahrten ab 60 Minuten mit Watt und Puls (bisher ${e.n}).</p>`
     : `<p class="mt-2 ek-gr" data-noi18n>${ekP(e.ch, 1)}</p><p class="mt-1 text-sm" data-noi18n>${wkL(`Von ${ekN(e.a.ef, 2)} auf ${ekN(e.b.ef, 2)} Watt pro Herzschlag: deine ersten ${e.a.n} gegen deine letzten ${e.b.n} gleichmäßigen Fahrten vom ${ekD(e.rs[0].day)} bis ${ekD(e.rs[e.n - 1].day)}`, `From ${ekN(e.a.ef, 2)} to ${ekN(e.b.ef, 2)} watts per heartbeat: your first ${e.a.n} against your last ${e.b.n} steady rides from ${ekD(e.rs[0].day)} to ${ekD(e.rs[e.n - 1].day)}.`)}</p>${(t => t ? `<p class="mt-2 text-sm">${t}</p>` : '')(ekSatzEf(e))}${ekGEf(e)}`;

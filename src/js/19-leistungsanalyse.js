@@ -162,7 +162,7 @@ function efTrend(ek){
   const rs = (ek || ekFahrten()).L, n = rs.length; if (n < 4) return {n, rs};
   const mw = (l, k) => { const v = l.map(r => r[k]).filter(x => x > 0); return v.length ? v.reduce((q, x) => q + x, 0) / v.length : 0; }, g = l => ({n:l.length, L:l, ef:Math.round(mw(l, 'ef') * 100) / 100, np:Math.round(mw(l, 'np')), hr:Math.round(mw(l, 'hrAvg'))});
   const k = Math.min(3, Math.floor(n / 2)), a = g(rs.slice(0, k)), b = g(rs.slice(-k));
-  return {n, rs, a, b, ch:Math.round((b.ef / a.ef - 1) * 1000) / 10 + 0, conf:n >= 6 ? 'mittel' : 'gering'};
+  return {n, rs, a, b, ch:Math.round((b.ef / a.ef - 1) * 1000) / 10 + 0, conf:n >= 6 && !ekNpAb(a, b) ? 'mittel' : 'gering'};
 }
 /* F75: Entkopplung aus gleichmäßigen Fahrten (Fachregeln f75, Abschnitt 1), gemeinsam für Widget (20b), Listenzeile (30) und Seite pef. Welche Fahrten zählen, entscheidet ekAlle (19a):
    8 Wochen, ab 60 Min., ohne Hitze, ohne Intervallfahrten (dort sinkt die Leistung nach den Blöcken und täuscht einen Pulsanstieg vor).
@@ -189,7 +189,7 @@ function srpeWeeks(){
   return Object.values(wk).filter(x => x.n >= 2 && x.t > 0).sort((a, b) => a.w - b.w).map(x => ({...x, r:x.s / x.t}));
 }
 /* Sicherheit der drei Auswertungen, für die Seiten (perfPage) und die Widgets der Startseite (F75) */
-const ppConf = (ef, du, sw, ek) => ({ef:(ek && ek.si) || (ef.n >= 4 ? ef.conf : ''), du:du.best && duLage(du) !== 'frisch' ? du.conf : '', sw:sw.length >= 2 ? 'mittel' : ''});
+const ppConf = (ef, du, sw, ek) => ({ef:ef.n >= 4 && ef.conf === 'gering' ? 'gering' : (ek && ek.si) || (ef.n >= 4 ? ef.conf : '') /* Zeile zeigt beide Werte: die geringere Sicherheit gilt */, du:du.best && duLage(du) !== 'frisch' ? du.conf : '', sw:sw.length >= 2 ? 'mittel' : ''});
 /* Morgenwerte: Ruhepuls, HRV (rMSSD), Schlaf. Abweichung vom eigenen Normalbereich */
 function morStat(){
   const mo = S.mo || {}, ds = Object.keys(mo).sort(), td = lstr(new Date()), base = ds.filter(d => daysAgo(d) >= 8 && daysAgo(d) <= 37), last7 = ds.filter(d => daysAgo(d) <= 6);
