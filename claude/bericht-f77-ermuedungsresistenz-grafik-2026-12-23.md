@@ -1,4 +1,4 @@
-# Bericht F77: Grafik für „Ermüdungsresistenz“ (Version 281)
+# Bericht F77: Grafik für „Ermüdungsresistenz“ (Version 282)
 
 Branch `feature/f77-ermuedungsresistenz-grafik` · noch nicht hochgeladen
 
