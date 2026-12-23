@@ -73,7 +73,7 @@
   .spin{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.flash,.spin{animation:none}}
 
-  .exov{position:fixed;inset:0;z-index:60;background:rgba(7,23,71,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+  .exov{position:fixed;inset:0;margin:0!important;z-index:60;background:rgba(7,23,71,.6);display:flex;align-items:center;justify-content:center;padding:12px}
   /* Fenster: kleiner als der Bildschirm (Statusleiste und Home-Balken bleiben frei, dort fängt iOS Wischgesten ab), scrollt selbst
      und gibt das Wischen am Anfang und Ende nicht an die Seite dahinter weiter. */
   .exbox{background:#fff;color:var(--ink);width:100%;max-width:520px;max-height:86vh;max-height:calc(100dvh - 56px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:16px;border:1px solid var(--line)}
@@ -866,10 +866,11 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-k-pef{--hgm:var(--hgc-pef)}.hg-k-pdu{--hgm:var(--hgc-pdu)}.hg-k-psw{--hgm:var(--hgc-psw)}
 .hs-wz .hg-k-pef .hg-rgn,.hs-wz .hg-k-pdu .hg-rgn{hyphens:manual}.hs-wz .hg-k-pdu .hg-rgn::before{margin-left:-5px}.hs-wz .hg-k-pef.leer .hg-rgx{padding:0 6px}
 /* F75: Info-Knopf rechts oben, Tippfläche 44 × 44, Zeichen 14 pt; mittel und groß rückt die Kopfzeile dafür ein */
-.hs-i{position:absolute;top:0;right:0;width:44px;height:44px;display:flex;align-items:flex-start;justify-content:flex-end;padding:1px 3px 0 0;background:none;border:0;color:var(--mute);cursor:pointer}
-.hs-i svg{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round}.hs-g2 > .hs-i,.hs-g4 > .hs-i{padding-top:11px}.hs-wz.hs-n4 > .hs-wp:nth-child(n+5) .hs-i{padding-top:9px}
+/* Tippfläche mittig um das Zeichen (ragt oben und rechts über den Platz hinaus), damit die Zahl darunter weiter die Seite öffnet */
+.hs-i{position:absolute;z-index:1;top:-14px;right:-12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;background:none;border:0;color:var(--mute);cursor:pointer}
+.hs-i svg{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round}.hs-g2 > .hs-i,.hs-g4 > .hs-i{top:-4px}.hs-wz.hs-n4 > .hs-wp:nth-child(n+5) .hs-i{top:-6px}
 .hs-mi .hs-gh:not(.hs-gh2){padding-right:20px}
-.hs-eks{stroke:var(--hgm);stroke-width:1}.hs-eks.hs-ekb{stroke-opacity:.35}.hs-wz .hg-spd.hs-ekb{fill-opacity:.4}.hs-ek5{stroke:var(--mute);stroke-width:1;stroke-dasharray:1 3;stroke-linecap:round;opacity:.55}.hs-le i.hs-lg5{width:12px;height:0;border-top:1.5px dotted var(--mute);background:none}
+.hs-eks{stroke:var(--hgm);stroke-width:1}.hs-eks.hs-ekb{stroke-width:.6}.hs-wz .hg-spd.hs-ekb{fill:var(--panel);stroke:var(--hgm);stroke-width:1}.hs-ek5{stroke:var(--mute);stroke-width:1;stroke-dasharray:1 3;stroke-linecap:round}.hs-le i.hs-lgek{width:6px;height:6px;border:1px solid var(--hgm);border-radius:50%;background:none;vertical-align:1px}.hs-le i.hs-lg5{width:12px;height:0;border-top:1.5px dotted var(--mute);background:none}
 .hs-wz .hg-k-psw .hg-rgz,.hs-gw.hg-k-pef .hs-gzs,.hs-gw.hg-k-psw .hs-gzs{white-space:nowrap}.hs-wz .hg-rgz .hs-kl{font-size:1.2rem;line-height:1.63rem}.hs-gzl .hs-kl{font-size:1.25rem}.hs-gw.hg-k-pef,.hs-gw.hg-k-psw{padding-bottom:2px}.hs-eng .hs-gh2{gap:3px}.hs-eng .hs-gzl .hs-kl{font-size:1.15rem}.hs-eng .hs-gzs{font-size:.64rem}
 .hg-rgtk{stroke:var(--mute);stroke-width:1.6;stroke-linecap:butt}
 .hs-wz{margin-top:0;gap:10px 4px}.hs-wz:not(.mit-bb){grid-template-columns:repeat(var(--hsn,4),minmax(0,1fr))}
