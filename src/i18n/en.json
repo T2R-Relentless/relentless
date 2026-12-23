@@ -10211,6 +10211,6 @@
 "Meist liegt das am Tempo oder an Pausen, über deine Ausdauer sagt der Wert dann wenig.": "This is usually down to pacing or breaks, so the value then says little about your endurance.",
 "Ab {0} geht es wieder.": "You can ask again from {0}.",
 "Ab dem {0}. geht es wieder.": "You can ask again from the {0}st.",
-"Du kannst Caden bis zu {0} Fragen in der Woche stellen, ein Tageslimit gibt es nicht.": "You can ask Caden up to {0} questions a week; there is no daily limit.",
-"Ab {0} zählt es neu, der Rest steht unter dem Feld.": "The count restarts on {0}; what is left is shown below the field."
+"Du kannst Caden bis zu {0} Fragen in der Woche stellen, solange das gemeinsame Monatsbudget reicht.": "You can ask Caden up to {0} questions a week, as long as the shared monthly budget lasts.",
+"Ein Tageslimit gibt es nicht, ab {0} zählt es neu.": "There is no daily limit; the count restarts on {0}."
 }

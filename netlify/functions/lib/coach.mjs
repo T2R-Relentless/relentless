@@ -133,7 +133,8 @@ export async function kiAufruf(paket, o){
     let j = null; try { j = await r.json(); } catch (e) { j = null; }
     const tokens = kiTokens(j);
     if (!r.ok) return {ok:false, code:r.status === 429 ? 'ki-rate' : r.status >= 500 ? 'ki-server' : 'http', tokens};
-    if (!j) return {ok:false, code:'format', tokens};
+    /* Antwort nicht lesbar (Abbruch beim Lesen): Anthropic rechnet sie trotzdem ab, darum die Pauschale buchen */
+    if (!j) return {ok:false, code:ctl.signal.aborted ? 'zeit' : 'format', tokens:kiPauschal(paket, pr || KI_PROMPT, !!o.schnell)};
     if (j.stop_reason === 'refusal') return {ok:false, code:'refusal', tokens};
     if (j.stop_reason === 'max_tokens') return {ok:false, code:'max_tokens', tokens};
     /* Denk-Blöcke überspringen, der erste Text-Block ist die Antwort */

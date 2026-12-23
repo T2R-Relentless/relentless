@@ -296,6 +296,8 @@ test('lib/coach.mjs: Anfrage an die KI exakt (Modell, Version, effort medium, 40
   eq(await K.kiAufruf(pk, {key:'k', fetch:async () => { throw new TypeError('x'); }}), {ok:false, code:'netz', tokens:6000}, 'Netzfehler nach abgeschickter Anfrage: pauschal 6000 Einheiten (C3)');
   const slow = (u, o) => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); });
   eq(await K.kiAufruf(pk, {key:'k', frist:30, fetch:slow}), {ok:false, code:'zeit', tokens:6000}, 'Zeitlimit: pauschal 6000 Einheiten (C3)'); eq(K.KI_PAUSCHAL, 6000);
+  const halb = (u, o) => Promise.resolve({ok:true, status:200, json:() => new Promise((res, rej) => { o.signal.addEventListener('abort', () => rej(new DOMException('abgebrochen', 'AbortError'))); })});
+  eq(await K.kiAufruf(pk, {key:'k', frist:30, fetch:halb}), {ok:false, code:'zeit', tokens:6000}, 'Abbruch beim Lesen der Antwort: Pauschale gebucht, nicht 0');
   /* Budget nach Preis: Einheit = Eingabe-Token zu 4 $ je 1 Mio. (Ausgabe 5, Cache schreiben 1,25, lesen 0,05, Fast Mode 2) */
   const vb = async usage => (await K.kiAufruf(pk, {key:'k', fetch:async () => ckResp({...ok200, usage})})).tokens, U = {input_tokens:1000, output_tokens:900, cache_creation_input_tokens:8000, cache_read_input_tokens:20000};
   eq([await vb(U), await vb({...U, speed:'fast'})], [16500, 33000], '1000 + 4500 + 10000 + 1000, Fast Mode doppelt');

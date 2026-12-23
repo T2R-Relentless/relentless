@@ -110,7 +110,7 @@ const DYK = [
   /* F74: allgemeine Fragen zu Training und Ernährung, Sprung ins Fragefeld */
   ['cowis', 'Caden beantwortet auch allgemeine Fragen zu Training und Ernährung, etwa „Wie viel Eiweiß brauche ich?“ oder „Was bringt mir Schlaf?“. Unter „Mehr erfahren“ steht der Hintergrund.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   /* F74: Wochengrenze statt Tageslimit, Sprung ins Fragefeld */
-  ['cowuwo', 'Du kannst Caden bis zu 100 Fragen in der Woche stellen, ein Tageslimit gibt es nicht. Ab Montag zählt es neu, der Rest steht unter dem Feld.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
+  ['cowuwo', 'Du kannst Caden bis zu 100 Fragen in der Woche stellen, solange das gemeinsame Monatsbudget reicht. Ein Tageslimit gibt es nicht, ab Montag zählt es neu.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   ['cowurf', 'Ist dein Satz nicht eindeutig, fragt der Coach kurz nach und bietet dir passende Knöpfe an. Ein Tipp darauf zeigt den Vorschlag, übernommen wird erst mit „Übernehmen“.', 'Frag Caden', "dykCoWu()", () => !!S.p && coWuOn()],
   ['hg', 'Trägst du nachts eine Garmin-Uhr? Unter Fortschritt → Gesundheitsdaten vergleicht die App Schlaf, HFV und Ruhepuls mit deinem eigenen Normalbereich und sagt dir, ob heute etwas gegen die Einheit spricht. Nur mit deiner Zustimmung, der Plan ändert sich nur, wenn du es willst.', 'Gesundheitsdaten ansehen', "dykHg()", () => { try { return !gmInClaude(); } catch (e) { return false; } }],
   /* F57: weitere Werte von Garmin in aufklappbaren Abschnitten; der Knopf öffnet „Body Battery und Stress“ */
