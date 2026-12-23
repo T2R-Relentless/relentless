@@ -71,7 +71,7 @@ const SR_SYN = [
   [['hg', 'hgab'], 'schlaf sleep hfv hrv ruhepuls body battery stress'],
   [['commute'], 'arbeitsweg commute arbeit'],
   [['hs', 'hsl', 'hswg'], 'startseite home heute karten widgets gross groesse darstellung verlauf balken bereitschaft'],
-  [['hsana'], 'effizienz aerobe efficiency ermuedungsresistenz durability fatigue resistance empfinden anstrengung effort exertion rpe entkopplung widgets'],
+  [['hsana'], 'effizienz drift aerobe efficiency ermuedungsresistenz durability fatigue resistance empfinden anstrengung effort exertion rpe entkopplung decoupling widgets'],
   [['inst'], 'installieren install homescreen'],
   [['fos'], 'saison fortschritt countdown meilensteine skyline prognose zielzeit watt pro kilo season progress milestones'],
   [['ivstopp'], 'stopp ampel pause outdoor traffic light stop interval'],

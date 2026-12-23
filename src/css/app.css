@@ -861,20 +861,26 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 /* F61: Personalisierte Startseite. Werte-Reihe frei belegbar (2–8, Reihen zu 4), jeder Wert ein Knopf; Farbe je Wert fest, nie nach Wert */
 :root{--hgc-wo:#0b5560;--hgc-tsb:#56657d}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#b3bfd1}
 .hg-k-wo{--hgm:var(--hgc-wo)}.hg-k-tsb{--hgm:var(--hgc-tsb)}
-/* F75: Effizienz, Ermüdungsresistenz, Empfinden */
+/* F75: Entkopplung, Ermüdungsresistenz, Empfinden */
 :root{--hgc-pef:#1d7fa6;--hgc-pdu:#4a6fa5;--hgc-psw:#6b5aa6}:root[data-theme=dark]{--hgc-pef:#6cc4e8;--hgc-pdu:#9db8e0;--hgc-psw:#b3a5ea}
 .hg-k-pef{--hgm:var(--hgc-pef)}.hg-k-pdu{--hgm:var(--hgc-pdu)}.hg-k-psw{--hgm:var(--hgc-psw)}
-.hs-wz .hg-k-pdu .hg-rgn{hyphens:manual}.hs-wz .hg-k-pdu .hg-rgn::before{margin-left:-5px}.hs-wz .hg-k-pef.leer .hg-rgx{padding:0 6px}
+.hs-wz .hg-k-pef .hg-rgn,.hs-wz .hg-k-pdu .hg-rgn{hyphens:manual}.hs-wz .hg-k-pdu .hg-rgn::before{margin-left:-5px}.hs-wz .hg-k-pef.leer .hg-rgx{padding:0 6px}
+/* F75: Info-Knopf rechts oben, Tippfläche 44 × 44, Zeichen 14 pt; mittel und groß rückt die Kopfzeile dafür ein */
+.hs-i{position:absolute;top:0;right:0;width:44px;height:44px;display:flex;align-items:flex-start;justify-content:flex-end;padding:1px 3px 0 0;background:none;border:0;color:var(--mute);cursor:pointer}
+.hs-i svg{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round}.hs-g2 > .hs-i,.hs-g4 > .hs-i{padding-top:11px}.hs-wz.hs-n4 > .hs-wp:nth-child(n+5) .hs-i{padding-top:9px}
+.hs-mi .hs-gh:not(.hs-gh2){padding-right:20px}
+.hs-eks{stroke:var(--hgm);stroke-width:1}.hs-eks.hs-ekb{stroke-opacity:.35}.hs-wz .hg-spd.hs-ekb{fill-opacity:.4}.hs-ek5{stroke:var(--mute);stroke-width:1;stroke-dasharray:1 3;stroke-linecap:round;opacity:.55}.hs-le i.hs-lg5{width:12px;height:0;border-top:1.5px dotted var(--mute);background:none}
 .hs-wz .hg-k-psw .hg-rgz,.hs-gw.hg-k-pef .hs-gzs,.hs-gw.hg-k-psw .hs-gzs{white-space:nowrap}.hs-wz .hg-rgz .hs-kl{font-size:1.2rem;line-height:1.63rem}.hs-gzl .hs-kl{font-size:1.25rem}.hs-gw.hg-k-pef,.hs-gw.hg-k-psw{padding-bottom:2px}.hs-eng .hs-gh2{gap:3px}.hs-eng .hs-gzl .hs-kl{font-size:1.15rem}.hs-eng .hs-gzs{font-size:.64rem}
 .hg-rgtk{stroke:var(--mute);stroke-width:1.6;stroke-linecap:butt}
 .hs-wz{margin-top:0;gap:10px 4px}.hs-wz:not(.mit-bb){grid-template-columns:repeat(var(--hsn,4),minmax(0,1fr))}
-.hs-wz.mit-bb > .hs-wb:nth-child(4){grid-column:5}
+.hs-wz.mit-bb > .hs-wp:nth-child(4){grid-column:5}
+.hs-wp{position:relative;display:grid;min-width:0}
 .hs-wb{display:block;width:100%;min-width:0;min-height:44px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:center;cursor:pointer}
 .hs-wb > .hg-rg{width:100%}
 /* F62: Werte-Reihe filigran (nur hier, .hs-wz): Bildfläche 60 pt oben (dünner Ring, feine 7-Tage-Linie unter der Zahl oder nur die Zahl), darunter
    Name mit Farbpunkt und kurzer Zusatz klein und hell. Farbe je Messgröße nur auf Ring, Linie, Punkt; Zahl neutral. Leer: gestrichelt und blass. */
 .hs-wz{--hgm:var(--ink);gap:6px 4px}
-.hs-wz.hs-n4{column-gap:0}.hs-wz.hs-n4 > .hs-wb:nth-child(n+5){border-top:1px solid var(--line);padding-top:8px} /* Trennlinie durchgehend (ohne Spaltenabstand) */
+.hs-wz.hs-n4{column-gap:0}.hs-wz.hs-n4 > .hs-wp:nth-child(n+5){border-top:1px solid var(--line);padding-top:8px} /* Trennlinie durchgehend (ohne Spaltenabstand) */
 .hs-wz .hg-rg{display:flex;flex-direction:column;align-items:center;position:relative;padding:62px 0 4px;min-height:96px;font-size:.66rem;line-height:1.2;color:var(--mute)}
 .hs-wz .hg-rgs{position:absolute;top:2px;left:50%;width:56px;height:56px;max-width:none;margin-left:-28px;aspect-ratio:auto}
 .hs-wz .hg-fs .hg-rgs{top:38px;width:64px;height:18px;margin-left:-32px;overflow:visible}
@@ -957,12 +963,12 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
    Zahlen zählen über ein Bild hoch (der Text ist der Endwert); gesamt etwa 1,5 s; aus bei „Bewegung reduzieren“ */
 @keyframes hsIn{from{opacity:0}}
 @keyframes hsGrow{from{transform:scaleY(0)}}
-.hs-anim > .hs-wb{animation:hsIn .45s ease-out both;animation-delay:calc(var(--d,0ms) + var(--hsv,0ms))}
+.hs-anim .hs-wb,.hs-anim .hs-i{animation:hsIn .45s ease-out both;animation-delay:calc(var(--d,0ms) + var(--hsv,0ms))}
 .hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--hsv,0ms))}
 .hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref{animation:hgZp .5s ease-out both;animation-delay:calc(var(--d,0ms) + 700ms + var(--hsv,0ms))}
 .hs-anim .hs-gbar,.hs-anim .hs-gpl{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--b,0ms) + var(--hsv,0ms))}
 .hs-zc{display:inline-block;position:relative;color:transparent!important}.hs-zc::after{content:attr(data-c);position:absolute;right:0;top:0;color:var(--ink)} /* inline-block: sonst beginnt top:0 über der Zeile, und die Zahl rutscht am Ende nach unten */
-@media (prefers-reduced-motion:reduce){.hs-anim > .hs-wb,.hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl,.hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref,.hs-anim .hs-gbar,.hs-anim .hs-gpl{animation:none;stroke-dasharray:none;transform:none;opacity:1}.hs-zc{color:inherit!important}.hs-zc::after{content:none}}
+@media (prefers-reduced-motion:reduce){.hs-anim .hs-wb,.hs-anim .hs-i,.hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl,.hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref,.hs-anim .hs-gbar,.hs-anim .hs-gpl{animation:none;stroke-dasharray:none;transform:none;opacity:1}.hs-zc{color:inherit!important}.hs-zc::after{content:none}}
 /* F65: Mikrofon der Spracheingabe. Ruhig wie die Umriss-Knöpfe, während der Aufnahme rot mit Stopp-Quadrat (Form und Farbe,
    nicht nur Farbe). Tippfläche mindestens 44 pt, das große Mikrofon auf der Coach-Karte 56 pt. */
 :root{--siRec:#c62828;--siRecFg:#fff}
