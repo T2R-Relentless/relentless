@@ -230,7 +230,7 @@ function dfxPaket(f){
       ungeplant:f.extra ? DFX_UNGEPLANT[e.cls] || 'locker' : null, zusatz:Math.max(0, Math.min(5, f.zus || 0)), rpe:rp};
     if (coTpJung()) pk.u18 = true; /* FA-17 */
     const nz = coDaFahrtNz(f.d, L); if (nz) pk.notiz = nz; /* F63 (AU-20): Notiz des Fahrtags, nur mit eigener Zustimmung */
-    return pk;
+    return cwNetz(pk); /* F74: nie ein Gewicht, auch nicht aus der Notiz */
   });
 }
 /* Darf für diese Karte die KI gefragt werden? Pro-Code, Zustimmung zu Fahrten, bewertbar, kein Check/Rennen, kein ruhiger Modus,

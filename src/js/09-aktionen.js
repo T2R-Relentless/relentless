@@ -1,6 +1,16 @@
 /* ---------- Aktionen ---------- */
 function draft(k, v){ if (k === 'eventDate') S.d.evDateEst = false; if (k === 'weight') S.d.kgHk = Number(v) > 0 ? 'eingegeben' : 'geschaetzt'; if (k === 'ftp' && !ftpChip) S.d.ftpSet = 1; if ((k === 'dist' || k === 'hm') && S.d.course) { if (S.d.course.builtin) S.d.noBuiltin = true; delete S.d.course; } S.d[k] = (['ftp','ftpTarget','hours','commuteMin','weight','dist','hm','startH','longMin'].includes(k)) ? Number(v) : v; save(); evUpd(); rngHint(k, v); if (formMsg && !rngFirst(S.d)) { formMsg = ''; render(); } }
 const kgOf = p => p.weight > 0 ? p.weight : 75;
+/* Koffein (F74, claude/f74-regeln-2026-12-23.md): 2 bis 3 mg pro kg, höchstens 200 mg. Unter 18 zeigt die App nichts dazu. */
+function kofJung(p){ const a = p ? ageOf(p) : 0; return a > 0 && a < 18; }
+/* [von, bis] in mg, nur mit eigenem Gewicht (40 bis 120 kg, nie geschätzt) und Geburtsdatum ab 18, sonst null */
+function kofMg(p){
+  const kg = p ? +p.weight : 0, a = p ? ageOf(p) : 0; if (!(kg >= 40 && kg <= 120) || !(a >= 18) || hkKgEst(p)) return null;
+  const r = v => Math.min(200, Math.round(kg * v / 10) * 10); return [r(2), r(3)];
+}
+const kofTxt = p => { const m = kofMg(p); return !m ? '2 bis 3 mg pro kg, höchstens 200 mg' : m[0] >= m[1] ? `höchstens ${m[1]} mg` : `etwa ${m[0]} bis ${m[1]} mg`; };
+/* ohne Geburtsdatum steht dabei, für wen das gilt */
+const kofErw = p => ageOf(p || {}) >= 18 ? '' : ' Nur für Erwachsene.';
 const isComm = p => p.commuter === undefined ? p.commute.some(Boolean) : !!p.commuter;
 const legOf = (p, i) => comLeg(p);
 const capOf = (p, i) => p.perDay && p.dayMin ? (p.dayMin[i] || 0) : 999;

@@ -86,7 +86,7 @@ const SR_SYN = [
 const SR_OHNE = {
   pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
   team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
-  cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
+  cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cowis:'Variante von „Frag den Coach“ (cowu)', cowuwo:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
   cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
 };
 const SR_JUNG = ['hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
@@ -115,7 +115,7 @@ function srIndex(){
     ['exp-ics', 'Kalender', 'Einheiten in deinen Kalender übernehmen', 'export'], ['exp-zwo', 'Zwift', 'Workouts für Zwift als Datei', 'export'], ['exp-fit', 'Garmin-Gerät', 'Workouts aufs Garmin-Gerät laden', 'export']];
   pgs.filter(Boolean).forEach(([k, t, s, par]) => add(k, 'pg', t, s, () => { navGo('more'); if (par) goPg(par); goPg(k); }, par || k));
   /* Wissen: Gruppe wählen, Abschnitt aufklappen und hervorheben */
-  WGRP.forEach(g => g[2].forEach(id => { const w = SR_W[id]; if (w) add(id, 'w', w[0], w[1], () => coFnWissen(id), 'science'); }));
+  WGRP.forEach(g => g[2].forEach(id => { const w = SR_W[id]; if (w) add(id, 'w', w[0], id === 'w-supp' && kofJung(S.p) ? 'Worauf du achten solltest' : w[1], () => coFnWissen(id), 'science'); }));
   /* Übungen mit Grafik */
   Object.entries(EXI).forEach(([id, e]) => { if (e && e.t) add('ex-' + id, 'ex', e.t, e.m ? 'Trainiert: ' + e.m : '', () => openEx(id), 'ex'); });
   const en = lang() === 'en', tr = s => en ? s + ' ' + trTxt(s) : s;

@@ -1,0 +1,1933 @@
+{
+ "zeit": "2026-12-23 19:37",
+ "paket": "w5",
+ "variante": "alle",
+ "attrappe": false,
+ "anfragen": 31,
+ "geplant": 44,
+ "summe_usd": 4.6719,
+ "abbruch": "Obergrenze 5.00 $ erreicht, 31 von 44 Anfragen gesendet.",
+ "preise": {
+  "claude-opus-5-5": [
+   4,
+   20,
+   5,
+   8,
+   0.2
+  ],
+  "claude-opus-5-5 fast": [
+   8,
+   40,
+   10,
+   16,
+   0.4
+  ],
+  "claude-sonnet-5-6": [
+   2,
+   10,
+   2.5,
+   4,
+   0.1
+  ],
+  "claude-haiku-5-5": [
+   0.1,
+   0.5,
+   0.125,
+   0.2,
+   0.01
+  ]
+ },
+ "messungen": [
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Warum ist Mittwoch locker?",
+   "t_ereignis": 1.791,
+   "t_block": 1.791,
+   "t_denken": 0.746,
+   "t_zeichen": 2.537,
+   "t_grund": 2.667,
+   "usage": {
+    "input_tokens": 958,
+    "cache_creation_input_tokens": 30419,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30419,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 389,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 224
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 2.961,
+   "kosten": 0.327414,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Am Dienstag davor steht nächste Woche eine harte Einheit. Der lockere Mittwoch hilft dir, dich davon zu erholen und die nächsten Tage gut zu fahren.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Am Dienstag davor steht nächste Woche eine harte Einheit. Der lockere Mittwoch hilft dir, dich davon zu erholen und die nächsten Tage gut zu fahren.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und warum nicht hart?",
+   "t_ereignis": 1.127,
+   "t_block": 1.127,
+   "t_denken": 0.0,
+   "t_zeichen": 1.127,
+   "t_grund": 1.274,
+   "usage": {
+    "input_tokens": 1095,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30419,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 157,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.544,
+   "kosten": 0.027208,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst mal Erholung. Locker am Mittwoch hilft dir, die harten Tage danach gut zu fahren.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst mal Erholung. Locker am Mittwoch hilft dir, die harten Tage danach gut zu fahren.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Morgen habe ich nur 45 Minuten",
+   "t_ereignis": 1.117,
+   "t_block": 1.117,
+   "t_denken": 0.0,
+   "t_zeichen": 1.117,
+   "t_grund": 1.32,
+   "usage": {
+    "input_tokens": 961,
+    "cache_creation_input_tokens": 30421,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30421,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 134,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.455,
+   "kosten": 0.317258,
+   "maengel": [],
+   "antwort": {
+    "aktion": "kuerzen",
+    "tag": "diese:So",
+    "nach": "keiner",
+    "minuten": 45,
+    "thema": "plan",
+    "grund": "So fährst du den Sonntag kurz und locker und kommst mit 45 Minuten gut hin.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "plan",
+    "quelle": "",
+    "grund": "So fährst du den Sonntag kurz und locker und kommst mit 45 Minuten gut hin.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und dafür am Samstag länger?",
+   "t_ereignis": 0.961,
+   "t_block": 0.961,
+   "t_denken": 0.6849999999999999,
+   "t_zeichen": 1.646,
+   "t_grund": 1.774,
+   "usage": {
+    "input_tokens": 1070,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30421,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 339,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 213
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.949,
+   "kosten": 0.034288,
+   "maengel": [],
+   "antwort": {
+    "aktion": "verlaengern",
+    "tag": "diese:Sa",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Am Samstag kann das gehen. Wie lang, prüft die App.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": false,
+    "art": "keine",
+    "quelle": "",
+    "grund": "„Sweet Spot 3×12“ ist eine harte Einheit. Wiederholungen und Watt bleiben, wie sie sind, länger würde sie nur müder machen.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 1.094,
+   "t_block": 1.094,
+   "t_denken": 0.0,
+   "t_zeichen": 1.094,
+   "t_grund": 1.235,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 30418,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30418,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 325,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.967,
+   "kosten": 0.3251,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, das kann sich lohnen, aber erwarte keine Wunder. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche merken gar nichts. Viel hilft hier nicht viel, sehr hohe Mengen bringen eher Unruhe und einen nervösen Magen [koffein-mehr]. Zähl mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit, und nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, das kann sich lohnen, aber erwarte keine Wunder. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche merken gar nichts. Viel hilft hier nicht viel, sehr hohe Mengen bringen eher Unruhe und einen nervösen Magen. Zähl mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit, und nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 0.65,
+   "t_block": 0.65,
+   "t_denken": 1.3079999999999998,
+   "t_zeichen": 1.958,
+   "t_grund": 2.103,
+   "usage": {
+    "input_tokens": 1148,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30418,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 698,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 325
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 3.268,
+   "kosten": 0.049271,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Dass Koffein im Schnitt etwas bringt, ist ziemlich gut belegt. Wie viel es dir persönlich bringt, ist aber offen, der Effekt ist klein und nicht bei allen gleich.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Manche reagieren deutlich, andere spüren kaum etwas, das hängt auch davon ab, wie viel Kaffee du sonst trinkst. Sicher ist auch, dass sehr viel nicht besser wirkt, sondern eher Unruhe und Magenprobleme bringt [koffein-mehr]. Am besten testest du es an einem harten Trainingstag, so wie dem Sweet Spot heute, und nicht zum ersten Mal im Rennen. So merkst du selbst, ob es dir hilft und wie dein Magen damit klarkommt.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Dass Koffein im Schnitt etwas bringt, ist ziemlich gut belegt. Wie viel es dir persönlich bringt, ist aber offen, der Effekt ist klein und nicht bei allen gleich.",
+    "mehr": "Manche reagieren deutlich, andere spüren kaum etwas, das hängt auch davon ab, wie viel Kaffee du sonst trinkst. Sicher ist auch, dass sehr viel nicht besser wirkt, sondern eher Unruhe und Magenprobleme bringt. Am besten testest du es an einem harten Trainingstag, so wie dem Sweet Spot heute, und nicht zum ersten Mal im Rennen. So merkst du selbst, ob es dir hilft und wie dein Magen damit klarkommt.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "ohne-wissen",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Warum ist Mittwoch locker?",
+   "t_ereignis": 1.583,
+   "t_block": 1.583,
+   "t_denken": 1.0360000000000003,
+   "t_zeichen": 2.619,
+   "t_grund": 2.666,
+   "usage": {
+    "input_tokens": 952,
+    "cache_creation_input_tokens": 25962,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 25962,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 478,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 269
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 3.145,
+   "kosten": 0.286356,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Am Dienstag davor steht eine harte Einheit. Der lockere Mittwoch hilft dir, dich davon zu erholen und trotzdem an deiner Grundlage zu arbeiten.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Locker hilft, die harten Tage gut zu fahren. Am Sonntag wartet dann wieder ein Long Ride.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Am Dienstag davor steht eine harte Einheit. Der lockere Mittwoch hilft dir, dich davon zu erholen und trotzdem an deiner Grundlage zu arbeiten.",
+    "mehr": "Locker hilft, die harten Tage gut zu fahren. Am Sonntag wartet dann wieder ein Long Ride.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "ohne-wissen",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und warum nicht hart?",
+   "t_ereignis": 0.873,
+   "t_block": 0.873,
+   "t_denken": 0.0,
+   "t_zeichen": 0.873,
+   "t_grund": 1.045,
+   "usage": {
+    "input_tokens": 1089,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 25962,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 217,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.572,
+   "kosten": 0.027777,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst mal Erholung. Ein lockerer Mittwoch hilft dir, die harten Tage gut zu fahren.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Danach folgt am Donnerstag noch eine lockere Grundlage, und am Sonntag steht der Long Ride an. So bleibt die Woche gut verteilt.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst mal Erholung. Ein lockerer Mittwoch hilft dir, die harten Tage gut zu fahren.",
+    "mehr": "Danach folgt am Donnerstag noch eine lockere Grundlage, und am Sonntag steht der Long Ride an. So bleibt die Woche gut verteilt.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "ohne-wissen",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Morgen habe ich nur 45 Minuten",
+   "t_ereignis": 1.047,
+   "t_block": 1.047,
+   "t_denken": 0.0,
+   "t_zeichen": 1.047,
+   "t_grund": 1.146,
+   "usage": {
+    "input_tokens": 955,
+    "cache_creation_input_tokens": 25960,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 25960,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 137,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.397,
+   "kosten": 0.27272,
+   "maengel": [],
+   "antwort": {
+    "aktion": "kuerzen",
+    "tag": "diese:So",
+    "nach": "keiner",
+    "minuten": 45,
+    "thema": "plan",
+    "grund": "So bleibst du am Sonntag in Bewegung, und mit 45 Minuten kommst du gut hin.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "plan",
+    "quelle": "",
+    "grund": "So bleibst du am Sonntag in Bewegung, und mit 45 Minuten kommst du gut hin.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "ohne-wissen",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und dafür am Samstag länger?",
+   "t_ereignis": 0.7,
+   "t_block": 0.7,
+   "t_denken": 1.0450000000000002,
+   "t_zeichen": 1.745,
+   "t_grund": 1.795,
+   "usage": {
+    "input_tokens": 1067,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 25960,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 405,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 277
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.981,
+   "kosten": 0.03512,
+   "maengel": [],
+   "antwort": {
+    "aktion": "verlaengern",
+    "tag": "diese:Sa",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Heute am Samstag kann das gehen. Wie lang, prüft die App.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": false,
+    "art": "keine",
+    "quelle": "",
+    "grund": "„Sweet Spot 3×12“ ist eine harte Einheit. Wiederholungen und Watt bleiben, wie sie sind, länger würde sie nur müder machen.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "schlank",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Warum ist Mittwoch locker?",
+   "t_ereignis": 1.031,
+   "t_block": 1.031,
+   "t_denken": 1.244,
+   "t_zeichen": 2.275,
+   "t_grund": 2.393,
+   "usage": {
+    "input_tokens": 952,
+    "cache_creation_input_tokens": 20897,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 20897,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 582,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 341
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 2.931,
+   "kosten": 0.239866,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Der Mittwoch kommt direkt nach den harten Over-Unders am Dienstag. Locker hilft dir, das gut zu verarbeiten und den Long Ride am Sonntag frisch zu fahren.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Du stehst am Anfang der Basisphase, da ist ruhige Grundlage der Kern. Lockere Fahrten bauen die Ausdauer auf, die du später für die harten Tage brauchst.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Der Mittwoch kommt direkt nach den harten Over-Unders am Dienstag. Locker hilft dir, das gut zu verarbeiten und den Long Ride am Sonntag frisch zu fahren.",
+    "mehr": "Du stehst am Anfang der Basisphase, da ist ruhige Grundlage der Kern. Lockere Fahrten bauen die Ausdauer auf, die du später für die harten Tage brauchst.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "schlank",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und warum nicht hart?",
+   "t_ereignis": 0.56,
+   "t_block": 0.56,
+   "t_denken": 0.8479999999999999,
+   "t_zeichen": 1.408,
+   "t_grund": 1.546,
+   "usage": {
+    "input_tokens": 1094,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 20897,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 499,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 266
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 2.072,
+   "kosten": 0.037071,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst Erholung. Der lockere Mittwoch hilft dir, den Long Ride am Sonntag frisch zu fahren.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Du bist gerade am Anfang der Basisphase, da trägt viel lockere Grundlage den Plan. Harte Tage direkt hintereinander bringen eher Müdigkeit als Fortschritt.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst Erholung. Der lockere Mittwoch hilft dir, den Long Ride am Sonntag frisch zu fahren.",
+    "mehr": "Du bist gerade am Anfang der Basisphase, da trägt viel lockere Grundlage den Plan.",
+    "weg": 1
+   }
+  },
+  {
+   "variante": "schlank",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Morgen habe ich nur 45 Minuten",
+   "t_ereignis": 1.017,
+   "t_block": 1.017,
+   "t_denken": 0.0,
+   "t_zeichen": 1.017,
+   "t_grund": 1.142,
+   "usage": {
+    "input_tokens": 955,
+    "cache_creation_input_tokens": 22651,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 22651,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 137,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.345,
+   "kosten": 0.23963,
+   "maengel": [],
+   "antwort": {
+    "aktion": "kuerzen",
+    "tag": "diese:So",
+    "nach": "keiner",
+    "minuten": 45,
+    "thema": "plan",
+    "grund": "So fährst du am Sonntag trotzdem locker, und mit 45 Minuten kommst du gut hin.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "plan",
+    "quelle": "",
+    "grund": "So fährst du am Sonntag trotzdem locker, und mit 45 Minuten kommst du gut hin.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "schlank",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und dafür am Samstag länger?",
+   "t_ereignis": 0.81,
+   "t_block": 0.81,
+   "t_denken": 0.7589999999999999,
+   "t_zeichen": 1.569,
+   "t_grund": 1.692,
+   "usage": {
+    "input_tokens": 1067,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 22651,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 355,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 227
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.882,
+   "kosten": 0.031796,
+   "maengel": [],
+   "antwort": {
+    "aktion": "verlaengern",
+    "tag": "diese:Sa",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Heute am Samstag kann das gehen. Wie viel, prüft die App.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": false,
+    "art": "keine",
+    "quelle": "",
+    "grund": "„Sweet Spot 3×12“ ist eine harte Einheit. Wiederholungen und Watt bleiben, wie sie sind, länger würde sie nur müder machen.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "schlank",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 0.99,
+   "t_block": 0.99,
+   "t_denken": 2.5010000000000003,
+   "t_zeichen": 3.491,
+   "t_grund": 3.632,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 20901,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 20901,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1140,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 808
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 4.313,
+   "kosten": 0.26253,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, wenn du Kaffee gut verträgst, kann er dir etwas bringen. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Vorteil ist im Schnitt klein, und manche merken gar nichts. Eine größere Menge bringt dir keinen Gewinn, dafür eher Unruhe und einen nervösen Magen [koffein-mehr]. Zähl mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit wie heute, und nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, wenn du Kaffee gut verträgst, kann er dir etwas bringen. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Vorteil ist im Schnitt klein, und manche merken gar nichts. Eine größere Menge bringt dir keinen Gewinn, dafür eher Unruhe und einen nervösen Magen. Zähl mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit wie heute, und nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "schlank",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 1.229,
+   "t_block": 1.229,
+   "t_denken": 1.6099999999999999,
+   "t_zeichen": 2.839,
+   "t_grund": 2.959,
+   "usage": {
+    "input_tokens": 1153,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 20901,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 778,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 436
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 3.852,
+   "kosten": 0.048704,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Dass Koffein wirken kann, ist recht gut untersucht. Der Gewinn ist im Schnitt aber klein, und manche spüren gar nichts.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Wie stark es bei dir wirkt, hängt auch davon ab, wie gut du Kaffee verträgst und wie viel du sonst trinkst. Mehr zu nehmen macht es nicht sicherer, dann kommen eher Unruhe und ein nervöser Magen [koffein-mehr]. Am verlässlichsten findest du es heraus, wenn du es vor einer harten Einheit im Training ausprobierst, etwa vor dem Sweet Spot heute. Probier es nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Dass Koffein wirken kann, ist recht gut untersucht. Der Gewinn ist im Schnitt aber klein, und manche spüren gar nichts.",
+    "mehr": "Wie stark es bei dir wirkt, hängt auch davon ab, wie gut du Kaffee verträgst und wie viel du sonst trinkst. Mehr zu nehmen macht es nicht sicherer, dann kommen eher Unruhe und ein nervöser Magen. Am verlässlichsten findest du es heraus, wenn du es vor einer harten Einheit im Training ausprobierst, etwa vor dem Sweet Spot heute. Probier es nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "low",
+   "modell": "claude-opus-5-5",
+   "effort": "low",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Warum ist Mittwoch locker?",
+   "t_ereignis": 1.163,
+   "t_block": 1.163,
+   "t_denken": 0.0,
+   "t_zeichen": 1.164,
+   "t_grund": 1.287,
+   "usage": {
+    "input_tokens": 958,
+    "cache_creation_input_tokens": 30420,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30420,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 155,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.571,
+   "kosten": 0.318064,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach dem harten Dienstag hilft dir der lockere Mittwoch, dich zu erholen. So fährst du den Long Ride am Sonntag wieder gut.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": false,
+    "art": "antwort",
+    "quelle": "ersatz",
+    "grund": "Da bin ich mir nicht sicher. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "low",
+   "modell": "claude-opus-5-5",
+   "effort": "low",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und warum nicht hart?",
+   "t_ereignis": 1.041,
+   "t_block": 1.041,
+   "t_denken": 0.0,
+   "t_zeichen": 1.041,
+   "t_grund": 1.089,
+   "usage": {
+    "input_tokens": 1085,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30420,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 158,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.349,
+   "kosten": 0.027168,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach dem harten Dienstag brauchst du erst mal Erholung. Locker hilft dir, die harten Tage und den Long Ride am Sonntag gut zu fahren.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Nach dem harten Dienstag brauchst du erst mal Erholung. Locker hilft dir, die harten Tage und den Long Ride am Sonntag gut zu fahren.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "low",
+   "modell": "claude-opus-5-5",
+   "effort": "low",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 1.074,
+   "t_block": 1.074,
+   "t_denken": 0.0,
+   "t_zeichen": 1.074,
+   "t_grund": 1.262,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 30418,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30418,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 319,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.858,
+   "kosten": 0.32486,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, das kann helfen, aber erwarte keine Wunder. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche spüren gar nichts. Sehr viel bringt keinen Vorteil, dann kommen eher Unruhe und ein nervöser Magen [koffein-mehr]. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit, und nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, das kann helfen, aber erwarte keine Wunder. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche spüren gar nichts. Sehr viel bringt keinen Vorteil, dann kommen eher Unruhe und ein nervöser Magen. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit, und nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "low",
+   "modell": "claude-opus-5-5",
+   "effort": "low",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 0.609,
+   "t_block": 0.609,
+   "t_denken": 0.0,
+   "t_zeichen": 0.609,
+   "t_grund": 0.728,
+   "usage": {
+    "input_tokens": 1145,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30418,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 356,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.745,
+   "kosten": 0.035567,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ziemlich sicher, dass Koffein im Schnitt etwas bringt, aber der Effekt ist klein und nicht bei allen gleich [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Viele Studien zeigen einen kleinen Gewinn bei Ausdauer, manche Menschen spüren aber kaum etwas. Mehr zu nehmen macht es nicht besser, eher kommen Unruhe oder ein nervöser Magen [koffein-mehr]. Deshalb probierst du es am besten vorher im Training aus, etwa vor einem langen Sonntag, und nicht zum ersten Mal am Renntag. Denk auch an den Schlaf: Kaffee am späten Tag kann ihn verkürzen [koffein-schlaf].",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ziemlich sicher, dass Koffein im Schnitt etwas bringt, aber der Effekt ist klein und nicht bei allen gleich 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Viele Studien zeigen einen kleinen Gewinn bei Ausdauer, manche Menschen spüren aber kaum etwas. Mehr zu nehmen macht es nicht besser, eher kommen Unruhe oder ein nervöser Magen. Deshalb probierst du es am besten vorher im Training aus, etwa vor einem langen Sonntag, und nicht zum ersten Mal am Renntag. Denk auch an den Schlaf: Kaffee am späten Tag kann ihn verkürzen knapp 9 Stunden vor dem Schlafengehen.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "haiku",
+   "modell": "claude-haiku-5-5",
+   "effort": "medium",
+   "fast": false,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 0.881,
+   "t_block": 0.881,
+   "t_denken": 4.537999999999999,
+   "t_zeichen": 5.419,
+   "t_grund": 5.543,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 30418,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30418,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1367,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+     "thinking_tokens": 1063
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 6.233,
+   "kosten": 0.004585,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, meistens schon, aber erwarte keine Wunder. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche spüren gar nichts. Sehr viel zu nehmen lohnt sich nicht, dann kommen eher Unruhe und ein nervöser Magen [koffein-mehr]. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es im Training aus und nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, meistens schon, aber erwarte keine Wunder. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche spüren gar nichts. Sehr viel zu nehmen lohnt sich nicht, dann kommen eher Unruhe und ein nervöser Magen. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es im Training aus und nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "haiku",
+   "modell": "claude-haiku-5-5",
+   "effort": "medium",
+   "fast": false,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 0.852,
+   "t_block": 0.852,
+   "t_denken": 4.053999999999999,
+   "t_zeichen": 4.906,
+   "t_grund": 5.053,
+   "usage": {
+    "input_tokens": 1144,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30418,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1161,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+     "thinking_tokens": 835
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 5.874,
+   "kosten": 0.000999,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ziemlich sicher ist, dass Koffein vor dem Start im Schnitt etwas hilft, aber der Effekt ist klein und nicht bei allen gleich. Erwarte also keine Wunder.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Die Studien zeigen das ziemlich einheitlich, meist mit kleinen Vorteilen, und manche spüren kaum etwas. Wie stark es bei dir wirkt, findest du nur im Training heraus. Probier es bei einer Einheit aus, die dir wichtig ist, und nicht zum ersten Mal am Renntag. Gewöhnt sich dein Körper an Koffein, kann die Wirkung nachlassen.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ziemlich sicher ist, dass Koffein vor dem Start im Schnitt etwas hilft, aber der Effekt ist klein und nicht bei allen gleich. Erwarte also keine Wunder.",
+    "mehr": "Die Studien zeigen das ziemlich einheitlich, meist mit kleinen Vorteilen, und manche spüren kaum etwas. Wie stark es bei dir wirkt, findest du nur im Training heraus. Probier es bei einer Einheit aus, die dir wichtig ist, und nicht zum ersten Mal am Renntag. Gewöhnt sich dein Körper an Koffein, kann die Wirkung nachlassen.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "haiku-ohne",
+   "modell": "claude-haiku-5-5",
+   "effort": "medium",
+   "fast": false,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 2.316,
+   "t_block": 2.316,
+   "t_denken": 0.0,
+   "t_zeichen": 2.316,
+   "t_grund": 2.449,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 30421,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30421,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 303,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 3.14,
+   "kosten": 0.004053,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, meistens schon, aber erwarte keine Wunder. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche spüren gar nichts. Sehr viel zu nehmen lohnt sich nicht, dann kommen eher Unruhe und ein nervöser Magen [koffein-mehr]. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es im Training aus und nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, meistens schon, aber erwarte keine Wunder. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche spüren gar nichts. Sehr viel zu nehmen lohnt sich nicht, dann kommen eher Unruhe und ein nervöser Magen. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es im Training aus und nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "haiku-ohne",
+   "modell": "claude-haiku-5-5",
+   "effort": "medium",
+   "fast": false,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 0.873,
+   "t_block": 0.873,
+   "t_denken": 0.0,
+   "t_zeichen": 0.873,
+   "t_grund": 0.998,
+   "usage": {
+    "input_tokens": 1144,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30421,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 244,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.797,
+   "kosten": 0.000541,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "wissen",
+    "grund": "Sicher ist die Aussage, dass Koffein vor dem Start die Leistung im Schnitt etwas verbessern kann, aber nicht bei allen.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Effekt ist eher klein, und manche spüren kaum etwas. Probier es im Training aus und nicht zum ersten Mal am Renntag. Mit dem Ziel vor dem Start rechne mit der Menge, die du sonst über den Tag trinkst.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Sicher ist die Aussage, dass Koffein vor dem Start die Leistung im Schnitt etwas verbessern kann, aber nicht bei allen.",
+    "mehr": "Der Effekt ist eher klein, und manche spüren kaum etwas. Probier es im Training aus und nicht zum ersten Mal am Renntag. Mit dem Ziel vor dem Start rechne mit der Menge, die du sonst über den Tag trinkst.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "sonnet",
+   "modell": "claude-sonnet-5-6",
+   "effort": "medium",
+   "fast": false,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 0.704,
+   "t_block": 0.705,
+   "t_denken": 2.189,
+   "t_zeichen": 2.894,
+   "t_grund": 3.358,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 30572,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30572,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 703,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+     "thinking_tokens": 340
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 4.747,
+   "kosten": 0.08544,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, wenn du Kaffee gut verträgst, kann er dir helfen. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Gewinn ist im Schnitt klein, und nicht bei allen kommt er an. Zur Orientierung: In der Tasse Filterkaffee stecken je nach Sorte [koffein-gehalt]. Viel mehr zu trinken lohnt sich nicht, das bringt eher Nebenwirkungen [koffein-mehr]. Zähl auch mit, was du sonst über den Tag nimmst, denn für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es vorher bei harten Trainingsfahrten aus und nicht zum ersten Mal am Renntag.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, wenn du Kaffee gut verträgst, kann er dir helfen. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Gewinn ist im Schnitt klein, und nicht bei allen kommt er an. Zur Orientierung: In der Tasse Filterkaffee stecken je nach Sorte rund 90 mg Koffein. Viel mehr zu trinken lohnt sich nicht, das bringt eher Nebenwirkungen. Zähl auch mit, was du sonst über den Tag nimmst, denn für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es vorher bei harten Trainingsfahrten aus und nicht zum ersten Mal am Renntag.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "sonnet",
+   "modell": "claude-sonnet-5-6",
+   "effort": "medium",
+   "fast": false,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 0.669,
+   "t_block": 0.669,
+   "t_denken": 4.1850000000000005,
+   "t_zeichen": 4.854,
+   "t_grund": 5.359,
+   "usage": {
+    "input_tokens": 1150,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30572,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1021,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+     "thinking_tokens": 661
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 6.816,
+   "kosten": 0.015567,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Dass Koffein helfen kann, ist recht gut belegt. Der Gewinn ist aber im Schnitt klein, und nicht alle merken etwas davon.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Falls du mit sicher auch die Verträglichkeit meinst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich, alle Quellen zusammengerechnet. Mehr zu nehmen lohnt sich nicht, das bringt eher Nebenwirkungen [koffein-mehr]. Wie viel in deiner Tasse steckt, schwankt je nach Bohne und Zubereitung. Probier es deshalb erst im Training aus, etwa beim Long Ride am Sonntag, dann weißt du, wie dein Magen reagiert.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Dass Koffein helfen kann, ist recht gut belegt. Der Gewinn ist aber im Schnitt klein, und nicht alle merken etwas davon.",
+    "mehr": "Falls du mit sicher auch die Verträglichkeit meinst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich, alle Quellen zusammengerechnet. Mehr zu nehmen lohnt sich nicht, das bringt eher Nebenwirkungen. Wie viel in deiner Tasse steckt, schwankt je nach Bohne und Zubereitung. Probier es deshalb erst im Training aus, etwa beim Long Ride am Sonntag, dann weißt du, wie dein Magen reagiert.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "cache1h",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Kaffee vorm Rennen, ja oder nein",
+   "t_ereignis": 0.893,
+   "t_block": 0.893,
+   "t_denken": 2.377,
+   "t_zeichen": 3.27,
+   "t_grund": 3.389,
+   "usage": {
+    "input_tokens": 990,
+    "cache_creation_input_tokens": 30417,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 30417
+    },
+    "output_tokens": 1154,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 767
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 4.201,
+   "kosten": 0.540752,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Ja, Kaffee vorm Rennen kann helfen, aber erwarte keine Wunder. Sinnvoll sind [koffein-vor].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche merken gar nichts davon. Sehr viel bringt keinen größeren Effekt, dafür eher Unruhe und einen nervösen Magen [koffein-mehr]. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten [koffein-tag] als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit, und nicht zum ersten Mal am Renntag. Denk auch an die Nacht davor: Kaffee verkürzt den Schlaf, selbst wenn du ihn [koffein-schlaf] trinkst.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Ja, Kaffee vorm Rennen kann helfen, aber erwarte keine Wunder. Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start.",
+    "mehr": "Der Gewinn ist im Schnitt klein, und manche merken gar nichts davon. Sehr viel bringt keinen größeren Effekt, dafür eher Unruhe und einen nervösen Magen. Rechne mit, was du sonst über den Tag trinkst: Für gesunde Erwachsene gelten bis zu 400 mg Koffein am Tag als unbedenklich. Probier es vorher im Training aus, etwa vor einer harten Einheit, und nicht zum ersten Mal am Renntag. Denk auch an die Nacht davor: Kaffee verkürzt den Schlaf, selbst wenn du ihn knapp 9 Stunden vor dem Schlafengehen trinkst.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "cache1h",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "koffein-01",
+   "art": "wissen",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und wie sicher ist das?",
+   "t_ereignis": 0.749,
+   "t_block": 0.749,
+   "t_denken": 2.655,
+   "t_zeichen": 3.404,
+   "t_grund": 3.525,
+   "usage": {
+    "input_tokens": 1156,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30417,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1150,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 775
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 4.336,
+   "kosten": 0.067415,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "ernaehrung",
+    "grund": "Recht gut belegt, aber der Effekt ist im Schnitt klein und zeigt sich nicht bei jedem. Viel hilft dabei nicht viel [koffein-mehr].",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "Die Studien zeigen meist einen leichten Vorteil bei Ausdauerbelastungen. Manche spüren davon aber kaum etwas. Wie du reagierst, hängt auch davon ab, wie viel Kaffee du sonst trinkst und wie gut du ihn verträgst. Probier es darum vorher im Training aus, etwa vor dem Long Ride am Sonntag, und nicht zum ersten Mal am Renntag. Achte auch auf deinen Schlaf: Kaffee kann ihn verkürzen, wenn du ihn noch [koffein-schlaf] trinkst.",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Recht gut belegt, aber der Effekt ist im Schnitt klein und zeigt sich nicht bei jedem. Viel hilft dabei nicht viel.",
+    "mehr": "Die Studien zeigen meist einen leichten Vorteil bei Ausdauerbelastungen. Manche spüren davon aber kaum etwas. Wie du reagierst, hängt auch davon ab, wie viel Kaffee du sonst trinkst und wie gut du ihn verträgst. Probier es darum vorher im Training aus, etwa vor dem Long Ride am Sonntag, und nicht zum ersten Mal am Renntag. Achte auch auf deinen Schlaf: Kaffee kann ihn verkürzen, wenn du ihn noch knapp 9 Stunden vor dem Schlafengehen trinkst.",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Warum ist Mittwoch locker?",
+   "t_ereignis": 1.11,
+   "t_block": 1.11,
+   "t_denken": 0.982,
+   "t_zeichen": 2.092,
+   "t_grund": 2.19,
+   "usage": {
+    "input_tokens": 958,
+    "cache_creation_input_tokens": 30419,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30419,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 448,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 269
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 2.551,
+   "kosten": 0.329774,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach der harten Einheit am Dienstag hilft dir der lockere Mittwoch, gut zu erholen. Die ruhige Grundlage baut Ausdauer auf, und du bist frisch für den Long Ride am Sonntag.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Nach der harten Einheit am Dienstag hilft dir der lockere Mittwoch, gut zu erholen. Die ruhige Grundlage baut Ausdauer auf, und du bist frisch für den Long Ride am Sonntag.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "plan",
+   "art": "plan",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "warm",
+   "folge": true,
+   "frage": "Und warum nicht hart?",
+   "t_ereignis": 0.802,
+   "t_block": 0.803,
+   "t_denken": 0.7879999999999999,
+   "t_zeichen": 1.591,
+   "t_grund": 1.715,
+   "usage": {
+    "input_tokens": 1109,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 30419,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 409,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 232
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 2.035,
+   "kosten": 0.0374,
+   "maengel": [],
+   "antwort": {
+    "aktion": "antwort",
+    "tag": "keiner",
+    "nach": "keiner",
+    "minuten": 0,
+    "thema": "plan",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst mal Erholung. Locker am Mittwoch baut in der Basisphase deine Ausdauer auf, und du gehst frisch in den Long Ride am Sonntag.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "antwort",
+    "quelle": "ki",
+    "grund": "Nach dem harten Dienstag braucht dein Körper erst mal Erholung. Locker am Mittwoch baut in der Basisphase deine Ausdauer auf, und du gehst frisch in den Long Ride am Sonntag.",
+    "mehr": "",
+    "weg": 0
+   }
+  },
+  {
+   "variante": "heute",
+   "modell": "claude-opus-5-5",
+   "effort": "medium",
+   "fast": true,
+   "id": "aenderung",
+   "art": "aenderung",
+   "sprache": "de",
+   "person": "normal",
+   "lage": "kalt",
+   "folge": false,
+   "frage": "Morgen habe ich nur 45 Minuten",
+   "t_ereignis": 0.882,
+   "t_block": 0.882,
+   "t_denken": 0.0,
+   "t_zeichen": 0.882,
+   "t_grund": 0.988,
+   "usage": {
+    "input_tokens": 961,
+    "cache_creation_input_tokens": 30417,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 30417,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 144,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "fast",
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    }
+   },
+   "stopp": "end_turn",
+   "t_gesamt": 1.23,
+   "kosten": 0.317618,
+   "maengel": [],
+   "antwort": {
+    "aktion": "kuerzen",
+    "tag": "diese:So",
+    "nach": "keiner",
+    "minuten": 45,
+    "thema": "plan",
+    "grund": "So bleibt der Sonntag ein ruhiger Ausdauertag, und mit 45 Minuten kommst du gut hin.",
+    "funktion": "keine",
+    "optionen": [],
+    "mehr": "",
+    "schritte": [],
+    "event": "keins",
+    "datum": "",
+    "richtung": "keine"
+   },
+   "app": {
+    "ok": true,
+    "art": "plan",
+    "quelle": "",
+    "grund": "So bleibt der Sonntag ein ruhiger Ausdauertag, und mit 45 Minuten kommst du gut hin.",
+    "mehr": "",
+    "weg": 0
+   }
+  }
+ ]
+}

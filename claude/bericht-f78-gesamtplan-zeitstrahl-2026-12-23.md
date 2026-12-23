@@ -1,8 +1,8 @@
 # Bericht F78 – Gesamtplan als Zeitstrahl
 
 ## Eckdaten
-- Branch `feature/f78-gesamtplan-zeitstrahl` (von `b84cb10`), Version 284 (283 ist durch PR #66 belegt), noch kein Pull Request
-- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung nur in der CI, kein Node am Mac) · 1352 Tests ✓ · 5 Finger-Tests ✓
+- Branch `feature/f78-gesamtplan-zeitstrahl` (abgeglichen mit `e4bbbb4`, Version 283), Version 284, noch kein Pull Request
+- Prüfungen: `tools/check.py --gegen origin/main` ✓ (JS-Syntaxprüfung nur in der CI, kein Node am Mac) · 1409 Tests ✓ (nach dem Abgleich) · 5 Finger-Tests ✓
 - Vorlage: Entwurf 2 aus `entwurf-gesamtplan-2026-12-23.html`, „2, aber ohne Rundungen“, „Und animiert“
 
 ## Umsetzung

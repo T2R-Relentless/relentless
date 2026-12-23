@@ -109,7 +109,7 @@ const TIPS = [
   ['n15', 'ern', 'd:ev7', 'Vor langen Events lohnt Kohlenhydratladen: 36 bis 48 Stunden vorher 10 bis 12 g pro kg und Tag.', 'Before long events, carb loading pays off: 10 to 12 g per kg per day for 36 to 48 hours beforehand.', 'burke11', 'w-race'],
   ['n16', 'ern', 'd:ev7', 'Beim Kohlenhydratladen ballaststoffarm essen: Weißbrot, Reis, Nudeln. Das schont den Magen am Renntag.', 'Eat low-fibre food while carb loading: white bread, rice, pasta. It spares your stomach on race day.', '', 'w-race'],
   ['n17', 'ern', 'd:race', 'Renntag: Frühstücke 3 bis 4 Stunden vor dem Start, etwas, das du kennst und gut verträgst.', 'Race day: have breakfast 3 to 4 hours before the start, something you know and tolerate well.', 'acsm16', 'w-race'],
-  ['n18', 'ern', 'd:race,ev7', 'Koffein kann die Ausdauerleistung verbessern: 3 bis 6 mg pro kg etwa eine Stunde vor dem Start. Vorher im Training testen.', 'Caffeine can improve endurance performance: 3 to 6 mg per kg about an hour before the start. Test it in training first.', 'guest21', 'w-supp'],
+  ['n18', 'ern', 'd:race,ev7', 'Koffein kann die Ausdauerleistung verbessern: 2 bis 3 mg pro kg, höchstens 200 mg, etwa eine Stunde vor dem Start. Nur für gesunde Erwachsene, vorher im Training testen.', 'Caffeine can improve endurance performance: 2 to 3 mg per kg, 200 mg at most, about an hour before the start. For healthy adults only, test it in training first.', 'guest21', 'w-supp'],
   ['n19', 'ern', 'd:int,long', 'Nach dem Training die Speicher auffüllen: in den ersten Stunden etwa 1 g Kohlenhydrate pro kg und Stunde, wenn die nächste harte Einheit bald folgt.', 'Refill your stores after training: about 1 g of carbohydrates per kg per hour in the first hours if the next hard session is soon.', 'acsm16', 'w-nach'],
   ['n20', 'ern', '', 'Zu wenig Energie über längere Zeit schadet Hormonen, Knochen und Leistung (RED-S). Abnehmen nie in der harten Trainingsphase.', 'Too little energy over a long time harms hormones, bones and performance (RED-S). Never diet during hard training phases.', 'mount18', 'w-energie'],
   ['n21', 'ern', '', 'Heller Urin ist ein einfaches Zeichen für gute Flüssigkeitsversorgung. Sehr dunkler Urin: mehr trinken.', 'Pale urine is a simple sign of good hydration. Very dark urine: drink more.', 'hydration_urine', 'w-alltag'],
@@ -233,7 +233,9 @@ function tipCtx(day){
   return {d, ph, s, wx, lv:p.lvl === 'new' ? 'new' : p.lvl === 'amb' ? 'amb' : '', rz:(() => { try { return rzTipCtx(day); } catch (e) { elog(e); return []; } })()}; /* F29: rz = Reisekontext, leer bei ausgeschaltetem Reisemodus */
 }
 /* Passt ein Tipp? Jede angegebene Tag-Art muss treffen; Wert = Anzahl getroffener Tag-Arten (spezifischer = besser) */
+const TIP_KOFF = ['n18', 'r10'];
 function tipFit(t, c){
+  if (TIP_KOFF.includes(t[0]) && kofJung(S.p)) return -1; /* F74: unter 18 nichts zu Koffein */
   const g = tipTags(t); let sc = 0;
   for (const [k, vs] of Object.entries(g)) { const have = k === 'd' ? c.d : k === 'ph' ? [c.ph] : k === 's' ? [c.s] : k === 'wx' ? c.wx : k === 'lv' ? [c.lv] : k === 'rz' ? (c.rz || []) : [];
     if (!vs.some(v => have.includes(v))) return -1; sc += k === 'rz' ? 3 : 1; }
@@ -253,7 +255,7 @@ function tipChoose(c, day, st, skip){
 /* Tipp des Tages: bleibt den Tag über gleich, „Nächster Tipp“ wählt einen anderen. Gespeichert in S.tips. */
 function tipToday(next){
   const day = iso(0); S.tips = S.tips && typeof S.tips === 'object' ? S.tips : {}; const st = S.tips; st.seen = st.seen || {};
-  if (!next && st.day === day && st.id && TIPS.some(t => t[0] === st.id)) return TIPS.find(t => t[0] === st.id);
+  if (!next && st.day === day && st.id && !(TIP_KOFF.includes(st.id) && kofJung(S.p)) && TIPS.some(t => t[0] === st.id)) return TIPS.find(t => t[0] === st.id);
   const t = tipChoose(tipCtx(day), day, st, next ? [st.id] : []); if (!t) return null;
   st.day = day; st.id = t[0]; st.seen[t[0]] = day;
   if (!next) setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0); /* gezeigt = gespeichert, auch ohne weitere Aktion */

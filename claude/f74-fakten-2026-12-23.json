@@ -1,0 +1,774 @@
+[
+ {
+  "id": "locker-anteil",
+  "thema": "training",
+  "aussage": "Erfolgreiche Ausdauersportler fahren die meisten Einheiten locker und nur wenige hart.",
+  "wert": {
+   "de": "rund 80 % der Einheiten",
+   "en": "around 80% of sessions"
+  },
+  "quelle": {
+   "kurz": "Seiler 2010",
+   "url": "https://doi.org/10.1123/ijspp.5.3.276"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "modell-vergleich",
+  "thema": "training",
+  "aussage": "Polarisiert oder pyramidal: Im Schnitt ist keines klar besser, Hobbysportlern liegt eher pyramidal.",
+  "quelle": {
+   "kurz": "Rosenblat 2025",
+   "url": "https://doi.org/10.1007/s40279-024-02149-3"
+  },
+  "sicher": "uneinig",
+  "sperre": []
+ },
+ {
+  "id": "intervalle",
+  "thema": "training",
+  "aussage": "Harte Intervalle steigern die maximale Sauerstoffaufnahme etwas stärker als gleichmäßiges Training.",
+  "quelle": {
+   "kurz": "Milanović 2015",
+   "url": "https://doi.org/10.1007/s40279-015-0365-0"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "taper",
+  "thema": "training",
+  "aussage": "Vor dem Rennen weniger Umfang, Intensität und Zahl der Einheiten bleiben.",
+  "wert": {
+   "de": "41 bis 60 % weniger Umfang über etwa zwei Wochen",
+   "en": "41 to 60% less volume over about two weeks"
+  },
+  "quelle": {
+   "kurz": "Bosquet 2007",
+   "url": "https://doi.org/10.1249/mss.0b013e31806010e0"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "kraft",
+  "thema": "training",
+  "aussage": "Schweres Krafttraining kann Ökonomie und Leistung auf dem Rad verbessern.",
+  "quelle": {
+   "kurz": "Rønnestad 2014",
+   "url": "https://doi.org/10.1111/sms.12104"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "kraft-halten",
+  "thema": "training",
+  "aussage": "Aufgebaute Kraft lässt sich in der Saison mit wenig Training halten; die Studie war klein.",
+  "wert": {
+   "de": "einmal pro Woche",
+   "en": "once a week"
+  },
+  "quelle": {
+   "kurz": "Rønnestad 2010",
+   "url": "https://doi.org/10.1007/s00421-010-1622-4"
+  },
+  "sicher": "schwach",
+  "sperre": []
+ },
+ {
+  "id": "pause",
+  "thema": "training",
+  "aussage": "Bei einer Trainingspause sinkt die Ausdauer schon in den ersten Wochen, bei gut Trainierten schneller.",
+  "quelle": {
+   "kurz": "Mujika 2000",
+   "url": "https://doi.org/10.2165/00007256-200030020-00002"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "form-halten",
+  "thema": "training",
+  "aussage": "In knappen Zeiten hält wenig Training die Ausdauer, wenn die Intensität bleibt.",
+  "wert": {
+   "de": "schon 2 Einheiten pro Woche",
+   "en": "as little as 2 sessions a week"
+  },
+  "quelle": {
+   "kurz": "Spiering 2021",
+   "url": "https://doi.org/10.1519/JSC.0000000000003964"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "steigerung",
+  "thema": "training",
+  "aussage": "Sprunghaft mehr Belastung erhöht das Verletzungsrisiko, besser schrittweise steigern.",
+  "quelle": {
+   "kurz": "IOC 2016",
+   "url": "https://doi.org/10.1136/bjsports-2016-096581"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "schlaf",
+  "thema": "training",
+  "aussage": "Erwachsene brauchen regelmäßig genug Schlaf.",
+  "wert": {
+   "de": "mindestens 7 Stunden Schlaf pro Nacht",
+   "en": "at least 7 hours of sleep a night"
+  },
+  "quelle": {
+   "kurz": "AASM/SRS 2015",
+   "url": "https://doi.org/10.5664/jcsm.4758"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-kurz",
+  "thema": "fahrt",
+  "aussage": "Auf kurzen Fahrten brauchst du keine Kohlenhydrate.",
+  "wert": {
+   "de": "unter 45 Minuten",
+   "en": "under 45 minutes"
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-mittel",
+  "thema": "fahrt",
+  "aussage": "Kohlenhydrate auf mittellangen Fahrten.",
+  "wert": {
+   "de": "30 bis 60 g Kohlenhydrate pro Stunde bei 1 bis 2,5 Stunden Fahrt",
+   "en": "30 to 60 g of carbohydrate per hour for rides of 1 to 2.5 hours"
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-lang",
+  "thema": "fahrt",
+  "aussage": "Obergrenze auf sehr langen Fahrten, Glukose und Fruktose gemischt und vorher geübt.",
+  "wert": {
+   "de": "bis zu 90 g Kohlenhydrate pro Stunde ab etwa 2,5 Stunden Fahrt",
+   "en": "up to 90 g of carbohydrate per hour from about 2.5 hours of riding"
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-hoch",
+  "thema": "fahrt",
+  "aussage": "Noch höhere Mengen kann der Körper teils verwerten, ein Leistungsvorteil ist nicht belegt.",
+  "wert": {
+   "de": "120 g Kohlenhydrate pro Stunde",
+   "en": "120 g of carbohydrate per hour"
+  },
+  "quelle": {
+   "kurz": "Podlogar 2022",
+   "url": "https://doi.org/10.1007/s00421-022-05019-w"
+  },
+  "sicher": "uneinig",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "trinken",
+  "thema": "fahrt",
+  "aussage": "Trinkmenge je nach Hitze und Durst, nie mehr als du ausschwitzt.",
+  "wert": {
+   "de": "400 bis 800 ml pro Stunde",
+   "en": "400 to 800 ml per hour"
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "natrium",
+  "thema": "fahrt",
+  "aussage": "Salz im Getränk lohnt bei starkem Schwitzen und langen Fahrten.",
+  "wert": {
+   "de": "mehr als 2 Stunden",
+   "en": "more than 2 hours"
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-vorher",
+  "thema": "ernaehrung",
+  "aussage": "Kohlenhydrate vor langen oder harten Fahrten: je näher der Start, desto weniger.",
+  "wert": {
+   "de": "1 bis 4 g Kohlenhydrate pro kg Körpergewicht in den 1 bis 4 Stunden davor",
+   "en": "1 to 4 g of carbohydrate per kg of body weight in the 1 to 4 hours before"
+  },
+  "um": {
+   "von": 1,
+   "bis": 4,
+   "einheit": "g",
+   "runden": 10,
+   "max": null,
+   "name": {
+    "de": "Kohlenhydrate vor der Fahrt",
+    "en": "Carbohydrate before the ride"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-ruhetag",
+  "thema": "ernaehrung",
+  "aussage": "Kohlenhydrate an lockeren Tagen.",
+  "wert": {
+   "de": "3 bis 5 g Kohlenhydrate pro kg Körpergewicht am Tag",
+   "en": "3 to 5 g of carbohydrate per kg of body weight a day"
+  },
+  "um": {
+   "von": 3,
+   "bis": 5,
+   "einheit": "g",
+   "runden": 10,
+   "max": null,
+   "name": {
+    "de": "Kohlenhydrate am Tag",
+    "en": "Carbohydrate per day"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-trainingstag",
+  "thema": "ernaehrung",
+  "aussage": "Kohlenhydrate an langen oder harten Tagen.",
+  "wert": {
+   "de": "6 bis 10 g Kohlenhydrate pro kg Körpergewicht am Tag",
+   "en": "6 to 10 g of carbohydrate per kg of body weight a day"
+  },
+  "um": {
+   "von": 6,
+   "bis": 10,
+   "einheit": "g",
+   "runden": 10,
+   "max": null,
+   "name": {
+    "de": "Kohlenhydrate am Tag",
+    "en": "Carbohydrate per day"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "kh-laden",
+  "thema": "ernaehrung",
+  "aussage": "Speicher füllen vor längeren Rennen.",
+  "wert": {
+   "de": "10 bis 12 g Kohlenhydrate pro kg Körpergewicht am Tag in den 36 bis 48 Stunden vor Rennen über 90 Minuten",
+   "en": "10 to 12 g of carbohydrate per kg of body weight a day in the 36 to 48 hours before races over 90 minutes"
+  },
+  "um": {
+   "von": 10,
+   "bis": 12,
+   "einheit": "g",
+   "runden": 10,
+   "max": null,
+   "name": {
+    "de": "Kohlenhydrate am Tag",
+    "en": "Carbohydrate per day"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "kh-danach",
+  "thema": "ernaehrung",
+  "aussage": "Schnell auffüllen nur, wenn bald die nächste harte Einheit folgt, sonst reichen normale Mahlzeiten.",
+  "wert": {
+   "de": "1 bis 1,2 g Kohlenhydrate pro kg Körpergewicht und Stunde, wenn weniger als 8 Stunden dazwischen liegen",
+   "en": "1 to 1.2 g of carbohydrate per kg of body weight per hour if there are less than 8 hours in between"
+  },
+  "um": {
+   "von": 1,
+   "bis": 1.2,
+   "einheit": "g",
+   "runden": 5,
+   "max": null,
+   "name": {
+    "de": "Kohlenhydrate pro Stunde danach",
+    "en": "Carbohydrate per hour afterwards"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "eiweiss-tag",
+  "thema": "ernaehrung",
+  "aussage": "Eiweißbedarf im Training, gut über den Tag verteilt.",
+  "wert": {
+   "de": "1,2 bis 2 g Eiweiß pro kg Körpergewicht am Tag",
+   "en": "1.2 to 2 g of protein per kg of body weight a day"
+  },
+  "um": {
+   "von": 1.2,
+   "bis": 2,
+   "einheit": "g",
+   "runden": 5,
+   "max": null,
+   "name": {
+    "de": "Eiweiß am Tag",
+    "en": "Protein per day"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "eiweiss-portion",
+  "thema": "ernaehrung",
+  "aussage": "Eiweiß je Mahlzeit und nach harten Einheiten.",
+  "wert": {
+   "de": "etwa 0,3 g Eiweiß pro kg Körpergewicht",
+   "en": "about 0.3 g of protein per kg of body weight"
+  },
+  "um": {
+   "von": 0.3,
+   "bis": 0.3,
+   "einheit": "g",
+   "runden": 5,
+   "max": null,
+   "name": {
+    "de": "Eiweiß je Mahlzeit",
+    "en": "Protein per meal"
+   }
+  },
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "nuechtern",
+  "thema": "ernaehrung",
+  "aussage": "Vorher essen verbessert lange Fahrten, bei kurzen macht es kaum einen Unterschied.",
+  "quelle": {
+   "kurz": "Aird 2018",
+   "url": "https://doi.org/10.1111/sms.13054"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "kh-arm",
+  "thema": "ernaehrung",
+  "aussage": "Gezielt mit wenig Kohlenhydraten zu trainieren brachte Trainierten im Schnitt keinen Vorteil.",
+  "quelle": {
+   "kurz": "Gejl 2021",
+   "url": "https://doi.org/10.1186/s12970-021-00435-3"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "wasser-alltag",
+  "thema": "ernaehrung",
+  "aussage": "Wasser am Tag für Frauen und Männer, Getränke und Essen zusammen, Sport kommt dazu.",
+  "wert": {
+   "de": "2 Liter für Frauen und 2,5 Liter für Männer",
+   "en": "2 litres for women and 2.5 litres for men"
+  },
+  "quelle": {
+   "kurz": "EFSA 2010",
+   "url": "https://doi.org/10.2903/j.efsa.2010.1459"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "alkohol",
+  "thema": "ernaehrung",
+  "aussage": "Viel Alkohol nach dem Training kann die Erholung der Muskeln bremsen.",
+  "quelle": {
+   "kurz": "Barnes 2014",
+   "url": "https://doi.org/10.1007/s40279-014-0192-8"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "vegan",
+  "thema": "ernaehrung",
+  "aussage": "Vegetarisch und vegan passen gut geplant zum Sport; wer vegan isst, braucht eine sichere Vitaminquelle.",
+  "wert": {
+   "de": "Vitamin B12 aus angereicherten Lebensmitteln oder einem Präparat",
+   "en": "vitamin B12 from fortified foods or a supplement"
+  },
+  "quelle": {
+   "kurz": "Melina 2016",
+   "url": "https://doi.org/10.1016/j.jand.2016.09.025"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "koffein-vor",
+  "thema": "koffein",
+  "aussage": "Koffein vor dem Start kann die Ausdauerleistung verbessern, im Schnitt wenig und nicht bei allen.",
+  "wert": {
+   "de": "2 bis 3 mg pro kg Körpergewicht (höchstens 200 mg) etwa 60 Minuten vor dem Start",
+   "en": "2 to 3 mg per kg of body weight (200 mg at most) about 60 minutes before the start"
+  },
+  "um": {
+   "von": 2,
+   "bis": 3,
+   "einheit": "mg",
+   "runden": 10,
+   "max": 200,
+   "name": {
+    "de": "Koffein",
+    "en": "Caffeine"
+   },
+   "max_quelle": {
+    "kurz": "EFSA 2015",
+    "url": "https://doi.org/10.2903/j.efsa.2015.4102"
+   }
+  },
+  "quelle": {
+   "kurz": "ISSN 2021",
+   "url": "https://doi.org/10.1186/s12970-020-00383-4"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ],
+  "hinweis": "koffein"
+ },
+ {
+  "id": "koffein-mehr",
+  "thema": "koffein",
+  "aussage": "Sehr hohe Mengen sind für die Wirkung nicht nötig und machen oft Nebenwirkungen.",
+  "quelle": {
+   "kurz": "ISSN 2021",
+   "url": "https://doi.org/10.1186/s12970-020-00383-4"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ],
+  "hinweis": "koffein"
+ },
+ {
+  "id": "koffein-tag",
+  "thema": "koffein",
+  "aussage": "Unbedenklich über den Tag für gesunde Erwachsene, alle Quellen zusammen.",
+  "wert": {
+   "de": "bis zu 400 mg Koffein am Tag",
+   "en": "up to 400 mg of caffeine a day"
+  },
+  "quelle": {
+   "kurz": "EFSA 2015",
+   "url": "https://doi.org/10.2903/j.efsa.2015.4102"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ],
+  "hinweis": "koffein"
+ },
+ {
+  "id": "koffein-gehalt",
+  "thema": "koffein",
+  "aussage": "Koffein in einer Tasse Filterkaffee, je nach Sorte schwankend.",
+  "wert": {
+   "de": "rund 90 mg Koffein",
+   "en": "around 90 mg of caffeine"
+  },
+  "quelle": {
+   "kurz": "EFSA 2015",
+   "url": "https://doi.org/10.2903/j.efsa.2015.4102"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ],
+  "hinweis": "koffein"
+ },
+ {
+  "id": "koffein-schlaf",
+  "thema": "koffein",
+  "aussage": "Später Kaffee verkürzt den Schlaf.",
+  "wert": {
+   "de": "knapp 9 Stunden vor dem Schlafengehen",
+   "en": "almost 9 hours before bedtime"
+  },
+  "quelle": {
+   "kurz": "Gardiner 2023",
+   "url": "https://doi.org/10.1016/j.smrv.2023.101764"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ],
+  "hinweis": "koffein"
+ },
+ {
+  "id": "kreatin",
+  "thema": "supplemente",
+  "aussage": "Kreatin hilft bei Antritten und Sprints; im Zeitfahren uneinheitlich, das Gewicht steigt oft leicht.",
+  "quelle": {
+   "kurz": "Forbes 2023",
+   "url": "https://doi.org/10.1080/15502783.2023.2204071"
+  },
+  "sicher": "uneinig",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "nitrat",
+  "thema": "supplemente",
+  "aussage": "Nitrat, etwa aus Rote Bete, hilft Freizeitsportlern im Schnitt wenig, sehr Trainierten kaum.",
+  "quelle": {
+   "kurz": "Senefeld 2020",
+   "url": "https://doi.org/10.1249/MSS.0000000000002363"
+  },
+  "sicher": "uneinig",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "natron",
+  "thema": "supplemente",
+  "aussage": "Natriumbikarbonat kann bei kurzen, sehr harten Belastungen helfen, macht aber oft Magenprobleme.",
+  "quelle": {
+   "kurz": "ISSN 2021 (Natron)",
+   "url": "https://doi.org/10.1186/s12970-021-00458-w"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "beta-alanin",
+  "thema": "supplemente",
+  "aussage": "Beta-Alanin hilft eher bei Belastungen von wenigen Minuten; es kann auf der Haut kribbeln.",
+  "quelle": {
+   "kurz": "ISSN 2015",
+   "url": "https://doi.org/10.1186/s12970-015-0090-y"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "eiweisspulver",
+  "thema": "supplemente",
+  "aussage": "Eiweißpulver ist praktisch, aber nicht nötig: Normale Lebensmittel sind die erste Wahl.",
+  "quelle": {
+   "kurz": "ISSN 2017",
+   "url": "https://doi.org/10.1186/s12970-017-0177-8"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "eisen",
+  "thema": "supplemente",
+  "aussage": "Eisen nur nach Blutwert und ärztlichem Rat ergänzen; Mangel ist bei Ausdauersport häufiger.",
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "vitamin-d",
+  "thema": "supplemente",
+  "aussage": "Vitamin D macht nicht schneller; ein Mangel gehört ärztlich geprüft.",
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18"
+  ]
+ },
+ {
+  "id": "supp-risiko",
+  "thema": "supplemente",
+  "aussage": "Nur wenige Mittel sind gut belegt, Produkte können mit Dopingstoffen verunreinigt sein.",
+  "quelle": {
+   "kurz": "IOC 2018",
+   "url": "https://doi.org/10.1136/bjsports-2018-099027"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "energiemangel",
+  "thema": "energie",
+  "aussage": "Dauerhaft zu wenig Energie schadet Gesundheit und Leistung, bei Frauen und Männern.",
+  "quelle": {
+   "kurz": "IOC 2023",
+   "url": "https://doi.org/10.1136/bjsports-2023-106994"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "abnehmen",
+  "thema": "energie",
+  "aussage": "Wenn abnehmen, dann langsam und weit weg vom Rennen; schnelles Abnehmen kann Leistung kosten.",
+  "quelle": {
+   "kurz": "ACSM 2016",
+   "url": "https://doi.org/10.1249/MSS.0000000000000852"
+  },
+  "sicher": "gut",
+  "sperre": [
+   "u18",
+   "krank",
+   "schwanger"
+  ]
+ },
+ {
+  "id": "uebertraining",
+  "thema": "uebertraining",
+  "aussage": "Übertraining hat keinen einzelnen sicheren Messwert, andere Ursachen muss man ausschließen.",
+  "quelle": {
+   "kurz": "ECSS/ACSM 2013",
+   "url": "https://doi.org/10.1249/MSS.0b013e318279a10a"
+  },
+  "sicher": "gut",
+  "sperre": []
+ },
+ {
+  "id": "ueberlast-kurz",
+  "thema": "uebertraining",
+  "aussage": "Kurz müde nach harten Wochen ist normal, mit Erholung wird man danach oft besser.",
+  "quelle": {
+   "kurz": "ECSS/ACSM 2013",
+   "url": "https://doi.org/10.1249/MSS.0b013e318279a10a"
+  },
+  "sicher": "gut",
+  "sperre": []
+ }
+]

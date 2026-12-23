@@ -1,7 +1,7 @@
 /* ---------- F41: Übungsfolge auf Frage (App-Seite, ohne KI) ----------
    Regeln: claude/f41-fachregeln.md, Abschnitt „Übungsfolge auf Frage“ (U1–U5). Fragt jemand im Feld „Frag den Coach“ nach
    Mobilität für einen Bereich oder nennt eine Verspannung bzw. Steifheit, erkennt die App Bereich und Anlass selbst
-   (Wortlisten, coFoErk). Der Satz geht nicht an die KI und zählt nicht zu den Anfragen des Tages. Vorher läuft die
+   (Wortlisten, coFoErk). Der Satz geht nicht an die KI und zählt nicht zu den Fragen der Woche. Vorher läuft die
    Gesundheitsprüfung mit der Ausnahme für Bereichswörter (coWuGesund(txt, true), U2). Die Folge besteht nur aus vorhandenen
    Übungen mit festen Dosis-Texten (CO_FO_B, U1), vor der Fahrt, vor einer harten Einheit oder bei Muskelkater mit
    eigenen dynamischen Listen (CO_FO_DYN, U1a; Tausch CO_FO_TAUSCH nur als Rückfall). Start wie rzSeqOpen: rtSel setzen, sqOpen('rt', -1). Der Plan ändert sich nicht, es

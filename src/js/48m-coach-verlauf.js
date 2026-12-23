@@ -17,7 +17,7 @@ const CO_W5_THEMEN = ['ernaehrung', 'material', 'technik', 'fahrt', 'verlauf'];
 const CO_W5_NF = 6, CO_W5_VL_MAX = 4096, CO_W5_G = 300, CO_W5_MAX = 10240; /* gleich KI_WU_VL_N5, KI_WU_VL_MAX5, KI_WU_VL_G5, KI_WU_V5_MAX */
 const coVlOk = () => { try { return coKiOn() && !!(S.coach && S.coach.fitOk && S.coach.fitOk.v === CO_VL_V); } catch (e) { elog(e); return false; } };
 /* Nachfragen je Faden: mit w5 sechs (Entscheidung Runde 2), sonst wie bisher zwei */
-const coWuNfMax = () => coVlOk() ? CO_W5_NF : CO_WU_NF;
+const coWuNfMax = st => coVlOk() ? CO_W5_NF : cwFdWis(st || coWuSt) ? CW_NF : CO_WU_NF; /* F74: Wissensfragen auch ohne sie fünf */
 let coW5Auf = false; /* „Mehr“ der aktuellen Antwort aufgeklappt */
 const coW5X = new WeakMap(); /* Paket → lokaler Zusatz (Fahrt-Tag, Sicherheitssätze, Zahlen), verlässt das Gerät nie */
 const coW5L = () => lang() === 'en' ? 'en' : 'de';
@@ -41,7 +41,8 @@ const CO_FW_MET = ['puls', 'herzfrequenz', 'heart rate', '=hr', 'watt', 'leistun
 const CO_FW_VERG = ['=war', '=waren', '=bin', '=hatte', '=gefahren', '=lief', '=gelaufen', '=getroffen', '=was', '=were', '=did', '=rode', '=had', '=felt', '=fuehlte'];
 /* {d:'JJJJ-MM-TT' | 'letzte', wd:true bei Wochentag} oder null: Frage zu einer bestimmten, schon gefahrenen Fahrt (FA1) */
 function coFwFrage(txt){
-  const n = coWuNorm(txt); if (!coW5Has(n, CO_FW_VERG) || !coW5Has(n, CO_FW_MET)) return null;
+  /* F74: das deutsche „Was soll ich auf der Fahrt essen?“ ist keine Frage zu einer gefahrenen Fahrt (englisches „was“) */
+  const n = coWuNorm(txt).replace(/ was (?=(?:soll\w*|ess\w*|trink\w*|nehm\w*|kann|darf|bring\w*|brauch\w*|mach\w*|hilft|muss|passt|ist|sind) )/g, ' '); if (!coW5Has(n.replace(/ (?:ich bin|bin ich|bin) \d{1,2} (?!(?:km|kilometer|minuten|min|stunden|std|h|mal) )/g, ' '), CO_FW_VERG) || /* „Ich bin 30, …“ ist ein Alter */ !coW5Has(n, CO_FW_MET)) return null;
   for (const k of Object.keys(CO_FW_TAG)) if (n.includes(' ' + k + ' ')) return {d:iso(CO_FW_TAG[k])};
   for (const k of Object.keys(CO_FW_WD)) if (n.includes(' ' + k + ' ')) { const t = (new Date(iso(0) + 'T12:00:00').getDay() + 6) % 7; return {d:iso(-((t - CO_FW_WD[k] + 7) % 7)), wd:true}; }
   return coW5Has(n, CO_FW_REF) ? {d:'letzte'} : null;
@@ -263,7 +264,7 @@ function coW5PaketK(out, txt, faden){
   if (q) { const f = coFwFind(q), b = f ? coFwBlock(f) : null; if (b) { pk.fahrt = b.fahrt; x.fwTag = b.d; if (b.hit) x.sicher.push(CO_VL_TXT.f50[L]); if (b.mo) x.sicher.push(CO_VL_TXT.mo[L]); } }
   const fr = vlOk ? coGdFrueher(txt) : []; if (fr.length) pk.frueher = fr;
   coDaW5(pk, L); /* F63: werte, fahrten, notizen je nach Schalter */
-  if (coTpJung()) pk.u18 = true; /* F1: die KI nennt dann selbst keine Mengen */
+  if (coTpJung() || out.u18) pk.u18 = true; /* F1: die KI nennt dann selbst keine Mengen */
   /* Größe: erst ältere Monate (bis 12), dann ältere Runden, dann Monate bis 3, dann Gedächtnis, dann Verlauf ganz */
   const big = () => coFsBytes(pk) > CO_W5_MAX;
   while (big() && pk.hist && pk.hist.length > 12) pk.hist.shift();
@@ -278,7 +279,7 @@ function coW5Vorab(txt, nf, st){ return coW5Rein(() => coW5VorabK(txt, nf, st));
 function coW5VorabK(txt, nf, st){
   const L = coW5L(), faden = nf ? [...(st.faden || []), {f:st.frage, res:st.res}] : [], fest = (grund, fn, quelle, th) => ({st:'antwort', res:{ok:false, typ:'antwort', aktion:'antwort', thema:th || 'ablehnen', grund, quelle, zeilen:[], hin:[], mehr:[], ...(fn && coFnZiel(fn) ? {fn} : {})},
     frage:txt, txt:'', open:true, fd:iso(0), faden, rf:nf ? st.rf || 0 : 0});
-  const sp = coTpSperre(txt);
+  const sp = cwSperre(txt); /* F74: Abnehmen, Nahrungsergänzung und Übertraining beantwortet Caden (Regeln und Prüfung in 48r) */
   if (sp) {
     if (sp.a === 'gesund') return {st:'gesund', g:'sonst', txt:'', open:true};
     if (sp.a === 'cmp' && coTpJung()) return fest(CO_TP_ABS.jung[L], null, 'absage');
@@ -346,7 +347,7 @@ function coTpText(t, o){
   o = o || {}; t = String(t || '').trim(); const P = o.prof, mehr = !!o.mehr, Z = o.Z || coW5Zahlen(o.pk), er = P === 'ernaehrung' && !o.jung, wi = P === 'wissen'; /* wi: Freigaben WI-19 bis WI-24 */
   /* F63: Gesundheitswörter, die wörtlich in einer Notiz stehen (AU-21 Nr. 4), und die Namen freigegebener Messwerte (AU-24) sperren nicht; den Rest prüft coDaText */
   const W63 = (o.pk && o.pk.werte) || {}, nzTok = coDaNzTok(coDaNzTexte(o.pk)), frei63 = [...nzTok, ...(W63.ruhepuls ? ['Ruhepuls', 'resting heart rate', 'resting pulse'] : []), ...(W63.hrv ? ['HRV', 'HFV'] : [])];
-  if (!t || t.length > (mehr ? 480 : CO_W5_G) || coKiSz(coDaAbk(t)).length > (mehr ? 4 : 2) || /[\r\n{}*#_`<>]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
+  if (!t || t.length > (mehr ? 480 : CO_W5_G) || coKiSz(coDaAbk(t)).length > (mehr ? 4 : 2) || /[\r\n{}*#_`<>\[\]]/.test(t) || /\p{Extended_Pictographic}/u.test(t) || CO_WU_URL.test(t)) return '';
   /* FA3.6: „Brustgurt“ ist ein Messgerät, kein Warnzeichen */
   if ((wi ? coWiGesund : coWuGesund)(coKiOhne(t, frei63).replace(/brustgurt\p{L}*/giu, 'gurt').replace(/chest strap/gi, 'strap').replace(/\ba cold (?=day|morning|evening|night|ride|start|week)/gi, 'a chilly '))) return ''; /* „on a cold day“ ist Wetter, kein Infekt */
   const WS = coWuWochen(), L = coW5L(), vn = String((S.coach && S.coach.name) || '').trim();
@@ -403,10 +404,10 @@ function coW5AntRes(a, o){
   const L = coW5L(), pk = o.w5, x = coW5X.get(pk) || {sicher:[]}, sicher = x.sicher || [], th = a.thema, fwTag = x.fwTag || null;
   const done = r => ({...r, mehr:r.mehr || [], sicher, ...(fwTag ? {fwTag} : {})});
   const base = {ok:false, typ:'antwort', aktion:'antwort', thema:th, zeilen:[], hin:[], ant:a}, ers = () => done({...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'});
-  if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit));
+  if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit, {jung:!!(o.jung || (o.cw && o.cw.jung))}));
   const g = String(a.grund || '').trim(), M0 = coKiSz(String(a.mehr || '').trim());
   if (th === 'ablehnen') { const r = coWuAntRes(a, o.frage, o.fit); return done({...r, mehr:[]}); }
-  const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung()};
+  const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung() || !!(o.jung || (o.cw && o.cw.jung))};
   const prof = CO_W5_THEMEN.includes(th) ? th : null;
   const chk = (s, mehr) => { const r = chk0(s, mehr); return r && coDaText(r, pk) ? r : ''; }; /* F63: AU-21 bis AU-24 in jedem Satz */
   const chk0 = (s, mehr) => {
@@ -424,10 +425,12 @@ function coW5AntRes(a, o){
 }
 /* C4: Der Pflichtsatz zum Puls steht nur einmal je Bildschirm: zeigt ihn die Coach-Karte schon (Puls-Hinweis), fehlt er hier */
 let coW5HrKarte = false;
+/* langer Teil in Absätzen von zwei bis drei Sätzen */
+function coW5Abs(m){ const out = []; for (let i = 0; i < m.length;) { const r = m.length - i, n = r === 4 ? 2 : Math.min(3, r); out.push(m.slice(i, i + n).join(' ')); i += n; } return out; }
 /* „Ausführlicher“ (aufklappbar, Muster .wsec/.wchev) und die Sicherheitssätze (immer sichtbar, nie im aufgeklappten Teil) */
 function coW5MehrUi(r){
   if (!r) return ''; const m = Array.isArray(r.mehr) ? r.mehr.filter(Boolean) : [], s = (Array.isArray(r.sicher) ? r.sicher : []).filter(t => !(coW5HrKarte && (t === CO_VL_TXT.f50.de || t === CO_VL_TXT.f50.en)));
-  const mh = m.length ? `<details class="wsec mt-2 text-sm" id="fx-cowumehr"${coW5Auf ? ' open' : ''} ontoggle="coW5Auf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>Ausführlicher</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><p class="mt-1 text-sm" data-noi18n>${esc(m.join(' '))}</p></details>` : '';
+  const mh = m.length ? `<details class="wsec mt-2 text-sm" id="fx-cowumehr"${coW5Auf ? ' open' : ''} ontoggle="coW5Auf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>${r.cw ? 'Mehr erfahren' : 'Ausführlicher'}</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>${coW5Abs(m).map(t => `<p class="mt-2 text-sm" data-noi18n>${esc(cwNb(t))}</p>`).join('')}</details>` : '';
   return mh + s.map(t => `<p class="mt-2 text-xs" style="color:var(--mute)" data-noi18n>${esc(t)}</p>`).join('');
 }
 

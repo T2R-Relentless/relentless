@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pruefen:
+  schnell:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +37,46 @@ jobs:
             python3 tools/check.py
           fi
 
+  # Alle Browser-Tests in drei Teilen nebeneinander (am Stück über 28 Min.). „rest“ schließt genau die Dateien der beiden
+  # anderen Teile aus: Neue Testdateien laufen dort von selbst mit. Wer einen Teil ändert, ändert „rest“ mit.
+  browser:
+    name: browser (${{ matrix.teil }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - teil: coach
+            nur: '^(coach|fahrt-auswertung)'
+          - teil: ansichten
+            nur: '^(week-edit|woche-tage|garmin|startseite|logbook|sprache|krank|fit-puls)'
+          - teil: rest
+            nur: '^(?!coach|fahrt-auswertung|week-edit|woche-tage|garmin|startseite|logbook|sprache|krank|fit-puls)'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Browser-Tests (Chrome ohne Fenster)
         env:
           TZ: Europe/Berlin
-        run: node tools/test.mjs
+          NUR: ${{ matrix.nur }}
+        run: node tools/test.mjs "--nur=$NUR"
+
+  # Sammelergebnis unter dem bisherigen Namen: nur grün, wenn alles davor bestanden ist
+  pruefen:
+    needs: [schnell, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Alle Prüfungen bestanden
+        env:
+          SCHNELL: ${{ needs.schnell.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "Schnelle Prüfungen: $SCHNELL, Browser-Tests: $BROWSER"
+          [ "$SCHNELL" = "success" ] && [ "$BROWSER" = "success" ]

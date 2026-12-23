@@ -525,9 +525,12 @@ test('Bedienung: Einwilligung als Dialog mit Fokus und Rückkehr aufs Mikrofon; 
   const {a, L} = await siApp({zu:false}); siKlick(a, 'si-heute'); await a.tick(30);
   const box = a.w.document.getElementById('siAskBox'); ok(box, 'Dialog'); eq([box.getAttribute('role'), box.getAttribute('aria-modal')], ['dialog', 'true']); eq(a.$('document.activeElement && document.activeElement.id'), 'siAskBox', 'Fokus im Dialog');
   siKnopf(a, 'Nicht jetzt'); await a.tick(10); eq(a.$('document.activeElement && document.activeElement.id'), 'si-heute', 'Fokus zurück aufs Mikrofon');
-  /* Mikrofon im zugeklappten „Mehr“ würde fehlen: es steht davor (fx-sigross), nur einmal */
+  /* Mikrofon im zugeklappten „Mehr“ würde fehlen: das ganze Feld steht darunter, Welle mittig, Tastatur in derselben Zeile, ohne Schriftzug */
   const b = await siApp(); b.a.$("dfxAkt = () => ({}); dfxTeil = () => '<p>Auswertung der Fahrt</p>'; coWuSt = {st:'leer', txt:'', open:false}; render()");
-  ok(b.a.w.document.getElementById('fx-comehr'), '„Frag den Coach“ unter „Mehr“'); ok(b.a.w.document.getElementById('fx-sigross'), 'Mikrofon-Zeile davor');
+  ok(!b.a.w.document.querySelector('#fx-comehr #fx-cowu') && !!b.a.w.document.getElementById('fx-cowu'), 'Feld außerhalb von „Mehr“'); ok(!/per Sprache/.test(b.a.$("document.getElementById('fx-cocard').innerText")), 'kein Schriftzug');
+  for (const auf of [false, true]) { b.a.$(`coMehrAuf = ${auf}; render()`); await b.a.tick(20);
+    const m = b.a.$("(() => { const r = q => document.querySelector(q).getBoundingClientRect(), k = r('#fx-cowu'), s = r('#si-heute'), t = r('#coWuBtn'); return [Math.abs((s.left + s.right) / 2 - (k.left + k.right) / 2), Math.abs((s.top + s.bottom) / 2 - (t.top + t.bottom) / 2), t.left - s.right]; })()");
+    ok(m[0] <= 1.5, 'Welle mittig: ' + m[0]); ok(m[1] <= 1.5, 'Tastatur in derselben Zeile: ' + m[1]); ok(m[2] >= 0, 'Tastatur rechts daneben'); }
   eq(b.a.$("document.querySelectorAll('#si-heute').length"), 1, 'nur ein großes Mikrofon'); ok(!b.a.w.document.querySelector('#fx-comehr #si-heute'), 'nicht im zugeklappten „Mehr“');
   b.a.$('siDyk()'); await b.a.tick(120); eq(b.a.$('document.activeElement && document.activeElement.id'), 'si-heute', 'Hinweis führt zum Mikrofon');
   const c = await siApp({text:() => ({status:413, body:{error:'size', sek:75, heute:75}})}); await siSprechen(c.a, c.L, 'si-heute');
