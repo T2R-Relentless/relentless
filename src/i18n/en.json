@@ -10271,8 +10271,10 @@
 "Pausen sind in der Kurve nicht zu sehen, können aber erholen.": "Breaks are not visible in the curve but can help you recover.",
 "Drinnen, draußen, Hitze, Essen und verschiedene Wattmesser verändern den Wert.": "Indoors, outdoors, heat, food and different power meters change the value.",
 "{0} % und {1} % sind Orientierungswerte der App.": "{0}% and {1}% are the app's guide values.",
-"Unter „FTP und Leistung“ zeigt „Ermüdungsresistenz“ jetzt eine Kurve: wie viel Watt du im Lauf deiner langen Fahrt über {0} Minuten geschafft hast und wie weit das unter deinem Bestwert liegt.": "Under “FTP and performance”, “Durability” now shows a curve: how many watts you managed over {0} minutes as your long ride went on, and how far that is below your best.",
+"Unter „FTP und Leistung“ zeigt „Ermüdungsresistenz“ jetzt eine Kurve: wie viel Watt du im Lauf deiner langen Fahrt über {0} Minuten gefahren bist und wie weit das unter deinem Bestwert liegt.": "Under “FTP and performance”, “Durability” now shows a curve: how many watts you rode over {0} minutes as your long ride went on, and how far that is below your best.",
 "Tippe auf eine Fahrt, um sie im Einzelnen zu sehen.": "Tap a ride to see it in detail.",
+"Auf ruhigen Fahrten ist ein großer Abstand normal.": "On easy rides a big gap is normal.",
+"Reicht sie aus, steht danach hier die Kurve.": "If it is sufficient, the curve will then appear here.",
 "Kurve ansehen": "See the curve",
 "Ermüdungsresistenz als Kurve": "Durability as a curve"
 }

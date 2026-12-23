@@ -128,7 +128,7 @@ const DYK = [
   /* F76: Rechnung hinter Entkopplung und Effizienz; der Knopf öffnet die Seite mit Fokus auf der ersten Fahrt. Nur wenn eine Fahrt zählt */
   ['ekweg', 'Unter „FTP und Leistung“ siehst du jetzt, welche Fahrten in Entkopplung und Effizienz stecken. Tippe auf eine Fahrt: Du siehst Watt und Puls beider Hälften und die ganze Rechnung.', 'Rechnung ansehen', "ekDyk()", () => !!S.p && ekGibt()],
   /* F77: Kurve hinter der Ermüdungsresistenz; der Knopf öffnet die Seite mit Fokus auf der ersten Fahrt. Nur mit einer langen Fahrt */
-  ['erweg', 'Unter „FTP und Leistung“ zeigt „Ermüdungsresistenz“ jetzt eine Kurve: wie viel Watt du im Lauf deiner langen Fahrt über 5 Minuten geschafft hast und wie weit das unter deinem Bestwert liegt. Tippe auf eine Fahrt, um sie im Einzelnen zu sehen.', 'Kurve ansehen', "erDyk()", () => !!S.p && erGibt()],
+  ['erweg', 'Unter „FTP und Leistung“ zeigt „Ermüdungsresistenz“ jetzt eine Kurve: wie viel Watt du im Lauf deiner langen Fahrt über 5 Minuten gefahren bist und wie weit das unter deinem Bestwert liegt. Auf ruhigen Fahrten ist ein großer Abstand normal. Tippe auf eine Fahrt, um sie im Einzelnen zu sehen.', 'Kurve ansehen', "erDyk()", () => !!S.p && erGibt()],
   /* F64: Logbuch-Filter; der Knopf öffnet das Logbuch mit dem Cursor im Suchfeld über der Liste */
   ['lbf', 'Eine ältere Fahrt gesucht? Im Logbuch tippst du über der Liste einen Namen, ein Datum wie 12.03. oder einen Monat wie März ein. Unter „Filter“ wählst du Jahr und Monat.', 'Zum Suchfeld', "lbfDyk()", () => !!S.p && ((S.arch || []).length + (S.man || []).length) >= 5],
   /* F67: weitere Logbuch-Filter; der Knopf klappt „Filter“ im Logbuch auf, Fokus auf der Auswahlliste „Distanz“ */

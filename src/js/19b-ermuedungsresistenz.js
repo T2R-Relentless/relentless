@@ -51,39 +51,40 @@ const erGibt = () => [...(S.man || []), ...(S.hist || [])].some(r => r && r.day 
 
 /* ---------- Grafik ---------- */
 const erW = v => `${Math.round(v)} W`, erKj = v => hgZahl(Math.round(v), 0), erAb = v => wkL(`ab ${erKj(v)} kJ`, `from ${erKj(v)} kJ`), erDrunter = v => wkL(`${v} W darunter`, `${v} W below`);
-const ER_TXT = 'class="er-t"', erF = v => (+v).toFixed(1);
-/* q: {w bester Wert ab der Grenze, best Bestwert (0 = keiner zum Vergleich), gr Grenze in kJ, H Höhe, id, an Einblenden ab ms oder −1} */
+const ER_BT = ekAk('e', 'er-t', 350, 450), erF = v => (+v).toFixed(1);
+/* q: {w bester Wert ab der Grenze, best Bestwert (0 = keiner zum Vergleich), gr Grenze in kJ, H Höhe, id} */
 const erSr = q => wkL(`Beste 5 Minuten ${erAb(q.gr)}: ${erW(q.w)}`, `Best 5 minutes ${erAb(q.gr)}: ${erW(q.w)}`) + (q.best ? wkL(`, Bestwert ${erW(q.best)}, ${erDrunter(q.best - q.w)}.`, `, best ${erW(q.best)}, ${erDrunter(q.best - q.w)}.`) : '.');
-const erHuelle = (q, s) => `<div class="er-g${q.an >= 0 ? ' er-an' : ''}" id="er-g-${esc(q.id)}"${q.an > 0 ? ` style="--hsv:-${Math.round(q.an)}ms"` : ''}>${ekSvg(q.H, s, erSr(q))}</div>`;
+/* an: Aufbau (ekAnim), Kennung je Darstellung verschieden: er-g- Kurve, er-b- Balken, er-l- Balken beim Laden (ohne Aufbau). So läuft die Kurve auch nach dem Laden */
+const erHuelle = (q, s, an) => `<div class="er-g${an.c}"${an.a}>${ekSvg(q.H, s, erSr(q))}</div>`;
 /* Verlauf: Watt ab 0 über der Arbeit. Über der Zeichenfläche zwei Zeilen: ganz oben die Grenze, darunter der Bestwert; darunter die Achse mit eigener Titelzeile. So trifft keine feste
    Beschriftung auf eine andere, nur die Werte am Punkt wechseln Seite und Höhe */
 function erGraf(q, k){
   const yb = q.H - 34, y0 = 40, top = Math.max(q.best, q.w, ...k.P.map(p => p.w)), X = v => 30 + v / k.E * 279, Y = v => yb - Math.max(0, v) / top * (yb - y0), st = [50, 100, 200, 500].find(s => top / s <= 4.5) || 1000, sx = [50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => k.E / s <= 5.5) || 10000;
   const bx = X(q.gr), px = X(k.best.x), py = Y(q.w), yf = Y(q.best), d = k.P.map((p, i) => `${i ? 'L' : 'M'}${erF(X(p.x))} ${erF(Y(p.w))}`).join(''), gid = 'er-f-' + q.id;
-  let s = `<defs><linearGradient id="${esc(gid)}" x1="0" y1="0" x2="0" y2="1"><stop class="er-s1" offset="0"/><stop class="er-s2" offset="1"/></linearGradient></defs><rect class="er-be" x="${erF(bx)}" y="4" width="${erF(309 - bx)}" height="${yb - 4}"/>`;
+  let s = `<defs><linearGradient id="${esc(gid)}" x1="0" y1="0" x2="0" y2="1"><stop class="er-s1" offset="0"/><stop class="er-s2" offset="1"/></linearGradient></defs><rect ${ekAk('e', 'er-be', 500, 900)} x="${erF(bx)}" y="4" width="${erF(309 - bx)}" height="${yb - 4}"/>`;
   for (let v = st; v <= top; v += st) s += `<path class="ek-li" d="M30 ${erF(Y(v))}H309"/>` + ekT(24, Y(v) + 4, v, EK_R);
   s += ekT(24, yb + 4, '0', EK_R) + ekT(0, 13, wkL('Watt', 'Watts'));
   for (let v = 0; v <= k.E; v += sx) { const x = X(v); s += `<path class="er-ti" d="M${erF(x)} ${yb}v4"/>` + ekT(x > 296 ? 311 : x, yb + 16, erKj(v), x > 296 ? EK_R : EK_MI); }
-  s += `<path class="er-fl" style="fill:url(#${esc(gid)})" d="${d}V${yb}H${erF(X(k.P[0].x))}Z"/><path class="er-gr" d="M${erF(bx)} 4V${yb}"/><path class="er-ax" d="M30 ${yb}H309"/>`
-    + (bx + 92 <= 309 ? ekT(bx + 5, 14, erAb(q.gr)) : ekT(bx - 5, 14, erAb(q.gr), EK_R))
-    + (q.best ? `<path class="er-bw" d="M30 ${erF(yf)}H309"/>` + (bx >= 140 ? ekT(30, yf - 6, wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`), ER_TXT) : ekT(309, yf - 6, wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`), 'class="er-t" text-anchor="end"')) : '')
-    + `<path class="er-ku" pathLength="1" d="${d}"/>`;
+  s += `<path class="er-fl ek-ae" style="fill:url(#${esc(gid)});--d:1000ms;--l:700ms" d="${d}V${yb}H${erF(X(k.P[0].x))}Z"/><path ${ekAk('e', 'er-gr', 500, 900)} d="M${erF(bx)} 4V${yb}"/><path class="er-ax" d="M30 ${yb}H309"/>`
+    + (bx + 92 <= 309 ? ekT(bx + 5, 14, erAb(q.gr), ekAk('e', 'er-ab', 500, 900)) : ekT(bx - 5, 14, erAb(q.gr), ekAk('e', 'er-ab', 500, 900) + ' ' + EK_R))
+    + (q.best ? `<path ${ekAk('z', 'er-bw', 0, 600)} d="M30 ${erF(yf)}H309"/>` + (bx >= 140 ? ekT(30, yf - 6, wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`), ER_BT) : ekT(309, yf - 6, wkL(`Bestwert ${erW(q.best)}`, `Best ${erW(q.best)}`), ER_BT + ' ' + EK_R)) : '')
+    + `<path ${ekAk('z', 'er-ku', 300, 1100)} d="${d}"/>`;
   /* Werte am Punkt: rechts, wenn Platz ist, sonst links. Viel Abstand zum Bestwert: beide über dem Punkt an der Klammer; wenig: die Watt unter den Punkt, ganz wenig: beide darunter */
   const t2 = q.best ? erDrunter(q.best - q.w) : '', br = Math.max(52, t2.length * 6.9), re = px + 9 + br <= 309, tx = re ? px + 9 : px - 9, an = re ? '' : ' ' + EK_R, h = py - yf;
   const [y1, y2] = !q.best ? [py - 9, 0] : h >= 38 ? [py - 5, Math.min(yf + h / 2 + 4, py - 23)] : h >= 19 ? [py + 20, yf + h / 2 + 4] : [py + 21, py + 36];
-  s += `<g class="er-pu">${q.best ? `<path class="er-kl" d="M${erF(px)} ${erF(yf)}V${erF(py)}${h > 12 ? `M${erF(px - 4)} ${erF(yf)}h8` : ''}"/>` + ekT(tx, y2, t2, 'class="er-t er-d"' + an) : ''}<rect class="er-p" x="${erF(px - 4)}" y="${erF(py - 4)}" width="8" height="8"/>${q.best ? ekT(tx, y1, erW(q.w), 'class="er-t er-w"' + an) : ekT(Math.min(284, px), y1 - 1, erW(q.w), 'class="er-t er-w" ' + EK_MI)}</g>` + ekT(309, q.H - 3, wkL('Arbeit seit dem Start (kJ)', 'Work since the start (kJ)'), EK_R);
-  return erHuelle(q, s);
+  s += `${q.best ? `<path ${ekAk('z', 'er-kl', 1550, 350)} d="M${erF(px)} ${erF(yf)}V${erF(py)}"/>${h > 12 ? `<path ${ekAk('e', 'er-kl', 1550, 200)} d="M${erF(px - 4)} ${erF(yf)}h8"/>` : ''}` + ekT(tx, y2, t2, ekAk('e', 'er-t er-d', 1800, 400) + an) : ''}<rect ${ekAk('e', 'er-p', 1350, 300)} x="${erF(px - 4)}" y="${erF(py - 4)}" width="8" height="8"/>${q.best ? ekT(tx, y1, erW(q.w), ekAk('e', 'er-t er-w', 1800, 400) + an) : ekT(Math.min(284, px), y1 - 1, erW(q.w), ekAk('e', 'er-t er-w', 1800, 400) + ' ' + EK_MI)}` + ekT(309, q.H - 3, wkL('Arbeit seit dem Start (kJ)', 'Work since the start (kJ)'), EK_R);
+  return erHuelle(q, s, ekAnim('er-g-' + q.id, 2200));
 }
 /* Ohne passende Kurve und während des Ladens: zwei Balken ab 0 mit gleicher Skala, gleiche Höhe wie die Kurve */
-function erBalken(q){
+function erBalken(q, laedt){
   const m = (q.H - 190) / 2 + 34, x = q.w / q.best * 309, y2 = m + 66;
-  return erHuelle({...q, an:-1}, `${ekT(0, m, wkL('Bestwert', 'Best'))}${ekT(309, m, erW(q.best), 'class="er-t er-w" text-anchor="end"')}<rect class="er-b1" x="0" y="${m + 9}" width="309" height="20"/>${ekT(0, y2, wkL(`Ab ${erKj(q.gr)} kJ`, `From ${erKj(q.gr)} kJ`))}${ekT(309, y2, erW(q.w), 'class="er-t er-w" text-anchor="end"')}<rect class="er-b0" x="0" y="${y2 + 9}" width="309" height="20"/><rect class="er-b2" x="0" y="${y2 + 9}" width="${erF(x)}" height="20"/><path class="er-kl" d="M${erF(x)} ${y2 + 34}v5H309v-5"/>${ekT(309, y2 + 54, erDrunter(q.best - q.w), 'class="er-t er-d" text-anchor="end"')}`);
+  return erHuelle(q, `${ekT(0, m, wkL('Bestwert', 'Best'))}${ekT(309, m, erW(q.best), 'class="er-t er-w" text-anchor="end"')}<rect ${ekAk('x', 'er-b1', 0, 700)} x="0" y="${m + 9}" width="309" height="20"/>${ekT(0, y2, wkL(`Ab ${erKj(q.gr)} kJ`, `From ${erKj(q.gr)} kJ`))}${ekT(309, y2, erW(q.w), 'class="er-t er-w" text-anchor="end"')}<rect class="er-b0" x="0" y="${y2 + 9}" width="309" height="20"/><rect ${ekAk('x', 'er-b2', 350, 800)} x="0" y="${y2 + 9}" width="${erF(x)}" height="20"/><path ${ekAk('z', 'er-kl', 1150, 450)} d="M${erF(x)} ${y2 + 34}v5H309v-5"/>${ekT(309, y2 + 54, erDrunter(q.best - q.w), ekAk('e', 'er-t er-d', 1500, 400) + ' ' + EK_R)}`, laedt ? {c:'', a:` id="er-l-${esc(q.id)}"`} : ekAnim('er-b-' + q.id, 1900));
 }
 /* Grafik samt Zeile darunter; die Zeile hält immer zwei Zeilen Platz, damit beim Laden nichts springt. frisch (best 0): kein Vergleich, also keine Balken */
 function erBild(q, z){
   if (!q.best && z.st !== 'ok') return z.st === 'laden' ? `<div class="er-leer" style="aspect-ratio:311/${esc(q.H)}"></div><p class="ek-m er-le">Aufzeichnung wird geladen …</p>` : '';
   return z.st === 'ok' ? erGraf(q, z.k) + '<p class="ek-m er-le">Jeder Punkt: Schnitt der nächsten 5 Minuten. Kurve aus der gespeicherten Aufzeichnung genähert.</p>'
-    : erBalken(q) + `<p class="ek-m er-le">${z.st === 'laden' ? 'Aufzeichnung wird geladen …' : 'Für diese Fahrt gibt es keine passende Kurve. Der Wert stimmt trotzdem.'}</p>`;
+    : erBalken(q, z.st === 'laden') + `<p class="ek-m er-le">${z.st === 'laden' ? 'Aufzeichnung wird geladen …' : 'Für diese Fahrt gibt es keine passende Kurve. Der Wert stimmt trotzdem.'}</p>`;
 }
 
 /* ---------- Seite ---------- */
@@ -93,11 +94,12 @@ function erPulsT(h){
   return `<p class="mt-1 text-sm">${hm ? ekQ(`Puls dabei: ${Math.round(h)}, ${Math.round(p * 100)} % deines Maximalpulses.`, `Heart rate: ${Math.round(h)}, ${Math.round(p * 100)}% of your maximum.`) + ` <span>${p < .8 ? 'Das spricht eher gegen volle Anstrengung.' : p < .88 ? 'Das lässt offen, ob du voll gefahren bist.' : 'Das passt zu hoher Anstrengung. Nach langer Fahrt ist der Puls aber oft ohnehin höher.'}</span>` : ekQ(`Puls dabei: ${Math.round(h)}`, `Heart rate: ${Math.round(h)}`)}</p>`;
 }
 /* oben: die Fahrt, die den Wert bestimmt; ihre Kurve ist die Hauptgrafik und steht nicht noch einmal in der Zeile */
-function erFahrt(r, d, oben, fr){
-  const w = maxEvid(r), gr = 15 * erKg(r), k = 'er-' + r.id;
-  return ekZeile(k, `<span class="ek-n" data-noi18n>${esc(r.n || wkL('Fahrt', 'Ride'))}</span><span class="ek-m"><span data-noi18n>${ekD(r.day)} · ${ekStd(r.sec)}</span>${r.in ? ' · <span>drinnen</span>' : ''}${r.tAvg >= 25 ? ` · <span data-noi18n>${Math.round(r.tAvg)} °C</span>` : ''}${oben && !fr ? ' · <b class="er-best">bestimmt den Wert</b>' : ''}</span>${fr ? '' : `<span class="er-ba" aria-hidden="true"><i style="width:${esc(Math.min(100, r.m5L / d.fresh * 100).toFixed(1))}%"></i></span>`}`, `<b class="ek-w" data-noi18n>${erW(r.m5L)}</b>`, () => {
-    const z = erSpur(r, r.m5L, gr, true), lb = lbRides().some(a => a.id === r.id);
-    return `<div class="ek-i"><p class="text-sm">Hinweis auf volle Anstrengung: <span>${w || 'keiner'}</span></p>${z.st === 'ok' ? erPulsT(z.k.h) : ''}${oben ? '<p class="ek-m mt-1">Die Grafik oben zeigt diese Fahrt.</p>' : erBild({w:r.m5L, best:fr ? 0 : d.fresh, gr, H:170, id:r.id.replace(/[^\w-]/g, '_'), an:-1}, z)}${z.st === 'ohne' && r.src === 'file' ? '<p class="mt-1 text-sm">Lade die Datei noch einmal hoch, dann kann die App die Kurve zeichnen.</p>' : ''}${lb ? `<button class="ek-l" onclick="lbOpenRide('${ja(r.id)}')">Fahrt im Logbuch öffnen ›</button>` : ''}</div>`; });
+function erFahrt(r, d, oben, fr, i){
+  const ba = fr ? null : ekAnim('er-z-' + r.id, 1200), w = maxEvid(r), gr = 15 * erKg(r), k = 'er-' + r.id;
+  return ekZeile(k, `<span class="ek-n" data-noi18n>${esc(r.n || wkL('Fahrt', 'Ride'))}</span><span class="ek-m"><span data-noi18n>${ekD(r.day)} · ${ekStd(r.sec)}</span>${r.in ? ' · <span>drinnen</span>' : ''}${r.tAvg >= 25 ? ` · <span data-noi18n>${Math.round(r.tAvg)} °C</span>` : ''}${oben && !fr ? ' · <b class="er-best">bestimmt den Wert</b>' : ''}</span>${fr ? '' : `<span class="er-ba${ba.c}"${ba.a} aria-hidden="true"><i class="ek-ax" style="width:${esc(Math.min(100, r.m5L / d.fresh * 100).toFixed(1))}%;--d:${i % 5 * 90}ms;--l:700ms"></i></span>`}`, `<b class="ek-w" data-noi18n>${erW(r.m5L)}</b>`, () => {
+    const z = erSpur(r, r.m5L, gr, true), lb = lbRides().some(a => a.id === r.id), weg = z.st === 'ohne' ? ekWegArt(r, 'ohne', lb) : '';
+    const rat = weg === 'garmin' ? 'Öffnest du die Fahrt im Logbuch, lädt die App die Strecke von Garmin nach. Reicht sie aus, steht danach hier die Kurve.' : weg ? 'Lade die Datei noch einmal hoch, dann kann die App die Kurve zeichnen.' : '';
+    return `<div class="ek-i"><p class="text-sm">Hinweis auf volle Anstrengung: <span>${w || 'keiner'}</span></p>${z.st === 'ok' ? erPulsT(z.k.h) : ''}${oben ? (z.st === 'ok' ? '<p class="ek-m mt-1">Die Grafik oben zeigt diese Fahrt.</p>' : '') : erBild({w:r.m5L, best:fr ? 0 : d.fresh, gr, H:170, id:r.id.replace(/[^\w-]/g, '_')}, z)}${rat ? `<p class="mt-1 text-sm">${rat}</p>` : ''}${lb ? `<button class="ek-l" onclick="lbOpenRide('${ja(r.id)}')">Fahrt im Logbuch öffnen ›</button>` : ''}</div>`; });
 }
 /* Satz zum Wert (5): „voll“ steht vor der Grafik, die übrigen auch; nie eine Note. b: Fahrt mit dem Bestwert */
 function erSatz(d, la, b){
@@ -108,7 +110,7 @@ function erSatz(d, la, b){
 /* Weg zu einem aussagekräftigen Wert; offen, solange der Wert nichts sagt oder fehlt. Kein Knopf, der etwas in den Plan stellt */
 function erTipps(offen){
   if (!('ertipp' in ekAuf)) ekAuf.ertipp = offen; const kj = 15 * kgOf(S.p), h = hgZahl(Math.round(kj / 325) / 2, 1);
-  return ekZeile('ertipp', '<b>So bekommst du einen aussagekräftigen Wert</b>', '', () => `<div class="ek-i text-sm"><ol class="er-ol"><li>Fahr an einem Tag ausgeruht und gut eingefahren 5 Minuten so stark, wie du sie gleichmäßig durchhältst.</li><li data-noi18n>${wkL(`Fahr an einem anderen Tag nach etwa ${erKj(kj)} kJ (rund ${h} Std. ruhig) noch einmal 5 Minuten so. Am besten am gleichen Anstieg oder beide Male drinnen.`, `On another day, after about ${erKj(kj)} kJ (roughly ${h} h easy), do the same 5 minutes again. Ideally on the same climb, or indoors both times.`)}</li><li>Gib danach ehrlich dein Empfinden an. Ab 8 von 10 wertet die App die Fahrt als hart.</li></ol><p class="mt-2">Nur gesund und erholt, statt einer anderen harten Einheit und nicht in der Woche vor einem Event. Iss und trink wie gewohnt.</p></div>`);
+  return ekZeile('ertipp', '<b>So bekommst du einen aussagekräftigen Wert</b>', '', () => `<div class="ek-i text-sm"><ol class="er-ol"><li>Fahr an einem Tag ausgeruht und gut eingefahren 5 Minuten so stark, wie du sie gleichmäßig durchhältst.</li><li data-noi18n>${wkL(`Fahr an einem anderen Tag nach etwa ${erKj(kj)}\u00a0kJ (rund ${h}\u00a0Std. ruhig) noch einmal 5 Minuten so. Am besten am gleichen Anstieg oder beide Male drinnen.`, `On another day, after about ${erKj(kj)}\u00a0kJ (roughly ${h}\u00a0h easy), do the same 5 minutes again. Ideally on the same climb, or indoors both times.`)}</li><li>Gib danach ehrlich dein Empfinden an. Ab 8 von 10 wertet die App die Fahrt als hart.</li></ol><p class="mt-2">Nur gesund und erholt, statt einer anderen harten Einheit und nicht in der Woche vor einem Event. Iss und trink wie gewohnt.</p></div>`);
 }
 function erErkl(d){
   const kg = d.best ? erKg(d.best) : kgOf(S.p), g = 15 * kg, gl = Math.abs(g - Math.round(g)) < 1e-6 ? '=' : '≈';
@@ -121,11 +123,11 @@ function erSeite(){
   const r = d.best, gr = 15 * erKg(r), L = erListe(), n = L.length, b = fr ? null : erFrisch(d), z = erSpur(r, r.m5L, gr, true), pz = Math.round(d.ratio * 100);
   const kopf = fr ? `<p class="text-sm">Zum Vergleich fehlt ein frischer Bestwert: Deine besten 5 Minuten (${r.m5L} W, <span data-noi18n>${esc(r.n)}</span>) stammen selbst aus dem späten Teil einer langen Fahrt.</p><p class="mt-1 text-sm">Sobald du 5 Minuten ausgeruht noch stärker gefahren bist, zeigt die App hier den Vergleich.</p>`
     : `<div class="flex flex-wrap items-center justify-between gap-2"><p class="ek-gr" data-noi18n>${pz}${hsEn() ? '%' : ' %'}</p>${confPill(d.conf)}</div><p class="mt-1 text-sm">${ekQ(`So viel deiner besten 5 Minuten hast du nach ${erKj(d.kj)} kJ noch gefahren: <b class="ek-nw">${r.m5L} von ${d.fresh} W</b>.`, `How much of your best 5 minutes you rode after ${erKj(d.kj)} kJ: <b class="ek-nw">${r.m5L} of ${d.fresh} W</b>.`)}</p><p class="mt-2 text-sm">${erSatz(d, la, b)}</p>`;
-  const an = z.st === 'ok' ? hsAnimAb('er-g-haupt') : -1, wo = b ? erSpur(b, b.m5, 0, true) : null, kj0 = wo && wo.st === 'ok' ? Math.round(wo.k.best.x / 10) * 10 : 0;
+  const wo = b ? erSpur(b, b.m5, 0, true) : null, kj0 = wo && wo.st === 'ok' ? Math.round(wo.k.best.x / 10) * 10 : 0;
   const rech = fr ? '' : `<p class="er-re text-sm" data-noi18n>${wkL('Rechnung:', 'Calculation:')} <span class="ek-nw">${r.m5L} ÷ ${d.fresh} = <b>${pz}${hsEn() ? '%' : ' %'}</b></span></p>`;
   const best = b ? `<p class="ek-m mt-1" data-noi18n>${wkL('Dein Bestwert:', 'Your best:')} ${d.fresh} W, ${esc(b.n || wkL('Fahrt', 'Ride'))}, <span class="er-nw">${ekD(b.day)}</span>${kj0 ? `, <span class="er-nw">${wkL(`nach etwa ${erKj(kj0)} kJ`, `after about ${erKj(kj0)} kJ`)}</span>` : ''}</p>` : '';
-  return `<section class="panel p-4" id="fx-er">${kopf}${erBild({w:r.m5L, best:fr ? 0 : d.fresh, gr, H:200, id:'haupt', an}, z)}${rech}${best}
-    <h2 class="ek-h">Lange Fahrten der letzten 6 Wochen</h2>${L.slice(0, ekAuf.eralle ? n : 5).map((q, i) => erFahrt(q, d, !i, fr)).join('')}${n > 5 ? `<button class="ek-l" id="ek-eralle" aria-expanded="${!!ekAuf.eralle}" onclick="ekTog('eralle')">${ekAuf.eralle ? 'Weniger anzeigen' : `Alle ${n} anzeigen`}</button>` : ''}
+  return `<section class="panel p-4" id="fx-er">${kopf}${erBild({w:r.m5L, best:fr ? 0 : d.fresh, gr, H:200, id:'haupt'}, z)}${rech}${best}
+    <h2 class="ek-h">Lange Fahrten der letzten 6 Wochen</h2>${L.slice(0, ekAuf.eralle ? n : 5).map((q, i) => erFahrt(q, d, !i, fr, i)).join('')}${n > 5 ? `<button class="ek-l" id="ek-eralle" aria-expanded="${!!ekAuf.eralle}" onclick="ekTog('eralle')">${ekAuf.eralle ? 'Weniger anzeigen' : `Alle ${n} anzeigen`}</button>` : ''}
     <p class="ek-m er-ul">Watt: beste 5 Minuten nach der langen Arbeit.${fr ? '' : ` <span class="er-nw" data-noi18n>${wkL(`Balken: 0 bis ${d.fresh} W.`, `Bars: 0 to ${d.fresh} W.`)}</span>`}</p>
     ${erTipps(la === 'voll')}${erErkl(d)}</section>`;
 }

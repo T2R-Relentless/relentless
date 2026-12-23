@@ -1190,6 +1190,12 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .er-b1{fill:var(--mute);fill-opacity:.35}.er-b0{fill:var(--mute);fill-opacity:.1}.er-b2{fill:var(--ekc)}
 .er-re{margin-top:8px}.er-nw{white-space:nowrap}#fx-er .ek-w{min-width:58px;text-align:right}.er-ba{display:block;height:6px;margin-top:7px;background:var(--line)}.er-ba i{display:block;height:6px;background:var(--ekc)}.er-best{font-weight:600;color:var(--ink)}
 .er-ul{padding:10px 0;border-top:1px solid var(--line)}.er-ol{list-style:decimal;padding-left:20px}.er-ol li + li{margin-top:6px}
-.er-an .er-ku{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(150ms + var(--hsv,0ms))}
-.er-an .er-fl,.er-an .er-pu{animation:hgZp .5s ease-out both;animation-delay:calc(800ms + var(--hsv,0ms))}
-@media (prefers-reduced-motion:reduce){.er-an .er-ku,.er-an .er-fl,.er-an .er-pu{animation:none;stroke-dasharray:none}}
+/* F77: Aufbau der Grafiken beider Seiten (ekAnim, 19a). Nur rückwärts gefüllt: Nach dem Ende gilt das normale Bild. Beschriftungen ändern nur die Deckkraft */
+@keyframes ekZieh{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
+@keyframes ekEin{from{opacity:0}}
+@keyframes ekWachs{from{transform:scaleX(0)}}
+.ek-an .ek-az{animation:ekZieh var(--l) ease-in-out backwards}.ek-an .ek-ae{animation:ekEin var(--l) ease-out backwards}.ek-an .ek-ax{transform-box:fill-box;transform-origin:left;animation:ekWachs var(--l) cubic-bezier(.3,.7,.2,1) backwards}
+.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation-delay:calc(var(--d,0ms) + var(--anv,0ms))}
+.ek-wart .ek-az,.ek-wart .ek-ae,.ek-wart .ek-ax{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
+@media print{.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
