@@ -15,7 +15,7 @@ Branch `feature/f76-entkopplung-nachvollziehbar` · Entwurf vom Nutzer am Bild f
 - Kachel Entkopplung: echter Zeitraum statt immer „8 Wochen“.
 
 ## Geprüft
-- Gesamtlauf: TESTZAHL
+- Gesamtlauf: alle 1310 Tests und 5 Fingertests bestanden.
 - `tools/check.py` ohne Fehler (JS-Syntaxprüfung nur in der CI), Code-, Design- und Fachprüfung ohne blockierende Befunde.
 
 ## Nicht geprüft
