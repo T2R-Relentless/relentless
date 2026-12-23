@@ -58,7 +58,7 @@ const awBew = (a, rpe, x) => a.$(`S.p.exe['3-5'] = {day:iso(-5), rid:'lang', at:
 test('Ermüdungsresistenz: 62 % ohne Beleg „evtl. nicht voll“, mit Beleg „nach 1.335 kJ“, wenige Fahrten „unsicher“, „frisch fehlt“ und „keine passende Fahrt“', async () => {
   const a = await awApp();
   eq(awK(a, 'pdu'), ['–', 'keine passende Fahrt'], 'ohne Fahrten'); awFahrt(a, 'x', 3, {m5:300}); eq(awK(a, 'pdu'), ['–', 'keine passende Fahrt'], 'nur frische Werte');
-  awDu(a, 248, 3); eq(awK(a, 'pdu'), ['62 %', 'evtl. nicht voll'], '62 % ohne Beleg'); const D = a.$('fmt(iso(-5))'), sr = awSr(a, 'pdu'); ok(sr.includes('248 von 400 W') && sr.includes('nach 1.335 kJ') && sr.includes('Fahrt vom ' + D) && sr.includes('Sicherheit: mittel'), 'Vorlesetext vollständig: ' + sr);
+  awDu(a, 248, 3); eq(awK(a, 'pdu'), ['62 %', 'evtl. nicht voll'], '62 % ohne Beleg'); const D = a.$('fmt(iso(-5))'), sr = awSr(a, 'pdu'); ok(sr.includes('248 von 400 W') && sr.includes('nach 1.335 kJ') && sr.includes('Fahrt vom ' + D) && sr.includes('Sicherheit: gering') /* F77: ohne Hinweis auf volle Anstrengung nie „mittel“ */, 'Vorlesetext vollständig: ' + sr);
   awBew(a, 7); eq(awK(a, 'pdu')[1], 'evtl. nicht voll', 'Empfinden 7 ist kein Beleg'); awBew(a, 8); eq(awK(a, 'pdu')[1], 'nach 1.335 kJ', 'Empfinden 8'); awBew(a, 9); eq(awK(a, 'pdu'), ['62 %', 'nach 1.335 kJ'], 'Empfinden 9, n = 3');
   awBew(a, 3, {t:'race', n:'Rennen', m:240}); eq(awK(a, 'pdu')[1], 'nach 1.335 kJ', 'Rennen ist ein Beleg');
   awDu(a, 248, 1); eq(awK(a, 'pdu')[1], 'evtl. nicht voll', 'geht „unsicher“ vor'); a.$("S.allOut = {lang:1}; save()"); eq(awK(a, 'pdu')[1], 'unsicher', 'Vollgas markiert, aber nur eine Fahrt');
@@ -123,8 +123,8 @@ test('Kachel = Listenzeile = Seite: nach geändertem Empfinden, Gewicht ohne pas
   /* gelöschte und dafür neue Fahrt: gleiche Anzahl, andere Werte */
   a.$("S.man = S.hist.filter(r => r.id === 'e6'); S.hist = S.hist.filter(r => r.id !== 'e6'); save()"); pef('14,8'); a.$('navGo(null)'); /* gelöscht und ersetzt, ohne dass die Seite dazwischen neu rechnet */ a.w.delMan('e6'); awFahrt(a, 'neu', 6, {ef:2.5, dec:2.6}, 'man'); pef('10,0', '+5,5') /* 2,11 gegen 2,00, aus den gezeigten Werten */;
   /* Ermüdungsresistenz mit Fahrt */
-  awDu(a, 368, 3); const pdu = (soll, kj) => { eq(awK(a, 'pdu')[0], soll + ' %'); eq(awK(a, 'pdu')[1], `nach ${kj} kJ`);  ok(awZeile(a, 'pdu').includes(`${soll} % der 5-Min.-Leistung nach ${kj} kJ`), awZeile(a, 'pdu')); const s = awSeite(a, 'pdu'); ok(s.includes(`Nach ${kj} kJ`) && s.includes(soll + ' %'), 'Seite'); }; pdu('92', '1.335');
-  a.$('S.p.weight = 80; save()'); pdu('92', '1.200'); a.w.delMan('gibtsnicht');
+  awDu(a, 368, 3); const pdu = (soll, kj) => { eq(awK(a, 'pdu')[0], soll + ' %'); eq(awK(a, 'pdu')[1], `nach ${kj} kJ`);  ok(awZeile(a, 'pdu').includes(`${soll} % der 5-Min.-Leistung nach ${kj} kJ`), awZeile(a, 'pdu')); const s = awSeite(a, 'pdu'); ok(s.includes(`nach ${kj} kJ noch gefahren`) && s.includes(soll + ' %'), 'Seite'); }; pdu('92', '1.335');
+  a.$('S.p.weight = 80; save()'); pdu('92', '1.200') /* ohne kj und kjkg gilt das heutige Gewicht */; a.w.delMan('gibtsnicht');
   /* Gewicht geändert, keine passende lange Fahrt: der Hinweis nennt die neue Arbeit */
   a.$("S.hist = S.hist.filter(r => !r.m5L); save()"); eq(awK(a, 'pdu'), ['–', 'keine passende Fahrt']); ok(/etwa 1\.200 kJ/.test(awSeite(a, 'pdu')), 'Seite mit 80 kg'); a.$('S.p.weight = 70; save()'); ok(/etwa 1\.050 kJ/.test(awSeite(a, 'pdu')), 'Seite mit 70 kg'); ok(/Braucht eine lange Fahrt/.test(awZeile(a, 'pdu')));
   a.noErrors();
@@ -132,10 +132,10 @@ test('Kachel = Listenzeile = Seite: nach geändertem Empfinden, Gewicht ohne pas
 
 test('Kachel = Zeile = Seite: einzige Bewertung einer Woche geändert wirkt auf Beleg und FTP-Schätzung', async () => {
   const a = await awApp(); awDu(a, 248, 3); awBew(a, 5); a.$("S.hist.forEach(r => { if (r.id === 'lang') r.m20 = 240; }); save()"); eq(a.$('srpeWeeks().length'), 0, 'eine Bewertung: keine gültige Woche');
-  eq(awK(a, 'pdu')[1], 'evtl. nicht voll'); ok(/evtl\. nicht voll gefahren/.test(awZeile(a, 'pdu')), awZeile(a, 'pdu')); ok(/einen Beleg für volle Anstrengung gibt es nicht/.test(awSeite(a, 'pdu')) && !/Potenzial/.test(awSeite(a, 'pdu')), 'Seite wertet nicht'); a.page('sperf'); ok(!/Belegt durch: ?Empfinden/.test(a.voll().replace(/\s+/g, ' ')), 'FTP unbelegt');
-  a.w.exeFeel(3, 5, 'rpe', 9); eq(awK(a, 'pdu')[1], 'nach 1.335 kJ', 'Beleg da'); ok(!/evtl\. nicht voll/.test(awZeile(a, 'pdu')), awZeile(a, 'pdu')); ok(!/einen Beleg für volle Anstrengung gibt es nicht/.test(awSeite(a, 'pdu')), 'Seite neu gerechnet');
+  eq(awK(a, 'pdu')[1], 'evtl. nicht voll'); ok(/evtl\. nicht voll gefahren/.test(awZeile(a, 'pdu')), awZeile(a, 'pdu')); ok(/Wahrscheinlich bist du dort nicht voll gefahren/.test(awSeite(a, 'pdu')) && !/Potenzial/.test(awSeite(a, 'pdu')), 'Seite wertet nicht'); a.page('sperf'); ok(!/Belegt durch: ?Empfinden/.test(a.voll().replace(/\s+/g, ' ')), 'FTP unbelegt');
+  a.w.exeFeel(3, 5, 'rpe', 9); eq(awK(a, 'pdu')[1], 'nach 1.335 kJ', 'Beleg da'); ok(!/evtl\. nicht voll/.test(awZeile(a, 'pdu')), awZeile(a, 'pdu')); ok(!/Wahrscheinlich bist du dort nicht voll gefahren/.test(awSeite(a, 'pdu')), 'Seite neu gerechnet');
   a.page('sperf'); ok(/Belegt durch: ?Empfinden 9\/10/.test(a.voll().replace(/\s+/g, ' ')), 'FTP-Schätzung sofort belegt'); eq(a.$('ppParts().ftpSug'), a.$("perfPage('parts').ftpSug"));
-  a.w.exeFeel(3, 5, 'rpe', 5); eq(awK(a, 'pdu')[1], 'evtl. nicht voll', 'zurückgenommen'); ok(/einen Beleg für volle Anstrengung gibt es nicht/.test(awSeite(a, 'pdu')));
+  a.w.exeFeel(3, 5, 'rpe', 5); eq(awK(a, 'pdu')[1], 'evtl. nicht voll', 'zurückgenommen'); ok(/Wahrscheinlich bist du dort nicht voll gefahren/.test(awSeite(a, 'pdu')));
   a.noErrors();
 });
 

@@ -71,7 +71,7 @@ function ekHalb(r, laden){
 function ekZahl(H){ const s = H.filter(h => h.st === 'ok' && h.satz); return {n:s.length, von:H.length, w:s.filter(h => h.dw <= -5).length, gl:s.filter(h => h.satz === 1).length, laden:H.some(h => h.st === 'laden')}; }
 
 /* ---------- Seite ---------- */
-let ekAuf = {}; /* was aufgeklappt ist, nur im Speicher; goPg('pef') leert es */
+let ekAuf = {}; /* was aufgeklappt ist, nur im Speicher, auch für die Seite „Ermüdungsresistenz“ (19b); goPg('pef') und goPg('pdu') leeren es */
 function ekTog(k){ ekAuf[k] = !ekAuf[k]; render(); }
 const ekN = (v, n) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString(hsEn() ? 'en-US' : 'de-DE', {minimumFractionDigits:n, maximumFractionDigits:n, useGrouping:false});
 const ekP = (v, plus) => `${plus && v > 0 ? '+' : ''}${ekN(v, 1)}${hsEn() ? '%' : ' %'}`; /* geschütztes Leerzeichen */
@@ -99,10 +99,11 @@ function ekFahrt(r, h){
 }
 /* Was hilft, wenn die Hälften fehlen? Nur sagen, was wirklich geht: Dieselbe Datei erneut hochladen ergänzt eh (ekNach; über 42 Tage alte Fahrten nur, wenn sie in S.hist stehen).
    Garmin: Bekannte Fahrten holt der Abgleich nicht noch einmal, aber das Logbuch lädt eine fehlende Strecke nach (trkBlock), daraus wird die Näherung */
-function ekWegZu(r, h, lb){
-  if (r.gid || r.src === 'garmin') return h.st === 'ohne' && lb && !r.in && r.gid && gmMode() && gmBedOk() && !trkTried[r.id] ? 'Öffnest du die Fahrt im Logbuch, lädt die App die Strecke von Garmin nach. Reicht sie aus, stehen danach hier beide Hälften.' : '';
-  return r.src === 'file' && (daysAgo(r.day) < 42 || (S.hist || []).some(q => q && q.id === r.id)) ? 'Lade die Datei noch einmal hoch, dann zeigt die App beide Hälften.' : '';
+function ekWegArt(r, st, lb){
+  if (r.gid || r.src === 'garmin') return st === 'ohne' && lb && !r.in && r.gid && gmMode() && gmBedOk() && !trkTried[r.id] ? 'garmin' : '';
+  return r.src === 'file' && (daysAgo(r.day) < 42 || (S.hist || []).some(q => q && q.id === r.id)) ? 'datei' : '';
 }
+const ekWegZu = (r, h, lb) => (a => a === 'garmin' ? 'Öffnest du die Fahrt im Logbuch, lädt die App die Strecke von Garmin nach. Reicht sie aus, stehen danach hier beide Hälften.' : a === 'datei' ? 'Lade die Datei noch einmal hoch, dann zeigt die App beide Hälften.' : '')(ekWegArt(r, h.st, lb));
 function ekFahrtI(r, h){
   const lb = lbRides().some(a => a.id === r.id) ? `<button class="ek-l" onclick="lbOpenRide('${ja(r.id)}')">Fahrt im Logbuch öffnen ›</button>` : '';
   if (h.st !== 'ok') return `<p class="text-sm">${h.st === 'ohne' ? 'Für diese Fahrt ist nur das Ergebnis gespeichert.' : h.st === 'reicht' ? 'Die Aufzeichnung reicht zum Nachrechnen nicht aus.' : 'Strecke wird geladen …'}</p>${(t => t ? `<p class="mt-1 text-sm">${t}</p>` : '')(h.st === 'ohne' || h.st === 'reicht' ? ekWegZu(r, h, !!lb) : '')}${lb}`;
@@ -112,9 +113,36 @@ function ekFahrtI(r, h){
   const note = h.ex ? (gl ? '' : EK_GENAU) : gl ? 'Aus der gespeicherten Strecke genähert.' : ekQ(`Aus der gespeicherten Strecke genähert, genau berechnet ${ekP(r.dec)}.`, `Approximated from the saved route, exact calculation ${ekP(r.dec)}.`);
   return `<p class="text-sm">${EK_SATZ[h.satz]}</p>${tab}<p class="mt-4 text-sm" data-noi18n>${wkL('Rechnung:', 'Calculation:')} ${q(h.w1, h.h1)} ÷ ${q(h.w2, h.h2)} <span class="ek-nw">− 1</span> <span class="ek-nw">${erg}</span></p>${note ? `<p class="ek-m mt-1">${note}</p>` : ''}${h.k ? ekGFahrt(r, h) : h.lad ? '<p class="ek-m mt-2">Strecke wird geladen …</p>' : ''}${lb}`;
 }
+/* ---------- F77: Aufbau-Effekt der Grafiken auf „Effizienz und Entkopplung“ und „Ermüdungsresistenz“ (19b) ----------
+   Gleicher Gedanke wie hsAnimAb (20b): Steht das Element id noch nicht auf der Seite, beginnt der Aufbau neu, also bei jedem Seitenaufruf und jedem Aufklappen. Er startet aber erst, wenn die Grafik
+   sichtbar wird; bis dahin steht sie im Anfangsbild (ek-wart, angehalten). Ein render() mittendrin setzt ihn an derselben Stelle fort (--anv, negative Verzögerung), danach steht alles still.
+   Die Regeln in app.css füllen nur rückwärts: Nach dem Ende gilt das normale Bild. Ohne IntersectionObserver, bei „Bewegung reduzieren“ und im Fehlerfall gibt es keinen Aufbau */
+const ekAnT = {}; let ekAnO = null, ekAnW = false, ekAnR = 0;
+/* id der Grafik, ms Gesamtdauer. Rückgabe {c Klassen, a Attribute} für das äußere Element */
+function ekAnim(id, ms){
+  const o = {c:'', a:` id="${esc(id)}"`};
+  try { if (!window.IntersectionObserver || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return o;
+    if (!document.getElementById(id)) ekAnT[id] = null; const t = ekAnT[id]; if (t === undefined) return o;
+    if (t === null) { if (!ekAnW) { ekAnW = true; Promise.resolve().then(ekAnBeob); } /* nach dem laufenden render() */ return {c:' ek-an ek-wart', a:o.a}; }
+    const v = performance.now() - t; return v < ms ? {c:' ek-an', a:`${o.a} style="--anv:-${Math.round(v)}ms"`} : o; } catch (e) { elog(e); return o; }
+}
+function ekAnBeob(){
+  ekAnW = false;
+  try { if (ekAnO) ekAnO.disconnect(); clearTimeout(ekAnR); const L = [...document.querySelectorAll('.ek-wart')]; if (!L.length) return;
+    const f = E => { clearTimeout(ekAnR); E.forEach(e => { if (!e.isIntersecting) return; ekAnO.unobserve(e.target); if (!e.target.classList.contains('ek-wart')) return; ekAnT[e.target.id] = performance.now(); e.target.classList.remove('ek-wart'); }); }, o = {threshold:.3, rootMargin:'0px 0px -60px 0px'} /* unten liegt die Leiste */;
+    try { ekAnO = new IntersectionObserver(f, {...o, root:document}); } catch (e) { ekAnO = new IntersectionObserver(f, o); } /* ältere Safari kennen document als root nicht */
+    L.forEach(e => ekAnO.observe(e)); ekAnR = setTimeout(ekAnFertig, 1500); /* der Beobachter meldet sich immer gleich einmal; bleibt das aus, sofort alles zeigen */
+  } catch (e) { elog(e); ekAnFertig(); }
+}
+/* Alles sofort fertig zeigen */
+function ekAnFertig(){ clearTimeout(ekAnR); if (ekAnO) ekAnO.disconnect(); document.querySelectorAll('.ek-an').forEach(e => { ekAnT[e.id] = -1e9; e.classList.remove('ek-an', 'ek-wart'); }); }
+/* Klasse und Zeiten eines Teils: z Linie zeichnen (dazu pathLength="1"), e einblenden, x von links wachsen; d Beginn, l Dauer in ms */
+const ekAk = (k, c, d, l) => `class="${c} ek-a${k}" style="--d:${Math.round(d)}ms;--l:${Math.round(l)}ms"${k === 'z' ? ' pathLength="1"' : ''}`;
+const ekStufe = n => Math.min(110, 1000 / Math.max(1, n - 1)); /* Abstand zwischen zwei Fahrten: höchstens 1 s für alle */
+
 /* Diagramme: Breite 311 = Inhalt der Karte bei 375 pt. Alle aria-hidden, daneben ein Satz für Vorleser */
 const ekT = (x, y, t, o = '') => `<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" ${o}>${t}</text>`, EK_R = 'text-anchor="end"', EK_MI = 'text-anchor="middle"';
-const ekSvg = (h, s, sr) => `<svg class="ek-g" viewBox="0 0 311 ${h}" aria-hidden="true" data-noi18n>${s}</svg><p class="sr-only" data-noi18n>${sr}</p>`;
+const ekSvg = (h, s, sr, an) => `<svg class="ek-g${an ? an.c : ''}"${an ? an.a : ''} viewBox="0 0 311 ${h}" aria-hidden="true" data-noi18n>${s}</svg><p class="sr-only" data-noi18n>${sr}</p>`;
 const ekSpanne = L => Math.max(14, daysAgo(L[0].day));
 /* Zeitachse über den Zeitraum der vorhandenen Fahrten (nie fest 8 Wochen: ältere hochgeladene Fahrten sind oft nicht mehr da), mindestens 14 Tage */
 function ekZeit(L){
@@ -124,28 +152,29 @@ function ekZeit(L){
 function ekGDec(L, nz){
   const V = L.map(r => r.dec), mx = Math.max(15, ...V), mn = Math.min(0, ...V), st = [5, 10, 20, 50, 100].find(s => (mx - mn) / s <= 6) || 200, lo = Math.floor(mn / st) * st, hi = Math.ceil(mx / st) * st, Y = v => 112 - (v - lo) / (hi - lo) * 98, {X, a} = ekZeit(L);
   let s = ''; for (let v = lo; v <= hi; v += st) s += `<path class="${v ? 'ek-li' : 'ek-li ek-l0'}" d="M30 ${Y(v).toFixed(1)}H309"/>` + ekT(24, Y(v) + 4, ekN(v, 0), EK_R);
-  s += `<path class="ek-5" d="M30 ${Y(5).toFixed(1)}H309"/>`;
-  L.forEach((r, i) => { const z = i >= L.length - nz, x = X(r).toFixed(1), y = Y(r.dec), y0 = Y(0), r4 = z || Math.abs(y - y0) < 4 ? 0 : y < y0 ? 4 : -4; s += `<path class="ek-st${z ? ' ek-stz' : ''}" d="M${x} ${y0.toFixed(1)}V${(y + r4).toFixed(1)}"/><circle class="ek-pu${z ? ' ek-puz' : ''}" cx="${x}" cy="${y.toFixed(1)}" r="4"/>`; });
-  return ekSvg(132, s + a(129), wkL('Entkopplung je Fahrt: ', 'Decoupling per ride: ') + L.map(r => `${ekD(r.day)} ${ekP(r.dec)}`).join(', ') + '.')
+  s += `<path ${ekAk('e', 'ek-5', 300, 700)} d="M30 ${Y(5).toFixed(1)}H309"/>`;
+  const sf = ekStufe(L.length);
+  L.forEach((r, i) => { const z = i >= L.length - nz, x = X(r).toFixed(1), y = Y(r.dec), y0 = Y(0), r4 = z || Math.abs(y - y0) < 4 ? 0 : y < y0 ? 4 : -4; s += `<path ${ekAk('z', 'ek-st' + (z ? ' ek-stz' : ''), i * sf, 500)} d="M${x} ${y0.toFixed(1)}V${(y + r4).toFixed(1)}"/><circle ${ekAk('e', 'ek-pu' + (z ? ' ek-puz' : ''), i * sf + 350, 350)} cx="${x}" cy="${y.toFixed(1)}" r="4"/>`; });
+  return ekSvg(132, s + a(129), wkL('Entkopplung je Fahrt: ', 'Decoupling per ride: ') + L.map(r => `${ekD(r.day)} ${ekP(r.dec)}`).join(', ') + '.', ekAnim('ek-gd', 1000 + (L.length - 1) * sf))
     + `<p class="ek-m mt-1.5">${nz ? '<span class="ek-nw"><i class="ek-p ek-pz"></i><span>zählt für den Wert</span></span> ' : ''}${L.length > nz ? `<span class="ek-nw"><i class="ek-p"></i><span>${nz ? 'frühere Fahrten' : 'gleichmäßige Fahrten'}</span></span>` : ''}</p><p class="ek-m">Angaben in Prozent. Gepunktet: 5 %, Erfahrungswert, keine Grenze</p>`;
 }
 function ekGEf(e){
   const L = e.rs, V = L.map(r => r.ef), m = V.reduce((q, v) => q + v, 0) / V.length, mn = Math.min(m * .9, ...V), mx = Math.max(m * 1.1, ...V), st = [.1, .2, .5, 1, 2].find(s => (mx - mn) / s <= 5) || 5, Y = v => 112 - (v - mn) / (mx - mn) * 98, {X, a} = ekZeit(L);
-  let s = ''; for (let v = Math.ceil(mn / st - 1e-9) * st; v <= mx + 1e-9; v += st) s += `<path class="ek-li" d="M30 ${Y(v).toFixed(1)}H309"/>` + ekT(24, Y(v) + 4, ekN(v, 1), EK_R);
-  L.forEach((r, i) => { s += `<circle class="ek-pu${i < e.a.n || i >= e.n - e.b.n ? ' ek-puz' : ''}" cx="${X(r).toFixed(1)}" cy="${Y(r.ef).toFixed(1)}" r="4"/>`; });
+  const sf = ekStufe(L.length), t1 = (L.length - 1) * sf + 350; let s = ''; for (let v = Math.ceil(mn / st - 1e-9) * st; v <= mx + 1e-9; v += st) s += `<path class="ek-li" d="M30 ${Y(v).toFixed(1)}H309"/>` + ekT(24, Y(v) + 4, ekN(v, 1), EK_R);
+  L.forEach((r, i) => { s += `<circle ${ekAk('e', 'ek-pu' + (i < e.a.n || i >= e.n - e.b.n ? ' ek-puz' : ''), i * sf, 400)} cx="${X(r).toFixed(1)}" cy="${Y(r.ef).toFixed(1)}" r="4"/>`; });
   /* Gruppenmittel nur über dem Zeitraum der Gruppe; Zahl der höheren Gruppe über allen Punkten in ihrer Nähe, der tieferen darunter */
-  const g = (q, ob) => { const x1 = Math.max(30, X(q.L[0]) - 7), x2 = Math.min(309, X(q.L[q.n - 1]) + 7), xm = Math.min(282, Math.max(57, (x1 + x2) / 2)), N = L.filter(r => Math.abs(X(r) - xm) < 32).map(r => Y(r.ef)).concat(Y(q.ef)); return `<path class="ek-mi" d="M${x1.toFixed(1)} ${Y(q.ef).toFixed(1)}H${x2.toFixed(1)}"/>` + ekT(xm, ob ? Math.max(10, Math.min(...N) - 9) : Math.min(111, Math.max(...N) + 17), `Ø ${ekN(q.ef, 2)}`, 'class="ek-mt" ' + EK_MI); };
-  return ekSvg(132, s + g(e.a, e.a.ef >= e.b.ef) + g(e.b, e.a.ef < e.b.ef) + a(129), wkL('Watt pro Herzschlag je Fahrt: ', 'Watts per heartbeat per ride: ') + L.map(r => `${ekD(r.day)} ${ekN(r.ef, 2)}`).join(', ') + '.')
+  const g = (q, ob, t) => { const x1 = Math.max(30, X(q.L[0]) - 7), x2 = Math.min(309, X(q.L[q.n - 1]) + 7), xm = Math.min(282, Math.max(57, (x1 + x2) / 2)), N = L.filter(r => Math.abs(X(r) - xm) < 32).map(r => Y(r.ef)).concat(Y(q.ef)); return `<path ${ekAk('z', 'ek-mi', t, 500)} d="M${x1.toFixed(1)} ${Y(q.ef).toFixed(1)}H${x2.toFixed(1)}"/>` + ekT(xm, ob ? Math.max(10, Math.min(...N) - 9) : Math.min(111, Math.max(...N) + 17), `Ø ${ekN(q.ef, 2)}`, ekAk('e', 'ek-mt', t1 + 700, 400) + ' ' + EK_MI); };
+  return ekSvg(132, s + g(e.a, e.a.ef >= e.b.ef, t1) + g(e.b, e.a.ef < e.b.ef, t1 + 200) + a(129), wkL('Watt pro Herzschlag je Fahrt: ', 'Watts per heartbeat per ride: ') + L.map(r => `${ekD(r.day)} ${ekN(r.ef, 2)}`).join(', ') + '.', ekAnim('ek-ge', t1 + 1150))
     + `<p class="ek-m mt-1.5"><span class="ek-nw"><i class="ek-p ek-pz"></i><span>im Vergleich</span></span>${e.n > e.a.n + e.b.n ? ' <span class="ek-nw"><i class="ek-p"></i><span>dazwischen</span></span>' : ''}</p><p class="ek-m">Die Achse beginnt nicht bei 0.</p>`;
 }
 /* Eine Fahrt: Watt und Puls untereinander mit eigenen Achsen und gleicher Zeitachse (Fahrzeit ohne Pausen) */
 function ekGFahrt(r, h){
   const {K, mid, z} = h.k, X = t => 30 + t / z * 279, x0 = X(EK_EIN), xm = X(mid);
   const feld = (f, m1, m2, y0, nm, c, S0) => { const V = K.map(q => q[f]).filter(v => v != null).concat(m1, m2), mn = Math.min(...V), mx = Math.max(...V), st = S0.find(s => Math.floor(mn / s) * s + 2 * s >= mx) || Math.ceil(mx / 2), lo = Math.floor(mn / st) * st, Y = v => y0 + 44 - (v - lo) / (2 * st) * 44;
-    const zug = (A, k) => { let d = '', an = false; A.forEach(q => { if (q[f] == null) { an = false; return; } d += `${an ? 'L' : 'M'}${X(q.t).toFixed(1)} ${Y(q[f]).toFixed(1)}`; an = true; }); return d ? `<path class="ek-k${c}${k}" d="${d}"/>` : ''; }, n0 = K.filter(q => q.t < EK_EIN).length;
-    return ekT(30, y0 - 7, nm) + [lo, lo + st, lo + 2 * st].map(v => `<path class="ek-li" d="M30 ${Y(v).toFixed(1)}H309"/>` + ekT(25, Y(v) + 4, v, EK_R)).join('') + zug(K.slice(0, n0 + 1), ' ek-bl') + zug(K.slice(n0), '') + [[m1, x0, xm - 2], [m2, xm + 2, 309]].map(([v, a, b]) => `<path class="ek-mi" d="M${a.toFixed(1)} ${Y(v).toFixed(1)}H${b.toFixed(1)}"/>`).join(''); };
+    const zug = (A, k, t, l) => { let d = '', an = false; A.forEach(q => { if (q[f] == null) { an = false; return; } d += `${an ? 'L' : 'M'}${X(q.t).toFixed(1)} ${Y(q[f]).toFixed(1)}`; an = true; }); return d ? `<path ${ekAk('z', `ek-k${c}${k}`, t, l)} d="${d}"/>` : ''; }, n0 = K.filter(q => q.t < EK_EIN).length;
+    return ekT(30, y0 - 7, nm) + [lo, lo + st, lo + 2 * st].map(v => `<path class="ek-li" d="M30 ${Y(v).toFixed(1)}H309"/>` + ekT(25, Y(v) + 4, v, EK_R)).join('') + zug(K.slice(0, n0 + 1), ' ek-bl', 0, 200) + zug(K.slice(n0), '', 200, 1100) + [[m1, x0, xm - 2], [m2, xm + 2, 309]].map(([v, a, b]) => `<path ${ekAk('z', 'ek-mi', 1300, 450)} d="M${a.toFixed(1)} ${Y(v).toFixed(1)}H${b.toFixed(1)}"/>`).join(''); };
   const s = ekT((x0 + xm) / 2, 10, wkL('1. Hälfte', '1st half'), EK_MI) + ekT((xm + 309) / 2, 10, wkL('2. Hälfte', '2nd half'), EK_MI) + `<path class="ek-tr" d="M${xm.toFixed(1)} 2V152"/>` + feld('w', h.w1, h.w2, 32, wkL('Watt', 'Watts'), 'w', [5, 10, 20, 40, 50, 100, 200, 500]) + feld('h', h.h1, h.h2, 106, wkL('Puls', 'Heart rate'), 'p', [10, 20, 30, 40, 50, 100]) + ekT(30, 168, '0:00') + ekT(309, 168, ekStd(r.sec), EK_R);
-  return ekSvg(172, s, wkL(`Verlauf der Fahrt: Watt im Schnitt ${ekN(h.w1, 1)}, dann ${ekN(h.w2, 1)}; Puls im Schnitt ${ekN(h.h1, 1)}, dann ${ekN(h.h2, 1)}.`, `Course of the ride: average watts ${ekN(h.w1, 1)}, then ${ekN(h.w2, 1)}; average heart rate ${ekN(h.h1, 1)}, then ${ekN(h.h2, 1)}.`)) + '<p class="ek-m mt-1">Gerader Strich: Durchschnitt der Hälfte. Die ersten 10 Minuten (blass) zählen nicht.</p>';
+  return ekSvg(172, s, wkL(`Verlauf der Fahrt: Watt im Schnitt ${ekN(h.w1, 1)}, dann ${ekN(h.w2, 1)}; Puls im Schnitt ${ekN(h.h1, 1)}, dann ${ekN(h.h2, 1)}.`, `Course of the ride: average watts ${ekN(h.w1, 1)}, then ${ekN(h.w2, 1)}; average heart rate ${ekN(h.h1, 1)}, then ${ekN(h.h2, 1)}.`), ekAnim('ek-gf-' + r.id, 1800)) + '<p class="ek-m mt-1">Gerader Strich: Durchschnitt der Hälfte. Die ersten 10 Minuten (blass) zählen nicht.</p>';
 }
 const ekZahlN = (n, a, b) => `<span>${n} ${n === 1 ? a : b}</span>`;
 function ekWeg(al){

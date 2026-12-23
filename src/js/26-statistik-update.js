@@ -57,8 +57,8 @@ function privSettings(){
    gesetzt (Datum in der Zukunft); alle folgenden IDs müssen darüber liegen, sonst sähen Geräte mit dieser ID keine Updates.
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
-const APP_BUILD = '20261223112139';
-const APP_BUILT = '20261223140547';
+const APP_BUILD = '20261223150346';
+const APP_BUILT = '20261223150346';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -68,7 +68,7 @@ async function updCheck(){
   try { const r = await fetch(new URL('version.json', location.href).pathname + '?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return;
     const j = await r.json().catch(() => null), m = j && /^\d{8,20}$/.test(String(j.build)) ? [0, String(j.build)] : null;
     if (m && updNewer(m[1], APP_BUILD)) { updNew = true; updVer = +j.version || 0; try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => {}); } catch (e) { elog(e); } render(); }
-  } catch (e) { elog(e, 'Update-Prüfung'); }
+  } catch (e) { elog(e); }
 }
 function updGo(){ try { track('update-geladen'); } catch (e) { elog(e); } location.reload(); }
 const updBanner = () => updNew ? `<div class="topb flex items-center gap-2 text-sm" role="status" style="background:#00c2b2;color:#071747;padding:8px 12px 8px 16px;position:sticky;top:0;z-index:70"><span class="min-w-0 flex-1"><span class="block font-semibold">Neue Version verfügbar</span>${updVer ? `<span class="block text-xs">Du hast Version ${APP_VERSION}, neu ist ${updVer}.</span>` : ''}</span><button class="text-sm font-semibold" style="background:#071747;color:#fff;padding:7px 14px" onclick="updGo()">Neu laden</button></div>` : '';
