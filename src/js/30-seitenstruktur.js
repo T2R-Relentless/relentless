@@ -210,7 +210,7 @@ const PP_T = {pcp:'Leistungskurve und Schwelle', pef:'Aerobe Effizienz', pdu:'Er
 const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'sperf'};
 let ppMemo = {k:null, v:null};
 /* F75: Kurzwerte der drei Auswertungen im Schlüssel, damit ein nachgetragenes oder geändertes Empfinden (oder Gewicht) sofort wirkt */
-function ppKurz(){ const e = efTrend(), d = durab(); return [e.n, e.ch, e.dec, d.n, d.ratio, d.kj, srpeWeeks().map(x => [x.w, x.n, x.s, x.t])]; }
+function ppKurz(){ const e = efTrend(), d = durab(); return [e.n, e.ch, e.dec, d.n, d.ratio, d.kj, srpeWeeks().map(x => [x.w, x.n, x.s, x.t]), hsAnEmW().z]; }
 function ppParts(){
   const k = JSON.stringify([(S.man || []).length, (S.hist || []).length, Object.keys((S.p && S.p.exe) || {}).length, S.p && S.p.ftp, S.allOut, S.mo && Object.keys(S.mo).length, S.p && S.p.hrMax, S.p && S.p.lthr, iso(0), ppKurz()]);
   if (ppMemo.k !== k) ppMemo = {k, v:perfPage('parts')};
@@ -229,7 +229,7 @@ function ppPage(){
     ppRow('pcp', cp && cp.ok ? `Critical Power ${cp.cp} W · ${f1(cp.cp / kg)} W/kg · W′ ${f1(cp.wp)} kJ` : 'Braucht harte Anstrengungen über etwa 3, 7 und 12 Minuten', x.conf.cp),
     ppRow('pef', ef.n >= 4 ? `${sgn(ef.ch)} % Watt pro Herzschlag${ef.dec != null ? ` · Entkopplung ${f1(ef.dec)} %` : ''}` : `Braucht 4 lockere Fahrten ab 60 Min. mit Watt und Puls (bisher ${ef.n})`, x.conf.ef),
     ppRow('pdu', du.best ? `${Math.round(du.ratio * 100)} % der 5-Min.-Leistung nach ${du.kj} kJ` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
-    ppRow('psw', sw.length >= 2 ? `${sw.length} Wochen mit Angaben zum Empfinden` : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
+    ppRow('psw', sw.length >= 2 ? (z => z ? `Zuletzt ${hsZ1(z.v)} von 10 · ${sw.length} Wochen mit Angaben` : `${sw.length} Wochen mit Angaben zum Empfinden`)(hsAnEmW().z) : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
     ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
   ].join('');
   return top + `<div><p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten${fnMark()}</p><div class="mlist">${rows}</div>${fnStern('Aus allen hochgeladenen Fahrten der letzten Wochen, mit Watt, Puls und deinem Empfinden zusammen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.')}</div>`;

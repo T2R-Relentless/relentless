@@ -861,10 +861,10 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 /* F61: Personalisierte Startseite. Werte-Reihe frei belegbar (2–8, Reihen zu 4), jeder Wert ein Knopf; Farbe je Wert fest, nie nach Wert */
 :root{--hgc-wo:#0b5560;--hgc-tsb:#56657d}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#b3bfd1}
 .hg-k-wo{--hgm:var(--hgc-wo)}.hg-k-tsb{--hgm:var(--hgc-tsb)}
-/* F75: Effizienz, Durchhalten, Empfinden */
+/* F75: Effizienz, Ermüdungsresistenz, Empfinden */
 :root{--hgc-pef:#1d7fa6;--hgc-pdu:#4a6fa5;--hgc-psw:#6b5aa6}:root[data-theme=dark]{--hgc-pef:#6cc4e8;--hgc-pdu:#9db8e0;--hgc-psw:#b3a5ea}
 .hg-k-pef{--hgm:var(--hgc-pef)}.hg-k-pdu{--hgm:var(--hgc-pdu)}.hg-k-psw{--hgm:var(--hgc-psw)}
-.hs-wz .hg-k-pdu .hg-rgn{font-size:.69rem;line-height:.864rem;letter-spacing:-.025em}.hs-wz .hg-k-pef.leer .hg-rgx{padding:0 6px}.hs-wz .hg-k-pdu .hg-rgn::before{margin-right:3px}.hs-wz .hg-k-psw.hg-fz:not(.leer) .hg-rgz{top:20px;font-size:1.25rem}
+.hs-wz .hg-k-pdu .hg-rgn{hyphens:manual}.hs-wz .hg-k-pdu .hg-rgn::before{margin-left:-5px}.hs-wz .hg-k-pef.leer .hg-rgx{padding:0 6px}
 .hg-rgtk{stroke:var(--mute);stroke-width:1.6;stroke-linecap:butt}
 .hs-wz{margin-top:0;gap:10px 4px}.hs-wz:not(.mit-bb){grid-template-columns:repeat(var(--hsn,4),minmax(0,1fr))}
 .hs-wz.mit-bb > .hs-wb:nth-child(4){grid-column:5}
