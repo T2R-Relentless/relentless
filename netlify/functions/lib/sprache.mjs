@@ -25,8 +25,9 @@ export const SP_BUDGET_STD = 500;
    (das Gratiskontingent von Google ist nicht abgezogen, der Zähler liegt also eher zu hoch) */
 export const spCentText = sek => Math.max(10, +sek || 0) * 4 / 3600;
 export const spCentStimme = n => (+n || 0) * 30 * 100 / 1e6;
-/* Formate der Aufnahme: Chrome und neuere iPhones nehmen WebM/Opus auf, ältere iPhones MP4 (AAC). Die Endung hilft Groq beim Erkennen. */
-export const SP_TYPEN = {'audio/webm':'aufnahme.webm', 'audio/mp4':'aufnahme.m4a', 'audio/x-m4a':'aufnahme.m4a', 'audio/ogg':'aufnahme.ogg'};
+/* WAV: Ersatzaufnahme der App (16 kHz, mono), wenn der Rekorder nichts Brauchbares geliefert hat (siWav in 48q).
+   Formate der Aufnahme: Chrome und neuere iPhones nehmen WebM/Opus auf, ältere iPhones MP4 (AAC). Die Endung hilft Groq beim Erkennen. */
+export const SP_TYPEN = {'audio/webm':'aufnahme.webm', 'audio/mp4':'aufnahme.m4a', 'audio/x-m4a':'aufnahme.m4a', 'audio/ogg':'aufnahme.ogg', 'audio/wav':'aufnahme.wav'};
 export const spTyp = ct => { const t = String(ct || '').split(';')[0].trim().toLowerCase(); return SP_TYPEN[t] ? t : ''; };
 export const spMonat = now => 'sprache-cent-' + new Date(now).toISOString().slice(0, 7);
 export function spBudget(v){ const n = Math.floor(+v); return isFinite(n) && n > 0 ? n : SP_BUDGET_STD; }
@@ -114,7 +115,7 @@ async function spHandle(req, context, deps){
     if (await budgetVoll()) return gmErr(503, 'budget');
     let audio; try { audio = await req.arrayBuffer(); } catch (e) { return gmErr(400, 'input'); }
     if (audio.byteLength > SP_AUDIO_MAX) return gmErr(413, 'size');
-    if (audio.byteLength < SP_AUDIO_MIN) return gmErr(400, 'input');
+    if (audio.byteLength < SP_AUDIO_MIN) return gmJson(400, {error:'input', grund:'leer'});
     const dc = Math.min(SP_SEK_MAX, Math.max(1, Math.round((+req.headers.get('x-sprache-dauer') || 0) / 1e3) || SP_SEK_MAX));
     const r = await spUmschrift(audio, typ, sprache, {key:env.groq, fetch:deps.fetch, frist:deps.frist, dauer:dc});
     audio = null; /* nur im Arbeitsspeicher, sofort freigeben */

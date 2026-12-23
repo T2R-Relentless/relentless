@@ -58,7 +58,7 @@ async function wxFetch(force){
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,weather_code,wind_gusts_10m&timezone=auto&forecast_days=8`);
     if (!r.ok) throw new Error('http'); const j = await r.json(), h = j.hourly;
     S.wxData = {at:Date.now(), lat:L.lat, lon:L.lon, t:h.time, T:h.temperature_2m, P:h.precipitation_probability, R:h.precipitation, W:h.wind_speed_10m, C:h.weather_code || null, G:h.wind_gusts_10m || null}; /* F39: Gewitter-Code und Böen für den Coach (R3) */ S.wxFail = 0; wxMsg = '';
-  } catch (e) { elog(e); S.wxFail = Date.now(); wxMsg = 'Die Wettervorhersage ließ sich nicht abrufen. In der Ansicht innerhalb von Claude ist das meist gesperrt. Tippe stattdessen beim Training an, wie warm es wird.'; }
+  } catch (e) { elog(e, 'Wetter'); S.wxFail = Date.now(); wxMsg = 'Die Wettervorhersage ließ sich nicht abrufen. In der Ansicht innerhalb von Claude ist das meist gesperrt. Tippe stattdessen beim Training an, wie warm es wird.'; }
   wxBusy = false; save(); render();
 }
 async function wxCity(){
