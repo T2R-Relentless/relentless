@@ -18,7 +18,7 @@ Branch `feature/f77-ermuedungsresistenz-grafik` · noch nicht hochgeladen
 ## Tests
 - Neu: `tests/ermuedungsresistenz.test.js` (18 Tests, darunter die 5 Prüffälle der Fachregeln, freie Plätze für alle Beschriftungen und der Aufbau-Effekt).
 - Angepasst: `analyse-widgets.test.js` (Sicherheit, Wortlaut), Vergleichsstände `plan-*.json` (neue Texte der Seite, Version).
-- Voller Lauf vor dem Aufbau-Effekt bestanden (1321 und 5 Fingertests), danach nur die betroffenen Dateien.
+- Voller Lauf am Endstand bestanden: 1328 Tests und 5 Fingertests.
 
 ## Abweichungen
 - Die oberste Fahrt der Liste zeigt aufgeklappt keine zweite, gleiche Kurve, sondern verweist auf die Grafik oben.
