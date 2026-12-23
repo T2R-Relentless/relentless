@@ -20,7 +20,7 @@ const HS_WG = {
   /* F66: Trainingszeit der Planwoche, Form-Kurve (Fitness, Ermüdung, Form) und Bereitschaft heute (nur groß) */
   tz:['Trainingszeit', 'Trainingszeit (diese Woche)', 't'], fk:['Form-Kurve', 'Form-Kurve (Fitness, Ermüdung, Form)', 't'], be:['Bereitschaft heute', 'Bereitschaft heute (Einschätzung)', 'g'],
   /* F75: Analysen aus deinen Fahrten; Kennung = Zielseite (30-seitenstruktur) */
-  pef:['Effizienz', 'Aerobe Effizienz (Watt pro Herzschlag)', 't'], pdu:['Ermüdungsresistenz', 'Ermüdungsresistenz (5 Min. nach langer Arbeit)', 't'], psw:['Empfinden', 'Empfinden (wie anstrengend, 1–10)', 't']
+  pef:['Effizienz', 'Aerobe Effizienz (Watt pro Herzschlag)', 't'], pdu:['Ermüdungsresistenz', 'Ermüdungsresistenz (5 Min. nach langer Arbeit)', 't'], psw:['Empfinden', 'Empfinden (Skala 1–10)', 't']
 };
 /* F66: erlaubte Darstellungen je Wert (f66-fachregeln, Trainingswissenschaftler), die erste ist der Standard und entspricht F61/F62.
    z Zahl, r Ring, s 7-Tage-Linie, v Verlauf 7/28 Tage mit Normalbereich, b Wochenbalken, k Form-Kurve, e Bereitschaft. Kein Ring ohne Füllwert,
@@ -236,7 +236,7 @@ function hsEditUi(){
     const dar = HS_WG_F[o.k].flatMap(f => HS_WG_G[f].map(g => { const on = o.f === f && o.g === g, dis = !on && (sum - o.g + g > HS_WG_MAX || O.some((q, x) => x !== i && q.k === o.k && q.f === f));
       return chip(`hs-wf-${i}-${f}${g}`, `hsWgDar(${i},'${f}',${g})`, `<span>${HS_WG_FN[f]} · ${HS_WG_GN[g]}</span>`, on, dis); })).join('');
     const zr = o.f === 'v' ? `<p class="hs-lab">Zeitraum</p><div class="hs-chips" role="group" aria-label="Zeitraum">${(o.k === 'ctl' ? [28] : [7, 28]).map(t => chip(`hs-wz-${i}-${t}`, `hsWgZr(${i},${t})`, `${t} Tage`, o.t === t, false)).join('')}</div>` : '';
-    return `<li class="hs-w hs-wx"><div class="hs-wr"><button class="hs-wt" id="hs-wt-${i}" aria-expanded="${auf}" aria-controls="hs-wd-${i}" onclick="hsWgAuf(${i})"><span class="hs-wlb text-sm font-semibold" aria-hidden="true">${i + 1}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${nm}</span><span class="block text-xs" style="color:var(--mute)"><span>${HS_WG_FN[o.f]} · ${HS_WG_GN[o.g]}</span>${o.f === 'v' ? ` · <span>${o.t} Tage</span>` : ''}</span></span><span class="hs-wch" aria-hidden="true">${svgI(auf ? HS_IC.up : HS_IC.dn, 18)}</span></button>`
+    return `<li class="hs-w hs-wx"><div class="hs-wr"><button class="hs-wt" id="hs-wt-${i}" aria-expanded="${auf}" aria-controls="hs-wd-${i}" onclick="hsWgAuf(${i})"><span class="hs-wlb text-sm font-semibold" aria-hidden="true">${i + 1}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${o.k === 'pdu' ? `<span data-noi18n>${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : nm}</span><span class="block text-xs" style="color:var(--mute)"><span>${HS_WG_FN[o.f]} · ${HS_WG_GN[o.g]}</span>${o.f === 'v' ? ` · <span>${o.t} Tage</span>` : ''}</span></span><span class="hs-wch" aria-hidden="true">${svgI(auf ? HS_IC.up : HS_IC.dn, 18)}</span></button>`
       + ib('hs-wup-' + i, `hsWgMv(${i},-1)`, HS_IC.up, `„${nm}“ nach vorn`, i === 0) + ib('hs-wdn-' + i, `hsWgMv(${i},1)`, HS_IC.dn, `„${nm}“ nach hinten`, i === O.length - 1)
       + ib('hs-del-' + i, `hsWgDel(${i})`, HS_IC.x, `Platz ${i + 1} entfernen`, O.length <= HS_WG_MIN) + `</div>`
       + `<div class="hs-wd" id="hs-wd-${i}"${auf ? '' : ' hidden'}><label class="hs-lab block" for="hs-wg-${i}">Wert</label><select class="inp hs-sel w-full" id="hs-wg-${i}" onchange="hsWgSet(${i},this.value)"><optgroup label="${esc(wkL('Training und Leistung', 'Training and performance'))}">${opt('t', i)}</optgroup><optgroup label="${esc(wkL('Garmin-Uhr', 'Garmin watch'))}">${opt('g', i)}</optgroup></select>`
@@ -257,6 +257,8 @@ function hsDyk(){ hsEdit = false; navGo(null); dykFocus('fx-hs', '#fx-hs'); }
 function hsDykWz(){ hsEdit = false; navGo(null); dykFocus('fx-hswg', '#fx-hswg .hs-wb'); }
 /* F66: Hinweis und „Was ist neu“ zu Darstellung und Größe: Bearbeiten-Modus, erster Platz aufgeklappt, Fokus auf seiner gewählten Darstellung */
 function hsDykDar(){ navGo(null); hsEdit = true; hsWgOffen = 0; hsMsg = ''; render(); dykFocus('fx-hswgd', ['#fx-hswgd .hs-chip[aria-pressed=true]', '#fx-hswgd .hs-chip']); }
+/* F75: Hinweis und „Was ist neu“ zu den Auswertungen: Bearbeiten-Modus, erster Platz aufgeklappt, Fokus auf der Auswahl „Wert“; ändert nichts */
+function hsDykAna(){ navGo(null); hsEdit = true; hsWgOffen = 0; hsMsg = ''; render(); dykFocus('fx-hswgw', '#hs-wg-0'); }
 /* Einheit des Tages ausgeblendet: schmale Pflichtzeile oben mit den Bausteinen der Heute-Karte (heroDay): Krankheitspause (sickHero,
    sickRedLine), „Als erledigt markieren“ (tick) und Befinden (heroTab 'feel', feelBox mit .feelb – Ziel der Sprünge aus hgKf, Coach und 48g/48k).
    Nach dem Planende steht wie dort seasonOver. */

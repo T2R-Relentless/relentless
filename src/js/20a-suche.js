@@ -24,7 +24,7 @@ const SR_T = {
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
-  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung',
+  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite',
   lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
@@ -71,6 +71,7 @@ const SR_SYN = [
   [['hg', 'hgab'], 'schlaf sleep hfv hrv ruhepuls body battery stress'],
   [['commute'], 'arbeitsweg commute arbeit'],
   [['hs', 'hsl', 'hswg'], 'startseite home heute karten widgets gross groesse darstellung verlauf balken bereitschaft'],
+  [['hsana'], 'effizienz aerobe efficiency ermuedungsresistenz durability fatigue resistance empfinden anstrengung effort exertion rpe entkopplung widgets'],
   [['inst'], 'installieren install homescreen'],
   [['fos'], 'saison fortschritt countdown meilensteine skyline prognose zielzeit watt pro kilo season progress milestones'],
   [['ivstopp'], 'stopp ampel pause outdoor traffic light stop interval'],

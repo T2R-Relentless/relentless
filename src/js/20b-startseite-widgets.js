@@ -243,13 +243,21 @@ function hsAnEfW(){
   return {e, zahl:vzSgn(Math.round(e.ch)), gleich:Math.abs(e.ch) < 3, si:ppConf(e, {}, []).ef};
 }
 /* Empfinden: Durchschnitt der Angaben 1 bis 10 je Woche, nach Minuten gewichtet (auch für die Seite psw). Höchstens die letzten 8 Planwochen samt laufender (lauf, nur Umriss); lz letzte abgeschlossene Woche. Nach dem
-   Planende läuft keine Woche mehr. luecke: unter 80 % der gefahrenen Zeit bewertet (oder Fahrten der Woche nicht mehr da), nie hochgerechnet */
+   Planende läuft keine Woche mehr; endete lz vor mehr als 7 Tagen (alt), gibt es keine Zahl „letzte Woche“ mehr, die Balken bleiben.
+   luecke: unter 80 % der gefahrenen Zeit bewertet (oder Fahrten der Woche nicht mehr da), nie hochgerechnet */
 function hsAnEmW(){
-  const lauf = wkVorbei() ? 0 : S.wk, lz = lauf ? S.wk - 1 : S.wk, von = Math.max(1, S.wk - 7), A = srpeWeeks(), L = [];
-  for (let w = von; w <= S.wk; w++) { const x = A.find(q => q.w === w), ges = x ? blWeekRides(w).reduce((s, a) => s + (a.sec || 0), 0) / 60 : 0;
+  const lauf = wkVorbei() ? 0 : S.wk, lz = lauf ? S.wk - 1 : S.wk, von = Math.max(1, S.wk - 7), A = srpeWeeks(), L = [], G = A.length ? hsAnEmZeit() : {};
+  for (let w = von; w <= S.wk; w++) { const x = A.find(q => q.w === w), ges = (G[w] || 0) / 60;
     L.push({w, v:x ? x.s / x.m : null, lauf:w === lauf, luecke:!!x && !(ges > 0 && x.m / ges >= HS_AN_VOLL)}); }
-  const ok = L.filter(q => !q.lauf && q.v != null).length >= 2, z = L.find(q => q.w === lz);
-  return {L, ok, lz, z:ok && z && z.v != null ? z : null, si:ok ? 'mittel' : ''};
+  const ok = L.filter(q => !q.lauf && q.v != null).length >= 2, z = L.find(q => q.w === lz), alt = lz > 0 && !!S.p.start && daysAgo(wkDay(lz, 6)) > 7;
+  return {L, ok, lz, alt, z:ok && !alt && z && z.v != null ? z : null, si:ok ? 'mittel' : ''};
+}
+/* Gefahrene Sekunden je Planwoche, Fahrten einmal geholt. Das Archiv behält gelöschte Fahrten: Fehlt eine dort in S.man und S.hist, zählt sie nur, wenn sie
+   nachgeladen ist (imp) oder älter als 42 Tage (dann hat die App sie selbst aus S.man entfernt). Sonst bliebe die Woche nach dem Löschen „lückenhaft“ */
+function hsAnEmZeit(){
+  const G = {}; if (!S.p || !S.p.start) return G; const da = new Set([...(S.man || []), ...(S.hist || [])].map(r => r && r.id));
+  rideAll().forEach(r => { if (!r.day || (!da.has(r.id) && !r.imp && daysAgo(r.day) < 42)) return; const w = wkOfDate(S.p, r.day); G[w] = (G[w] || 0) + (+r.sec || 0); });
+  return G;
 }
 const hsAnEmSr = (z, mehr) => hsAnSr([...(z.z ? [`Anstrengung im Schnitt ${hsZ1(z.z.v)} von 10`, 'nach Fahrzeit gewichtet', 'letzte Woche'] : []), ...(mehr || [hsAnSi(z.si)])]); /* mehr: größere Plätze, dort steht die Sicherheit sichtbar */
 /* kleine Plätze (nur Zahl) */
@@ -258,11 +266,10 @@ function hsAnKlein(k, nm){
   if (k === 'pdu') nm = `<span data-noi18n>${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>`; /* Trennung nur an dieser Stelle */
   const leer = zus => hgRing(k, {nm, zahl:'–', zus});
   if (k === 'pef') { const z = hsAnEfW(); return z.zahl == null ? leer(z.grund) : hgRing(k, {nm, zahl:z.zahl, einh:'%', zus:z.si === 'gering' ? 'unsicher' : z.gleich ? 'etwa gleich' : `aus ${z.e.n} Fahrten`, sr:hsAnSr(['Watt pro Herzschlag', hsAnSi(z.si)])}); }
-  if (k === 'pdu') { const d = durab(), b = d.best; if (!b) return leer('keine passende Fahrt'); if (b.m5L >= d.fresh) return leer('frisch fehlt');
-    /* deutlich unter frisch und kein Beleg für volle Anstrengung: sehr wahrscheinlich nicht voll gefahren, kein Urteil über die Ausdauer */
-    const kj = `<span data-noi18n>${wkL('nach', 'after')} ${hgZahl(d.kj, 0)} kJ</span>`, nv = d.ratio < .88 && !maxEvid(b);
-    return hgRing(k, {nm, zahl:String(Math.round(d.ratio * 100)), einh:'%', zus:nv ? 'evtl. nicht voll' : d.conf === 'gering' ? 'unsicher' : kj, sr:hsAnSr([`${b.m5L} von ${d.fresh} W`, kj, `Fahrt vom ${fmt(b.day)}`, hsAnSi(d.conf)])}); }
-  const z = hsAnEmW(); if (!z.ok) return leer('ab 2 Wochen'); if (!z.z) return leer('zu wenig bewertet');
+  if (k === 'pdu') { const d = durab(), b = d.best; if (!b) return leer('keine passende Fahrt'); const la = duLage(d); if (la === 'frisch') return leer('frisch fehlt');
+    const kj = `<span data-noi18n>${wkL('nach', 'after')} ${hgZahl(d.kj, 0)} kJ</span>`;
+    return hgRing(k, {nm, zahl:String(Math.round(d.ratio * 100)), einh:'%', zus:la === 'voll' ? 'evtl. nicht voll' : d.conf === 'gering' ? 'unsicher' : kj, sr:hsAnSr([`${b.m5L} von ${d.fresh} W`, kj, `Fahrt vom ${fmt(b.day)}`, hsAnSi(d.conf)])}); }
+  const z = hsAnEmW(); if (!z.ok) return leer('ab 2 Wochen'); if (!z.z) return leer(z.alt ? 'zu lange her' : 'zu wenig bewertet');
   return hgRing(k, {nm, zahl:hsZ1(z.z.v), einh:wkL('von 10', 'of 10'), zus:z.z.luecke ? 'lückenhaft' : 'Anstrengung<br>letzte Woche', sr:hsAnEmSr(z)});
 }
 /* Effizienz als Verlauf: jede Fahrt ein Punkt nach Datum, gerade Linie, bei mehr als 21 Tagen Abstand keine; ohne Band und ohne Punkt „heute“ */
@@ -286,11 +293,11 @@ function hsAnEm(o){
   const [W, H0] = hsWgWH(o.g), H = H0 + 6, f = q => q.toFixed(1), L = z.L, n = L.length, sl = (W - 8) / n, bw = Math.min(sl * .6, 24), y0 = H - 13, Y = v => y0 - v / 10 * (y0 - 6);
   const hi = L.findIndex(q => q.w === z.lz), eng = sl < 24; let s = `<path class="hs-gbl" d="M2 ${f(y0)}H${W - 2}"/>${gr ? `<path class="hs-gbl" d="M2 6H${W - 18}"/><text class="hs-gax" x="${W - 2}" y="9.5" text-anchor="end">10</text>` : ''}`;
   L.forEach((q, i) => { const X = 4 + i * sl + (sl - bw) / 2;
-    if (q.v > 0) s += `<rect class="${q.lauf ? 'hs-gpl' : `hs-gbar${q.luecke ? ' hs-gbl2' : i === hi ? '' : ' hs-gbo'}`}" style="--b:${i * 50}ms" x="${f(X)}" y="${f(Y(q.v))}" width="${f(bw)}" height="${f(y0 - Y(q.v))}"/>`;
+    if (q.v > 0) s += `<rect class="${q.lauf ? 'hs-gpl' : `hs-gbar${q.luecke ? ' hs-gbl2' : i === hi && !z.alt ? '' : ' hs-gbo'}`}" style="--b:${i * 50}ms" x="${f(X)}" y="${f(Y(q.v))}" width="${f(bw)}" height="${f(y0 - Y(q.v))}"/>`;
     /* schmale Balken: jede zweite Woche beschriftet, die gezeigte immer */
-    if (!eng || (hi - i) % 2 === 0) s += `<text class="hs-gax${i === hi ? ' hs-gaxh' : ''}" x="${f(X + bw / 2)}" y="${H - 2}" text-anchor="middle">W${q.w}</text>`; });
-  const la = L.find(q => q.lauf && q.v != null), vor = L.filter(q => !q.lauf && q.v != null && q.w !== z.lz).pop(), pk = v => `<span data-noi18n>${hsZ1(v)}</span>`;
+    if (!eng || (hi - i) % 2 === 0) s += `<text class="hs-gax${i === hi && !z.alt ? ' hs-gaxh' : ''}" x="${f(X + bw / 2)}" y="${H - 2}" text-anchor="middle">W${q.w}</text>`; });
+  const la = L.find(q => q.lauf && q.v != null), vor = L.filter(q => !q.lauf && q.v != null && (z.alt || q.w !== z.lz)).pop(), pk = v => `<span data-noi18n>${hsZ1(v)}</span>`;
   const lg = `<span class="hs-le">${hsAnSi(z.si)}</span>` + (o.g === 4 ? (L.some(q => q.luecke && !q.lauf) ? hsWgLg('hs-lgbl2', 'lückenhaft bewertet') : '') + (la ? hsWgLg('hs-lgpl', 'läuft noch') : '') + '<span class="hs-le">1 = sehr leicht · 10 = maximal</span>' : '');
-  return hsWgGross({...x, zahl:z.z ? hsZ1(z.z.v) : '–', einh:z.z ? wkL('von 10', 'of 10') : '', zus:!z.z ? 'zu wenig bewertet' : z.z.luecke ? 'lückenhaft' : 'letzte Woche',
+  return hsWgGross({...x, zahl:z.z ? hsZ1(z.z.v) : '–', einh:z.z ? wkL('von 10', 'of 10') : '', zus:z.alt ? 'zu lange her' : !z.z ? 'zu wenig bewertet' : z.z.luecke ? 'lückenhaft' : 'letzte Woche',
     sr:hsAnEmSr(z, [vor ? `Woche ${vor.w}</span>: ${pk(vor.v)}<span>` : '', la ? `Woche ${la.w}</span>: ${pk(la.v)}, <span>läuft noch` : '']), svg:`<svg class="hs-gsv" viewBox="0 0 ${W} ${H}" aria-hidden="true" data-noi18n>${s}</svg>`, lg});
 }
