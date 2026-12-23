@@ -95,7 +95,7 @@ test('Antworten: die 12 freigegebenen Beispiele bestehen und sehen aus wie vorge
     const jung = b.person === 'unter 18', r = cisPruef(a, cisAnt(/Training|Übertraining/.test(b.thema) ? 'wissen' : 'ernaehrung', b.grund_roh, b.mehr_roh), {jung});
     eq(r.quelle, 'ki', 'Beispiel ' + b.nr); eq(r.grund, b.grund, 'Kern ' + b.nr); eq(r.mehr.join(' '), b.mehr, 'langer Teil ' + b.nr); ok(!r.mehrWeg, 'kein Satz verloren: ' + b.nr);
     eq(a.$(`cwUiUnten(${JSON.stringify(r)}).replace(/<[^>]+>/g, '')`), b.quellenzeile, 'Quellen ' + b.nr);
-    const F = JSON.parse(a.$(`JSON.stringify(cwFuer(${JSON.stringify(r.cw)}))`)); if (/^Für dich: /.test(b.umrechnung)) eq('Für dich: ' + F.txt, b.umrechnung); else { eq(F.txt, ''); eq(!!F.kg, /Trag dein Gewicht/.test(b.umrechnung), 'Gewicht ' + b.nr); }
+    const F = JSON.parse(a.$(`JSON.stringify(cwFuer(${JSON.stringify(r.cw)}))`)); if (/^Für dich: /.test(b.umrechnung)) eq('Für dich: ' + F.txt, {1:'Für dich: etwa 140 bis 200\u00a0mg Koffein', 4:'Für dich: etwa 85 bis 145\u00a0g Eiweiß am Tag\netwa 20\u00a0g Eiweiß je Mahlzeit'}[b.nr] || b.umrechnung, 'Beispiel ' + b.nr); /* Kurzform seit Korrekturrunde 1 */ else { eq(F.txt, ''); eq(!!F.kg, /Trag dein Gewicht/.test(b.umrechnung), 'Gewicht ' + b.nr); }
     eq(/fx-cwhin/.test(a.$(`cwUiOben(${JSON.stringify(r)})`)), b.nr === 1, 'Hinweis ' + b.nr); a.noErrors();
   }
 });
@@ -114,7 +114,7 @@ test('Prüfung: Zahlen ohne Beleg, Dosierungen, Diagnosen und Marken; fällt nur
 test('Anzeige: Kern, „Für dich“, Hinweis, „Mehr erfahren“, Quelle; Umrechnung nie im Paket und nie vorgelesen; 44 pt', async () => {
   const a = await cisApp('normal'), log = cisFake(a, cisAnt('ernaehrung', 'Ja, meistens schon. Sinnvoll sind [koffein-vor].', 'Der Gewinn ist im Schnitt klein. Dazu passen am Tag [eiweiss-tag].'));
   await cisFrag(a, 'Bringt Koffein vor dem Rennen etwas?'); const t = a.text(), el = q => a.w.document.querySelector(q);
-  ok(/Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht \(höchstens 200 mg\)/.test(t)); ok(/Für dich:\s*Koffein: etwa 140 bis 200 mg \(Obergrenze 200 mg\) · Eiweiß am Tag: etwa 85 bis 145 g/.test(t), 'Umrechnung'); ok(/Nur für gesunde Erwachsene/.test(t)); ok(/Mehr erfahren/.test(t)); ok(/Quellen: ISSN 2021 · EFSA 2015/.test(t));
+  ok(/Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht \(höchstens 200 mg\)/.test(t)); ok(/Für dich:\s*etwa 140 bis 200\u00a0mg Koffein\s*etwa 85 bis 145\u00a0g Eiweiß am Tag/.test(t), 'Umrechnung'); ok(/Nur für gesunde Erwachsene/.test(t)); ok(/Mehr erfahren/.test(t)); ok(/Quellen: ISSN 2021 · EFSA 2015/.test(t));
   ok(el('#fx-cowumehr summary').getBoundingClientRect().height >= 44 && !el('#fx-cowumehr').open, 'zugeklappt, 44 pt'); eq(el('#fx-cwfuer').closest('details'), null, 'Umrechnung außerhalb');
   const live = a.$('coWuLiveTxt(coWuSt)'); ok(!/140|85 bis/.test(live), 'nicht vorgelesen'); ok(/Nur für gesunde Erwachsene/.test(live), 'Hinweis wird vorgelesen'); ok(!/140|145/.test(a.$('JSON.stringify(coWuSt.res)')), 'nicht im Ergebnis');
   ok(/Bis zu fünf Nachfragen/.test(t), 'fünf Nachfragen'); await cisFrag(a, 'Und sind 145 g Eiweiß bei 72 kg genug?', true); const p = log[1]; eq(p.verlauf.length, 1); eq(p.verlauf[0].thema, 'ernaehrung'); ok(!/72|145|140/.test(JSON.stringify(p.verlauf) + p.wunsch), 'Verlauf und Frage ohne Gewicht: ' + p.wunsch);
@@ -124,9 +124,9 @@ test('Anzeige: Kern, „Für dich“, Hinweis, „Mehr erfahren“, Quelle; Umre
 
 test('Umrechnung: nur mit echtem Gewicht zwischen 40 und 120 kg, Koffein nur mit Geburtsdatum, ab 50 Zusatz, unter 18 nichts', async () => {
   const cw = {f:['koffein-vor', 'eiweiss-tag'], koff:1}, F = (a, c) => JSON.parse(a.$(`JSON.stringify(cwFuer(${JSON.stringify(c || cw)}))`));
-  const a = await cisApp('normal'); a.$('S.p.weight = 100'); ok(/Koffein: höchstens 200 mg ·/.test(F(a).txt), 'beide Werte an der Grenze'); a.$('S.p.weight = 130'); eq(F(a), {txt:'', kg:0, geb:0}); a.$('S.p.weight = 38'); eq(F(a).txt, '');
-  a.$('S.p.weight = 72'); eq(F(a, {f:['kh-ruhetag', 'kh-trainingstag']}).txt, 'Kohlenhydrate am Tag an lockeren Tagen: etwa 220 bis 360 g · Kohlenhydrate am Tag an langen oder harten Tagen: etwa 430 bis 720 g'); eq(F(a, {f:['trinken', 'kh-lang']}).txt, '', 'je Stunde nie');
-  const b = await cisApp('ohne_alter'); eq(F(b), {txt:'Eiweiß am Tag: etwa 85 bis 145 g', kg:0, geb:1}); cisFake(b, cisAnt('ernaehrung', 'Sinnvoll sind [koffein-vor].')); await cisFrag(b, 'Wie viel Koffein vor dem Rennen?'); ok(/Geburtsdatum eintragen/.test(b.text())); ok(!/Für dich/.test(b.text()));
+  const a = await cisApp('normal'); a.$('S.p.weight = 100'); ok(/^höchstens 200\u00a0mg Koffein\n/.test(F(a).txt), 'beide Werte an der Grenze'); a.$('S.p.weight = 130'); eq(F(a), {txt:'', kg:0, geb:0}); a.$('S.p.weight = 38'); eq(F(a).txt, '');
+  a.$('S.p.weight = 72'); eq(F(a, {f:['kh-ruhetag', 'kh-trainingstag']}).txt, 'etwa 220 bis 360\u00a0g Kohlenhydrate an einem lockeren Tag\netwa 430 bis 720\u00a0g Kohlenhydrate an einem langen oder harten Tag'); eq(F(a, {f:['trinken', 'kh-lang']}).txt, '', 'je Stunde nie');
+  const b = await cisApp('ohne_alter'); eq(F(b), {txt:'etwa 85 bis 145\u00a0g Eiweiß am Tag', kg:0, geb:1}); cisFake(b, cisAnt('ernaehrung', 'Sinnvoll sind [koffein-vor].')); await cisFrag(b, 'Wie viel Koffein vor dem Rennen?'); ok(/Geburtsdatum eintragen/.test(b.text())); ok(!/Für dich/.test(b.text()));
   b.w.cwZu('geb'); await b.tick(150); ok(b.w.document.getElementById('fx-age'), 'Knopf führt zum Geburtsdatum');
   const c = await cisApp('ohne_gewicht'); eq(F(c).kg, 1); eq(F(c).txt, '', 'nie mit dem Ersatzwert'); cisFake(c, cisAnt('ernaehrung', 'Dazu passen [eiweiss-tag].')); await cisFrag(c, 'Wie viel Eiweiß am Tag?'); ok(/Trag dein Gewicht ein, dann rechne ich dir die Menge aus/.test(c.text())); c.w.cwZu('kg'); await c.tick(150); ok(c.w.document.getElementById('wfKg'), 'Knopf führt zum Gewicht');
   const d = await cisApp('ab50'); eq(cisPruef(d, cisAnt('ernaehrung', 'Sinnvoll sind [koffein-vor].'), {}).cw.alt, 1); eq(cisPruef(a, cisAnt('ernaehrung', 'Sinnvoll sind [koffein-vor].'), {alter:56}).cw.alt, 1, 'Alter aus der Frage'); eq(F(d, {...cw, jung:1}).txt, '');

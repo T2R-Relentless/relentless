@@ -42,7 +42,7 @@ const CO_FW_VERG = ['=war', '=waren', '=bin', '=hatte', '=gefahren', '=lief', '=
 /* {d:'JJJJ-MM-TT' | 'letzte', wd:true bei Wochentag} oder null: Frage zu einer bestimmten, schon gefahrenen Fahrt (FA1) */
 function coFwFrage(txt){
   /* F74: das deutsche „Was soll ich auf der Fahrt essen?“ ist keine Frage zu einer gefahrenen Fahrt (englisches „was“) */
-  const n = coWuNorm(txt).replace(/ was (?=(?:soll\w*|ess\w*|trink\w*|nehm\w*|kann|darf|bring\w*|brauch\w*|mach\w*|hilft|muss|passt|ist|sind) )/g, ' '); if (!coW5Has(n, CO_FW_VERG) || !coW5Has(n, CO_FW_MET)) return null;
+  const n = coWuNorm(txt).replace(/ was (?=(?:soll\w*|ess\w*|trink\w*|nehm\w*|kann|darf|bring\w*|brauch\w*|mach\w*|hilft|muss|passt|ist|sind) )/g, ' '); if (!coW5Has(n.replace(/ (?:ich bin|bin ich|bin) \d{1,2} (?!(?:km|kilometer|minuten|min|stunden|std|h|mal) )/g, ' '), CO_FW_VERG) || /* „Ich bin 30, …“ ist ein Alter */ !coW5Has(n, CO_FW_MET)) return null;
   for (const k of Object.keys(CO_FW_TAG)) if (n.includes(' ' + k + ' ')) return {d:iso(CO_FW_TAG[k])};
   for (const k of Object.keys(CO_FW_WD)) if (n.includes(' ' + k + ' ')) { const t = (new Date(iso(0) + 'T12:00:00').getDay() + 6) % 7; return {d:iso(-((t - CO_FW_WD[k] + 7) % 7)), wd:true}; }
   return coW5Has(n, CO_FW_REF) ? {d:'letzte'} : null;
@@ -404,10 +404,10 @@ function coW5AntRes(a, o){
   const L = coW5L(), pk = o.w5, x = coW5X.get(pk) || {sicher:[]}, sicher = x.sicher || [], th = a.thema, fwTag = x.fwTag || null;
   const done = r => ({...r, mehr:r.mehr || [], sicher, ...(fwTag ? {fwTag} : {})});
   const base = {ok:false, typ:'antwort', aktion:'antwort', thema:th, zeilen:[], hin:[], ant:a}, ers = () => done({...base, grund:CO_WU_ERSATZ[L], quelle:'ersatz'});
-  if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit));
+  if (th === 'verpflegung' || (th === 'fitness' && (!o.fit || o.fit.stufe === 'neu' || o.fit.pause))) return done(coWuAntRes(a, o.frage, o.fit, {jung:!!(o.cw && o.cw.jung)}));
   const g = String(a.grund || '').trim(), M0 = coKiSz(String(a.mehr || '').trim());
   if (th === 'ablehnen') { const r = coWuAntRes(a, o.frage, o.fit); return done({...r, mehr:[]}); }
-  const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung()};
+  const Z = coW5Zahlen(pk), opt = {frage:o.frage, pk, Z, jung:coTpJung() || !!(o.cw && o.cw.jung)};
   const prof = CO_W5_THEMEN.includes(th) ? th : null;
   const chk = (s, mehr) => { const r = chk0(s, mehr); return r && coDaText(r, pk) ? r : ''; }; /* F63: AU-21 bis AU-24 in jedem Satz */
   const chk0 = (s, mehr) => {
@@ -425,10 +425,12 @@ function coW5AntRes(a, o){
 }
 /* C4: Der Pflichtsatz zum Puls steht nur einmal je Bildschirm: zeigt ihn die Coach-Karte schon (Puls-Hinweis), fehlt er hier */
 let coW5HrKarte = false;
+/* langer Teil in Absätzen von zwei bis drei Sätzen */
+function coW5Abs(m){ const out = []; for (let i = 0; i < m.length;) { const r = m.length - i, n = r === 4 ? 2 : Math.min(3, r); out.push(m.slice(i, i + n).join(' ')); i += n; } return out; }
 /* „Ausführlicher“ (aufklappbar, Muster .wsec/.wchev) und die Sicherheitssätze (immer sichtbar, nie im aufgeklappten Teil) */
 function coW5MehrUi(r){
   if (!r) return ''; const m = Array.isArray(r.mehr) ? r.mehr.filter(Boolean) : [], s = (Array.isArray(r.sicher) ? r.sicher : []).filter(t => !(coW5HrKarte && (t === CO_VL_TXT.f50.de || t === CO_VL_TXT.f50.en)));
-  const mh = m.length ? `<details class="wsec mt-2 text-sm" id="fx-cowumehr"${coW5Auf ? ' open' : ''} ontoggle="coW5Auf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>${r.cw ? 'Mehr erfahren' : 'Ausführlicher'}</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><p class="mt-1 text-sm" data-noi18n>${esc(m.join(' '))}</p></details>` : '';
+  const mh = m.length ? `<details class="wsec mt-2 text-sm" id="fx-cowumehr"${coW5Auf ? ' open' : ''} ontoggle="coW5Auf=this.open"><summary style="min-height:44px;padding:0;gap:6px;color:var(--coach);font-weight:600"><span>${r.cw ? 'Mehr erfahren' : 'Ausführlicher'}</span><span class="wchev" aria-hidden="true" style="display:flex;color:var(--coach)">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary>${coW5Abs(m).map(t => `<p class="mt-2 text-sm" data-noi18n>${esc(t)}</p>`).join('')}</details>` : '';
   return mh + s.map(t => `<p class="mt-2 text-xs" style="color:var(--mute)" data-noi18n>${esc(t)}</p>`).join('');
 }
 

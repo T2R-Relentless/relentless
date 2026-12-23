@@ -82,7 +82,7 @@ test('Vorjahr ohne Daten (HV7) und Fahrt nicht gefunden (FA1): fester Text lokal
   await cvSend(a, 'Wie war meine Fahrt am Montag?'); eq(f.n(), 0); ok(/Zu diesem Tag finde ich keine Fahrt/.test(a.text()), 'FA1-Text');
   const b = await cvApp(), g = cvFake(b); b.page(null);
   /* F74: Abnehmen, Nahrungsergänzung und Übertraining beantwortet Caden (coach-wissen.test.js); lokal bleiben Schwangerschaft, Medikamente, Doping und Diagnosen */
-  for (const [q, re] of [['Kann ich nach dem Wochenbett wieder einsteigen?', /Dazu gebe ich keine Trainingsempfehlung/], ['Hilft Testosteron beim Radfahren?', /Zu Doping gebe ich dir keine Auskunft/], ['Habe ich einen Nährstoffmangel?', /Ob dahinter etwas Gesundheitliches steckt, kann ich nicht beurteilen/]]) {
+  for (const [q, re] of [['Kann ich nach dem Wochenbett wieder einsteigen?', /Dazu gebe ich keine Trainingsempfehlung/], ['Hilft Testosteron beim Radfahren?', /Zu Dopingmitteln rate ich dir nichts/], ['Habe ich einen Nährstoffmangel?', /Ob dahinter etwas Gesundheitliches steckt, kann ich nicht beurteilen/]]) {
     b.w.coWuDrop(1); await cvSend(b, q); eq(g.n(), 0, 'nicht gesendet: ' + q); ok(re.test(b.text()), 'Absage: ' + q); ok(!/Mehr/.test(b.$("document.getElementById('fx-cowu').innerText")), 'ohne Mehr'); }
   ok(!/Kalorien|Kreatin|übertrain|Wochenbett|calories/i.test(JSON.stringify(b.$('S.coach.gd') || [])), 'kein Gedächtnis-Eintrag');
   b.w.coWuDrop(1); await cvSend(b, 'Brauche ich Schmerzmittel nach dem Rennen?'); eq(g.n(), 0); ok(/^gesund$|^antwort$/.test(b.$('coWuSt.st')) && !/ki/.test(b.$('(coWuSt.res || {}).quelle || ""')), 'Medikamente: lokaler Weg');

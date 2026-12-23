@@ -9,6 +9,8 @@ function kofMg(p){
   const r = v => Math.min(200, Math.round(kg * v / 10) * 10); return [r(2), r(3)];
 }
 const kofTxt = p => { const m = kofMg(p); return !m ? '2 bis 3 mg pro kg, höchstens 200 mg' : m[0] >= m[1] ? `höchstens ${m[1]} mg` : `etwa ${m[0]} bis ${m[1]} mg`; };
+/* ohne Geburtsdatum steht dabei, für wen das gilt */
+const kofErw = p => ageOf(p || {}) >= 18 ? '' : ' Nur für Erwachsene.';
 const isComm = p => p.commuter === undefined ? p.commute.some(Boolean) : !!p.commuter;
 const legOf = (p, i) => comLeg(p);
 const capOf = (p, i) => p.perDay && p.dayMin ? (p.dayMin[i] || 0) : 999;

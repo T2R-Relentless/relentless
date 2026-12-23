@@ -389,8 +389,8 @@ async function siSprich(t, nurSys){
 }
 /* Nach einer Frage per Sprache (coWuNachSend): Antwort vorlesen, wenn eingeschaltet. Gilt genau einmal je Senden. */
 const siFrisch = () => { const t = siLetzt; siLetzt = 0; return t > 0 && Date.now() - t < (siSv ? 90e3 : 45e3); }; /* gilt nur für die eben gesendete Frage */
-function siNachAntwort(t){ if (!siFrisch()) return; if (siSv && coWuSt.st === 'vorschlag' && t) t += ' ' + trTxt('Noch ist nichts geändert. Tipp auf die Karte, wenn du es so willst.'); /* T3 */
-  if (siVor() && t) siSprich(t); }
+function siNachAntwort(t, nurSys){ if (!siFrisch()) return; if (siSv && coWuSt.st === 'vorschlag' && t) t += ' ' + trTxt('Noch ist nichts geändert. Tipp auf die Karte, wenn du es so willst.'); /* T3 */
+  if (siVor() && t) siSprich(t, nurSys); }
 /* Gesundheitskasten nach einer Frage per Sprache: nur dessen fester Text, bei Warnzeichen also nur der Warntext (B13) */
 function siNachGesund(){
   const f = siFrisch();
