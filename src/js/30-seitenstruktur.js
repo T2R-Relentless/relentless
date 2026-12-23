@@ -209,8 +209,10 @@ const PP_ICO = {
 const PP_T = {pcp:'Leistungskurve und Schwelle', pef:'Aerobe Effizienz', pdu:'Ermüdungsresistenz', psw:'Belastung aus Empfinden', pmor:'Morgenwerte'};
 const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'sperf'};
 let ppMemo = {k:null, v:null};
+/* F75: Kurzwerte der drei Auswertungen im Schlüssel, damit ein nachgetragenes oder geändertes Empfinden (oder Gewicht) sofort wirkt */
+function ppKurz(){ const e = efTrend(), d = durab(); return [e.n, e.ch, e.dec, d.n, d.ratio, d.kj, srpeWeeks().map(x => [x.w, x.n, x.s, x.t])]; }
 function ppParts(){
-  const k = JSON.stringify([(S.man || []).length, (S.hist || []).length, Object.keys((S.p && S.p.exe) || {}).length, S.p && S.p.ftp, S.allOut, S.mo && Object.keys(S.mo).length, S.p && S.p.hrMax, S.p && S.p.lthr, iso(0)]);
+  const k = JSON.stringify([(S.man || []).length, (S.hist || []).length, Object.keys((S.p && S.p.exe) || {}).length, S.p && S.p.ftp, S.allOut, S.mo && Object.keys(S.mo).length, S.p && S.p.hrMax, S.p && S.p.lthr, iso(0), ppKurz()]);
   if (ppMemo.k !== k) ppMemo = {k, v:perfPage('parts')};
   return ppMemo.v;
 }

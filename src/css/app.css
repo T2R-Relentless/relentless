@@ -861,6 +861,10 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 /* F61: Personalisierte Startseite. Werte-Reihe frei belegbar (2–8, Reihen zu 4), jeder Wert ein Knopf; Farbe je Wert fest, nie nach Wert */
 :root{--hgc-wo:#0b5560;--hgc-tsb:#56657d}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#b3bfd1}
 .hg-k-wo{--hgm:var(--hgc-wo)}.hg-k-tsb{--hgm:var(--hgc-tsb)}
+/* F75: Effizienz, Durchhalten, Empfinden */
+:root{--hgc-pef:#1d7fa6;--hgc-pdu:#4a6fa5;--hgc-psw:#6b5aa6}:root[data-theme=dark]{--hgc-pef:#6cc4e8;--hgc-pdu:#9db8e0;--hgc-psw:#b3a5ea}
+.hg-k-pef{--hgm:var(--hgc-pef)}.hg-k-pdu{--hgm:var(--hgc-pdu)}.hg-k-psw{--hgm:var(--hgc-psw)}
+.hs-wz .hg-k-pdu .hg-rgn{font-size:.69rem;line-height:.864rem;letter-spacing:-.025em}.hs-wz .hg-k-pef.leer .hg-rgx{padding:0 6px}.hs-wz .hg-k-pdu .hg-rgn::before{margin-right:3px}.hs-wz .hg-k-psw.hg-fz:not(.leer) .hg-rgz{top:20px;font-size:1.25rem}
 .hg-rgtk{stroke:var(--mute);stroke-width:1.6;stroke-linecap:butt}
 .hs-wz{margin-top:0;gap:10px 4px}.hs-wz:not(.mit-bb){grid-template-columns:repeat(var(--hsn,4),minmax(0,1fr))}
 .hs-wz.mit-bb > .hs-wb:nth-child(4){grid-column:5}
@@ -923,7 +927,7 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-le i.hs-lgb{height:8px;vertical-align:0;opacity:.3}.hs-le i.hs-lgo{height:0;border-top:1.5px dashed var(--mute);background:none;opacity:.8}
 .hs-le i.hs-lg0,.hs-le i.hs-lgref{height:0;border-top:1.5px dashed var(--mute);background:none}
 .hs-le i.hs-lgbar{height:8px;vertical-align:0}.hs-le i.hs-lgpl{height:8px;vertical-align:0;background:none;border:1px solid var(--mute)}
-.hs-gbar{fill:var(--hgm)}.hs-gbo{opacity:.55}.hs-gpl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2}
+.hs-gbar{fill:var(--hgm)}.hs-gbo{opacity:.55}.hs-gbl2{opacity:.28}.hs-le i.hs-lgbl2{height:8px;vertical-align:0;opacity:.28}.hs-gpl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2}
 .hs-gbl{stroke:var(--line);stroke-width:1}.hs-gref{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
 .hs-gax{font-size:9.5px;fill:var(--mute);font-family:inherit}.hs-gaxh{fill:var(--ink);font-weight:700}
 /* Form-Kurve: Farben wie die Formkurven-Seite (Fitness Teal, Ermüdung Pink, Form fest), Prognose gestrichelt auf blassem Grund */

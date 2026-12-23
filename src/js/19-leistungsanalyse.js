@@ -159,7 +159,7 @@ function efTrend(){
   if (rs.length < 4) return {n:rs.length, hot:hot.length, rs};
   const k = Math.min(3, Math.floor(rs.length / 2)), a = rs.slice(0, k), b = rs.slice(-k), avg = l => l.reduce((s, r) => s + r.ef, 0) / l.length;
   const ch = (avg(b) / avg(a) - 1) * 100, dRec = rs.slice(-3).filter(r => r.dec != null), dec = dRec.length ? dRec.reduce((s, r) => s + r.dec, 0) / dRec.length : null;
-  return {n:rs.length, hot:hot.length, rs, ch, dec, conf:rs.length >= 6 ? 'mittel' : 'gering'};
+  return {n:rs.length, hot:hot.length, rs, ch, dec, nDec:dRec.length, conf:rs.length >= 6 ? 'mittel' : 'gering'};
 }
 function durab(){
   const rs = perfRides(42), fresh = Math.max(0, ...rs.map(r => r.m5 || 0)), long = rs.filter(r => r.m5L > 0);
@@ -168,9 +168,11 @@ function durab(){
   return {n:long.length, fresh, best:b, ratio:b.m5L / fresh, kj:Math.round(15 * kg), conf:long.length >= 3 ? 'mittel' : 'gering'};
 }
 function srpeWeeks(){
-  const wk = {}; Object.entries((S.p && S.p.exe) || {}).forEach(([k, e]) => { if (!e.rpe || !e.sec) return; const w = +k.split('-')[0]; wk[w] = wk[w] || {w, s:0, t:0, n:0}; wk[w].s += e.rpe * e.sec / 60; wk[w].t += e.tss || 0; wk[w].n++; });
+  const wk = {}; Object.entries((S.p && S.p.exe) || {}).forEach(([k, e]) => { if (!e.rpe || !e.sec) return; const w = +k.split('-')[0]; wk[w] = wk[w] || {w, s:0, t:0, n:0, m:0}; wk[w].m += e.sec / 60; /* m: bewertete Minuten (F75, Abdeckung) */ wk[w].s += e.rpe * e.sec / 60; wk[w].t += e.tss || 0; wk[w].n++; });
   return Object.values(wk).filter(x => x.n >= 2 && x.t > 0).sort((a, b) => a.w - b.w).map(x => ({...x, r:x.s / x.t}));
 }
+/* Sicherheit der drei Auswertungen, für die Seiten (perfPage) und die Widgets der Startseite (F75) */
+const ppConf = (ef, du, sw) => ({ef:ef.n >= 4 ? ef.conf : '', du:du.best ? du.conf : '', sw:sw.length >= 2 ? 'mittel' : ''});
 /* Morgenwerte: Ruhepuls, HRV (rMSSD), Schlaf. Abweichung vom eigenen Normalbereich */
 function morStat(){
   const mo = S.mo || {}, ds = Object.keys(mo).sort(), td = lstr(new Date()), base = ds.filter(d => daysAgo(d) >= 8 && daysAgo(d) <= 37), last7 = ds.filter(d => daysAgo(d) <= 6);
@@ -238,7 +240,7 @@ function perfPage(part){
       return `<table class="wtab mt-2"><thead><tr><th>Woche</th><th>Empfinden × Min.</th><th>TSS</th><th>Verhältnis</th></tr></thead><tbody>${sw.slice(-4).map(x => `<tr><td>${x.w}</td><td>${Math.round(x.s)}</td><td>${Math.round(x.t)}</td><td>${f1(x.r)}</td></tr>`).join('')}</tbody></table>
       <p class="mt-2 text-sm">${ch >= 20 ? 'Die Einheiten fühlen sich diese Woche deutlich härter an als die gemessene Belastung erwarten lässt. Das ist oft ein frühes Zeichen von Ermüdung: Schlaf, Essen und ein lockerer Tag helfen.' : ch <= -20 ? 'Gleiche Belastung fühlt sich leichter an als zuletzt. Ein gutes Zeichen für deine Form.' : 'Empfinden und gemessene Belastung passen zusammen.'}</p>`; })();
   const swInfo = `<details class="mt-2 text-xs" style="color:var(--mute)"><summary class="cursor-pointer" style="color:var(--teal)">Wie wird das berechnet?</summary><p class="mt-1">Session-RPE nach Foster: Empfinden (1–10) × Dauer in Minuten. Die Methode ist gut untersucht und zuverlässig (${pLink('Haddad et al. 2017', 'haddad')}). Die App vergleicht das Verhältnis zum TSS der Woche mit den Wochen davor. Ein Hinweis kommt ab 20 % Abweichung, das ist ein Orientierungswert.</p></details>`;
-  if (part === 'parts') return {cp, ef, du, sw, fe, kg, ftpSug, ao:ftpAo, cpB:cpB + cpInfo, efB:efB + efInfo, duB:duB + duInfo, swB:swB + swInfo, conf:{cp:cp && cp.ok ? cp.conf : '', ef:ef.n >= 4 ? ef.conf : '', du:du.best ? du.conf : '', sw:sw.length >= 2 ? 'mittel' : ''}};
+  if (part === 'parts') return {cp, ef, du, sw, fe, kg, ftpSug, ao:ftpAo, cpB:cpB + cpInfo, efB:efB + efInfo, duB:duB + duInfo, swB:swB + swInfo, conf:{cp:cp && cp.ok ? cp.conf : '', ...ppConf(ef, du, sw)}};
   return `<section class="panel p-5"><p class="hd text-xl font-semibold">Leistungsanalyse${fnMark()}</p>
     ${ftpSug}${ftpAo}<div class="mt-4 space-y-4">${blk('Schwelle aus deiner Leistungskurve', cp.ok ? cp.conf : '', cpB + cpInfo)}${blk('Aerobe Effizienz und Entkopplung', ef.n >= 4 ? ef.conf : '', efB + efInfo)}${blk('Ermüdungsresistenz', du.best ? du.conf : '', duB + duInfo)}${blk('Belastung aus deinem Empfinden', sw.length >= 2 ? 'mittel' : '', swB + swInfo)}${blk('Morgenwerte (optional)', '', morCard(false))}</div>${fnStern('Aus allen hochgeladenen Fahrten der letzten Wochen, mit Watt, Puls und deinem Empfinden zusammen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.')}</section>`;
 }
