@@ -535,7 +535,7 @@ test('KI-Coach: Schalter auf der Nachtwerte-Seite und in den Coach-Einstellungen
   const a = await htKiApp(), sw = () => [...a.w.document.querySelectorAll('.hgKiOk')]; a.$("navGo('state')"); a.$("goPg('shg')"); eq(sw().length, 1, 'Schalter auf der Seite'); eq(sw()[0].checked, false, 'Standard aus');
   sw()[0].click(); eq(a.$('!!S.hgKi'), true); eq(sw()[0].checked, true); ok(sw()[0].closest('label').getBoundingClientRect().height >= 44);
   a.$("navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-coach')"); eq(sw().length, 1, 'Schalter in der Pro-Karte'); eq(sw()[0].checked, true); const t = a.w.document.getElementById('fx-coteam').textContent;
-  ok(/Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl/.test(t) && /Ohne die Zustimmung oben auch keine Einschätzung daraus/.test(t) && /„Frag den Coach“ bekommt davon nichts/.test(t), 'Zusage angepasst'); ok(!/Nie: Name, Gesundheitswerte wie/.test(t), 'alte Zusage weg');
+  ok(/Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl/.test(t) && /Ohne die Zustimmung oben auch keine Einschätzung daraus/.test(t) && /„Frag Caden“ bekommt davon nichts/.test(t), 'Zusage angepasst'); ok(!/Nie: Name, Gesundheitswerte wie/.test(t), 'alte Zusage weg');
   sw()[0].click(); eq(a.$('S.hgKi'), undefined);
   a.w.__iMiss = new Map(); await a.en(); a.$("goPg('set-coach')"); a.w.document.querySelectorAll('details').forEach(d => { d.open = true; }); eq([...a.w.__iMiss.keys()], [], 'Englisch vollständig'); a.w.setLang('de');
   a.$("S.coach.team = ''; render()"); eq(sw().length, 0, 'ohne Pro-Code kein Schalter'); a.$("navGo('state')"); a.$("goPg('shg')"); eq(sw().length, 0); a.$("S.coach.team = 'x'; delete S.hgOk; render()"); eq(sw().length, 0, 'ohne Nachtwerte-Zustimmung kein Schalter'); a.noErrors();

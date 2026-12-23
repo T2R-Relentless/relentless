@@ -20,10 +20,10 @@ const SR_T = {
   ms:'Fitness-Checks', check:'Plan-Check', subs:'Rennen der Saison', evedit:'Events bearbeiten', lim:'Zeitlimit des Events', evall:'Einschätzung je Rennen', tpshort:'Zwei Rennen kurz nacheinander',
   form:'Formkurve', pb:'Bestwerte', mmprof:'Leistungsprofil', vo2:'VO2max', tsslb:'Trainingsbelastung (TSS)', logbook:'Logbuch', up:'Fahrt hochladen', trace:'Fahrtbewertung', route:'Höhenprofil',
   mfday:'Zwei Fahrten an einem Tag', ex:'Kraftübungen', mob:'Mobilitätsroutinen', seq:'Übungsablauf mit Tönen', sci:'Wissen', exp:'Export', fw:'Wochenpaket für Garmin', garmin:'Garmin Connect verbinden',
-  imp:'Ältere Garmin-Fahrten importieren', backup:'Sicherung speichern', bkcloud:'Sicherung in der Cloud', plans:'Meine Pläne', coauto:'Automatische Entlastung', copu:'Morgennachricht des Coachs',
+  imp:'Ältere Garmin-Fahrten importieren', backup:'Sicherung speichern', bkcloud:'Sicherung in der Cloud', plans:'Meine Pläne', coauto:'Automatische Entlastung', copu:'Morgennachricht des Coachs', coname:'Vorname für den Coach',
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
-  rzwp:'Reisen in der Woche', coach:'Persönlicher Coach', coki:'Pro-Version', cowu:'Frag den Coach', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
+  rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung',
   lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen'
 };
@@ -33,7 +33,7 @@ const SR_SET = {
   'set-hr':['hr', 'Maximale Herzfrequenz, Schwellenpuls und Wattmesser.'], 'set-wf':['wf', 'Körpergewicht und FTP, gemessen oder geschätzt.'], 'set-age':['age', 'Geburtsdatum für die Erholung nach Alter.'],
   'set-health':[null, 'Wichtiger Hinweis vor dem Training.'], 'set-sq':['sq', 'Töne, Ansagen und Übergänge der Übungen.'], 'set-wx':['wx', 'Ort für Wettervorhersage und Kleidungstipp.'],
   'set-gm':['gmc', 'Fahrten und Gesundheitsdaten von Garmin holen.'], 'set-priv':['priv', 'Anonyme Statistik ein- oder ausschalten.'], 'set-rz':[null, 'Plan für Reisen mit oder ohne Rad.'],
-  'set-coach':[null, 'Tägliche Nachricht, Frag den Coach und Pro.']
+  'set-coach':[null, 'Tägliche Nachricht, Frag Caden und Pro.']
 };
 /* Wissen: Abschnitt → [Titel, Untertitel] wie auf der Seite Wissen */
 const SR_W = {'w-calc':['Dein Verpflegungsrechner', 'Persönliche Mengen für heute und dein Event'], 'w-alltag':['Ernährung im Alltag', 'Kohlenhydrate nach Trainingslast, Eiweiß, Mikronährstoffe'],
@@ -60,7 +60,7 @@ const SR_SYN = [
   [['age', 'set-age'], 'alter age geburtsdatum birthday'],
   [['shift', 'vac'], 'pause krank krankheit sick'],
   [['move', 'day', 'woplan'], 'tauschen verschieben swap move'], [['day', 'woplan'], 'tag nicht moeglich sperren woche planen block plan week'],
-  [['coach', 'cowu', 'set-coach', 'coki', 'copu'], 'coach ki ai assistent fragen pro'],
+  [['coach', 'cowu', 'set-coach', 'coki', 'copu'], 'coach ki ai assistent fragen pro caden persoenlicher personal trainer'],
   [['check', 'seasonchk'], 'ziel goal zielzeit'],
   [['form', 'tsslb'], 'ctl atl tsb fitness ermuedung fatigue'],
   [['vo2', 'v2r', 'vo2g'], 'vo2max sauerstoff oxygen'],

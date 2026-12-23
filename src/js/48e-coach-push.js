@@ -101,7 +101,7 @@ function copuTeasers(){
       const x = W.plan[j] || null;
       if (vacOn(p, datum) || (j === i && S.blocked && S.blocked[i])) { out.push({datum, aus:true}); continue; }
       let text;
-      if (ruhig || (x && ['sick', 'neck', 'inj'].includes(x.feel))) text = T.leer;
+      if (ruhig || (x && ['sick', 'neck', 'inj'].includes(x.feel)) || (k === 0 && coFertig(t0))) text = T.leer; /* F73: heute schon erledigt */
       else {
         const art = copuArt(x, W.kr(j), W.recw);
         /* PU-4: frische Vorhersage mit Gewitter oder Böen ab 60 km/h an einem Tag draußen → neutraler Satz */
@@ -246,7 +246,7 @@ function copuSec(){
     : su === 'none' ? `<p class="mt-2 text-sm" style="color:#9a6a00">Dieser Browser kann keine Benachrichtigungen empfangen.</p>` : '';
   return `<section class="panel mt-3 p-4" id="fx-copu"><div class="flex items-center gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(COPU_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Morgen-Benachrichtigung</p></div>
     ${infoK('Was verlässt bei der Benachrichtigung das Gerät?', `
-      <p>Jeden Morgen zur gewählten Uhrzeit eine kurze Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Absender ist „Relentless Coach“, ohne deinen Namen.</p>
+      <p>Jeden Morgen zur gewählten Uhrzeit eine kurze Nachricht zur Einheit des Tages, auch wenn die App geschlossen ist. Absender ist „Coach Caden“, ohne deinen Namen.</p>
       <p>Der Server der App (Netlify, Frankfurt) speichert die Push-Adresse dieses Geräts, Uhrzeit, Zeitzone, Sprache und bis zu 7 kurze Sätze zu deinem Plan, ohne Namen und Befinden. Zugestellt wird über Apple, Google oder Mozilla, auch in den USA.</p>
       <p>Ausschalten löscht den Eintrag sofort, sonst nach 30 Tagen ohne App.</p>`)}${hint}
     <label class="mt-3 flex items-center gap-3 font-semibold" style="min-height:44px${co ? '' : ';opacity:.55'}"><input id="copuOn" type="checkbox" style="width:22px;height:22px" ${on ? 'checked' : ''} ${co && !copuBusy ? '' : 'disabled'} onchange="copuSchalter(this.checked)"> Morgens benachrichtigen</label>

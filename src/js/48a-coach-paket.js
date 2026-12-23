@@ -69,6 +69,12 @@ function coIll(){
   out.injOk = inj.ok && ddiff(inj.ok, t0) <= 1 && ddiff(inj.ok, t0) >= 0 ? inj.ok : null;
   return out;
 }
+/* F73: Tag i der laufenden Woche erledigt (Haken oder bewertete Fahrt). Ein offener Rückweg, eine Zusatzfahrt oder eine ganz andere Einheit
+   zählen nicht, damit Gewitter- und Wetterhinweise für die offene Fahrt bleiben. Ohne Pendeln (teilAus) gilt nur der Haken. */
+function coFertig(i){
+  if ((S.done || {})[i]) return true; const e = ((S.p && S.p.exe) || {})[S.wk + '-' + i];
+  return !!e && !e.partial && !e.teilAus && !!e.verdict && !['wrong', 'nodata'].includes(e.verdict) && !(e.dr < .6); /* unter 60 %: wie beim Haken noch nicht erledigt */
+}
 function coInjMark(ds){ S.coach = S.coach || {}; S.coach.inj = {last:ds}; } /* neuer Eintrag hebt ein früheres „Heute geht es wieder“ auf */
 
 function coPack(){
@@ -104,7 +110,7 @@ function coPack(){
     naechste:nx, form, erfuellung:erf.n7 ? {letzte7Tage:erf.d7 + ' von ' + erf.n7, n7:erf.n7, d7:erf.d7, letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null} : {letzte28TageProzent:erf.n28 >= 3 ? Math.round(100 * erf.d28 / erf.n28) : null},
     zeit, befinden:x.feel || (fitT ? 'fit' : null), befindenWarum:x.feelWhy || null, wetter:wx, garmin:null, morgen:mor, vorschlag:null,
     verlauf:Array.isArray(c.hist) ? c.hist.slice(-7).map(h => String(h).slice(0, 120)) : [],
-    _i:{t, ovl, gap, yd, ill, rec, hs, fit:fitT, done:!!(S.done && S.done[t]) || !!(S.actual && S.actual[t]), taper:P.key === 'taper', evDay, noData:noPwr() && !hrMaxOf() && !lthrOf(), lucke:dt >= 28 && erf.n28 >= 4 && erf.d28 / erf.n28 < .5, xAd:!!x.adapted, coSrc:!!x.coSrc, lastUnder:(() => { try { const L = Object.values(p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict).sort((a, b) => (b.at || 0) - (a.at || 0)); return !!(L[0] && L[0].verdict === 'under'); } catch (e) { elog(e); return false; } })(), act:c.act && c.act.d === today ? c.act : null, r10w:c.r10w, wxOk:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), hasEv:!!ev}};
+    _i:{t, ovl, gap, yd, ill, rec, hs, fit:fitT, done:!!(S.done && S.done[t]) || !!(S.actual && S.actual[t]) || coFertig(t), fertig:coFertig(t), taper:P.key === 'taper', evDay, noData:noPwr() && !hrMaxOf() && !lthrOf(), lucke:dt >= 28 && erf.n28 >= 4 && erf.d28 / erf.n28 < .5, xAd:!!x.adapted, coSrc:!!x.coSrc, lastUnder:(() => { try { const L = Object.values(p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict).sort((a, b) => (b.at || 0) - (a.at || 0)); return !!(L[0] && L[0].verdict === 'under'); } catch (e) { elog(e); return false; } })(), act:c.act && c.act.d === today ? c.act : null, r10w:c.r10w, wxOk:!!(S.wxData && Date.now() - S.wxData.at <= 3 * 36e5), hasEv:!!ev}};
 }
 
 /* ---------- F43: Fitness-Steckbrief für den KI-Coach (Fachregeln FS1–FS14, Entscheidung des Nutzers: nur Stufe 1) ----------

@@ -172,7 +172,7 @@ function aeWas(e){
   return `Plan angepasst: „${e.alt}“ ${tag} ein Viertel kürzer.`;
 }
 /* F51 (D2): Erklärung hinter „Warum?“ (Kasten und Kachelgruppe der Coach-Karte nutzen dieselbe) */
-const aeWarum = e => `<p class="mt-2">${esc(AE_W[e.r] || '')}</p><p class="mt-1 text-xs" style="color:var(--mute)">Kleine Entlastungen übernimmt die App selbst, mehr oder härter schlägt sie nur vor. Abschalten kannst du das unter Einstellungen → Persönlicher Coach.</p><button class="mt-1 text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0" onclick="dykSet('settings','coauto')">Zur Einstellung</button>`;
+const aeWarum = e => `<p class="mt-2">${esc(AE_W[e.r] || '')}</p><p class="mt-1 text-xs" style="color:var(--mute)">Kleine Entlastungen übernimmt die App selbst, mehr oder härter schlägt sie nur vor. Abschalten kannst du das unter Einstellungen → Coach Caden.</p><button class="mt-1 text-sm font-semibold" style="background:none;border:0;color:var(--teal);min-height:44px;padding:0" onclick="dykSet('settings','coauto')">Zur Einstellung</button>`;
 /* F51 (D2): automatische Anpassung von heute in der Coach-Karte, wenn der Kernsatz sie schon nennt: kein Kasten mit demselben
    Satz, sondern unter dem Kernsatz der Grund und die Kachelgruppe „Rückgängig“ · „Warum?“ (gleich große Kacheln, coKa) */
 function aeKarte(e){

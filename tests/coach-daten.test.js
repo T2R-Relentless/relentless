@@ -189,7 +189,7 @@ test('Notizfeld im Logbuch: eine Notiz je Tag, höchstens 300 Zeichen, speichern
   ok(/Notiz gespeichert/.test(a.$(`document.getElementById('fx-lbnz').innerText`)), 'Rückmeldung');
   eq(a.$(`document.getElementById('lbNz').value.slice(0, 14)`), 'Wind von vorn,');
   a.$(`coDaNzSpeichern(iso(-2), '  ')`); eq(a.$(`coDaNz(iso(-2))`), '', 'gelöscht'); ok(/Notiz gelöscht/.test(a.$(`document.getElementById('fx-lbnz').innerText`)));
-  ok(/Coach „Notizen“ freigibst|weil du „Notizen“ freigegeben/.test(a.$(`document.getElementById('lbNzH').innerText`)), 'Hinweis zur Freigabe');
+  ok(/Coach Caden „Notizen“ freigibst|weil du „Notizen“ freigegeben/.test(a.$(`document.getElementById('lbNzH').innerText`)), 'Hinweis zur Freigabe');
   ok(a.$(`JSON.stringify(bkRaw(false))`).includes('Halskratzen'), 'Notizen in der Sicherung');
   await a.en(); a.page('lb-ride');
   ok(/Note for this day/.test(a.$(`document.getElementById('fx-lbnz').textContent`)), 'Englisch'); a.noErrors();

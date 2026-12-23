@@ -11,7 +11,8 @@ function render(){
   try { normDays(S.d); if (S.p) normDays(S.p); } catch (e) { elog(e); }
   if (S.d && S.d.perDay && S.d.mode !== 'light' && S.d.dayMin && S.d.avail) S.d.hours = Math.max(.5, dsum(S.d) / 60);
   if (S.p && S.p.perDay && S.p.dayMin && S.p.avail) S.p.hours = Math.max(.5, dsum(S.p) / 60);
-  if (S.p && S.step === 0) { S.blocked = S.blocked || {}; const w = curWeek(S.p); whSnap(w); if (S.wk !== w || !S.plan || S.v !== 3 || S.plan.some(x => HARD.includes(x.t) && !x.iv && !x.adapted)) { S.v = 3; S.blocked = {}; if (S.plan && S.wk && S.wk !== w) { S.prevPlan = {w:S.wk, plan:S.plan, done:S.done || {}}; try { lgArchive(); } catch (e) { elog(e); } } S.wk = w; S.plan = genWeek(S.p, w); S.done = {}; S.log = []; S.note = ''; S.actual = {}; save(); } }
+  if (S.p && S.step === 0) { S.blocked = S.blocked || {}; const w = curWeek(S.p); whSnap(w); if (S.wk !== w || !S.plan || S.v !== 3 || S.plan.some(x => HARD.includes(x.t) && !x.iv && !x.adapted)) { S.v = 3; S.blocked = {}; if (S.plan && S.wk && S.wk !== w) { S.prevPlan = {w:S.wk, plan:S.plan, done:S.done || {}, pid:S.pid || null}; /* pid: prevPlan bleibt beim Planwechsel stehen (nicht in PLAN_KEYS), 13a prüft die Zugehörigkeit */ try { lgArchive(); } catch (e) { elog(e); } } S.wk = w; S.plan = genWeek(S.p, w); S.done = {}; S.log = []; S.note = ''; S.actual = {}; save(); } }
+  exeTeilSync(); /* F73: Pendeln nach einer Fahrt aus- oder wieder eingeschaltet (13a) */
   /* F51: Hinweise oben (.topb) liegen vor dem Kopf, ohne dass er sie überdeckt; die Rückgängig-Leisten schweben unten (.ubars)
      und werden nach der Seite aufgebaut, damit die Coach-Karte ihre eigene Kachel melden kann (bkUndoKarte) */
   bkUndoKarte = 0; evUndoKarte = 0; const _pg = (S.p && S.step === 0) ? dashboard() : onboarding(), _ub = bkUndoBar() + mfUndoBar() + evUndoBar() + siLeiste(); /* F65: Aufnahme und Hinweise der Spracheingabe */

@@ -190,6 +190,12 @@ function coGedN(tok, n){ const a = iso(-(n - 1)); return coGed().filter(g => g.d
 function coGestLust(){ const g = coGedAt(iso(-1)), a = coAt(iso(-1)); return !!(g && g.a.includes('lust+') && a && a.done && a.x && a.x.m > 0); }
 
 /* ---------- Rückmeldung nach der Fahrt: Urteil (1.2) und Folge (1.3) ---------- */
+/* F73: Pendeln nach der Fahrt ausgeschaltet, ohne Note (13a). T1 kürzer, T2 ohne Intervalle, T3 ohne Vergleich; „k“ = später im Logbuch */
+const CO_FAHRT_T = {
+  T1:[['Für heute erledigt: {x} gefahren, kürzer als geplant.', 'Done for today: {x} ridden, shorter than planned.']], T1k:[['{x} gefahren, kürzer als geplant.', '{x} ridden, shorter than planned.']],
+  T2:[['Für heute erledigt: {x} gefahren, ohne die Intervalle.', 'Done for today: {x} ridden, without the intervals.']], T2k:[['{x} gefahren, ohne die Intervalle.', '{x} ridden, without the intervals.']],
+  T3:[['Für heute erledigt: {x} gefahren.', 'Done for today: {x} ridden.']], T3k:[['{x} gefahren.', '{x} ridden.']]
+};
 /* [Kernsatz de, en] je Urteil; U13 mit drei Varianten (3.2), die übrigen Urteile mit zwei, damit sich der Satz an Folgetagen nicht
    wörtlich wiederholt (sachlich, ohne Lob). Fest bleiben U0, U14 und der Puls-Satz U8/U8w (3.3). n, N: Intervalle im Ziel bzw. gesamt. */
 const CO_FAHRT = {
@@ -242,6 +248,7 @@ const CO_FAHRT_LOCKER = ['base', 'long', 'rec', 'com'];
 function coFahrtUrteil(e, o){
   o = o || {}; const x = e.x || {}, t = x.t, lock = CO_FAHRT_LOCKER.includes(t), v = e.verdict, dr = e.dr, mis = v !== 'wrong' && e.grade === 'Anderes Training als geplant';
   if (o.krank) return 'U0';
+  if (e.tg) return EXE_TEIL_U[e.tg] || 'T3';
   if (o.extra) return e.cls === 'tempo' || e.cls === 'hard' ? 'Z2' : o.voll ? 'Z1v' : 'Z1';
   if (v === 'nodata') return 'U1';
   if (v === 'wrong') return t === 'test' ? 'U2' : 'U3';
@@ -278,6 +285,7 @@ function coFahrtKey(e, o){
 /* Kernsatz zum Schlüssel in der Sprache L (0 de, 1 en) */
 function coFahrtSatz(e, key, L){
   const x = e.x || {}, iv = Array.isArray(e.iv) ? e.iv : null, N = iv ? iv.length : 0, n = iv ? iv.filter(f => f.st === 'in').length : 0, k = iv ? iv.filter(f => f.kz).length : 0, V = {n, N:N || null, k};
+  if (/^T\d$/.test(key.u)) return coFill(CO_FAHRT_T[key.u + ((e.day || (e.a && e.a.day)) === iso(0) ? '' : 'k')][0][L], {x:exeTeilDau((e.sec || 0) / 60, L)});
   let tab = key.u;
   if (key.u === 'U13') {
     /* Teil 6 (6.2): „locker“, „Tempo“ und Lob nur an lockeren Einheiten mit bewerteter Intensität; harte Einheit ohne erkannte
@@ -302,6 +310,7 @@ function coFahrtFolge(e, key, pk, L){
   const t = nx ? qq(tn(coTr(nx.titel, L ? 'en' : 'de'))) : null, hart = !!nx && (HARD.includes(nx.t) || nx.t === 'long' || nx.t === 'test' || nx.t === 'race');
   const f = (k, v) => coFill(F[k][L], v || {}), std = () => t ? f('mt', {t}) : f('mr'), u = key.u;
   if (u === 'U0') return '';
+  if (/^T\d$/.test(u)) return [e.verdict === 'over' ? CO_FAHRT.U6[0][L] : '', u === 'T3' && e.tg === 'ohne' ? '' : f('nn'), std()].filter(Boolean).join(' '); /* F73 */
   if (u === 'U13') return (e.x || {}).t === 'long' ? (t ? f('long', {t}) : f('longR')) : std();
   if (u === 'U12') return f('nn');
   if (u === 'U9') return f('nnp');
@@ -333,6 +342,7 @@ function coFahrtHeute(){
   try {
     const p = S.p; if (!p || !S.plan) return null; const t = todayIdx(), d = iso(0), e = (p.exe || {})[S.wk + '-' + t];
     if (e && e.partial) return {e, teil:true};
+    if (e && e.teilAus && !e.parts && !(S.done || {})[t]) return null; /* F73: Haken zurückgenommen, der Tag ist wieder offen */
     if (e) return {e};
     const xs = Object.values(p.extra || {}).filter(q => q && q.day === d).sort((a, b) => (b.at || 0) - (a.at || 0));
     return xs.length ? {e:xs[0], extra:true} : null;
@@ -365,12 +375,12 @@ function coFahrtLb(id, l, live){
     const L = lang() === 'en' ? 1 : 0; let e = null, key = null;
     if (live && live.cls && !live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : {u:coFahrtUrteil(live, {extra:true}), v:0, lob:0}; }
     else if (live && live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : coFahrtKey(live, {}); }
-    else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, x:{t:l.t}, ...(l.zf === 1 ? {ivz:{}} : l.zf === 2 ? {ivh:1} : {})}; /* älterer Eintrag ohne Schlüssel: Intensität gilt nur als bewertet, wenn die Fahrt Wattdaten hat (sonst „Die Dauer hat gepasst“) */
+    else if (l && l.k === 'p' && l.verdict) { e = {verdict:l.verdict, grade:l.grade, score:l.score, dr:l.sm ? (l.am || 0) / l.sm : null, sec:(l.am || 0) * 60, x:{t:l.t}, ...(l.zf === 1 ? {ivz:{}} : l.zf === 2 ? {ivh:1} : {})}; /* älterer Eintrag ohne Schlüssel: Intensität gilt nur als bewertet, wenn die Fahrt Wattdaten hat (sonst „Die Dauer hat gepasst“) */
       let pw = false; try { const ar = [...(S.arch || []), ...(S.man || [])].find(q => q && q.id === id); pw = !!(ar && ar.np > 0); } catch (er) { elog(er); }
       key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {}), v:0, lob:0, ...(pw ? {} : {d:1})}; e.hasP = pw; }
     else if (l && l.k === 'x') { e = {cls:l.cls}; key = l.rm && l.rm.u ? l.rm : {u:coFahrtUrteil(e, {extra:true}), v:0, lob:0}; }
     if (!e || !key) return '';
-    const s = coFahrtSatz(e, key, L); return s ? `<span class="flex items-start gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex;flex:none;margin-top:1px">${svgI(CO_IC, 18)}</span><span><b>Coach:</b> <span data-noi18n lang="${L ? 'en' : 'de'}">${esc(s)}</span></span></span>` : '';
+    const s = coFahrtSatz(e, key, L); return s ? `<span class="flex items-start gap-2"><span aria-hidden="true" style="color:var(--coach);display:flex;flex:none;margin-top:1px">${svgI(CO_IC, 18)}</span><span><b>Caden:</b> <span data-noi18n lang="${L ? 'en' : 'de'}">${esc(s)}</span></span></span>` : '';
   } catch (er) { elog(er); return ''; }
 }
 
@@ -898,6 +908,7 @@ function coPosWocheVoll(w){
   const pp = S.prevPlan && S.prevPlan.w === w ? S.prevPlan : null, plan = pp ? pp.plan || [] : genWeek(p, w), K = [];
   /* Teil 6 (2.7): Eine Schlüsseleinheit wurde zur lockeren umgewandelt (Marke ks, z. B. Long Ride unter 90 Min.): Die Woche gilt nicht als voll, auch wenn alles abgehakt ist */
   if (plan.some(x => x && x.ks)) { let rc = !!h.rec; try { rc = rc || !!recWk(p, w); } catch (e) { elog(e); } return rc ? null : false; }
+  if (Object.entries(p.exe || {}).some(([k, e]) => e && e.tg && k.split('-')[0] === String(w) && e.x && CO_POS_KEY.includes(e.x.t))) return h.rec ? null : false; /* F73: Intervalle bzw. Long Ride nicht gefahren */
   if (h.nd >= h.n) return true;
   plan.forEach((x, i) => { const o = pOrig(plan, i) || x; if (o && o.m > 0 && CO_POS_KEY.includes(o.t)) K.push(i); });
   /* Teil 6 (2.7): Wurde die Schlüsseleinheit zu einer lockeren (z. B. Long Ride unter 90 Min. gekürzt = Grundlage), zählt sie nicht als gefahrene Schlüsseleinheit */

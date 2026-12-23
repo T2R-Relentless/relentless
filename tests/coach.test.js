@@ -36,27 +36,29 @@ const coAllowed = pk => { const s = new Set(['24', '00']); const add = v => { if
   if (pk.zeit) { add(pk.zeit.stdDieseWoche); add(pk.zeit.stdLetzteWoche); } return s; };
 const coNums = t => (t.match(/[−+-]?\d+(?:[.,]\d+)?/g) || []);
 
+/* F73: Schriftzug im Kopf der Karte ('' = keine Karte); der Name steht auch in Hinweisen, deshalb nicht im ganzen Seitentext suchen */
+const coKopf = a => a.$("(document.querySelector('#fx-cocard .co-name') || {textContent:''}).textContent");
 test('Coach standardmäßig an, auch bei älterem Zustand ohne S.coach; aus nur nach Ausschalten', async () => {
   const a = await boot({now:coThu}); makePlan(a, coDat({}));
-  a.$('delete S.coach; save()'); ok(/Dein Coach/.test(a.page(null)), 'ohne S.coach: Karte (standardmäßig an)'); eq(a.$('coOn()'), true);
-  a.$("S.coach = {on:false, name:'Alex'}; save()"); ok(!/Dein Coach/.test(a.page(null)), 'ausgeschaltet: keine Karte');
-  a.w.coSet('on', true); ok(/Dein Coach/.test(a.page(null)), 'eingeschaltet: Karte'); eq(a.$('S.coach.ton'), 'kumpel', 'Standardton');
+  a.$('delete S.coach; save()'); a.page(null); ok(/^Coach Caden$/.test(coKopf(a)), 'ohne S.coach: Karte (standardmäßig an)'); eq(a.$('coOn()'), true);
+  a.$("S.coach = {on:false, name:'Alex'}; save()"); ok(/Heute/.test(a.page(null)) && !coKopf(a), 'ausgeschaltet: keine Karte');
+  a.w.coSet('on', true); a.page(null); ok(/^Coach Caden$/.test(coKopf(a)), 'eingeschaltet: Karte'); eq(a.$('S.coach.ton'), 'kumpel', 'Standardton');
   a.noErrors();
 });
 
 test('Alte Sicherung ohne S.coach lädt, Coach ist an; ausgeschaltet bleibt aus; mit Coach bleibt er erhalten', async () => {
   const a = await boot({now:coThu}); makePlan(a, coDat({})); a.$('delete S.coach; save()');
   const raw = JSON.parse(a.store()[a.$('K')]);
-  const b = await boot({now:coThu, store:a.store()}); b.page(null); eq(b.$('coOn()'), true); ok(/Dein Coach/.test(b.text())); b.noErrors();
-  b.w.coSet('on', false); const e = await boot({now:coThu, store:b.store()}); eq(e.$('coOn()'), false, 'ausgeschaltet bleibt nach Neustart aus'); ok(!/Dein Coach/.test(e.page(null))); e.noErrors();
+  const b = await boot({now:coThu, store:a.store()}); b.page(null); eq(b.$('coOn()'), true); ok(/^Coach Caden$/.test(coKopf(b))); b.noErrors();
+  b.w.coSet('on', false); const e = await boot({now:coThu, store:b.store()}); eq(e.$('coOn()'), false, 'ausgeschaltet bleibt nach Neustart aus'); e.page(null); eq(coKopf(e), '', 'keine Karte'); e.noErrors();
   ok(raw && raw.p && raw.coach === undefined, 'Zustand ohne coach');
   const o = a.w.bkParse(JSON.stringify({app:'relentless', v:4, state:raw, plans:[]})); ok(o && o.state && !o.state.coach, 'Sicherung v4 ohne coach ist gültig');
-  const c = await coApp({name:'Kim'}); const d = await boot({now:coThu, store:c.store()}); eq(d.$('S.coach.name'), 'Kim', 'Coach-Einstellungen überstehen den Neustart'); ok(/Dein Coach/.test(d.page(null))); d.noErrors();
+  const c = await coApp({name:'Kim'}); const d = await boot({now:coThu, store:c.store()}); eq(d.$('S.coach.name'), 'Kim', 'Coach-Einstellungen überstehen den Neustart'); d.page(null); ok(/^Coach Caden$/.test(coKopf(d))); d.noErrors();
 });
 
 test('Einstellungen: Schalter, Vorname, Ton; Hinweis springt zum Schalter', async () => {
   const a = await boot({now:coThu}); makePlan(a, coDat({}));
-  let t = a.page('settings'); ok(/Persönlicher Coach/.test(t) && /Aus/.test(t), 'Zeile in den Einstellungen');
+  let t = a.page('settings'); ok(/Coach Caden/.test(t) && /Aus/.test(t), 'Zeile in den Einstellungen');
   t = a.page('set-coach'); ok(/Coach auf Heute zeigen/.test(t) && /Kumpel mit trockenem Humor/.test(t) && /Klare Ansage/.test(t) && /Sachlicher Trainer/.test(t));
   ok(a.w.document.getElementById('coOn'), 'Schalter mit Anker #coOn');
   a.w.coSet('name', ' Al<ex> 1 '); eq(a.$('S.coach.name'), 'Alex', 'Vorname gesäubert'); a.w.coSet('ton', 'sachlich'); eq(a.$('S.coach.ton'), 'sachlich'); a.w.coSet('ton', 'quatsch'); eq(a.$('S.coach.ton'), 'sachlich');
@@ -212,7 +214,7 @@ test('Doppelte Karten: Überlastung und Hitze nur im Coach (Entscheidung D)', as
 test('Kein „Neu formulieren“ mehr, Englisch ohne fehlende Übersetzungen der Karte', async () => {
   const a = await coApp(); a.$("coDataDays = () => 160");
   ok(!/Neu formulieren/.test(a.page(null)) && a.$("typeof coAlt") === 'undefined', 'Knopf entfernt');
-  a.w.__iMiss = new Map(); await a.en(); a.page(null); const t = a.w.document.getElementById('fx-cocard').innerText; ok(/Your coach/.test(t), 'Kopf auf Englisch: ' + t); ok(!/Grundfitness|Woche \d|Minuten|Heute/.test(t), 'Bericht auf Englisch: ' + t);
+  a.w.__iMiss = new Map(); await a.en(); a.page(null); const t = a.w.document.getElementById('fx-cocard').innerText; ok(/coach caden/i.test(t), 'Kopf auf Englisch: ' + t); ok(!/Grundfitness|Woche \d|Minuten|Heute/.test(t), 'Bericht auf Englisch: ' + t);
   const miss = [...a.w.__iMiss.keys()].filter(k => /Coach|Plan so lassen|Heute|formulieren|Wie fühlst/.test(k)); eq(miss, [], 'keine fehlenden Übersetzungen');
   a.page('set-coach'); const m2 = [...a.w.__iMiss.keys()].filter(k => /Coach|Ton|Vorname|Kumpel|Antreiber|Trainer/.test(k)); eq(m2, [], 'Einstellungen übersetzt'); a.noErrors();
 });
@@ -275,13 +277,13 @@ test('Prüfung: Verschieben verbraucht den Vorschlag erst beim Ausführen, Karte
   const t0 = Date.now(); await b.w.vo2rNap(5000, {stop:1}); ok(Date.now() - t0 < 1000, 'Abbrechen wirkt sofort'); a.noErrors();
 });
 
-test('Design: Rückgängig-Leiste unter der Kopfzeile frei, Titel mit Trennstelle, Häkchenfarbe, Symbol und englisches Datum', async () => {
+test('Design: Rückgängig-Leiste unter der Kopfzeile frei, Titel „Coach Caden“, Häkchenfarbe, Symbol und englisches Datum', async () => {
   const a = await coApp(); a.$("bkPre('Vor dem Verschieben einer Einheit'); render()");
   const h = a.$('bkUndoBar()'); ok(/Vorheriger Stand gesichert\./.test(h) && /class="wp-undo ubar"/.test(h));
   const bar = a.w.document.querySelector('.ubars [role=status]'), br = a.w.document.querySelector('.brand'); ok(bar && br && bar.getBoundingClientRect().top >= br.getBoundingClientRect().bottom - 1, 'Leiste (F51 unten) überdeckt den Kopf nicht');
-  ok(/Persön&shy;licher/.test(a.$("SET_T['set-coach']"))); ok(/accent-color:var\(--teal\)/.test(a.w.document.documentElement.outerHTML));
+  eq(a.$("SET_T['set-coach']"), 'Coach Caden'); ok(/accent-color:var\(--teal\)/.test(a.w.document.documentElement.outerHTML));
   ok(a.$("WN_DATA[226].some(x => x.ic === 'coach' && x.go === 'set:set-coach')") && a.$('!!WN_IC.coach'));
-  await a.en(); eq(a.$("mmDay('2026-11-09')"), '9 Nov 2026'); ok(!/Persön/.test(a.page('set-coach').split('\n').slice(0, 8).join(' ')), 'Titel übersetzt'); a.noErrors();
+  await a.en(); eq(a.$("mmDay('2026-11-09')"), '9 Nov 2026'); const kt = a.page('set-coach').split('\n').slice(0, 8).join(' '); ok(/coach caden/i.test(kt) && !/Persön|Einstellungen/.test(kt), 'Titel: ' + kt); a.noErrors();
 });
 
 /* ---------- Runde 2: Radsport-Sprüche mit Anrede (§6.9), Meldung bei laufender Nachberechnung ---------- */
@@ -346,10 +348,11 @@ test('SP-1: Spruch mit und ohne Anrede gilt als derselbe; nach angenommenem Vors
   c.$('delete S.plan[3].adapted; delete S.coach.act'); c.w.coTake('easy'); ok(c.$('!!bkUndo'), 'mit Änderung: Schnappschuss'); a.noErrors(); b.noErrors(); c.noErrors();
 });
 
-test('Englisch ohne gerade Anführungszeichen, Titel klein bei schmalen Bildschirmen, Abbrechen bei wartender Nachberechnung', async () => {
+test('Englisch ohne gerade Anführungszeichen, Titel der Seite bei 320 pt nicht abgeschnitten, Abbrechen bei wartender Nachberechnung', async () => {
   const a = await coApp(), bad = [], walk = v => { if (Array.isArray(v) && typeof v[1] === 'string') { if (/"/.test(v[1])) bad.push(v[1]); return; } if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(a.$('CO_TXT')); eq(bad, [], 'keine geraden Anführungszeichen');
-  ok(/co-tt/.test(a.$("SET_T['set-coach']")) && /max-width:340px\)\{ \.co-tt/.test(a.w.document.documentElement.outerHTML.replace(/\s+\{/g, '{')), 'kleiner Titel bei ≤ 340 px');
+  a.page('set-coach'); a.f.style.width = '320px'; await a.tick(60); const tz = JSON.parse(a.$("JSON.stringify([...document.querySelectorAll('h1, h2')].filter(h => h.textContent.trim() === 'Coach Caden').map(h => [h.scrollWidth <= h.clientWidth + 1, (() => { const g = document.createRange(); g.selectNodeContents(h); return new Set([...g.getClientRects()].map(q => Math.round(q.top))).size; })()]))")); a.f.style.width = '';
+  ok(tz.length === 1 && tz[0][0] && tz[0][1] <= 2, 'Titel bei 320 pt: ' + JSON.stringify(tz));
   a.$('vo2rFill = {run:1}; vo2rBlock()'); ok(/onclick="vo2rFillStop\(\)"/.test(a.$('vo2rWaitNote()')) && /min-height:44px/.test(a.$('vo2rWaitNote()')), 'Abbrechen-Knopf');
   ok(/vo2rWaitAt = 0/.test(a.$('vo2rFillGo.toString()')), 'Hinweis endet mit dem Lauf'); a.noErrors();
 });
@@ -489,4 +492,53 @@ test('Fitness-Trend: deutlicher Rückgang über zwei Monate wird bei „0“ gen
   }
   /* kleine Zahlen: 18 → 10 (−44 %) unter der Mindest-CTL 20 */
   ok(!/zwei Monate/.test(coRun(a, `pk => { pk.datentage = 160; pk.form = {fitness:10, fitnessVor28Tagen:11, fitnessVor56Tagen:18, ermuedung:10, frische:1, frischeMorgen:1, formAmEvent:5}; pk._i.rec = false; pk._i.taper = false; }`).rep.insight), 'Mindest-CTL');
+});
+
+/* ---------- F73: Coach Caden ---------- */
+test('F73: Kopf nur „Coach Caden“ ohne Symbol außer dem Pfeil, 23 px offen, 19 px minimiert; Name für Screenreader; Knopf „Frag Caden“ mit stehenden Balken', async () => {
+  const a = await coApp({team:'Rot-Weiss-2027'}); a.$('coDataDays = () => 160; siMikro = () => ""'); a.page(null); await a.tick(30);
+  const kopf = JSON.parse(a.$(`(() => { const n = document.querySelector('#fx-cocard .co-name'), c = getComputedStyle(n), z = n.closest('div'); return JSON.stringify({t:n.textContent, fs:c.fontSize, fw:c.fontWeight, tt:c.textTransform, svg:z.querySelectorAll('svg').length, svgB:z.querySelectorAll('#fx-comin svg').length}); })()`));
+  eq(kopf, {t:'Coach Caden', fs:'23px', fw:'900', tt:'uppercase', svg:1, svgB:1}); eq(a.$("document.querySelector('#fx-cocard .co-name').closest('div').textContent.trim()"), 'Coach Caden', 'nur der Name im Kopf');
+  const b = a.w.document.getElementById('coWuBtn'); ok(b && b.textContent.trim() === 'Frag Caden' && b.offsetHeight >= 44, 'Knopf'); eq(b.querySelectorAll('.siw').length, 5, 'fünf Balken');
+  eq([...b.querySelectorAll('.siw')].map(x => a.w.getComputedStyle(x).animationName), ['none', 'none', 'none', 'none', 'none'], 'Balken stehen');
+  a.w.coWuAuf(); await a.tick(30); const l = a.$("document.querySelector('#fx-cowu label[for=coWuIn]').parentNode.innerHTML"); ok(/Frag Caden/.test(l) && !/siw|M4 5h16/.test(l), 'offenes Feld: Überschrift ohne Symbol'); ok(a.$("!!document.querySelector('[aria-label=\"An Caden senden\"]')"), 'Senden');
+  a.w.coWuDrop(1); a.w.coMinSet(true); await a.tick(30); eq(a.$("getComputedStyle(document.querySelector('#fx-comin .co-name')).fontSize"), '19px'); eq(a.$("document.querySelectorAll('#fx-comin svg').length"), 1, 'minimiert: nur der Pfeil'); eq(a.$("document.getElementById('fx-comin').textContent.trim()"), 'Coach Caden', 'Name des Knopfs');
+  ok(!a.$("document.getElementById('fx-comin').hasAttribute('aria-label')"), 'Name des Knopfs aus dem Text');
+  a.w.__iMiss = new Map(); await a.en(); a.page(null); await a.tick(30); a.w.coMinSet(false); await a.tick(30); ok(/Ask Caden/.test(a.$("document.getElementById('fx-cowu').textContent")), 'EN'); eq([...a.w.__iMiss.keys()], [], 'englisch vollständig'); a.noErrors();
+});
+
+test('F73: Kopfzeile bei 320 und 375 pt, Deutsch und Englisch: Name nie umgebrochen oder abgeschnitten, Zusatz als Ganzes, kein Punkt am Zeilenanfang', async () => {
+  const a = await coApp(); a.page(null);
+  const mess = () => JSON.parse(a.$(`(() => { const q = document.createElement('div'); q.id = 'coKz'; q.className = 'px-4'; q.innerHTML = ['neu', 'vor'].map(h => coMinZeile(h, '')).join('') + coMinZeile('', '', 1); document.body.prepend(q); i18nDom(q);
+    const R = [...q.querySelectorAll('.co-zeile')].map(z => { const r = e => e.getBoundingClientRect(), Z = r(z), n = r(z.querySelector('.co-name')), u = z.querySelector('.co-zusatz'), t = r(u.lastElementChild), p = r(u.querySelector('.co-punkt')), unten = t.top >= n.bottom - 4;
+      return {t:z.textContent.replace(/\\s+/g, ' ').trim(), unten, name:n.height < 24 && n.left >= Z.left && n.right <= Z.right, zusatz:t.height < 26 && t.left >= Z.left && t.right <= Z.right, punkt:unten ? p.right <= Z.left : p.left >= n.right - 4 && p.right <= t.left, mitte:unten || Math.abs((n.top + n.bottom) / 2 - (t.top + t.bottom) / 2) < 1}; }); q.remove(); return JSON.stringify(R); })()`));
+  for (const L of ['de', 'en']) { if (L === 'en') await a.en();
+    for (const w of [320, 375]) { a.f.style.width = w + 'px'; await a.tick(60); const R = mess(); eq(R.length, 3); eq(R[0].t, L === 'en' ? 'Coach Caden · Ride reviewed' : 'Coach Caden · Fahrt ausgewertet');
+      R.forEach(x => ok(x.name && x.zusatz && x.punkt && x.mitte, `${L} ${w}: ${JSON.stringify(x)}`)); if (w === 375 && L === 'de') eq(R[0].unten, false, '„Fahrt ausgewertet“ in einer Zeile'); } }
+  a.f.style.width = ''; a.noErrors();
+});
+
+/* ---------- F73: Einheit von heute erledigt ---------- */
+test('F73, 5 und 7: nur abgehakt bei Kälte, Hitze, Gewitter, locker und hart: keine Empfehlung für heute, auch nicht unter „Mehr“; krank und Schmerzen gehen vor', async () => {
+  const bad = [];
+  for (const hart of [0, 1]) for (const [k, T, C] of [['kalt', 0, 1], ['heiß', 36, 1], ['Gewitter', 18, 95]]) {
+    const a = await pdApp({ohne:1}); a.$(pdWx(T, C)); a.$(`S.plan[3] = ${hart ? "{...D('sst', 'Sweet Spot 3×12', 75, 88, 93, '90 U/min', 'x', 'y'), iv:{wu:15, reps:3, work:12, rest:5, lo:88, hi:93, cd:10}}" : "D('base', 'Grundlage Z2', 75, 56, 72, '90 U/min', 'x', 'y')"}; save(); render()`);
+    const r0 = a.$('coRule(coPack()).id'); if (r0 === 'OK') bad.push(k + hart + ': Lage nicht erreicht'); a.$('S.done[3] = true; save(); render()'); const r1 = a.$('coRule(coPack()).id'), t = pdKarte(a);
+    if (r1 !== 'OK') bad.push(k + hart + ': ' + r1); if (/Rolle|°C|Gewitter|Hitze|Heute „|drinnen/.test(t) || !/Erledigt für heute/.test(t)) bad.push(k + hart + ': ' + t); a.noErrors();
+  }
+  eq(bad, [], 'erledigt');
+  const a = await pdApp(); a.$(PD_AUS(60)); a.$("S.plan[3].feel = 'sick'; save(); render()"); ok(/^R0/.test(a.$('coRule(coPack()).id')), 'krank trotz Haken: ' + a.$('coRule(coPack()).id')); ok(!/fehlt noch/.test(pdKarte(a)));
+  a.$("S.plan[3].feel = 'inj'; save(); render()"); ok(/^R0/.test(a.$('coRule(coPack()).id')), 'Schmerzen trotz Haken: ' + a.$('coRule(coPack()).id')); a.noErrors();
+});
+
+test('F73: Sätze zum ausgeschalteten Pendeln (CO_FAHRT_T) ohne verbotene Wörter, höchstens 15 Wörter, DE und EN', async () => {
+  const a = await pdApp({ohne:1}); eq(pdJ(a, "Object.entries(CO_FAHRT_T).flatMap(([k, A]) => A.flatMap(s => [0, 1].map(L => { const t = coFill(s[L], {x:exeTeilDau(60, L)}); return t && !coBanHits(t, L ? 'en' : 'de', {health:true}).length && coWords(t) <= CO_KERN_MAX ? null : k + ': ' + t; }))).filter(Boolean)"), [], 'Sätze'); a.noErrors();
+});
+
+test('F73: Hinweis und Neuigkeit zum Vornamen führen zum Feld #coName; Hinweis nur mit Coach und ohne Vornamen; DE und EN', async () => {
+  const a = await pdApp({ohne:1}), da = () => a.$("dykList().some(t => t[0] === 'coname')"); ok(!da(), 'mit Vornamen kein Hinweis'); a.$("S.coach.name = ' '; save()"); ok(da(), 'ohne Vornamen'); a.$('S.coach.on = false'); ok(!da(), 'Coach aus'); a.$("S.coach.on = true; S.coach.name = ''; save()");
+  const im = () => { const f = a.w.document.activeElement; return [a.$('pg'), f && f.id]; };
+  a.page('settings'); a.$("dykGo(DYK.find(t => t[0] === 'coname')[3])"); await a.tick(150); eq(im(), ['set-coach', 'coName'], 'Hinweis');
+  a.w.navGo(null); a.$('wnShow = {from:276, auto:false}'); const L = pdJ(a, "wnItems(276, APP_VERSION, null, 99).items"); eq(L.length, 1, 'ein Eintrag für 277'); ok(L[0].de && L[0].en && !/Pendel|commut/i.test(L[0].de + L[0].en)); a.w.wnJump(0); await a.tick(150); eq(im(), ['set-coach', 'coName'], 'Neuigkeit');
+  await a.en(); eq(pdJ(a, "(t => [t[1], t[2]].filter(x => trText(x) === x || /[äöüß]/.test(trText(x))))(DYK.find(t => t[0] === 'coname'))"), [], 'englisch'); a.noErrors();
 });

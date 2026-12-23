@@ -309,19 +309,26 @@ function exePStore(i, p, a, st, hr){
   S.cheerSeen = [...(S.cheerSeen || []), `h|${S.p.start}|${w}|${i}`, `l|${S.p.start}|${w}|${i}`];
   exeShow = k + '-' + p; return e;
 }
-function exeCombine(w, i){
+/* F73: Ist das Pendeln nach einer Fahrt ausgeschaltet, rechnet exeTeilAus (13a); neu: nach einer neuen Zuordnung auch ohne bisherige Bewertung */
+function exeCombine(w, i, neu){
   const k = w + '-' + i, arr = exePArr(w, i), have = arr.filter(Boolean); S.p.exe = S.p.exe || {};
-  if (!have.length) { delete S.p.exe[k]; return null; }
-  const x = w === S.wk && S.plan ? S.plan[i] : null, pmT = x ? x.m : have.reduce((s, e) => s + e.pm, 0), pmH = have.reduce((s, e) => s + e.pm, 0);
-  const score = Math.round(have.reduce((s, e) => s + e.score * e.pm, 0) / Math.max(1, pmH)), old = S.p.exe[k] || {}, miss = arr.map((e, p) => e ? null : (x && x.parts[p] ? x.parts[p].lbl : (p ? 'Rückweg' : 'Hinweg'))).filter(Boolean);
+  if (!have.length) { exeTeilHakenWeg(w, i, S.p.exe[k]); delete S.p.exe[k]; return null; }
+  if (exeTeilIst(w, i)) return exeTeilAus(w, i, neu);
+  return exeTeilTag(w, i, null);
+}
+/* Tag aus den Teilen zusammenfassen. aus: {x} = Pendeln steht nicht mehr im Plan (kein „fehlt noch“, kein Haken von hier) */
+function exeTeilTag(w, i, aus){
+  const k = w + '-' + i, arr = exePArr(w, i), have = arr.filter(Boolean);
+  const x = aus ? aus.x : w === S.wk && S.plan ? S.plan[i] : null, pmT = x && !aus ? x.m : have.reduce((s, e) => s + e.pm, 0), pmH = have.reduce((s, e) => s + e.pm, 0);
+  const score = Math.round(have.reduce((s, e) => s + e.score * e.pm, 0) / Math.max(1, pmH)), old = S.p.exe[k] || {}, miss = aus ? [] : arr.map((e, p) => e ? null : (x && x.parts && x.parts[p] ? x.parts[p].lbl : (p ? 'Rückweg' : 'Hinweg'))).filter(Boolean);
   const sec = have.reduce((s, e) => s + e.sec, 0), vd = have.some(e => e.verdict === 'under') ? 'under' : have.some(e => e.verdict === 'over') ? 'over' : 'ok';
   const acts = []; have.forEach(e => e.acts.forEach(a => { if (!acts.some(b => b[1] === a[1])) acts.push(a); }));
   const c = {n:have.map(e => e.n).join(' + '), day:have[0].day, km:Math.round(have.reduce((s, e) => s + (e.km || 0), 0) * 10) / 10, sec, tss:have.reduce((s, e) => s + (e.tss || 0), 0), np:Math.max(...have.map(e => e.np || 0)), hasP:have.some(e => e.hasP), dr:sec / 60 / Math.max(1, pmT), iv:null,
     score, grade:score >= 85 ? 'Sehr gut umgesetzt' : score >= 70 ? 'Gut umgesetzt' : score >= 50 ? 'Teilweise umgesetzt' : 'Deutlich anders als geplant', verdict:vd,
     msgs:[...have.map(e => `${e.lbl}: ${e.score}/100, ${e.grade.toLowerCase()}.`), ...(miss.length ? [`${miss.join(' und ')} fehlt noch. Lade auch diese Fahrt hoch, dann bewertet die App den ganzen Tag.`] : [])],
     acts, plan:x ? x.n : (old.plan || have[0].n), pm:pmT, at:Date.now(), ftpEst:Math.max(0, ...have.map(e => e.ftpEst || 0)) || null, hrAvg:0, hrk:(() => { const r = {warn:3, ok:2, info:1}, ks = have.filter(e => e.hrk).sort((p, q) => r[q.hrk.l] - r[p.hrk.l]); return ks.length ? {l:ks[0].hrk.l, p:ks.length > 1 && ks.every(e => e.hrk.l === 'ok') ? '' : ks[0].lbl, t:ks.length > 1 && ks.every(e => e.hrk.l === 'ok') ? 'Passt auf beiden Fahrten.' : ks[0].hrk.t} : null; })(), hrNeed:have.some(e => e.hrNeed), parts:arr.map(e => e ? {score:e.score, lbl:e.lbl} : null), partial:miss.length > 0,
-    adj:have.map(e => e.adj).filter(Boolean).filter((v, j, A) => A.indexOf(v) === j).join(' '), x:x ? {t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi} : old.x, rpe:old.rpe, feel:old.feel, soft:old.soft};
-  S.p.exe[k] = c; if (x && w === S.wk && hasStarted(S.p) && !c.partial && sec / 60 >= .6 * x.m) S.done[i] = true;
+    adj:[...have.map(e => e.adj), old.teilAus ? exeTeilAdj(old) : ''].filter(Boolean).filter((v, j, A) => A.indexOf(v) === j).join(' '), x:x ? {t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi} : old.x, rpe:old.rpe, feel:old.feel, soft:old.soft, ...(old.aeK ? {aeK:old.aeK} : {})};
+  S.p.exe[k] = c; if (!aus && x && w === S.wk && hasStarted(S.p) && !c.partial && sec / 60 >= .6 * x.m) S.done[i] = true;
   return c;
 }
 function exePDel(w, i, p){ const k = w + '-' + i; if (S.p.exeP && S.p.exeP[k]) { S.p.exeP[k] = [...S.p.exeP[k]]; S.p.exeP[k][p] = null; if (!S.p.exeP[k].some(Boolean)) delete S.p.exeP[k]; } exeCombine(w, i); exeShow = null; save(); render(); }
@@ -412,7 +419,7 @@ function exeHrSync(force){
       if (e.hasP) return exeHrApply({...e, msgs:[...e.msgs]});
       return {...e, hrk:exeHrKurz(e.x, {...(e.a || {}), ...(e.ah || {})}, e.hr ? hrStat(e.hr) : null, null, false, EXST.includes(e.x.t))}; };
     Object.entries(S.p.exeP || {}).forEach(([k, arr]) => { S.p.exeP[k] = arr.map(re); const [w, i] = k.split('-').map(Number); exeCombine(w, i); });
-    Object.entries(S.p.exe || {}).forEach(([k, e]) => { if (e.parts) return; S.p.exe[k] = re(e); });
+    Object.entries(S.p.exe || {}).forEach(([k, e]) => { if (e.parts || e.teilAus) return; S.p.exe[k] = re(e); });
     S.p.hrK = key; save();
   } catch (er) { elog(er); S.p.hrK = key; } finally { exeHrBusy = false; }
 }
@@ -434,7 +441,7 @@ const exeNum = d => String(d).replace('.', ',');
 function exeFb(e){
   const good = [], tips = [], x = e.x || {}, f = e.f || {}, steady = EXST.includes(x.t), hc = e.hrc, ftp = (S.p && S.p.ftp) || 0, A = {...(e.a || {}), ...(e.ah || {})}, hot = A.tAvg >= 25;
   const W = p => Math.round(p * ftp / 100);
-  if (x.t === 'race' || x.t === 'test') return {good, tips};
+  if (x.t === 'race' || x.t === 'test' || e.tg) return {good, tips}; /* tg: ohne Note (13a), kein Lob und kein Tadel */
   const durOk = e.dr >= .9 && e.dr <= 1.15;
   if (durOk) {}
   else if (e.dr < .75) tips.push([4, x.iv ? 'Wenn die Zeit knapp ist: Kürz lieber Ein- und Ausfahren als die Intervalle. So bleibt der wichtigste Teil der Einheit erhalten.' : 'Fehlt dir an solchen Tagen regelmäßig Zeit, trag die realistische Zeit unter „Alltag bearbeiten“ ein. Dann plant die App passende Einheiten, statt dass du abbrechen musst.']);
@@ -509,7 +516,7 @@ function exeRows(e, w, i){
     const arr = exePArr(w, i); (x.parts || arr).forEach((q, p) => { const pe = arr[p], lbl = (pe && pe.lbl) || (q && q.lbl) || (p ? 'Rückweg' : 'Hinweg');
       r.push(pe ? [pe.score >= 85 ? 'ok' : pe.score >= 50 ? 'mid' : 'warn', lbl, `${pe.score}/100`] : ['info', lbl, 'noch nicht hochgeladen']); });
   } else {
-    const am = Math.round(e.sec / 60); r.push([e.dr >= .9 && e.dr <= 1.3 ? 'ok' : e.dr >= .75 ? 'mid' : 'warn', 'Dauer', e.rmpT ? `${mm(am)}, Rampentest` : `${mm(am)} von ${mm(e.pm)}`]);
+    const am = Math.round(e.sec / 60); r.push([e.dr >= .9 && e.dr <= 1.3 ? 'ok' : e.tg ? 'info' : e.dr >= .75 ? 'mid' : 'warn', 'Dauer', e.rmpT ? `${mm(am)}, Rampentest` : `${mm(am)} von ${mm(e.pm)}`]);
     if (e.iv && e.iv.length) { const n = e.iv.filter(q => q.st === 'in').length, kz = e.iv.filter(q => q.kz).length, z = e.ivz; r.push([e.verdict === 'ok' ? (n === e.iv.length ? 'ok' : 'mid') : z ? 'mid' : 'warn', 'Intervalle', z && z.z ? `${z.x} von ${z.y}\u00a0Min. im Ziel · unterbrochen` : `${n} von ${e.iv.length} im Ziel${e.ivh ? ' · kürzer und härter' : e.verdict === 'over' ? ' · zu hart' : e.verdict === 'under' ? (z ? ' · Zeit fehlte' : ' · zu schwach') : kz ? ` · ${kz} verkürzt` : ''}`]); }
     else if (e.hasP && steady && e.np && ftp) r.push([e.verdict === 'ok' ? 'ok' : 'warn', 'Leistung', `${e.avS ? `${e.avS} W ohne Sprints · ${Math.round(e.avS / ftp * 100)}` : `${e.np} W · ${Math.round(e.np / ftp * 100)}`} % FTP${e.verdict === 'over' ? ' · zu hoch' : ''}`]);
     else if (!e.hasP && x.t !== 'race' && x.t !== 'test') r.push(['info', 'Leistung', 'keine Leistungsdaten']);
@@ -573,7 +580,8 @@ function exeBlock(x, i, cur){
   return `<div class="p-3" style="border:1px dashed var(--line)"><p class="font-semibold">Wie lief die Einheit?</p>${infoK('So lädst du hoch', 'Lade deine aufgezeichnete Fahrt hoch (FIT, GPX oder TCX, z. B. aus Strava, Garmin Connect, Wahoo oder Zwift). Die App vergleicht sie mit der Vorgabe, gibt dir eine Rückmeldung und passt den Plan bei Bedarf an.')}<div class="mt-2">${up('Fahrt hochladen und bewerten')}</div>${err}</div>`;
 }
 function exeModal(){
-  if (!exeShow || !S.p) return ''; const [w, i, pp] = String(exeShow).split('-').map(Number), part = !isNaN(pp);
+  if (!exeShow || !S.p) return ''; { const m = /^(\d+-\d+)-\d+$/.exec(String(exeShow)), t = m && (S.p.exe || {})[m[1]]; if (t && t.teilAus && !t.parts) exeShow = m[1]; } /* F73: ohne Pendeln gilt die Bewertung des Tages */
+  const [w, i, pp] = String(exeShow).split('-').map(Number), part = !isNaN(pp);
   const e = part ? exePArr(w, i)[pp] : (S.p.exe || {})[exeShow]; if (!e) { exeShow = null; return ''; }
   if (part) { const c = exeGet(w, i), nx = c && c.partial ? (c.parts || []).findIndex(z => !z) : -1, xx = w === S.wk && S.plan ? S.plan[i] : null;
     return `<div class="exov" onclick="if(event.target===this)exeClose()" role="dialog" aria-modal="true" aria-label="Bewertung deiner Fahrt"><div class="exbox" style="max-width:460px"><p class="eyebrow mb-2">Bewertung · ${esc(e.lbl)} · ${esc(c ? c.plan : e.plan)}</p>${exeBody(e, w, i, true, true)}

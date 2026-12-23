@@ -21,9 +21,9 @@
    Sprache nie selbst, sie zeigt die passenden Knöpfe. Nur für heute (A6).
    Notiz speichern (neue Coach-Aktion): „Notiz: …“, „Notiere …“, „Merk dir …“ im Feld „Frag den Coach“ speichert den eigenen Satz
    direkt als Notiz von heute (an eine vorhandene angehängt), mit Rückgängig; nichts geht dafür an die KI.
-   Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:2} (Zustimmung; v2 seit dem Sprachassistenten ohne Feld, ältere Zustimmungen fragen einmal neu), vor:0 (Vorlesen aus; fehlt = an),
+   Speicher (gehört über S zur Sicherungsdatei): S.si = {ok:{at, v:3} (Zustimmung; v2 seit dem Sprachassistenten ohne Feld, v3 seit F73: der vorgelesene Text enthält den Vornamen; ältere Zustimmungen fragen einmal neu), vor:0 (Vorlesen aus; fehlt = an),
    d (Tag), s (Sekunden Aufnahme an diesem Tag)}. Ältere Sicherungen ohne S.si laden ohne Zustimmung. */
-const SI_V = 2, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1100, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
+const SI_V = 3, SI_TAG = 900, SI_MAX = 60, SI_STILLE = 1100, SI_WARTE = 8000, SI_MIN_MS = 600, SI_PEGEL = .02, SI_STIMME_MAX = 1000, SI_AUDIO_MAX = 2 * 1024 * 1024;
 /* Symbol: Schallwelle aus fünf Balken (Sprachassistent), runde Enden; beim Aufnehmen bewegen sich die Balken (.siw1–5 in app.css) */
 const SI_IC = [[4, 10, 14], [8, 7, 17], [12, 4, 20], [16, 7, 17], [20, 10, 14]].map((b, i) => `<path class="siw siw${i + 1}" stroke-linecap="round" stroke-width="2.2" d="M${b[0]} ${b[1]}V${b[2]}"/>`).join('');
 /* Tastatur: „Lieber schreiben“ neben dem großen Sprachknopf */
@@ -39,7 +39,7 @@ const SI_T = {
   tipp:'Zum Übernehmen tippe bitte auf einen der Knöpfe.',
   ip:'Gerade zu viele Anfragen, versuch es in einer Stunde wieder.',
   budget:'Die Spracheingabe ist gerade nicht verfügbar. Versuch es später noch einmal.',
-  team:'Der Pro-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Persönlicher Coach“ ändern.',
+  team:'Der Pro-Code stimmt nicht. Du kannst ihn in den Einstellungen unter „Coach Caden“ ändern.',
   config:'Die Spracheingabe ist noch nicht eingerichtet.',
   netz:'Das hat gerade nicht geklappt. Versuch es später noch einmal.',
   fehler:'Das hat gerade nicht geklappt. Versuch es später noch einmal.'};
@@ -75,7 +75,7 @@ function siMikro(z, a, gross){
     const spr = !!gross && !mein && !bz && !!siSpr; /* Sprachassistent: Antwort wird vorgelesen, Antippen beendet nur das Vorlesen */
     /* Design: Tagesgrenze erreicht → gedämpft mit eigener Beschriftung (Antippen zeigt den Hinweis); der Name wechselt, daher kein aria-pressed */
     const voll = !mein && !bz && SI_TAG - siHeute() < 3;
-    const lbl = spr ? 'Vorlesen beenden' : on ? 'Aufnahme beenden' : lad ? 'Mikrofon startet, antippen bricht ab' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit dem Coach sprechen' : 'Spracheingabe';
+    const lbl = spr ? 'Vorlesen beenden' : on ? 'Aufnahme beenden' : lad ? 'Mikrofon startet, antippen bricht ab' : bz ? 'Aufnahme wird umgeschrieben' : voll ? 'Spracheingabe für heute aufgebraucht' : gross ? 'Mit Caden sprechen' : 'Spracheingabe';
     return `<button type="button" class="simk${gross ? ' simk-g' : ''}${on ? ' on' : ''}${lad ? ' simk-lad' : ''}${spr ? ' simk-spr' : ''}${voll ? ' simk-voll' : ''}" id="si-${esc(k)}" style="min-width:44px;min-height:44px${gross ? ";width:76px;height:76px" : ""}" aria-label="${lbl}"${voll ? ` title="${lbl}"` : ''}${bz ? ' disabled' : ''} onclick="siTipp('${ja(z)}', '${ja(a == null ? '' : String(a))}')">${bz ? `<span class="spin" style="display:flex">${svgI('<path d="M12 3a9 9 0 1 0 9 9"/>', n)}</span>` : (on ? `<span class="si-wv" style="display:flex">${svgI(SI_IC, n)}</span><span class="si-st" style="display:none">${svgI(SI_IC_STOP, n)}</span>` : svgI(SI_IC, n))}</button>`;
   } catch (e) { elog(e); return ''; }
 }
@@ -263,7 +263,7 @@ function siLeiste(){
        Für Screenreader bleibt eine unsichtbare Statuszeile. Beenden: Welle erneut antippen oder nach 1,5 s Pause. */
     if (siRec) return `<div class="sr-only" role="status" id="fx-sibar">${siRec.t0 ? 'Ich höre zu …' : 'Mikrofon startet …'}</div>`;
     if (siBusy) return `<div class="sr-only" role="status" id="fx-sibar">Wird umgeschrieben …</div>`;
-    if (siSv && (coWuSt.st === 'sendet' || coWuSt.busy)) return `<div class="sr-only" role="status" id="fx-sibar">Der Coach denkt nach …</div>`;
+    if (siSv && (coWuSt.st === 'sendet' || coWuSt.busy)) return `<div class="sr-only" role="status" id="fx-sibar">Ich denke kurz nach …</div>`;
     if (siMsg) return `<div class="wp-undo ubar sibar" role="${siMsg.err ? 'alert' : 'status'}" id="fx-sibar"><span class="min-w-0 flex-1 ubar-t">${esc(siMsg.t)}</span><button class="ubar-x" aria-label="Hinweis schließen" onclick="siMsg=null;render()">${icX()}</button></div>`;
   } catch (e) { elog(e); }
   return '';
@@ -333,8 +333,8 @@ function siModal(){
       ${p('Tippe aufs Mikrofon und sprich. Bei einer kurzen Pause hört die App auf, nach höchstens 1 Minute, zusammen höchstens 15 Minuten am Tag. Ist „Antworten vorlesen“ an, geht über das große Wellen-Symbol auf Heute dein Satz direkt an den Coach, und du hörst die Antwort. Änderungen am Plan übernimmst du nur mit einem Tipp. An den anderen Mikrofonen steht der erkannte Text im Feld, du kannst ihn korrigieren und sendest ihn selbst.')}
       ${p('Dafür geht die Aufnahme über den Vermittler dieser App (Netlify, USA) an Groq (USA), das sie in Text umschreibt. Der Vermittler speichert sie nicht, und Groq ist so eingerichtet, dass es Aufnahme und Text nicht aufbewahrt. In der App bleibt nur der Text.')}
       ${p('Was du sagst, kann Gesundheitsangaben enthalten, etwa wenn du von Schmerzen erzählst. Sie gehen dann mit der Aufnahme an Groq. An den Coach schickt die App sie weiterhin nicht.')}
-      ${p('Fragst du per Sprache, liest eine KI-Stimme die Antwort des Coachs vor. Dafür geht der Text der Antwort an Google Cloud (Verarbeitung in der EU). Das kannst du abschalten.')}
-      <p class="mt-2 text-xs" style="color:var(--mute)">Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a in Verbindung mit Art. 9 Abs. 2 lit. a DSGVO). Du widerrufst sie jederzeit unter Einstellungen → Persönlicher Coach → Spracheingabe. Auf dem iPhone fragt das System bei jedem Start der App neu, ob sie das Mikrofon nutzen darf.</p>
+      ${p('Fragst du per Sprache, liest eine KI-Stimme die Antwort des Coachs vor. Dafür geht der Text der Antwort an Google Cloud (Verarbeitung in der EU), auch dein Vorname, wenn du ihn eingetragen hast. Das kannst du abschalten.')}
+      <p class="mt-2 text-xs" style="color:var(--mute)">Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a in Verbindung mit Art. 9 Abs. 2 lit. a DSGVO). Du widerrufst sie jederzeit unter Einstellungen → Coach Caden → Spracheingabe. Auf dem iPhone fragt das System bei jedem Start der App neu, ob sie das Mikrofon nutzen darf.</p>
       <div class="mt-4 grid gap-2"><button class="btn w-full" style="min-height:44px" onclick="siJa()">${siAsk.z ? 'Zustimmen und aufnehmen' : 'Zustimmen'}</button><button class="ghost w-full" style="min-height:44px" onclick="siNein()">Nicht jetzt</button></div>
       ${RL_LEGAL_ON ? `<p class="mt-3 text-center text-sm"><button class="underline" style="background:none;border:0;color:var(--mute);min-height:44px" onclick="siAsk=null;lglOpen('ds')">Datenschutzerklärung lesen</button></p>` : ''}</div></div>`;
   } catch (e) { elog(e); return ''; }
@@ -348,9 +348,9 @@ function siBlock(){
     else if (!tech) inner = `<p class="mt-1 text-sm">Dieses Gerät bzw. dieser Browser kann keine Aufnahmen machen.</p>`;
     else if (siOk()) inner = `<p class="mt-1 text-sm">Eingeschaltet. Heute ${siMinTxt(siHeute())} von 15 Min. genutzt.</p>
       <label class="mt-2 flex items-center gap-3 text-sm font-semibold" style="min-height:44px"><input id="siVorT" type="checkbox" style="width:22px;height:22px" ${siVor() ? 'checked' : ''} onchange="siVorSet(this.checked)"> Antworten vorlesen</label>
-      ${x('Fragst du per Sprache, liest eine KI-Stimme von Google die Antwort des Coachs vor. Ohne Internet oder bei einer Störung spricht die Stimme deines Geräts.')}
+      ${x('Fragst du per Sprache, liest eine KI-Stimme von Google die Antwort des Coachs vor und spricht dich mit deinem Vornamen an, wenn du ihn eingetragen hast. Ohne Internet oder bei einer Störung spricht die Stimme deines Geräts.')}
       <button class="ghost mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siWeg()">Zustimmung widerrufen</button>`;
-    else inner = `<p class="mt-1 text-sm">Sprich statt zu tippen: Das Mikrofon steht bei „Frag den Coach“, im Befinden, bei der Notiz und in der Suche im Logbuch.</p><button id="siEinB" class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siAskAuf('', null)">Spracheingabe einschalten</button>`;
+    else inner = `<p class="mt-1 text-sm">Sprich statt zu tippen: Das Mikrofon steht bei „Frag Caden“, im Befinden, bei der Notiz und in der Suche im Logbuch.</p><button id="siEinB" class="btn mt-2 !w-auto !px-3 text-sm" style="min-height:44px" onclick="siAskAuf('', null)">Spracheingabe einschalten</button>`;
     return `<div class="mt-3" id="fx-si" style="border-top:1px solid var(--line);padding-top:12px"><p class="flex items-center gap-2 font-semibold"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(SI_IC, 18)}</span><span>Spracheingabe</span></p>${inner}${!u16 && tech ? x('Auf dem iPhone fragt das System bei jedem Start der App neu, ob sie das Mikrofon nutzen darf.') : ''}</div>`;
   } catch (e) { elog(e); return ''; }
 }
@@ -389,7 +389,7 @@ async function siSprich(t, nurSys){
 }
 /* Nach einer Frage per Sprache (coWuNachSend): Antwort vorlesen, wenn eingeschaltet. Gilt genau einmal je Senden. */
 const siFrisch = () => { const t = siLetzt; siLetzt = 0; return t > 0 && Date.now() - t < (siSv ? 90e3 : 45e3); }; /* gilt nur für die eben gesendete Frage */
-function siNachAntwort(t){ if (!siFrisch()) return; if (siSv && coWuSt.st === 'vorschlag' && t) t += ' ' + trTxt('Übernommen wird erst, wenn du auf die Karte tippst.'); /* T3 */
+function siNachAntwort(t){ if (!siFrisch()) return; if (siSv && coWuSt.st === 'vorschlag' && t) t += ' ' + trTxt('Noch ist nichts geändert. Tipp auf die Karte, wenn du es so willst.'); /* T3 */
   if (siVor() && t) siSprich(t); }
 /* Gesundheitskasten nach einer Frage per Sprache: nur dessen fester Text, bei Warnzeichen also nur der Warntext (B13) */
 function siNachGesund(){

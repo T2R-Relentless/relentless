@@ -7,7 +7,7 @@
    fallen unbekannte Kennungen weg, neue Karten erscheinen an ihrer Standardstelle (hsOrd). wg leer heißt: nie angepasst, die Vorbelegung
    folgt dann dem Zustand (mit Uhr die Ringe der Gesundheitsdaten, ohne Uhr Trainingswerte, hsWgStd). Ältere Stände ohne S.hs laden wie bisher. */
 const HS_ORD0 = ['coach', 'einsch', 'widgets', 'heute', 'woche', 'rueckblick', 'tipp', 'dyk', 'ziel', 'planlinks'];
-const HS_NAME = {coach:'Dein Coach', einsch:'Einschätzung aus Gesundheitsdaten', widgets:'Werte', heute:'Einheit des Tages', woche:'Diese Woche', rueckblick:'Wochenrückblick', tipp:'Tipp zu heute', dyk:'Wusstest du schon?', ziel:'Dein Ziel', planlinks:'Plan-Check und Gesamtplan'};
+const HS_NAME = {coach:'Coach Caden', einsch:'Einschätzung aus Gesundheitsdaten', widgets:'Werte', heute:'Einheit des Tages', woche:'Diese Woche', rueckblick:'Wochenrückblick', tipp:'Tipp zu heute', dyk:'Wusstest du schon?', ziel:'Dein Ziel', planlinks:'Plan-Check und Gesamtplan'};
 /* F66: Platzbedarf statt Anzahl: höchstens 12 Einheiten (klein 1, mittel 2, groß 4), mindestens 2 Plätze */
 const HS_WG_MIN = 2, HS_WG_MAX = 12;
 /* Werte: [Kurzname im Ring, Name in der Auswahl (ausgeschrieben, auch für Vorleseprogramme), Gruppe t Training / g Garmin-Uhr, 1 = Schätzung von Garmin (Stern)] */

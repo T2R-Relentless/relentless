@@ -12,8 +12,6 @@
    geöffnet hat, höchstens CO_MIN_N) stehen ebenfalls in S.coach und damit in der Sicherung; ältere Stände ohne die Felder laden offen. */
 const CO_TONL = {kumpel:['Kumpel mit trockenem Humor', 'Locker, mit einem Augenzwinkern'], antreiber:['Klare Ansage', 'Direkt und fordernd, nie bei Krankheit oder Schmerzen'], sachlich:['Sachlicher Trainer', 'Kurz und nüchtern, mit Begründung']};
 const CO_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>';
-/* F48: „Frag den Coach“ – Sprechblase mit Fragezeichen (Senden behält den Papierflieger CO_WU_IC) */
-const CO_FRAGE_IC = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M9.8 8.9a2.3 2.3 0 1 1 3 2.2c-.5.2-.8.6-.8 1.1v.4"/><path d="M12 14.6v.1"/>';
 /* Verlauf und Variantenstand für heute festhalten (nur bei Änderung speichern) */
 function coCommit(pk, r, rep){
   const c = S.coach || (S.coach = {}); const today = iso(0), before = JSON.stringify([c.hist, c.lv, c.r01]);
@@ -120,7 +118,7 @@ function coCard(zw){
   /* Korrekturrunde 1: Mit Auswertung steht „Frag den Coach“ unter „Mehr“, solange das Feld zu ist und kein „Rückgängig“ daran hängt */
   let wuH = coWuKarte(), siH = ''; let wuMehr = false; try { wuMehr = !!dfH && !!wuH && !(coWuSt && coWuSt.open) && !/id="fx-copuu"/.test(wuH); } catch (e) { elog(e); }
   /* F65 (Design 1): das große Mikrofon bleibt auch dann außerhalb von „Mehr“ sichtbar */
-  if (wuMehr) { try { const mk = siMikro('heute', null, true); if (mk && wuH.includes(mk)) { wuH = wuH.replace(mk, ''); siH = `<div class="mt-2 flex items-center gap-3" id="fx-sigross"><span class="min-w-0 flex-1 text-sm" style="color:var(--mute)">Frag den Coach per Sprache</span>${mk}</div>`; } } catch (e) { elog(e); } }
+  if (wuMehr) { try { const mk = siMikro('heute', null, true); if (mk && wuH.includes(mk)) { wuH = wuH.replace(mk, ''); siH = `<div class="mt-2 flex items-center gap-3" id="fx-sigross"><span class="min-w-0 flex-1 text-sm" style="color:var(--mute)">Frag Caden per Sprache</span>${mk}</div>`; } } catch (e) { elog(e); } }
   return `<section class="panel cocard p-4" id="fx-cocard" style="--cokn:${illQ && !ers ? 3 : coKaCols(coKaL)}">${coMinKopf()}${aeK}
     <div data-noi18n lang="${esc(L)}">${kernH}${posH}${ers ? frZ : ''}${ers ? '' : sicher}${ers ? '' : frZ}</div>
     ${illK}${knH}${aeT && ers ? aeT : ''}${zus}${awH}${dfIn}${auH}${kern || dfMehr || wuMehr || auMehr ? coMehrUi((kern ? mehr : '') + auMehr, L, dfMehr, wuMehr ? wuH : '') : ''}${siH}${coFitAnkBox()}${coMsg ? `<p class="mt-2 text-sm" role="status" style="color:var(--coWarn)">${esc(coMsg)}</p>` : ''}${rep.calm ? '' : coFsKarte()}${wuMehr ? '' : wuH}</section>`;
@@ -156,14 +154,16 @@ function coMinFall(K){
 }
 /* Kopfzeile der offenen Karte mit Knopf „Minimieren“ (44 pt, aria-expanded, Chevron) */
 function coMinKopf(){
-  return `<div class="flex items-center gap-2" style="margin:-10px -8px -10px 0"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><p class="min-w-0 flex-1 font-semibold">Dein Coach</p><button id="fx-comin" aria-expanded="true" aria-label="Coach minimieren" title="Coach minimieren" onclick="coMinSet(true)" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute)"><span aria-hidden="true" style="display:flex">${svgI(CO_CHEV_AUF, 20)}</span></button></div>`;
+  return `<div class="flex items-center gap-2" style="margin:-10px -8px -10px 0"><p class="flex min-w-0 flex-1 items-center"><span class="co-name co-name-g">Coach Caden</span></p><button id="fx-comin" aria-expanded="true" aria-label="Coach minimieren" title="Coach minimieren" onclick="coMinSet(true)" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mute)"><span aria-hidden="true" style="display:flex">${svgI(CO_CHEV_AUF, 20)}</span></button></div>`;
 }
+/* F73: Schriftzug „Coach Caden“ (Großbuchstaben nur per CSS) mit Zusatz; der Zusatz rutscht als Ganzes in die zweite Zeile, sein Punkt ist dort abgeschnitten (.co-zeile) */
+function coNameZeile(t){ return `<span class="co-zeile min-w-0 flex-1 text-sm"><span class="co-zeile-i"><span class="co-name">Coach Caden</span>${t ? ` <span class="co-zusatz"><span class="co-punkt" data-noi18n aria-hidden="true">·</span> <span>${t}</span></span>` : ''}</span></span>`; }
 /* minimierte Karte: eine Zeile (die ganze Zeile öffnet sie); h: 'neu' | 'vor' | ''; unten: Sicherheitssätze, die nie verborgen sind */
 function coMinZeile(h, unten, zw){
   const t = h === 'vor' ? 'Vorschlag wartet' : h === 'neu' ? 'Fahrt ausgewertet' : '';
   /* F61: Coach auf „Heute“ ausgeblendet (zw: 1, bzw. 3 mit der Krankheitsfrage in drei Spalten wie in der Karte): Kopfzeile ohne Aufklappen (es gibt keine Karte dahinter), eigene Kennung */
-  if (zw) return `<section class="panel cocard px-4" id="fx-cohs" style="--cokn:${zw === 3 ? 3 : coKaCols(coKaL)}"><div class="flex w-full items-center gap-2" style="min-height:52px"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b> <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">Wichtiger Hinweis</span></span></div>${unten || ''}</section>`;
-  return `<section class="panel cocard px-4" id="fx-cocard"><button id="fx-comin" class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" onclick="coMinSet(false)"><span aria-hidden="true" style="color:var(--coach);display:flex">${svgI(CO_IC, 22)}</span><span class="min-w-0 flex-1 text-sm"><b>Dein Coach</b>${t ? ` <span data-noi18n aria-hidden="true">·</span> <span style="color:var(--coach)">${t}</span>` : ''}</span><span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(CO_CHEV_ZU, 20)}</span></button>${unten || ''}</section>`;
+  if (zw) return `<section class="panel cocard px-4" id="fx-cohs" style="--cokn:${zw === 3 ? 3 : coKaCols(coKaL)}"><div class="flex w-full items-center gap-2" style="min-height:52px">${coNameZeile('Wichtiger Hinweis')}</div>${unten || ''}</section>`;
+  return `<section class="panel cocard px-4" id="fx-cocard"><button id="fx-comin" class="flex w-full items-center gap-2 text-left" style="min-height:52px;background:none;border:0;padding:0;color:inherit" aria-expanded="false" onclick="coMinSet(false)">${coNameZeile(t)}<span aria-hidden="true" style="display:flex;color:var(--mute)">${svgI(CO_CHEV_ZU, 20)}</span></button>${unten || ''}</section>`;
 }
 /* Hinweis „Wusstest du schon?“: zum Knopf „Minimieren“ der Coach-Karte */
 function dykCoMin(){ navGo(null); dykFocus('fx-cocard', ['#fx-comin']); }
@@ -178,7 +178,7 @@ function coSet(k, v){
   if (k === 'on' && v && !S.coach.ton) S.coach.ton = 'kumpel';
   save(); render();
 }
-function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Persönlicher Coach', coOn() ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
+function coSetRow(){ const c = S.coach || {}; return iaRow('set-coach', 'coach', 'Coach Caden', coOn() ? `An · ${CO_TONL[CO_TON.includes(c.ton) ? c.ton : 'kumpel'][0]}` : 'Aus'); }
 function coSetPage(){
   const c = S.coach || {}, on = coOn(), ton = CO_TON.includes(c.ton) ? c.ton : 'kumpel';
   return `<section class="panel p-4" id="fx-coach">${infoK('Was macht der Coach?', 'Der Coach schreibt dir jeden Tag auf Heute, was sich bei dir tut und was heute ansteht. Spricht etwas gegen die Einheit, schlägt er eine Änderung vor. Kleine Entlastungen übernimmt die App selbst, mit Hinweis und „Rückgängig“. Alles andere ändert sie nur, wenn du auf den Knopf tippst.')}
@@ -191,7 +191,7 @@ function coSetPage(){
     <p class="mt-3 text-xs" style="color:var(--mute)">Der Coach rechnet auf deinem Gerät. Daten gehen nur mit Pro-Code oder Morgen-Benachrichtigung raus.</p></section>${coTeamSec()}${copuSec()}`;
 }
 SET_PAGES['set-coach'] = () => coSetPage();
-SET_T['set-coach'] = '<span class="co-tt">Persön&shy;licher Coach</span>'; /* bricht bei 320 pt sauber um */
+SET_T['set-coach'] = 'Coach Caden';
 IA_PAR['set-coach'] = 'settings';
 IA_ICO.coach = CO_IC;
-DYK_AT.coach = ['set-coach', 'fx-coach', '#coOn'];
+DYK_AT.coach = ['set-coach', 'fx-coach', '#coOn']; DYK_AT.coname = ['set-coach', 'fx-coach', '#coName']; /* F73 */

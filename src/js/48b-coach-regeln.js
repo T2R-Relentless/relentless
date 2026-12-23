@@ -23,7 +23,7 @@ function coRule(pk){
   /* F50, R0g: gesund gemeldet, lockere Tage laufen noch (bis Tag +2): kurz erklären, warum es locker bleibt */
   if (ill.wellOk && ddiff(ill.wellOk.last, iso(0)) <= 2) return R('R0g', 'ack', {calm:true, lv:ill.wellOk.lv, last:ill.wellOk.last, kn3:S.coach && S.coach.well === iso(0) ? 'unwell' : null});
   /* VL-4: erste Fahrt nach „Heute geht es wieder“ besser locker */
-  if (ill.injOk && e && e.hart && !e.test && !e.eventTag && !I.xAd) return R('VL4', 'easy');
+  if (ill.injOk && !I.fertig && e && e.hart && !e.test && !e.eventTag && !I.xAd) return R('VL4', 'easy');
   const lim = I.evDay || I.taper;
   /* R1: Pause ab 7 Tagen (gapInfo prüft Planlaufzeit, Urlaub, bereits beantwortet) */
   if (!lim && I.gap) return R('R1', 'reent', {calm:true, lage:I.gap.g});
@@ -38,6 +38,8 @@ function coRule(pk){
     if (I.fit && !I.evDay) return R('R5f', null, {fv:'rest'});
     return R('RT', null);
   }
+  /* F73: Einheit von heute erledigt: keine Empfehlung für heute mehr (R3 bis R10, Befindensfrage), nur der Befund zum Puls bleibt */
+  if (I.fertig) return I.hs && !I.evDay ? coR4p(pk, pk.morgen.k.filter(k => k === 'hr' || k === 'hrv')) : R('OK', null);
   /* R3: Gewitter oder Sturmböen, nur draußen, nur mit frischer Vorhersage (W-6) */
   if (e.draussen && w && w.src === 'api' && I.wxOk && ((w.boeen != null && w.boeen >= 60) || w.gewitter === true)) return R('R3', I.evDay ? null : 'mv', {wx:true});
   /* F42: heute schon automatisch entlastet (aeApply) → dieselbe Regel ohne Knopf und ohne Vorschlags-Satz; Pause, Überlastung und
@@ -80,7 +82,7 @@ function coRule(pk){
   return R('OK', null);
 }
 function coR10(pk){
-  const I = pk._i, yd = I.yd, t = I.t, e = pk.einheit; if (!yd.miss || !yd.sameWeek || t < 1) return null;
+  const I = pk._i, yd = I.yd, t = I.t, e = pk.einheit; if (I.done || !yd.miss || /* F73: heute schon gefahren (auch mit offenem Rückweg oder als Zusatzfahrt am Ruhetag): kein Nachholen heute */ !yd.sameWeek || t < 1) return null;
   if (!yd.missHard) return e ? {id:'R10a', kn:null, calm:false} : null;
   if (yd.test || yd.miss2 || I.r10w === S.wk || I.ill.injOk || (e && (paHard(S.plan[t]) || e.test || e.lang))) return null;
   /* freier Tag nur, wenn er verfügbar ist und die Zeit reicht */

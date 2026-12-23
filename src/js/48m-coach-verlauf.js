@@ -203,7 +203,7 @@ function coFwBlock(f){
   const A = coVlArch(), vortage = coFwVortage(A, d), temp = coFwIn(tAvg != null ? Math.round(tAvg) : null, -30, 50), tempMax = coFwIn(coFwWxMax(d), -30, 50), rolle = !!(a.in || (e.a && e.a.in));
   const geplant = x && x.t ? {art:CO_FW_ART[x.t] || (HARD.includes(x.t) ? 'hart' : 'locker'), min:Math.max(0, Math.min(600, Math.round(x.m || 0))), ifMax:x.hi > 0 ? coFwIn(Math.round(x.hi) / 100, .3, 1.5) : null} : null;
   const pulsMittel = coFwIn(Math.round(+(e.hrAvg || a.hr || 0)) || null, 50, 230);
-  const v = e.verdict, urteil = v === 'over' ? 'haerter' : v === 'ok' ? 'passend' : v === 'under' ? 'lockerer' : v === 'wrong' ? 'anders' : 'offen';
+  const v = e.tg ? '' : e.verdict, urteil = v === 'over' ? 'haerter' : v === 'ok' ? 'passend' : v === 'under' ? 'lockerer' : v === 'wrong' ? 'anders' : 'offen';
   const G = [];
   if (ifv != null && geplant && geplant.ifMax != null && ifv > geplant.ifMax) G.push('haerter'); /* nur nach Leistung (F2) */
   if ((temp != null && temp >= 25) || (tempMax != null && tempMax >= 25) || rolle) G.push('hitze');
@@ -466,7 +466,7 @@ function coVlKarteTxt(k){
       <p class="mt-1 text-xs">Ist ein Geburtsdatum unter 18 Jahren hinterlegt, geht nur das Merkmal „unter 18“ mit, damit der Coach keine Mengen nennt.</p>
       <p class="mt-1 text-xs">Puls und VO2max-Schätzung können Gesundheitsangaben sein. Deshalb gehen sie nur mit deiner ausdrücklichen Zustimmung mit.</p>
       <p class="mt-1 text-xs">Empfänger: die KI Claude (Anthropic, USA) über den Vermittler der App, der nichts speichert. Anthropic löscht Anfragen und Antworten in der Regel nach spätestens 30 Tagen; bei Verdacht auf Missbrauch bis zu 2 Jahre.</p>
-      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Persönlicher Coach löschen.</p>${RL_LEGAL_ON ? `<p class="mt-1 text-xs"><button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--coach);font:inherit" onclick="lglOpen('ds')">Datenschutz, Abschnitt 8a</button></p>` : ''}</details>
+      <p class="mt-1 text-xs">Dein Coach-Gedächtnis bleibt im Gerät, höchstens 90 Tage. Du kannst jederzeit widerrufen (Schalter aus) und das Gedächtnis unter Einstellungen → Coach Caden löschen.</p>${RL_LEGAL_ON ? `<p class="mt-1 text-xs"><button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:var(--coach);font:inherit" onclick="lglOpen('ds')">Datenschutz, Abschnitt 8a</button></p>` : ''}</details>
     <p class="mt-1 text-xs" style="color:var(--mute)">Ohne Zustimmung bleibt alles wie bisher.</p>`;
 }
 /* Einstellungen: Gedächtnis ansehen und löschen (GS4); Korrektur C2: nach dem Löschen „Rückgängig“ (bis zum Verlassen der Seite) */

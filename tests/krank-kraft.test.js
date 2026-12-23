@@ -230,7 +230,7 @@ const KK_CON = `(() => { const rgb = s => { const m = s.match(/[\\d.]+/g).map(Nu
   const c = document.getElementById('fx-cocard'); if (!c) return null; const out = [];
   c.querySelectorAll('p, span, button, label, a, b, li').forEach(e => { if (!e.offsetWidth || ![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return; const f = lum(rgb(getComputedStyle(e).color)), g = lum(bg(e)), r = (Math.max(f, g) + .05) / (Math.min(f, g) + .05); out.push([r, e.textContent.trim().slice(0, 30)]); });
   return JSON.stringify({card:getComputedStyle(c).backgroundColor, line:getComputedStyle(c).borderTopColor, min:out.sort((x, y) => x[0] - y[0]).slice(0, 3), n:out.length}); })()`;
-test('Coach-Karte: weiß im hellen, dunkel-lila im dunklen Design, Rand in beiden lila, alle Texte ≥ 4,5:1, Knopf „Frag den Coach“ volle Breite mit Fragezeichen-Symbol', async () => {
+test('Coach-Karte: weiß im hellen, dunkel-lila im dunklen Design, Rand in beiden lila, alle Texte ≥ 4,5:1, Knopf „Frag Caden“ volle Breite mit stehenden Balken', async () => {
   for (const th of ['light', 'dark']) for (const sz of ['normal', 'offen', 'krank']) {
     const a = await kkApp(20); a.$("S.coach.team = 'Rot-Weiss-2027'; coDataDays = () => 160; save()");
     if (sz === 'krank') a.$("feelDay(4, 'sick')"); a.$(`S.theme = '${th}'; save(); navGo(null)`); if (sz === 'offen') a.$('coWuAuf()'); if (sz === 'normal') a.$("coMsg = 'Testmeldung'; render()");
@@ -239,14 +239,14 @@ test('Coach-Karte: weiß im hellen, dunkel-lila im dunklen Design, Rand in beide
     ok(R0.n >= 3 && R0.min[0][0] >= 4.5, `${th} ${sz}: kleinster Kontrast ${JSON.stringify(R0.min)}`);
     eq(a.$("getComputedStyle(document.getElementById('fx-cocard')).borderLeftWidth"), '1px', 'kein Streifen links');
     if (sz === 'normal') { const b = a.w.document.getElementById('coWuBtn'), c = a.w.document.getElementById('fx-cocard'); ok(b && b.offsetHeight >= 44, '44 pt'); const mk = a.w.document.getElementById('si-heute'); if (mk) ok(mk.offsetWidth >= 76 && /^(Lieber schreiben|Type instead)$/.test(b.getAttribute('aria-label')) && b.offsetWidth >= 44, 'F65: großer Sprachknopf, Schreiben als Textlink'); else ok(b.offsetWidth >= c.clientWidth - 40, 'volle Breite');
-      if (!mk) eq(a.$("getComputedStyle(document.getElementById('coWuBtn')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Schrift in Coach-Lila'); else eq(a.$("getComputedStyle(document.getElementById('si-heute')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Welle in Coach-Lila'); ok(mk || b.innerHTML.includes('M9.8 8.9'), 'Sprechblase mit Fragezeichen');
+      if (!mk) eq(a.$("getComputedStyle(document.getElementById('coWuBtn')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Schrift in Coach-Lila'); else eq(a.$("getComputedStyle(document.getElementById('si-heute')).color"), th === 'light' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Welle in Coach-Lila'); ok(mk || b.innerHTML.includes('siw3'), 'fünf Balken');
       const z = a.w.document.querySelector('#fx-cofitask .btn'); ok(z && z.textContent === 'Zustimmen', 'Pro-Kasten mit Zustimmen'); eq(a.$("getComputedStyle(document.getElementById('fx-cofitask')).borderTopColor"), 'rgb(147, 51, 234)', 'Pro-Kasten lila Rand'); }
     a.noErrors();
   }
-  /* Einstellungen: „Frag den Coach ausprobieren“ im selben Stil wie der Knopf auf der Karte (cofrag, Fragezeichen-Symbol) */
+  /* Einstellungen: „Frag Caden ausprobieren“ im selben Stil wie der Knopf auf der Karte (cofrag, Balken) */
   for (const th of ['light', 'dark']) { const a = await kkApp(20); a.$(`S.coach.team = 'Rot-Weiss-2027'; S.theme = '${th}'; save(); goPg('set-coach')`); await a.tick(40);
-    const b = [...a.w.document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Frag den Coach ausprobieren'); ok(b, th + ': Knopf da');
-    ok(b.classList.contains('cofrag') && b.innerHTML.includes('M9.8 8.9') && b.offsetHeight >= 44, th + ': cofrag mit Symbol');
+    const b = [...a.w.document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Frag Caden ausprobieren'); ok(b, th + ': Knopf da');
+    ok(b.classList.contains('cofrag') && b.innerHTML.includes('siw3') && b.offsetHeight >= 44, th + ': cofrag mit Symbol');
     eq(getComputedStyle(b).color, a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()") === '#7e22ce' ? 'rgb(126, 34, 206)' : 'rgb(192, 132, 252)', th + ': Coach-Lila'); a.noErrors(); }
   /* andere Coach-Stellen: Lila je Design lesbar */
   const a = await kkApp(20); a.$("S.theme = 'light'; save(); render()"); eq(a.$("getComputedStyle(document.documentElement).getPropertyValue('--coach').trim()"), '#7e22ce');

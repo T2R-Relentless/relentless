@@ -158,8 +158,14 @@ function vzDaily(){
   /* M5: bewertete Fahrten zuerst (ohne Leistungsdaten mit Belastung aus Puls oder Empfinden), dann alle übrigen Fahrten */
   /* F32: dieselbe TSS wie im Logbuch (rideTss, FTP am Fahrtdatum); ohne Leistung und Puls das Empfinden aus der Bewertung. F33: auch importierte Fahrten (Archiv). */
   const p = S.p, R = rideAll(), byId = new Map(R.map(r => [r.id, r]));
-  if (p) Object.values(p.exe || {}).forEach(e => { if (!e || e.grp) return; const r = byId.get(e.rid); add(e.day, r ? rideLoad(r, e) : exeLoad(e), (e.day || '') + '|' + Math.round((e.sec || 0) / 60)); });
-  R.forEach(m => add(m.day || (m.ts || '').slice(0, 10), rideLoad(m), (m.day || '') + '|' + Math.round((m.sec || 0) / 60)));
+  /* F73: bewertete Fahrten nach ihrer Kennung (rid), „Tag|Minuten“ nur ohne Kennung: Hin- und Rückweg sind oft gleich lang. Pendeltag mit
+     zwei Fahrten je Fahrt zählen (sonst käme die Summe dazu); das Empfinden des Tages gilt je Fahrt mit ihrer eigenen Dauer. */
+  const rids = new Set(), ks = [];
+  if (p) Object.entries(p.exe || {}).flatMap(([k, e]) => { const L = e && e.parts ? ((p.exeP || {})[k] || []).filter(q => q && q.day && q.sec > 0) : []; return L.length ? L.map(q => ({...q, rpe:q.rpe || e.rpe})) : [e]; }).forEach(e => {
+    if (!e || e.grp) return; const r = byId.get(e.rid), key = (e.day || '') + '|' + Math.round((e.sec || 0) / 60);
+    if (e.rid) { if (rids.has(e.rid)) return; rids.add(e.rid); ks.push(key); } add(e.day, r ? rideLoad(r, e) : exeLoad(e), e.rid ? null : key); });
+  ks.forEach(q => seen.add(q)); /* dieselbe Fahrt aus einer zweiten Quelle nicht noch einmal */
+  R.forEach(m => { if (!rids.has(m.id)) add(m.day || (m.ts || '').slice(0, 10), rideLoad(m), (m.day || '') + '|' + Math.round((m.sec || 0) / 60)); });
   if (p) {
     /* Erledigte Einheiten ohne hochgeladene Fahrt: geplante Belastung */
     if (S.plan && S.done && hasStarted(p)) S.plan.forEach((x, i) => { if (S.done[i] && x && x.m > 0) { const day = dstr(i); if (!d[day]) { try { d[day] = tss(x); } catch (e) { elog(e); } } } });

@@ -162,7 +162,7 @@ test('/api/push: aktualisieren, Sätze prüfen, ab, test (410 löscht)', async (
   eq(e.teaser.length, 7, 'höchstens 7 Sätze'); eq(e.teaser[0].text.length, 90, 'auf 90 Zeichen gekürzt'); eq(e.teaser[1], {datum:'2026-11-28', aus:true});
   ok(!e.teaser.some(t => t.datum === 'kaputt'), 'ungültiges Datum verworfen'); eq(e.teaser[2].text, 'Zeile zwei', 'Steuerzeichen entfernt');
   let sent = []; const send = async (s, p) => { sent.push(JSON.parse(p)); return {status:201}; };
-  eq((await cpCall(P, {...deps, send}, {body:{aktion:'test'}})).s, 200); eq(sent[0], {title:'Relentless Coach', body:'Test: this is how your morning message arrives.', tag:'coach', url:'/'});
+  eq((await cpCall(P, {...deps, send}, {body:{aktion:'test'}})).s, 200); eq(sent[0], {title:'Coach Caden', body:'Test: this is how your morning message arrives.', tag:'coach', url:'/'});
   eq((await cpCall(P, {...deps, send:async () => ({status:500})}, {body:{aktion:'test'}})).s, 502);
   eq((await cpCall(P, {...deps, send:async () => ({status:410})}, {body:{aktion:'test'}})).s, 410, 'Abo abgelaufen');
   eq(st.m.size, 0, '410 löscht den Eintrag');
@@ -343,4 +343,9 @@ test('D4, D5: Erfolgsmeldung in Türkis, Hinweise und Fehler in Bernstein; „Zu
   const b = await boot({now:cpThu}); makePlan(b, cpDat); b.$('S.coach = {on:false}; save()'); cpFake(b); await b.w.copuAn(); eq(b.$('copuMsg'), 'Zuerst oben den Coach einschalten.');
   const en = await (await fetch('../src/i18n/en.json', {cache:'no-store'})).json(); eq(en['Zuerst oben den Coach einschalten.'], 'Switch on the coach above first.');
   a.noErrors(); b.noErrors();
+});
+
+test('F73: heute erledigt: Push-Satz für heute neutral, der für morgen bleibt', async () => {
+  const a = await cpApp(), i = a.$('todayIdx()'); a.$(`S.plan[${i}] = D('base', 'Grundlage Z2', 90, 56, 72, '90 U/min', 'x', 'y'); S.done[${i}] = false; save()`); const v = a.w.copuTeasers(); a.$(`S.done[${i}] = true; save()`); const L = a.w.copuTeasers();
+  ok(v[0].text !== L[0].text, 'vorher Satz zur Einheit: ' + v[0].text); eq(L[0].text, 'Guten Morgen, dein Bericht wartet.'); eq(L[1], v[1], 'morgen unverändert'); a.noErrors();
 });

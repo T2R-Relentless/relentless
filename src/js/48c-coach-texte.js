@@ -338,7 +338,9 @@ function coReport(pk, r, o){
     else if (e.lo > 0 && e.hi > 0 && e.t !== 'race') { const kw = coKw(e.lo, e.hi); kern = kw ? kw[1 + L] : null; }
     if (o.cap) { o.cap.titel = titel || null; if (o.cap.kern === undefined) o.cap.kern = kern || null; }
     titel = qq(titel);
-    if (r.id !== 'R5') ein.push(kern ? coFill(g(T.e0[aTone]), {titel, kernWort:kern, dauer:e.dauerMin}) : coFill(g(T.e0n[aTone]), {titel, dauer:e.dauerMin}));
+    /* F73: erledigt: nicht mehr die Einheit von heute ankündigen, nur noch morgen */
+    if (I.fertig) { if (pk.naechste) ein.push(coFill(g(T.rt[tk][1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin})); }
+    else if (r.id !== 'R5') ein.push(kern ? coFill(g(T.e0[aTone]), {titel, kernWort:kern, dauer:e.dauerMin}) : coFill(g(T.e0n[aTone]), {titel, dauer:e.dauerMin}));
   } else {
     const RT = T.rt[tk]; ein.push(pk.kraft ? coFill(g(T.rtRadfrei), {kraft:g(T.kraftW[pk.kraft])}) : g(RT[0])); if (pk.naechste) ein.push(coFill(g(RT[1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
   }
@@ -405,7 +407,7 @@ function coReport(pk, r, o){
   const vars = L0 => ((T.sp[L0] || {})[tk] || []).filter(v => !(mued && L0 === 'hart' && v[2] && v[2].gs) && !(pk.kraft && v[2] && v[2].nk)).map(v => one(L0, v)).filter(s => s && (!press || !coBanHits(s, Lc, {press:true}).length) && !(r.auto && /vorschlag|suggest/i.test(s))); /* F42: Angewendetes nie „Vorschlag“ nennen */
   const SP2 = {vor:['wetter'], wetter:['vor'], verp:['vor'], erf:[kind], neu:[kind === 'hart' || kind === 'locker' ? kind : '']};
   const L0 = cands[0]; let spr = '';
-  if (L0) { spr = vars(L0).find(s => lastUse(s) < 0) || '';
+  if (L0 && !I.fertig) { spr = vars(L0).find(s => lastUse(s) < 0) || '';
     if (!spr) (SP2[L0] || []).filter(Boolean).some(L1 => (spr = vars(L1).find(s => lastUse(s) < 0) || ''));
     if (!spr) spr = vars(L0).sort((x, y) => lastUse(x) - lastUse(y))[0] || ''; }
   /* ---- Länge: über 80 Wörter fällt zuerst (2), dann (1) weg; der Ausblick bleibt ---- */
@@ -416,7 +418,7 @@ function coReport(pk, r, o){
      reicht das nicht, fallen zuerst der Spruch, dann der Ausblick weg */
   if (rep.words > 80 && r.hs) { spr = ''; rep = fin(insOf(parts), ein, '', false); if (rep.words > 80) { parts = parts.filter(q => q[0] !== 3); rep = fin(insOf(parts), ein, '', false); } }
   /* Unter 60 Wörtern: Kraft/Mobilität und die Einheit von morgen ergänzen (nur Platzhalter aus dem Paket) */
-  if (rep.words < 60 && e && r.id !== 'VL4') { const more = []; if (pk.kraft) more.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])})); if (pk.naechste) more.push(coFill(g(T.rt[tk][1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
+  if (rep.words < 60 && e && !I.fertig && r.id !== 'VL4') { const more = []; if (pk.kraft) more.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])})); if (pk.naechste) more.push(coFill(g(T.rt[tk][1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
     for (const m of more) { if (rep.words >= 60 || !m) break; const i = ein.length - (r.id === 'R5a' ? 1 : 0), E2 = ein.slice(); E2.splice(i, 0, m); const r2 = fin(insOf(parts), E2, spr, false); if (r2.words <= 80) { ein = E2; rep = r2; } } }
   return rep;
 }

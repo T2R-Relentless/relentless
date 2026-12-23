@@ -708,25 +708,25 @@ test('1.2: mehrere Fahrten an einem Tag = eine Rückmeldung: geplante Einheit vo
 
 test('Ort: Die Rückmeldung bleibt im Logbuch an der Fahrt (Urteil ohne Folge), aus dem gespeicherten Schlüssel in Deutsch und Englisch, auch am Folgetag und nach einem Neustart', async () => {
   const a = await caApp({unit:CA_BASE}); a.$(caExe('{}')); a.$("S.arch = [...(S.arch || []), {id:'car', n:'Feierabendrunde', day:iso(0), km:38.2, sec:4500, tss:60, np:180, hm:200}]; save()"); a.page(null);
-  eq(caRm(a), {u:'U13', v:3, lob:1}); const zeile = x => (x.text().match(/Coach: [^\n]+/) || [''])[0];
-  a.w.lbOpenRide('car'); await a.tick(30); eq(a.$('pg'), 'lb-ride'); eq(zeile(a), 'Coach: Locker geblieben, genau wie geplant.'); ok(!/Morgen: „Grundlage Z2“, wie geplant/.test(a.text()), 'ohne Folge');
+  eq(caRm(a), {u:'U13', v:3, lob:1}); const zeile = x => (x.text().match(/Caden: [^\n]+/) || [''])[0];
+  a.w.lbOpenRide('car'); await a.tick(30); eq(a.$('pg'), 'lb-ride'); eq(zeile(a), 'Caden: Locker geblieben, genau wie geplant.'); ok(!/Morgen: „Grundlage Z2“, wie geplant/.test(a.text()), 'ohne Folge');
   eq(caJ(a, 'S.lb.car.rm'), {u:'U13', v:3, lob:1}, 'Schlüssel im Logbuch-Eintrag, kein Text');
-  await a.en(); await a.tick(30); eq(zeile(a), 'Coach: You kept it easy, exactly as planned.'); a.noErrors();
+  await a.en(); await a.tick(30); eq(zeile(a), 'Caden: You kept it easy, exactly as planned.'); a.noErrors();
   /* Folgetag, Neustart: derselbe Satz, auch wenn inzwischen „müde“ eingetragen ist und die Bewertung im Plan fehlt */
   /* Der Speicherstand ist englisch: bis die Übersetzung geladen ist, steht #app auf visibility:hidden (i18nwait) und innerText ist leer.
      Darauf warten, statt auf die Zeit zu setzen (in der CI dauerte das Entpacken länger als tick(30)) */
-  const b = await boot({now:caFri, store:a.store()}); await b.w.i18nLoad(); b.$("S.lang = 'de'; S.hlthOk = true; save()"); b.page(null); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Coach: Locker geblieben, genau wie geplant.', 'am Folgetag');
-  b.$("delete S.p.exe[S.wk + '-3']; save()"); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Coach: Locker geblieben, genau wie geplant.', 'aus dem Logbuch-Eintrag');
+  const b = await boot({now:caFri, store:a.store()}); await b.w.i18nLoad(); b.$("S.lang = 'de'; S.hlthOk = true; save()"); b.page(null); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Caden: Locker geblieben, genau wie geplant.', 'am Folgetag');
+  b.$("delete S.p.exe[S.wk + '-3']; save()"); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), 'Caden: Locker geblieben, genau wie geplant.', 'aus dem Logbuch-Eintrag');
   b.$('S.coach.on = false; save()'); b.w.lbOpenRide('car'); await b.tick(30); eq(zeile(b), '', 'Coach aus: keine Zeile'); b.noErrors();
   /* Zusatzfahrt: Schlüssel Z1v bleibt, auch wenn die Woche später nicht mehr „voller als geplant“ ist */
   const z = await caApp({unit:'{...REST}'}); z.$(caExtra('zx', 'z2')); z.$("S.arch = [...(S.arch || []), {id:'zx', n:'Abendrunde', day:iso(0), km:25, sec:3600, tss:40, np:150, hm:100}]; window.caV = {planned:100, act:130}; xrWeekTss = () => window.caV; save()"); z.page(null);
   eq(caJ(z, 'S.p.extra.zx.rm').u, 'Z1v'); z.$('window.caV = {planned:100, act:50}'); z.setNow(caFri); z.page(null); z.w.lbOpenRide('zx'); await z.tick(30);
-  ok(/^Coach: (Zusatzfahrt gespeichert\. Die Woche ist damit voller als geplant\.|Mit der Zusatzfahrt ist die Woche voller als geplant\.)$/.test(zeile(z)), zeile(z)); await z.en(); await z.tick(30); ok(/^Coach: (Extra ride saved\. Your week is now fuller than planned\.|With the extra ride your week is fuller than planned\.)$/.test(zeile(z)), zeile(z)); z.noErrors();
+  ok(/^Caden: (Zusatzfahrt gespeichert\. Die Woche ist damit voller als geplant\.|Mit der Zusatzfahrt ist die Woche voller als geplant\.)$/.test(zeile(z)), zeile(z)); await z.en(); await z.tick(30); ok(/^Caden: (Extra ride saved\. Your week is now fuller than planned\.|With the extra ride your week is fuller than planned\.)$/.test(zeile(z)), zeile(z)); z.noErrors();
   /* alter Logbuch-Eintrag ohne Schlüssel: Urteil aus den gespeicherten Feldern, ohne Lob */
   const o = await caApp(); o.$("S.lb = {alt:{k:'p', day:'2026-10-20', w:1, i:1, n:'Grundlage Z2', t:'base', score:95, grade:'Sehr gut umgesetzt', verdict:'ok', msgs:[], adj:'', sm:60, am:60, at:1}}; S.arch = [{id:'alt', n:'Alt', day:'2026-10-20', km:20, sec:3600, tss:30, np:150}]; save()");
-  o.w.lbOpenRide('alt'); await o.tick(30); ok(/^Coach: (Dauer und Tempo haben gepasst\.|Die Fahrt lag im Plan\.)$/.test(zeile(o)), 'alte Fahrt: ' + zeile(o));
+  o.w.lbOpenRide('alt'); await o.tick(30); ok(/^Caden: (Dauer und Tempo haben gepasst\.|Die Fahrt lag im Plan\.)$/.test(zeile(o)), 'alte Fahrt: ' + zeile(o));
   /* Teil 6 (6.2): alte Fahrt ohne Wattdaten: nur die Dauer */
-  o.$("S.arch[0].np = 0; save()"); o.w.lbOpenRide('alt'); await o.tick(30); eq(zeile(o), 'Coach: Die Dauer hat gepasst.', 'alte Fahrt ohne Watt'); o.noErrors();
+  o.$("S.arch[0].np = 0; save()"); o.w.lbOpenRide('alt'); await o.tick(30); eq(zeile(o), 'Caden: Die Dauer hat gepasst.', 'alte Fahrt ohne Watt'); o.noErrors();
 });
 
 /* ---------- Teil 3: Gedächtnis, keine Wiederholung ---------- */
@@ -973,7 +973,7 @@ test('Teil 6 (6.2): nur die Dauer bewertet: „Die Dauer hat gepasst“ ohne Lob
   r = await lauf(null, '{hasP:false, iv:null}'); eq([r.rm.lob, r.rm.d], [0, 1]); ok(D.test(r.kern) && !LOB.test(r.card), r.card); ok(DE.test(r.en), r.en);
   /* der Schlüssel behält „nur Dauer“ für das Logbuch */
   const a = await caApp({unit:CA_BASE}); a.$(caExe('{hasP:false, hrc:null}')); a.$("S.arch = [...(S.arch || []), {id:'car', n:'Feierabendrunde', day:iso(0), km:38.2, sec:4500, tss:60, np:0, hm:200}]; save()"); a.page(null);
-  a.w.lbOpenRide('car'); await a.tick(30); ok(/Coach: (Die Dauer hat gepasst\.|Die Dauer lag im Plan\.)/.test(a.text()), 'Logbuch'); eq(caJ(a, 'S.lb.car.rm').d, 1, 'Schlüssel im Logbuch-Eintrag');
+  a.w.lbOpenRide('car'); await a.tick(30); ok(/Caden: (Die Dauer hat gepasst\.|Die Dauer lag im Plan\.)/.test(a.text()), 'Logbuch'); eq(caJ(a, 'S.lb.car.rm').d, 1, 'Schlüssel im Logbuch-Eintrag');
   /* Wärme-Variante nie zusammen mit dem Puls-Signal aus F50 */
   const u = (e, o) => a.$(`coFahrtUrteil(${e}, ${o || '{}'})`), B = "{verdict:'ok', dr:1, score:92, x:{t:'base'}, a:{tAvg:28}, hrc:{flag:true}}";
   eq([u(B), u(B, "{hs:{id:'x'}}"), u("{verdict:'ok', dr:1, score:92, x:{t:'base'}, a:{tAvg:28}}", "{hs:{id:'x'}}")], ['U8w', 'U8', 'U8'], 'mit Signal immer U8'); a.noErrors();
@@ -1175,4 +1175,8 @@ test('F51: Rückgängig-Leiste unten, kein doppeltes „Rückgängig“, Hinweis
   a.$("syncMsg = 'Test'; render()"); await a.tick(30); const t = box('#app > .topb'), b2 = box('.brand'); ok(t && t[1] <= b2[0] + 1, 'Hinweis oben frei: ' + JSON.stringify([t, b2]));
   await a.en(); a.$("syncMsg = ''; render()"); await a.tick(30); ok(/Previous state saved\.[\s\S]*Undo/.test(a.$("document.querySelector('.ubars').innerText")), 'englisch');
   a.noErrors();
+});
+
+test('F73: gespeicherter Schnappschuss mit dem alten Text „Antwort an den Coach: …“ bleibt rückgängig machbar', async () => {
+  const a = await caApp(); a.$("bkUndo = {k:'x', at:Date.now(), why:'Antwort an den Coach: Wenig Zeit heute'}"); eq(a.$('coAwUndoOk()'), true); a.$("bkUndo.why = 'Etwas anderes'"); eq(a.$('coAwUndoOk()'), false); a.$('bkUndo = null'); a.noErrors();
 });

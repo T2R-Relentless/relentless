@@ -178,7 +178,7 @@ test('Karte: erst 18b, dann KI-Spruch über dem 18b-Bericht; Kopfzeilen und Pake
   const a = await ckApp({kiOn:true, team:'Rot-Weiss-2027'}); a.$('coDataDays = () => 160; coMehrAuf = true'); /* F51: Bericht und Spruch stehen unter „Mehr“, hier aufgeklappt */
   const f = ckFake(a, () => ({status:200, body:{spruch:'z'}}));
   a.$(`coKiCheck = () => ${CK_PASS}`);
-  let t = a.page(null); ok(/Dein Coach/.test(t) && !/KI-Spruch/.test(t), 'sofort der 18b-Bericht'); ok(!/Spruch von der KI|Spruch aus festen Bausteinen/.test(t), 'während der Anfrage keine Kennzeichnung');
+  let t = a.page(null); ok(/coach caden/i.test(t) && !/KI-Spruch/.test(t), 'sofort der 18b-Bericht'); ok(!/Spruch von der KI|Spruch aus festen Bausteinen/.test(t), 'während der Anfrage keine Kennzeichnung');
   const R18 = JSON.parse(a.$('JSON.stringify(coPrep().rep)'));
   await a.tick(40); eq(f.n(), 1, 'eine Anfrage'); const q = f.log.find(x => x.u === '/api/coach');
   eq(q.m, 'POST'); eq(q.h['x-coach-team'], 'Rot-Weiss-2027'); ok(/^[A-Za-z0-9_-]{24}$/.test(q.h['x-coach-geraet']), 'Geräte-Kennung'); eq(q.b.v, 3, 'Paket v3');
@@ -222,7 +222,7 @@ test('Einstellungen: eine Karte „Pro-Version“ mit Pro-Code, Status und kurze
   ok(/Pro-Version/.test(T()) && /Schalte oben den Coach ein, um Pro zu nutzen/.test(T()) && !d.getElementById('coKiOn') && !d.getElementById('fx-coki') && !d.getElementById('fx-cowuki'), 'eine Karte, ohne Coach aus, keine Schalter');
   ok(!/Spruch von der KI/.test(t), 'alte Bezeichnung weg');
   a.w.coSet('on', true); a.page('set-coach'); d = a.w.document; ok(/Dein Coach, der zuhört/.test(T()) && /Plan per Satz ändern/.test(T()) && /Antworten auf deine Fragen/.test(T()) && /Übungen gegen Verspannung/.test(T()) && /Morgens eine Nachricht/.test(T()) && !a.$('coKiOn()'), 'ohne Pro-Code: Werbetext mit allen Vorteilen');
-  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag den Coach/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl/.test(x) && /Nur mit „Fitness und Verlauf einordnen lassen“/.test(x) && /Monatswerte der letzten 24 Monate/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
+  const x = T(); ok(/Claude von Anthropic/.test(x) && /Frag Caden/.test(x) && /Art und Name der Einheit/.test(x) && /Wetter als ein Wort/.test(x) && /dein Satz ohne Namen/.test(x) && /Nie: Name, Messwerte wie Ruhepuls, HRV oder Schlaf als Zahl/.test(x) && /Nur mit „Fitness und Verlauf einordnen lassen“/.test(x) && /Monatswerte der letzten 24 Monate/.test(x) && /Gerätekennung/.test(x) && /USA/.test(x) && /speichert nichts davon/.test(x), 'kurzer Aufklapper mit dem Nötigsten');
   ok(a.w.document.querySelectorAll('#fx-coteam li svg').length === 4, 'Vorteile mit SVG-Haken, kein Emoji');
   ok(d.getElementById('fx-copu') && d.getElementById('fx-coteam') !== d.getElementById('copuOn').closest('section'), 'getrennt von der Push-Zustimmung');
   eq(d.querySelectorAll('#copuTeam').length, 1);

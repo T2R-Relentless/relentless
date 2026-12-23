@@ -89,7 +89,7 @@ test('Mikrofon startet: kein Leuchtrand, Welle lädt; erst mit laufender Aufnahm
 /* ---------- Text ins Feld, nichts gesendet ---------- */
 test('Sprachassistent (großes Symbol): Aufnahme, Pause beendet sie, Satz geht ohne Feld an den Coach, Antwort nur gesprochen; Tastatur öffnet das Feld', async () => {
   const {a, L} = await siApp();
-  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Mit dem Coach sprechen');
+  ok(a.w.document.getElementById('si-heute'), 'großes Mikrofon auf der Coach-Karte'); eq(a.$("document.getElementById('si-heute').getAttribute('aria-label')"), 'Mit Caden sprechen');
   eq(a.$("document.getElementById('si-heute').hasAttribute('aria-pressed')"), false, 'kein aria-pressed, der Name wechselt (Design 11)');
   siKlick(a, 'si-heute'); await a.tick(30);
   eq(L.gum, 1, 'Mikrofon angefragt'); eq(L.c.audio.echoCancellation, true); eq(L.recs.length, 1); eq(L.recs[0].mimeType, 'audio/webm;codecs=opus', 'WebM/Opus');
@@ -150,7 +150,7 @@ test('Sprachassistent: Vorschlag nur per Tipp, gesprochenes Ja bestätigt nichts
   { ok(a.w.document.querySelector('#fx-cowu button.btn'), 'Karte mit Knopf zum Übernehmen'); const P0 = a.$('JSON.stringify(S.plan)');
     L.text = () => ({status:200, body:{text:'Ja', sek:1}}); a.$('siHush()'); await siSprechen(a, L, 'si-heute'); await a.tick(60);
     eq(L.n('/api/coach-wunsch'), 1, 'Ja geht nicht an den Coach'); eq(a.$('JSON.stringify(S.plan)'), P0, 'Plan unverändert (T2)'); ok(/tippe bitte auf einen der Knöpfe/.test(a.$('siMsg && siMsg.t')), 'Hinweis');
-    ok(/Übernommen wird erst, wenn du auf die Karte tippst/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text), 'Ansage sagt, dass ein Tipp nötig ist (T3)');
+    ok(/^Klar, Alex\. .*Mein Vorschlag: .*\. Noch ist nichts geändert\. Tipp auf die Karte, wenn du es so willst\.$/.test(JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text), 'Ansage sagt, dass ein Tipp nötig ist (T3)');
     ok(/Sa/.test(a.$("document.getElementById('fx-cowu').textContent")), 'Karte mit Vorher/Nachher sichtbar'); a.$("document.querySelector('#fx-cowu button.btn').click()"); await a.tick(30);
     ok(a.$('JSON.stringify(S.plan)') !== P0, 'erst der Tipp übernimmt'); }
   /* S2 und N2 */
@@ -270,7 +270,7 @@ test('Ohne Einwilligung: Tippen fragt erst, kein Mikrofon und kein Serveraufruf;
   /* Vorlesen ohne Einwilligung: nur Systemstimme, kein Aufruf */
   await a.w.siSprich('Hallo'); eq(L.n('/api/sprache/stimme'), 0, 'kein Stimmen-Aufruf ohne Einwilligung'); eq(L.sys, ['Hallo']);
   a.$('siHush()'); siKlick(a, 'si-heute'); await a.tick(30); siKnopf(a, 'Zustimmen und aufnehmen'); await a.tick(30);
-  eq(a.$('S.si.ok.v'), 2, 'Version 2 (Sprachassistent)'); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
+  eq(a.$('S.si.ok.v'), 3, 'Version 3 (F73: Vorname in der vorgelesenen Antwort)'); eq(a.$('S.si.ok.at'), a.$('Date.now()'), 'Zeitpunkt der Zustimmung'); eq(L.gum, 1, 'Aufnahme startet'); a.$('siStop()'); await a.tick(60);
   /* Einschalten in den Einstellungen ohne Aufnahme */
   const b = await siApp({zu:false}); b.a.page('settings'); b.a.page('set-coach'); ok(b.a.w.document.getElementById('siEinB'), 'Knopf einschalten'); siKlick(b.a, 'siEinB');
   ok(/Zustimmen/.test(b.a.text())); siKnopf(b.a, 'Zustimmen'); eq(b.a.$('siOk()'), true); eq(b.L.gum, 0, 'Zustimmen in den Einstellungen nimmt nicht auf');
@@ -300,16 +300,38 @@ test('Widerruf: laufende Aufnahme endet ohne Umschrift, Spuren gestoppt, Vorlese
   a.noErrors();
 });
 
+/* ---------- F73: Vorname beim Vorlesen, Zustimmung Version 3 ---------- */
+test('F73: Zustimmung v2 fragt einmal neu, vorher geht nichts raus; Vorlesen aus und Zähler bleiben; Ablehnen lässt Schreiben zu; Texte nennen den Vornamen (DE, EN)', async () => {
+  const antw = () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Der Dienstag ist der harte Tag.'}});
+  const {a, L} = await siApp({zu:false, wunsch:antw, extra:'S.si = {ok:{at:5, v:2}, vor:0, d:iso(0), s:120}'}); eq(a.$('siOk()'), false);
+  siKlick(a, 'si-heute'); await a.tick(30); eq([L.gum, L.sp(), L.warm.length], [0, 0, 0], 'nichts vor der Zustimmung'); ok(/Sprechen statt tippen\?/.test(a.text()) && /auch dein Vorname, wenn du ihn eingetragen hast/.test(a.text()), 'Einwilligung nennt den Vornamen');
+  siKnopf(a, 'Nicht jetzt'); eq(siJ(a, 'S.si'), {ok:{at:5, v:2}, vor:0, d:a.$('iso(0)'), s:120}, 'Ablehnen ändert nichts');
+  a.$("coWuAuf(); coWuSt.txt = 'Warum ist Dienstag hart?'"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 1); ok(/Alex, der Dienstag ist der harte Tag\./.test(a.text()), 'Schreiben geht'); eq(L.n('/api/sprache/stimme'), 0);
+  await a.w.siSprich('Alex, der Dienstag ist hart.'); eq(L.n('/api/sprache/stimme'), 0, 'mit v2 kein Name an den Stimmen-Dienst'); eq(L.sys, ['Alex, der Dienstag ist hart.'], 'nur Gerätestimme'); a.$('siHush(); coWuDrop()');
+  siKlick(a, 'si-heute'); await a.tick(30); siKnopf(a, 'Zustimmen und aufnehmen'); await a.tick(30); const s = siJ(a, 'S.si'); eq([s.ok.v, s.vor, s.s], [3, 0, 120], 'Einstellungen bleiben'); eq(L.gum, 1); a.$('siStop()'); await a.tick(60);
+  ok(/Hast du einen Vornamen eingetragen, spricht dich der Coach damit an, dann steht er in diesem Text/.test(a.w.lglDs()), 'Datenschutzerklärung');
+  const e = await siApp({zu:false}); e.a.w.__iMiss = new Map(); await e.a.en(); e.a.page(null); siKlick(e.a, 'si-heute'); await e.a.tick(30); ok(/including your first name if you have entered one/.test(e.a.text())); e.a.$('siNein(); siSet("ok", {at:1, v:SI_V})'); e.a.page('settings'); e.a.page('set-coach'); ok(/addresses you by your first name/.test(e.a.text()));
+  e.a.$('document.body.insertAdjacentHTML("beforeend", `<div id="dsx">${lglDs()}</div>`); i18nDom(document.getElementById("dsx"))'); ok(/If you have entered a first name, the coach addresses you by it/.test(e.a.$('document.getElementById("dsx").textContent'))); eq([...e.a.w.__iMiss.keys()].filter(k => /Vorname|Google/.test(k)), [], 'übersetzt');
+  a.noErrors(); e.a.noErrors();
+});
+test('F73: mit Zustimmung v3 spricht die Stimme den Vornamen, im Paket an den Coach steht er nie; ohne Vornamen keine Anrede', async () => {
+  const antw = () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Der Dienstag ist der harte Tag.'}}), st = L => JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body).text;
+  const {a, L} = await siApp({wunsch:antw}); await siSprechen(a, L, 'si-heute'); await a.tick(60); await a.tick(60); eq(st(L), 'Alex, der Dienstag ist der harte Tag.'); a.$('siHush()');
+  await siSprechen(a, L, 'si-heute'); await a.tick(60); a.$('siHush()'); const W = L.net.filter(x => /^\/api\/coach/.test(x.u)); ok(W.length >= 1 && !W.some(x => /Alex/.test(String(x.body))), 'kein Name an den Coach');
+  const b = await siApp({wunsch:antw, extra:"S.coach.name = ''"}); await siSprechen(b.a, b.L, 'si-heute'); await b.a.tick(60); await b.a.tick(60); eq(st(b.L), 'Der Dienstag ist der harte Tag.');
+  a.noErrors(); b.a.noErrors();
+});
+
 /* ---------- Vorlesen ---------- */
 test('Vorlesen: Antwort auf eine Frage per Sprache mit der Google-Stimme; getippt nichts; Schalter aus; Rückfall auf die Systemstimme', async () => {
   const {a, L} = await siApp(); await siSprechen(a, L, 'si-heute'); await a.tick(60); await a.tick(60);
   eq(L.n('/api/coach-wunsch'), 1, 'Sprachassistent sendet selbst'); eq(L.n('/api/sprache/stimme'), 1, 'Antwort vorgelesen'); const st = JSON.parse(L.net.find(x => x.u === '/api/sprache/stimme').body);
-  eq(st.sprache, 'de'); ok(/Das ändere ich so nicht/.test(st.text) && /Dafür passt nichts/.test(st.text), 'Text der Antwort: ' + st.text); eq(L.stimmen(), 1, 'abgespielt'); eq(L.sys, []);
+  eq(st.sprache, 'de'); ok(/Das würde ich so nicht ändern/.test(st.text) && /Dafür passt nichts/.test(st.text), 'Text der Antwort: ' + st.text); eq(L.stimmen(), 1, 'abgespielt'); eq(L.sys, []);
   /* getippt: nichts vorgelesen */
   a.$("coWuDrop(1)"); a.$("coWuSt.txt = 'Morgen nur 30 Minuten'"); await a.w.coWuSend(); await a.tick(40); eq(L.n('/api/coach-wunsch'), 2); eq(L.n('/api/sprache/stimme'), 1, 'getippte Frage: still');
   /* Schalter aus */
   a.page('settings'); a.page('set-coach'); ok(a.$("document.getElementById('siVorT').checked")); a.$("const x = document.getElementById('siVorT'); x.checked = false; x.dispatchEvent(new Event('change'))");
-  eq(a.$('S.si.vor'), 0); a.page(null); a.$("coWuDrop(1)"); await siSprechen(a, L, 'si-cowu'); a.$("document.querySelector('[aria-label=\"An den Coach senden\"]').click()"); await a.tick(60);
+  eq(a.$('S.si.vor'), 0); a.page(null); a.$("coWuDrop(1)"); await siSprechen(a, L, 'si-cowu'); a.$("document.querySelector('[aria-label=\"An Caden senden\"]').click()"); await a.tick(60);
   eq(L.n('/api/coach-wunsch'), 3); eq(L.n('/api/sprache/stimme'), 1, 'aus: keine Stimme'); eq(L.sys, [], 'auch keine Systemstimme');
   a.$('siVorSet(true)'); eq(a.$("'vor' in S.si"), false, 'an = Standard');
   /* Rückfall: Server-Fehler, Netz weg, offline */
@@ -513,7 +535,7 @@ test('Altdaten und Sicherungsdatei: S.si kommt mit; alte Sicherung ohne S.si und
   const c = await laden(txt); eq(siJ(c, 'S.si'), si0, 'wiederhergestellt'); eq(c.$('siOk()'), true); eq(c.$('siVor()'), false);
   const alt = JSON.parse(txt); delete alt.state.si; const e = await laden(JSON.stringify(alt)); eq(e.$('siOk()'), false, 'alte Sicherung: ohne Zustimmung'); eq(e.$('siVor()'), true, 'Vorlesen Standard an'); eq(e.$('siHeute()'), 0);
   /* kaputte Werte */
-  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:3}}', '{ok:{at:1, v:1}}', '{ok:{at:0, v:2}}', '{ok:{v:2}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
+  for (const v of ['[]', '"ja"', '{ok:true}', '{ok:{at:1, v:4}}', '{ok:{at:1, v:2}}', '{ok:{at:1, v:1}}', '{ok:{at:0, v:3}}', '{ok:{v:3}}']) { e.$(`S.si = ${v}`); eq(e.$('siOk()'), false, 'kaputt: ' + v); }
   e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:'viel'}"); eq(e.$('siHeute()'), 0); e.$("S.si = {ok:{at:1, v:1}, d:iso(0), s:5000}"); eq(e.$('siHeute()'), 900, 'höchstens 900');
   e.$('render()'); a.noErrors(); c.noErrors(); e.noErrors();
 });
