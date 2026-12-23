@@ -265,9 +265,6 @@ function dashboard(){
   const plan = cur ? S.plan : genWeek(p, w), P = ph.find(x => w >= x.from && w <= x.to), rec = (recWk(p, w) || (p.recW || []).includes(w)) && P.key !== 'taper'; /* F54 Teil 2 */
   viewPlan = plan; strWeek = w; ({sm:strMap, mb:mobMap} = sickMaps(p, w, plan)); /* F48: Krankheit, Erkältung, Schmerzen nach Datum, auch über die Wochengrenze (06-krank-kraft.js) */
   const tm = plan.reduce((a, x) => a + x.m, 0), tt = plan.reduce((a, x) => a + tss(x), 0);
-  const col = n => ph.find(x => n >= x.from && n <= x.to).color;
-  const dots = Array.from({length: tot}, (_, i) => i + 1).map(n => `<button onclick="goWeek(${ja(n)});goPg('week')" aria-label="Woche ${esc(n)}" class="hd h-8 w-8 rounded-lg text-sm font-semibold" style="background:${esc(col(n))}${esc(n===w?'':'33')};color:${esc(n===w?'#06202f':'var(--ink)')};border:${esc(n===cw?'2px solid #0b1c49':n%4===0&&n<tot?'1px dashed var(--mute)':'1px solid transparent')}">${n}</button>`).join('');
-  const list = ph.map(x => `<div class="flex items-start gap-3 rounded-xl p-2.5" style="${esc(x.from<=cw&&cw<=x.to?'background:var(--tint);border:1px solid var(--line)':'')}"><span class="mt-1.5 h-3 w-3 shrink-0 rounded-full" style="background:${esc(x.color)}"></span><div><div class="font-semibold">${x.name} <span class="font-normal" style="color:var(--mute)">Woche ${x.from===x.to?x.from:x.from+'–'+x.to}, ab ${wd(p,x.from)}</span></div><div class="text-sm" style="color:var(--mute)">${x.desc}</div></div></div>`).join('');
   const nm = a => a.map((v,i) => v ? SD[i] : null).filter(Boolean).join(', ') || 'keine';
   const resetBox = askReset ? `<div class="rounded-2xl p-4" style="background:#fdeceb;border:1px solid #c0392b"><p class="mb-3 text-sm" style="color:#7a1f17">ALLE gespeicherten Pläne, Einstellungen und Anpassungen in diesem Browser löschen und neu starten? Speichere vorher eine Sicherung.${typeof hgOk === 'function' && hgOk() ? ' Deine Gesundheitswerte aus Garmin werden dabei endgültig gelöscht, auch aus den automatischen Schnappschüssen. „Rückgängig“ bringt sie nicht zurück.' : ''}</p><div class="flex gap-2"><button onclick="doReset()" class="btn !bg-red-700 flex-1">Ja, alles löschen</button><button onclick="cancelReset()" class="ghost flex-1">Abbrechen</button></div></div>` : '';
   const impH = impactCard(cur ? rdExtraUi(p, w, plan, cur) : ''); /* F47: Zusatzfahrt in der Wochenbilanz, sonst wie bisher im Kasten fx-rd */
@@ -296,7 +293,7 @@ function dashboard(){
       check:() => checkCard(p, 'dash'),
       event:() => evPage(),
       ...EV_PAGES,
-      overview:() => tbSeason() + fold('ov', '', `<div class="mb-3 flex gap-1">${ph.map(x => `<div class="h-3 rounded-full" style="flex:${esc(x.weeks)};background:${esc(x.color)}${esc(x.from<=cw&&cw<=x.to?'':'55')}"></div>`).join('')}</div><div class="mb-3 flex flex-wrap gap-1.5">${dots}</div><div class="space-y-1">${list}</div><p class="mt-2 text-xs" style="color:var(--mute)">Dick umrandet: aktuelle Woche. Gestrichelt: Erholungswoche. Tippe eine Woche an, um sie anzusehen.</p>`, true, `${tot} Wochen bis ${fmt(endOf(p))}`),
+      overview:() => gzSeite(p), /* F78: 46b-gesamtplan.js */
       rides:() => pendingCard() + exeList() + xrCard() + uploadCard() + ridesGm(),
       ex:() => exPage(),
       export:() => expPage(),
