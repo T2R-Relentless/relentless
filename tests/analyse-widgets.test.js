@@ -110,8 +110,8 @@ test('Empfinden als Wochenbalken: feste Skala 0 bis 10, laufende Woche nur Umris
 
 test('Kachel = Listenzeile = Seite: nach geändertem Empfinden, Gewicht ohne passende Fahrt, Sprachwechsel, gelöschter und dafür neuer Fahrt', async () => {
   const a = await awApp(); awEf(a, [2, 2, 2, 1.5, 1.916, 1.916, 1.916], AW_VOR7, [1, 1, 1, 1, 12, 15.4, 17]);
-  const pef = (soll, ef = '−4') => { eq(awK(a, 'pef')[0], soll + ' %', 'Kachel'); ok(awZeile(a, 'pef').includes(`Entkopplung ${soll} % · ${ef} % Watt pro Herzschlag`), 'Zeile: ' + awZeile(a, 'pef')); ok(awSeite(a, 'pef').includes(soll + ' % im Schnitt der letzten 3 gleichmäßigen Fahrten') && awSeite(a, 'pef').includes(ef + ' % Watt pro Herzschlag'), 'Seite'); eq(a.$('ppParts().efB'), a.$("perfPage('parts').efB"), 'Seite nicht veraltet'); }; pef('14,8');
-  awEk(a, [4, 6, 8], [21, 14, 7]); ok(awSeite(a, 'pef').includes('6,0 % im Schnitt'), 'Zahl auch bei weniger als 4 Fahrten'); ok(/Entkopplung 6,0 %/.test(awZeile(a, 'pef')) && !/Watt pro/.test(awZeile(a, 'pef')), awZeile(a, 'pef')); for (const [d, t] of [[-5.1, /zweiten Hälfte niedriger/], [-5, /blieb stabil/], [5, /blieb stabil/], [5.1, /leicht gestiegen/], [10, /leicht gestiegen/], [10.1, /deutlich gestiegen/]]) { awEk(a, [d, d, d], [21, 14, 7]); ok(t.test(awSeite(a, 'pef')), d + ' %: ' + t); }
+  const pef = (soll, ef = '−4,0') => { eq(awK(a, 'pef')[0], soll + ' %', 'Kachel'); ok(awZeile(a, 'pef').includes(`Entkopplung ${soll} % · ${ef} % Watt pro Herzschlag`), 'Zeile: ' + awZeile(a, 'pef')); /* F76: eigene Seite, Zahl und Schnitt */ const s = awSeite(a, 'pef').replace(/\u00a0/g, ' '); ok(s.replace(/% ?So/g, '% So').includes(soll + ' % So viel mehr Puls') && s.includes(`÷ 3 = ${soll} %`) && s.replace(/% ?Von/g, '% Von').includes(ef + ' % Von '), 'Seite: ' + s.slice(0, 400)); }; pef('14,8');
+  awEk(a, [4, 6, 8], [21, 14, 7]); ok(/6,0 % ?So viel mehr Puls/.test(awSeite(a, 'pef')), 'Zahl auch bei weniger als 4 Fahrten'); ok(/Entkopplung 6,0 %/.test(awZeile(a, 'pef')) && !/Watt pro/.test(awZeile(a, 'pef')), awZeile(a, 'pef')); for (const [d, t] of [[-5.1, /zweiten Hälfte niedriger/], [-5, /So viel weniger Puls(?!.*zweiten Hälfte niedriger)/], [5, /So viel mehr Puls/], [10.1, /So viel mehr Puls/]] /* F76: keine Stufen mehr, 5 % ist keine Grenze (f76-fachregeln, Abschnitt e) */) { awEk(a, [d, d, d], [21, 14, 7]); ok(t.test(awSeite(a, 'pef')), d + ' %: ' + t); }
   { const z = v => { awEk(a, v.map(() => 5), v); return awZeile(a, 'pef'); }; let t = z([44, 37, 30]); ok(/Letzte gleichmäßige Fahrt mehr als 28 Tage her/.test(t) && !/Braucht/.test(t), t); t = z([51, 44, 37, 30]); ok(/mehr als 28 Tage her · .*Watt pro Herzschlag/.test(t), t); ok(/Braucht 2 gleichmäßige/.test(z([30])), 'eine alte Fahrt: zu wenige'); }
   awEf(a, [2, 2, 2, 1.5, 1.916, 1.916, 1.916], AW_VOR7, [1, 1, 1, 1, 12, 15.4, 17]);
   /* Empfinden */
@@ -121,7 +121,7 @@ test('Kachel = Listenzeile = Seite: nach geändertem Empfinden, Gewicht ohne pas
   a.$("(() => { const day = wkDay(3, 5); S.man.push({id:'loesch', n:'Runde', day, ts:day + 'T08:00:00.000Z', km:60, sec:7200}); S.arch.push({id:'loesch', n:'Runde', d:day, ts:day + 'T08:00:00.000Z', km:60, sec:7200}); save(); })()"); eq(awK(a, 'psw'), ['4,0 von 10', 'lückenhaft'], '360 von 480 Min.'); ok(/lückenhaft/.test(awSeite(a, 'psw')), 'Seite');
   a.w.delMan('loesch'); ok(!/lückenhaft/.test(awK(a, 'psw')[1]), 'nach dem Löschen: ' + awK(a, 'psw')[1]); ok(!/lückenhaft/.test(awSeite(a, 'psw')), 'Seite ebenso'); psw('4,0');
   /* gelöschte und dafür neue Fahrt: gleiche Anzahl, andere Werte */
-  a.$("S.man = S.hist.filter(r => r.id === 'e6'); S.hist = S.hist.filter(r => r.id !== 'e6'); save()"); pef('14,8'); a.$('navGo(null)'); /* gelöscht und ersetzt, ohne dass die Seite dazwischen neu rechnet */ a.w.delMan('e6'); awFahrt(a, 'neu', 6, {ef:2.5, dec:2.6}, 'man'); pef('10,0', '+6');
+  a.$("S.man = S.hist.filter(r => r.id === 'e6'); S.hist = S.hist.filter(r => r.id !== 'e6'); save()"); pef('14,8'); a.$('navGo(null)'); /* gelöscht und ersetzt, ohne dass die Seite dazwischen neu rechnet */ a.w.delMan('e6'); awFahrt(a, 'neu', 6, {ef:2.5, dec:2.6}, 'man'); pef('10,0', '+5,5') /* 2,11 gegen 2,00, aus den gezeigten Werten */;
   /* Ermüdungsresistenz mit Fahrt */
   awDu(a, 368, 3); const pdu = (soll, kj) => { eq(awK(a, 'pdu')[0], soll + ' %'); eq(awK(a, 'pdu')[1], `nach ${kj} kJ`);  ok(awZeile(a, 'pdu').includes(`${soll} % der 5-Min.-Leistung nach ${kj} kJ`), awZeile(a, 'pdu')); const s = awSeite(a, 'pdu'); ok(s.includes(`Nach ${kj} kJ`) && s.includes(soll + ' %'), 'Seite'); }; pdu('92', '1.335');
   a.$('S.p.weight = 80; save()'); pdu('92', '1.200'); a.w.delMan('gibtsnicht');
@@ -140,13 +140,13 @@ test('Kachel = Zeile = Seite: einzige Bewertung einer Woche geändert wirkt auf 
 });
 
 test('Englisch: Zahlen, Einheiten und Gründe übersetzt, Sprachwechsel wirkt sofort auf Kachel, Zeile und Seite, auch zurück', async () => {
-  const a = await awApp(), DE = /Fahrt|Woche|Empfinden|Anstrengung|Ermüdung|Entkopplung|unsicher|gleich|lücken|bewertet|voll\b|Sicherheit|frisch|läuft|letzte|von \d/; awEf(a, [2, 2, 2, 1.5, 1.916, 1.916, 1.916], AW_VOR7, [null, null, null, null, 5, 5, 5]); awFahrt(a, 'frisch', 20, {m5:400}); [1, 2, 3].forEach(i => awFahrt(a, 'l' + i, 2 + i, {m5:200, m5L:367 + i % 2, sec:14400}));
+  const a = await awApp(), DE = /Fahrt|Woche|Empfinden|Anstrengung|Ermüdung|Entkopplung|unsicher|gleich|lücken|bewertet|voll\b|Sicherheit|frisch|läuft|letzte|von \d/; awEf(a, [2, 2, 2, 1.5, 1.916, 1.916, 1.916], AW_VOR7, [5, 5, 5, 5, 5, 5, 5]) /* F76: ohne Entkopplung zählt eine Fahrt auch für die Effizienz nicht */; awFahrt(a, 'frisch', 20, {m5:400}); [1, 2, 3].forEach(i => awFahrt(a, 'l' + i, 2 + i, {m5:200, m5L:367 + i % 2, sec:14400}));
   awGl(a, 2, 5); awWo(a, 3, [[1, 270, 3], [4, 90, 7]]); a.$("S.hist = S.hist.filter(r => !/^l/.test(r.id) || r.day < wkDay(3, 0) || r.day > wkDay(3, 6)); ['l1', 'l2', 'l3'].forEach((id, i) => { S.hist = S.hist.filter(r => r.id !== id); const day = iso(-25 - i); S.hist.push({id, n:'Runde', day, ts:day + 'T09:00:00.000Z', sec:14400, m5:200, m5L:368 - i}); }); save()");
   eq(awK(a, 'psw')[0], '4,0 von 10'); ok(/4,0 von 10/.test(awSeite(a, 'psw')), 'deutsch vorher gerechnet'); await a.en();
   eq(awK(a, 'pef'), ['5.0 %', 'avg. of 3 rides']); eq(awK(a, 'pdu'), ['92 %', 'after 1,335 kJ']); eq(awK(a, 'psw')[0], '4.0 of 10');
   hsTRinge(a); eq(['pef', 'pdu', 'psw'].map(k => hsTR(a, k).nm), ['Decoupling', 'Durability', 'Effort']);
   const pruef = t => ok(!DE.test(t), 'deutscher Rest: ' + t); ['pef', 'pdu', 'psw'].forEach(k => { hsTRinge(a); pruef(hsTTx(a.w.document.querySelector('#hg-wz .hg-k-' + k))); });
-  ok(/Latest 4\.0 of 10/.test(awZeile(a, 'psw')), awZeile(a, 'psw')); ok(/average: ?4\.0 of 10/.test(awSeite(a, 'psw')) && !/4,0/.test(awSeite(a, 'psw')), 'Seite mit englischem Zahlformat'); ok(/Decoupling 5\.0 ?% · −4 ?% watts per heartbeat/.test(awZeile(a, 'pef')), awZeile(a, 'pef')); pruef(awZeile(a, 'pdu'));
+  ok(/Latest 4\.0 of 10/.test(awZeile(a, 'psw')), awZeile(a, 'psw')); ok(/average: ?4\.0 of 10/.test(awSeite(a, 'psw')) && !/4,0/.test(awSeite(a, 'psw')), 'Seite mit englischem Zahlformat'); ok(/Decoupling 5\.0 ?% · −4\.0% watts per heartbeat/.test(awZeile(a, 'pef')), awZeile(a, 'pef')); pruef(awZeile(a, 'pdu'));
   for (const o of [{k:'pef', f:'a', g:4}, {k:'pef', f:'a', g:2}, {k:'psw', f:'b', g:4}, {k:'psw', f:'b', g:2}]) pruef(hsTTx(hsTGr(a, o))); awWg(a);
   /* Gründe und Einschränkungen */
   const grund = (k, soll) => { eq(awK(a, k)[1], soll); pruef(hsTTx(a.w.document.querySelector('#hg-wz .hg-k-' + k))); };
@@ -169,11 +169,11 @@ test('Empfinden nach dem Planende: bis Tag 7 noch die letzte Planwoche, ab Tag 8
 
 test('Startseite rechnet die drei Auswertungen nur, wenn sie gewählt sind, und nie die ganze Leistungsanalyse', async () => {
   const a = await awApp(); awEf(a, [2, 2, 2, 2], [28, 21, 14, 7]); awGl(a, 2, 4); awGl(a, 3, 4);
-  a.$("window.__z = {}; ['efTrend', 'durab', 'srpeWeeks', 'perfPage', 'ppParts'].forEach(n => { const f = window[n]; __z[n] = 0; window[n] = function(){ __z[n]++; return f.apply(this, arguments); }; })"); const zaehl = w => { a.$(`hsSave({wg:${JSON.stringify(w)}}); for (const k in __z) __z[k] = 0`); a.$('hsEdit = false; navGo(null)'); return a.$('JSON.parse(JSON.stringify(__z))'); };
+  a.$("window.__z = {}; ['ekFahrten', 'durab', 'srpeWeeks', 'perfPage', 'ppParts'].forEach(n => { const f = window[n]; __z[n] = 0; window[n] = function(){ __z[n]++; return f.apply(this, arguments); }; })"); const zaehl = w => { a.$(`hsSave({wg:${JSON.stringify(w)}}); for (const k in __z) __z[k] = 0`); a.$('hsEdit = false; navGo(null)'); return a.$('JSON.parse(JSON.stringify(__z))'); };
   a.page('sperf'); ok(a.$('__z.perfPage') > 0 || a.$('__z.ppParts') > 0, 'der Zähler greift wirklich');
-  eq(zaehl(['wo', 'tsb', 'ctl', 'ev']), {efTrend:0, durab:0, srpeWeeks:0, perfPage:0, ppParts:0}, 'keine gewählt');
-  let z = zaehl(['pef', 'wo']); ok(z.efTrend >= 1); eq([z.durab, z.srpeWeeks, z.perfPage, z.ppParts], [0, 0, 0, 0], 'nur Effizienz'); z = zaehl(['pdu', 'wo']); ok(z.durab >= 1); eq([z.efTrend, z.srpeWeeks, z.perfPage, z.ppParts], [0, 0, 0, 0], 'nur Ermüdungsresistenz');
-  z = zaehl(['psw', 'wo']); ok(z.srpeWeeks >= 1); eq([z.efTrend, z.durab, z.perfPage, z.ppParts], [0, 0, 0, 0], 'nur Empfinden'); z = zaehl(AW_KL); eq([z.perfPage, z.ppParts], [0, 0], 'alle drei: perfPage nie'); a.noErrors();
+  eq(zaehl(['wo', 'tsb', 'ctl', 'ev']), {ekFahrten:0, durab:0, srpeWeeks:0, perfPage:0, ppParts:0}, 'keine gewählt');
+  let z = zaehl(['pef', 'wo']); ok(z.ekFahrten >= 1); eq([z.durab, z.srpeWeeks, z.perfPage, z.ppParts], [0, 0, 0, 0], 'nur Effizienz'); z = zaehl(['pdu', 'wo']); ok(z.durab >= 1); eq([z.ekFahrten, z.srpeWeeks, z.perfPage, z.ppParts], [0, 0, 0, 0], 'nur Ermüdungsresistenz');
+  z = zaehl(['psw', 'wo']); ok(z.srpeWeeks >= 1); eq([z.ekFahrten, z.durab, z.perfPage, z.ppParts], [0, 0, 0, 0], 'nur Empfinden'); z = zaehl(AW_KL); eq([z.perfPage, z.ppParts], [0, 0], 'alle drei: perfPage nie'); a.noErrors();
 });
 
 test('Vorbelegung unverändert, Anordnung alt und neu, Neustart, Sicherung hin und zurück, unbekannte Kennung fällt weg, Zurücksetzen', async () => {

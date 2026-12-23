@@ -12,7 +12,7 @@ async function uploadHist(inp){
     try {
       const a = await readRideFile(f);
       if (Date.now() - new Date(a.ts) > 190 * 864e5) { histMsg.push([f.name, 'ist älter als 26 Wochen und wird nicht berücksichtigt', false]); continue; }
-      if (S.hist.some(m => m.id === a.id)) { histMsg.push([f.name, 'bereits hochgeladen', false]); continue; }
+      const da = S.hist.find(m => m.id === a.id); if (da) { ekNach(da, a); histMsg.push([f.name, 'bereits hochgeladen', false]); continue; }
       S.hist.push({...Object.fromEntries(Object.entries(a).filter(([k, v]) => v == null || typeof v !== 'object')), np:a.np || 0, m1:a.m1 || null, m5:a.m5 || null, m20:a.m20 || null, m60:a.m60 || null});
       histMsg.push([f.name, `${a.km.toLocaleString('de-DE')} km, ${mm(Math.round(a.sec / 60))}${a.m20 ? ', mit Leistungsdaten' : a.np ? '' : ', ohne Leistungsdaten'}`, true]);
     } catch (e) { histMsg.push([f.name, (e && e.message) || 'konnte nicht gelesen werden', false]); }
