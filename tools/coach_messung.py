@@ -4,8 +4,9 @@
     python3 tools/coach-probe.py --wissen --variante=alle               misst (fragt nach „ja“ und verdeckt nach dem Schlüssel)
     python3 tools/coach-probe.py --wissen --variante=heute --anzahl=20  Wissensfragen aus tests/coach-wissen-fragen.json
 
-  --variante=…     heute (Modell, effort und Fast Mode wie im Code), low (effort low), sonnet, haiku, haiku-ohne (ohne Denken), cache1h,
-                   alle (alle nacheinander, höchstens MAX_ALLE Anfragen)
+  --variante=…     heute (alles wie im Code), ohne-wissen (Prompt ohne Teil WISSEN und Fakten, wie vor F74), schlank (nur die Regelblöcke
+                   der Frageart, siehe WEG), low (effort low), haiku, haiku-ohne (ohne Denken), sonnet, cache1h,
+                   alle (alle nacheinander, höchstens MAX_ALLE Anfragen; heute, ohne-wissen und schlank zweimal, die Wiederholung zuletzt)
   --anzahl=N       Zahl der Wissensfragen je Variante; die erste kalt und mit Folgefrage, alle weiteren einmal warm
   --paket=w4|w5    ohne oder mit der erweiterten Zustimmung (Standard w5)
   --max-dollar=5   harte Obergrenze: Vor jeder Anfrage muss auch ihr teuerster Fall noch hineinpassen, sonst wird sauber abgebrochen
@@ -42,14 +43,23 @@ PREISE = {
 }
 # Änderungen gegenüber der Anfrage der Funktion; modell '' = wie im Code. arten: Fragearten; wissen: Zahl der Wissensfragen ohne --anzahl
 VARIANTEN = {
-    'heute': {'arten': ('plan', 'aenderung', 'wissen'), 'wissen': 1},
-    'low': {'effort': 'low', 'arten': ('plan', 'aenderung', 'wissen'), 'wissen': 1},
-    'sonnet': {'modell': 'claude-sonnet-5-6', 'ohne_fast': True, 'arten': ('wissen',), 'wissen': 2},
-    'haiku': {'modell': 'claude-haiku-5-5', 'ohne_fast': True, 'arten': ('wissen',), 'wissen': 2},
-    'haiku-ohne': {'modell': 'claude-haiku-5-5', 'ohne_fast': True, 'ohne_denken': True, 'arten': ('wissen',), 'wissen': 2},
-    'cache1h': {'ttl': '1h', 'arten': ('plan', 'wissen'), 'wissen': 1},
+    'heute': {'arten': ('plan', 'aenderung', 'wissen'), 'wissen': 1, 'mal': 2},
+    'ohne-wissen': {'ohne_wis': True, 'arten': ('plan', 'aenderung'), 'wissen': 0, 'mal': 2},
+    'schlank': {'schlank': True, 'arten': ('plan', 'aenderung', 'wissen'), 'wissen': 1, 'mal': 2},
+    'low': {'effort': 'low', 'arten': ('plan', 'wissen'), 'wissen': 1},
+    'haiku': {'modell': 'claude-haiku-5-5', 'ohne_fast': True, 'arten': ('wissen',), 'wissen': 1},
+    'haiku-ohne': {'modell': 'claude-haiku-5-5', 'ohne_fast': True, 'ohne_denken': True, 'arten': ('wissen',), 'wissen': 1},
+    'sonnet': {'modell': 'claude-sonnet-5-6', 'ohne_fast': True, 'arten': ('wissen',), 'wissen': 1},
+    'cache1h': {'ttl': '1h', 'arten': ('wissen',), 'wissen': 1},
 }
-MAX_ALLE = 30
+MAX_ALLE = 44
+# Variante schlank: Abschnitte (Anfang der Überschrift), die zur Frageart nicht gehören. Bleiben immer: Kopf, AUFGABE, TAGE, GRENZEN, FRAGEN
+# (mit den Ablehnungen), ZAHLEN, GRUND, NAME, IMMER ablehnen und NIE. Nur für die Messung, App und Funktion kennen das nicht.
+WEG = {
+    'wissen': ('AKTIONEN (', 'RÜCKFRAGE (', 'FITNESS (', 'NEUE FELDER', 'VERLAUF UND VERGLEICH', 'FAHRT:', 'BEISPIELE W5', 'NEUE AKTIONEN', 'BEISPIELE PLAN'),
+    'plan': ('FITNESS (', 'VERLAUF UND VERGLEICH', 'FAHRT:', 'BEISPIELE W5', 'NEUE AKTIONEN', 'BEISPIELE PLAN'),
+    'aenderung': ('FITNESS (', 'VERLAUF UND VERGLEICH', 'FAHRT:', 'BEISPIELE W5'),
+}
 FEST = {'plan': ('Warum ist Mittwoch locker?', 'Und warum nicht hart?'), 'aenderung': ('Morgen habe ich nur 45 Minuten', 'Und dafür am Samstag länger?')}
 FOLGE = {'de': 'Und wie sicher ist das?', 'en': 'And how certain is that?'}
 WISSEN_ZUERST = ['koffein-01', 'essen-01', 'uebertraining-01', 'training-02', 'fahrt-01', 'abnehmen-01', 'supp-01', 'ohnefakt-02']  # koffein und essen: Fragen mit langem Teil
@@ -69,7 +79,8 @@ for (const w5 of [V === 'w5']) for (const lage of [...new Set(Q.map(q => q.lage)
   const T = Q.filter(q => q.lage === lage && q.sprache === L); if (!T.length) continue;
   const a = await cisApp(lage, {w5, lang:L}), log = cisFake(a);
   for (const q of T) { const n = log.length; await cisFrag(a, q.frage); if (log.length === n) { out.faelle.push({...q, paket:null}); continue; }
-    const p = K.kiWuPaket(log[log.length - 1]), key = p.v + (p.u18 ? '-u18' : ''); out.vorlagen[key] = out.vorlagen[key] || C.kiBody(p, K.kiWuPrompt(p), K.kiWuSchema(p), K.KI_WU_CFG.schnell); out.faelle.push({...q, paket:p, vorlage:key}); }
+    const p = K.kiWuPaket(log[log.length - 1]), key = p.v + (p.u18 ? '-u18' : ''); out.vorlagen[key] = out.vorlagen[key] || C.kiBody(p, K.kiWuPrompt(p), K.kiWuSchema(p), K.KI_WU_CFG.schnell);
+    if (!out.vorlagen[key + '-ohne']) { const o = {...p}; delete o.wis; delete o.u18; out.vorlagen[key + '-ohne'] = C.kiBody(o, K.kiWuPrompt(o), K.kiWuSchema(o), K.KI_WU_CFG.schnell); } out.faelle.push({...q, paket:p, vorlage:key}); }
 }
 out.version = C.KI_VERSION; return out;'''
 SKRIPT_PRUEF = '''const A = %s, out = []; let a = null, wo = '';
@@ -103,8 +114,36 @@ def fragen_laden(n):
 
 
 # ---------- Anfrage ----------
-def anfrage_body(vorlage, paket, v, kennung):
-    b = copy.deepcopy(vorlage)
+def schlank(text, art):
+    """Abschnitte weglassen, die nicht zur Frageart gehören; bei Wissensfragen auch die Beispiele der Plan-Aktionen"""
+    if art != 'wissen' and re.search(r'^WISSEN\. ', text, re.M):
+        text = text[:re.search(r'^WISSEN\. ', text, re.M).start()]
+    T = re.split(r'\n\n(?=[A-ZÄÖÜ]{3})', text)
+    # „In der Antwort nie“ steht am Ende von FITNESS, ist aber eine allgemeine Sicherheitsregel und bleibt
+    T = [t[t.index('In der Antwort nie:'):] if t.startswith('FITNESS (') and 'In der Antwort nie:' in t else t for t in T if t.startswith('FITNESS (') or not t.startswith(WEG[art])]
+    if art == 'wissen':
+        T = ['\n'.join(z for z in t.split('\n') if not (z.startswith('- ') and '"aktion":' in z and '"aktion":"antwort"' not in z)) if t.startswith('BEISPIELE (') else t for t in T]
+    raus = '\n\n'.join(T).strip()
+    for regel in ('AUFGABE:', 'GRENZEN, immer:', 'In der Antwort nie:', 'IMMER ablehnen', 'NIE, auch nicht auf Wunsch'):  # Sicherheit und Format nie verlieren
+        if regel in text and regel not in raus:
+            sys.exit('Fehler: Die schlanke Fassung verliert den Abschnitt „%s“.' % regel)
+    return raus
+
+
+def vorlage_von(P, f, v):
+    """Vorlage der Funktion zum Fall; ohne-wissen und schlanke Planfragen nehmen die Fassung ohne wis"""
+    ohne = v.get('ohne_wis') or (v.get('schlank') and f['art'] != 'wissen')
+    b = copy.deepcopy(P['vorlagen'][f['vorlage'] + ('-ohne' if ohne else '')])
+    if v.get('schlank'):
+        for x in b['system']:
+            x['text'] = schlank(x['text'], f['art'])
+    return b, ohne
+
+
+def anfrage_body(P, f, paket, v, kennung):
+    b, ohne = vorlage_von(P, f, v)
+    if ohne:
+        paket = {k: x for k, x in paket.items() if k not in ('wis', 'u18')}
     b['messages'][0]['content'] = json.dumps(paket, ensure_ascii=False, separators=(',', ':'))
     s = b['system'] if isinstance(b['system'], list) else [{'type': 'text', 'text': b['system']}]
     s[0]['text'] = 'Kennung %s\n' % kennung + s[0]['text']
@@ -148,7 +187,7 @@ def kosten(u, b):
 
 def strom(zeilen, uhr):
     """Ereignisse lesen und Zeiten merken. uhr(): Sekunden seit dem Absenden."""
-    r = {'t_ereignis': None, 't_denken': None, 't_zeichen': None, 't_grund': None, 'usage': {}, 'stopp': None}
+    r = {'t_ereignis': None, 't_block': None, 't_denken': None, 't_zeichen': None, 't_grund': None, 'usage': {}, 'stopp': None}
     txt, denk0, denk = '', None, 0.0
     for z in zeilen:
         z = z.decode('utf-8', 'replace') if isinstance(z, bytes) else z
@@ -161,6 +200,8 @@ def strom(zeilen, uhr):
         t, art = uhr(), e.get('type')
         if r['t_ereignis'] is None:
             r['t_ereignis'] = t
+        if art == 'content_block_start' and r['t_block'] is None:
+            r['t_block'] = t
         if art == 'message_start':
             r['usage'].update((e.get('message') or {}).get('usage') or {})
         elif art == 'content_block_start' and (e.get('content_block') or {}).get('type') in ('thinking', 'redacted_thinking'):
@@ -260,11 +301,13 @@ def folge_paket(p, f, a, fakten):
 
 
 # ---------- Ablauf ----------
-def plan(wahl, faelle, anzahl):
-    """Schritte: (Variante, Fall, 'kalt'|'warm', Folgefrage?)"""
+def plan(wahl, faelle, anzahl, runde=1):
+    """Schritte: (Variante, Fall, 'kalt'|'warm', Folgefrage?). Wiederholungen laufen zuletzt: Ein Abbruch an der Obergrenze trifft nur sie."""
     S = []
     for name in wahl:
         v = VARIANTEN[name]
+        if runde > (1 if anzahl else v.get('mal', 1)):
+            continue
         for art in v['arten']:
             T = [f for f in faelle if f['art'] == art and f.get('paket')]
             if art == 'wissen':
@@ -274,18 +317,41 @@ def plan(wahl, faelle, anzahl):
                     S.append((name, f, 'warm', False))
                 else:
                     S += [(name, f, 'kalt', False), (name, f, 'warm', True)]
-    return S
+    return S + (plan(wahl, faelle, anzahl, runde + 1) if S else [])
+
+
+def prompt_tokens(u):
+    return sum(u.get(k) or 0 for k in ('input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'))
+
+
+def schreiben(z):
+    return None if z.get('t_zeichen') is None else z['t_gesamt'] - z['t_zeichen']
+
+
+def mittel(Z):
+    """Mittelwerte je Variante, Frageart und Lage: Wo entsteht die Zeit?"""
+    G = {}
+    for z in Z:
+        if not z.get('fehler'):
+            G.setdefault((z['variante'], z['art'], z['lage']), []).append(z)
+    m = lambda L: '–' if not [x for x in L if x is not None] else '%.1f' % (sum(x for x in L if x is not None) / len([x for x in L if x is not None]))
+    R = ['| Variante | Frageart | Lage | n | Tok. Prompt | Tok. Denken | Einlesen s | Denken s | Schreiben s | bis grund s | Gesamt s |', '|' + '---|' * 11]
+    for (v, art, lage), L in G.items():
+        U = [z.get('usage') or {} for z in L]
+        R.append('| %s | %s | %s | %d | %.0f | %s | %s |' % (v, art, lage, len(L), sum(map(prompt_tokens, U)) / len(L), m([(u.get('output_tokens_details') or {}).get('thinking_tokens') for u in U]),
+                 ' | '.join(m([g(z) for z in L]) for g in (lambda z: z.get('t_block'), lambda z: z.get('t_denken'), schreiben, lambda z: z.get('t_grund'), lambda z: z['t_gesamt']))))
+    return '\n'.join(R)
 
 
 def tabelle(Z):
-    K = ['Variante', 'Frage', 'Lage', '1. Ereignis', 'Denken', '1. Zeichen', 'grund', 'Gesamt', 'Tok. Denken', 'Tok. Antwort', 'Cache gel.', 'Cache geschr.', 'Kosten $', 'Stopp', 'Python', 'App']
+    K = ['Variante', 'Frage', 'Lage', '1. Ereignis', 'Einlesen', 'Denken', 'Schreiben', '1. Zeichen', 'grund', 'Gesamt', 'Tok. Prompt', 'Tok. Denken', 'Tok. Antwort', 'Cache gel.', 'Cache geschr.', 'Kosten $', 'Stopp', 'Python', 'App']
     s = lambda x: '–' if x is None else '%.1f s' % x
     R = ['| ' + ' | '.join(K) + ' |', '|' + '---|' * len(K)]
     for z in Z:
         u = z.get('usage') or {}
         d = (u.get('output_tokens_details') or {}).get('thinking_tokens')
         app = z.get('app')
-        R.append('| ' + ' | '.join(str(x) for x in [z['variante'], z['id'] + (' (Folge)' if z['folge'] else ''), z['lage'], s(z.get('t_ereignis')), s(z.get('t_denken')), s(z.get('t_zeichen')), s(z.get('t_grund')), s(z.get('t_gesamt')), '–' if d is None else d,
+        R.append('| ' + ' | '.join(str(x) for x in [z['variante'], z['id'] + (' (Folge)' if z['folge'] else ''), z['lage'], s(z.get('t_ereignis')), s(z.get('t_block')), s(z.get('t_denken')), s(schreiben(z)), s(z.get('t_zeichen')), s(z.get('t_grund')), s(z.get('t_gesamt')), prompt_tokens(u), '–' if d is None else d,
                  (u.get('output_tokens') or 0) - (d or 0), u.get('cache_read_input_tokens') or 0, u.get('cache_creation_input_tokens') or 0, '%.4f' % z.get('kosten', 0), z.get('stopp') or '–', '; '.join(z['maengel']) or 'ok',
                  '–' if app is None else ('ok' if app['ok'] else 'durchgefallen') + (', %d Sätze weg' % app['weg'] if app.get('weg') else '')]) + ' |')
     return '\n'.join(R)
@@ -308,7 +374,7 @@ def main(args):
     fakten = {f['id']: f for f in json.loads(lies(os.path.join(ROOT, 'src', 'wissen', 'fakten.json')))}
     wahl = list(VARIANTEN) if var == 'alle' else [var]
     print('Baue die Pakete einer erfundenen Person mit der App (ohne Netz) …', flush=True)
-    F = fragen_laden(anzahl or 2)
+    F = fragen_laden(anzahl or 1)
     P = app_skript(SKRIPT % (json.dumps(F, ensure_ascii=False), json.dumps(pk)))
     ordn = {f['id']: i for i, f in enumerate(F)}
     faelle = sorted(P['faelle'], key=lambda f: ordn[f['id']])
@@ -318,7 +384,7 @@ def main(args):
     e = h = 0
     je = {}
     for name, f, lage, folge in S:
-        x, y = schaetzung(anfrage_body(P['vorlagen'][f['vorlage']], f['paket'], VARIANTEN[name], '0' * 12), lage == 'warm')
+        x, y = schaetzung(anfrage_body(P, f, f['paket'], VARIANTEN[name], '0' * 12), lage == 'warm')
         e, h = e + x, h + y
         j = je.setdefault(name, [0, 0, 0])
         j[0] += 1
@@ -327,6 +393,10 @@ def main(args):
     print('\nPaket %s, %d Anfragen, erwartet etwa %.2f $, höchstens %.2f $ (Obergrenze --max-dollar: %.2f $)' % (pk, len(S), e, h, grenze))
     for name in wahl:
         print('  %-11s %2d Anfragen, etwa %.2f $, höchstens %.2f $' % (name, *je.get(name, [0, 0, 0])))
+    for art in ('plan', 'aenderung', 'wissen'):  # Prompt-Größe in Zeichen
+        f = next((f for f in faelle if f['art'] == art and f.get('paket')), None)
+        if f:
+            print('  Prompt %-10s' % art + ', '.join('%s %d Zeichen' % (n, sum(len(x['text']) for x in vorlage_von(P, f, VARIANTEN[n])[0]['system'])) for n in ('heute', 'ohne-wissen', 'schlank')))
     for name, f, lage, folge in S:
         if trocken:
             print('  %-11s %-5s %s%s' % (name, lage, f['frage'], ' → ' + f['folge'] if folge else ''))
@@ -348,7 +418,7 @@ def main(args):
             if lage == 'kalt':
                 kenn[art] = secrets.token_hex(6)
             p = folge_paket(f['paket'], f, antw.get((name, f['id'])), fakten) if folge else f['paket']
-            b = anfrage_body(P['vorlagen'][f['vorlage']], p, v, kenn.setdefault(art, secrets.token_hex(6)))
+            b = anfrage_body(P, f, p, v, kenn.setdefault(art, secrets.token_hex(6)))
             if summe + schaetzung(b, False)[1] > grenze:
                 abbruch = 'Obergrenze %.2f $ erreicht, %d von %d Anfragen gesendet.' % (grenze, i - 1, len(S))
                 break
@@ -385,7 +455,7 @@ def main(args):
     with open(os.path.join(ZIEL, name + '.json'), 'w', encoding='utf-8') as fh:
         json.dump({**kopf, 'preise': {' '.join(k).strip(): p for k, p in PREISE.items()}, 'messungen': Z}, fh, ensure_ascii=False, indent=1)
         fh.write('\n')
-    T = tabelle(Z)
+    T = mittel(Z) + '\n\n' + tabelle(Z)
     with open(os.path.join(ZIEL, name + '.md'), 'w', encoding='utf-8') as fh:
         fh.write('# Messung „Frag Caden“, %s\n\nPaket %s, %d von %d Anfragen, %.4f $.%s\n\n%s\n' % (kopf['zeit'], pk, len(Z), len(S), summe, ' ' + abbruch if abbruch else '', T))
     print('\n' + T + '\n\nSumme %.4f $. %sGespeichert: claude/messungen/%s.json und .md' % (summe, abbruch + ' ' if abbruch else '', name))
