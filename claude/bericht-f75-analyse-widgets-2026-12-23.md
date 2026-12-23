@@ -4,9 +4,10 @@
 - Wunsch: „Baue Widgets für die Startseite für diese Auswertungen“ (Aerobe Effizienz, Ermüdungsresistenz, Belastung aus Empfinden)
 
 ## Neu
-- **Effizienz:** Änderung in Prozent (Watt pro Herzschlag), klein als Zahl, mittel und groß als Verlauf über 8 Wochen mit einem Punkt je Fahrt. Entkopplung nur groß.
+- **Entkopplung** (auf Wunsch statt Effizienz): Durchschnitt der letzten bis zu 3 gleichmäßigen Fahrten ab 1 Stunde, mittel und groß mit einem Punkt je Fahrt. Erkannte Intervallfahrten zählen nicht mehr, auch auf der Auswertungsseite. Der bisherige Wert kann sich dadurch ändern.
 - **Ermüdungsresistenz:** nur als Zahl. Kein Ring, weil 100 % kein Ziel ist. „evtl. nicht voll“, wenn Vollgas nicht belegt ist und der Wert unter 88 % liegt.
 - **Empfinden:** Durchschnitt der eigenen Bewertungen (1–10) der letzten Woche, nach Minuten gewichtet, mit einem Balken je Woche. Blass mit Kontur: lückenhaft bewertet, gestrichelt: läuft noch.
+- **Info-Knopf** bei diesen drei Werten und bei Fitness: kleines Fenster mit kurzer Erklärung und Sprung zur Auswertung.
 - Auswahl unter „Startseite anpassen“, Vorbelegung und gespeicherte Anordnung unverändert. Tippen öffnet die Auswertung.
 
 ## Mitkorrigiert auf den Auswertungsseiten
@@ -15,10 +16,10 @@
 - Empfinden: Durchschnitt der letzten Woche als Satz; Schlusssatz nur noch für aktuelle Wochen.
 
 ## Rechenweg
-Dieselben Rechnungen wie auf den Seiten (`efTrend`, `durab`, `srpeWeeks`), nur für gewählte Werte. `perfPage` läuft auf der Startseite nicht.
+Dieselben Rechnungen wie auf den Seiten (`ekFahrten`, `durab`, `srpeWeeks`), nur für gewählte Werte. `perfPage` läuft auf der Startseite nicht.
 
 ## Geprüft
-Fachregeln, Code, Design (375 pt, hell/dunkel, DE/EN). Tests: `tests/analyse-widgets.test.js`. Gesamtlauf: 1288 von 1297 bestanden; die 9 übrigen betrafen Listen, Vergleichsstände und Test-Erwartungen, nicht den App-Code. Sie sind angepasst und im Nachlauf bestanden. 5 Fingertests bestanden.
+Fachregeln, Code, Design (375 pt, hell/dunkel, DE/EN). Tests: `tests/analyse-widgets.test.js`. Gesamtlauf: TESTZAHL
 
 ## Nicht geprüft
 Echtes iPhone, VoiceOver, echte Daten des Nutzers.

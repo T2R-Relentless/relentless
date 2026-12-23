@@ -10167,7 +10167,9 @@
 "{0} %: Erfahrungswert, keine Grenze": "{0}%: rule of thumb, not a limit",
 "Puls im Verhältnis zur Leistung, Schnitt der letzten bis zu {0} gleichmäßigen Fahrten.": "Heart rate relative to power, average of your last up to {0} steady rides.",
 "Kein Ring: Weniger ist hier ruhiger, voll wäre kein Ziel.": "No ring: less means steadier here, a full ring would not be a goal.",
-"Entkopplung: wie stark sich der Puls in der zweiten Hälfte gleichmäßiger Fahrten von der Leistung löst.": "Decoupling: how far heart rate drifts away from power in the second half of steady rides.",
+"Entkopplung: wie stark dein Puls auf gleichmäßigen Fahrten im Verhältnis zur Leistung steigt.": "Decoupling: how much your heart rate rises relative to power on steady rides.",
 "Drei Auswertungen deiner Fahrten gibt es auch als Wert auf {0}: Entkopplung, Ermüdungsresistenz und Empfinden.": "Three analyses of your rides are also available as values on {0}: decoupling, durability and perceived effort.",
-"Das kleine i am Wert erklärt ihn kurz.": "The small i on each value explains it briefly."
+"Ein kleines i bei diesen drei und bei Fitness erklärt den Wert kurz.": "A small i on these three and on Fitness briefly explains the value.",
+"Dein Puls war im Verhältnis zur Leistung in der zweiten Hälfte niedriger.": "Your heart rate was lower relative to power in the second half.",
+"Meist liegt das am Tempo oder an Pausen, über deine Ausdauer sagt der Wert dann wenig.": "This is usually down to pacing or breaks, so the value then says little about your endurance."
 }
