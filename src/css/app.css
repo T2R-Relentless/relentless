@@ -1179,3 +1179,17 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .ek-st{stroke:var(--ekc);stroke-width:1}.ek-stz{stroke-width:2}.ek-pu{fill:var(--panel);stroke:var(--ekc);stroke-width:1.5}.ek-puz{fill:var(--ekc)}
 .ek-g .ek-mi{stroke:var(--ink);stroke-width:2}.ek-kw{stroke:var(--hgc-pef);stroke-width:1.5}.ek-kp{stroke:var(--ekPuls);stroke-width:1.5}.ek-bl{stroke-opacity:.45}
 .ek-p{display:inline-block;width:9px;height:9px;margin-right:5px;border:1.5px solid var(--ekc);border-radius:50%}.ek-pz{background:var(--ekc)}.ek-m .ek-nw{margin-right:12px}
+/* F77: Seite „Ermüdungsresistenz“. Kurve kräftig, alles andere fein; eckig (miter, Quadrat als Punkt) */
+#fx-er{--ekc:var(--hgc-pdu)}
+.er-g{margin-top:14px}.er-g .ek-g{margin-top:0}.er-le{min-height:35px;margin-top:6px}.er-leer{margin-top:14px}
+.er-g .er-t{font-size:12px;font-weight:600;fill:var(--ink);stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}.er-g .er-w{font-size:15px;font-weight:800}.er-g .er-d{font-weight:600}
+.er-be{fill:var(--mute);fill-opacity:.09}.er-gr{stroke:var(--mute);stroke-opacity:.55}.er-ax,.er-ti{stroke:var(--mute);stroke-opacity:.6}
+.er-bw{stroke:var(--ink);stroke-width:1}.er-kl{stroke:var(--ink);stroke-width:1.2}
+.er-s1{stop-color:var(--ekc);stop-opacity:.24}.er-s2{stop-color:var(--ekc);stop-opacity:.03}
+.er-ku{stroke:var(--ekc);stroke-width:2.2;stroke-linejoin:miter;stroke-miterlimit:3}.er-p{fill:var(--ekc);stroke:var(--panel);stroke-width:2}
+.er-b1{fill:var(--mute);fill-opacity:.35}.er-b0{fill:var(--mute);fill-opacity:.1}.er-b2{fill:var(--ekc)}
+.er-re{margin-top:8px}.er-nw{white-space:nowrap}#fx-er .ek-w{min-width:58px;text-align:right}.er-ba{display:block;height:6px;margin-top:7px;background:var(--line)}.er-ba i{display:block;height:6px;background:var(--ekc)}.er-best{font-weight:600;color:var(--ink)}
+.er-ul{padding:10px 0;border-top:1px solid var(--line)}.er-ol{list-style:decimal;padding-left:20px}.er-ol li + li{margin-top:6px}
+.er-an .er-ku{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(150ms + var(--hsv,0ms))}
+.er-an .er-fl,.er-an .er-pu{animation:hgZp .5s ease-out both;animation-delay:calc(800ms + var(--hsv,0ms))}
+@media (prefers-reduced-motion:reduce){.er-an .er-ku,.er-an .er-fl,.er-an .er-pu{animation:none;stroke-dasharray:none}}

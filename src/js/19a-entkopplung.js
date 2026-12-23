@@ -71,7 +71,7 @@ function ekHalb(r, laden){
 function ekZahl(H){ const s = H.filter(h => h.st === 'ok' && h.satz); return {n:s.length, von:H.length, w:s.filter(h => h.dw <= -5).length, gl:s.filter(h => h.satz === 1).length, laden:H.some(h => h.st === 'laden')}; }
 
 /* ---------- Seite ---------- */
-let ekAuf = {}; /* was aufgeklappt ist, nur im Speicher; goPg('pef') leert es */
+let ekAuf = {}; /* was aufgeklappt ist, nur im Speicher, auch für die Seite „Ermüdungsresistenz“ (19b); goPg('pef') und goPg('pdu') leeren es */
 function ekTog(k){ ekAuf[k] = !ekAuf[k]; render(); }
 const ekN = (v, n) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString(hsEn() ? 'en-US' : 'de-DE', {minimumFractionDigits:n, maximumFractionDigits:n, useGrouping:false});
 const ekP = (v, plus) => `${plus && v > 0 ? '+' : ''}${ekN(v, 1)}${hsEn() ? '%' : ' %'}`; /* geschütztes Leerzeichen */

@@ -211,7 +211,7 @@ const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'sperf'
 let ppMemo = {k:null, v:null};
 /* F75: Schlüssel direkt aus den Eingaben der Auswertungen: Sprache (Zahlformat), Gewicht, jede Bewertung, jede Fahrt mit Tag. Sonst bliebe die Seite nach einer Änderung stehen */
 function ppKey(){
-  const p = S.p || {}, d = S.d || {}, R = L => (L || []).map(r => r && [r.id, r.day, r.n, r.ef, r.dec, r.hb, r.sec, r.tAvg, r.np]), A = S.arch || [];
+  const p = S.p || {}, d = S.d || {}, R = L => (L || []).map(r => r && [r.id, r.day, r.n, r.ef, r.dec, r.hb, r.sec, r.tAvg, r.np, r.m5, r.m5L, r.kj, r.kjkg]), A = S.arch || [];
   return JSON.stringify([lang(), iso(0), p.start, S.wk, S.step, p.ftp, kgOf(p), p.hrMax, p.lthr, d.hrMax, d.lthr, d.age, S.allOut, S.mo, Object.entries(p.exe || {}).map(([k, e]) => e && [k, e.rpe, e.sec, e.tss, e.rid, e.grp, e.x && e.x.t]), Object.values(p.exeP || {}).flat().map(e => e && [e.rid, e.x && e.x.t]), R(S.man), R(S.hist), A.length, (A[A.length - 1] || {}).id]);
 }
 function ppParts(){
@@ -242,7 +242,7 @@ const ppSec = (body, conf) => `<section class="panel p-4">${conf ? `<div class="
 const PP_PAGES = {
   pcp:() => { const x = ppParts(); return ppSec(x.cpB, x.conf.cp); },
   pef:() => ekSeite() /* F76: direkt, nicht über ppParts: Aufklappen und Ladezustand dürfen nicht im Merker stehen bleiben */,
-  pdu:() => { const x = ppParts(); return ppSec(x.duB, x.conf.du); },
+  pdu:() => erSeite() /* F77: ebenso direkt */,
   psw:() => { const x = ppParts(); return ppSec(x.swB, x.conf.sw); },
   pmor:() => ppSec(morCard(false), '')
 };

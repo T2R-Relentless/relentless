@@ -1,0 +1,101 @@
+/* F77: Seite „Ermüdungsresistenz“ nachvollziehbar – Kurve aus der Strecke, Hauptgrafik, Liste, Sicherheit. Prüffälle: f77-fachregeln, Abschnitt 6.
+   Nutzt awApp, awFahrt, awDu, awBew, awK, awSr, awZeile, awSeite (analyse-widgets.test.js), ekRoh, ekEin, ekFinde, ekAn (entkopplung.test.js), hsTTx (startseite.test.js). */
+R.file = 'ermuedungsresistenz';
+/* W mit Stücken [ab Fahrsekunde, Watt, Dauer] */
+const erMit = (W, ...L) => i => { const q = L.find(([v, , d = 300]) => i >= v && i < v + d); return q ? q[1] : typeof W === 'function' ? W(i) : W; };
+/* Fall des Nutzers: 89 kg, Bestwert 369 W auf einer kurzen Fahrt, lange Fahrt mit 230 W nach 1.335 kJ (170 W: nach 7.853 s) */
+const erFall = (a, {spaet = 230, frisch = 369, lang = {}, mehr = 2} = {}) => {
+  ekEin(a, ekRoh({vor:20, sec:5400, W:erMit(170, [1800, frisch]), name:'Anstieg'}), {id:'frisch'}); ekEin(a, ekRoh({vor:5, sec:10800, W:erMit(170, [9000, spaet]), name:'Lang', ...lang}), {id:'lang'});
+  for (let i = 0; i < mehr; i++) ekEin(a, ekRoh({vor:10 + i, sec:10800, W:() => 160 - i, name:'Ruhig ' + i}), {id:'r' + i}); };
+const erT = a => { a.page('pdu'); return a.voll().replace(/\s+/g, ' '); };
+const erRech = (a, r, x = {}) => { a.w.__r = r; a.w.__x = x; return a.$("(() => { const r = {...summarize(__r, 'f.fit'), ...__x}, k = erKurve(trkMake(__r), r, r.m5L, 15 * 89); return {m5L:r.m5L, kj:r.kj, k}; })()"); };
+
+test('Kurve gegen perfExt: mit und ohne Pausen, wellig, Rolle ohne Distanz, ohne Puls; Punkte am Fensteranfang, keiner ab der Grenze über dem markierten', async () => {
+  const a = await awApp(), wild = i => Math.max(0, Math.round(175 + 60 * Math.sin(i / 37) + 25 * Math.sin(i / 400))), pau = n => Object.fromEntries([...Array(n)].map((x, i) => [77 + i * 329, 33 + i * 23]));
+  for (const [o, g] of [[{W:erMit(170, [9000, 230])}, .01], [{W:wild}, .02], [{W:erMit(wild, [9100, 300]), pausen:pau(8)}, .05], [{W:erMit(170, [9000, 230]), dist:false}, .01], [{W:erMit(170, [9000, 230]), H:() => null}, .01], [{W:wild, sec:10793, dist:false}, .02]]) {
+    const {m5L, kj, k} = erRech(a, ekRoh({sec:10800, ...o})); ok(k, 'Kurve da: ' + JSON.stringify(o).slice(0, 50)); ok(Math.abs(k.best.w / m5L - 1) <= g, `${k.best.w} gegen ${m5L}`); ok(Math.abs(k.E / kj - 1) <= .015); ok(k.best.x >= 1335); ok(k.P.filter(p => p.x >= 1335).every(p => p.w <= k.best.w), 'markierter Punkt ist der höchste ab der Grenze'); eq(k.P[0].x, 0); ok(k.P.every((p, i) => !i || p.x >= k.P[i - 1].x)); }
+  let k = erRech(a, ekRoh({sec:10800, W:erMit(170, [9000, 230])})).k; near(k.best.x, 9000 * .17, 4, 'Fensteranfang'); near(k.P[k.P.length - 1].z, 10500, 21, 'endet 5 Min. vor Fahrtende'); near(k.h, 135, .5); eq(erRech(a, ekRoh({sec:10800, W:() => 170, H:() => null})).k.h, null); eq(erRech(a, ekRoh({sec:10800, W:() => 170, dist:false})).k.h, null, 'ohne Distanz kein Puls');
+  /* hartes Stück beginnt 1 Min. vor der Grenze: links davon darf die Kurve höher sein */
+  k = erRech(a, ekRoh({sec:10800, W:erMit(170, [7790, 330])})).k; ok(k && k.P.filter(p => p.x < 1335).some(p => p.w > k.best.w + 5) && k.P.filter(p => p.x >= 1335).every(p => p.w <= k.best.w), 'Stück über der Grenze');
+  /* Puls: 80 % der 5 Minuten */
+  const h = q => erRech(a, ekRoh({sec:10800, W:erMit(170, [9000, 230]), H:i => i >= 9000 && i < 9000 + 300 * q ? null : 150})).k.h; near(h(.1), 150, 1); eq(h(.35), null); a.noErrors();
+});
+
+test('Prüffall 5: höchstens 5 % neben dem gespeicherten Wert und 3 % neben der Arbeit, sonst Balken; beschädigte Spur fällt durch', async () => {
+  const a = await awApp(), r = ekRoh({sec:10800, W:erMit(170, [9000, 221])}), {kj} = erRech(a, r), k = x => !!erRech(a, r, x).k;
+  eq([k({m5L:230}), k({m5L:236}), k({m5L:211}), k({m5L:209})], [true, false, true, false]); eq([k({kj:kj * 1.028}), k({kj:kj * 1.04}), k({kj:kj * .96}), k({kj:null}), k({m5L:NaN})], [true, false, false, false, false]);
+  for (const js of ['o.pw.p[400] = NaN', 'o.pw = null', 'o.pw.p = []', 'o.t[10] = NaN; o.pw.p[300] = NaN']) eq(a.$(`(() => { const o = trkMake(__r), r = summarize(__r, 'f'); ${js}; return erKurve(o, r, r.m5L, 1335); })()`), null, js); eq(a.$("erKurve(null, {kj:1}, 1, 1)"), null);
+  /* auf der Seite: Punkt in der Höhe des gespeicherten Werts, sonst zwei Balken gleicher Höhe */
+  erFall(a, {spaet:221}); const D = a.w.document, set = v => { a.$(`S.man.find(r => r.id === 'lang').m5L = ${v}; save()`); const t = erT(a), s = D.querySelector('#er-g-haupt svg'); return {t, H:s.getAttribute('viewBox'), ku:!!s.querySelector('.er-ku'), b:s.querySelectorAll('.er-b1, .er-b2').length, s}; };
+  const x = set(230), y = set(236); ok(x.ku && /230 W/.test(x.s.textContent) && !/221/.test(x.t) && /genähert\./.test(x.t), x.t); ok(!y.ku && y.b === 2 && /keine passende Kurve\. Der Wert stimmt trotzdem\./.test(y.t), y.t); eq(x.H, y.H, 'gleiche Höhe'); near(+y.s.querySelector('.er-b2').getAttribute('width') / 309, 236 / 369, .001, 'ab 0'); a.noErrors();
+});
+
+test('Prüffall 1: 230 von 369 W, 89 kg: 62 %, 139 W darunter, ab 1.335 kJ, Satz vor der Grafik, Sicherheit gering auf Seite, Zeile und im Vorlesetext; Kachel unverändert', async () => {
+  const a = await awApp({hrMax:190}); erFall(a); const D = a.w.document, t = erT(a), g = D.querySelector('#er-g-haupt'), tx = [...g.querySelectorAll('svg text')].map(e => e.textContent);
+  eq(a.$('durab().n'), 3); ok(t.includes('62 %') && t.includes('So viel deiner besten 5 Minuten hast du nach 1.335 kJ noch gefahren: 230 von 369 W.') && t.includes('Rechnung: 230 ÷ 369 = 62 %'), t); for (const s of ['Bestwert 369 W', 'ab 1.335 kJ', '230 W', '139 W darunter', 'Watt', 'Arbeit seit dem Start (kJ)']) ok(tx.includes(s), s + ': ' + tx);
+  ok(D.getElementById('fx-er').innerHTML.indexOf('nicht voll gefahren') < D.getElementById('fx-er').innerHTML.indexOf('er-g-haupt'), 'Satz steht vor der Grafik'); ok(/Dein Bestwert: 369 W, Anstieg, 23\.10\., nach etwa 3[01]0 kJ/.test(t), t);
+  ok(/Sicherheit: gering/.test(t) && /Sicherheit: gering/.test(awZeile(a, 'pdu')) && awZeile(a, 'pdu').includes('62 % der 5-Min.-Leistung nach 1.335 kJ, evtl. nicht voll gefahren')); eq(awK(a, 'pdu'), ['62 %', 'evtl. nicht voll']); ok(/Sicherheit: gering/.test(awSr(a, 'pdu')));
+  ok(!/verloren|Verlust|Abfall|Einbruch|Potenzial|Sehr gut|Solide|−139|ermüdet(?!e)/.test(t), 'keine Wertung'); ok(!/%/.test([...D.querySelectorAll('#fx-er .ek-k')].map(e => e.textContent).join()), 'keine Prozent in den Zeilen');
+  /* y ab 0: Punkt liegt bei 230/369 der Höhe, Strich beim Bestwert */
+  const y = s => +g.querySelector(s).getAttribute('d').match(/^M[\d.]+ ([\d.]+)/)[1], p = +g.querySelector('.er-p').getAttribute('y') + 4, y0 = y('.er-ax'); near((y0 - p) / (y0 - y('.er-bw')), 230 / 369, .005); near(+g.querySelector('.er-p').getAttribute('x') + 4, 30 + 279 * 9000 * .17 / a.$("S.man.find(r => r.id === 'lang').kj"), 1.5);
+  a.page('pdu'); eq(D.getElementById('ek-ertipp').getAttribute('aria-expanded'), 'true', 'Tipps offen'); ok(/nach etwa 1\.335 kJ \(rund 2 Std\. ruhig\)/.test(t)); ok(!D.querySelector('#fx-er button:not(.ek-k):not(.ek-l)'), 'kein Knopf in den Plan'); a.noErrors();
+});
+
+test('Prüffall 2: Gewicht der Fahrt bestimmt die Grenze auf Seite, Zeile und Kachel; Tipps mit dem heutigen Gewicht', async () => {
+  const a = await awApp({weight:84}); awDu(a, 340, 3, 369); a.$("Object.assign(S.hist.find(r => r.id === 'lang'), {kj:2145, kjkg:24.1}); S.allOut = {lang:1}; save()"); eq(a.$('durab().kj'), 1335); eq(awK(a, 'pdu')[1], 'nach 1.335 kJ'); ok(/nach 1\.335 kJ/.test(awZeile(a, 'pdu')));
+  let t = erT(a); ok(/nach 1\.335 kJ noch gefahren/.test(t), t); t = ekAn(a, 'ertipp'); ok(/nach etwa 1\.260 kJ/.test(t), t); t = ekAn(a, 'erwie'); ok(/15 kJ × 89 kg = 1\.335 kJ/.test(t), t);
+  a.$('S.p.weight = 89; save()'); eq(a.$('durab().kj'), 1335); const kg = (w, kj, q) => { a.$(`S.p.weight = ${w}`); return a.$(`erKg({kj:${kj}, kjkg:${q}})`); }; eq([kg(89, 2145, 24.1), kg(88.7, 2145, 24.1), kg(88, 2145, 24.1), kg(80, null, 24), kg(80, 2000, 0)], [89, 88.7, 89, 80, 80]); a.noErrors();
+  /* Merker: ersetzte Fahrt mit gleicher Kennung */
+  a.$('S.p.weight = 89; save()'); awZeile(a, 'pdu'); a.$("S.hist.find(r => r.id === 'lang').m5L = 300; save()"); ok(/81 %/.test(awZeile(a, 'pdu')), awZeile(a, 'pdu'));
+});
+
+test('Prüffall 3 und Sätze an den Grenzen 95 % und 88 %; Zusatz nur, wenn der Bestwert ohne Hinweis ist', async () => {
+  const a = await awApp(), S1 = (w, vg = ['lang']) => { awDu(a, w, 3, 400); a.$(`S.allOut = ${JSON.stringify(Object.fromEntries(vg.map(k => [k, 1])))}; save()`); return erT(a); }, B = /fast so viel geschafft/, C = /etwas weniger geschafft/, DD = /deutlich weniger geschafft\. Hitze/, Z = /fällt der Vergleich zu gut aus/;
+  awDu(a, 340, 3, 369); awBew(a, 9); let t = erT(a); ok(/92 %/.test(t) && /29 W darunter/.test(t) && C.test(t) && Z.test(t) && /Sicherheit: mittel/.test(t), t); eq(awK(a, 'pdu')[1], 'nach 1.335 kJ'); a.page('pdu'); eq(a.w.document.getElementById('ek-ertipp').getAttribute('aria-expanded'), 'false'); ok(/Hinweis auf volle Anstrengung: Empfinden 9\/10/.test(ekAn(a, 'er-lang')));
+  t = S1(380); ok(B.test(t) && Z.test(t)); t = S1(379); ok(C.test(t) && !B.test(t)); t = S1(352, []); ok(C.test(t) && Z.test(t)); t = S1(351); ok(DD.test(t) && !Z.test(t) && /Sicherheit: mittel/.test(t)); t = S1(351, []); ok(/Wahrscheinlich bist du dort nicht voll/.test(t) && /Sicherheit: gering/.test(t)); t = S1(380, ['lang', 'frisch']); ok(B.test(t) && !Z.test(t)); a.noErrors();
+});
+
+test('Prüffall 4 und übrige Zustände: „frisch“ ohne Vergleich, keine lange Fahrt, Strecke lädt und fehlt', async () => {
+  const a = await awApp(), D = a.w.document; let t = erT(a); ok(/etwa 1\.335 kJ Arbeit/.test(t) && /ausgeruht und gut eingefahren/.test(t) && !D.querySelector('.er-g') && !/Lange Fahrten/.test(t) && !/Sicherheit/.test(t), t);
+  erFall(a, {spaet:369, frisch:300}); t = erT(a); const haupt = D.getElementById('er-g-haupt'); ok(/Zum Vergleich fehlt ein frischer Bestwert/.test(t) && !/\d %|darunter|Bestwert 369|Sicherheit|Rechnung/.test(t.split('Wie wird')[0]), t); ok(haupt.querySelector('.er-ku') && !haupt.querySelector('.er-bw, .er-kl') && !D.querySelector('.er-ba'), 'Kurve ohne Bestwert-Linie, Liste ohne Balken'); eq(awK(a, 'pdu'), ['–', 'frisch fehlt']);
+  a.$("trkC.lang = null"); t = erT(a); ok(!D.querySelector('.er-g') && /369 W/.test(t), 'ohne Spur keine Grafik'); a.$('S.man = []; save()'); erFall(a); a.$("trkC.lang = 'busy'"); t = erT(a); const H = D.querySelector('#er-g-haupt svg').getAttribute('viewBox'); ok(/Aufzeichnung wird geladen/.test(t) && D.querySelector('.er-b2')); const h1 = D.getElementById('er-g-haupt').nextElementSibling.getBoundingClientRect().height;
+  a.$("trkC.lang = null"); t = erT(a); ok(/keine passende Kurve/.test(t)); eq(D.querySelector('#er-g-haupt svg').getAttribute('viewBox'), H); near(D.getElementById('er-g-haupt').nextElementSibling.getBoundingClientRect().height, h1, 1); t = ekAn(a, 'er-lang'); ok(/Lade die Datei noch einmal hoch/.test(t), t); a.noErrors();
+});
+
+test('Puls nur in der aufgeklappten Fahrt: drei Deutungen, ohne Maximalpuls nur die Zahl; Sicherheit, Satz und Kachel bleiben', async () => {
+  const a = await awApp({hrMax:190}), auf = (h, x = '') => { a.$(`S.man = []; ${x}; save()`); erFall(a, {lang:{H:() => h}}); const zu = erT(a); ok(!/Puls dabei/.test(zu)); return ekAn(a, 'er-lang'); };
+  for (const [h, p, s] of [[148, 78, /eher gegen volle/], [160, 84, /lässt offen/], [172, 91, /passt zu hoher Anstrengung\. Nach langer Fahrt/]]) { const t = auf(h); ok(t.includes(`Puls dabei: ${h}, ${p} % deines Maximalpulses.`) && s.test(t), t); ok(/Wahrscheinlich bist du dort nicht voll/.test(t) && /Sicherheit: gering/.test(t) && /Hinweis auf volle Anstrengung: keiner/.test(t), 'ohne Einfluss'); eq(awK(a, 'pdu')[1], 'evtl. nicht voll'); }
+  const t = auf(172, 'delete S.p.hrMax; if (S.d) delete S.d.hrMax'); ok(/Puls dabei: 172(?!,)/.test(t) && !/Maximalpuls|passt zu hoher/.test(t), t); ok(!/Puls dabei/.test((a.$("S.man.find(r => r.id === 'lang').m5L = 260; save()"), erT(a), ekAn(a, 'er-lang'))), 'Kurve passt nicht: kein Puls'); a.noErrors();
+});
+
+test('Liste: höchster Wert zuerst, bei Gleichstand die gewählte Fahrt oben, höchstens 5, „Alle n anzeigen“; Aufklappen übersteht render, Logbuch und zurück; keine Schleife', async () => {
+  const a = await awApp(), D = a.w.document; awFahrt(a, 'frisch', 20, {m5:369}); [[30, 200], [25, 230], [12, 230], [9, 180], [8, 190], [7, 170], [43, 300]].forEach(([v, w], i) => awFahrt(a, 'f' + i, v, {m5:w, m5L:w, sec:12000, ...(i === 1 ? {in:1, tAvg:28} : {})}));
+  let t = erT(a); const Z = () => [...D.querySelectorAll('#fx-er .ek-k[id^="ek-er-"]')].map(e => e.id.slice(6)); eq(a.$('durab().best.id'), 'f1'); eq(Z(), ['f1', 'f2', 'f0', 'f4', 'f3']); eq((t.match(/bestimmt den Wert/g) || []).length, 1); ok(/3:20 Std\. · drinnen · 28 °C · bestimmt den Wert/.test(t), t); t = ekAn(a, 'eralle'); eq(Z().length, 6); ok(/Weniger anzeigen/.test(t));
+  const br = [...D.querySelectorAll('.er-ba')].map(e => e.getBoundingClientRect().width); ok(Math.max(...br) - Math.min(...br) < .6, 'Balken mit gleicher Skala: ' + br);
+  await a.tick(100); a.$('S.hist = []; save()'); erFall(a); a.$("['lang', 'frisch', 'r0', 'r1'].forEach(k => trkPut(k, trkC[k]))"); await a.tick(150); a.$("['lang', 'frisch', 'r0', 'r1'].forEach(k => delete trkC[k]); window.__n = 0; const f = render; render = function(){ __n++; return f.apply(this, arguments); }"); erT(a); await a.tick(400); const n = a.$('__n'); ok(n <= 4, 'Neuaufbauten ' + n); await a.tick(200); eq(a.$('__n'), n); eq(a.$("['r0' in trkC, 'lang' in trkC]"), [false, true], 'weitere erst beim Aufklappen'); ok(D.querySelector('#er-g-haupt .er-ku'));
+  const b = D.getElementById('ek-er-r0'); b.focus(); b.click(); await a.tick(200); eq(D.activeElement.id, 'ek-er-r0'); ok(D.querySelector('#ek-er-r0-i .er-ku'), 'eigene Kurve'); [...D.querySelectorAll('#ek-er-r0-i .ek-l')].pop().click(); eq([a.$('pg'), a.$('lbSel')], ['lb-ride', 'r0']); a.$('goBack()'); eq([a.$('pg'), D.getElementById('ek-er-r0').getAttribute('aria-expanded')], ['pdu', 'true']); a.$('goBack()'); a.page('pdu'); eq(D.getElementById('ek-er-r0').getAttribute('aria-expanded'), 'false', 'neu geöffnet: zu'); a.noErrors();
+});
+
+test('Beschriftungen überlagern sich nie: 50 bis 99 %, Punkt überall ab der Grenze, kurze und sehr lange Fahrten, DE und EN; alles in der Zeichenfläche', async () => {
+  const a = await awApp(), D = a.w.document; a.page('pdu'); a.f.style.width = '375px'; await a.tick(30); let n = 0;
+  for (const en of [false, true]) { if (en) await a.en(); a.page('pdu'); const bx = D.createElement('div'); bx.style.width = '311px'; D.getElementById('fx-er').appendChild(bx);
+    for (const [best, gr] of [[369, 1335], [980, 900], [98, 1050]]) for (const p of [.3, .5, .62, .75, .82, .86, .88, .9, .92, .95, .97, .99, 0]) for (const E of [gr + 30, gr * 1.15, gr * 1.6, 3000, 7500]) for (const wo of [0, .5, 1]) {
+      const w = Math.round(best * (p || 1)), x1 = Math.max(gr, E - 25), x = gr + (x1 - gr) * wo; a.w.__q = [{w, best:p ? best : 0, gr, H:n % 2 ? 200 : 170, id:'t', an:-1}, {E, best:{x, w}, P:[{x:0, w:w * .7}, {x:gr * .8, w:w * .9}, {x, w}, {x:x1, w:w * .8}]}]; bx.innerHTML = a.$('erGraf(__q[0], __q[1])');
+      const s = bx.querySelector('svg').getBoundingClientRect(), T = [...bx.querySelectorAll('svg text')].map(e => ({t:e.textContent, r:e.getBoundingClientRect()})); T.forEach(({t, r}, i) => { ok(r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1, `außerhalb: ${t} ${[best, p, E, wo]}`);
+        T.slice(i + 1).forEach(q => { const f = q.r, dx = Math.min(r.right, f.right) - Math.max(r.left, f.left), dy = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top); ok(!(dx > 0 && dy > 3.5), `„${t}“ auf „${q.t}“ bei ${JSON.stringify([en, best, p, E, wo])}: ${dx.toFixed(1)} × ${dy.toFixed(1)}`); }); }); n++; } }
+  ok(n > 1000); a.noErrors();
+});
+
+test('375 pt, DE und EN: nichts läuft über, Tippflächen 44 pt, Englisch vollständig, Zahlen englisch', async () => {
+  const a = await awApp({hrMax:190}), D = a.w.document; a.f.style.width = '375px'; await a.tick(30); erFall(a, {lang:{name:'Donaudampfschifffahrtsgesellschaftsrundfahrt-mit-Umweg-über-Oberammergau'}, mehr:6}); a.$("S.man.find(r => r.id === 'r1').tAvg = 27; S.man.find(r => r.id === 'r2').kj = 1; save()");
+  const pruef = was => { ok(D.documentElement.scrollWidth <= 375, was); D.querySelectorAll('#fx-er *').forEach(e => { if (e.closest('svg') || e.closest('.sr-only')) return; const r = e.getBoundingClientRect(); ok(r.right <= 360, `${was}: „${e.textContent.slice(0, 30)}“ bis ${r.right}`); }); D.querySelectorAll('#fx-er button').forEach(b => ok(b.getBoundingClientRect().height >= 44, was + ': ' + b.textContent.slice(0, 30))); };
+  for (const en of [false, true]) { if (en) await a.en(); a.w.__iMiss = new Map(); a.page('pdu'); pruef('zu'); ['er-lang', 'er-r0', 'er-r1', 'er-r2', 'erwie', 'erwarum', 'eralle'].forEach(k => D.getElementById('ek-' + k).click()); await a.tick(50); pruef('offen');
+    if (en) { const zust = () => { const t = a.voll(); ok(!/Fahrt(en)? |Bestwert|Schnitt|Puls |Watt |darunter|nach |Hinweis|Std\./.test(t), (t.match(/.{30}(Fahrt|Bestwert|Schnitt|Puls |Watt |darunter|nach |Hinweis|Std\.).{20}/) || [''])[0]); }; zust(); const t = a.voll().replace(/\s+/g, ' '); for (const s of ['How much of your best 5 minutes you rode after 1,335 kJ: 230 of 369 W.', 'Calculation: 230 ÷ 369 = 62%', '139 W below', 'from 1,335 kJ', 'sets the value', 'Sign of an all-out effort: none', '15 kJ × 89 kg = 1,335 kJ']) ok(t.includes(s), s + ' fehlt: ' + t);
+      for (const [h, w] of [[160, 340], [172, 360], [148, 320]]) { a.$('S.man = []; save()'); erFall(a, {spaet:w, lang:{H:() => h}}); awBew(a, 9); a.page('pdu'); D.getElementById('ek-er-lang').click(); zust(); } a.$("trkC.lang = null; S.allOut = {frisch:1}"); a.page('pdu'); D.getElementById('ek-er-lang').click(); zust(); a.$("trkC.lang = 'busy'"); a.page('pdu'); zust(); a.$('S.man = []; save()'); erFall(a, {spaet:369, frisch:300}); a.page('pdu'); zust(); a.$('S.man = []; save()'); a.page('pdu'); zust(); eq([...a.w.__iMiss.keys()], [], 'fehlende Übersetzungen'); } }
+  a.noErrors();
+});
+
+test('Hinweis „erweg“: nur mit langer Fahrt, öffnet die Seite mit Fokus auf der ersten Fahrt; Suche findet ihn', async () => {
+  const a = await awApp(), D = a.w.document, da = () => a.$("dykList().some(t => t[0] === 'erweg')"); awFahrt(a, 'x', 3, {m5:300}); eq(da(), false); awFahrt(a, 'y', 43, {m5:300, m5L:200}); eq(da(), false, 'zu alt'); awDu(a, 248, 2); eq(da(), true); const st = a.$('JSON.stringify([S.plan, S.p])');
+  a.w.dykRun('erDyk()'); await a.tick(400); eq([a.$('pg'), D.activeElement.id], ['pdu', 'ek-er-lang']); eq(a.$('JSON.stringify([S.plan, S.p])'), st, 'nichts geändert'); a.$('goBack()'); eq(a.$('pg'), 'sperf'); for (const q of ['Ermüdungsresistenz', 'Bestwert', 'Kurve']) ok(a.$(`srFind('${q}').some(h => h.k === 'erweg')`), q); await a.en(); ok(a.$("srFind('durability').some(h => h.k === 'erweg')")); a.noErrors();
+});
