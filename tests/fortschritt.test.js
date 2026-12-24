@@ -171,9 +171,10 @@ test('Prognose Zielzeit: Veränderung zum Planstart nur ab 5 Min. und 2 %, Spann
 test('seasonForecast(p) ohne zweiten Parameter liefert dasselbe wie vor F68 (Vergleichsstand aus Version 267)', async () => {
   const a = await boot(); makePlan(a, foEv({eventName:'Hauptrennen', eventDate:'2027-07-10', season:true, ftp:280, hours:10, dist:180, hm:2500, weight:70}),
     [{name:'Frühjahrsklassiker', date:'2027-04-18', prio:'A', dist:150, hm:1800}, {name:'Bergzeitfahren', date:'2027-05-30', prio:'B', dist:30, hm:900}]); eq(a.$('seasonForecast(S.p).length'), 3, 'drei Events');
-  await snap('fortschritt', 'saisonprognose-woche1', a.$('seasonForecast(S.p)'));
+  const ohne0 = L => L.map(o => o.form ? {...o, form:{ctl:o.form.ctl, tsb:o.form.tsb}} : o); /* F81: ctl0 (Anzeige am Start) kam dazu, der Rest bleibt gleich */
+  await snap('fortschritt', 'saisonprognose-woche1', ohne0(a.$('seasonForecast(S.p)')));
   foWeek(a, 4); a.$("S.p.ftpH = [{d:S.p.start, v:280}, {d:iso(-2), v:290}]; S.p.ftp = 290; save()");
-  await snap('fortschritt', 'saisonprognose-woche4', a.$('seasonForecast(S.p)'));
+  await snap('fortschritt', 'saisonprognose-woche4', ohne0(a.$('seasonForecast(S.p)')));
   a.noErrors();
 });
 

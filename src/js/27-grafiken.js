@@ -193,7 +193,7 @@ function vzRows(){
   const first = Object.keys(past).sort()[0], start = new Date(Math.max(new Date(first + 'T12:00:00'), Date.now() - 730 * 864e5)), days = [], last = addD(end, 7);
   for (let d = new Date(start); lstr(d) <= last && days.length < 1600; d.setDate(d.getDate() + 1)) days.push(lstr(d));
   const seed = days.slice(0, 28).filter(d => d <= today).reduce((t, d) => t + (past[d] || 0), 0) / Math.max(1, Math.min(28, days.filter(d => d <= today).length));
-  let ctl = seed, atl = seed; const kC = 1 - Math.exp(-1 / 42), kA = 1 - Math.exp(-1 / 7), rows = days.map(day => { const t = day <= today ? (past[day] || 0) : (fut[day] || 0), tsb = ctl - atl; ctl += (t - ctl) * kC; atl += (t - atl) * kA; return {day, t, ctl, atl, tsb, f:day > today}; });
+  let ctl = seed, atl = seed; const kC = 1 - Math.exp(-1 / 42), kA = 1 - Math.exp(-1 / 7), rows = days.map(day => { const t = day <= today ? (past[day] || 0) : (fut[day] || 0), tsb = ctl - atl, ctl0 = ctl; ctl += (t - ctl) * kC; atl += (t - atl) * kA; return {day, t, ctl, ctl0, atl, tsb, f:day > today}; });
   const vis = rows.filter(r => r.day >= iso(-42)), ei = vis.findIndex(r => r.day === end);
   const peak = Math.max(0, ...rows.filter(r => r.day <= end).map(r => r.ctl));
   return {rows, vis, end, today, ei:ei < 0 ? vis.length - 1 : ei, peak};
@@ -201,9 +201,10 @@ function vzRows(){
 /* Fachliche Einordnung des Renntags: Ziel ist leicht positive Form (Tapering, etwa +5 bis +25) bei einer Fitness nahe
    dem Höchstwert der Saison (Allen & Coggan, Training and Racing with a Power Meter; Mujika & Padilla 2003, Bosquet et al.
    2007 zum Tapering). Weicht die Prognose deutlich ab, gibt es einen Hinweis. Der Plan wird dabei nicht verändert. */
-function vzRaceHint(tsb, ctl, peak){
+/* ctl entscheidet (Wert nach dem Eventtag), ctl0 = Fitness am Start steht im Text, wie auf der Event-Karte */
+function vzRaceHint(tsb, ctl, peak, ctl0){
   if (tsb < 0) return 'Die Prognose zeigt am Renntag noch Ermüdung (Form unter 0). Fahre die Entlastung der letzten Woche wie geplant, und prüfe im Plan-Check, ob Zusatzeinheiten kurz vor dem Event wegfallen können.';
-  if (peak > 15 && ctl < peak * .85) return `Die Fitness am Renntag liegt mit etwa ${Math.round(ctl)} deutlich unter dem Höchstwert der Saison (etwa ${Math.round(peak)}). Das Tapering ist für diesen Plan ungewöhnlich lang oder der Umfang davor niedrig. Sieh dir im Plan-Check die letzten Wochen an.`;
+  if (peak > 15 && ctl < peak * .85) return `Die Fitness am Renntag liegt mit etwa ${Math.round(ctl0 != null ? ctl0 : ctl)} deutlich unter dem Höchstwert der Saison (etwa ${Math.round(peak)}). Das Tapering ist für diesen Plan ungewöhnlich lang oder der Umfang davor niedrig. Sieh dir im Plan-Check die letzten Wochen an.`;
   if (tsb > 30) return 'Die Form am Renntag ist sehr hoch. Das spricht für eine lange Entlastung, bei der schon Fitness verloren geht.';
   return '';
 }
@@ -269,12 +270,12 @@ function vzFlags(evs, vis, X, W, L, R){
 function vzNames(p, a, b){
   const o = {}, add = (d, n) => { if (!d || d < a || d > b || !n) return; const L = o[d] || (o[d] = []); if (!L.includes(n)) L.push(n); }, today = iso(0);
   [...(S.man || []), ...(S.hist || [])].forEach(m => { const d = m.day || (m.ts || '').slice(0, 10); if (d <= today) add(d, String(m.n || '').slice(0, 40)); });
-  if (p && S.plan) S.plan.forEach((x, i) => { const d = dstr(i); if (d >= today && x && x.m > 0) add(d, x.n); });
+  if (p && S.plan) S.plan.forEach((x, i) => { const d = dstr(i); if (d >= today && x && x.m > 0) add(d, trTxt(x.n)); });
   const sw = typeof strWeek !== 'undefined' ? strWeek : null;
   try { const tot = phases(p).slice(-1)[0].to; for (let w = S.wk + 1; w <= tot; w++) { const base = addD(p.start, (w - 1) * 7); if (base > b) break; if (addD(base, 6) < a) continue;
-      genWeek(p, w).forEach((x, k) => { if (x && x.m > 0) add(addD(base, k), x.n); }); } } catch (e) { elog(e); }
+      genWeek(p, w).forEach((x, k) => { if (x && x.m > 0) add(addD(base, k), trTxt(x.n)); }); } } catch (e) { elog(e); }
   try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); }
-  vzEvs(p).forEach(e => add(e.date, `${e.prio}-Event: ${e.name}`));
+  vzEvs(p).forEach(e => add(e.date, `${wkL(`${e.prio}-Event`, `${e.prio} event`)}: ${e.name}`));
   try { rzVzNames(add, a, b); } catch (e) { elog(e); } /* F29: „Reise: …“ im Infofeld */
   return o;
 }
@@ -284,8 +285,9 @@ function vzInfo(r, nm, today){
   const d = dOnly(r.day), wd = (lang() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'])[d.getDay()], tsb = Math.round(r.tsb);
   const tag = r.day === today ? wkL('Heute', 'Today') : r.f ? wkL('Prognose', 'Forecast') : '';
   const t = Math.round(r.t), tss = r.f ? (t ? wkL(`TSS ${t} geplant`, `TSS ${t} planned`) : wkL('Ruhetag', 'Rest day')) : (t ? wkL(`TSS ${t} gefahren`, `TSS ${t} ridden`) : wkL('keine Fahrt', 'no ride'));
+  const ren = S.p && r.ctl0 != null && vzEvs(S.p).some(e => e.date === r.day); /* Eventtag: Fitness am Start und nach dem Rennen */
   return `<div class="vzi-h"><span><b>${wd}, ${esc(fmt(r.day))}</b>${tag ? ` · ${tag}` : ''}</span><span class="vzi-tss">${esc(tss)}</span></div>
-    <div class="vzi-v"><span><i class="vzi-c"></i>${wkL('Fitness', 'Fitness')} <b>${Math.round(r.ctl)}</b></span><span><i class="vzi-a"></i>${wkL('Ermüdung', 'Fatigue')} <b>${Math.round(r.atl)}</b></span><span>${wkL('Form', 'Form')} <b>${vzSgn(tsb)}</b> ${esc(vzWord(tsb))}</span></div>
+    <div class="vzi-v"><span><i class="vzi-c"></i>${ren ? `${wkL('Fitness am Start', 'Fitness at the start')} <b>${Math.round(r.ctl0)}</b>, ${wkL('nach dem Rennen', 'after the race')} <b>${Math.round(r.ctl)}</b>` : `${wkL('Fitness', 'Fitness')} <b>${Math.round(r.ctl)}</b>`}</span><span><i class="vzi-a"></i>${wkL('Ermüdung', 'Fatigue')} <b>${Math.round(r.atl)}</b></span><span>${wkL('Form', 'Form')} <b>${vzSgn(tsb)}</b> ${esc(vzWord(tsb))}</span></div>
     <div class="vzi-t">${nm && nm.length ? esc(nm.join(', ')) : '&nbsp;'}</div>`;
 }
 const vzIdx = (px, g) => Math.max(0, Math.min(g.n - 1, Math.round((px - g.L) / Math.max(1, g.W - g.L - g.R) * (g.n - 1))));
@@ -328,7 +330,7 @@ function tpShortEv(p){
 function tpShortProp(){
   const p = S.p, q = tpShortEv(p); if (!q || !hasStarted(p) || q.ev.w - 2 <= S.wk) return null;
   const had = Object.prototype.hasOwnProperty.call(p, 'tpShort'), old = p.tpShort;
-  const at = on => { p.tpShort = on ? 1 : 0; let o = null; try { const R = vzRows(), f = d => R && R.rows.find(r => r.day === d), a = f(q.ev.date), b = f(q.next.date); if (a && b) o = {a:{ctl:Math.round(a.ctl), tsb:Math.round(a.tsb)}, b:{ctl:Math.round(b.ctl), tsb:Math.round(b.tsb)}}; } catch (e) { elog(e); } return o; };
+  const at = on => { p.tpShort = on ? 1 : 0; let o = null; try { const R = vzRows(), f = d => R && R.rows.find(r => r.day === d), a = f(q.ev.date), b = f(q.next.date); if (a && b) o = {a:{ctl:Math.round(a.ctl), ctl0:Math.round(a.ctl0), tsb:Math.round(a.tsb)}, b:{ctl:Math.round(b.ctl), ctl0:Math.round(b.ctl0), tsb:Math.round(b.tsb)}}; } catch (e) { elog(e); } return o; };
   const two = at(false), one = at(true); if (had) p.tpShort = old; else delete p.tpShort;
   return two && one ? {...q, on:!!p.tpShort, two, one} : null;
 }
@@ -337,21 +339,21 @@ function tpShortSet(v){
   try { bkPre(wkL('Vor dem Anpassen des Taperings', 'Before adjusting the taper')); } catch (e) { elog(e); }
   if (v) p.tpShort = 1; else delete p.tpShort;
   const nm = esc(q.ev.name || 'A-Event');
-  try { (S.log = S.log || []).unshift({title:v ? 'Tapering verkürzt' : 'Tapering wieder zwei Wochen', day:-1, text:v ? `Vor „${nm}“ (${fmt(q.ev.date)}) plant die App jetzt eine Woche Tapering statt zwei, weil ${fmt(q.next.date)} schon das nächste A-Event folgt. Prognose für den ${fmt(q.next.date)}: Fitness ${q.two.b.ctl} → ${q.one.b.ctl}.` : `Vor „${nm}“ (${fmt(q.ev.date)}) plant die App wieder zwei Wochen Tapering.`}); } catch (e) { elog(e); }
+  try { (S.log = S.log || []).unshift({title:v ? 'Tapering verkürzt' : 'Tapering wieder zwei Wochen', day:-1, text:v ? `Vor „${nm}“ (${fmt(q.ev.date)}) plant die App jetzt eine Woche Tapering statt zwei, weil ${fmt(q.next.date)} schon das nächste A-Event folgt. Prognose für den ${fmt(q.next.date)}: Fitness ${q.two.b.ctl0} → ${q.one.b.ctl0}.` : `Vor „${nm}“ (${fmt(q.ev.date)}) plant die App wieder zwei Wochen Tapering.`}); } catch (e) { elog(e); }
   save(); try { track(v ? 'tapering-verkuerzt' : 'tapering-zurueck'); } catch (e) { elog(e); } render();
 }
 function tpShortUi(){
   let q = null; try { q = tpShortProp(); } catch (e) { elog(e); } if (!q) return '';
   const nm = e => `<span>${esc(e.name || 'A-Event')}</span>`, d = x => esc(fmt(x).slice(0, 6)), sg = v => vzSgn(v), gain = q.one.b.ctl - q.two.b.ctl;
-  if (q.on) return `<div class="mt-3 p-3 text-sm" id="fx-tp" data-noi18n style="border:1px solid var(--line);border-left:3px solid var(--teal)"><p><b>${wkL('Tapering angepasst', 'Taper adjusted')}:</b> ${wkL(`Vor ${nm(q.ev)} (${d(q.ev.date)}) plant die App eine Woche Tapering statt zwei. Fitness am ${d(q.next.date)}: ${q.one.b.ctl} statt ${q.two.b.ctl}.`, `Before ${nm(q.ev)} (${d(q.ev.date)}) the app plans one week of taper instead of two. Fitness on ${d(q.next.date)}: ${q.one.b.ctl} instead of ${q.two.b.ctl}.`)}</p><button class="ghost mt-2 !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="tpShortSet(0)">${wkL('Wieder zwei Wochen Tapering', 'Back to two weeks of taper')}</button></div>`;
+  if (q.on) return `<div class="mt-3 p-3 text-sm" id="fx-tp" data-noi18n style="border:1px solid var(--line);border-left:3px solid var(--teal)"><p><b>${wkL('Tapering angepasst', 'Taper adjusted')}:</b> ${wkL(`Vor ${nm(q.ev)} (${d(q.ev.date)}) plant die App eine Woche Tapering statt zwei. Fitness am Start (${d(q.next.date)}): ${q.one.b.ctl0} statt ${q.two.b.ctl0}.`, `Before ${nm(q.ev)} (${d(q.ev.date)}) the app plans one week of taper instead of two. Fitness at the start (${d(q.next.date)}): ${q.one.b.ctl0} instead of ${q.two.b.ctl0}.`)}</p><button class="ghost mt-2 !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="tpShortSet(0)">${wkL('Wieder zwei Wochen Tapering', 'Back to two weeks of taper')}</button></div>`;
   if (gain < 1) return '';
   return `<div class="mt-3 p-3 text-sm" id="fx-tp" data-noi18n style="border:1px solid var(--line);border-left:3px solid var(--teal)"><p class="font-semibold">${wkL('Vorschlag: Formhöhepunkt näher ans Hauptevent legen', 'Suggestion: move the peak closer to your main event')}</p>
     <p class="mt-1">${wkL(`${nm(q.ev)} (${d(q.ev.date)}) und ${nm(q.next)} (${d(q.next.date)}) liegen nur ${q.next.w - q.ev.w} Wochen auseinander. Die App plant vor beiden ein Tapering, dazwischen Regeneration. Das sind mehrere Wochen mit wenig Belastung, und die Fitness sinkt.`, `${nm(q.ev)} (${d(q.ev.date)}) and ${nm(q.next)} (${d(q.next.date)}) are only ${q.next.w - q.ev.w} weeks apart. The app plans a taper before both, with recovery in between. That is several weeks of low load, and fitness drops.`)}</p>
     <p class="mt-1">${wkL(`Mit einer Woche Tapering statt zwei vor dem ${d(q.ev.date)} bleibt eine volle Trainingswoche mehr:`, `With one week of taper instead of two before ${d(q.ev.date)} you keep one more full training week:`)}</p>
     <table class="mt-2 w-full text-sm" style="border-collapse:collapse"><thead><tr style="color:var(--mute);text-align:left"><th class="py-1 font-normal"></th><th class="py-1 font-normal">${wkL('Jetzt', 'Now')}</th><th class="py-1 font-normal">${wkL('Angepasst', 'Adjusted')}</th></tr></thead><tbody>
-      <tr style="border-top:1px solid var(--line)"><td class="py-1">${d(q.next.date)} ${nm(q.next)}</td><td class="py-1">${q.two.b.ctl} · ${sg(q.two.b.tsb)}</td><td class="py-1"><b>${q.one.b.ctl} · ${sg(q.one.b.tsb)}</b></td></tr>
-      <tr style="border-top:1px solid var(--line)"><td class="py-1">${d(q.ev.date)} ${nm(q.ev)}</td><td class="py-1">${q.two.a.ctl} · ${sg(q.two.a.tsb)}</td><td class="py-1"><b>${q.one.a.ctl} · ${sg(q.one.a.tsb)}</b></td></tr></tbody></table>
-    <p class="mt-1 text-xs" style="color:var(--mute)">${wkL('Fitness · Form am Renntag. Die laufende Woche bleibt, du kannst die Änderung rückgängig machen.', 'Fitness · form on race day. The current week stays, and you can undo the change.')}</p>
+      <tr style="border-top:1px solid var(--line)"><td class="py-1">${d(q.next.date)} ${nm(q.next)}</td><td class="py-1">${q.two.b.ctl0} · ${sg(q.two.b.tsb)}</td><td class="py-1"><b>${q.one.b.ctl0} · ${sg(q.one.b.tsb)}</b></td></tr>
+      <tr style="border-top:1px solid var(--line)"><td class="py-1">${d(q.ev.date)} ${nm(q.ev)}</td><td class="py-1">${q.two.a.ctl0} · ${sg(q.two.a.tsb)}</td><td class="py-1"><b>${q.one.a.ctl0} · ${sg(q.one.a.tsb)}</b></td></tr></tbody></table>
+    <p class="mt-1 text-xs" style="color:var(--mute)">${wkL('Fitness · Form am Start. Die laufende Woche bleibt, du kannst die Änderung rückgängig machen.', 'Fitness · form at the start. The current week stays, and you can undo the change.')}</p>
     <button class="btn mt-2 !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="tpShortSet(1)">${wkL('Plan so anpassen', 'Adjust the plan')}</button></div>`;
 }
 function dykTp(){ navGo('state'); goPg('sform'); dykFocus('fx-tp'); }
@@ -371,6 +373,8 @@ function vzChart(p, R0, rng, full){
   const lblNow = roomL ? `<text x="${(xT - 5).toFixed(1)}" y="${T + 14}" text-anchor="end" class="tx vz-nowt">${wkL('Heute', 'Today')}</text>` : `<text x="${(xT + 5).toFixed(1)}" y="${T + 14}" class="tx vz-nowt">${wkL('Heute', 'Today')}</text>`;
   const lblFut = fut && W - R - xT > (roomL ? 80 : 80 + hw) ? `<text x="${(xT + (roomL ? 5 : hw + 12)).toFixed(1)}" y="${T + 14}" class="tx">${wkL('Prognose', 'Forecast')}</text>` : '';
   const peakRow = R0.rows.filter(r => r.day <= R0.end).reduce((m, r) => !m || r.ctl > m.ctl ? r : m, null), pi = peakRow ? vis.findIndex(r => r.day === peakRow.day) : -1;
+  /* Fällt die Spitze auf einen Eventtag, enthält der Wert das Rennen (die Event-Karte nennt den Stand am Start) */
+  const pkEv = !!peakRow && evs.some(e => e.date === peakRow.day), pkT = peakRow ? `${wkL('Spitze', 'Peak')} ${Math.round(peakRow.ctl)}${pkEv ? wkL(', nach dem Rennen', ', after the race') : ''}` : '', pkW = pkEv ? vzLblW(pkT) / 2 : 30;
   const evLine = (f, y1, y2) => `<line x1="${f.x.toFixed(1)}" x2="${f.x.toFixed(1)}" y1="${y1}" y2="${y2}" class="${f.main ? 'goal vz-evl' : 'vz-evl'}${f.prio === 'A' ? ' vz-a' : ''}" data-day="${esc(f.date)}"/>`;
   const flagSvg = flags.map(f => `<g class="${f.main ? 'vz-evm' : 'vz-ev'}${f.prio === 'A' ? ' vz-a' : ''}" data-day="${esc(f.date)}">${evLine(f, f.lbl ? 30 : 10, base)}${f.lbl ? `<rect x="${f.left.toFixed(1)}" y="6" width="${f.w.toFixed(1)}" height="24" class="vz-fl"/><text x="${(f.left + f.w / 2).toFixed(1)}" y="22" text-anchor="middle" class="tx vz-flt">${esc(f.lbl)}</text>` : ''}</g>`).join('');
   const main = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="pchart vz-main" data-vz="${id}" tabindex="0" aria-hidden="true" style="touch-action:pan-y" onpointerdown="vzPtr(event,'${id}','down')" onpointermove="vzPtr(event,'${id}','move')" onpointerup="vzPtr(event,'${id}','up')" onpointercancel="vzDown=null" onkeydown="vzKey(event,'${id}')">
@@ -378,7 +382,7 @@ function vzChart(p, R0, rng, full){
     ${sh.atl ? `<polyline points="${pts(atlD, 0, ti)}" class="vz-atl"/>${fut ? `<polyline points="${pts(atlD, ti, n - 1)}" class="vz-atl vz-dash"/>` : ''}` : ''}
     ${sh.ctl ? `<polyline points="${pts(ctlV, 0, ti)}" class="vz-ctl"/>${fut ? `<polyline points="${pts(ctlV, ti, n - 1)}" class="vz-ctl vz-dash"/>` : ''}` : ''}
     <line x1="${xT.toFixed(1)}" x2="${xT.toFixed(1)}" y1="${T}" y2="${base}" class="now"/>${lblNow}${lblFut}${flagSvg}
-    ${sh.ctl && pi >= 0 ? `<circle cx="${X(pi).toFixed(1)}" cy="${Y(peakRow.ctl).toFixed(1)}" r="4.5" class="vz-pk"/><text x="${Math.max(L + 30, Math.min(W - R - 30, X(pi))).toFixed(1)}" y="${(Y(peakRow.ctl) - 9).toFixed(1)}" text-anchor="middle" class="tx vz-pkt">${wkL('Spitze', 'Peak')} ${Math.round(peakRow.ctl)}</text>` : ''}
+    ${sh.ctl && pi >= 0 ? `<circle cx="${X(pi).toFixed(1)}" cy="${Y(peakRow.ctl).toFixed(1)}" r="4.5" class="vz-pk"/><text x="${Math.max(L + pkW, Math.min(W - R - pkW, X(pi))).toFixed(1)}" y="${(Y(peakRow.ctl) - 9).toFixed(1)}" text-anchor="middle" class="tx vz-pkt">${pkT}</text>` : ''}
     ${ticks.map(t => `<text x="${t.x.toFixed(1)}" y="${H - 7}" text-anchor="middle" class="tx vz-xt">${esc(t.s)}</text>`).join('')}
     <line class="vz-sel" x1="0" x2="0" y1="${T}" y2="${base}" style="display:none"/><circle class="vz-seld" r="5.5" cx="0" cy="0" style="display:none"/></svg>`;
   /* Form: Bereiche im Hintergrund, 8 Wochen als Tagesbalken, sonst als Fläche um die Nulllinie */
@@ -395,27 +399,27 @@ function vzChart(p, R0, rng, full){
     <line class="vz-sel" x1="0" x2="0" y1="0" y2="${H2}" style="display:none"/></svg>
     <div class="vz-bands">${VZ_BANDS.map(([a, b, c, de, en]) => `<span><i class="${c}"></i>${a >= 25 ? wkL('über +25', 'above +25') : a <= -99 ? wkL('unter −30', 'below −30') : `${vzSgn(a)} ${wkL('bis', 'to')} ${vzSgn(b)}`}: ${wkL(de, en)}</span>`).join('')}</div>` : '';
   const names = vzNames(p, vis[0].day, vis[n - 1].day), si = vzSt.sel ? vis.findIndex(r => r.day === vzSt.sel) : -1;
-  vzReg[id] = {rows:vis.map(r => ({day:r.day, ctl:r.ctl, atl:r.atl, tsb:r.tsb, t:r.t, f:r.f})), n, L, R, W, T, X, Y, ti, cur:si >= 0 ? si : ti, names, today, flags, show:{...sh}};
+  vzReg[id] = {rows:vis.map(r => ({day:r.day, ctl:r.ctl, ctl0:r.ctl0, atl:r.atl, tsb:r.tsb, t:r.t, f:r.f})), n, L, R, W, T, X, Y, ti, cur:si >= 0 ? si : ti, names, today, flags, show:{...sh}};
   setTimeout(() => vzPaint(id, vzReg[id] ? vzReg[id].cur : 0), 0);
   return {id, main, tsbG, vis, smooth, info:vzInfo(vis[si >= 0 ? si : ti], names[(vis[si >= 0 ? si : ti] || {}).day], today)};
 }
 function vzForm(){
   const p = S.p, R0 = vzRows(); if (!R0) return '';
   const {rows, vis, end, today, ei, peak} = R0; if (vis.length < 5) return '';
-  const isEv = p.goal === 'event', rng = vzRng(), evs = vzEvs(p), ev = vis[ei], evT = Math.round(ev.tsb), evC = Math.round(ev.ctl);
+  const isEv = p.goal === 'event', rng = vzRng(), evs = vzEvs(p), ev = vis[ei], evT = Math.round(ev.tsb), evC = Math.round(isEv ? ev.ctl0 : ev.ctl);
   const cur = rows.find(r => r.day === today) || rows[rows.length - 1], ct = Math.round(cur.tsb);
-  const state = v => v > 25 ? 'sehr ausgeruht, aber länger ohne Reiz verliert man Fitness' : v >= 5 ? 'frisch und bereit für eine gute Leistung' : v >= -10 ? 'im normalen Trainingsbereich' : v >= -30 ? 'müde vom Training, das ist im Aufbau gewollt' : 'stark ermüdet, achte auf Erholung';
+  const state = v => v > 25 ? wkL('sehr ausgeruht, aber länger ohne Reiz verliert man Fitness', 'very rested, but without a training stimulus fitness fades over time') : v >= 5 ? wkL('frisch und bereit für eine gute Leistung', 'fresh and ready to perform well') : v >= -10 ? wkL('im normalen Trainingsbereich', 'in the normal training range') : v >= -30 ? wkL('müde vom Training, das ist im Aufbau gewollt', 'tired from training, which is intended while building') : wkL('stark ermüdet, achte auf Erholung', 'very fatigued, make sure to recover');
   const nx = evs.find(e => e.prio === 'A' && e.date >= today) || (isEv ? evs.find(e => e.main) : null), nxR = nx ? rows.find(r => r.day === nx.date) : null;
   const pk = rows.filter(r => r.day <= end).reduce((m, r) => !m || r.ctl > m.ctl ? r : m, null);
   const RN = {'8w':wkL('8 Wochen', '8 weeks'), '3m':wkL('3 Monate', '3 months'), race:wkL('Bis Renntag', 'To race day'), season:wkL('Saison', 'Season')};
   const RS = {'8w':wkL('8 Wo.', '8 wk'), '3m':wkL('3 Mon.', '3 mo'), race:wkL('Renntag', 'Race'), season:wkL('Saison', 'Season')};
   const dl = d => dOnly(d).toLocaleDateString(wkL('de-DE', 'en-GB'), {day:'numeric', month:'long', year:'numeric'});
   const say = wkL(`Formkurve, ${RN[rng]}. Fitness heute ${Math.round(cur.ctl)}, Form ${ct < 0 ? 'minus' : 'plus'} ${Math.abs(ct)}, ${vzWord(ct)}.`, `Form chart, ${RN[rng]}. Fitness today ${Math.round(cur.ctl)}, form ${ct < 0 ? 'minus' : 'plus'} ${Math.abs(ct)}, ${vzWord(ct)}.`)
-    + (nx && nxR ? wkL(` Am Renntag ${dl(nx.date)} Fitness etwa ${Math.round(nxR.ctl)}, Form ${nxR.tsb < 0 ? 'minus' : 'plus'} ${Math.abs(Math.round(nxR.tsb))}.`, ` On race day ${dl(nx.date)} fitness about ${Math.round(nxR.ctl)}, form ${nxR.tsb < 0 ? 'minus' : 'plus'} ${Math.abs(Math.round(nxR.tsb))}.`) : '');
+    + (nx && nxR ? wkL(` Am Start (${dl(nx.date)}) Fitness etwa ${Math.round(nxR.ctl0)}, Form ${nxR.tsb < 0 ? 'minus' : 'plus'} ${Math.abs(Math.round(nxR.tsb))}.`, ` At the start (${dl(nx.date)}) fitness about ${Math.round(nxR.ctl0)}, form ${nxR.tsb < 0 ? 'minus' : 'plus'} ${Math.abs(Math.round(nxR.tsb))}.`) : '');
   const tile = (lbl, big, sub, day, rg) => `<button class="vz-tile" onclick="vzJump('${ja(day || '')}','${rg}')"${day ? '' : ' disabled'}><span class="vz-tl">${lbl}</span><span class="vz-tv">${big}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const tiles = `<div class="vz-tiles">${tile(wkL('Fitness heute', 'Fitness today'), Math.round(cur.ctl), '', today, '8w')}${tile(wkL('Form heute', 'Form today'), vzSgn(ct), esc(vzWord(ct)), today, '8w')}
-    ${nx && nxR ? tile(`${esc(fmt(nx.date).slice(0, 6))} · <span data-noi18n>${esc(nx.name)}</span>`, Math.round(nxR.ctl), `${wkL('Form', 'Form')} ${vzSgn(Math.round(nxR.tsb))}`, nx.date, 'race') : tile(wkL('Renntag', 'Race day'), '–', wkL('kein A-Event', 'no A event'), '', 'race')}
-    ${pk ? tile(wkL('Saisonspitze', 'Season peak'), Math.round(pk.ctl), esc(fmt(pk.day).slice(0, 6)), pk.day, 'season') : ''}</div>`;
+    ${nx && nxR ? tile(`${esc(fmt(nx.date).slice(0, 6))} · <span data-noi18n>${esc(nx.name)}</span>`, Math.round(nxR.ctl0), `${wkL('Form', 'Form')} ${vzSgn(Math.round(nxR.tsb))}`, nx.date, 'race') : tile(wkL('Renntag', 'Race day'), '–', wkL('kein A-Event', 'no A event'), '', 'race')}
+    ${pk ? tile(wkL('Saisonspitze', 'Season peak'), Math.round(pk.ctl), esc(fmt(pk.day).slice(0, 6)) + (evs.some(e => e.date === pk.day) ? wkL(', nach dem Rennen', ', after the race') : ''), pk.day, 'season') : ''}</div>`;
   const seg = VZ_RNG.map(k => `<button class="${rng === k ? 'on' : ''}" aria-pressed="${rng === k}" aria-label="${esc(RN[k])}" style="min-height:44px" onclick="vzSet('rng','${k}')"><span class="vz-lg">${RN[k]}</span><span class="vz-sh" aria-hidden="true">${RS[k]}</span></button>`).join('');
   const chip = (k, l, cls) => `<button class="vz-chip${vzSt.show[k] ? ' on' : ''}" aria-pressed="${!!vzSt.show[k]}" onclick="vzSet('show','${k}')"><i class="${cls}"></i>${l}</button>`;
   const block = full => { const c = vzChart(p, R0, rng, full); if (!c) return '';
@@ -425,9 +429,9 @@ function vzForm(){
       <div class="vz-info" id="${c.id}-i" aria-live="polite">${c.info}</div>
       <div role="img" aria-label="${esc(say)}">${c.main}${c.tsbG}</div>
       <p class="vz-cap">${wkL('Ab heute gestrichelt: Prognose, wenn du den Plan fährst. Wische über die Grafik für die Werte eines Tages.', 'Dashed from today: forecast if you follow the plan. Swipe across the chart for the values of a day.')}${c.smooth ? wkL(' Ermüdung geglättet (7 Tage).', ' Fatigue smoothed (7 days).') : ''}</p>
-      <table class="sr-only"><caption>${esc(wkL('Fitness, Ermüdung und Form je Woche', 'Fitness, fatigue and form per week'))}</caption><thead><tr><th>${wkL('Datum', 'Date')}</th><th>${wkL('Fitness', 'Fitness')}</th><th>${wkL('Ermüdung', 'Fatigue')}</th><th>${wkL('Form', 'Form')}</th></tr></thead><tbody>${c.vis.filter((r, i) => i % 7 === 0 || i === c.vis.length - 1).map(r => `<tr><td>${esc(fmt(r.day))}${r.f ? ' ' + wkL('(Prognose)', '(forecast)') : ''}</td><td>${Math.round(r.ctl)}</td><td>${Math.round(r.atl)}</td><td>${vzSgn(Math.round(r.tsb))}</td></tr>`).join('')}</tbody></table>`; };
-  const hint = isEv ? vzRaceHint(ev.tsb, ev.ctl, peak) : '';
-  const out = isEv ? `<p class="mt-3 text-sm"><b>Am Renntag (${fmt(end)}):</b> Fitness etwa ${evC}, Form ${evT > 0 ? '+' : ''}${evT}, also ${state(evT)}.${evT < 5 && !hint ? ' Halte dich in den Tagen davor an die Entlastung im Plan.' : ''}</p>${hint ? `<div class="mt-2 p-2.5 text-sm" role="note" style="border:1px solid var(--line);border-left:3px solid #d9a400"><p>${esc(hint)}</p><button class="ghost mt-2 !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="goPg('check')">Plan-Check öffnen</button></div>` : ''}` : `<p class="mt-3 text-sm"><b>Planende (${fmt(end)}):</b> Fitness etwa ${evC}${evC > Math.round(cur.ctl) ? `, ${Math.round(evC - cur.ctl)} mehr als heute` : ''}.</p>`;
+      <div class="sr-only"><table><caption>${esc(wkL('Fitness, Ermüdung und Form je Woche', 'Fitness, fatigue and form per week'))}</caption><thead><tr><th>${wkL('Datum', 'Date')}</th><th>${wkL('Fitness', 'Fitness')}</th><th>${wkL('Ermüdung', 'Fatigue')}</th><th>${wkL('Form', 'Form')}</th></tr></thead><tbody>${c.vis.filter((r, i) => i % 7 === 0 || i === c.vis.length - 1).map(r => `<tr><td>${esc(fmt(r.day))}${r.f ? ' ' + wkL('(Prognose)', '(forecast)') : ''}</td><td>${Math.round(r.ctl)}</td><td>${Math.round(r.atl)}</td><td>${vzSgn(Math.round(r.tsb))}</td></tr>`).join('')}</tbody></table></div>`; };
+  const hint = isEv ? vzRaceHint(ev.tsb, ev.ctl, peak, ev.ctl0) : '';
+  const out = isEv ? `<p class="mt-3 text-sm" data-noi18n><b>${wkL('Am Start', 'At the start')} (${lang() === 'en' ? trTxt(fmt(end)) : fmt(end)}):</b> ${wkL('Fitness etwa', 'fitness about')} ${evC}, ${wkL('Form', 'form')} ${evT > 0 ? '+' : ''}${evT}, ${wkL('also', 'so')} ${state(evT)}.${evT < 5 && !hint ? wkL(' Halte dich in den Tagen davor an die Entlastung im Plan.', ' Stick to the taper in the plan during the days before.') : ''}</p><p class="ps-xs" data-noi18n>${evFit0T()}</p>${hint ? `<div class="mt-2 p-2.5 text-sm" role="note" style="border:1px solid var(--line);border-left:3px solid #d9a400"><p>${esc(hint)}</p><button class="ghost mt-2 !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="goPg('check')">Plan-Check öffnen</button></div>` : ''}` : `<p class="mt-3 text-sm"><b>Planende (${fmt(end)}):</b> Fitness etwa ${evC}${evC > Math.round(cur.ctl) ? `, ${Math.round(evC - cur.ctl)} mehr als heute` : ''}.</p>`;
   const body = block(false); if (!body) return '';
   const fullV = vzSt.full ? `<div class="vz-fullv" role="dialog" aria-modal="true" aria-label="${esc(wkL('Formkurve im Vollbild', 'Form chart full screen'))}" data-noi18n onclick="vzOut(event, (document.querySelector('.vz-fullv .vz-info')||{}).id ? document.querySelector('.vz-fullv .vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">${wkL('Formkurve', 'Form chart')}</p>${block(true)}</div>` : '';
   return `<section class="panel vz-card" id="fx-vzk" onclick="vzOut(event, (this.querySelector('.vz-info')||{}).id ? this.querySelector('.vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">Formkurve${isEv ? ' bis zum Event' : ''}</p>

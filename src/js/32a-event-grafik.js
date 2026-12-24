@@ -23,6 +23,8 @@ function egNeed(p, tgt, tev, pen, dr){
 }
 /* Hauptevent aus Plan oder Entwurf */
 function egNeedP(d, tgt){ const pv = d.start ? d : mkPrev(d), pr = evProfile(pv); return pr ? egNeed(pv, tgt, pr.tev, evPen(pr.tev, planStats(pv).maxL), egDraft(pv)) : null; }
+/* Für Linien und Balken auf anderen Seiten: nur mit eigener Zielzeit und Leistungsmesser, sonst null */
+const egNeedZ = p => p.goal === 'event' && !p.noPwr && !noPwr() && pcTgt(p) ? egNeedP(p, pcTgt(p)) : null;
 const egDraft = p => evDraftOf(p, evKindOf(p, p.eventName), true);
 
 /* ---------- Zielzeit-Check ---------- */
@@ -57,14 +59,14 @@ function egSatz(p, c, need, lage){
   if (lage === 'grenz') return Math.abs(need - c.base.mid) <= Math.max(5, c.base.mid * .02) ? 'Grenzfall: Prognose und Ziel liegen praktisch gleichauf. Die Prognosezeit ist auf 5 Minuten aufgerundet.'
     : need < c.base.mid ? 'Rechnerisch reicht es. Das Urteil bleibt vorsichtig, weil die App die Prognosezeit auf 5 Minuten aufrundet und das Urteil nicht bei jeder kleinen Änderung wechselt.' : 'Rechnerisch fehlt noch etwas. Das Urteil wechselt erst bei einer deutlicheren Änderung.';
   if (lage === 'gleich') return 'Prognose und Ziel liegen praktisch gleichauf.';
-  const d = Math.abs(need - c.base.mid), vl = hkEst(p), kn = c.verdict === 'mid' ? ' Schneller als erwartet, aber noch innerhalb der Rechengenauigkeit.' : '';
+  const d = Math.abs(need - c.base.mid), vl = hkEst(p), kn = c.verdict !== 'mid' ? '' : c.rg && pcTgt(p) < c.rg.lo ? ' Dein Ziel ist schneller als die Prognose und liegt am Rand der Spanne der Fahrzeit.' : c.rg ? ` Dein Ziel ist schneller als die Prognose, liegt aber noch in der Spanne der Fahrzeit (${hm2(c.rg.lo)} bis ${hm2(c.rg.hi)} Std.).` : '';
   if (lage === 'fehlt') return (vl ? 'Nach der Prognose reicht es am Eventtag noch nicht.' : `Nach der Prognose fehlen am Eventtag etwa ${d} W.`) + kn;
   return vl ? 'Nach der Prognose hast du am Eventtag Puffer.' : `Nach der Prognose hast du am Eventtag etwa ${d} W Puffer.`;
 }
 /* „Was hilft“: Hebel einzeln, nie addiert (die Wirkung überschneidet sich). Koffein unter 18 nie. Gewicht steht bewusst nur im Plan-Check. */
 function egHilft(p, c){
   const L = (c.levs || []).filter(x => x.k !== 'caf' || !kofJung(p)), t0 = c.sc[0].t, wi = c.sc.find(x => x.l === 'Mehr Windschatten');
-  const Z = L.map(x => [LEV[x.k].ic, LEV[x.k].n, `${LEV[x.k].d}.${x.k === 'caf' ? kofErw(p) : ''}`, x.on ? 'schon eingerechnet' : x.sv < 1 ? 'unter 1 Min.' : `etwa ${Math.round(x.sv)} Min.`, x.on]);
+  const Z = L.map(x => [LEV[x.k].ic, LEV[x.k].n, `${psLev(p, x.k)}.${x.k === 'caf' ? kofErw(p) : ''}`, x.on ? 'schon eingerechnet' : x.sv < 1 ? 'unter 1 Min.' : `etwa ${Math.round(x.sv)} Min.`, x.on]);
   if (wi && wi.t && wi.t < t0) Z.push(['repeat', 'Mehr Windschatten', 'im Hauptfeld bleiben (Fahrtechnik, Positionierung).', `${hm2(wi.t)} statt ${hm2(t0)} Std.`]);
   if (!Z.length) return '';
   return `<section class="panel mt-4 p-4"><h2 class="eyebrow">Was hilft</h2><div class="eg-li mt-1">${Z.map(([ic, n, d, v, on]) => `<div class="eg-ze"><span class="eg-ic">${fic(ic, 22)}</span><div class="min-w-0"><p class="font-semibold">${n}</p><p class="text-xs" style="color:var(--mute)">${d}</p></div><b class="eg-we${on ? ' eg-on' : ''}">${v}</b></div>`).join('')}</div>
@@ -72,7 +74,7 @@ function egHilft(p, c){
 }
 function egZiel(p){
   if (egTage(p.eventDate) < 0) return `<section class="panel p-5">${goalCard(true)}</section>`;
-  const c = planCheck(p, true); /* genau ein Aufruf je Seite: schreibt das letzte Urteil in p.pcV */
+  const c = psC0(p, planCheck(p, true), true); /* genau ein Aufruf je Seite: schreibt das letzte Urteil in p.pcV */
   const kopf = `<section class="panel p-4">${goalCard(true)}</section>`;
   if (c.noDist || !c.rg) return kopf + '<div class="mt-4" id="fx-egz">' + egOhneStrecke('Sobald Distanz und Höhenmeter eingetragen sind, rechnet die App deine Zielzeit aus.') + '</div>';
   const np = noPwr(), tgt = pcTgt(p), ur = c.verdict ? chkHeadC(p, c)[0] : '', kl = c.ack ? 'mid' : c.verdict, need = tgt && c.verdict ? egNeed(p, tgt, c.tev, c.pen, egDraft(p)) : null, lage = need ? egLage(need, c.base.mid, c.verdict) : '';

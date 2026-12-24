@@ -178,7 +178,7 @@ function progCard(){
   const exp = []; for (let w = 1; w <= tot; w++) { try { exp.push(expAt(p, w)); } catch (e) { elog(e); exp.push(null); } }
   const fh = (p.ftpH || [{d:p.start, v:p.ftpStart || p.ftp}]).map(q => ({w:Math.max(1, Math.min(tot, wkOfDate(p, q.d))), v:q.v}));
   const tests = Object.entries(p.res || {}).map(([w, r]) => ({w:+w, v:r.ftp})).filter(r => r.v > 0);
-  let goal = null; try { goal = p.goal === 'ftp' ? p.ftpTarget : p.goal === 'event' ? (evCheck(p) || {}).ftpNeed : null; } catch (e) { elog(e); }
+  let goal = null; try { goal = p.goal === 'ftp' ? p.ftpTarget : egNeedZ(p); } catch (e) { elog(e); }
   const vals = [...exp.filter(Boolean).flatMap(e => [e.lo, e.hi]), ...fh.map(q => q.v), ...tests.map(q => q.v), ...(goal ? [goal] : [])];
   const lo = Math.floor(Math.min(...vals) * .97 / 10) * 10, hi = Math.ceil(Math.max(...vals) * 1.02 / 10) * 10, Y = v => Tp + (hi - v) * (H - Tp - B) / Math.max(1, hi - lo);
   const band = exp.map((e, i) => e ? `${X(i + 1).toFixed(1)},${Y(e.hi).toFixed(1)}` : null).filter(Boolean).join(' ') + ' ' + exp.map((e, i) => e ? `${X(i + 1).toFixed(1)},${Y(e.lo).toFixed(1)}` : null).filter(Boolean).reverse().join(' ');
@@ -211,7 +211,7 @@ function progCard(){
   const revs = Object.keys(p.wh || {}).map(Number).sort((a, b) => b - a);
   const list = revs.length ? `<p class="mt-5 font-semibold">Wochenrückblicke</p><div class="mt-2 space-y-2">${revs.slice(0, 8).map(w => { const r = wdAnz(p.wh[w]); return `<details class="rvd"${w === revs[0] ? ' open' : ''}><summary><b>Woche ${w}</b><span>${rcNdAnz({...r, w})}/${r.n} Einheiten · ${mm(r.dm)}${(() => { const q = rcWeekSc(w); return q.sc != null ? ' · Ø ' + q.sc + '/100' : ''; })()}</span></summary>${whBody(r)}</details>`; }).join('')}</div>` : '<p class="mt-4 text-xs" style="color:var(--mute)">Ab jetzt speichert die App zum Ende jeder Woche einen Rückblick. Er erscheint dann hier und zu Wochenbeginn auf der Startseite.</p>';
   return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Verlauf</h2><p class="mt-0.5 text-sm" style="color:var(--mute)">FTP über den ganzen Plan, Woche ${cw} von ${tot}</p>${svg}
-    <div class="plg"><span><i class="lg-ftp"></i>dein FTP</span><span><i class="lg-band"></i>erwarteter Korridor</span>${tests.length ? '<span><i class="lg-t"></i>Fitness-Check</span>' : ''}${goal ? '<span><i class="lg-goal"></i>' + (p.goal === 'event' ? 'nötig für Zielzeit' : 'Ziel-FTP') + '</span>' : ''}</div>
+    <div class="plg"><span><i class="lg-ftp"></i>dein FTP</span><span><i class="lg-band"></i>${Object.values(p.res || {}).some(r => r && r.adopted) ? 'Erwartung ab deinem letzten Test' : 'Erwartung ab Planstart'}</span>${tests.length ? '<span><i class="lg-t"></i>Fitness-Check</span>' : ''}${goal ? '<span><i class="lg-goal"></i>' + (p.goal === 'event' ? 'nötig für Zielzeit' : 'Ziel-FTP') + '</span>' : ''}</div>
     ${infoK('Was zeigt der Korridor?', 'Der Korridor zeigt, wo dein FTP bei normalem Trainingsverlauf liegen sollte. Er rechnet ab dem letzten übernommenen Fitness-Check neu.')}${vol}${list}</section>`;
 }
 
