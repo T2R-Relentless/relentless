@@ -47,7 +47,7 @@ function elevSvg(c){
   const pts = []; let x = 0, y = c.e0 || 0; pts.push([0, y]); c.seg.forEach(([l, g]) => { x += l; y += l * g / 1000; pts.push([x, y]); });
   const mn = Math.min(...pts.map(q => q[1])), mx = Math.max(...pts.map(q => q[1])), W = 300, Hh = 70, sx = W / x, sy = (Hh - 6) / Math.max(30, mx - mn), step = Math.ceil(pts.length / 150);
   const d = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(q => `${(q[0] * sx).toFixed(1)},${(Hh - 3 - (q[1] - mn) * sy).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="w-full" style="height:70px" role="img" aria-label="Höhenprofil der Strecke"><polygon points="0,${Hh} ${d} ${W},${Hh}" fill="#e6f7f6" stroke="none"/><polyline points="${d}" fill="none" stroke="var(--teal)" stroke-width="1.5"/></svg><div class="flex justify-between text-xs" style="color:var(--mute)"><span>${Math.round(mn)} m</span><span>höchster Punkt ${Math.round(mx)} m</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="ga-el w-full" style="height:70px" role="img" aria-label="Höhenprofil der Strecke"><polygon points="0,${Hh} ${d} ${W},${Hh}" fill="#e6f7f6" stroke="none"/><polyline points="${d}" fill="none" stroke="var(--teal)" stroke-width="1.5"/></svg><div class="flex justify-between text-xs" style="color:var(--mute)"><span>${Math.round(mn)} m</span><span>höchster Punkt ${Math.round(mx)} m</span></div>`;
 }
 /* Hinterlegte Streckenprofile: aus Pass-, Orts- und Höhendaten rekonstruiert (Stützpunkte [km, m]), auf die offiziellen Höhenmeter mit welligen Abschnitten aufgefüllt */
 function courseFromCP(e){

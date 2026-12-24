@@ -13,7 +13,7 @@ function goalCard(full = true){
   if (p.goal === 'ftp') {
     const pr = Math.min(100, Math.max(0, 100 * (p.ftp - 150) / Math.max(1, p.ftpTarget - 150)));
     return `<div class="hd text-5xl font-bold leading-none">${p.ftp}<span class="mx-2 text-xl font-medium" style="color:var(--mute)">W →</span>${p.ftpTarget}<span class="ml-1 text-xl font-medium" style="color:var(--mute)">W</span></div>
-      <div class="mt-3 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(pr)}%;background:var(--ice)"></div></div>
+      <div class="ga-b mt-3 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(pr)}%;background:var(--ice)"></div></div>
       <p class="mt-2 text-sm" style="color:var(--mute)">Ziel-FTP · ${f1(p.ftp / kg)} → ${f1(p.ftpTarget / kg)} W/kg bei ${f1(kg)} kg</p>`;
   }
   return `<div class="hd text-5xl font-bold leading-none">${hStd(S.wk ? tbWkH(p, S.wk) : p.hours)}<span class="ml-2 text-xl font-medium" style="color:var(--mute)">Std. pro Woche, überwiegend Zone 2</span></div>

@@ -90,9 +90,8 @@ test('Einlaufen (F66: Aufbau-Effekt hs-anim) bei jedem Aufruf der Seite; „Bewe
   a.$('render()'); ok(a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'render() während des Aufbaus: läuft weiter (F66, Korrektur)');
   await a.tick(1900); a.$('render()'); ok(!a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'nach dem Aufbau beim nächsten render() nicht noch einmal');
   a.$("navGo('state')"); a.$('navGo(null)'); ok(a.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Rückkehr auf „Heute“: wieder');
-  a.$("hgRng = 30; navGo('state'); goPg('shg')"); ok(a.w.document.querySelector('svg.hg-ch.hg-zeich'), 'Verläufe zeichnen sich beim Öffnen der Seite auf');
+  a.$("hgRng = 30; navGo('state'); goPg('shg')"); ok(a.$("gaR.some(r => r.el.matches('svg.hg-ch'))"), 'Verläufe zeichnen sich beim Öffnen der Seite auf (F79: gaLauf)');
   const regeln = [...a.w.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }), rm = regeln.filter(r => r.media && /prefers-reduced-motion/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
-  ok(/\.hg-zeich \.hg-rgf/.test(rm) && /\.hg-zeich \.hg-ln/.test(rm) && /\.hg-zeich \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung: ' + rm.slice(0, 200));
   ok(/\.hs-anim \.hg-spl[^{]*\{[^}]*animation[^;]*none/.test(rm) && /\.hs-anim \.hg-rgf[^{]*\{[^}]*animation[^;]*none/.test(rm), 'reduzierte Bewegung auch für Ring und Linie der Werte-Reihe');
   a.noErrors(); const b = await boot({now:aeThu, store:a.store()}); ok(b.w.document.getElementById('hg-wz').classList.contains('hs-anim'), 'Neustart am selben Tag: wieder'); b.noErrors();
 });

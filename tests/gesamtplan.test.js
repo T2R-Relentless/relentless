@@ -162,9 +162,9 @@ test('Aufbau-Effekt: bei jedem Öffnen von vorn, render() setzt fort, Aufklappen
 test('Aufbau-Effekt ohne Layout-Sprung, sofort bedienbar, danach alles sichtbar; „Bewegung reduzieren“ zeigt gleich das Endbild', async () => {
   const a = await gtSaison(), D = a.w.document, maß = () => JSON.stringify([...D.querySelectorAll('#fx-gz, #fx-gz section, #fx-gz li, #fx-gz .gz-ka, #fx-gz .gz-et, #fx-gz .gz-ws, #fx-gz .gz-w, #fx-gz .gz-go, #fx-gz .gz-mon')].map(e => [e.offsetTop, e.offsetLeft, e.offsetWidth, e.offsetHeight]));
   gtSeite(a); const m0 = maß(), t0 = a.text(); await a.tick(1900); eq(maß(), m0, 'Positionen und Höhen'); eq(a.text(), t0, 'Text von Anfang an vollständig');
-  const sicht = () => D.querySelectorAll('#fx-gz .gz-ka, #fx-gz .gz-kn, #fx-gz .gz-et, #fx-gz .gz-ln, #fx-gz .gz-mon, #fx-gz .gz-ba i, #fx-gz .gz-bar').forEach(e => { const s = a.w.getComputedStyle(e); ok(s.opacity === '1' && (s.transform === 'none' || /^matrix\(1, 0, 0, 1,/.test(s.transform)), 'voll sichtbar: ' + e.className); }); sicht();
+  const sicht = alle => D.querySelectorAll('#fx-gz .gz-ka, #fx-gz .gz-kn, #fx-gz .gz-et, #fx-gz .gz-ln, #fx-gz .gz-mon, #fx-gz .gz-ba i, #fx-gz .gz-bar').forEach(e => { if (!alle && e.closest('.gz-ws') && e.closest('details:not([open])')) return; /* F79: Balken zugeklappter Phasen wachsen erst beim Aufklappen */ const s = a.w.getComputedStyle(e); ok(s.opacity === '1' && (s.transform === 'none' || /^matrix\(1, 0, 0, 1,/.test(s.transform)), 'voll sichtbar: ' + e.className); }); sicht();
   gtSeite(a); gtW(a, 2).click(); eq([a.$('pg'), a.$('vw')], ['week', 2], 'Tippen sofort nach dem Öffnen');
-  gtRuhig(a); gtSeite(a); eq(gtAnim(a).length, 0, 'keine Bewegung'); sicht(); eq(a.text(), t0, 'Endbild gleich');
+  gtRuhig(a); gtSeite(a); eq(gtAnim(a).length, 0, 'keine Bewegung'); sicht(true); /* auch zugeklappte Phasen */ eq(a.text(), t0, 'Endbild gleich');
   const regeln = [...D.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }); for (const re of [/prefers-reduced-motion/, /^print$/]) ok(regeln.some(r => r.media && re.test(r.media.mediaText) && /\.gz-an/.test(r.cssText) && /animation:[^;]*none/.test(r.cssText)), 'CSS schaltet den Effekt aus: ' + re); a.noErrors();
 });
 

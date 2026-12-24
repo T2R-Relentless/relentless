@@ -6,7 +6,7 @@
    - Aufbau-Effekt: bei jedem Aufruf der Seite (hsAnimAb), aus bei „Bewegung reduzieren“. Die Zahl steht immer
      als Endwert im HTML; das Hochzählen zeigt nur ein darübergelegtes Bild (CSS ::after), Vorleseprogramme und Tests sehen den Endwert. */
 const HS_GN = {hv:'HFV', rh:'Ruhepuls', ctl:'Fitness', tsb:'Form', sl:'Schlaf', sp:'Schritte', it:'Intensität', tz:'Trainingszeit', pef:'Entkopplung', psw:'Empfinden'};
-/* Aufbau bei jedem Aufruf der Seite (wie hgZeich): Steht das Element id noch nicht auf der Seite, beginnt er neu (0). Ein weiteres render()
+/* Aufbau bei jedem Aufruf der Seite: Steht das Element id noch nicht auf der Seite, beginnt er neu (0). Ein weiteres render()
    auf derselben Seite setzt ihn in den ersten 1,8 s an derselben Stelle fort (vergangene ms, negative Verzögerung --hsv), danach −1 = steht still. */
 const HS_ANIM_MS = 1800, hsAnimT = {};
 function hsAnimAb(id){
@@ -280,7 +280,7 @@ function hsAnEkV(o){
   const [W, H0] = hsWgWH(o.g), H = H0 + 6, yb = H - 16, f = q => q.toFixed(1), V = z.L.map(r => r.dec), lo = Math.min(0, ...V), hi = Math.max(15, ...V), X = r => 4 + (sp - daysAgo(r.day)) * (W - 20) / sp, Y = v => 4 + (yb - 4) * (1 - (v - lo) / (hi - lo));
   const y0 = Y(0), m5 = gr ? `<path class="hs-ek5" d="M2 ${f(Y(5))}H${W - 12}"/>` : '';
   const s = `<path class="hs-gbl" d="M2 ${f(y0)}H${W - 12}"/><text class="hs-gax" x="${W - 2}" y="${f(y0 + 3.3)}" text-anchor="end">0</text>${m5}<text class="hs-gax" x="4" y="${H - 2}">${wkL(`vor ${wo} Wo.`, `${wo} wk ago`)}</text><text class="hs-gax" x="${W - 4}" y="${H - 2}" text-anchor="end">${wkL('heute', 'today')}</text>`
-    + z.L.map((r, i) => { const b = z.v == null || i < z.n - z.nz ? ' hs-ekb' : ''; return `<path class="hs-eks${b}" d="M${f(X(r))} ${f(y0)}V${f(Y(r.dec))}"/><circle class="hg-spd${b}" cx="${f(X(r))}" cy="${f(Y(r.dec))}" r="2.6"/>`; }).join('');
+    + z.L.map((r, i) => { const b = z.v == null || i < z.n - z.nz ? ' hs-ekb' : ''; return `<path class="hs-eks${b}${r.dec < 0 ? ' hs-ekn' : ''}" d="M${f(X(r))} ${f(y0)}V${f(Y(r.dec))}"/><circle class="hg-spd${b}" cx="${f(X(r))}" cy="${f(Y(r.dec))}" r="2.6"/>`; }).join('');
   const le = t => `<span class="hs-le">${t}</span>`, zahl = z.v == null ? '–' : ekZ(z.v), eng = !gr && zahl.length > 3;
   const lg = (z.si ? le(hsAnSi(z.si)) : '') + (gr && z.v != null ? le(`Dauer im Schnitt <span data-noi18n>${hgH(Math.round(z.sek / 60))} ${wkL('Std.', 'h')}</span>`) : '') + (gr && z.v != null && z.n > z.nz ? hsWgLg('hs-lgek', 'frühere Fahrten') : '') + (gr ? hsWgLg('hs-lg5', '5 %: Erfahrungswert, keine Grenze') : '');
   const pk = r => `<span data-noi18n>${ekZ(r.dec)} %</span>`;

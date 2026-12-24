@@ -95,7 +95,7 @@ function seasonEvs(p){
 }
 let epSel = 'main';
 const EP_DIM = [['dur', 'Ausdauer'], ['lng', 'Lange Anstiege'], ['med', 'Mittlere Anstiege'], ['spr', 'Spritzigkeit'], ['tmp', 'Tempohärte']];
-function epBars(sc){ return `<div class="flex gap-1" aria-hidden="true">${EP_DIM.map(([k, l]) => `<span title="${esc(l)}" style="display:inline-block;width:10px;height:${esc(4 + (sc[k] || 0) * 5)}px;align-self:flex-end;background:${esc(sc[k] >= 3 ? 'var(--teal)' : sc[k] >= 2 ? 'var(--ice)' : 'var(--line)')}"></span>`).join('')}</div>`; }
+function epBars(sc){ return `<div class="ga-ep flex gap-1" aria-hidden="true">${EP_DIM.map(([k, l]) => `<span title="${esc(l)}" style="display:inline-block;width:10px;height:${esc(4 + (sc[k] || 0) * 5)}px;align-self:flex-end;background:${esc(sc[k] >= 3 ? 'var(--teal)' : sc[k] >= 2 ? 'var(--ice)' : 'var(--line)')}"></span>`).join('')}</div>`; }
 function epPage(){
   const p = S.p, all = seasonEvs(p), multi = all.length > 1;
   if (!multi) return iaNoHead(evProfCard(p)) || '<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Trag Strecke und Höhenmeter deines Events ein (Plan anpassen), dann zeigt die App das Anforderungsprofil.</p></section>';
@@ -108,7 +108,7 @@ function epPage(){
   const mx = k => focus.reduce((a, x) => (x.r.sc[k] || 0) > (a ? a.r.sc[k] || 0 : -1) ? x : a, null);
   const dims = EP_DIM.map(([k, l]) => { const x = mx(k); return {k, l, v:x ? x.r.sc[k] || 0 : 0, x}; });
   const top = dims.filter(d => d.v >= 2).sort((a, b) => b.v - a.v), longest = focus.reduce((a, x) => x.r.tev > a.r.tev ? x : a), types = [...new Set(focus.map(x => x.r.ty))];
-  const dots = v => `<span aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
+  const dots = v => `<span class="ga-pkt" aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
   const need = `<section class="panel p-4"><p class="eyebrow">Was deine Saison verlangt</p>
     <div class="mt-2 space-y-1.5">${dims.map(d => `<div class="flex items-center justify-between gap-2 text-sm"><span>${d.l}${d.v >= 2 && d.x ? ` <span class="text-xs" style="color:var(--mute)">(<span data-noi18n>${esc(d.x.name)}</span>)</span>` : ''}</span>${dots(d.v)}</div>`).join('')}</div>
     <p class="mt-3 text-sm">${types.length > 1 ? `Deine Formhöhepunkte sind unterschiedlich: ${types.map(t => EVTY[t][0]).join(', ')}. Deshalb richtet die App das Training vor jedem A-Event nach dessen eigenem Profil aus.` : `Alle Formhöhepunkte sind vom Typ <span>${EVTY[types[0]][0]}</span>. Das Training bleibt über die Saison gleich ausgerichtet und wird von Höhepunkt zu Höhepunkt schärfer.`} Dein längstes Event ist <b data-noi18n>${esc(longest.name)}</b> mit etwa ${hm2(longest.r.tev)} Std. In den Wochen davor werden deine Long Rides am längsten.</p>

@@ -129,7 +129,7 @@ test('F26: Seiten, Antippen, Kurve, W/kg, Logbuch, Englisch', async () => {
   lpPut(a, 'u', '2026-10-12', LP_U); lpPut(a, 'o', '2026-03-02', {...LP_U, 300:380, 1200:310});
   a.$("navGo('state')"); await a.tick(40); ok(/Leistungsprofil/.test(a.text()), 'Zeile und Karte unter Fortschritt'); ok(/mm-mini/.test(a.$("document.getElementById('app').innerHTML")), 'kompaktes Netz');
   a.$("goPg('sprof')"); await a.tick(40); let h = a.$("document.getElementById('app').innerHTML"), t = a.text();
-  ok(/class="mm-pa"/.test(h) && /class="mm-p8"/.test(h), 'zwei Flächen'); ok((h.match(/class="mm-hit"/g) || []).length === 12, '12 Achsen zum Antippen');
+  ok(/class="mm-pa[ "]/.test(h) && /class="mm-p8[ "]/.test(h), 'zwei Flächen'); ok((h.match(/class="mm-hit"/g) || []).length === 12, '12 Achsen zum Antippen');
   ok(/796 W/.test(t) && /266 W/.test(t), 'Werte außen'); ok(/Stufe \d\/6/.test(t), 'Kategorien mit Stufe'); ok(/Sweet Spot/.test(t), 'Trainingshinweis');
   ok(/FTP aus dem Leistungsprofil/.test(t) && /Test einplanen/.test(t), 'FTP-Karte mit Test statt Absenkung');
   ok(/role="img" aria-label="Leistungsprofil letzte 8 wochen: 15 Sekunden 796 Watt/.test(h), 'VoiceOver-Text');

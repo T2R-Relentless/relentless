@@ -301,7 +301,7 @@ function msChart(p){
   const W = 320, Hh = 150, X = w => 28 + (w - 1) / Math.max(1, tot - 1) * (W - 40), Y = v => 10 + (1 - (v - y0) / (y1 - y0)) * (Hh - 30);
   const band = pts.map(x => `${X(x.w).toFixed(1)},${Y(x.hi).toFixed(1)}`).join(' ') + ' ' + pts.slice().reverse().map(x => `${X(x.w).toFixed(1)},${Y(x.lo).toFixed(1)}`).join(' ');
   const tw = testWeeks(p);
-  return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Erwarteter FTP-Verlauf und Ergebnisse" style="display:block">
+  return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" class="ga-ms" role="img" aria-label="Erwarteter FTP-Verlauf und Ergebnisse" style="display:block">
     <polygon points="${band}" fill="#00bcb3" opacity=".16"/><polyline points="${pts.map(x => `${X(x.w).toFixed(1)},${Y(x.mid).toFixed(1)}`).join(' ')}" fill="none" stroke="#007f8d" stroke-width="1.5"/>
     ${tw.map(w => `<line x1="${X(w)}" x2="${X(w)}" y1="10" y2="${Hh - 20}" stroke="#e11d74" stroke-dasharray="3 3" opacity=".5"/>`).join('')}
     ${need ? `<line x1="28" x2="${W - 12}" y1="${Y(need)}" y2="${Y(need)}" stroke="#0b1c49" stroke-dasharray="5 4"/><text x="${W - 12}" y="${Y(need) - 4}" text-anchor="end" font-size="9" fill="#0b1c49">${p.goal === 'ftp' ? 'Ziel-FTP' : 'Nötig für Zielzeit'} ${Math.round(need)} W</text>` : ''}

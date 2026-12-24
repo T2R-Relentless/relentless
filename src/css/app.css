@@ -836,12 +836,9 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-lgk{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;color:var(--ink);font-size:.7rem}.hg-lgk .hg-le{white-space:nowrap}
 .hg-lgi{margin:4px 0 0;padding-left:18px;list-style:disc}
 .hg-bereit .hg-ict{color:#071747} /* Navy auf Ice (Weiß auf #00bcb3 reicht nicht) */
-/* Einmal aufzeichnen beim Öffnen (hgZeich); aus bei „Bewegung reduzieren“ */
+/* Linien zeichnen und einblenden (Werte-Reihe, hs-anim) */
 @keyframes hgZ{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes hgZp{from{opacity:0}}
-.hg-zeich .hg-rgf,.hg-zeich .hg-ln{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.2,.7,.2,1) both}
-.hg-zeich .hg-rgc,.hg-zeich .hg-rgk,.hg-zeich .hg-rgh,.hg-zeich .hg-pt,.hg-zeich .hg-end,.hg-zeich .hg-bar,.hg-zeich .hg-chip,.hg-zeich .hg-chipt{animation:hgZp .5s .45s ease-out both}
-@media (prefers-reduced-motion:reduce){.hg-zeich .hg-rgf,.hg-zeich .hg-ln,.hg-zeich .hg-rgc,.hg-zeich .hg-rgk,.hg-zeich .hg-rgh,.hg-zeich .hg-pt,.hg-zeich .hg-end,.hg-zeich .hg-bar,.hg-zeich .hg-chip,.hg-zeich .hg-chipt{animation:none;stroke-dasharray:none}}
 /* F58: VO2max-Grafik vereinfacht: große Testpunkte, EINE Trendlinie (Navy bzw. hell im dunklen Design), EIN Band (Spanne), Wertschild;
    Fahrten und Garmin über Chips (ausgeblendet = .v2-aus); Schrift ab 11 pt */
 .v2-neu .tx{font-size:11.5px}.v2-neu .gl0{stroke:var(--line)}.v2-ax{stroke:var(--mute);stroke-width:1}.v2-aus{display:none}
@@ -856,8 +853,6 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .v2-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:.8rem;font-weight:700}
 .v2-chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}.v2-chip[aria-pressed=true] .v2-GA{stroke:#fff}.v2-chip[aria-pressed=true] .v2-T{fill:#fff;opacity:.9}
 :root[data-theme=dark] .v2-chip[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#04212a}:root[data-theme=dark] .v2-chip[aria-pressed=true] .v2-GA{stroke:#04212a}:root[data-theme=dark] .v2-chip[aria-pressed=true] .v2-T{fill:#04212a}
-.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl){stroke-dasharray:1 1;animation:hgZ 1s cubic-bezier(.2,.7,.2,1) both}.hg-zeich .v2-tb{animation:hgZp .6s .3s ease-out both}
-@media (prefers-reduced-motion:reduce){.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl),.hg-zeich .v2-tb{animation:none;stroke-dasharray:none}}
 /* F61: Personalisierte Startseite. Werte-Reihe frei belegbar (2–8, Reihen zu 4), jeder Wert ein Knopf; Farbe je Wert fest, nie nach Wert */
 :root{--hgc-wo:#0b5560;--hgc-tsb:#56657d}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#b3bfd1}
 .hg-k-wo{--hgm:var(--hgc-wo)}.hg-k-tsb{--hgm:var(--hgc-tsb)}
@@ -904,10 +899,6 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-wz .leer .hg-rgt.hg-rgl{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 4;stroke-linecap:round;opacity:.7}
 .hs-wz .hg-spl0{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 3;stroke-linecap:round;opacity:.7}
 .hs-wz .leer .hg-rgz{color:var(--mute);font-weight:400}.hs-wz .leer .hg-rgn::before{opacity:.45}
-/* Einlaufen 0,4 s beim ersten Öffnen (hgZeich), aus bei „Bewegung reduzieren“ */
-.hs-wz.hg-zeich .hg-rgf,.hs-wz.hg-zeich .hg-spl{stroke-dasharray:1 1;animation:hgZ .4s cubic-bezier(.2,.7,.2,1) both}
-.hs-wz.hg-zeich .hg-spd,.hs-wz.hg-zeich .hg-gap,.hs-wz.hg-zeich .hg-spb{animation:hgZp .3s .2s ease-out both}
-@media (prefers-reduced-motion:reduce){.hs-wz.hg-zeich .hg-rgf,.hs-wz.hg-zeich .hg-spl,.hs-wz.hg-zeich .hg-spd,.hs-wz.hg-zeich .hg-gap,.hs-wz.hg-zeich .hg-spb{animation:none;stroke-dasharray:none}}
 .hs-kn{margin-top:4px}
 .hs-l,.hs-wl{list-style:none;margin:0;padding:0}
 .hs-z,.hs-w{display:flex;align-items:center;gap:4px;padding:4px 0;border-top:1px solid var(--line)}.hs-z:first-child,.hs-w:first-child{border-top:0}
@@ -968,6 +959,8 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--hsv,0ms))}
 .hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref{animation:hgZp .5s ease-out both;animation-delay:calc(var(--d,0ms) + 700ms + var(--hsv,0ms))}
 .hs-anim .hs-gbar,.hs-anim .hs-gpl{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--b,0ms) + var(--hsv,0ms))}
+/* F79: Striche der Entkopplung wachsen von der Nulllinie, wie die Punkte (oben) aus bei „Bewegung reduzieren“ */
+@media (prefers-reduced-motion:no-preference){.hs-anim .hs-eks{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--hsv,0ms))}.hs-anim .hs-eks.hs-ekn{transform-origin:top}}
 .hs-zc{display:inline-block;position:relative;color:transparent!important}.hs-zc::after{content:attr(data-c);position:absolute;right:0;top:0;color:var(--ink)} /* inline-block: sonst beginnt top:0 über der Zeile, und die Zahl rutscht am Ende nach unten */
 @media (prefers-reduced-motion:reduce){.hs-anim .hs-wb,.hs-anim .hs-i,.hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl,.hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref,.hs-anim .hs-gbar,.hs-anim .hs-gpl{animation:none;stroke-dasharray:none;transform:none;opacity:1}.hs-zc{color:inherit!important}.hs-zc::after{content:none}}
 /* F65: Mikrofon der Spracheingabe. Ruhig wie die Umriss-Knöpfe, während der Aufnahme rot mit Stopp-Quadrat (Form und Farbe,
@@ -1198,6 +1191,8 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .ek-wart .ek-az,.ek-wart .ek-ae,.ek-wart .ek-ax{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
 @media print{.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
+/* F79: Fixpunkte für den Aufbau aller übrigen Grafiken (27f); die Klassen gibt es nur während des Aufbaus */
+.ga-y,.ga-u,.ga-x{transform-box:fill-box}.ga-y{transform-origin:50% 100%}.ga-u{transform-origin:50% 0}.ga-x{transform-origin:0 50%}.ga-m{transform-box:view-box;transform-origin:50% 50%}
 /* F78: Gesamtplan als Zeitstrahl (46b). Alles eckig. --c: Phasenfarbe, --gzk: feine Kontur für helle Phasenfarben auf Weiß, --gzb: Schleier für „blasser“ (die Kontur bleibt) */
 #fx-gz{--gzk:rgba(11,28,73,.5);--gzb:rgba(255,255,255,.62);--gza:rgba(255,255,255,.74);--gzl:var(--gzk)}:root[data-theme=dark] #fx-gz{--gzk:transparent;--gzb:rgba(12,21,39,.35);--gza:rgba(17,29,51,.68);--gzl:rgba(147,165,187,.7)}
 .gz-kopf{padding:14px}.gz-kz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.gz-gr{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.05}.gz-fs{flex:1 1 110px}
