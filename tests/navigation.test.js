@@ -1,0 +1,230 @@
+/* F82: Navigation. „Zurück“ führt den gegangenen Weg zurück (Woche, Tag, Fahrt, Event, Scrollposition), Hinweise, Suche und Karten
+   springen direkt, Karten sind antippbar. Geklickt wird auf die echten Knöpfe der Seite; nvtGeh ruft nur dort eine Funktion auf, wo es
+   um den Verlauf selbst geht. Nutzt mfRideR/mfImp/THR/RIDE_B (mehrfahrten). */
+R.file = 'navigation';
+const nvtD = a => a.w.document, nvtSc = a => nvtD(a).getElementById('sc');
+const nvtSicht = e => !!e && e.getClientRects().length > 0 && !(e.checkVisibility && !e.checkVisibility());
+const nvtRuhe = async (a, ms = 5) => { await a.tick(ms); };
+/* Klick auf ein sichtbares Element. s: Auswahl oder Element */
+async function nvtTap(a, s, ms){ const L = typeof s === 'string' ? [...nvtD(a).querySelectorAll(s)] : [s], e = L.find(nvtSicht); ok(e, 'nicht sichtbar: ' + (typeof s === 'string' ? s : e)); e.click(); await nvtRuhe(a, ms); return e; }
+const nvtText = (a, sel, txt) => [...nvtD(a).querySelectorAll(sel)].find(e => nvtSicht(e) && e.textContent.trim().startsWith(txt));
+async function nvtTapText(a, sel, txt, ms){ const e = nvtText(a, sel, txt); ok(e, `„${txt}“ nicht sichtbar auf ${a.$('pg')}`); e.click(); await nvtRuhe(a, ms); }
+const nvtGeh = async (a, code, ms) => { a.$(code); await nvtRuhe(a, ms); };
+const nvtTab = (a, i) => nvtTap(a, nvtD(a).querySelectorAll('.bnav button')[i]);
+const nvtPg = a => a.$('pg');
+const nvtLbl = a => { const b = nvtD(a).querySelector('.nv-z'); return b ? b.querySelector('span:last-child').textContent : null; };
+/* Überschriften ohne Trennzeichen und Umbrüche; „Efficiency & decoupling“ ist die Kurzform von „… and …“ (F76) */
+const nvtGlatt = s => s.replace(/&/g, 'and').replace(/[\u00ad\s]/g, '');
+const nvtZurueck = async (a, ms) => { await nvtTap(a, '.nv-z', ms); return nvtPg(a); };
+/* Plan ohne Rücksicht auf die Reihenfolge der Felder; tb: „Alltag“ legt beim Anzeigen die ausgeschalteten Standardwerte an (schon vor F82) */
+const nvtPlan = a => stable(a.$('(() => { const p = JSON.parse(JSON.stringify(S.p)); if (p.tb && !p.tb.on) delete p.tb; return [S.plan, p]; })()'));
+/* fehlende Übersetzungen der F82-Texte */
+const nvtFehlt = a => [...a.w.__iMiss.keys()].filter(k => /öffnen|ansehen|Zurück|Pacing-Plan|Ernährungsstrategie|festlegen|eintragen/.test(k));
+/* App am Mittwoch der ersten Planwoche, Dienstag gefahren und bewertet (Fahrt B), dazu eine ältere Fahrt A. o.d: Angaben, o.subs: Events */
+async function nvtApp(o = {}){
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-06-20', ftp:250, weight:75, hours:8, dist:120, hm:1500, startDate:'2026-11-09', ...(o.d || {})}, o.subs);
+  a.$(`S.plan[1] = ${JSON.stringify(THR)}; S.man = [{id:'alt', n:'Fahrt alt', day:'2026-10-20', ts:'2026-10-20T08:00:00.000Z', km:40, sec:5400, hm:300, tss:50, np:200, kj:900}]; cheerShow = null; goalOpen = null; wnShow = null; save()`);
+  if (!o.ohneFahrt) a.w.__rid = mfImp(a, RIDE_B(), 'Training'); a.$('exeShow = null; cheerShow = null; save(); render()');
+  const D = nvtD(a), s = D.createElement('style'); s.textContent = '::-webkit-scrollbar{display:none}'; D.head.appendChild(s); /* Maus-Bildlaufleisten gibt es am Handy nicht */
+  a.f.style.width = '375px'; a.f.style.height = '700px'; a.f.parentNode.style.width = '375px'; if (!o.browser) D.documentElement.classList.add('sa-wrap'); await a.tick(30); return a;
+}
+/* Am Ende jedes Tests: keine Laufzeitfehler, Breite der Testseite wieder wie vorher */
+const nvtEnde = a => { document.getElementById('stage').style.width = ''; a.noErrors(); };
+/* Regeln je Seite: keine Knöpfe in Knöpfen, nichts breiter als 375 pt */
+function nvtSeite(a, was){ const D = nvtD(a); eq([...D.querySelectorAll('button button, button a, a button, summary button.nv-k, button select, button input')].map(e => e.outerHTML.slice(0, 80)), [], was + ': verschachtelte Bedienelemente'); ok(Math.max(D.documentElement.scrollWidth, nvtSc(a).scrollWidth) <= 375, `${was}: breiter als 375 pt (${D.documentElement.scrollWidth}/${nvtSc(a).scrollWidth})`); }
+
+/* ---------- Verlauf ---------- */
+test('Mehrstufig zurück mit echten Klicks: Heute → Tag → Fahrt → Leistungsprofil und wieder zurück, Tag und Fahrt bleiben gewählt', async () => {
+  const a = await nvtApp(), st = nvtPlan(a); await nvtTab(a, 0); eq(nvtLbl(a), null, 'auf Heute kein Zurück-Knopf');
+  await nvtTap(a, nvtD(a).querySelectorAll('.wsd')[1], 60); eq([nvtPg(a), a.$('open'), nvtLbl(a)], ['week', 1, 'Heute'], 'Dienstag aus Heute');
+  await nvtTapText(a, '#fx-wkt button', 'Ganze Fahrt ansehen'); eq([nvtPg(a), a.$('lbSel'), nvtLbl(a)], ['lb-ride', a.w.__rid, 'Woche']); ok(/Training/.test(a.voll()));
+  await nvtTap(a, `button[onclick="goPg('sprof')"]`); eq([nvtPg(a), nvtLbl(a)], ['sprof', 'Fahrt']);
+  eq([await nvtZurueck(a), a.$('lbSel')], ['lb-ride', a.w.__rid]); eq([await nvtZurueck(a), a.$('open'), a.$('vw')], ['week', 1, null], 'Dienstag wieder offen'); ok(nvtText(a, '#fx-wkt button', 'Ganze Fahrt ansehen'), 'Tageskarte wieder da');
+  eq([await nvtZurueck(a), nvtLbl(a), a.$('NV.length')], [null, null, 0]); eq(nvtPlan(a), st, 'Plan unverändert'); nvtEnde(a);
+});
+
+test('Gesamtplan → Woche → Tag → Event → zurück: Woche, Tag, Beschriftung und Scrollposition stimmen; Blättern ist kein Schritt', async () => {
+  const a = await nvtApp(), D = nvtD(a); await nvtTab(a, 3); await nvtTap(a, `#fx-stplan button[onclick="goPg('overview')"]`); eq(nvtLbl(a), 'Fortschritt');
+  nvtSc(a).scrollTop = 220; const y = nvtSc(a).scrollTop; ok(y > 100, 'Seite ist lang genug: ' + y);
+  await nvtTap(a, '[onclick="gzZu(6)"]'); eq([nvtPg(a), a.$('vw'), nvtLbl(a), nvtSc(a).scrollTop], ['week', 6, 'Gesamtplan', 0]);
+  await nvtTap(a, '[onclick="goWeek(7)"]'); eq([a.$('vw'), nvtLbl(a), a.$('NV.length')], [7, 'Gesamtplan', 2], 'Blättern');
+  await nvtTap(a, D.querySelectorAll('#wt-l .wt-row')[4]); const w = a.$('JSON.stringify(wtSel)'); ok(/7/.test(w), 'Tag gewählt: ' + w);
+  await nvtGeh(a, "goPg('event')"); eq([await nvtZurueck(a), a.$('vw'), a.$('JSON.stringify(wtSel)'), nvtLbl(a)], ['week', 7, w, 'Gesamtplan']); eq(D.querySelectorAll('#wt-l .wt-row')[4].getAttribute('aria-pressed'), 'true', 'Zeile markiert');
+  eq([await nvtZurueck(a), nvtSc(a).scrollTop, nvtLbl(a)], ['overview', y, 'Fortschritt']); eq([await nvtZurueck(a), nvtLbl(a)], ['state', null]); nvtEnde(a);
+});
+
+test('Schleife Heute → Plan-Check → Event → Plan-Check endet: Zurück ergibt Event, Plan-Check, Heute, dann Schluss', async () => {
+  const a = await nvtApp(); await nvtTab(a, 0); for (const k of ['check', 'event', 'check']) await nvtGeh(a, `goPg('${k}')`);
+  eq([await nvtZurueck(a), await nvtZurueck(a), await nvtZurueck(a)], ['event', 'check', null]); eq([a.$('NV.length'), nvtLbl(a)], [0, null]); a.$('goBack()'); eq([nvtPg(a), a.$('NV.length')], [null, 0], 'weiteres Zurück bleibt auf Heute');
+  await nvtGeh(a, "goPg('check')"); await nvtGeh(a, "goPg('check')"); eq(a.$('NV.length'), 1, 'dieselbe Seite erneut ist kein Schritt'); nvtEnde(a);
+});
+
+test('Untere Leiste und Logo leeren den Verlauf und die Woche; Sprung aus einer Unterseite auf einen Tab ist ein Schritt', async () => {
+  const a = await nvtApp(); for (let i = 0; i < 5; i++) { await nvtTab(a, 3); await nvtGeh(a, "goPg('overview')"); await nvtGeh(a, 'gzZu(20)'); await nvtGeh(a, "goPg('event')"); ok(a.$('NV.length') === 3); await nvtTab(a, i); eq([a.$('NV.length'), nvtLbl(a), a.$('vw'), nvtPg(a)], [0, null, null, [null, 'week', 'logbook', 'state', 'more'][i]], 'Tab ' + i); }
+  await nvtGeh(a, "goPg('settings')"); await nvtTap(a, 'header button[onclick="goPg(null)"], button[onclick="goPg(null)"]'); eq([nvtPg(a), a.$('NV.length')], [null, 0], 'Logo');
+  await nvtTab(a, 3); await nvtTab(a, 4); eq([nvtLbl(a), a.$('NV.length')], [null, 0], 'Tab zu Tab'); await nvtGeh(a, "goPg('event')"); await nvtGeh(a, "goPg('logbook')"); eq([nvtLbl(a), await nvtZurueck(a), await nvtZurueck(a)], ['Event', 'event', 'more']); nvtEnde(a);
+});
+
+test('Fahrt → andere Fahrt ist ein eigener Schritt', async () => {
+  const a = await nvtApp(), b = a.w.__rid; await nvtTab(a, 2); await nvtGeh(a, "lbOpenRide('alt')"); await nvtGeh(a, `lbOpenRide('${b}')`); await nvtGeh(a, `lbOpenRide('${b}')`); eq(a.$('NV.length'), 2, 'dieselbe Fahrt zählt nicht doppelt'); ok(/Training/.test(nvtD(a).getElementById('app').textContent));
+  eq([await nvtZurueck(a), a.$('lbSel')], ['lb-ride', 'alt']); ok(/Fahrt alt/.test(a.voll()), 'zeigt wieder die erste Fahrt'); eq(await nvtZurueck(a), 'logbook'); nvtEnde(a);
+});
+
+test('Gewähltes Event bleibt: Pacing-Plan des Zwischenevents → Plan-Check → zurück', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2026-11-15', prio:'B', dist:60, hm:400}]}), id = a.$('S.p.subs[0].id'); await nvtTab(a, 1); await nvtGeh(a, "nvEvent('ev-pace', '2026-11-15')"); eq([nvtPg(a), a.$('efSel')], ['ev-pace', id]);
+  await nvtGeh(a, "goPg('check')"); await nvtGeh(a, "nvEvent('ev-pace', '2027-06-20')"); eq(a.$('efSel'), 'main'); eq([await nvtZurueck(a), a.$('efSel')], ['check', id]); eq([await nvtZurueck(a), a.$('efSel')], ['ev-pace', id]); ok(/Kriterium/.test(a.voll())); nvtEnde(a);
+});
+
+test('Höchstens 30 Schritte: der älteste fällt weg, danach endet Zurück auf Heute', async () => {
+  const a = await nvtApp(); await nvtTab(a, 4); for (let i = 0; i < 45; i++) await nvtGeh(a, `goPg('${i % 2 ? 'check' : 'event'}')`, 0); eq(a.$('NV.length'), 30); let n = 0; while (a.$('NV.length') && n < 99) { a.$('goBack()'); n++; } eq(n, 30); a.$('goBack()'); eq(nvtPg(a), null); nvtEnde(a);
+});
+
+test('Leerer Verlauf (nach dem Neuladen): feste Eltern, sonst Heute; der Knopf nennt genau dieses Ziel', async () => {
+  const a = await nvtApp(); for (const [k, z, t] of [['pef', 'sperf', 'FTP und Leistung'], ['pcp', 'sperf', 'FTP und Leistung'], ['set-hr', 'settings', 'Einstellungen'], ['tool-tire', 'more', 'Mehr'], ['exp-fit', 'export', 'Export'], ['event', null, 'Heute'], ['lb-ride', null, 'Heute']]) { await nvtGeh(a, `NV = []; pg = '${k}'; render()`); eq([nvtLbl(a), await nvtZurueck(a)], [t, z], k); }
+  nvtEnde(a);
+});
+
+test('Der Zurück-Knopf nennt immer die Seite, auf der man landet (Überschrift der Zielseite), Deutsch und Englisch, ab 44 pt, kein Überlauf', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2027-03-07', prio:'B', dist:60, hm:400}]}), D = nvtD(a), L = ['check', 'event', 'ev-saison', 'ev-pace', 'ev-fuel', 'ev-goal', 'ev-prof', 'sperf', 'pef', 'pdu', 'pcp', 'psw', 'pmor', 'sform', 'shist', 'spb', 'sprof', 'svo2', 'shg', 'slog', 'overview', 'ms', 'settings', 'set-hr', 'set-gm', 'set-ali', 'set-wx', 'plans', 'science', 'export', 'exp-fit', 'rides', 'ex', 'cycle', 'tool-tire', 'rc', 'rc-w'];
+  for (const en of [false, true]) { if (en) await a.en(); await nvtTab(a, 3); let vor = null; const aus = [];
+    for (const k of L) { await nvtGeh(a, `goPg('${k}')`, 0); if (nvtPg(a) !== k) continue; const h = D.querySelector('#app h1').textContent, b = D.querySelector('.nv-z'), r = b.getBoundingClientRect(), l = nvtLbl(a);
+      if (vor) { const [vk, vh] = vor; if (nvtGlatt(l) !== nvtGlatt(vh) && !(vk === 'lb-ride')) aus.push(`${k}: Knopf „${l}“, Zielseite „${vh}“`); ok(b.getAttribute('aria-label').startsWith(en ? 'Back to ' : 'Zurück zu ') && b.getAttribute('aria-label').endsWith(l), 'Vorlesetext: ' + b.getAttribute('aria-label')); }
+      else eq(l, en ? 'Progress' : 'Fortschritt'); ok(r.height >= 44 && r.width >= 44, `${k}: ${r.width}×${r.height}`); nvtSeite(a, (en ? 'EN ' : 'DE ') + k); vor = [k, h]; }
+    eq(aus, [], en ? 'Englisch' : 'Deutsch'); }
+  nvtEnde(a);
+});
+
+/* ---------- Planung, Planwechsel, Altdaten ---------- */
+test('Plan bearbeiten aus einer Unterseite: Abbrechen und Übernehmen führen an denselben Ort mit demselben Verlauf zurück', async () => {
+  const a = await nvtApp(), D = nvtD(a); await nvtTab(a, 4); await nvtGeh(a, "goPg('settings')"); await nvtGeh(a, "goPg('set-ali')"); const s0 = a.$('JSON.stringify(S.p)'); const b = () => [...D.querySelectorAll('[onclick="editOnly(3)"]')].find(nvtSicht); ok(b(), '„Alltag bearbeiten“ sichtbar');
+  nvtSc(a).scrollTop = 90; const y = nvtSc(a).scrollTop; await nvtTap(a, b()); eq([a.$('S.step'), nvtPg(a)], [3, null], 'Planung offen'); await nvtTap(a, '[onclick="onlyCancel()"]'); eq([nvtPg(a), a.$('S.step'), nvtSc(a).scrollTop, nvtLbl(a)], ['set-ali', 0, y, 'Einstellungen'], 'Abbrechen'); eq(a.$('JSON.stringify(S.p)'), s0, 'Plan unverändert');
+  await nvtTap(a, b()); await nvtTap(a, '[onclick="onlyApply()"]'); eq([nvtPg(a), a.$('S.step'), nvtLbl(a)], ['set-ali', 0, 'Einstellungen'], 'Übernehmen'); a.$('goalOpen = null; cheerShow = null; render()'); eq([await nvtZurueck(a), await nvtZurueck(a)], ['settings', 'more']);
+  await nvtGeh(a, "goPg('check')"); await nvtGeh(a, 'edit()'); await nvtTap(a, '[onclick="cancelEdit()"]'); eq([nvtPg(a), nvtLbl(a)], ['check', 'Mehr'], 'ganzer Plan, abgebrochen');
+  await nvtGeh(a, 'edit(); finish()'); eq([nvtPg(a), a.$('NV.length')], [null, 0], 'ganzer Plan übernommen: Heute'); nvtEnde(a);
+});
+
+test('Plan bearbeiten über einen Neustart: Abbrechen führt zu Einstellungen bzw. Heute, kein Absturz', async () => {
+  const a = await nvtApp(); await nvtGeh(a, "goPg('settings')"); await nvtGeh(a, 'editOnly(3)'); a.w.save(); const b = await boot({store:a.store()}); b.$('cheerShow = null; wnShow = null; render()'); eq([b.$('S.step'), b.$('nvEdit')], [3, null]); b.$('onlyCancel()'); await b.tick(5); eq([b.$('pg'), nvtLbl(b), await nvtZurueck(b)], ['settings', 'Mehr', 'more']);
+  b.$('edit()'); b.w.save(); const c = await boot({store:b.store()}); c.$('cheerShow = null; wnShow = null; cancelEdit()'); await c.tick(5); eq([c.$('pg'), c.$('NV.length')], [null, 0]); b.noErrors(); nvtEnde(c);
+});
+
+test('Kürzerer Plan und Planwechsel: gemerkte Wochen führen nicht ins Leere', async () => {
+  const a = await nvtApp(); await nvtTab(a, 3); await nvtGeh(a, "goPg('overview')"); await nvtGeh(a, 'gzZu(28)'); eq(a.$('vw'), 28); await nvtGeh(a, "goPg('settings')"); await nvtGeh(a, "S.p.eventDate = '2027-03-07'; S.d.eventDate = '2027-03-07'; save(); render()"); ok(a.$('phases(S.p).slice(-1)[0].to') < 28, 'Plan ist kürzer');
+  eq([await nvtZurueck(a), a.$('vw'), a.$('wtSel')], ['week', null, null], 'laufende Woche'); eq(nvtD(a).querySelectorAll('#wt-l .wt-row').length, 7); eq([await nvtZurueck(a), await nvtZurueck(a)], ['overview', 'state']);
+  await nvtGeh(a, "goPg('overview')"); await nvtGeh(a, 'gzZu(6)'); await nvtTap(a, nvtD(a).querySelectorAll('#wt-l .wt-row')[3]); await nvtGeh(a, "goPg('plans')"); await nvtGeh(a, 'dupPlan(S.pid)'); const alt = a.$('S.pid'); await nvtTap(a, '[onclick^="switchTo("]'); ok(a.$('S.pid') !== alt, 'gewechselt');
+  if (nvtPg(a) !== 'plans') await nvtGeh(a, "goPg('plans')"); const n = a.$('NV.map(o => [o.vw, o.wtSel, o.open])'); ok(n.every(o => o.every(v => v === null)), 'keine Wochen des alten Plans: ' + JSON.stringify(n)); while (a.$('NV.length')) { await nvtZurueck(a); ok(a.voll().length > 100, 'Seite ' + nvtPg(a)); } nvtEnde(a);
+});
+
+test('Während die Woche offen ist, wird der Plan kürzer: kein Absturz, laufende Woche', async () => {
+  const a = await nvtApp(); await nvtTab(a, 1); await nvtGeh(a, 'goWeek(28)'); eq(a.$('vw'), 28); a.$("S.p.eventDate = '2027-03-07'; save(); render()"); eq([a.$('vw'), nvtD(a).querySelectorAll('#wt-l .wt-row').length], [null, 7]); nvtEnde(a);
+});
+
+test('Altdaten: Bestwerte und Bewertungen ohne vorhandene Fahrt bleiben Text, alle Kartenseiten laufen', async () => {
+  const a = await nvtApp({ohneFahrt:true}); a.$(`S.pb = {m5:{w:300, day:'2026-10-20', n:'Fahrt alt', id:'alt'}, m20:{w:260, day:'2026-10-01', n:'weg', id:'zz'}, d5:{w:700, day:'2026-09-01'}}; S.p.exe = {'1-1':{rid:'fort', at:1, day:'2026-11-10', score:80, grade:'Gut', verdict:'ok', msgs:[], acts:[], plan:'Schwelle 3×12'}}; ['subs', 'recW', 'startDate', 'ftpH'].forEach(k => { delete S.p[k]; }); save()`);
+  const b = await boot({store:a.store()}); b.$('cheerShow = null; wnShow = null; goalOpen = null'); b.page('spb'); eq([...nvtD(b).querySelectorAll('[onclick^="lbOpenRide("]')].map(e => e.getAttribute('onclick')), ["lbOpenRide('alt')"], 'nur die vorhandene Fahrt ist antippbar'); ok(/260 W/.test(b.voll()) && /700 W/.test(b.voll()), 'übrige Werte bleiben stehen');
+  b.page('week'); const K = b.det(1); ok(/Bewertung deiner Fahrt/.test(K.textContent) && !/Ganze Fahrt ansehen/.test(K.textContent), 'kein Knopf ohne Fahrt'); for (const k of ['state', 'overview', 'rides', 'event', 'ev-saison']) { b.page(k); ok(!/undefined|NaN/.test(b.text()), k); } b.noErrors(); nvtEnde(a);
+});
+
+/* ---------- Sprünge ---------- */
+test('Hinweis und Suche springen ohne Zwischenseite ans Feld, Zurück führt zum Ausgangspunkt samt Scrollposition', async () => {
+  const a = await nvtApp(), D = nvtD(a); await nvtTab(a, 3); nvtSc(a).scrollTop = 250; const y = nvtSc(a).scrollTop; ok(y > 100);
+  await nvtGeh(a, `dykGo("dykSet('settings','hr')")`, 150); eq([nvtPg(a), D.activeElement.id, a.$('NV.length'), nvtLbl(a)], ['set-hr', 'hrMaxI', 1, 'Fortschritt']); eq([await nvtZurueck(a), nvtSc(a).scrollTop, nvtLbl(a)], ['state', y, null]);
+  await nvtGeh(a, `dykGo("dykSet('settings','hr')")`); await nvtZurueck(a); await a.tick(150); eq([nvtPg(a), nvtSc(a).scrollTop], ['state', y], 'verspätetes Scrollen des Sprungs stört nicht');
+  await nvtTab(a, 4); const q = D.getElementById('sr-q'); q.value = 'Puls'; q.dispatchEvent(new a.w.Event('input', {bubbles:true})); await a.tick(30); const h = a.$('srFind("Puls").length'); ok(h > 0); await nvtTap(a, '#sr-res button', 150); ok(nvtPg(a) !== 'more', 'Treffer geöffnet: ' + nvtPg(a)); eq([a.$('NV.length'), nvtLbl(a), await nvtZurueck(a)], [1, 'Mehr', 'more'], 'Suche');
+  nvtEnde(a);
+});
+
+test('Jeder „Wusstest du schon?“-Hinweis ist genau ein Schritt: Zurück führt von jedem Ziel nach Fortschritt, der Plan bleibt unverändert', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2027-03-07', prio:'B', dist:60, hm:400}]}), G = a.$('DYK.map(t => [t[0], t[3]])'), aus = [], st = a.$('JSON.stringify(S)'), p0 = nvtPlan(a); let n = 0;
+  for (const [k, act] of G) { a.$(`S = JSON.parse(${JSON.stringify(st)}); hsEdit = false; navGo('state')`); await a.tick(0); a.w.__act = act; a.$('dykGo(__act)'); await a.tick(0); if (a.$('NV.length') > 1) aus.push(k + ': ' + a.$('NV.length') + ' Schritte'); if (nvtPlan(a) !== p0) aus.push(k + ': Plan geändert');
+    /* Ziele auf „Heute“ leeren den Verlauf wie das Logo, dort gibt es keinen Zurück-Knopf */ if (a.$('pg') === null) { if (a.$('NV.length')) aus.push(k + ': Heute mit Verlauf'); continue; }
+    if (a.$('pg') !== 'state' && !a.$('S.step')) { n++; const z = a.$('pg'); a.$('goBack()'); if (a.$('pg') !== 'state') aus.push(`${k} (${z}): zurück nach ${a.$('pg')}`); } }
+  eq(aus, []); ok(n > 40, 'Ziele geprüft: ' + n); nvtEnde(a);
+});
+
+test('Der Rechner-Knopf in „Wissen“ führt zur Ernährungsstrategie und zurück', async () => {
+  const a = await nvtApp(); await nvtTab(a, 4); await nvtGeh(a, "wOpen('w-waehrend')", 120); await nvtTapText(a, '#app button', 'Ausführliche Ernährungsstrategie', 60); eq([nvtPg(a), nvtLbl(a)], ['ev-fuel', 'Wissen']); eq([await nvtZurueck(a), await nvtZurueck(a)], ['science', 'more']); nvtEnde(a);
+});
+
+test('Coach: Seitenwechsel und Zurück setzen „Rückgängig“ des Gedächtnisses weiter zurück (coVlNavReset)', async () => {
+  const a = await nvtApp(); for (const c of ["goPg('check')", 'goBack()', "navGo('more')"]) { a.$('coGdUndo = {t:1}; coVlSetAsk = true'); await nvtGeh(a, c); eq(a.$('[coGdUndo, coVlSetAsk]'), [null, false], c); }
+  a.$('coGdUndo = {t:1}'); await nvtGeh(a, "goPg('settings', true)"); await nvtTap(a, '.nv-z'); eq(a.$('coGdUndo'), null, 'per Knopf'); nvtEnde(a);
+});
+
+/* ---------- Scrollposition ---------- */
+test('Scrollposition kommt zurück: installierte App (#sc) und Browser (Fenster)', async () => {
+  const a = await nvtApp(); await nvtTab(a, 3); nvtSc(a).scrollTop = 400; const y = nvtSc(a).scrollTop; ok(y >= 300, 'lang genug'); await nvtGeh(a, "goPg('sform')"); eq(nvtSc(a).scrollTop, 0, 'neue Seite beginnt oben'); eq([await nvtZurueck(a), nvtSc(a).scrollTop], ['state', y]); nvtEnde(a);
+  const b = await nvtApp({browser:true}), E = nvtD(b).scrollingElement; b.w.scrollTo = (x, t) => { E.scrollTop = typeof x === 'object' ? x.top : t; }; /* die Testumgebung schaltet scrollTo sonst ab */
+  await nvtTab(b, 3); E.scrollTop = 400; const z = b.w.scrollY; ok(z >= 300, 'Fenster scrollt: ' + z); await nvtGeh(b, "goPg('sform')"); eq(b.w.scrollY, 0); eq([await nvtZurueck(b), b.w.scrollY], ['state', z]); nvtEnde(b);
+});
+
+/* ---------- Karten: [Name, Startseite, Auswahl oder Funktion, Ziel, Bedingung] ---------- */
+const nvtZu = a => [
+  ['Countdown', 'state', '#fx-fos .fo-cd', 'event'], ['Skyline', 'state', '#fx-fos button:has(#fo-sky)', 'overview'], ['Summenzeile', 'state', '.fo-tw', 'logbook'],
+  ...[0, 1, 2, 3, 4, 5, 6].map(i => ['Tag ' + i, 'state', () => nvtD(a).querySelectorAll('.fo-dy button')[i], 'week', () => a.$('open') === i && nvtD(a).querySelectorAll('#wt-l .wt-row')[i].getAttribute('aria-pressed') === 'true']),
+  ['Wochenkopf', 'week', 'h2 button', 'overview'],
+  ['Zwischenevent im Gesamtplan', 'overview', '.gz-ev:not(.gz-end) button.gz-et', 'ev-saison', () => { const e = nvtD(a).querySelector(`[data-ev="${a.$('S.p.subs[0].id')}"]`); return nvtSicht(e) && e.classList.contains('dyk-hit'); }],
+  ['Hauptevent im Gesamtplan', 'overview', '.gz-end button.gz-et', 'event'],
+  ['Bestwert', 'spb', () => nvtD(a).querySelector(`#app section button[onclick="lbOpenRide('${a.w.__rid}')"]`), 'lb-ride', () => a.$('lbSel') === a.w.__rid],
+  ['Belastung', 'lb-ride', `button.nv-k[onclick="goPg('sform')"]`, 'sform'], ['Leistung (NP)', 'lb-ride', `button.nv-k[onclick="goPg('sprof')"]`, 'sprof'], ['FTP verwendet', 'lb-ride', `button.nv-k[onclick="goPg('sperf')"]`, 'sperf'],
+  ['Hochgeladene Fahrt', 'rides', `[onclick="lbOpenRide('alt')"]`, 'lb-ride', () => a.$('lbSel') === 'alt'],
+  ['Selbst eintragen', 'state', () => nvtText(a, '#app button', a.$('S.lang') === 'en' ? 'Enter it yourself' : 'Selbst eintragen') || nvtD(a).querySelector(`button.ghost[onclick="dykSet('settings','hr')"]`), 'set-hr', () => nvtD(a).activeElement.id === 'hrMaxI' && nvtSicht(nvtD(a).activeElement)]
+];
+test('Jede Karte führt per Klick zu ihrer Seite und zurück; ab 44 pt, keine Knöpfe in Knöpfen, kein Überlauf bei 375 pt, Deutsch und Englisch, Plan unverändert', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2027-03-07', prio:'A', dist:60, hm:400}]}), D = nvtD(a); a.$('S.fold = {...(S.fold || {}), up:true}; save()'); const st = nvtPlan(a);
+  for (const en of [false, true]) { if (en) { await a.en(); await a.tick(30); a.w.__iMiss = new Map(); }
+    for (const [name, von, s, ziel, da] of nvtZu(a)) { const m = (en ? 'EN ' : 'DE ') + name; await nvtTab(a, 4); if (von === 'lb-ride') await nvtGeh(a, `lbOpenRide('${a.w.__rid}')`); else if (von === 'state') await nvtTab(a, 3); else if (von === 'week') await nvtTab(a, 1); else await nvtGeh(a, `goPg('${von}')`);
+      nvtSeite(a, m); const e = typeof s === 'string' ? [...D.querySelectorAll(s)].find(nvtSicht) : s(); ok(nvtSicht(e), m + ': nicht sichtbar'); eq(e.tagName, 'BUTTON', m); const r = e.getBoundingClientRect(); ok(r.height >= 44 && r.width >= 44, `${m}: ${r.width}×${r.height}`); if (en) ok(!/öffnen/.test(e.title), m + ': Titel deutsch: ' + e.title);
+      const n = a.$('NV.length'); e.click(); await a.tick(130); eq(nvtPg(a), ziel, m); if (da) ok(da(), m + ': falscher Zustand'); eq(a.$('NV.length'), n + 1, m + ': ein Schritt'); nvtSeite(a, m + ' Ziel'); eq(await nvtZurueck(a), von, m + ': zurück'); }
+    if (en) eq(nvtFehlt(a), [], 'fehlende Übersetzungen'); }
+  eq(nvtPlan(a), st, 'Plan unverändert'); nvtEnde(a);
+});
+
+test('Tagesknöpfe in „Diese Woche“ überlappen sich und ihre Nachbarn nicht', async () => {
+  const a = await nvtApp(), D = nvtD(a); await nvtTab(a, 3); await a.tick(50); const L = [...D.querySelectorAll('.fo-dy button')], F = L.map(e => e.getBoundingClientRect()); eq(L.length, 7);
+  F.slice(1).forEach((r, i) => ok(r.left >= F[i].right - .5, `Tag ${i} und ${i + 1}: ${F[i].right}/${r.left}`)); L.forEach((e, i) => { e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) { const t = D.elementFromPoint(r.left + r.width / 2, y); ok(t && e.contains(t), `Tag ${i} bei ${Math.round(y - r.top)} pt verdeckt von ${t && (t.className || t.tagName)}`); } }); nvtEnde(a);
+});
+
+test('Meilenstein: nur der nächste mit eigener Seite ist ein Knopf (Fitness-Checks, Zwischenevent, Renntag)', async () => {
+  const a = await nvtApp(), D = nvtD(a);
+  a.$('rcWeeks = () => [1, 2, 3, 4].map(w => ({w, n:5, nd:5, dm:300, pm:300, rec:w === 4, live:false}))'); await nvtTab(a, 3); let b = [...D.querySelectorAll('button.fo-ms')]; eq(b.length, 1); ok(/Fitness-Check/.test(b[0].textContent), b[0].textContent); ok(b[0].getBoundingClientRect().height >= 44); await nvtTap(a, b[0]); eq([nvtPg(a), await nvtZurueck(a)], ['ms', 'state']);
+  a.$('testWeeks = () => []; testDoneWks = () => [1]; rcStreak = () => ({cur:-99, best:0})'); a.setNow(at(2027, 6, 16)); a.$("cheerShow = null; S.arch = []; render()"); await nvtTab(a, 3); a.$('cheerShow = null; render()'); b = [...D.querySelectorAll('button.fo-ms')]; ok(b.length === 1 && /Renntag/.test(b[0].textContent), [...D.querySelectorAll('.fo-ms')].map(e => e.tagName + ' ' + e.textContent).join(' | ')); await nvtTap(a, b[0]); eq([nvtPg(a), await nvtZurueck(a)], ['event', 'state']); nvtEnde(a);
+});
+
+test('Ohne Event: Countdown führt zum Gesamtplan, das Planende bleibt Text', async () => {
+  const a = await nvtApp({d:{goal:'ftp', ftpGoal:260, eventDate:'', dist:'', hm:''}}), D = nvtD(a); await nvtTab(a, 3); await nvtTap(a, '#fx-fos .fo-cd'); eq(nvtPg(a), 'overview'); ok(D.querySelector('.gz-end .gz-et') && !D.querySelector('button.gz-et'), 'Planende ist kein Knopf'); nvtSeite(a, 'Gesamtplan'); eq(await nvtZurueck(a), 'state'); nvtEnde(a);
+});
+
+test('Ohne Leistungsmesser: Karten und Rennknöpfe laufen, ohne Leistung keine Kachel zum Leistungsprofil', async () => {
+  const a = await nvtApp({ohneFahrt:true, d:{noPwr:true}}); a.$('S.p.noPwr = true; S.man[0].np = null; S.man[0].tss = null; save(); render()'); await nvtTab(a, 3); for (const [s, z] of [['#fx-fos .fo-cd', 'event'], ['#fx-fos button:has(#fo-sky)', 'overview']]) { await nvtTap(a, s); eq(nvtPg(a), z); eq(await nvtZurueck(a), 'state'); }
+  await nvtGeh(a, "lbOpenRide('alt')"); ok(!nvtD(a).querySelector(`button.nv-k[onclick="goPg('sprof')"]`), 'ohne NP keine Kachel'); nvtSeite(a, 'Fahrt'); nvtEnde(a);
+});
+
+/* ---------- Knöpfe in der Tageskarte ---------- */
+/* Tageskarte des Tages i mit offenen Details; aufklappen über die Überschrift wie am Bildschirm */
+async function nvtTag(a, i, auf){ await nvtTap(a, nvtD(a).querySelectorAll('#wt-l .wt-row')[i]); const K = () => nvtD(a).getElementById('fx-wkt'), b = K().querySelector('.wt-det'); if (b.getAttribute('aria-expanded') !== 'true') await nvtTap(a, b); if (auf) { const s = [...K().querySelectorAll('summary')].find(x => nvtSicht(x) && x.textContent.startsWith(auf)); ok(s, `„${auf}“ fehlt`); s.click(); await nvtRuhe(a, 20); } return K(); }
+const nvtKnopf = (a, txt) => { const b = nvtText(a, '#fx-wkt button', txt); ok(b, `Knopf „${txt}“ fehlt`); const r = b.getBoundingClientRect(); ok(r.height >= 44 && r.width >= 44, `${txt}: ${r.width}×${r.height}`); ok(r.right <= 375, txt + ' ragt hinaus'); return b; };
+
+test('„Ganze Fahrt ansehen“ in der Woche: öffnet die bewertete Fahrt, Zurück zeigt denselben Tag; Englisch', async () => {
+  const a = await nvtApp(), st = nvtPlan(a); await nvtTab(a, 1); for (const en of [false, true]) { if (en) { await a.en(); await a.tick(30); a.w.__iMiss = new Map(); } await nvtTag(a, 1); nvtSeite(a, 'Woche');
+    await nvtTap(a, nvtKnopf(a, en ? 'View full ride' : 'Ganze Fahrt ansehen'), 60); eq([nvtPg(a), a.$('lbSel'), nvtLbl(a)], ['lb-ride', a.w.__rid, en ? 'Week' : 'Woche']); eq([await nvtZurueck(a), a.$('open')], ['week', 1]); nvtKnopf(a, en ? 'View full ride' : 'Ganze Fahrt ansehen'); if (en) eq(nvtFehlt(a), []); }
+  eq(nvtPlan(a), st); nvtEnde(a);
+});
+
+test('Renntag: „Pacing-Plan“ und „Ernährungsstrategie“ öffnen das Hauptevent, in der Vorschau und in der Rennwoche, Zurück zeigt den Renntag; auch ohne Leistungsmesser', async () => {
+  for (const ohne of [false, true]) { const a = await nvtApp({ohneFahrt:true, d:ohne ? {noPwr:true} : {}, subs:[{name:'Kriterium', date:'2026-11-15', prio:'B', dist:60, hm:400}]}), tot = a.$('phases(S.p).slice(-1)[0].to');
+    for (const jetzt of [false, true]) { if (jetzt) { a.setNow(at(2027, 6, 16)); a.$('cheerShow = null; render(); cheerShow = null; goalOpen = null; render()'); eq(a.$('S.wk'), tot, 'Rennwoche läuft'); } const st = nvtPlan(a);
+      for (const [txt, z] of [['Pacing-Plan', 'ev-pace'], ['Ernährungsstrategie', 'ev-fuel']]) { a.$('efSel = S.p.subs[0].id; evFT = 2'); await nvtTab(a, 1); if (!jetzt) await nvtGeh(a, `goWeek(${tot})`); await nvtTag(a, 6, 'Verpflegung'); ok(/Eventtag/.test(nvtD(a).getElementById('fx-wkt').textContent)); nvtSeite(a, 'Renntag');
+        await nvtTap(a, nvtKnopf(a, txt), 60); eq([nvtPg(a), a.$('efSel'), nvtLbl(a)], [z, 'main', 'Woche'], txt); ok(a.voll().includes('Testrennen'), 'Seite nennt das Event'); nvtSeite(a, z); eq([await nvtZurueck(a), a.$('vw'), a.$('open')], ['week', jetzt ? null : tot, 6], 'zurück zum Renntag'); }
+      eq(nvtPlan(a), st); }
+    nvtEnde(a); }
+});
+
+test('Renntag auf Englisch: Knöpfe übersetzt, richtiges Ziel', async () => {
+  const a = await nvtApp(); await a.en(); await a.tick(30); await nvtTab(a, 1); a.w.__iMiss = new Map(); await nvtGeh(a, "goWeek(99)"); await nvtTag(a, 6); const b = nvtD(a).querySelector('#fx-wkt button[onclick^="nvEvent(\'ev-fuel\'"]'); ok(b); b.closest('details').querySelector('summary').click(); await a.tick(20); ok(!/Ernährung|Pacing-Plan/.test(b.parentNode.textContent), b.parentNode.textContent); nvtSeite(a, 'EN'); await nvtTap(a, b, 60); eq([nvtPg(a), nvtLbl(a)], ['ev-fuel', 'Week']); eq(nvtFehlt(a), []); nvtEnde(a);
+});
+
+test('„Ort festlegen“ in der Kleidung des Tages: führt ans Ortsfeld und zurück zum Tag', async () => {
+  const a = await nvtApp(), i = a.$('S.plan.findIndex((x, k) => k >= todayIdx() && x.m && !x.parts)'); ok(i >= 2, 'Trainingstag ab heute: ' + i); await nvtTab(a, 1); await nvtTag(a, i, 'Kleidung'); nvtSeite(a, 'Kleidung'); await nvtTap(a, nvtKnopf(a, 'Ort festlegen'), 150); eq([nvtPg(a), nvtD(a).activeElement.id, nvtLbl(a), a.$('NV.length')], ['set-wx', 'wxQ', 'Woche', 1]); eq([await nvtZurueck(a), a.$('open')], ['week', i]);
+  await a.en(); await a.tick(30); a.w.__iMiss = new Map(); a.$('render()'); const b = nvtD(a).querySelector(`#fx-wkt button[onclick="dykSet('settings','wx')"]`); ok(b && !/festlegen/.test(b.textContent), 'Englisch: ' + (b && b.textContent)); eq(nvtFehlt(a), []); nvtEnde(a);
+});

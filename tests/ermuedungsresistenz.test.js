@@ -97,7 +97,7 @@ test('375 pt, DE und EN: nichts läuft über, Tippflächen 44 pt, Englisch volls
 
 test('Hinweis „erweg“: nur mit langer Fahrt, öffnet die Seite mit Fokus auf der ersten Fahrt; Suche findet ihn', async () => {
   const a = await awApp(), D = a.w.document, da = () => a.$("dykList().some(t => t[0] === 'erweg')"); awFahrt(a, 'x', 3, {m5:300}); eq(da(), false); awFahrt(a, 'y', 43, {m5:300, m5L:200}); eq(da(), false, 'zu alt'); awDu(a, 248, 2); eq(da(), true); const st = a.$('JSON.stringify([S.plan, S.p])');
-  a.w.dykRun('erDyk()'); await a.tick(400); eq([a.$('pg'), D.activeElement.id], ['pdu', 'ek-er-lang']); eq(a.$('JSON.stringify([S.plan, S.p])'), st, 'nichts geändert'); a.$('goBack()'); eq(a.$('pg'), 'sperf'); for (const q of ['Ermüdungsresistenz', 'Bestwert', 'Kurve']) ok(a.$(`srFind('${q}').some(h => h.k === 'erweg')`), q); await a.en(); ok(a.$("srFind('durability').some(h => h.k === 'erweg')")); a.noErrors();
+  a.w.dykRun('erDyk()'); await a.tick(400); eq([a.$('pg'), D.activeElement.id], ['pdu', 'ek-er-lang']); eq(a.$('JSON.stringify([S.plan, S.p])'), st, 'nichts geändert'); a.$('goBack()'); eq(a.$('pg'), null, 'F82: zurück zum Ausgangsort Heute'); for (const q of ['Ermüdungsresistenz', 'Bestwert', 'Kurve']) ok(a.$(`srFind('${q}').some(h => h.k === 'erweg')`), q); await a.en(); ok(a.$("srFind('durability').some(h => h.k === 'erweg')")); a.noErrors();
 });
 
 /* Kurve, Grenzlinie und Texte aus dem gezeichneten Bild (in Einheiten der Grafik); liefert, was sich trifft */
