@@ -54,3 +54,7 @@ test('Plan-Check auf Englisch ohne Lücken, eigene Zielzeit, 14 Tage, FTP-Ziel u
     [{noPwr:true}, '2027-02-17', 'S.p.wh = {4:{pm:100, dm:10}, 5:{pm:100, dm:10}}'], [{}, '2027-02-17', 'S.p.wh = {4:{pm:100, dm:10, sick:4}, 5:{pm:100, dm:10, sick:4}}; delete S.p.dist']]) {
     const a = await pcApp(o, d, js); await a.en(); a.w.__iMiss = new Map(); a.$('render()'); eq([...a.w.__iMiss.keys()], [], JSON.stringify([o, d])); a.$("openGoal('dash')"); eq([...a.w.__iMiss.keys()], [], 'Optionen'); a.noErrors(); }
 });
+test('F81: Hinweise und Neuigkeiten führen zur Kurve und zum Zeitstrahl', async () => {
+  const a = await pcApp(); for (const [k, p, id] of [['psDyk', 'check', 'fx-pc'], ['psSaDyk', 'ev-subs', 'fx-subs']]) { a.$(`DYK_FN.${k}()`); await a.tick(120); eq(a.$('pg'), p); ok(a.w.document.getElementById(id), id); }
+  ok(a.$("['psk', 'pss'].every(k => DYK.find(x => x[0] === k)[4]())")); ok(a.$('!!WN_DATA[287]')); a.noErrors();
+});
