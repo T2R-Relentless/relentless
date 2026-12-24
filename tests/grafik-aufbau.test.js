@@ -196,7 +196,7 @@ test('„Bewegung reduzieren“ mitten im Aufbau: nächstes render() zeigt das E
 });
 
 test('Der Beobachter meldet sich nie: Grafik ist erst verdeckt, nach 1,5 s vollständig; ohne Beobachter sofort', async () => {
-  const a = await gaVoll(); a.$('window.IntersectionObserver = class { observe(){} unobserve(){} disconnect(){} }'); a.page('shist'); ok(gaStat(a).warten >= 2); near(gaWert(a, '.ga-ftp .ftpl', 'strokeDashoffset'), 1, .001, 'wartet am Anfang'); await a.tick(1000); ok(gaStat(a).n > 0, 'wartet noch'); await a.tick(700); eq(gaStat(a).n, 0); near(gaWert(a, '.ga-ftp .ftpl', 'strokeDashoffset'), 0, .001, 'vollständig'); eq(a.w.getComputedStyle(a.w.document.querySelector('.ga-vol .bp,.ga-vol .bd')).transform, 'none');
+  const a = await gaVoll(); a.$('window.IntersectionObserver = class { observe(){} unobserve(){} disconnect(){} }'); a.page('shist'); ok(gaStat(a).warten >= 2); near(gaWert(a, '.ga-ftp .ftpl', 'strokeDashoffset'), 1.05, .001, 'wartet am Anfang'); await a.tick(1000); ok(gaStat(a).n > 0, 'wartet noch'); await a.tick(700); eq(gaStat(a).n, 0); near(gaWert(a, '.ga-ftp .ftpl', 'strokeDashoffset'), 0, .001, 'vollständig'); eq(a.w.getComputedStyle(a.w.document.querySelector('.ga-vol .bp,.ga-vol .bd')).transform, 'none');
   a.$('window.IntersectionObserver = undefined'); a.page('shg'); eq(gaStat(a).n, 0, 'ohne Beobachter'); near(gaWert(a, '.hg-ch .hg-ln', 'strokeDashoffset'), 0, .001); a.noErrors();
 });
 
@@ -240,4 +240,9 @@ test('Nr. 66 Stunden der letzten 12 Wochen: echte Fahrtanalyse der Planung, alle
 test('Nr. 68 Fortschritt der Planung: der Balken baut sich höchstens einmal auf, ein neuer Schritt beginnt nicht von vorn', async () => {
   for (const mode of ['full', 'light']) { const a = await boot(); a.$(`S = load(true); Object.assign(S.d, {mode:'${mode}', goal:'event', eventName:'Testrennen', eventDate:'2027-07-10'}); S.step = 1; render()`); const n = () => a.$("gaR.filter(r => r.el.matches('.ga-b.mb-6')).length"), w = () => parseFloat(a.w.document.querySelector('#app .ga-b.mb-6>div').style.width);
     eq(n(), 1, 'beim Öffnen'); a.$('gaFertig()'); let v = w(); for (let s = 2; s <= 4; s++) { a.$(`S.step = ${s}; render()`); eq(n(), 0, `${mode}, Schritt ${s}`); ok(w() > v, 'Balken wächst mit'); v = w(); eq(a.w.document.querySelector('#app .ga-b.mb-6>div').getAnimations().length, 0); } a.$('S.step = 3; render()'); eq(n(), 0, 'zurück'); a.noErrors(); }
+});
+
+test('Der Hinweis in „Wusstest du schon?“ ist auf Englisch vollständig übersetzt', async () => {
+  const a = await boot(); makePlan(a, SEAS.d, []); await a.en(); const t = a.$("trTxt(DYK.find(d => d[0] === 'ga')[1])");
+  ok(/This is off when .Reduce motion. is on/.test(t), t); ok(!/Das ruht|Tippst|Grafiken/.test(t), t); a.noErrors();
 });

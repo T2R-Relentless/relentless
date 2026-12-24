@@ -9,12 +9,12 @@ const GA_MS = 900, GA_MAX = 110;
 /* Arten: Anfangs-Keyframe, Klasse für den Fixpunkt, Beginn, Dauer, Staffelung aller Teile zusammen, Verlauf
    z durchgezogene Linie zeichnen (gestrichelte und non-scaling-stroke nur einblenden) · b Fläche einblenden · e Einzelheiten am Ende einblenden
    y Balken wächst nach oben (mit o.nul: unter der Nulllinie nach unten) · u wächst nach unten · x wächst nach rechts · n gestapelte Teile nacheinander, ohne Lücke
-   m aus der Mitte der Grafik · k Kachel: nur Farbe einblenden, Text bleibt */
+   m aus der Mitte der Grafik · k Kachel: nur Farbe einblenden, Text bleibt · s gefüllte Stufen färben sich nacheinander, die graue Spur steht */
 const GA_KURVE = 'cubic-bezier(.3,.7,.2,1)', GA_ART = {
   z:[null, '', 0, 700, 0, 'ease-in-out'], b:[{opacity:0}, '', 0, 450, 0, 'ease-out'], e:[{opacity:0}, '', 500, 350, 0, 'ease-out'],
   y:[{transform:'scaleY(0)'}, 'ga-y', 0, 450, 400, GA_KURVE], u:[{transform:'scaleY(0)'}, 'ga-u', 0, 450, 400, GA_KURVE],
   x:[{transform:'scaleX(0)'}, 'ga-x', 0, 500, 200, GA_KURVE], n:[{transform:'scaleX(0)'}, 'ga-x', 0, 700, 0, 'linear'],
-  m:[{transform:'scale(0)'}, 'ga-m', 0, 600, 150, GA_KURVE], k:[{backgroundColor:'transparent', borderColor:'transparent'}, '', 0, 400, 300, 'ease-out']};
+  m:[{transform:'scale(0)'}, 'ga-m', 0, 600, 150, GA_KURVE], s:[{backgroundColor:'var(--line)'}, '', 0, 250, 350, 'ease-out'], k:[{backgroundColor:'transparent', borderColor:'transparent'}, '', 0, 400, 300, 'ease-out']};
 /* [Grafik, {Art: Teile}, Zusätze]: k Wert der Umschalter (ein Wechsel spielt neu ab), s ms Versatz zur Grafik davor (Zeilen untereinander),
    nul Nulllinie, v auch bei mehr als GA_MAX Teilen einzeln. Reihenfolge der Seite */
 const GA_REG = [
@@ -30,12 +30,12 @@ const GA_REG = [
   ['.vz-main', {b:'.vz-fut', z:'.vz-ctl:not(.vz-dash),.vz-atl:not(.vz-dash)', e:'.vz-dash,.vz-pk'}, {k:() => vzRng()}],
   ['.vz-tsb', {y:'[class^=vzt]:not(.vzt-neg)', u:'.vzt-neg'}, {k:() => vzRng(), nul:'.vz-zero'}],
   /* Strecke (27b) */
-  ['.trk', {y:'path:not(.trk-ov)', z:'.trk-ov'}, {k:() => trkOv}],
+  ['.trk', {b:'path:not(.trk-ov)', z:'.trk-ov'}, {k:() => trkOv}],
   ['.trk-l', {z:'.trk-ln0,.trk-ln', e:'.trk-s,.trk-e'}],
   /* Leistungsprofil (27c) */
   ['.mm-net', {m:'.mm-pa,.mm-p8', e:'.mm-dot'}, {k:() => [mmPer, mmUnit, mmCf, mmCt]}],
   ['.mm-cv', {z:'.mm-pa,.mm-p8', e:'.mm-ftp'}, {k:() => [mmPer, mmUnit, mmCf, mmCt]}],
-  ['.mm-seg', {x:':scope>i'}, {s:40}],
+  ['.mm-seg', {s:':scope>i.on'}, {s:40}],
   /* VO2max (27d), Gesundheit (25b) */
   ['.v2-ch', {b:'.v2-tb', z:'.v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl)', e:'.v2-F.v2-tr,.v2-GAl,.v2-fw:not(.v2-aus),.v2-gw:not(.v2-aus)>g,:scope>g:not(.v2-fw):not(.v2-gw)'}, {k:() => [vo2RngNow(), vo2Unit_]}],
   ['.hg-ch', {b:'.hg-band,.hg-bandl,.hg-ref', y:'.hg-bar', z:'.hg-ln', e:'.hg-gap,.hg-pt,.hg-end'}, {k:() => hgRng, v:1}],
@@ -57,7 +57,7 @@ const GA_REG = [
   ['.rcbar', {y:'rect'}, {k:() => [rcSel.y, rcSel.m]}],
   ['.rcz', {n:':scope>i'}, {k:() => [rcSel.y, rcSel.m]}],
   ['.ga-ep', {y:':scope>span'}],
-  ['.ga-pkt', {x:':scope>span'}, {s:40}],
+  ['.ga-pkt', {s:':scope>span[style*=teal]'}, {s:40}],
   ['.rzbar', {x:':scope>span'}],
   ['.ga-mf', {b:'path'}],
   ['.ga-el', {b:'polygon', z:'polyline'}],
@@ -113,7 +113,7 @@ function gaBau(el, T, o, n){
     L.forEach((p, i) => { let d = d0 + vs + sch * i, w = l, k = cls, f = kf && [{...kf, offset:0}];
       if (B) { d = vs + vor; w = Math.max(1, l * B[i] / sum); vor += l * B[i] / sum; }
       if (a === 'y' && y0 != null && +p.getAttribute('y') >= y0) k = 'ga-u';
-      if (a === 'z') { const pl = p.getAttribute('pathLength'); p.setAttribute('pathLength', '1'); r.weg.push(() => pl === null ? p.removeAttribute('pathLength') : p.setAttribute('pathLength', pl)); f = [{strokeDasharray:'1 1', strokeDashoffset:1}, {strokeDasharray:'1 1', strokeDashoffset:0}]; }
+      if (a === 'z') { const pl = p.getAttribute('pathLength'); p.setAttribute('pathLength', '1'); r.weg.push(() => pl === null ? p.removeAttribute('pathLength') : p.setAttribute('pathLength', pl)); f = [{strokeDasharray:'1 1.1', strokeDashoffset:1.05}, {strokeDasharray:'1 1.1', strokeDashoffset:0}] /* etwas über 1: sonst steht am Linienende ein Punkt */; }
       if (k) { const c = p.hasAttribute('class'); p.classList.add(k); r.weg.push(() => { p.classList.remove(k); if (!c) p.removeAttribute('class'); }); }
       const an = p.animate(f, {duration:w, delay:d, easing:ea, fill:'backwards'}); r.A.push(an); an.pause(); an.currentTime = 0; r.ms = Math.max(r.ms, d + w); }); });
   } catch (e) { gaEnde(r); throw e; }
