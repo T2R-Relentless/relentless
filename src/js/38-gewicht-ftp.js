@@ -148,7 +148,7 @@ function wfProgCard(){
     const W = 320, Hh = 90, L = 8, R = 8, T = 10, B = 14, t0 = new Date(pts[0].d + 'T12:00:00').getTime(), t1 = Math.max(t0 + 864e5, new Date(pts[pts.length - 1].d + 'T12:00:00').getTime());
     const lo = Math.min(...pts.map(x => x.v)) * .97, hi = Math.max(...pts.map(x => x.v)) * 1.03, X = d => L + (new Date(d + 'T12:00:00').getTime() - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / Math.max(.01, hi - lo) * (Hh - T - B);
     const path = pts.map((x, k) => `${k ? 'L' : 'M'}${X(x.d).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
-    svg = `<svg viewBox="0 0 ${W} ${Hh}" class="mt-2 w-full" role="img" aria-label="Verlauf W/kg"><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3.5" fill="var(--teal)"/>`).join('')}</svg>`;
+    svg = `<svg viewBox="0 0 ${W} ${Hh}" class="ga-wf mt-2 w-full" role="img" aria-label="Verlauf W/kg"><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3.5" fill="var(--teal)"/>`).join('')}</svg>`;
   }
   const a = H[0], z = H[H.length - 1], dF = a.ftp && z.ftp ? Math.round(z.ftp - a.ftp) : 0, dK = a.kg && z.kg ? Math.round((z.kg - a.kg) * 10) / 10 : 0;
   const sum = H.length < 2 ? `Aktuell ${wfSub()}.` : `Seit ${fmt(a.d)}: FTP ${dF > 0 ? '+' : ''}${dF} W, Gewicht ${dK > 0 ? '+' : ''}${wfFmt(dK, 1)} kg. Aktuell ${wfSub()}.`;

@@ -852,12 +852,9 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hg-lgk{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;color:var(--ink);font-size:.7rem}.hg-lgk .hg-le{white-space:nowrap}
 .hg-lgi{margin:4px 0 0;padding-left:18px;list-style:disc}
 .hg-bereit .hg-ict{color:#071747} /* Navy auf Ice (Weiß auf #00bcb3 reicht nicht) */
-/* Einmal aufzeichnen beim Öffnen (hgZeich); aus bei „Bewegung reduzieren“ */
+/* Linien zeichnen und einblenden (Werte-Reihe, hs-anim) */
 @keyframes hgZ{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes hgZp{from{opacity:0}}
-.hg-zeich .hg-rgf,.hg-zeich .hg-ln{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.2,.7,.2,1) both}
-.hg-zeich .hg-rgc,.hg-zeich .hg-rgk,.hg-zeich .hg-rgh,.hg-zeich .hg-pt,.hg-zeich .hg-end,.hg-zeich .hg-bar,.hg-zeich .hg-chip,.hg-zeich .hg-chipt{animation:hgZp .5s .45s ease-out both}
-@media (prefers-reduced-motion:reduce){.hg-zeich .hg-rgf,.hg-zeich .hg-ln,.hg-zeich .hg-rgc,.hg-zeich .hg-rgk,.hg-zeich .hg-rgh,.hg-zeich .hg-pt,.hg-zeich .hg-end,.hg-zeich .hg-bar,.hg-zeich .hg-chip,.hg-zeich .hg-chipt{animation:none;stroke-dasharray:none}}
 /* F58: VO2max-Grafik vereinfacht: große Testpunkte, EINE Trendlinie (Navy bzw. hell im dunklen Design), EIN Band (Spanne), Wertschild;
    Fahrten und Garmin über Chips (ausgeblendet = .v2-aus); Schrift ab 11 pt */
 .v2-neu .tx{font-size:11.5px}.v2-neu .gl0{stroke:var(--line)}.v2-ax{stroke:var(--mute);stroke-width:1}.v2-aus{display:none}
@@ -872,8 +869,6 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .v2-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:.8rem;font-weight:700}
 .v2-chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}.v2-chip[aria-pressed=true] .v2-GA{stroke:#fff}.v2-chip[aria-pressed=true] .v2-T{fill:#fff;opacity:.9}
 :root[data-theme=dark] .v2-chip[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#04212a}:root[data-theme=dark] .v2-chip[aria-pressed=true] .v2-GA{stroke:#04212a}:root[data-theme=dark] .v2-chip[aria-pressed=true] .v2-T{fill:#04212a}
-.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl){stroke-dasharray:1 1;animation:hgZ 1s cubic-bezier(.2,.7,.2,1) both}.hg-zeich .v2-tb{animation:hgZp .6s .3s ease-out both}
-@media (prefers-reduced-motion:reduce){.hg-zeich .v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl),.hg-zeich .v2-tb{animation:none;stroke-dasharray:none}}
 /* F61: Personalisierte Startseite. Werte-Reihe frei belegbar (2–8, Reihen zu 4), jeder Wert ein Knopf; Farbe je Wert fest, nie nach Wert */
 :root{--hgc-wo:#0b5560;--hgc-tsb:#56657d}:root[data-theme=dark]{--hgc-wo:#a8e6e1;--hgc-tsb:#b3bfd1}
 .hg-k-wo{--hgm:var(--hgc-wo)}.hg-k-tsb{--hgm:var(--hgc-tsb)}
@@ -920,10 +915,6 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-wz .leer .hg-rgt.hg-rgl{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 4;stroke-linecap:round;opacity:.7}
 .hs-wz .hg-spl0{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 3;stroke-linecap:round;opacity:.7}
 .hs-wz .leer .hg-rgz{color:var(--mute);font-weight:400}.hs-wz .leer .hg-rgn::before{opacity:.45}
-/* Einlaufen 0,4 s beim ersten Öffnen (hgZeich), aus bei „Bewegung reduzieren“ */
-.hs-wz.hg-zeich .hg-rgf,.hs-wz.hg-zeich .hg-spl{stroke-dasharray:1 1;animation:hgZ .4s cubic-bezier(.2,.7,.2,1) both}
-.hs-wz.hg-zeich .hg-spd,.hs-wz.hg-zeich .hg-gap,.hs-wz.hg-zeich .hg-spb{animation:hgZp .3s .2s ease-out both}
-@media (prefers-reduced-motion:reduce){.hs-wz.hg-zeich .hg-rgf,.hs-wz.hg-zeich .hg-spl,.hs-wz.hg-zeich .hg-spd,.hs-wz.hg-zeich .hg-gap,.hs-wz.hg-zeich .hg-spb{animation:none;stroke-dasharray:none}}
 .hs-kn{margin-top:4px}
 .hs-l,.hs-wl{list-style:none;margin:0;padding:0}
 .hs-z,.hs-w{display:flex;align-items:center;gap:4px;padding:4px 0;border-top:1px solid var(--line)}.hs-z:first-child,.hs-w:first-child{border-top:0}
@@ -984,6 +975,8 @@ html.nlb .ubars,html.nlb .wp-undo{bottom:calc(84px + var(--nlb))}
 .hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl{stroke-dasharray:1 1;animation:hgZ .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--hsv,0ms))}
 .hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref{animation:hgZp .5s ease-out both;animation-delay:calc(var(--d,0ms) + 700ms + var(--hsv,0ms))}
 .hs-anim .hs-gbar,.hs-anim .hs-gpl{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--b,0ms) + var(--hsv,0ms))}
+/* F79: Striche der Entkopplung wachsen von der Nulllinie, wie die Punkte (oben) aus bei „Bewegung reduzieren“ */
+@media (prefers-reduced-motion:no-preference){.hs-anim .hs-eks{transform-box:fill-box;transform-origin:bottom;animation:hsGrow .6s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + 150ms + var(--hsv,0ms))}.hs-anim .hs-eks.hs-ekn{transform-origin:top}}
 .hs-zc{display:inline-block;position:relative;color:transparent!important}.hs-zc::after{content:attr(data-c);position:absolute;right:0;top:0;color:var(--ink)} /* inline-block: sonst beginnt top:0 über der Zeile, und die Zahl rutscht am Ende nach unten */
 @media (prefers-reduced-motion:reduce){.hs-anim .hs-wb,.hs-anim .hs-i,.hs-anim .hg-rgf,.hs-anim .hg-spl,.hs-anim .hs-gl,.hs-anim .hg-spd,.hs-anim .hg-gap,.hs-anim .hg-spb,.hs-anim .hs-flp,.hs-anim .hs-fev,.hs-anim .hs-fevt,.hs-anim .hs-gref,.hs-anim .hs-gbar,.hs-anim .hs-gpl{animation:none;stroke-dasharray:none;transform:none;opacity:1}.hs-zc{color:inherit!important}.hs-zc::after{content:none}}
 /* F65: Mikrofon der Spracheingabe. Ruhig wie die Umriss-Knöpfe, während der Aufnahme rot mit Stopp-Quadrat (Form und Farbe,
@@ -1214,6 +1207,8 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .ek-wart .ek-az,.ek-wart .ek-ae,.ek-wart .ek-ax{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
 @media print{.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
+/* F79: Fixpunkte für den Aufbau aller übrigen Grafiken (27f); die Klassen gibt es nur während des Aufbaus */
+.ga-y,.ga-u,.ga-x{transform-box:fill-box}.ga-y{transform-origin:50% 100%}.ga-u{transform-origin:50% 0}.ga-x{transform-origin:0 50%}.ga-m{transform-box:view-box;transform-origin:50% 50%}
 /* F78: Gesamtplan als Zeitstrahl (46b). Alles eckig. --c: Phasenfarbe, --gzk: feine Kontur für helle Phasenfarben auf Weiß, --gzb: Schleier für „blasser“ (die Kontur bleibt) */
 #fx-gz{--gzk:rgba(11,28,73,.5);--gzb:rgba(255,255,255,.62);--gza:rgba(255,255,255,.74);--gzl:var(--gzk)}:root[data-theme=dark] #fx-gz{--gzk:transparent;--gzb:rgba(12,21,39,.35);--gza:rgba(17,29,51,.68);--gzl:rgba(147,165,187,.7)}
 .gz-kopf{padding:14px}.gz-kz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.gz-gr{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.05}.gz-fs{flex:1 1 110px}
@@ -2394,7 +2389,7 @@ const EVMIX = {
 };
 function evProfCard(p, compact){
   const r = evProfile(p); if (!r) return '';
-  const t = EVTY[r.ty], dots = v => `<span aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
+  const t = EVTY[r.ty], dots = v => `<span class="ga-pkt" aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
   const rows = [['Grundlagenausdauer', r.sc.dur], ['Lange Anstiege (Schwelle)', r.sc.lng], ['Mittlere Anstiege (VO2max)', r.sc.med], ['Spritzigkeit (Antritte, Rampen)', r.sc.spr], ['Tempohärte im Feld', r.sc.tmp]].map(([l, v]) => `<div class="flex items-center justify-between gap-2 text-sm"><span>${l}</span>${dots(v)}</div>`).join('');
   const mx = EVMIX[r.ty], peak = mx.peak || (r.ty === 'punch' ? (r.race ? 'im Wechsel eine rennnahe Woche (Over-Under mit Antritten und kurze Rampen) und eine Woche für die Dauerleistung (kurze VO2max-Intervalle und Schwelle)' : 'VO2max 30/15 und Rampen 8×1 Min.') : (r.race ? 'im Wechsel eine rennnahe Woche (Over-Under mit Antritten und maximale Antritte) und eine Woche für die Dauerleistung (kurze VO2max-Intervalle und Schwelle)' : 'VO2max 30/15 und Schwelle'));
   const facts = `${f1(p.dist)} km, ${(p.hm || 0).toLocaleString('de-DE')} hm (${f1(r.hk)} hm/km), geplante Dauer etwa ${hm2(r.tev)} Std. (${tMin(p.targetTime) && Math.abs(tMin(p.targetTime) - r.tev) > 2 ? 'aus deiner Zielzeit, auf ein realistisches Maß begrenzt' : 'nach deiner Zielzeit'}), ${r.race ? 'Rennen mit Massenstart' : 'Marathon / Radrundfahrt'}`;
@@ -3042,7 +3037,7 @@ function msChart(p){
   const W = 320, Hh = 150, X = w => 28 + (w - 1) / Math.max(1, tot - 1) * (W - 40), Y = v => 10 + (1 - (v - y0) / (y1 - y0)) * (Hh - 30);
   const band = pts.map(x => `${X(x.w).toFixed(1)},${Y(x.hi).toFixed(1)}`).join(' ') + ' ' + pts.slice().reverse().map(x => `${X(x.w).toFixed(1)},${Y(x.lo).toFixed(1)}`).join(' ');
   const tw = testWeeks(p);
-  return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Erwarteter FTP-Verlauf und Ergebnisse" style="display:block">
+  return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" class="ga-ms" role="img" aria-label="Erwarteter FTP-Verlauf und Ergebnisse" style="display:block">
     <polygon points="${band}" fill="#00bcb3" opacity=".16"/><polyline points="${pts.map(x => `${X(x.w).toFixed(1)},${Y(x.mid).toFixed(1)}`).join(' ')}" fill="none" stroke="#007f8d" stroke-width="1.5"/>
     ${tw.map(w => `<line x1="${X(w)}" x2="${X(w)}" y1="10" y2="${Hh - 20}" stroke="#e11d74" stroke-dasharray="3 3" opacity=".5"/>`).join('')}
     ${need ? `<line x1="28" x2="${W - 12}" y1="${Y(need)}" y2="${Y(need)}" stroke="#0b1c49" stroke-dasharray="5 4"/><text x="${W - 12}" y="${Y(need) - 4}" text-anchor="end" font-size="9" fill="#0b1c49">${p.goal === 'ftp' ? 'Ziel-FTP' : 'Nötig für Zielzeit'} ${Math.round(need)} W</text>` : ''}
@@ -3752,7 +3747,7 @@ function elevSvg(c){
   const pts = []; let x = 0, y = c.e0 || 0; pts.push([0, y]); c.seg.forEach(([l, g]) => { x += l; y += l * g / 1000; pts.push([x, y]); });
   const mn = Math.min(...pts.map(q => q[1])), mx = Math.max(...pts.map(q => q[1])), W = 300, Hh = 70, sx = W / x, sy = (Hh - 6) / Math.max(30, mx - mn), step = Math.ceil(pts.length / 150);
   const d = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(q => `${(q[0] * sx).toFixed(1)},${(Hh - 3 - (q[1] - mn) * sy).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="w-full" style="height:70px" role="img" aria-label="Höhenprofil der Strecke"><polygon points="0,${Hh} ${d} ${W},${Hh}" fill="#e6f7f6" stroke="none"/><polyline points="${d}" fill="none" stroke="var(--teal)" stroke-width="1.5"/></svg><div class="flex justify-between text-xs" style="color:var(--mute)"><span>${Math.round(mn)} m</span><span>höchster Punkt ${Math.round(mx)} m</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="ga-el w-full" style="height:70px" role="img" aria-label="Höhenprofil der Strecke"><polygon points="0,${Hh} ${d} ${W},${Hh}" fill="#e6f7f6" stroke="none"/><polyline points="${d}" fill="none" stroke="var(--teal)" stroke-width="1.5"/></svg><div class="flex justify-between text-xs" style="color:var(--mute)"><span>${Math.round(mn)} m</span><span>höchster Punkt ${Math.round(mx)} m</span></div>`;
 }
 /* Hinterlegte Streckenprofile: aus Pass-, Orts- und Höhendaten rekonstruiert (Stützpunkte [km, m]), auf die offiziellen Höhenmeter mit welligen Abschnitten aufgefüllt */
 function courseFromCP(e){
@@ -5073,7 +5068,7 @@ const IV_UHRM = '<svg width="19" height="12" viewBox="0 0 38 24" fill="none" str
 function exeBody(e, w, i, modal, part){
   const col = exeCol(e.score), ST = {in:['✓', '#087a5a', '#e3f6f0', 'im Ziel', 'on target'], over:['↑', '#c2410c', '#fff1e6', 'darüber', 'above'], under:['↓', '#8a5e00', '#fff6dc', 'darunter', 'below'], miss:['–', '#c0392b', '#fdeceb', 'verfehlt', 'missed'], kurz:[IV_UHR, '#1f5f9e', '#e6f0fa', 'verkürzt', 'shortened'], zeit:[IV_UHRM, '#8a5e00', '#fff6dc', 'Zeit fehlte', 'too little time']};
   const ivs = e.iv && !(e.ivz && e.ivz.z) ? `<div class="mt-3"><p class="text-xs font-semibold" style="color:var(--mute)">Deine Intervalle (Ø Watt)</p><div class="mt-1.5 flex flex-wrap gap-1.5">${e.iv.map((f, k) => { const q = ST[exeIvSt(f)] || ST.under, w = f.gw || f.w; return `<span class="px-2 py-1 text-xs font-semibold" style="position:relative;background:${esc(q[2])};color:${esc(q[1])};border:1px solid ${esc(q[1])}33">${k + 1}: ${w ? w + ' W' : '–'} <span aria-hidden="true">${q[0]}</span><span class="sr-only" data-noi18n>${wkL(q[3], q[4])}</span></span>`; }).join('')}</div></div>` : '';
-  return `<div class="flex items-center gap-3"><div class="flex shrink-0 items-center justify-center" style="width:58px;height:58px;border-radius:50%;border:4px solid ${esc(col)};color:${esc(col)}"><span class="hd text-xl font-semibold">${e.score == null ? '–' : e.score}</span></div>
+  return `<div class="flex items-center gap-3"><div class="ga-note flex shrink-0 items-center justify-center" style="width:58px;height:58px;border-radius:50%;border:4px solid ${esc(col)};color:${esc(col)}"><span class="hd text-xl font-semibold">${e.score == null ? '–' : e.score}</span></div>
     <div class="min-w-0 ${esc(modal ? 'text-left' : '')}"><p class="hd text-xl font-semibold" style="color:${esc(col)}">${e.grade}</p><p class="text-xs" style="color:var(--mute)"><span data-noi18n>${esc(e.n)}</span> · ${e.hrAvg ? 'Ø ' + e.hrAvg + ' bpm · ' : ''}${e.km > 0 ? e.km.toLocaleString(lang() === 'en' ? 'en-GB' : 'de-DE') + ' km · ' : ''}${mm(Math.round(e.sec / 60))} · TSS ${e.tss}</p></div></div>
     ${(() => { const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein') || z.startsWith('Die Abschnitte waren kürzer')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
     ${typeof vzPrBadge === 'function' ? vzPrBadge(e) : ''}${exeRowsHtml(exeRows(e, w, i), modal)}${ivs}${typeof vzRide === 'function' ? vzRide(e) : ''}${exeFbHtml(exeFbOf(e, w, i), modal)}
@@ -5385,7 +5380,7 @@ function anaBody(box = ''){
     const dayNames = SD.filter((x, i) => a.avail[i]).join(', ');
     const on = d.startH > 0;
     inner += `<p class="mt-5 font-semibold">Was deine Fahrten außerdem zeigen</p><div class="mt-2 grid grid-cols-3 gap-2">${tile(a.ftpV ? a.ftpV + ' W' : 'offen', a.ftpV ? 'FTP-Schätzung, ' + f1(a.wkg) + ' W/kg' : 'FTP-Schätzung')}${tile(f1(a.avgH) + ' h', 'pro Woche, Ø ' + a.nW + ' Wochen')}${tile(f0(a.ctl), 'Fitness (CTL)')}</div>
-    <div class="mt-4"><p class="text-sm font-semibold">Wochenstunden, letzte 12 Wochen</p><div class="mt-2 flex h-16 items-end gap-1">${bars}</div></div>
+    <div class="mt-4"><p class="text-sm font-semibold">Wochenstunden, letzte 12 Wochen</p><div class="ga-h mt-2 flex h-16 items-end gap-1">${bars}</div></div>
     <ul class="mt-4 space-y-2 text-sm" style="color:var(--mute)">
       <li><b style="color:var(--ink)">Auswertung:</b> ${a.n} ${a.n === 1 ? 'Fahrt' : 'Fahrten'}, davon ${a.pw} mit Leistungsdaten.${a.lvl ? ' Mit ' + f1(a.wkg) + ' W/kg bist du als ' + a.lvl + ' einzustufen (Faustwerte).' : ''}</li>
       <li><b style="color:var(--ink)">FTP:</b> ${a.best && a.best.mode === 'lb' ? `mindestens ${a.best.v} W. Weil nicht belegt ist, dass deine Bestwerte ausgefahren waren, liegt dein echter FTP wahrscheinlich höher.` : a.best && a.best.mode === 'hr' ? `${a.best.v} W, hochgerechnet aus Puls und Leistung auf deinen Schwellenpuls. Sicher erreicht sind mindestens ${a.best.fe.lb} W.` : a.best && a.best.mode === 'v20' ? `${a.best.v} W aus deinem belegten 20-Minuten-Wert.` : a.best && a.best.cp ? `${a.best.v} W aus deiner Leistungskurve (Critical Power ${a.best.cp.cp} W). Je mehr ausgefahrene Anstrengungen über 3 bis 20 Minuten in deinen Fahrten stecken, desto genauer.` : a.best ? `${a.best.v} W aus ${a.best.l} (${a.best.raw} W) vom ${fmt(a.best.a.day)}. Der Wert stimmt nur, wenn du in dieser Fahrt wirklich am Limit warst, etwa im Test oder Rennen. Sonst liegt der echte FTP höher.` : 'Ohne Leistungsdaten kann die App keinen FTP schätzen. Trage deinen FTP selbst ein oder mache in der ersten Woche einen 20-Minuten-Test.'}</li>
@@ -5774,7 +5769,7 @@ function cycRing(c, sz = 44, dark){
   for (let d = 2; d <= c.len + 1; d++) if (d > c.len || cycPh(d, c.len) !== cycPh(st, c.len)) { segs.push([st, d - 1, cycPh(st, c.len)]); st = d; }
   const arc = ([a, b, ph]) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${CYC[ph][1]}" stroke-width="11" stroke-dasharray="${Math.max(.5, (b - a + 1) / c.len * C - 1.5)} ${C}" stroke-dashoffset="${-(a - 1) / c.len * C}" transform="rotate(-90 50 50)" opacity="${ph === c.ph ? 1 : dark ? .45 : .32}"/>`;
   const an = (c.day - .5) / c.len * 2 * Math.PI - Math.PI / 2, mx = 50 + r * Math.cos(an), my = 50 + r * Math.sin(an), big = sz > 70;
-  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none">${segs.map(arc).join('')}<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="9" fill="${dark ? '#071747' : '#fff'}" stroke="${c.col}" stroke-width="4"/><text x="50" y="${big ? 55 : 61}" text-anchor="middle" font-size="${big ? 28 : 34}" font-weight="700" fill="${dark ? '#fff' : '#0b1c49'}">${c.day}</text>${big ? `<text x="50" y="70" text-anchor="middle" font-size="10" fill="${dark ? 'rgba(255,255,255,.7)' : '#5b6f80'}">von ${c.len}</text>` : ''}</svg>`;
+  return `<svg class="ga-zy" width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true" style="flex:none">${segs.map(arc).join('')}<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="9" fill="${dark ? '#071747' : '#fff'}" stroke="${c.col}" stroke-width="4"/><text x="50" y="${big ? 55 : 61}" text-anchor="middle" font-size="${big ? 28 : 34}" font-weight="700" fill="${dark ? '#fff' : '#0b1c49'}">${c.day}</text>${big ? `<text x="50" y="70" text-anchor="middle" font-size="10" fill="${dark ? 'rgba(255,255,255,.7)' : '#5b6f80'}">von ${c.len}</text>` : ''}</svg>`;
 }
 const cycLeg = (ks, extra) => `<div class="mt-2 flex flex-wrap text-xs" style="color:var(--mute);column-gap:12px;row-gap:4px">${ks.map(k => `<span style="display:inline-flex;align-items:center;gap:4px"><i class="cyc-dot" style="background:${esc(CYC[k][1])}"></i>${CYC[k][0][0].toUpperCase() + CYC[k][0].slice(1)}</span>`).join('')}<span style="display:inline-flex;align-items:center;gap:4px"><i class="cyc-k"></i>harte Einheit</span><span style="display:inline-flex;align-items:center;gap:4px"><i class="cyc-k cyc-l"></i>Long Ride</span>${extra || ''}<span>Umrandet: deine Beschwerdetage</span></div>`;
 function cycCell(p, ds, x, lbl){
@@ -5951,7 +5946,7 @@ function onboarding(){
   }
   }
   return `<div><div class="brand mb-6 flex items-center gap-2"><span class="hd text-2xl" style="color:#fff">Relentless<span style="color:var(--ice)">.</span></span><span aria-hidden="true" style="width:1px;height:20px;background:rgba(255,255,255,.35);margin:0 2px 0 4px"></span><img src="data:image/png;base64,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" alt="T2R – Team Relentless Riders" title="Team Relentless Riders" style="height:20px;width:auto;display:block">${langBtn(true)}</div>
-    <div class="mb-2 flex items-center gap-3" style="margin-top:.75rem"><p class="flex-1 text-sm font-semibold" style="color:var(--mute)">${S.only ? (S.only === 3 ? 'Alltag' : S.only === 4 && ev ? 'Event' : stepN[S.only - 1] || 'Plan') + ' anpassen · der Rest deines Plans bleibt' : !d.mode && !S.edit && s <= 1 ? 'Neuer Plan · Planungsart wählen' : d.mode === 'light' ? 'Schnellplanung · Schritt ' + Math.min(4, Math.max(1, s)) + ' von 4 · ' + ['Ziel', 'Stand', 'Zeit', 'Start'][Math.min(4, Math.max(1, s)) - 1] : 'Schritt ' + s + ' von ' + stepN.length + ' · ' + stepN[s - 1]}</p>${S.edit && S.p ? '<button class="ghost !px-3 !py-1.5 text-sm" onclick="' + (S.only ? 'onlyCancel()' : 'cancelEdit()') + '">Abbrechen</button>' : S.newFrom ? '<button class="ghost !px-3 !py-1.5 text-sm" onclick="cancelNew()">Abbrechen</button>' : ''}</div><div class="mb-6 h-1.5 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(!d.mode && !S.edit && s <= 1 ? 0 : d.mode === 'light' ? Math.min(4, Math.max(1, s)) * 25 : Math.round(s / stepN.length * 100))}%;background:var(--ice)"></div></div>${body}${S.p ? '' : lglLink()}</div>`;
+    <div class="mb-2 flex items-center gap-3" style="margin-top:.75rem"><p class="flex-1 text-sm font-semibold" style="color:var(--mute)">${S.only ? (S.only === 3 ? 'Alltag' : S.only === 4 && ev ? 'Event' : stepN[S.only - 1] || 'Plan') + ' anpassen · der Rest deines Plans bleibt' : !d.mode && !S.edit && s <= 1 ? 'Neuer Plan · Planungsart wählen' : d.mode === 'light' ? 'Schnellplanung · Schritt ' + Math.min(4, Math.max(1, s)) + ' von 4 · ' + ['Ziel', 'Stand', 'Zeit', 'Start'][Math.min(4, Math.max(1, s)) - 1] : 'Schritt ' + s + ' von ' + stepN.length + ' · ' + stepN[s - 1]}</p>${S.edit && S.p ? '<button class="ghost !px-3 !py-1.5 text-sm" onclick="' + (S.only ? 'onlyCancel()' : 'cancelEdit()') + '">Abbrechen</button>' : S.newFrom ? '<button class="ghost !px-3 !py-1.5 text-sm" onclick="cancelNew()">Abbrechen</button>' : ''}</div><div class="ga-b mb-6 h-1.5 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(!d.mode && !S.edit && s <= 1 ? 0 : d.mode === 'light' ? Math.min(4, Math.max(1, s)) * 25 : Math.round(s / stepN.length * 100))}%;background:var(--ice)"></div></div>${body}${S.p ? '' : lglLink()}</div>`;
 }
 
 /* ---------- Dashboard ---------- */
@@ -5969,7 +5964,7 @@ function goalCard(full = true){
   if (p.goal === 'ftp') {
     const pr = Math.min(100, Math.max(0, 100 * (p.ftp - 150) / Math.max(1, p.ftpTarget - 150)));
     return `<div class="hd text-5xl font-bold leading-none">${p.ftp}<span class="mx-2 text-xl font-medium" style="color:var(--mute)">W →</span>${p.ftpTarget}<span class="ml-1 text-xl font-medium" style="color:var(--mute)">W</span></div>
-      <div class="mt-3 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(pr)}%;background:var(--ice)"></div></div>
+      <div class="ga-b mt-3 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(pr)}%;background:var(--ice)"></div></div>
       <p class="mt-2 text-sm" style="color:var(--mute)">Ziel-FTP · ${f1(p.ftp / kg)} → ${f1(p.ftpTarget / kg)} W/kg bei ${f1(kg)} kg</p>`;
   }
   return `<div class="hd text-5xl font-bold leading-none">${hStd(S.wk ? tbWkH(p, S.wk) : p.hours)}<span class="ml-2 text-xl font-medium" style="color:var(--mute)">Std. pro Woche, überwiegend Zone 2</span></div>
@@ -6903,7 +6898,7 @@ function pOrig(plan, i){
 }
 function stateCard(){
   const p = S.p, ph = phases(p), tot = ph[ph.length - 1].to, cw = S.wk, P = ph.find(x => cw >= x.from && cw <= x.to), t = wkTag(), z = wdZahl(), state = WD_ST[z.st], satz = wdSatz(z), ist = wtIst(cw, true);
-  const bar = (v, mx, c) => `<div class="mt-1 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(mx ? Math.min(100, Math.round(100 * v / mx)) : 0)}%;background:${esc(c || 'var(--ice)')}"></div></div>`;
+  const bar = (v, mx, c) => `<div class="ga-b mt-1 h-2 overflow-hidden rounded-full" style="background:var(--line)"><div class="h-full rounded-full" style="width:${esc(mx ? Math.min(100, Math.round(100 * v / mx)) : 0)}%;background:${esc(c || 'var(--ice)')}"></div></div>`;
   const tile = (v, l, sub) => `<div class="rounded-lg p-2" style="background:var(--tint)"><div class="hd text-lg font-semibold">${v}</div><div class="text-xs" style="color:var(--mute)">${l}</div>${sub || ''}</div>`;
   const pr = Math.round(100 * (cw - 1 + (t + 1) / 7) / tot);
   const acts = allActs().filter(a => Date.now() - new Date(a.ts) < 7 * 864e5), s7 = acts.reduce((a, x) => ({n:a.n + 1, sec:a.sec + x.sec, tss:a.tss + x.tss, km:a.km + x.km}), {n:0, sec:0, tss:0, km:0});
@@ -7799,7 +7794,7 @@ function progCard(){
   const band = exp.map((e, i) => e ? `${X(i + 1).toFixed(1)},${Y(e.hi).toFixed(1)}` : null).filter(Boolean).join(' ') + ' ' + exp.map((e, i) => e ? `${X(i + 1).toFixed(1)},${Y(e.lo).toFixed(1)}` : null).filter(Boolean).reverse().join(' ');
   let step = ''; fh.forEach((q, i) => { step += (i ? ` L${X(q.w).toFixed(1)},${Y(fh[i - 1].v).toFixed(1)} ` : 'M') + `${X(q.w).toFixed(1)},${Y(q.v).toFixed(1)}`; }); step += ` L${X(cw).toFixed(1)},${Y(fh[fh.length - 1].v).toFixed(1)}`;
   const yt = [lo, Math.round((lo + hi) / 20) * 10, hi], xt = [1, ...ph.slice(1).map(x => x.from), tot].filter((v, i, a) => a.indexOf(v) === i);
-  const svg = `<svg viewBox="0 0 ${W} ${H}" class="pchart" role="img" aria-label="FTP-Verlauf">
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="pchart ga-ftp" role="img" aria-label="FTP-Verlauf">
     ${yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gl0"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" class="tx">${v}</text>`).join('')}
     ${ph.map(x => `<rect x="${X(x.from) - (x.from > 1 ? (W - L - R) / Math.max(1, tot - 1) / 2 : 0)}" y="${H - B + 4}" width="${(x.to - x.from + (x.from > 1 ? 1 : .5)) * (W - L - R) / Math.max(1, tot - 1)}" height="3" fill="${x.color}"/>`).join('')}
     ${xt.map(w => `<text x="${X(w)}" y="${H - 4}" text-anchor="middle" class="tx">${w}</text>`).join('')}
@@ -7816,7 +7811,7 @@ function progCard(){
     const mx = Math.max(...ws.map(w => Math.max(wh[w].pm, wh[w].dm)), 60), H2 = 120, bw = (W - L - R) / tot, Y2 = v => Tp + (H2 - Tp - B) * (1 - v / mx);
     let ctl = 0; const cl = []; for (let w = 1; w <= cw; w++) { const r = wh[w]; ctl += ((r ? r.dt : 0) / 7 - ctl) * (1 - Math.exp(-7 / 42)); if (r) cl.push([w, ctl]); }
     const cm = Math.max(...cl.map(c => c[1]), 1), Yc = v => Tp + (H2 - Tp - B) * (1 - v / cm * .9);
-    vol = `<p class="mt-5 font-semibold">Wochenumfang und Fitness</p><svg viewBox="0 0 ${W} ${H2}" class="pchart" role="img" aria-label="Wochenumfang">
+    vol = `<p class="mt-5 font-semibold">Wochenumfang und Fitness</p><svg viewBox="0 0 ${W} ${H2}" class="pchart ga-vol" role="img" aria-label="Wochenumfang">
       ${[0, mx].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y2(v)}" y2="${Y2(v)}" class="gl0"/><text x="${L - 4}" y="${Y2(v) + 3}" text-anchor="end" class="tx">${Math.round(v / 60)} h</text>`).join('')}
       ${ws.map(w => { const r = wh[w], x0 = L + (w - 1) * bw + bw * .15, bwi = bw * .7; return `<rect x="${x0}" y="${Y2(r.pm)}" width="${bwi}" height="${Y2(0) - Y2(r.pm)}" class="bp"/><rect x="${x0}" y="${Y2(r.dm)}" width="${bwi}" height="${Y2(0) - Y2(r.dm)}" class="bd"/>`; }).join('')}
       ${cl.length > 1 ? `<polyline points="${cl.map(([w, v]) => `${(L + (w - .5) * bw).toFixed(1)},${Yc(v).toFixed(1)}`).join(' ')}" class="ctll"/>` : ''}
@@ -8826,7 +8821,7 @@ function hsAnEkV(o){
   const [W, H0] = hsWgWH(o.g), H = H0 + 6, yb = H - 16, f = q => q.toFixed(1), V = z.L.map(r => r.dec), lo = Math.min(0, ...V), hi = Math.max(15, ...V), X = r => 4 + (sp - daysAgo(r.day)) * (W - 20) / sp, Y = v => 4 + (yb - 4) * (1 - (v - lo) / (hi - lo));
   const y0 = Y(0), m5 = gr ? `<path class="hs-ek5" d="M2 ${f(Y(5))}H${W - 12}"/>` : '';
   const s = `<path class="hs-gbl" d="M2 ${f(y0)}H${W - 12}"/><text class="hs-gax" x="${W - 2}" y="${f(y0 + 3.3)}" text-anchor="end">0</text>${m5}<text class="hs-gax" x="4" y="${H - 2}">${wkL(`vor ${wo} Wo.`, `${wo} wk ago`)}</text><text class="hs-gax" x="${W - 4}" y="${H - 2}" text-anchor="end">${wkL('heute', 'today')}</text>`
-    + z.L.map((r, i) => { const b = z.v == null || i < z.n - z.nz ? ' hs-ekb' : ''; return `<path class="hs-eks${b}" d="M${f(X(r))} ${f(y0)}V${f(Y(r.dec))}"/><circle class="hg-spd${b}" cx="${f(X(r))}" cy="${f(Y(r.dec))}" r="2.6"/>`; }).join('');
+    + z.L.map((r, i) => { const b = z.v == null || i < z.n - z.nz ? ' hs-ekb' : ''; return `<path class="hs-eks${b}${r.dec < 0 ? ' hs-ekn' : ''}" d="M${f(X(r))} ${f(y0)}V${f(Y(r.dec))}"/><circle class="hg-spd${b}" cx="${f(X(r))}" cy="${f(Y(r.dec))}" r="2.6"/>`; }).join('');
   const le = t => `<span class="hs-le">${t}</span>`, zahl = z.v == null ? '–' : ekZ(z.v), eng = !gr && zahl.length > 3;
   const lg = (z.si ? le(hsAnSi(z.si)) : '') + (gr && z.v != null ? le(`Dauer im Schnitt <span data-noi18n>${hgH(Math.round(z.sek / 60))} ${wkL('Std.', 'h')}</span>`) : '') + (gr && z.v != null && z.n > z.nz ? hsWgLg('hs-lgek', 'frühere Fahrten') : '') + (gr ? hsWgLg('hs-lg5', '5 %: Erfahrungswert, keine Grenze') : '');
   const pk = r => `<span data-noi18n>${ekZ(r.dec)} %</span>`;
@@ -10197,9 +10192,7 @@ function hgText(r, gegen){
 const hgKfOffen = r => !!(r && r.kf && r.z >= 4 && !(S.hg && S.hg.kq === r.tag));
 const hgOkZeile = t => `<p class="hg-okz mt-2 text-sm" role="status"><span aria-hidden="true">${hgIc('ok', 16)}</span><span>${t}</span></p>`;
 /* ---------- F58: gemeinsame Bauteile der Grafiken (Ring, glatte Linie, einmaliges Aufzeichnen) ---------- */
-/* Einmal aufzeichnen: nur, wenn das Element beim letzten render() noch nicht auf dem Bildschirm war (der neue Inhalt entsteht,
-   bevor der alte ersetzt wird). So zeichnet sich nichts bei jedem Tippen neu. Bei „Bewegung reduzieren“ aus (CSS). */
-const hgZeich = id => { try { return document.getElementById(id) ? '' : ' hg-zeich'; } catch (e) { return ''; } };
+/* F79: Das Aufzeichnen beim Öffnen läuft jetzt für alle Grafiken in 27f (gaLauf) */
 /* Bogen von a bis b (Anteile 0–1) auf dem 270°-Ring um (32|32), Öffnung unten */
 function hgBogen(a, b, r){
   const P = x => { const w = (135 + 270 * x) * Math.PI / 180; return `${(32 + r * Math.cos(w)).toFixed(2)} ${(32 + r * Math.sin(w)).toFixed(2)}`; };
@@ -10456,7 +10449,7 @@ function hgChart(k, n){
   const av = Z.map(q => q.v), mean = av.reduce((a, c) => a + c, 0) / av.length, u = HG_M[k][1], nz = nurHohl ? 0 : P.length - Z.length;
   const nb = !b || !b.ok ? '' : k === 'sl' ? ` Üblich: ${hgH(b.u)} Std.` : k === 'hv' ? ` Normalbereich für den 7-Tage-Schnitt: ${b.lo} bis ${b.hi} ms.` : ` Üblich: ${b.m}, auffällig ab ${b.m + 5}.`;
   return {n:P.length, zul, wenig:P.length < n * .25 ? `Werte an ${P.length} von ${n} Tagen` : '', vor:nurHohl ? HG_OHNE_SL : '',
-    html:`<svg class="hg-ch hg-neu hg-k-${HG_FARBE[k] || k}${n > 31 ? ' hg-dicht' : ''}${hgZeich('hg-cl-' + k)}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, Math.min(...av)))}. Größter Wert: ${hgNo(hgFmt(k, Math.max(...av)))}.${nb ? `<span>${nb}</span>` : ''}${nz ? ` <span>${nz} Werte zählen nicht.</span>` : ''}${nurHohl ? ` <span>${HG_OHNE_SL}</span>` : ''}</p>${hgLegKurz(k, I, LG, b)}`};
+    html:`<svg class="hg-ch hg-neu hg-k-${HG_FARBE[k] || k}${n > 31 ? ' hg-dicht' : ''}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-cl-${k}">${s}</svg><p class="sr-only" id="hg-cl-${k}"><span>${HG_M[k][0]}</span>${u ? ` (${u})` : ''}, ${n} Tage, ${P.length} Werte. Mittel: ${hgNo(hgFmt(k, mean))}. Kleinster Wert: ${hgNo(hgFmt(k, Math.min(...av)))}. Größter Wert: ${hgNo(hgFmt(k, Math.max(...av)))}.${nb ? `<span>${nb}</span>` : ''}${nz ? ` <span>${nz} Werte zählen nicht.</span>` : ''}${nurHohl ? ` <span>${HG_OHNE_SL}</span>` : ''}</p>${hgLegKurz(k, I, LG, b)}`};
 }
 /* Farbe je Messgröße (Markenfamilie, nie nach Wert): Schlaf und Schlafwert Navy, HFV Teal, Ruhepuls und Atmung Navy-Blau, Body Battery und Stress Ice dunkel,
    Bewegung Teal, Körper Navy-Blau */
@@ -10622,7 +10615,7 @@ function hgKurveSvg(){
   const sch = hgSchild(X(z[0]), Y(z[1]), String(Math.round(z[1])), [], L, W - R, T, H - B, P.slice(1).map((q, j) => [{x:X(P[j][0]), y:Y(P[j][1])}, {x:X(q[0]), y:Y(q[1])}]));
   const s = [0, 50, 100].map(v => `<line class="hg-gl" x1="${L}" x2="${W - R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tx hg-tx2" x="${L - 5}" y="${f(Y(v) + 4)}" text-anchor="end">${v}</text>`).join('') + `<line class="hg-ax" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`
     + `<path class="hg-ln" pathLength="1" d="${hgGlatt(P.map(q => ({x:X(q[0]), y:Y(q[1])})))}"/><circle class="hg-end" cx="${f(X(z[0]))}" cy="${f(Y(z[1]))}" r="5.5"/>` + sch;
-  return `<p class="hg-vt mt-3 text-sm"><span class="font-semibold">Body Battery, letzte 24 Stunden</span>${sch ? '' : hgZul('bb', String(Math.round(z[1])))}</p><svg class="hg-ch hg-neu hg-k-bb${hgZeich('hg-bk-txt')}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-bk-txt">${s}</svg><p class="hg-bkx text-xs" aria-hidden="true"><span>vor 24 Std.</span><span>zuletzt</span></p><p class="sr-only" id="hg-bk-txt">Body Battery der letzten 24 Stunden: kleinster Wert ${hgNo(lo)}, größter Wert ${hgNo(hi)}, zuletzt ${hgNo(P[P.length - 1][1])}.</p>`;
+  return `<p class="hg-vt mt-3 text-sm"><span class="font-semibold">Body Battery, letzte 24 Stunden</span>${sch ? '' : hgZul('bb', String(Math.round(z[1])))}</p><svg class="hg-ch hg-neu hg-k-bb" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="hg-bk-txt">${s}</svg><p class="hg-bkx text-xs" aria-hidden="true"><span>vor 24 Std.</span><span>zuletzt</span></p><p class="sr-only" id="hg-bk-txt">Body Battery der letzten 24 Stunden: kleinster Wert ${hgNo(lo)}, größter Wert ${hgNo(hi)}, zuletzt ${hgNo(P[P.length - 1][1])}.</p>`;
 }
 function hgAbAkt(){
   const d = hgSt().d, t = iso(0), h = hgSt(); let o = '';
@@ -11316,7 +11309,7 @@ function vzForm(){
   const out = isEv ? `<p class="mt-3 text-sm"><b>Am Renntag (${fmt(end)}):</b> Fitness etwa ${evC}, Form ${evT > 0 ? '+' : ''}${evT}, also ${state(evT)}.${evT < 5 && !hint ? ' Halte dich in den Tagen davor an die Entlastung im Plan.' : ''}</p>${hint ? `<div class="mt-2 p-2.5 text-sm" role="note" style="border:1px solid var(--line);border-left:3px solid #d9a400"><p>${esc(hint)}</p><button class="ghost mt-2 !w-auto !px-3 !py-2 text-sm" style="min-height:44px" onclick="goPg('check')">Plan-Check öffnen</button></div>` : ''}` : `<p class="mt-3 text-sm"><b>Planende (${fmt(end)}):</b> Fitness etwa ${evC}${evC > Math.round(cur.ctl) ? `, ${Math.round(evC - cur.ctl)} mehr als heute` : ''}.</p>`;
   const body = block(false); if (!body) return '';
   const fullV = vzSt.full ? `<div class="vz-fullv" role="dialog" aria-modal="true" aria-label="${esc(wkL('Formkurve im Vollbild', 'Form chart full screen'))}" data-noi18n onclick="vzOut(event, (document.querySelector('.vz-fullv .vz-info')||{}).id ? document.querySelector('.vz-fullv .vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">${wkL('Formkurve', 'Form chart')}</p>${block(true)}</div>` : '';
-  return `<section class="panel vz-card" onclick="vzOut(event, (this.querySelector('.vz-info')||{}).id ? this.querySelector('.vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">Formkurve${isEv ? ' bis zum Event' : ''}</p>
+  return `<section class="panel vz-card" id="fx-vzk" onclick="vzOut(event, (this.querySelector('.vz-info')||{}).id ? this.querySelector('.vz-info').id.slice(0,-2) : '')"><p class="hd text-xl font-semibold">Formkurve${isEv ? ' bis zum Event' : ''}</p>
     <div data-noi18n>${tiles}${body}</div>${out}${isEv ? tpShortUi() : ''}
     ${infoK('Was bedeuten die Werte?', '<span>Fitness (CTL): Trainingsstand der letzten etwa 6 Wochen.</span> <span>Ermüdung (ATL): Belastung der letzten 7 Tage.</span> <span>Form (TSB): Fitness minus Ermüdung. Über +5 bist du frisch, unter −10 wirkt das Training, unter −30 ist die Belastung hoch.</span>')}
     ${fnKlein('Geschätzt aus der Belastung (TSS) deiner Fahrten und erledigten Einheiten. Fehlen Fahrten, liegt die Fitness höher als hier gezeigt.')}</section>${fullV}`;
@@ -12573,7 +12566,7 @@ function vo2Chart(unit, rng){
   const chip = (k, on, id, ic, t) => `<button class="v2-chip" type="button"${id ? ` id="${id}"` : ''} aria-pressed="${on}" onclick="vo2ZeigT('${k}')">${sym(ic)}<span>${t}</span></button>`;
   const chips = (tpOn && !ohneTest && !fT ? chip('f', zF, '', '<circle cx="7" cy="6.5" r="2.6" class="v2-T"/>', wkL('Fahrten', 'Rides')) : '') + (gOn && (ad.length || tpOn) ? chip('g', zG, 'v2-lgG', vo2gMark(7, 6.5, 3), wkL('Garmin (Schätzung)', 'Garmin (estimate)')) : !gOn ? '' : `<span id="v2-lgG" class="v2-lgk">${sym(vo2gMark(7, 6.5, 3))}${wkL('Garmin (Schätzung)', 'Garmin (estimate)')}</span>`);
   const info = infoK(wkL('So liest du die Grafik', 'How to read the chart'), `<ul class="hg-lgi"><li>${wkL('Große Punkte: deine Testergebnisse, die Form zeigt die Testart.', 'Large markers: your test results; the shape shows the test type.')}</li><li>${wkL('Linie: Trend deiner jüngsten Testart, nur aus gültigen Werten. Sie endet beim letzten Test.', 'Line: trend of your most recent test type, from valid values only. It ends at the last test.')}</li>${bandDa ? `<li>${wkL('Band: Spanne deiner jüngsten Testart (Messunsicherheit). Unterschiede innerhalb des Bands sind keine sichere Veränderung.', 'Band: range of your most recent test type (measurement uncertainty). Differences within the band are not a reliable change.')}</li>` : ''}<li>${wkL('Fahrten: Schätzung aus gleichmäßigen Abschnitten deiner Fahrten, ungenauer als ein Test.', 'Rides: estimate from steady sections of your rides, less exact than a test.')}</li><li>${wkL('Garmin: Garmins eigene Schätzung, nur zum Vergleich.', 'Garmin: Garmin\'s own estimate, for comparison only.')}</li></ul>`);
-  return `<svg viewBox="0 0 ${W} ${H}" class="v2-ch v2-neu${typeof hgZeich === 'function' ? hgZeich('fx-v2ch') : ''}" id="fx-v2ch" role="img" aria-label="${esc(say)}">${s}</svg>${spT ? `<p class="mt-1 text-sm" id="v2-last"><b>${wkL('Zuletzt', 'Latest')}:</b> ${spT}</p>` : ''}${chips ? `<div class="v2-chips mt-2">${chips}</div>` : ''}<div class="mm-lg v2-lgk">${lg}</div>${info}`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="v2-ch v2-neu" id="fx-v2ch" role="img" aria-label="${esc(say)}">${s}</svg>${spT ? `<p class="mt-1 text-sm" id="v2-last"><b>${wkL('Zuletzt', 'Latest')}:</b> ${spT}</p>` : ''}${chips ? `<div class="v2-chips mt-2">${chips}</div>` : ''}<div class="mm-lg v2-lgk">${lg}</div>${info}`;
 }
 /* Gibt es überhaupt Werte für die Achse ohne die (ausgeblendeten) Fahrten-Punkte? */
 const vo2AchseDa = (ad, TL, zF, zG) => ad.length || TL.length || zF || zG;
@@ -13008,6 +13001,148 @@ function vo2rUi(){
     return box(`${main}${lastTx ? `<p class="mt-1 text-sm">${esc(lastTx)}</p>` : ''}${inTx}${ioTx}${muted(esc(rhr))}`);
   } catch (e) { elog(e); return ''; }
 }
+/* ---------- F79: Aufbau-Effekt für alle Datengrafiken ohne eigenen Effekt (Präfix ga) ----------
+   gaLauf() läuft genau einmal je render() (49) über die fertige Seite. Jede Grafik aus GA_REG baut sich einmal je Seitenaufruf auf, sobald
+   sie sichtbar wird, höchstens GA_MS lang. Animiert wird nur das Anfangsbild (element.animate, fill 'backwards'): Nach dem Ende gilt das
+   normale Bild, Klassen und pathLength der Laufzeit sind wieder weg. Texte und Achsen stehen immer sofort da, nichts zählt hoch.
+   Ein render() mittendrin setzt an derselben Stelle fort; fertig bleibt fertig, auch mit neuen Daten. Verschwindet die Grafik (andere Seite,
+   zugeklappt durch render), beginnt sie beim nächsten Mal neu. „Bewegung reduzieren“, ältere Browser, Druck, Fehler: sofort das Endbild.
+   Neue Grafik: eine Zeile in GA_REG (bzw. mit Grund in GA_AUS), sonst nichts. */
+const GA_MS = 900, GA_MAX = 60;
+/* Arten: Anfangs-Keyframe, Klasse für den Fixpunkt, Beginn, Dauer, Staffelung aller Teile zusammen, Verlauf
+   z durchgezogene Linie zeichnen (gestrichelte und non-scaling-stroke nur einblenden) · b Fläche einblenden · e Einzelheiten am Ende einblenden
+   y Balken wächst nach oben (mit o.nul: unter der Nulllinie nach unten) · u wächst nach unten · x wächst nach rechts · n gestapelte Teile nacheinander, ohne Lücke
+   m aus der Mitte der Grafik · k Kachel: nur Farbe einblenden, Text bleibt */
+const GA_KURVE = 'cubic-bezier(.3,.7,.2,1)', GA_ART = {
+  z:[null, '', 0, 700, 0, 'ease-in-out'], b:[{opacity:0}, '', 0, 450, 0, 'ease-out'], e:[{opacity:0}, '', 500, 350, 0, 'ease-out'],
+  y:[{transform:'scaleY(0)'}, 'ga-y', 0, 450, 400, GA_KURVE], u:[{transform:'scaleY(0)'}, 'ga-u', 0, 450, 400, GA_KURVE],
+  x:[{transform:'scaleX(0)'}, 'ga-x', 0, 500, 200, GA_KURVE], n:[{transform:'scaleX(0)'}, 'ga-x', 0, 700, 0, 'linear'],
+  m:[{transform:'scale(0)'}, 'ga-m', 0, 600, 150, GA_KURVE], k:[{backgroundColor:'transparent', borderColor:'transparent'}, '', 0, 400, 300, 'ease-out']};
+/* [Grafik, {Art: Teile}, Zusätze]: k Wert der Umschalter (ein Wechsel spielt neu ab), s ms Versatz zur Grafik davor (Zeilen untereinander),
+   nul Nulllinie, v auch bei mehr als GA_MAX Teilen einzeln. Reihenfolge der Seite */
+const GA_REG = [
+  /* Einheit (27a): Blöcke, Streifen, gefahrene Leistung; Zonenleiste; Leistung nach Zonen; Ablauf Kraft und Mobilität */
+  ['.wk.pchart,.wk.wk-mini', {y:'rect[class^=wkz],path[class^=wkz]', z:'.wk-act', e:'.wk-tf'}],
+  ['.wk-zb', {n:':scope>i'}],
+  ['.wk-box>svg.wk:not(.pchart)', {n:':scope>rect'}],
+  /* Bewertung einer Fahrt (27) */
+  ['.vzc', {b:'.vz-el,.vz-band', z:'.vz-hr,.vz-pw', e:'rect[fill-opacity],.vz-ceil'}],
+  ['.vz-zb', {x:':scope>i'}, {s:40}],
+  ['.vz-stk', {n:':scope>i'}],
+  /* Formkurve (27) */
+  ['.vz-main', {b:'.vz-fut', z:'.vz-ctl:not(.vz-dash),.vz-atl:not(.vz-dash)', e:'.vz-dash,.vz-pk'}, {k:() => vzRng()}],
+  ['.vz-tsb', {y:'[class^=vzt]:not(.vzt-neg)', u:'.vzt-neg'}, {k:() => vzRng(), nul:'.vz-zero'}],
+  /* Strecke (27b) */
+  ['.trk', {y:'path:not(.trk-ov)', z:'.trk-ov'}, {k:() => trkOv}],
+  ['.trk-l', {z:'.trk-ln0,.trk-ln', e:'.trk-s,.trk-e'}],
+  /* Leistungsprofil (27c) */
+  ['.mm-net', {m:'.mm-pa,.mm-p8', e:'.mm-dot'}, {k:() => [mmPer, mmUnit, mmCf, mmCt]}],
+  ['.mm-cv', {z:'.mm-pa,.mm-p8', e:'.mm-ftp'}, {k:() => [mmPer, mmUnit, mmCf, mmCt]}],
+  ['.mm-seg', {x:':scope>i'}, {s:40}],
+  /* VO2max (27d), Gesundheit (25b) */
+  ['.v2-ch', {b:'.v2-tb', z:'.v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl)', e:'.v2-F.v2-tr,.v2-GAl,.v2-fw,.v2-gw>g,:scope>g:not(.v2-fw):not(.v2-gw),.hg-chip,.hg-chipt'}, {k:() => [vo2RngNow(), vo2Unit_]}],
+  ['.hg-ch', {b:'.hg-band,.hg-bandl,.hg-ref', y:'.hg-bar', z:'.hg-ln', e:'.hg-gap,.hg-pt,.hg-end,.hg-chip,.hg-chipt'}, {k:() => hgRng, v:1}],
+  ['.hg-stp', {n:':scope>rect'}],
+  /* Fortschritt: Verlauf und Umfang (20), Gewicht und FTP (38), Kacheln (30a), Fitness-Checks (06) */
+  ['.ga-ftp', {b:'.band', z:'.ftpl', e:'.goal,.tdot'}],
+  ['.ga-vol', {y:'.bp,.bd', z:'.ctll'}],
+  ['.ga-wf', {z:'path', e:'circle'}],
+  ['.fo-sp', {b:'.fo-band', z:'.fo-ln', e:'.fo-lnd,.fo-pt'}],
+  ['.fo-mb', {x:':scope>i'}],
+  ['.ga-ms', {b:'polygon', z:'polyline', e:'line,circle'}],
+  /* Einfache Balken (Ziel, Schritte der Planung, Stunden je Monat, Notanzeige), Wochenbilanz (16), Stunden der letzten 12 Wochen (14) */
+  ['.ga-b', {x:':scope>*'}, {s:30}],
+  ['.wb-bar', {n:':scope>span'}],
+  ['.ga-h', {y:':scope>div>div'}],
+  /* Gesamtplan: Wochen in aufgeklappten Phasen (46b); die offene Phase hat ihren eigenen Aufbau */
+  ['details.gz-ka .gz-ws', {y:'.gz-ba i'}],
+  /* Rückblicke (31), Events (05, 32), Reisen (43b), zwei Fahrten am Tag (43d), Streckenprofil der Planung (10) */
+  ['.rcbar', {y:'rect'}, {k:() => [rcSel.y, rcSel.m]}],
+  ['.rcz', {n:':scope>i'}, {k:() => [rcSel.y, rcSel.m]}],
+  ['.ga-ep', {y:':scope>span'}],
+  ['.ga-pkt', {x:':scope>span'}, {s:40}],
+  ['.rzbar', {x:':scope>span'}],
+  ['.ga-mf', {b:'path'}],
+  ['.ga-el', {b:'polygon', z:'polyline'}],
+  /* Kacheln: Woche (20, 22), Zyklus (15) */
+  ['.wstrip', {x:'.bar'}],
+  ['.ga-zy', {b:'circle'}],
+  ['.cyc-w', {k:':scope>.cyc-c'}, {s:40}]
+];
+/* Eigener, abgenommener Aufbau (hs-anim, lbc-anim, wt-anim, fo-anim, gz-an, ekAnim): hier nie anfassen */
+const GA_ALT = '#hg-wz,.lbc,#wt-l,#fo-sky,.gz-bar,.gz-fe,.ek-g,.er-ba';
+/* Bewusst ohne Aufbau: [Grafik, Grund] */
+const GA_AUS = [
+  ['.mm-bar', 'Fortschritt einer laufenden Nachberechnung: zeigt echte Arbeit, soll nicht bei 0 neu beginnen'],
+  ['[role=progressbar]', 'Fortschritt eines laufenden Imports: zeigt echte Arbeit'],
+  ['#sqRing', 'Uhr der Übungssequenz, läuft mit der Zeit'],
+  ['.ga-note', 'fester Ring um die Note, stellt keinen Wert dar'],
+  ['.exbox svg,.exmedia,video', 'Übungsbilder und -videos'],
+  ['.hg-lz,.wk-leg svg,.v2-lgk svg,.v2-chip svg', 'Zeichen in Legenden und Knöpfen'],
+  ['svg[viewBox="0 0 24 24"],svg[viewBox="0 0 28 28"],svg[viewBox="0 0 38 24"]', 'Symbole']
+];
+/* Zustand je Grafik: Schlüssel → {t: null wartet, Zahl Startzeit, −1 fertig; ms Dauer}. gaR laufende und wartende Grafiken, gaO Beobachter */
+const gaZ = new Map(); let gaR = [], gaO = [], gaW = 0;
+const gaRuhe = () => { try { return !window.IntersectionObserver || !Element.prototype.animate || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; } };
+/* Ansicht: Seite, Woche, auf der Tageskarte der gewählte Tag, Dialog, nächste feste id (Zähler wie vz1, wk1 zählen nicht) */
+function gaOrt(el){
+  let q = el.closest('[id]'); while (q && /^(vz|wk)\d/.test(q.id)) q = q.parentElement && q.parentElement.closest('[id]');
+  return `${S.p && S.step === 0 ? pg : 'plan'}|${vw}|${el.closest('#fx-wkt') ? wtAkt : ''}|${el.closest('[role=dialog]') ? 'd' : ''}|${q ? q.id : ''}`;
+}
+function gaLauf(){
+  try {
+    gaR.forEach(r => clearTimeout(r.T)); gaR = []; gaZu(); /* die alten Elemente sind mit dem neuen Inhalt weg */
+    if (gaRuhe()) return gaZ.clear();
+    const app = document.getElementById('app'), jetzt = performance.now(), da = new Set(), nr = {}, neu = [];
+    GA_REG.forEach(([sel, T, o]) => { const L = app.querySelectorAll(sel); if (!L.length) return; const um = o && o.k ? String(o.k()) : '';
+      L.forEach(el => { if (el.closest(GA_ALT)) return;
+        const ort = gaOrt(el) + '|' + sel, n = nr[ort] = (nr[ort] || 0) + 1, key = ort + '|' + n + '|' + um; da.add(key);
+        let z = gaZ.get(key); if (!z) gaZ.set(key, z = {t:null, ms:0}); if (z.t === -1) return;
+        const v = z.t === null ? 0 : jetzt - z.t; if (z.t !== null && v >= z.ms) { z.t = -1; return; }
+        const r = gaBau(el, T, o || {}, n - 1); if (!r) { z.t = -1; return; }
+        r.z = z; z.ms = r.ms; gaR.push(r); if (z.t === null) neu.push(r); else gaStart(r, v); }); });
+    gaZ.forEach((z, k) => { if (!da.has(k)) gaZ.delete(k); });
+    if (neu.length) gaBeob(neu);
+  } catch (e) { elog(e); gaFertig(); }
+}
+/* Animationen einer Grafik anlegen, angehalten bei 0. n: wievielte Grafik dieser Art an diesem Ort */
+function gaBau(el, T, o, n){
+  let G = Object.keys(T).map(a => [a, [...el.querySelectorAll(T[a])]]).filter(g => g[1].length); if (!G.length) return null;
+  if (!o.v && G.reduce((s, g) => s + g[1].length, 0) > GA_MAX) G = [['b', [el]]];
+  const r = {el, A:[], weg:[], ms:0, T:0, aus:false}, vs = Math.min(n, 8) * (o.s || 0), nl = o.nul && el.querySelector(o.nul), y0 = nl ? +nl.getAttribute('y1') - .05 : null;
+  try { G.forEach(([a, L]) => { const [kf, cls, d0, l, st, ea] = GA_ART[a], m = L.length, sch = m > 1 ? Math.min(60, st / (m - 1)) : 0;
+    /* gestapelt: jeder Teil beginnt, wo der vorige endet, seine Dauer entspricht seiner Breite */
+    const B = a === 'n' ? L.map(p => parseFloat(p.style.width) || +p.getAttribute('width') || 0) : null, sum = B ? B.reduce((s, b) => s + b, 0) || 1 : 0; let vor = 0;
+    L.forEach((p, i) => { let d = d0 + vs + sch * i, w = l, k = cls, f = kf && [{...kf, offset:0}];
+      if (B) { d = vs + vor; w = Math.max(1, l * B[i] / sum); vor += l * B[i] / sum; }
+      if (a === 'y' && y0 != null && +p.getAttribute('y') >= y0) k = 'ga-u';
+      if (a === 'z') { const pl = p.getAttribute('pathLength'); p.setAttribute('pathLength', '1'); r.weg.push(() => pl === null ? p.removeAttribute('pathLength') : p.setAttribute('pathLength', pl)); f = [{strokeDasharray:'1 1', strokeDashoffset:1}, {strokeDasharray:'1 1', strokeDashoffset:0}]; }
+      if (k) { const c = p.hasAttribute('class'); p.classList.add(k); r.weg.push(() => { p.classList.remove(k); if (!c) p.removeAttribute('class'); }); }
+      const an = p.animate(f, {duration:w, delay:d, easing:ea, fill:'backwards'}); r.A.push(an); an.pause(); an.currentTime = 0; r.ms = Math.max(r.ms, d + w); }); });
+  } catch (e) { gaEnde(r); throw e; }
+  return r;
+}
+function gaStart(r, v){ if (r.aus) return; r.z.t = performance.now() - v; r.A.forEach(a => { a.currentTime = v; a.play(); }); r.T = setTimeout(() => gaEnde(r), Math.max(0, r.ms - v) + 40); }
+/* Endbild einer Grafik; auch beim Berühren, solange sie sich aufbaut */
+function gaEnde(r){ if (r.aus) return; r.aus = true; clearTimeout(r.T); r.A.forEach(a => { try { a.cancel(); } catch (e) { elog(e); } }); r.weg.forEach(f => f()); if (r.z) r.z.t = -1; gaR = gaR.filter(q => q !== r); }
+function gaZu(){ clearTimeout(gaW); gaO.forEach(o => o.disconnect()); gaO = []; }
+/* Alles sofort fertig zeigen */
+function gaFertig(){ gaZu(); gaR.slice().forEach(gaEnde); }
+/* Start, sobald sichtbar. Auf der Seite zählen die untersten 60 pt nicht (dort liegt die Leiste), im Dialog schon */
+function gaBeob(L){
+  const f = (E, O) => { clearTimeout(gaW); E.forEach(e => { if (!e.isIntersecting) return; O.unobserve(e.target); const r = gaR.find(q => q.el === e.target); if (r && r.z.t === null) gaStart(r, 0); }); };
+  [[L.filter(r => !r.el.closest('[role=dialog]')), '0px 0px -60px 0px'], [L.filter(r => r.el.closest('[role=dialog]')), '0px']].forEach(([R, rootMargin]) => { if (!R.length) return;
+    const o = {threshold:.3, rootMargin}; let O; try { O = new IntersectionObserver(f, {...o, root:document}); } catch (e) { O = new IntersectionObserver(f, o); } /* ältere Safari kennen document als root nicht */
+    gaO.push(O); R.forEach(r => O.observe(r.el)); });
+  gaW = setTimeout(gaFertig, 1500); /* der Beobachter meldet sich immer gleich einmal; bleibt das aus, sofort alles zeigen */
+}
+try {
+  window.addEventListener('beforeprint', gaFertig);
+  document.addEventListener('pointerdown', ev => { gaR.filter(r => r.el.hasAttribute('onpointermove') && r.el.contains(ev.target)).forEach(gaEnde); }, true);
+  const q = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)'); if (q && q.addEventListener) q.addEventListener('change', () => { if (q.matches) gaFertig(); });
+} catch (e) { elog(e); }
+/* „Wusstest du schon?“ und Neuigkeiten: zur Formkurve */
+function gaDyk(){ goPg('state'); goPg('sform'); dykFocus('fx-vzk'); }
 /* ---------- „Wusstest du schon?“: täglich ein Tipp zu einer Funktion der App ----------
    Pro Tag ein neuer Tipp (zuerst die noch nicht gesehenen), passend zum Plan: Tipps zu Funktionen, die schon genutzt werden,
    fallen weg. „Weiter“ zeigt den nächsten, ✕ blendet ihn bis morgen aus. In Einstellungen → Sprache und Hilfen abschaltbar. */
@@ -14534,7 +14669,7 @@ function seasonEvs(p){
 }
 let epSel = 'main';
 const EP_DIM = [['dur', 'Ausdauer'], ['lng', 'Lange Anstiege'], ['med', 'Mittlere Anstiege'], ['spr', 'Spritzigkeit'], ['tmp', 'Tempohärte']];
-function epBars(sc){ return `<div class="flex gap-1" aria-hidden="true">${EP_DIM.map(([k, l]) => `<span title="${esc(l)}" style="display:inline-block;width:10px;height:${esc(4 + (sc[k] || 0) * 5)}px;align-self:flex-end;background:${esc(sc[k] >= 3 ? 'var(--teal)' : sc[k] >= 2 ? 'var(--ice)' : 'var(--line)')}"></span>`).join('')}</div>`; }
+function epBars(sc){ return `<div class="ga-ep flex gap-1" aria-hidden="true">${EP_DIM.map(([k, l]) => `<span title="${esc(l)}" style="display:inline-block;width:10px;height:${esc(4 + (sc[k] || 0) * 5)}px;align-self:flex-end;background:${esc(sc[k] >= 3 ? 'var(--teal)' : sc[k] >= 2 ? 'var(--ice)' : 'var(--line)')}"></span>`).join('')}</div>`; }
 function epPage(){
   const p = S.p, all = seasonEvs(p), multi = all.length > 1;
   if (!multi) return iaNoHead(evProfCard(p)) || '<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Trag Strecke und Höhenmeter deines Events ein (Plan anpassen), dann zeigt die App das Anforderungsprofil.</p></section>';
@@ -14547,7 +14682,7 @@ function epPage(){
   const mx = k => focus.reduce((a, x) => (x.r.sc[k] || 0) > (a ? a.r.sc[k] || 0 : -1) ? x : a, null);
   const dims = EP_DIM.map(([k, l]) => { const x = mx(k); return {k, l, v:x ? x.r.sc[k] || 0 : 0, x}; });
   const top = dims.filter(d => d.v >= 2).sort((a, b) => b.v - a.v), longest = focus.reduce((a, x) => x.r.tev > a.r.tev ? x : a), types = [...new Set(focus.map(x => x.r.ty))];
-  const dots = v => `<span aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
+  const dots = v => `<span class="ga-pkt" aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
   const need = `<section class="panel p-4"><p class="eyebrow">Was deine Saison verlangt</p>
     <div class="mt-2 space-y-1.5">${dims.map(d => `<div class="flex items-center justify-between gap-2 text-sm"><span>${d.l}${d.v >= 2 && d.x ? ` <span class="text-xs" style="color:var(--mute)">(<span data-noi18n>${esc(d.x.name)}</span>)</span>` : ''}</span>${dots(d.v)}</div>`).join('')}</div>
     <p class="mt-3 text-sm">${types.length > 1 ? `Deine Formhöhepunkte sind unterschiedlich: ${types.map(t => EVTY[t][0]).join(', ')}. Deshalb richtet die App das Training vor jedem A-Event nach dessen eigenem Profil aus.` : `Alle Formhöhepunkte sind vom Typ <span>${EVTY[types[0]][0]}</span>. Das Training bleibt über die Saison gleich ausgerichtet und wird von Höhepunkt zu Höhepunkt schärfer.`} Dein längstes Event ist <b data-noi18n>${esc(longest.name)}</b> mit etwa ${hm2(longest.r.tev)} Std. In den Wochen davor werden deine Long Rides am längsten.</p>
@@ -15657,7 +15792,7 @@ function wfProgCard(){
     const W = 320, Hh = 90, L = 8, R = 8, T = 10, B = 14, t0 = new Date(pts[0].d + 'T12:00:00').getTime(), t1 = Math.max(t0 + 864e5, new Date(pts[pts.length - 1].d + 'T12:00:00').getTime());
     const lo = Math.min(...pts.map(x => x.v)) * .97, hi = Math.max(...pts.map(x => x.v)) * 1.03, X = d => L + (new Date(d + 'T12:00:00').getTime() - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / Math.max(.01, hi - lo) * (Hh - T - B);
     const path = pts.map((x, k) => `${k ? 'L' : 'M'}${X(x.d).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
-    svg = `<svg viewBox="0 0 ${W} ${Hh}" class="mt-2 w-full" role="img" aria-label="Verlauf W/kg"><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3.5" fill="var(--teal)"/>`).join('')}</svg>`;
+    svg = `<svg viewBox="0 0 ${W} ${Hh}" class="ga-wf mt-2 w-full" role="img" aria-label="Verlauf W/kg"><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3.5" fill="var(--teal)"/>`).join('')}</svg>`;
   }
   const a = H[0], z = H[H.length - 1], dF = a.ftp && z.ftp ? Math.round(z.ftp - a.ftp) : 0, dK = a.kg && z.kg ? Math.round((z.kg - a.kg) * 10) / 10 : 0;
   const sum = H.length < 2 ? `Aktuell ${wfSub()}.` : `Seit ${fmt(a.d)}: FTP ${dF > 0 ? '+' : ''}${dF} W, Gewicht ${dK > 0 ? '+' : ''}${wfFmt(dK, 1)} kg. Aktuell ${wfSub()}.`;
@@ -16200,7 +16335,7 @@ function tbSeason(){
   }
   const M = TB_MON(), mx = Math.max(1, ...tbSeaC.rows.map(r => Math.max(r.pl, r.av)));
   const row = r => `<div class="py-1.5" style="border-top:1px solid var(--line)"><div class="gz-mo"><span class="font-semibold">${M[r.m]} ${String(r.y).slice(2)}</span><span>geplant ${hStd(r.pl / 60)} Std.</span><span style="color:var(--mute)">verfügbar ${hStd(Math.round(r.av / 30) / 2)} Std.</span></div>
-    <div class="mt-1 h-2" style="background:var(--tint);position:relative"><div class="h-2" style="position:absolute;left:0;top:0;width:${(100 * r.av / mx).toFixed(1)}%;background:var(--line)"></div><div class="h-2" style="position:absolute;left:0;top:0;width:${(100 * Math.min(r.pl, mx) / mx).toFixed(1)}%;background:${r.pl > r.av * 1.1 ? '#e0464e' : 'var(--teal)'}"></div></div></div>`;
+    <div class="ga-b mt-1 h-2" style="background:var(--tint);position:relative"><div class="h-2" style="position:absolute;left:0;top:0;width:${(100 * r.av / mx).toFixed(1)}%;background:var(--line)"></div><div class="h-2" style="position:absolute;left:0;top:0;width:${(100 * Math.min(r.pl, mx) / mx).toFixed(1)}%;background:${r.pl > r.av * 1.1 ? '#e0464e' : 'var(--teal)'}"></div></div></div>`;
   return `<details class="panel gz-mon"${gzMon ? ' open' : ''} ontoggle="gzMon=this.open"><summary><span>Stunden je Monat</span>${ic('chevR', 16)}</summary><div class="gz-mi"><p class="text-xs" style="color:var(--mute)">Geplante Trainingszeit neben der verfügbaren Zeit${p.tb && p.tb.on && tbOk(p.tb) ? ' aus dem Zeitbudget (Winter und Sommer)' : ''}. Rot: mehr geplant als verfügbar.</p><div class="mt-2">${tbSeaC.rows.map(row).join('')}</div><button class="mt-2 text-sm font-semibold" style="color:var(--teal);background:none;border:0;min-height:44px" onclick="goPg('settings');goPg('set-ali')"><span class="inline-flex items-center gap-1"><span>Zeitbudget ändern</span>${ic('chevR', 16)}</span></button></div></details>`;
 }
 function tbSub(){ const tb = S.p && S.p.tb; if (!tb || !tb.on || !tbOk(tb)) return ''; return `Zeitbudget: Winter ${hStd(tb.prof.w.h)} Std., Sommer ${hStd(tb.prof.s.h)} Std. pro Woche`; }
@@ -17973,7 +18108,7 @@ function mfDayCard(w, i){
     return `<div class="py-2" style="border-top:1px solid var(--line)"><div class="flex items-center gap-2"><button class="flex min-w-0 flex-1 items-center gap-2 text-left" style="background:none;border:0;padding:0;min-height:44px" onclick="lbOpenRide('${ja(o.id)}')"><span style="color:${esc(col)}">${ic(icn, 18)}</span><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(nm)} · ${esc(o.g ? mfL(`${rs.length} Abschnitte`, `${rs.length} sections`) : o.a.n)}</span><span class="block text-xs" style="color:var(--mute)">${f1(km)} km · ${mm(Math.round(sec / 60))} · TSS ${Math.round(tssV)} · <span style="color:${esc(col)}">${esc(t)}</span></span></span></button><button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" aria-expanded="${open}" aria-label="${esc(mfL('Zuordnung ändern', 'Change assignment'))}" onclick="mfMenu=${open ? 'null' : `'w${ja(o.id)}'`};render()">${mfL('Zuordnung', 'Assign')}</button></div>
       ${s.ev && (s.ev.mfWhy || s.r.why) && L.length > 1 ? `<p class="text-xs" style="color:var(--mute)">${esc(s.ev.mfWhy || s.r.why)}</p>` : ''}${open ? mfMenuUi(o.id) : ''}</div>`; };
   const sug = m.sug && m.sug[day], A = sug && mfRide(sug[0]), B = sug && mfRide(sug[1]);
-  const mini = r => { const st = mfStream(r.id), p = st && st.ser && st.ser.p; if (!p) return ''; const mx = Math.max(1, ...p.filter(v => v != null)), n = p.length; let d = '', on = false; p.forEach((v, k) => { if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + (k / Math.max(1, n - 1) * 100).toFixed(1) + ',' + (22 - v / mx * 20).toFixed(1); on = true; }); return `<svg viewBox="0 0 100 24" width="100%" height="24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--teal)" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>`; };
+  const mini = r => { const st = mfStream(r.id), p = st && st.ser && st.ser.p; if (!p) return ''; const mx = Math.max(1, ...p.filter(v => v != null)), n = p.length; let d = '', on = false; p.forEach((v, k) => { if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + (k / Math.max(1, n - 1) * 100).toFixed(1) + ',' + (22 - v / mx * 20).toFixed(1); on = true; }); return `<svg class="ga-mf" viewBox="0 0 100 24" width="100%" height="24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--teal)" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>`; };
   const sugUi = A && B ? `<div class="mt-2 p-2.5" style="border:1px solid var(--line);border-left:3px solid var(--teal);background:var(--tint)"><p class="text-sm font-semibold">${mfL('Gehören diese Fahrten zusammen?', 'Do these rides belong together?')}</p><p class="mt-1 text-xs" style="color:var(--mute)">${mfL(`${mfClock(A)} (${mm(Math.round(A.sec / 60))}) und ${mfClock(B)} (${mm(Math.round(B.sec / 60))}), ${sug[2]} Min. Pause dazwischen. Zusammengeführt bewertet die App sie als eine Einheit, die Pause zählt nicht mit.`, `${mfClock(A)} (${mm(Math.round(A.sec / 60))}) and ${mfClock(B)} (${mm(Math.round(B.sec / 60))}), ${sug[2]} min break in between. Merged, the app evaluates them as one session; the break does not count.`)}</p>
       <div class="mt-1 grid grid-cols-2 gap-2">${[A, B].map(r => `<div>${mini(r)}</div>`).join('')}</div><div class="mt-2 flex flex-wrap gap-2">${mfBtn(`mfJoin('${ja(A.id)}','${ja(B.id)}','suggestion-accepted')`, mfL('Zusammenführen', 'Merge'), true)}${mfBtn(`mfKeepSep('${ja(A.id)}','${ja(B.id)}')`, mfL('Getrennt lassen', 'Keep separate'))}</div></div>` : '';
   const q = m.ask && m.ask[day], askOn = q && q.open && !q.done && mfUnits(day).some(u => u.key === q.unit);
@@ -27338,7 +27473,7 @@ function render(){
   /* F51: Hinweise oben (.topb) liegen vor dem Kopf, ohne dass er sie überdeckt; die Rückgängig-Leisten schweben unten (.ubars)
      und werden nach der Seite aufgebaut, damit die Coach-Karte ihre eigene Kachel melden kann (bkUndoKarte) */
   bkUndoKarte = 0; evUndoKarte = 0; const _pg = (S.p && S.step === 0) ? dashboard() : onboarding(), _ub = bkUndoBar() + mfUndoBar() + evUndoBar() + siLeiste(); /* F65: Aufnahme und Hinweise der Spracheingabe */
-  document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + siModal() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
+  document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + siModal() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); gaLauf(); /* F79: Aufbau der Grafiken */ exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
   try { document.documentElement.classList.toggle('modal-open', !!document.querySelector('#app .exov')); } catch (e) { elog(e); }
   flashIdx = null; wtMerk(); fkAfter(_fk, _fs);
   try { copuSoon(); } catch (e) { elog(e); } /* 18d: Push-Sätze nach Start und Planänderung abgleichen (gebündelt) */

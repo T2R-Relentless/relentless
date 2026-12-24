@@ -184,7 +184,7 @@ function progCard(){
   const band = exp.map((e, i) => e ? `${X(i + 1).toFixed(1)},${Y(e.hi).toFixed(1)}` : null).filter(Boolean).join(' ') + ' ' + exp.map((e, i) => e ? `${X(i + 1).toFixed(1)},${Y(e.lo).toFixed(1)}` : null).filter(Boolean).reverse().join(' ');
   let step = ''; fh.forEach((q, i) => { step += (i ? ` L${X(q.w).toFixed(1)},${Y(fh[i - 1].v).toFixed(1)} ` : 'M') + `${X(q.w).toFixed(1)},${Y(q.v).toFixed(1)}`; }); step += ` L${X(cw).toFixed(1)},${Y(fh[fh.length - 1].v).toFixed(1)}`;
   const yt = [lo, Math.round((lo + hi) / 20) * 10, hi], xt = [1, ...ph.slice(1).map(x => x.from), tot].filter((v, i, a) => a.indexOf(v) === i);
-  const svg = `<svg viewBox="0 0 ${W} ${H}" class="pchart" role="img" aria-label="FTP-Verlauf">
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="pchart ga-ftp" role="img" aria-label="FTP-Verlauf">
     ${yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gl0"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" class="tx">${v}</text>`).join('')}
     ${ph.map(x => `<rect x="${X(x.from) - (x.from > 1 ? (W - L - R) / Math.max(1, tot - 1) / 2 : 0)}" y="${H - B + 4}" width="${(x.to - x.from + (x.from > 1 ? 1 : .5)) * (W - L - R) / Math.max(1, tot - 1)}" height="3" fill="${x.color}"/>`).join('')}
     ${xt.map(w => `<text x="${X(w)}" y="${H - 4}" text-anchor="middle" class="tx">${w}</text>`).join('')}
@@ -201,7 +201,7 @@ function progCard(){
     const mx = Math.max(...ws.map(w => Math.max(wh[w].pm, wh[w].dm)), 60), H2 = 120, bw = (W - L - R) / tot, Y2 = v => Tp + (H2 - Tp - B) * (1 - v / mx);
     let ctl = 0; const cl = []; for (let w = 1; w <= cw; w++) { const r = wh[w]; ctl += ((r ? r.dt : 0) / 7 - ctl) * (1 - Math.exp(-7 / 42)); if (r) cl.push([w, ctl]); }
     const cm = Math.max(...cl.map(c => c[1]), 1), Yc = v => Tp + (H2 - Tp - B) * (1 - v / cm * .9);
-    vol = `<p class="mt-5 font-semibold">Wochenumfang und Fitness</p><svg viewBox="0 0 ${W} ${H2}" class="pchart" role="img" aria-label="Wochenumfang">
+    vol = `<p class="mt-5 font-semibold">Wochenumfang und Fitness</p><svg viewBox="0 0 ${W} ${H2}" class="pchart ga-vol" role="img" aria-label="Wochenumfang">
       ${[0, mx].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y2(v)}" y2="${Y2(v)}" class="gl0"/><text x="${L - 4}" y="${Y2(v) + 3}" text-anchor="end" class="tx">${Math.round(v / 60)} h</text>`).join('')}
       ${ws.map(w => { const r = wh[w], x0 = L + (w - 1) * bw + bw * .15, bwi = bw * .7; return `<rect x="${x0}" y="${Y2(r.pm)}" width="${bwi}" height="${Y2(0) - Y2(r.pm)}" class="bp"/><rect x="${x0}" y="${Y2(r.dm)}" width="${bwi}" height="${Y2(0) - Y2(r.dm)}" class="bd"/>`; }).join('')}
       ${cl.length > 1 ? `<polyline points="${cl.map(([w, v]) => `${(L + (w - .5) * bw).toFixed(1)},${Yc(v).toFixed(1)}`).join(' ')}" class="ctll"/>` : ''}
