@@ -40,11 +40,14 @@ test('Ötztaler: Obergrenzen je Anstieg nach Fahrzeit, Abfahrten ohne Watt, Absc
   eq(X.tev, 615, 'Eventdauer 10:15 Std.');
   /* Fachregel 1.2: [km, Beginn, Ende in Min., Watt] */
   const soll = [[31, 48, 60, 180], [32.8, 60, 148, 200], [91, 203, 243, 200], [109, 254, 299, 200], [141, 321, 414, 188], [177, 435, 582, 188], [209, 586, 595, 188]];
+  /* km 0 bis 31 fällt im Mittel nur 1,8 %: dort wird getreten. Echte Pässe bleiben Abfahrten, jede mit mindestens 2 % */
+  eq(X.A[0].k, 'f', 'Start'); ok(X.A[0].km1 > 25, 'bis km ' + X.A[0].km1); X.A.filter(q => q.k === 'd').forEach(q => ok(q.g <= -.02, `Abfahrt ab km ${q.km0}: ${q.g}`)); eq(X.A.filter(q => q.k === 'd').map(q => Math.round(q.km0)), [50, 126, 157, 206, 211], 'Abfahrten der Pässe');
   eq(C.length, soll.length, 'Anstiege (der erste geteilt)'); C.forEach((q, i) => { const s = soll[i]; near(q.km0, s[0], .5, 'km'); near(q.t0, s[1], 2, 'Beginn ab km ' + s[0]); near(q.t0 + q.min, s[2], 2, 'Ende ab km ' + s[0]); eq(W(q.z), s[3], 'Obergrenze ab km ' + s[0]); });
   eq([X.A[0].km0, X.A[0].a, X.A[X.A.length - 1].b], [0, 0, X.n]); near(X.A[X.A.length - 1].km1, 227, .1, 'Ende am Ziel'); X.A.forEach((q, i) => { ok(q.b > q.a, 'nicht leer'); if (i) { eq(q.a, X.A[i - 1].b, 'lückenlos'); near(q.t0, X.A[i - 1].t0 + X.A[i - 1].min, .01, 'Zeit lückenlos'); } });
   near(X.A.reduce((s, q) => s + q.min, 0), 615, .5, 'Zeiten zusammen');
   a.page('ev-pace'); const Z = [...egD(a).querySelectorAll('.eg-se')].map(z => z.textContent.replace(/\s+/g, ' ')); eq(Z.length, X.A.length, 'eine Zeile je Abschnitt');
-  Z.forEach((z, i) => { const q = X.A[i]; if (q.k === 'd') { ok(/Rollen lassen, bei Bedarf locker mittreten/.test(z), z); ok(!/\d W\b/.test(z), 'Abfahrt ohne Watt: ' + z); } else if (q.k === 'c') ok(z.includes(`bis ${W(q.z)} W`) && !/\d–\d+ W/.test(z), 'nur Obergrenze: ' + z); else ok(z.includes('160–180 W'), z); });
+  Z.forEach((z, i) => { const q = X.A[i]; if (q.k === 'd') { ok(/rollen$/.test(z), z); ok(!/\d W\b/.test(z), 'Abfahrt ohne Watt: ' + z); } else if (q.k === 'c') ok(z.includes(`bis ${W(q.z)} W`) && !/\d–\d+ W/.test(z), 'nur Obergrenze: ' + z); else ok(z.includes('160–180 W'), z); });
+  ok(/Abfahrten: rollen lassen, bei Bedarf locker mittreten\./.test(a.text()), 'einmal über der Liste'); eq((a.text().match(/bei Bedarf locker mittreten/g) || []).length, 1);
   ok(a.text().includes(a.$('paceTxt(S.p, evProfile(S.p))')), 'Satz bleibt auf der Seite'); ok(/Im Windschatten liegst du meist darunter\. Das sind Obergrenzen, keine Mindestwerte\./.test(a.text()), 'Hinweis Feld'); a.noErrors();
 });
 
@@ -93,8 +96,9 @@ test('Satz widerspricht nie dem Urteil: Zielzeiten im Minutenraster, letztes Urt
   for (const [d, von, bis] of [[{}, 170, 280], [EG_KURZ, 420, 580], [{dist:40, hm:100, targetTime:'1:05'}, 50, 90]]) { egPlan(a, d);
     const L = egJ(a, `(() => { const p = S.p, o = []; for (const lev of [{}, {fuel:true, pace:true, caf:true}]) { p.lev = lev; for (const v of [null, 0, 1, 2]) for (let t = ${von}; t <= ${bis}; t++) { p.targetTime = hm2(t); p.pcV = v; const c = planCheck(p, true), n = egNeed(p, t, c.tev, c.pen, egDraft(p)), l = egLage(n, c.base.mid, c.verdict); o.push([t, v, c.verdict, n, c.base.mid, egSatz(p, c, n, l)]); } } return o; })()`);
     for (const [t, v, u, need, mid, s] of L) { n++; const w = `${t} Min., vorher ${v}, ${u}, nötig ${need}, Prognose ${mid}: ${s}`;
-      if (u === 'ok') ok(!/fehl|noch nicht/.test(s), w); else ok(!/Puffer|reicht es am|hast du/.test(s), w);
-      if ((u === 'ok' && need > mid) || (u !== 'ok' && need < mid)) { grenz++; ok(/^Grenzfall: Prognose und Ziel liegen praktisch gleichauf\. Die Prognosezeit ist auf 5 Minuten aufgerundet\.$/.test(s), w); }
+      const gr = (u === 'ok' && need > mid) || (u !== 'ok' && need < mid); /* Grenzfall: Wortlaut unten zeichengenau, sonst nie gegen das Urteil */
+      if (gr) ok(!/ W\b/.test(s), w); else if (u === 'ok') ok(!/fehl|noch nicht/.test(s), w); else ok(!/Puffer|reicht es am|hast du/.test(s), w);
+      if (gr) { grenz++; eq(s, Math.abs(need - mid) <= Math.max(5, mid * .02) ? 'Grenzfall: Prognose und Ziel liegen praktisch gleichauf. Die Prognosezeit ist auf 5 Minuten aufgerundet.' : need < mid ? 'Rechnerisch reicht es. Das Urteil bleibt vorsichtig, weil die App die Prognosezeit auf 5 Minuten aufrundet und das Urteil nicht bei jeder kleinen Änderung wechselt.' : 'Rechnerisch fehlt noch etwas. Das Urteil wechselt erst bei einer deutlicheren Änderung.', w); }
       else if (Math.abs(need - mid) <= Math.max(5, mid * .02)) eq(/ W\b/.test(s), false, 'ohne Wattdifferenz: ' + w); else ok(s.includes(`etwa ${Math.abs(need - mid)} W`), w); } }
   ok(n > 2400 && grenz > 10, `${n} Fälle, ${grenz} Grenzfälle`); a.noErrors();
 });
@@ -180,10 +184,10 @@ test('375 pt: nichts läuft über, Beschriftungen überlagern sich nie, Tippflä
 });
 
 test('Englisch: keine fehlende Übersetzung auf den vier Seiten in allen Sonderfällen', async () => {
-  const a = await boot(); a.w.__iMiss = new Map(); await a.en(); const go = (d, js) => { egPlan(a, d, `S.lang = 'en'; ${js || ''}`); a.w.__iMiss.clear(); /* unten ausgenommen: Lücken von vor F80 (Zielwahl-Fenster, Faktenzeile, Einheiten), Eventnamen und in beiden Sprachen gleiche Angaben */ for (const k of ['ev-goal', 'ev-pace', 'ev-prof', 'ev-fuel']) a.page(k); a.$('evFT = 1; render()');
-    const m = [...a.w.__iMiss.keys()].filter(x => !/Radmarathon|Ötztaler|Ziel erreichbar|geringsten Mehraufwand|Bei einem langen Event|gezielte Intervalle|\{0\}[×:]|· aktuell|geplante Dauer etwa|^\{0\}–\{1\} mg$/.test(x)); eq(m, [], JSON.stringify(d) + (js || '')); };
+  const a = await boot(); a.w.__iMiss = new Map(); await a.en(); const go = (d, js) => { egPlan(a, d, `S.lang = 'en'; ${js || ''}`); a.w.__iMiss.clear(); /* ausgenommen nur Eventnamen und eine Lücke von vor F80 (Beispieleinheit im Zielwahl-Fenster) */ for (const k of ['ev-goal', 'ev-pace', 'ev-prof', 'ev-fuel']) a.page(k); a.$('evFT = 1; render()');
+    const m = [...a.w.__iMiss.keys()].filter(x => !/Radmarathon|Ötztaler|^\{0\}: Grundlage mit Sprints/.test(x)); eq(m, [], JSON.stringify(d) + (js || '')); };
   for (const t of ['2:40', '3:25', '3:42', '3:45', '4:30']) go({targetTime:t}); go({tgtMan:false, targetTime:''}); go({targetTime:'3:25'}, "S.p.ftpHk = 'geschaetzt'"); go(EG_OETZ); go(EG_OETZ, 'S.p.noPwr = true; S.p.lthr = 168'); go(EG_OETZ, 'S.p.course.laps = 6'); go({dist:300, hm:2000, targetTime:'15:00'}); go({dist:40, hm:100, targetTime:'1:05', birthDate:'2010-01-01'}); go({dist:'', hm:'', tgtMan:false, targetTime:''}); go({}, 'S.p.eventDate = iso(-1)');
-  egPlan(a, EG_OETZ, "S.lang = 'en'"); ok(/up to 200 W/.test(a.page('ev-pace')) && /Let it roll/.test(a.text())); ok(!/\b(gap|you lack|reached|achieved|therefore)\b/i.test((a.page('ev-prof'), egTx(a, '.eg-anl, .eg-da').join()))); a.noErrors();
+  egPlan(a, EG_OETZ, "S.lang = 'en'"); ok(/up to 200 W/.test(a.page('ev-pace')) && /Descents: coast, pedal easily if needed\./.test(a.text())); ok(!/\b(gap|you lack|reached|achieved|therefore)\b/i.test((a.page('ev-prof'), egTx(a, '.eg-anl, .eg-da').join()))); a.noErrors();
 });
 
 test('Altdaten: Plan aus der Zeit vor F80 und Pläne ohne Event öffnen alle Seiten fehlerfrei', async () => {
@@ -193,4 +197,38 @@ test('Altdaten: Plan aus der Zeit vor F80 und Pläne ohne Event öffnen alle Sei
 
 test('Hinweis „Wusstest du schon?“ führt zur Skala, Neuigkeiten nennen die Seiten', async () => {
   const a = await egApp({}); a.$('DYK_FN.dykEgz()'); await a.tick(120); eq(a.$('pg'), 'ev-goal'); ok(egD(a).getElementById('fx-egz')); ok(a.$("DYK.some(x => x[0] === 'egz')") && a.$('!!WN_DATA[APP_VERSION]')); a.noErrors();
+});
+
+test('Laufender Plan: Einordnung rechnet mit den restlichen Wochen, mit und ohne eigene Zielzeit gleich', async () => {
+  const a = await egApp({eventDate:'2027-02-14', targetTime:'3:30'}); a.$('S.p.pcV = null'); const st = a.$('S.p.start'), [y, m, d] = st.split('-').map(Number); a.setNow(at(y, m, d + 70, 10)); a.$('S.wk = curWeek(S.p)'); ok(a.$('S.wk') > 5, 'laufender Plan, Woche ' + a.$('S.wk'));
+  const v = js => egJ(a, `(o => o && [o.t, o.ftp, o.lo, o.hi, o.tPlan])(${js})`), soll = v('ambTarget(S.p)'); eq(v('ambTarget(S.p, planCheck(S.p, true))'), soll, 'Plan selbst'); eq(v("ambTarget({...S.p, targetTime:'3:30'}, planCheck(S.p, true))"), soll, 'Kopie mit eigener Zielzeit');
+  a.page('ev-goal'); ok(a.voll().includes(`sind etwa ${soll[1]} W möglich`), 'Seite nennt ' + soll[1] + ' W'); a.$('S.p.evMyT = pcTgt(S.p); S.p.tgtMan = false'); a.page('ev-goal'); ok(a.voll().includes(`sind etwa ${soll[1]} W möglich`), 'mit evMyT'); a.noErrors();
+});
+
+test('Zeitfahren über 40 km, Ziel 1:09: kein „praktisch gleichauf“ bei großem Abstand', async () => {
+  const a = await egApp({dist:40, hm:100, targetTime:'1:09'}); for (const vor of [null, 1, 2]) { a.$(`S.p.pcV = ${vor}`); const {need, mid} = egJ(a, '{need:egNeedP(S.p, 69), mid:planCheck(S.p, true).base.mid}'); a.$(`S.p.pcV = ${vor}`); a.page('ev-goal'); const gl = /praktisch gleichauf/.test(a.text()); ok(mid - need > 10, `großer Abstand: ${need}, ${mid}`); ok(!gl, `nötig ${need}, Prognose ${mid}`); } a.noErrors();
+});
+
+test('Überschrift der Einordnung passt immer zur Marke; Zielzeit-Knöpfe sichtbar, Rechnung eingeklappt', async () => {
+  const a = await egApp({}), K = {}; for (let m = 170; m <= 300; m += 2) for (const vor of [null, 2]) { a.$(`S.p.targetTime = hm2(${m}); S.p.pcV = ${vor}`); a.page('ev-goal'); const k = egTx(a, '.eg-ein h2')[0], ma = egTx(a, '.eg-ma')[0], w = `${m} Min., ${ma}: ${k}`; K[k.replace(/\d+:\d+/, 'x')] = 1;
+    ok(!(ma === 'Auf Kurs' && /mehr Training/.test(k)), w); ok(!/Zwischenziel|Verglichen mit/.test(egTx(a, '.eg-ein')[0]), w); if (/^Mit deinem aktuellen Plan/.test(k)) eq(ma, 'Auf Kurs', w); }
+  eq(Object.keys(K).sort(), ['Auch mit mehr Training ein großer Schritt. Realistisch wären etwa x Std.', 'Auch mit mehr Training sehr ehrgeizig', 'Mit deinem aktuellen Plan erreichbar', 'Mit mehr Training erreichbar', 'Schon mit deinem heutigen Stand machbar']);
+  a.$("S.p.targetTime = '3:10'; S.p.pcV = null"); a.page('ev-goal'); eq(egD(a).querySelector('.eg-ein > details').open, false); [...egD(a).querySelectorAll('.eg-ein button')].forEach(b => ok(!b.closest('details'), 'Knopf eingeklappt: ' + b.textContent)); ok(egD(a).querySelectorAll('.eg-ein button').length); a.noErrors();
+});
+
+test('Ohne Leistungsmesser: Einordnung in Prozent statt Watt, Watt nur in „Rechenmodell und Annahmen“', async () => {
+  const a = await egApp({}, 'S.p.noPwr = true'); for (const t of ['3:10', '3:40', '4:15', '5:30']) { a.$(`S.p.targetTime = '${t}'; S.p.pcV = null`); a.page('ev-goal'); const e = egD(a).querySelector('.eg-ein').cloneNode(true), m = e.querySelector('details details').cloneNode(true); e.querySelector('details details').remove(); const s = e.textContent.replace(/\s+/g, ' ');
+    ok(!/\d\s?W\b|W\/kg/.test(s), t + ': ' + s); const pz = egJ(a, `Math.round((egNeedP(S.p, tMin('${t}')) / S.p.ftp - 1) * 100)`); ok(pz > 0 ? s.includes(`etwa ${pz} % mehr Dauerleistung, als die App heute bei dir schätzt.`) : /reicht die Dauerleistung, die die App heute bei dir schätzt\./.test(s), `${t}, ${pz} %: ${s}`); ok(/Die Wattwerte sind aus deinen Angaben geschätzt, nicht gemessen\./.test(m.textContent) && /\d W/.test(m.textContent)); }
+  ok(/Fahrzeit: links schneller, rechts langsamer/.test(a.text())); a.noErrors();
+});
+
+test('Nach dem Event überall „Event vorbei“; Renntag: Mengen einmal, Dauer und Salz sichtbar; Frühstück unter 18 ohne Gramm', async () => {
+  const a = await egApp(EG_OETZ); a.$('evFT = 1'); a.page('ev-fuel'); a.$('evFT = 1; render()'); eq(egTx(a, '.eg-start')[0].replace(/\s+/g, ' '), 'Start Ziel gegen 16:45 Uhr10:15 Std.'); eq(egD(a).querySelectorAll('.fstrip').length, 0, 'keine Chips'); ok(/Salz:/.test(a.text())); ok(egTx(a, '.eg-fu .eg-t').some(t => /^\d+ Gels$/.test(t)) && egTx(a, '.eg-fu .eg-t').some(t => /^\d+ Riegel$/.test(t)), 'Summen an den Symbolzeilen'); ok(/115–190 g/.test(a.text()), 'Frühstück auf 5 g');
+  a.$("S.p.birthDate = '2011-01-01'; render()"); const f = [...egD(a).querySelectorAll('.eg-st')].find(d => /Frühstück/.test(d.textContent)); eq(f.querySelector('.eg-we').textContent, ''); ok(/Zum Beispiel/.test(f.textContent) && !/\d\s?g\b/.test(f.textContent), f.textContent);
+  a.$("S.p.birthDate = '1985-01-01'; S.p.eventDate = iso(-1)"); a.page('event'); ok(/Event vorbei/.test(a.voll()) && !/0 Tage bis|Zielzeit: /.test(a.voll())); a.noErrors();
+});
+
+test('Rechenbeispiele der Fachabnahme: 251 W bei Prognose 248 W; Woche 11 von 14 mit 4 Restwochen, 243 W und 3:50 Std.', async () => {
+  const a = await egApp({...EG_KURZ, avail:[false, true, false, true, false, true, true], longDay:6, hours:5, dayMin:[60, 60, 60, 60, 60, 60, 120]}, 'S.p.lev = {}'); eq(egJ(a, "[egNeedP(S.p, tMin('8:10')), planCheck(S.p, true).base.mid]"), [251, 248]);
+  egPlan(a, {weight:75, hours:8, targetTime:'3:30', eventDate:'2027-02-14'}); const [y, m, d] = a.$('S.p.start').split('-').map(Number); a.setNow(at(y, m, d + 70, 10)); a.$('S.wk = curWeek(S.p)'); eq(egJ(a, "[S.wk, planStats(S.p).tot]"), [11, 14]); eq(egJ(a, "(q => [q.weeks, q.ftp, hm2(q.t)])(ambTarget({...S.p, targetTime:'3:30'}, planCheck(S.p, true)))"), [4, 243, '3:50']); a.noErrors();
 });

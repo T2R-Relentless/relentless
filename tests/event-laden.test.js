@@ -23,7 +23,7 @@ test('Stufen bei 50, 60, 75 und 95 kg: genau an 8, 10 und 12 g pro kg und je 5 g
     const kopf = g => { a.$(`S.kl = {[iso(0)]:{m:{}, x:{}, g:${g}}}; egKlNeu()`); return elKopf(a); };
     const vor = g => `${de(g)} g | von ${z} heute | `;
     for (const [g, t] of [[5, `noch etwa ${de(lo - 5)} g bis zum Zielbereich`], [ok8 - 5, `noch etwa ${de(lo - ok8 + 5)} g bis zum Zielbereich`], [ok8, 'Gut versorgt'], [ok8 + 5, 'Gut versorgt'], [lo - 5, 'Gut versorgt'], [lo, 'Im Zielbereich'], [lo + 5, 'Im Zielbereich'], [hi - 5, 'Im Zielbereich'], [hi, 'Im Zielbereich'], [hi + 5, 'Das reicht für heute. Mehr bringt keinen Vorteil.']]) eq(kopf(g), vor(g) + t, `${kg} kg, ${g} g`);
-    a.$('delete S.kl; egKlNeu()'); ok(elBox(a).innerText.includes('Ziel heute') && elKopf(a).includes(z)); eq(/Für dich reicht weniger, lass eine Zwischenmahlzeit weg/.test(elBox(a).innerText), kg === 50, kg + ' kg: Beispieltag über dem Ziel');
+    a.$('delete S.kl; egKlNeu()'); ok(elBox(a).innerText.includes('Ziel heute') && elKopf(a).includes(z)); ok(!/Für dich reicht weniger/.test(elBox(a).innerText)); eq(/Alle Mahlzeiten zusammen wären mehr, als du brauchst\. Such dir aus, was dir schmeckt\./.test(elBox(a).innerText), kg === 50, kg + ' kg: Beispieltag über dem Ziel');
   }
   /* über dem Ziel: Balken endet am Rand, gleiche Farben */
   a.$('S.p.weight = 50; S.kl = {[iso(0)]:{m:{f:1.5, mi:1.5, a:1.5, v:1.5}, x:{re:5}, g:300}}; egKlNeu()'); elBox(a).querySelectorAll('.eg-kb rect').forEach(r => ok(+r.getAttribute('x') + +r.getAttribute('width') <= 340.5, 'Balken im Rand')); elBox(a).querySelectorAll('.eg-kb .eg-sb').forEach(r => ok(/^eg-sb eg-f[03]\b/.test(r.getAttribute('class')), r.getAttribute('class')));
@@ -31,7 +31,7 @@ test('Stufen bei 50, 60, 75 und 95 kg: genau an 8, 10 und 12 g pro kg und je 5 g
 });
 
 test('Beispieltag vor den Ladetagen: 50 kg weniger, 60 kg reicht, 75 kg Flaschen, 95 kg größere Portionen', async () => {
-  const a = await elApp({}, 5); for (const [kg, re] of [[50, /Für dich reicht weniger, lass eine Zwischenmahlzeit weg\./], [60, /Das reicht für dich\./], [75, /Im Beispiel fehlen für dich etwa 85 g: 3 zusätzliche Flaschen/], [95, /Im Beispiel fehlen für dich etwa 285 g\. Am einfachsten sind größere Portionen bei jeder Mahlzeit/]]) { const t = elTag(a, 5, `S.p.weight = ${kg}`); ok(re.test(t), kg + ' kg'); ok(/Vorschlag zum Nachessen/.test(t) && /≈ 665 g/i.test(t)); } a.noErrors();
+  const a = await elApp({}, 5); for (const [kg, re] of [[50, /Für dich reicht weniger, lass eine Zwischenmahlzeit weg\./], [60, /Das reicht für dich\./], [75, /Im Beispiel fehlen für dich etwa 85 g: 3 zusätzliche Flaschen/], [95, /Im Beispiel fehlen für dich etwa 285 g\. Am einfachsten sind größere Portionen bei jeder Mahlzeit/]]) { const t = elTag(a, 5, `S.p.weight = ${kg}`); ok(re.test(t), kg + ' kg'); ok(/Vorschlag zum Nachmachen/.test(t) && /≈ 665 g/i.test(t)); } a.noErrors();
 });
 
 test('Ab 20 Uhr unter 8 g pro kg kein „noch“, darüber bleiben die Stufen', async () => {
@@ -42,7 +42,7 @@ test('Ab 20 Uhr unter 8 g pro kg kein „noch“, darüber bleiben die Stufen', 
 test('Alles antippen und zurücknehmen ergibt den Anfangszustand; Summe = Segmente = Kopf; nie „0 g“', async () => {
   const a = await elApp(), html = elBox(a).innerHTML, seg = () => a.$('egKlTeile(egKlSt()[iso(0)]).reduce((s, x) => s + x[2], 0)'), kopf = () => +elKopf(a).split(' g')[0].replace('.', ''); ok(!/(^|\s)0 g/.test(elBox(a).innerText)); eq(elKl(a), 'null'); let soll = 0;
   for (const [k, g] of [['f', 130], ['v', 120], ['mi', 150], ['n', 85], ['a', 130], ['s', 50]]) { elTipp(a, 'm' + k); soll += g; eq([elSum(a), seg(), kopf()], [soll, soll, soll], k); eq(elQ(a, 'm' + k).getAttribute('aria-pressed'), 'true'); } eq(soll, 665);
-  elTipp(a, 'pf0.5'); eq(elSum(a), 600, 'Frühstück halb'); elTipp(a, 'pf1.5'); eq(elSum(a), 730, 'eineinhalb'); eq(elQ(a, 'pf1.5').getAttribute('aria-pressed'), 'true'); eq([...elBox(a).querySelectorAll('.eg-po')][0].innerText.replace(/\s+/g, ' ').trim(), 'halb ganz eineinhalb', 'keine doppelte Portion');
+  eq(elBox(a).querySelectorAll('.eg-po').length, 1, 'Portionen nur bei der zuletzt angetippten'); eq(elQ(a, 'of').innerText.replace(/\s+/g, ' ').trim(), '≈ 130 g ganz · ändern'); elTipp(a, 'of'); eq(elBox(a).querySelectorAll('.eg-po').length, 1); elTipp(a, 'pf0.5'); eq(elSum(a), 600, 'Frühstück halb'); elTipp(a, 'pf1.5'); eq(elSum(a), 730, 'eineinhalb'); eq(elQ(a, 'pf1.5').getAttribute('aria-pressed'), 'true'); eq([...elBox(a).querySelectorAll('.eg-po')][0].innerText.replace(/\s+/g, ' ').trim(), 'halb ganz eineinhalb', 'keine doppelte Portion');
   for (const k of ['f', 'v', 'mi', 'n', 'a', 's']) elTipp(a, 'm' + k); eq(elKl(a), 'null'); eq(elBox(a).innerHTML, html, 'Karte wie vorher'); ok(!/(^|\s)0 g/.test(elBox(a).innerText)); a.noErrors();
 });
 
@@ -76,7 +76,7 @@ test('Vortag: vorletzten Tag nachtragen, ohne Einstufung; Eventtag und danach nu
 });
 
 test('Mitternacht bei offener Seite: Der Knopf zählt für den Tag, der angezeigt war; am Eventtag landet nichts', async () => {
-  const a = await elApp(); const tag = a.$('iso(0)'); a.setNow(at(2026, 11, 12, 0, 5)); elTipp(a, 'mf'); eq(a.$(`egKlSum('${tag}')`), 130, 'alter Tag'); eq(elSum(a), 0, 'neuer Tag leer'); ok(/Ziel heute/.test(elKopf(a)), 'Karte zeigt jetzt den neuen Tag');
+  const a = await elApp(); const tag = a.$('iso(0)'); a.setNow(at(2026, 11, 12, 0, 5)); elTipp(a, 'mf'); eq(a.$(`egKlSum('${tag}')`), 130, 'alter Tag'); eq(elSum(a), 0, 'neuer Tag leer'); eq(a.$('egKlSel'), tag); ok(/^Mi: 130 g gezählt/.test(elKopf(a)), 'Karte bleibt beim angetippten Tag: ' + elKopf(a)); ok(elQ(a, 't' + a.$('iso(0)')), 'heute wählbar');
   const b = await elApp({}, 1); const alt = elQ(b, 'mf'); b.setNow(at(2026, 11, 12, 0, 5)); alt.click(); eq(elKl(b), 'null', 'nach Mitternacht am Eventtag'); eq(elBox(b).querySelectorAll('.eg-ha').length, 0); a.noErrors(); b.noErrors();
 });
 
@@ -185,7 +185,7 @@ test('Englisch: Zählen, Kopf, Fehlertext und Zeile auf Heute übersetzt', async
 });
 
 test('Antippen ohne Sprung: Fokus, Scrollstand und offene Abschnitte bleiben, kein render(), keine laufende Animation, Ansage für Vorleseprogramme', async () => {
-  const a = await elApp(), D = a.w.document; a.f.style.width = '375px'; a.f.style.height = '667px'; elTipp(a, 'ms'); await a.tick(1200); /* schon etwas gezählt: Beim ersten Antippen wächst der Kopf um 4 px */ elQ(a, 'mehr').open = true; elQ(a, 'info').open = true; D.documentElement.style.scrollBehavior = 'auto'; a.$('window.__rn = 0; (() => { const r = render; render = (...x) => { window.__rn++; return r(...x); }; })()');
+  const a = await elApp(), D = a.w.document; a.f.style.width = '375px'; a.f.style.height = '667px'; elTipp(a, 'ms'); await a.tick(1200); elQ(a, 'mehr').open = true; elQ(a, 'info').open = true; D.documentElement.style.scrollBehavior = 'auto'; a.$('window.__rn = 0; (() => { const r = render; render = (...x) => { window.__rn++; return r(...x); }; })()');
   for (const f of ['hgel', 'wgel', 'mf', 'pf0.5', 'hre']) { const b = elQ(a, f); b.scrollIntoView({block:'center'}); await a.tick(10); b.focus({preventScroll:true}); const y = D.documentElement.scrollTop, top = b.getBoundingClientRect().top; b.click(); ok(y > 0, 'gescrollt'); eq(D.documentElement.scrollTop, y, f + ': Scrollstand'); eq(D.activeElement.getAttribute('data-f'), f, 'Fokus'); if (!/^m|^p/.test(f)) near(D.activeElement.getBoundingClientRect().top, top, 1, f + ': Knopf bleibt an seiner Stelle'); eq([elQ(a, 'mehr').open, elQ(a, 'info').open], [true, true], f + ': offen'); eq(a.$("gaR.filter(r => document.getElementById('eg-lade').contains(r.el)).length"), 0, 'keine Animation'); }
   eq(a.$('window.__rn'), 0, 'kein render()'); ok(/^\d+ g gezählt$/.test(D.getElementById('eg-kls').textContent)); eq(D.getElementById('eg-kls').getAttribute('role'), 'status'); a.noErrors();
 });
@@ -203,4 +203,28 @@ test('Angefangene Eingabe im Gramm-Feld bleibt, wenn man daneben etwas antippt',
 
 test('Hinweis „Wusstest du schon?“: nur mit Ladetagen, nicht unter 18 und nicht ausgeblendet; Knopf führt zur Karte', async () => {
   const a = await elApp({}, 30), da = () => a.$("!!DYK.find(x => x[0] === 'kl')[4]()"); eq(da(), true); a.$('DYK_FN.egDyk()'); await a.tick(120); eq([a.$('pg'), a.$('evFT')], ['ev-fuel', 0]); ok(elBox(a)); a.$('S.klAus = 1'); eq(da(), false); a.$("delete S.klAus; S.p.birthDate = '2011-01-01'"); eq(da(), false); a.$("S.p.birthDate = '1985-01-01'; S.p.eventDate = iso(-1)"); eq(da(), false); a.noErrors();
+});
+
+test('Nichts springt: erstes Antippen, Portionen klappen zu, Leiste blendet ein und aus', async () => {
+  const a = await elApp(), D = a.w.document; egSchmal(a); a.f.style.height = '667px'; D.documentElement.style.scrollBehavior = 'auto'; const oben = f => elQ(a, f).getBoundingClientRect().top;
+  for (const f of ['mf', 'ma', 'mv', 'ms', 'mf', 'ma', 'ov', 'pv0.5', 'mv']) { elQ(a, f).scrollIntoView({block:'center'}); await a.tick(10); const y = oben(f); elTipp(a, f); const n = elQ(a, f) ? f : 'm' + f[1]; near(oben(n), y, 1, f + ' bleibt stehen'); await a.tick(30); near(oben(n), y, 1, f + ' bleibt stehen, auch später'); }
+  /* Summenleiste: nur wenn die große Zahl oben aus dem Bild ist */
+  const an = () => D.querySelector('.eg-lei').classList.contains('on'), h = D.documentElement.scrollHeight; D.documentElement.scrollTop = 0; await a.tick(120); eq(an(), false, 'Kopf im Bild'); elQ(a, 'ma').scrollIntoView({block:'center'}); await a.tick(120); eq(an(), true, 'Kopf aus dem Bild'); eq(D.documentElement.scrollHeight, h, 'Seite gleich hoch');
+  const l = D.querySelector('.eg-lei > div').getBoundingClientRect(); near(l.top, 0, 1); eq(l.height, 44); ok(l.left >= -.5 && l.right <= 375.5); eq(D.querySelector('.eg-lei').getAttribute('aria-hidden'), 'true'); ok(D.querySelector('.eg-lei').textContent.includes(elSum(a) + ' g')); elTipp(a, 'mmi'); eq(an(), true, 'bleibt beim Antippen'); ok(D.querySelector('.eg-lei').textContent.includes(elSum(a) + ' g'), 'neue Summe');
+  elQ(a, 'mv').scrollIntoView({block:'start'}); ok(oben('mv') >= l.height, 'Sprungziel frei'); D.documentElement.scrollTop = 0; await a.tick(120); eq(an(), false); elTag(a, 1); a.noErrors(); elTag(a, 0); ok(!D.querySelector('.eg-lei'), 'nur an Ladetagen');
+});
+
+test('An den Ladetagen steht das Laden oben, dann Vorabend, „Verpflegung trainieren“ eingeklappt am Ende', async () => {
+  const a = await elApp(); for (const [n, js] of [[2, ''], [1, ''], [2, 'S.klAus = 1'], [2, "delete S.klAus; S.p.birthDate = '2011-01-01'"]]) { elTag(a, n, js); const t = a.text(), i = ['Ladetag ' + (3 - n) + ' von 2', 'Kohlenhydrate laden', 'Deine Ladetage', 'Vorabend', 'Verpflegung trainieren'].filter(x => x !== 'Deine Ladetage' || (!js && n)).map(x => t.toLowerCase().indexOf(x.toLowerCase())); ok(i.every((x, k) => x >= 0 && (!k || x > i[k - 1])), n + js + ': ' + i); eq(a.w.document.querySelector('.eg-ue').open, false); ok(!a.w.document.querySelector('#fx-laden').closest('.evstep')); }
+  a.$("S.p.birthDate = '1985-01-01'"); elTag(a, 5); ok(a.w.document.querySelector('.evstep #eg-lade')); ok(!a.w.document.querySelector('.eg-ue')); a.noErrors();
+});
+
+test('Eventtag eines anderen A-Events: kein Nachtragen, Gezähltes bleibt sichtbar', async () => {
+  const a = await elSaison(); a.setNow(at(2027, 6, 18)); a.$("S.kl = {'2027-06-18':{m:{f:1}, x:{}, g:0}}"); a.setNow(at(2027, 6, 19)); a.$("efSel = S.p.subs.find(s => s.name === 'A zwei').id; evFT = 0"); a.page('ev-fuel'); eq(egJ(a, "egKlTag('2027-06-20').offen"), []); eq(elBox(a).querySelectorAll('.eg-ha').length, 0); ok(/130 g gezählt/.test(elBox(a).innerText)); const kl = elKl(a); a.$("egKlTog('2027-06-18', 'v')"); eq(elKl(a), kl, 'Aufruf ohne Wirkung'); a.noErrors();
+});
+
+test('Schnappschüsse ohne Zählung; Aufräumen speichert einmal; voller Speicher zeigt die Warnung', async () => {
+  const a = await elApp(); await elWarte(a, () => a.$('bkReady'), 'Sicherung bereit'); elTipp(a, 'mf'); await a.$("bkPre('Test')"); const s = (await a.$('bkAll()')).filter(([k]) => /^snap:/.test(k)); ok(s.length, 'Schnappschuss da'); s.forEach(([k, v]) => ok(!/"kl":/.test(String(v.state)), k)); ok(s.some(([, v]) => /"p":/.test(String(v.state))), 'Plan ist drin');
+  a.$("S.kl[iso(-31)] = {m:{f:1}, x:{}, g:0}; window.__sv = 0; (() => { const o = save; save = (...x) => { window.__sv++; return o(...x); }; })()"); a.page(null); const n = a.$('window.__sv'); ok(!JSON.stringify(a.store()).includes(a.$('iso(-31)')), 'aus dem Speicher'); a.$('render()'); a.$('render()'); eq(a.$('window.__sv'), n, 'danach kein weiteres Speichern'); eq(elSum(a), 130);
+  elTag(a, 2); a.$('save = () => { storeErr = true; storeWhy = "quota"; }'); elTipp(a, 'mv'); ok(a.$('storeBanner()').length > 0 && a.w.document.getElementById('app').innerHTML.includes(a.$('storeBanner()').slice(0, 40)), 'Warnung sichtbar'); a.$('storeErr = false');
 });

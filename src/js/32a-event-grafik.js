@@ -6,8 +6,13 @@
 const egTage = ds => Math.round((dOnly(ds) - dOnly(iso(0))) / 864e5);
 /* Reiter der Ernährung: bis einschließlich Vortag „Vorbereitung“ (dort stehen die beiden Ladetage), Eventtag „Renntag“, danach „Danach“ */
 const egReiter = ds => { const n = egTage(ds); return n > 0 ? 0 : n === 0 ? 1 : 2; };
-function egOhneStrecke(was){ return `<section class="panel p-4"><p class="font-semibold">Strecke eintragen</p><p class="mt-1 text-sm" style="color:var(--mute)">${was}</p><button class="btn mt-3" onclick="applyChk('editEv', 0, 'dash')">Distanz und Höhenmeter eintragen</button></section>`; }
+function egOhneStrecke(was){
+  if (!S.p || S.p.goal !== 'event') return '<section class="panel p-4"><p class="font-semibold">Kein Event im Plan</p><p class="mt-1 text-sm" style="color:var(--mute)">Diese Seite gehört zu Plänen mit einem Event als Ziel.</p></section>';
+  return `<section class="panel p-4"><p class="font-semibold">Strecke eintragen</p><p class="mt-1 text-sm" style="color:var(--mute)">${was}</p><button class="btn mt-3" onclick="applyChk('editEv', 0, 'dash')">Distanz und Höhenmeter eintragen</button></section>`;
+}
 const egKachel = L => `<div class="eg-kv">${L.filter(Boolean).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+/* Kachelwert, der auf Englisch kürzer ist als die allgemeine Übersetzung */
+const egEn = (de, en) => `<em data-noi18n>${lang() === 'en' ? en : de}</em>`;
 
 /* ---------- Für die Zielzeit nötige FTP am Eventtag ----------
    Gleicher Rechenweg wie das Urteil im Plan-Check: Dort wird aus der FTP die Zeit mit FTP · (1 − pen) · levMult gerechnet, hier umgekehrt.
@@ -28,12 +33,12 @@ function egLage(need, mid, verdict){
 }
 /* Skala: oben/unten = Marken {v, t, s}; unten höchstens zwei, dürfen sich nicht überdecken; f = Flächen [von, bis, Klasse] (bis null = rechter Rand); rand = Marke am rechten Rand mit Pfeil */
 function egSkala(o){
-  const W = 320, H = 98, V = [...o.oben, ...o.unten].map(m => m.v).concat(o.f.flatMap(f => f.slice(0, 2))).filter(v => v !== null), mn = Math.min(...V), mx = Math.max(...V), pad = Math.max(o.pad, (mx - mn) * .15), a = mn - pad, b = mx + pad;
+  const W = 320, H = o.oben.length ? 98 : 68, y0 = 98 - H, V = [...o.oben, ...o.unten].map(m => m.v).concat(o.f.flatMap(f => f.slice(0, 2))).filter(v => v !== null), mn = Math.min(...V), mx = Math.max(...V), pad = Math.max(o.pad, (mx - mn) * .15), a = mn - pad, b = mx + pad;
   const x = v => (v - a) / (b - a) * W, w = m => Math.max(trTxt(m.t).length * 8.4, trTxt(m.s).length * 6.6), kl = (c, m) => Math.max(w(m) / 2, Math.min(W - w(m) / 2, c));
   const P = o.unten.map(m => ({...m, c:kl(x(m.v), m)})).sort((q, r) => q.v - r.v);
   if (P.length === 2) { const [q, r] = P, need = (w(q) + w(r)) / 2 + 10; if (r.c - q.c < need) { const m = (q.c + r.c) / 2; q.c = kl(m - need / 2, q); r.c = Math.max(q.c + need, m + need / 2); if (r.c > W - w(r) / 2) { r.c = W - w(r) / 2; q.c = r.c - need; } } }
   const tx = (c, y, m) => `<text x="${c.toFixed(1)}" y="${y}" text-anchor="middle" class="eg-w">${m.t}</text><text x="${c.toFixed(1)}" y="${y + 14}" text-anchor="middle" class="eg-t">${m.s}</text>`, mk = (v, y, h) => `<rect x="${(x(v) - 1.5).toFixed(1)}" y="${y}" width="3" height="${h}" class="eg-mk"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="eg-sk" role="img" aria-label="${esc(o.al)}"><rect x="0" y="40" width="${W}" height="14" class="eg-spur"/>${o.f.map(([p, q, c]) => `<rect x="${x(p).toFixed(1)}" y="40" width="${Math.max(0, (q === null ? W : x(q)) - x(p)).toFixed(1)}" height="14" class="eg-sb ${c}"/>`).join('')}
+  return `<svg viewBox="0 ${y0} ${W} ${H}" class="eg-sk" role="img" aria-label="${esc(o.al)}"><rect x="0" y="40" width="${W}" height="14" class="eg-spur"/>${o.f.map(([p, q, c]) => `<rect x="${x(p).toFixed(1)}" y="40" width="${Math.max(0, (q === null ? W : x(q)) - x(p)).toFixed(1)}" height="14" class="eg-sb ${c}"/>`).join('')}
     ${o.oben.map(m => tx(kl(x(m.v), m), 14, m) + (o.rand ? `<path d="M${W - 12},35L${W},47L${W - 12},59Z" class="eg-mk"/>` : mk(m.v, 33, 26))).join('')}${P.map(m => mk(m.v, 36, 24) + tx(m.c, 76, m)).join('')}</svg>`;
 }
 /* Watt-Skala: heute, Prognose, nötig. Ohne Spanne der FTP: „Knapp“ richtet sich nach der Spanne der Zeit, nicht nach der der FTP */
@@ -49,7 +54,8 @@ function egZeit(c, tgt){
   return egSkala({pad:5, oben:tgt ? [{v:tgt, t:Z(tgt), s:'dein Ziel'}] : [], unten:[{v:r.mid, t:Z(r.mid), s:'Prognose'}], f:[[r.lo, r.hi, 'eg-f1']], al:`Fahrzeit: Prognose ${hm2(r.mid)} Std., Spanne ${hm2(r.lo)} bis ${hm2(r.hi)} Std.${tgt ? `, dein Ziel ${hm2(tgt)} Std.` : ''}`});
 }
 function egSatz(p, c, need, lage){
-  if (lage === 'grenz') return 'Grenzfall: Prognose und Ziel liegen praktisch gleichauf. Die Prognosezeit ist auf 5 Minuten aufgerundet.';
+  if (lage === 'grenz') return Math.abs(need - c.base.mid) <= Math.max(5, c.base.mid * .02) ? 'Grenzfall: Prognose und Ziel liegen praktisch gleichauf. Die Prognosezeit ist auf 5 Minuten aufgerundet.'
+    : need < c.base.mid ? 'Rechnerisch reicht es. Das Urteil bleibt vorsichtig, weil die App die Prognosezeit auf 5 Minuten aufrundet und das Urteil nicht bei jeder kleinen Änderung wechselt.' : 'Rechnerisch fehlt noch etwas. Das Urteil wechselt erst bei einer deutlicheren Änderung.';
   if (lage === 'gleich') return 'Prognose und Ziel liegen praktisch gleichauf.';
   const d = Math.abs(need - c.base.mid), vl = hkEst(p), kn = c.verdict === 'mid' ? ' Schneller als erwartet, aber noch innerhalb der Rechengenauigkeit.' : '';
   if (lage === 'fehlt') return (vl ? 'Nach der Prognose reicht es am Eventtag noch nicht.' : `Nach der Prognose fehlen am Eventtag etwa ${d} W.`) + kn;
@@ -67,14 +73,14 @@ function egHilft(p, c){
 function egZiel(p){
   if (egTage(p.eventDate) < 0) return `<section class="panel p-5">${goalCard(true)}</section>`;
   const c = planCheck(p, true); /* genau ein Aufruf je Seite: schreibt das letzte Urteil in p.pcV */
-  const kopf = `<section class="panel p-5">${goalCard(true)}</section>`;
+  const kopf = `<section class="panel p-4">${goalCard(true)}</section>`;
   if (c.noDist || !c.rg) return kopf + '<div class="mt-4" id="fx-egz">' + egOhneStrecke('Sobald Distanz und Höhenmeter eingetragen sind, rechnet die App deine Zielzeit aus.') + '</div>';
   const np = noPwr(), tgt = pcTgt(p), ur = c.verdict ? chkHeadC(p, c)[0] : '', kl = c.ack ? 'mid' : c.verdict, need = tgt && c.verdict ? egNeed(p, tgt, c.tev, c.pen, egDraft(p)) : null, lage = need ? egLage(need, c.base.mid, c.verdict) : '';
   const vl = hkEst(p) && !np, r = c.rg;
   const skala = `<section class="panel mt-4 p-4" id="fx-egz"><div class="flex items-start justify-between gap-2"><div><p class="text-xs" style="color:var(--mute)">${tgt ? 'Deine Zielzeit' : 'Prognose'}</p><p class="eg-gr">${hm2(tgt || r.mid)} Std.</p></div>${ur ? `<span class="eg-ma eg-${esc(kl)}">${ur}</span>` : ''}</div>
-    ${np ? egZeit(c, tgt) : `<p class="mt-3 text-xs" style="color:var(--mute)">FTP in Watt${vl ? ' · vorläufig, FTP geschätzt' : ''}</p>${egWatt(p, c, need, lage)}`}
+    ${np ? `<p class="mt-3 text-xs" style="color:var(--mute)">Fahrzeit: links schneller, rechts langsamer</p>${egZeit(c, tgt)}` : `<p class="mt-3 text-xs" style="color:var(--mute)">FTP in Watt${vl ? ' · vorläufig, FTP geschätzt' : ''}</p>${egWatt(p, c, need, lage)}`}
     ${need && !np ? `<p class="mt-2 text-sm">${egSatz(p, c, need, lage)}</p>` : np && lage === 'grenz' ? `<p class="mt-2 text-sm">${egSatz(p, c, need, lage)}</p>` : ''}
-    <p class="mt-2 text-sm"><b>Realistisch ${hm2(r.mid)} Std.,</b> Spanne ${hm2(r.lo)} bis ${hm2(r.hi)} Std.</p><p class="mt-1 text-xs" style="color:var(--mute)">${pcWhy(r)}</p>
+    <p class="mt-2 text-sm"><b>Realistisch ${hm2(r.mid)} Std.,</b> <span class="eg-nb">Spanne ${hm2(r.lo)} bis ${hm2(r.hi)} Std.</span></p><p class="mt-1 text-xs" style="color:var(--mute)">${pcWhy(r)}</p>
     ${tgt ? '' : `<p class="mt-2 text-sm">Du hast keine eigene Zielzeit festgelegt. Deshalb zeigt die App nur die Prognose und kein Urteil.</p><button class="ghost mt-3" style="min-height:44px" onclick="pcSetTgt('${ja(hm2(r.mid))}', 'dash')">Zielzeit festlegen</button>`}</section>`;
   /* Erklärung und Zielzeit-Knöpfe wie bisher, zur selben Zielzeit wie die Skala */
   const alt = evHtml(tgt ? {...p, targetTime:hm2(tgt)} : p, c);
@@ -111,6 +117,8 @@ function egAbschn(p, r){
     for (let i = 0; i < n; i++) { const g = seg[i][1]; if (K[i] !== 'f') zu(); else if (g <= -20) { if (a < 0) a = i; e = i + 1; } else if (a >= 0 && !(g < 30 && D[i + 1] - D[e] <= 500)) zu(); } zu(); }
   /* Zwischenstücke unter 500 m neben einer Abfahrt gehören zu ihr, sonst zerfällt die Liste */
   for (let i = 0; i < n;) { let j = i; while (j < n && K[j] === K[i]) j++; if (K[i] === 'f' && D[j] - D[i] < 500) { const k = i && K[i - 1][0] === 'd' ? K[i - 1] : j < n && K[j][0] === 'd' ? K[j] : ''; if (k) for (let q = i; q < j; q++) K[q] = k; } i = j; }
+  /* Als Abfahrt zählt nur, was auch im Mittel mindestens 2 % fällt (Ötztaler km 0 bis 31: im Mittel 1,8 %, dort wird getreten) */
+  for (let i = 0; i < n;) { let j = i; while (j < n && K[j] === K[i]) j++; if (K[i][0] === 'd' && (E[j] - E[i]) / (D[j] - D[i]) > -.02) K.fill('f', i, j); i = j; }
   const A = []; for (let i = 0; i < n;) { let j = i; while (j < n && K[j] === K[i]) j++; A.push({k:K[i][0], a:i, b:j}); i = j; }
   const out = [], neu = (k, a, b, o) => out.push({k, a, b, km0:D[a] / 1000, km1:D[b] / 1000, min:T[b] - T[a], t0:T[a], hm:E[b] - E[a], g:(E[b] - E[a]) / (D[b] - D[a]), ...o});
   A.forEach(({k, a, b}) => {
@@ -129,26 +137,27 @@ function egAbschn(p, r){
 const egZone = v => { const q = znRow(v); return {q, c:'wkz' + q.k.slice(1)}; };
 /* Anzeige einer Grenze: Watt oder, ohne Leistungsmesser, der Zonenname */
 function egPw(p){ const np = noPwr(), est = !np && hkEst(p), W = v => Math.round(p.ftp * v / 100), vor = est ? '≈ ' : '';
-  return {np, est, bis:v => np ? `bis ${egZone(v).q.n}` : `bis ${vor}${W(v)} W`, von:(a, b) => np ? egZone(b).q.n : `${vor}${W(a)}–${W(b)} W`, kurz:v => np ? '' : `${W(v)} W`, rpe:v => np || est ? `Empfinden ${egZone(v).q.rpe} von 10` : ''}; }
-/* Höhenprofil, eingefärbt nach der Zone der Obergrenze (dieselbe Farbe wie in der Liste). Beschriftung nur, wo sie in die Breite des Abschnitts passt */
-function egProfil(X, w){
+  return {np, est, bis:v => np ? `bis ${egZone(v).q.n}` : `bis ${vor}${W(v)} W`, von:(a, b) => np ? egZone(b).q.n : `${vor}${W(a)}–${W(b)} W`, rpe:v => np || est ? `Empfinden ${egZone(v).q.rpe} von 10` : ''}; }
+/* Höhenprofil, eingefärbt nach der Zone der Obergrenze (dieselbe Farbe wie in der Liste). Nummern der Abschnitte direkt über der Fläche, wo sie in die Breite passen */
+function egProfil(X){
   const W = 340, H = 168, l = 34, re = 6, T = 20, B = 18, pw = W - l - re, ph = H - T - B, km = X.D[X.D.length - 1] / 1000, lo = Math.floor((Math.min(...X.E) - 5) / 10) * 10, hi = Math.max(lo + 80, Math.ceil((Math.max(...X.E) + 5) / 10) * 10);
   const x = d => l + d / km * pw, y = v => T + ph * (1 - (v - lo) / (hi - lo)), base = T + ph, st = Math.max(1, Math.ceil(X.D.length / 300)); let s = '', t = '';
-  X.A.forEach((q, i) => { let d = `M${x(q.km0).toFixed(1)},${base}`, mx = -1e9; for (let k = q.a; k <= q.b; k++) { mx = Math.max(mx, X.E[k]); if (k === q.a || k === q.b || k % st === 0) d += `L${x(X.D[k] / 1000).toFixed(1)},${y(X.E[k]).toFixed(1)}`; }
+  X.A.forEach((q, i) => { let d = `M${x(q.km0).toFixed(1)},${base}`; for (let k = q.a; k <= q.b; k++) { if (k === q.a || k === q.b || k % st === 0) d += `L${x(X.D[k] / 1000).toFixed(1)},${y(X.E[k]).toFixed(1)}`; }
     s += `<path d="${d}L${x(q.km1).toFixed(1)},${base}Z" class="eg-fl ${q.k === 'd' ? 'eg-ab' : egZone(q.z).c}"/>`;
-    const b = x(q.km1) - x(q.km0), wt = q.k === 'c' ? w.kurz(q.z) : '', tx = wt && b >= wt.length * 6.4 ? wt : b >= String(i + 1).length * 6.4 + 1 ? String(i + 1) : '';
-    if (tx) t += `<text x="${((x(q.km0) + x(q.km1)) / 2).toFixed(1)}" y="${Math.max(11, y(mx) - 5).toFixed(1)}" text-anchor="middle" class="eg-pl">${tx}</text>`; });
+    const b = x(q.km1) - x(q.km0), tx = String(i + 1), tw = tx.length * 6.4 + 1, xm = (x(q.km0) + x(q.km1)) / 2; if (b < tw) return;
+    let mx = -1e9; for (let k = q.a; k <= q.b; k++) if (Math.abs(x(X.D[k] / 1000) - xm) <= Math.max(tw / 2, .6 * km / pw)) mx = Math.max(mx, X.E[k]); if (mx < -1e8) mx = X.E[Math.round((q.a + q.b) / 2)];
+    t += `<text x="${xm.toFixed(1)}" y="${Math.max(11, y(mx) - 4).toFixed(1)}" text-anchor="middle" class="eg-pl">${tx}</text>`; });
   const sch = km > 160 ? 50 : km > 80 ? 25 : km > 40 ? 10 : km > 16 ? 5 : km > 8 ? 2 : 1, xt = []; for (let v = 0; v <= km && x(v) < W - re - 58; v += sch) xt.push(v);
   return `<svg viewBox="0 0 ${W} ${H}" class="eg-prof" role="img" aria-label="Höhenprofil mit Leistungsbereich je Abschnitt">${[lo, Math.round((lo + hi) / 20) * 10, hi].map(v => `<line x1="${l}" x2="${W - re}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="eg-gl"/><text x="${l - 4}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="eg-t">${v}</text>`).join('')}${s}${t}
     ${xt.map(v => `<text x="${x(v).toFixed(1)}" y="${H - 4}" text-anchor="${v ? 'middle' : 'start'}" class="eg-t">${v}</text>`).join('')}<text x="${W - re}" y="${H - 4}" text-anchor="end" class="eg-t">${Math.round(km)} km</text></svg>`;
 }
 function egLegende(L, ab){ const da = [...new Map(L.map(v => [egZone(v).c, egZone(v).q.n])).entries()].sort(); return `<div class="eg-leg">${da.map(([c, n]) => `<span><i class="${c}"></i><span>${n}</span></span>`).join('')}${ab ? '<span><i class="eg-ab"></i><span>rollen lassen</span></span>' : ''}</div>`; }
 function egListe(X, w){
-  const min = v => v < 1 ? 'unter 1 Min.' : `etwa ${Math.round(v)} Min.`, km = v => f1(v), z = X.z;
+  const min = v => v < 1 ? 'unter 1 Min.' : v >= 59.5 ? `etwa ${hm2(Math.round(v))} Std.` : `etwa ${Math.round(v)} Min.`, km = v => f1(v), z = X.z;
   return `<div class="eg-li">${X.A.map((q, i) => {
     const kz = q.kurz || [], ks = kz.includes(1) || kz.includes(2) ? `<span>Kurze Anstiege</span> ${[kz.includes(1) ? (kz.includes(0) ? '<span>nach der 1. Stunde</span> ' : '') + `<span>${w.bis(z.lang ? z.c1 : z.cl)}</span>` : '', kz.includes(2) ? (kz.length > 1 ? '<span>ab der Hälfte</span> ' : '') + `<span>${w.bis(z.c2)}</span>` : ''].filter(Boolean).join(', ')}` : '';
-    const zu = q.k === 'd' ? 'Rollen lassen, bei Bedarf locker mittreten' : [q.k === 'f' ? ks : q.teil && q.erst ? 'Noch in der 1. Stunde' : '', w.rpe(q.z)].filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
-    return `<div class="eg-ze eg-se"><i class="${q.k === 'd' ? 'eg-ab' : egZone(q.z).c}"></i><span class="eg-nr">${i + 1}</span><div class="min-w-0"><p class="font-semibold">${q.k === 'c' ? 'Anstieg' : q.k === 'd' ? 'Abfahrt' : 'Flach und wellig'}${q.teil ? `, Teil ${q.teil}` : ''}</p><p class="text-xs" style="color:var(--mute)"><span>km ${km(q.km0)}–${km(q.km1)}</span>${q.k === 'c' ? ` · <span>${f1(q.g * 100)} %</span>` : ''}${X.ohneZeit ? '' : ` · <span>${min(q.min)}</span>`}</p>${zu ? `<p class="text-xs" style="color:var(--mute)">${zu}</p>` : ''}</div><b class="eg-we">${q.k === 'd' ? '' : q.k === 'c' ? w.bis(q.z) : w.von(z.lo, z.hi)}</b></div>`; }).join('')}</div>`;
+    const zu = q.k === 'd' ? '' : [q.k === 'f' ? ks : q.teil && q.erst ? 'Noch in der 1. Stunde' : '', w.rpe(q.z)].filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
+    return `<div class="eg-ze eg-se"><i class="${q.k === 'd' ? 'eg-ab' : egZone(q.z).c}"></i><span class="eg-nr">${i + 1}</span><div class="min-w-0"><p class="font-semibold">${q.k === 'c' ? 'Anstieg' : q.k === 'd' ? 'Abfahrt' : 'Flach und wellig'}${q.teil ? `, Teil ${q.teil}` : ''}</p><p class="text-xs" style="color:var(--mute)"><span>km ${km(q.km0)}–${km(q.km1)}</span>${q.k === 'c' ? ` · <span>${lang() === 'en' ? f1(q.g * 100).replace(',', '.') + '%' : f1(q.g * 100) + ' %'}</span>` : ''}${X.ohneZeit ? '' : ` · <span class="eg-nb">${min(q.min)}</span>`}</p>${zu ? `<p class="text-xs" style="color:var(--mute)">${zu}</p>` : ''}</div><b class="eg-we${q.k === 'd' ? ' eg-mu' : ''}">${q.k === 'd' ? 'rollen' : q.k === 'c' ? w.bis(q.z) : w.von(z.lo, z.hi)}</b></div>`; }).join('')}</div>`;
 }
 /* Ohne Streckenprofil: die Regeln als Balken auf einer Skala von 0 bis 100 % FTP */
 function egRegeln(z, w){
@@ -161,14 +170,14 @@ function egPace(x){
   const L = X ? X.L : 1, W = [z.hi].concat(X ? X.A.filter(q => q.z).map(q => q.z) : z.tev <= 60 ? [] : z.lang ? [z.c1, z.c2] : [z.cl]), P = (t, c) => `<p class="${c || 'mt-2 text-sm'}">${t}</p>`;
   const satz = paceTxt(p, r), felder = kind === 'race' || kind === 'jed' || r.race;
   const info = `${w.np ? `<p><b>Für Fahrten mit Leistungsmesser:</b> ${satz}</p>` : ''}<p${w.np ? ' class="mt-2"' : ''}>Grundlage: haltbarer Anteil der FTP über die erwartete Fahrzeit (IF ≈ 1 − 0,10 · ln Std., ab 3 Std. mit Abschlag für nachlassende Ermüdungsresistenz).${x.prio === 'C' ? ' Bei einem C-Rennen darfst du ruhig mutiger fahren und testen, was geht.' : ''}</p>${X ? '<p class="mt-2">Einzeln stehen Anstiege ab etwa 3 Min. und Abfahrten ab 1 km mit mindestens 2 % Gefälle. Die Fahrzeiten je Abschnitt rechnet die App mit gleichmäßiger Leistung, passend zur erwarteten Eventdauer. Die Farbe zeigt die Leistungszone der Obergrenze.</p>' : ''}`;
-  return `<div>${egKachel([[tgt ? 'Zielzeit' : 'Fahrzeit etwa', `${hm2(tgt || r.tev)} Std.`], ['Strecke', `${f1(p.dist)} km`], p.hm ? ['Höhenmeter', `${Number(p.hm).toLocaleString('de-DE')} hm`] : null])}</div>
+  return `<div>${egKachel([[tgt ? 'Zielzeit' : w.np ? 'Fahrzeit nach heutigem Stand' : 'Fahrzeit mit heutigem FTP', `${hm2(tgt || r.tev)} Std.`], ['Strecke', `${f1(p.dist)} km`], p.hm ? ['Höhenmeter', egEn(`${Number(p.hm).toLocaleString('de-DE')} hm`, `${Number(p.hm).toLocaleString('en-US')} m`)] : null])}</div>
     ${tgt && Math.abs(tgt - r.tev) > 2 ? P(`Der Pacing-Plan rechnet mit etwa ${hm2(r.tev)} Std. Fahrzeit.`, 'mt-2 text-xs') : ''}${w.est ? P('Vorläufig, FTP geschätzt', 'mt-2 text-xs font-semibold') : ''}
-    ${X ? `${X.runde ? P(L > 1 ? `Höhenprofil einer Runde, gefahren werden ${L} Runden` : 'Höhenprofil einer Runde', 'mt-3 text-xs') : ''}${egProfil(X, w)}${egLegende(W, X.A.some(q => q.k === 'd'))}` : egRegeln(z, w) + egLegende(W)}
+    ${X ? `${X.runde ? P(L > 1 ? `Höhenprofil einer Runde, gefahren werden ${L} Runden` : 'Höhenprofil einer Runde', 'mt-3 text-xs') : ''}${egProfil(X)}<p class="mt-1 text-xs" style="color:var(--mute)">Zahlen = Abschnitte unten</p>${egLegende(W, X.A.some(q => q.k === 'd'))}` : egRegeln(z, w) + egLegende(W)}
     ${w.np ? P('Ohne Leistungsmesser fährst du nach Zone und Empfinden (0 bis 10).') : P(satz)}
     ${hr ? P(`<b>Puls über das ganze Event: ${hr[0]} bis ${hr[1]} bpm.</b> Steigt der Puls spät bei gleichem Tempo, zählt dein Empfinden.`) : ''}
     ${felder ? P('Im Windschatten liegst du meist darunter. Das sind Obergrenzen, keine Mindestwerte.') : ''}
     ${X ? '' : fnKlein(x.main ? 'Mit der GPX-Datei der Strecke zeigt die App hier das Höhenprofil mit einer Obergrenze für jeden Anstieg. Du lädst sie beim Bearbeiten des Events hoch.' : 'Das Höhenprofil gibt es nur für den Saisonhöhepunkt.')}
-    ${X ? `<h3 class="eyebrow mt-5">Abschnitte</h3>${X.runde && z.tev > 60 ? P(`In der ersten Stunde auch am Anstieg nur <span>${w.bis(z.hi)}</span>.${z.lang ? ` Ab der Hälfte der Fahrzeit am Anstieg nur <span>${w.bis(z.c2)}</span>.` : ''}`, 'mt-1 text-sm') : ''}${egListe(X, w)}${p.course.builtin ? fnKlein('Das Profil ist aus Pass- und Ortsdaten rekonstruiert, einzelne Abschnitte können abweichen.') : ''}` : ''}
+    ${X ? `<h3 class="eyebrow mt-5">Abschnitte</h3>${X.runde && z.tev > 60 ? P(`In der ersten Stunde auch am Anstieg nur <span>${w.bis(z.hi)}</span>.${z.lang ? ` Ab der Hälfte der Fahrzeit am Anstieg nur <span>${w.bis(z.c2)}</span>.` : ''}`, 'mt-1 text-sm') : ''}${X.A.some(q => q.k === 'd') ? P('Abfahrten: rollen lassen, bei Bedarf locker mittreten.', 'mt-1 text-sm') : ''}${egListe(X, w)}${p.course.builtin ? fnKlein('Das Profil ist aus Pass- und Ortsdaten rekonstruiert, einzelne Abschnitte können abweichen.') : ''}` : ''}
     ${infoK('Wie wird das berechnet?', info)}`;
 }
 function egPacePage(){
@@ -189,16 +198,16 @@ function egFuelD(p, pr){
   return {tev, hrs, tgt, hG, H, tot, art, gelsN:sum('gel'), bars:Math.ceil(sum('bar'))};
 }
 function egFuelSvg(D, st){
-  const n = Math.min(12, D.hrs), W = 340, l = 46, b0 = 98, mx = 90, bw = (W - l) / n, Y = v => b0 - v / mx * 78, H = D.H.slice(0, n), K = [['bottle', 'fl', 'Flasche'], ['gel', 'gel', 'Gel'], ['bar', 'bar', 'Riegel']].filter(([, k]) => H.some(h => D.art(h)[k])), hh = b0 + 24 + K.length * 24, jede = Math.ceil(38 / bw), z = Math.min(18, bw - 3);
+  const n = Math.min(12, D.hrs), W = 340, l = 54, b0 = 98, mx = 90, bw = (W - l) / n, Y = v => b0 - v / mx * 78, H = D.H.slice(0, n), K = [['bottle', 'fl', 'Flasche'], ['gel', 'gel', 'Gel'], ['bar', 'bar', 'Riegel']].filter(([, k]) => H.some(h => D.art(h)[k])), hh = b0 + 24 + K.length * 24, jede = Math.ceil(38 / bw), z = Math.min(18, bw - 3);
   const sym = (k, x, y, s) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s / 24).toFixed(3)})" class="eg-sy">${FIC[k]}</g>`;
-  return `<div class="wcalc eg-rt">${egKachel([['Kohlenhydrate', `≈ ${D.tot} g`], ['Füllungen', D.hrs], ['Je Stunde', `${D.tgt} g`]])}
+  return `<div class="eg-rt">${egKachel([[egEn('Kohlenhydrate', 'Carbs'), `≈ ${D.tot} g`], ['Füllungen', D.hrs], ['Je Stunde', `${D.tgt} g`]])}
     <p class="mt-3 text-xs" style="color:var(--mute)">Kohlenhydrate je Stunde in Gramm, darunter was dran ist</p>
     <svg viewBox="0 0 ${W} ${hh}" class="eg-fu" role="img" aria-label="Kohlenhydrate je Stunde, insgesamt etwa ${D.tot} g">${[0, 40, 80].map(v => `<line x1="${l}" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="eg-gl"/><text x="${l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="eg-t">${v}</text>`).join('')}
       ${H.map((h, i) => { const g = D.hG(h), x = l + i * bw; return `<rect x="${(x + 2).toFixed(1)}" y="${Y(g).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${(b0 - Y(g)).toFixed(1)}" class="eg-bar"/><text x="${(x + bw / 2).toFixed(1)}" y="${(b0 - Y(g) >= 18 ? Y(g) + 13 : Y(g) - 4).toFixed(1)}" text-anchor="middle" class="eg-pl${b0 - Y(g) >= 18 ? ' eg-pi' : ''}">${g}</text>${i % jede || x + 32 > W ? '' : `<text x="${(x + 2).toFixed(1)}" y="${b0 + 14}" class="eg-t">${tAdd(st, i * 60)}</text>`}`; }).join('')}
       <line x1="${l}" x2="${W}" y1="${Y(D.tgt).toFixed(1)}" y2="${Y(D.tgt).toFixed(1)}" class="eg-zl"/>
-      ${K.map(([ic, k, name], j) => { const y = b0 + 24 + j * 24; return `<text x="0" y="${y + 13}" class="eg-t">${name}</text>${H.map((h, i) => { const a = D.art(h)[k], x = l + i * bw + bw / 2; return !a ? '' : a === 1 ? sym(ic, x - z / 2, y, z) : `<text x="${x.toFixed(1)}" y="${y + 14}" text-anchor="middle" class="eg-pl">½</text>`; }).join('')}`; }).join('')}</svg>
-    <div class="eg-leg"><span><i class="eg-lz"></i><span>Ziel pro Stunde</span></span>${D.gelsN ? `<span>${D.gelsN} Gels</span>` : ''}${D.bars ? `<span>${D.bars} Riegel</span><span>½ = halber Riegel oder halbe Banane</span>` : ''}</div>
-    ${D.hrs > 12 ? `<p class="mt-2 text-sm">Ab der 13. Stunde weiter wie oben, etwa ${D.tgt} g pro Stunde.</p>` : ''}</div>`;
+      ${K.map(([ic, k, name], j) => { const y = b0 + 24 + j * 24, su = k === 'gel' ? D.gelsN : k === 'bar' ? D.bars : 0; return `<text x="0" y="${y + 13}" class="eg-t">${su ? `${su} ${k === 'gel' && su > 1 ? 'Gels' : name}` : name}</text>${H.map((h, i) => { const a = D.tev - (h - 1) * 60 < 20 && h > 1 ? 0 : D.art(h)[k] /* unter 20 Min. Rest: nichts mehr */, x = l + i * bw + bw / 2; return !a ? '' : a === 1 ? sym(ic, x - z / 2, y, z) : `<text x="${x.toFixed(1)}" y="${y + 14}" text-anchor="middle" class="eg-pl">½</text>`; }).join('')}`; }).join('')}</svg>
+    <div class="eg-leg"><span><i class="eg-lz"></i><span>Ziel pro Stunde</span></span>${D.bars ? `<span>½ = halber Riegel oder halbe Banane</span>` : ''}</div>
+    ${D.tev > 150 ? '<p class="mt-2 text-sm"><b>Salz:</b> bei Hitze ab der 2. Stunde etwa 1 Salztablette pro Stunde.</p>' : ''}${D.hrs > 12 ? `<p class="mt-2 text-sm">Ab der 13. Stunde weiter wie oben, etwa ${D.tgt} g pro Stunde.</p>` : ''}</div>`;
 }
 /* Ein Schritt des Renntags als aufklappbare Zeile: Uhrzeit, was, Menge */
 const egSchritt = (when, title, what, ic, menge) => `<details class="eg-st"><summary><span class="eg-ic">${ic ? fic(ic, 22) : ''}</span><span class="min-w-0"><span class="block text-xs" style="color:var(--mute)">${when}</span><span class="block font-semibold">${title}</span></span><b class="eg-we">${menge || ''}</b><span class="eg-pf" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="eg-in">${what}</div></details>`;

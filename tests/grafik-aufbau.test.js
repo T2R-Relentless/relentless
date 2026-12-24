@@ -44,7 +44,7 @@ test('Jede Zeile in GA_REG trifft eine Grafik der App: höchstens 900 ms, danach
     const wo = s + ' ← ' + h.slice(0, 40); ok(sel.includes(s), 'Zeile vorhanden: ' + s); a.$('_rDay = lstr(new Date())');
     gaRuhig(a, true); try { gaSetz(a, h); } catch (e) { bad.push(wo + ': ' + e.message); continue; } eq(a.$('gaR.length'), 0, 'Bewegung reduzieren'); const ohne = gaHtml(a).replace(/\b(vz|wk)\d+/g, '$1#');
     gaRuhig(a, false); gaSetz(a, h); const r = a.$('gaR').filter(q => [...D.querySelectorAll(s)].includes(q.el)); if (!r.length) { bad.push(wo + ': kein Aufbau'); continue; } da.add(s);
-    r.forEach(q => { if (q.ms > 900) bad.push(wo + ': ' + q.ms + ' ms'); q.A.forEach(an => { const t = an.effect.target; if (t.matches('text') || (t !== q.el && t.querySelector && t.querySelector('text'))) bad.push(wo + ': Text animiert'); }); });
+    r.forEach(q => { if (q.ms > 900) bad.push(wo + ': ' + q.ms + ' ms'); q.A.forEach(an => { const t = an.effect.target; if (t.matches('text.eg-pi') && Object.keys(an.effect.getKeyframes()[0]).every(k => /^(offset|computedOffset|easing|composite|opacity)$/.test(k))) return; /* F80: weiße Zahlen im Balken blenden mit ihm ein (nur Deckkraft, kein Verschieben), sonst stünden sie vor dem leeren Grund */ if (t.matches('text') || (t !== q.el && t.querySelector && t.querySelector('text'))) bad.push(wo + ': Text animiert'); }); });
     a.$('gaR.slice().forEach(q => { gaStart(q, 0); })'); a.$('gaR.slice().forEach(q => q.A.forEach(x => x.finish()))'); a.$('gaFertig()');
     if (gaHtml(a).replace(/\b(vz|wk)\d+/g, '$1#') !== ohne) bad.push(wo + ': Endbild weicht ab'); if (D.getAnimations().some(x => !x.animationName)) bad.push(wo + ': läuft noch');
   }

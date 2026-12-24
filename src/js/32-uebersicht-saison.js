@@ -98,7 +98,7 @@ const EP_DIM = [['dur', 'Ausdauer'], ['lng', 'Lange Anstiege'], ['med', 'Mittler
 function epBars(sc){ return `<div class="ga-ep flex gap-1" aria-hidden="true">${EP_DIM.map(([k, l]) => `<span title="${esc(l)}" style="display:inline-block;width:10px;height:${esc(4 + (sc[k] || 0) * 5)}px;align-self:flex-end;background:${esc(sc[k] >= 3 ? 'var(--teal)' : sc[k] >= 2 ? 'var(--ice)' : 'var(--line)')}"></span>`).join('')}</div>`; }
 function epPage(){
   const p = S.p, all = seasonEvs(p), multi = all.length > 1;
-  if (!multi) return iaNoHead(evProfCard(p, false, 2)) || '<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Trag Strecke und Höhenmeter deines Events ein (Plan anpassen), dann zeigt die App das Anforderungsprofil.</p></section>';
+  if (!multi) return iaNoHead(evProfCard(p, false, 2)) || egOhneStrecke('Mit Distanz und Höhenmetern zeigt die App, was dein Event verlangt.');
   const L = all.filter(x => x.r), peaks = L.filter(x => x.prio === 'A'), focus = peaks.length ? peaks : L;
   if (!L.find(x => x.id === epSel)) epSel = 'main';
   /* 1. Saison im Überblick */
@@ -112,7 +112,7 @@ function epPage(){
   const need = `<section class="panel p-4"><p class="eyebrow">Was deine Saison verlangt</p>
     <div class="mt-2 space-y-1.5">${dims.map(d => `<div class="flex items-center justify-between gap-2 text-sm"><span>${d.l}${d.v >= 2 && d.x ? ` <span class="text-xs" style="color:var(--mute)">(<span data-noi18n>${esc(d.x.name)}</span>)</span>` : ''}</span>${dots(d.v)}</div>`).join('')}</div>
     <p class="mt-3 text-sm">${types.length > 1 ? `Deine Formhöhepunkte sind unterschiedlich: ${types.map(t => EVTY[t][0]).join(', ')}. Deshalb richtet die App das Training vor jedem A-Event nach dessen eigenem Profil aus.` : `Alle Formhöhepunkte sind vom Typ <span>${EVTY[types[0]][0]}</span>. Das Training bleibt über die Saison gleich ausgerichtet und wird von Höhepunkt zu Höhepunkt schärfer.`} Dein längstes Event ist <b data-noi18n>${esc(longest.name)}</b> mit etwa ${hm2(longest.r.tev)} Std. In den Wochen davor werden deine Long Rides am längsten.</p>
-    ${top.length ? `<p class="mt-2 text-sm">Am wichtigsten: ${top.slice(0, 2).map((d, i) => i && d.l !== 'Lange Anstiege' && d.l !== 'Mittlere Anstiege' ? d.l.toLowerCase() : i ? d.l.charAt(0).toLowerCase() + d.l.slice(1) : d.l).join(' und ')}.</p>` : ''}</section>`;
+    ${top.length ? `<p class="mt-2 text-sm">Am wichtigsten: ${top.slice(0, 2).map((d, i) => i && / /.test(d.l) ? d.l.charAt(0).toLowerCase() + d.l.slice(1) : d.l).join(' und ')}.</p>` : ''}</section>`;
   /* 3. Detail des gewählten Events */
   const x = L.find(q => q.id === epSel) || L[L.length - 1], chips = L.map(q => chip(q.main ? 'Höhepunkt' : q.name.length > 18 ? q.name.slice(0, 17) + '…' : q.name, q.id === x.id, `epSel='${ja(q.id)}';render()`)).join('');
   const role = x.main ? 'Dein Saisonhöhepunkt. Auf ihn läuft die ganze Saison hinaus.' : x.prio === 'A' ? 'Ein Formhöhepunkt. In den Wochen davor richtet sich das Training nach diesem Profil, danach folgt eine Woche Regeneration.' : x.prio === 'B' ? 'Ein B-Rennen: wichtig, aber kein Höhepunkt. Davor gibt es 2 bis 3 ruhigere Tage, danach Erholung. Das Training richtet sich nach dem nächsten A-Event.' : 'Ein C-Rennen: ein harter Trainingstag. Das Training richtet sich nach dem nächsten A-Event.';
@@ -134,7 +134,7 @@ function efStrat(q){
 }
 function efOverview(L){
   const rows = L.map((q, i) => { const s = efStrat(q), nx = L[i + 1], gap = nx ? Math.round((new Date(nx.date) - new Date(q.date)) / 864e5) : 99;
-    return `<div class="py-2.5 text-sm" style="border-top:1px solid var(--line)"><div class="flex items-center gap-2">${prioBadge(q.prio)}<b class="min-w-0 flex-1" data-noi18n>${esc(q.name)}</b><span class="text-xs" style="color:var(--mute)">${fmt(q.date)}</span></div><p class="mt-1">ca. ${hm2(q.r.tev)} Std.: ${s.txt}.</p>${gap <= 21 ? `<p class="mt-1 text-xs" style="color:#9a6a00">Nur ${gap} Tage bis zum nächsten Event: Nach diesem Rennen die Speicher schnell wieder füllen (in den ersten 4 Stunden 1–1,2 g Kohlenhydrate pro kg und Stunde plus Eiweiß) und in den Tagen danach nicht wenig essen.</p>` : ''}</div>`; }).join('');
+    return `<div class="py-2.5 text-sm" style="border-top:1px solid var(--line)"><div class="flex items-center gap-2">${prioBadge(q.prio)}<b class="min-w-0 flex-1" data-noi18n>${esc(q.name)}</b><span class="text-xs" style="color:var(--mute)">${fmt(q.date)}</span></div><p class="mt-1">ca. ${hm2(q.r.tev)} Std.: ${s.txt}.</p>${gap <= 21 ? `<p class="mt-1 text-xs" style="color:#9a6a00">Nur ${gap} ${gap === 1 ? 'Tag' : 'Tage'} bis zum nächsten Event: Nach diesem Rennen die Speicher schnell wieder füllen (in den ersten 4 Stunden 1–1,2 g Kohlenhydrate pro kg und Stunde plus Eiweiß) und in den Tagen danach nicht wenig essen.</p>` : ''}</div>`; }).join('');
   return `<section class="panel p-4"><p class="eyebrow">Ernährung über die Saison</p><div class="mt-2">${rows}</div></section>`;
 }
 function efFuelPage(){
@@ -142,7 +142,7 @@ function efFuelPage(){
   const x = efPick(p), pp = x.pp, days = egTage(x.date);
   if (evFT === null) evFT = egReiter(x.date);
   const tabs = ['Vorbereitung', 'Renntag', 'Danach'].map((t, k) => chip(t, evFT === k, `evFT=${ja(k)};render()`)).join('');
-  const s0 = efStrat(x); let body = ''; evFTon = true; try { body = eventFuelPlan(s0.load ? pp : {...pp, _noLoad:1}); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<div class="evstep">') > 0) body = body.slice(body.indexOf('<div class="evstep">'));
+  const s0 = efStrat(x); let body = ''; evFTon = true; try { body = eventFuelPlan(s0.load ? pp : {...pp, _noLoad:1}); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<!--st-->') > 0) body = body.slice(body.indexOf('<!--st-->'));
   const note = x.prio === 'C' ? '<p class="mt-2 p-2.5 text-xs" style="background:var(--tint)">C-Rennen: Kein Kohlenhydratladen nötig. Iss am Vortag normal und nutze das Rennen, um deine Verpflegung für die wichtigen Events zu testen.</p>' : x.prio === 'B' && x.r.tev <= 150 ? '<p class="mt-2 p-2.5 text-xs" style="background:var(--tint)">B-Rennen unter 2,5 Std.: Ein kohlenhydratreicher Vortag reicht, richtiges Laden lohnt sich erst bei längeren Rennen.</p>' : '';
   return efOverview(L) + `<section class="panel mt-4 p-4" id="ef-det"><p class="eyebrow mb-2">Plan für ein Event</p>${efChips(L, x)}<p class="mt-3 text-sm"><b data-noi18n>${esc(x.name)}</b>, ${fmt(x.date)}${days > 0 ? `, in ${days} ${days === 1 ? 'Tag' : 'Tagen'}` : days ? '' : ', heute'}</p>${note}<div class="mt-3 flex flex-wrap gap-2">${tabs}</div><div class="mt-3 text-sm">${body}</div></section>`;
 }

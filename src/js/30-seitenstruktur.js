@@ -349,7 +349,7 @@ function evPage(){
   return `<section class="panel p-5">${goalCard(false)}</section>${evCycNote(p)}`
     + `<p class="eyebrow mb-2 mt-5">Vorbereitung auf das Event</p><div class="mlist">`
     + (efList(p).length > 1 ? evRow('ev-saison', 'goal', 'Saisonübersicht', 'Zielzeit, Form und Pacing für jedes Event') : '')
-    + evRow('check', 'check', 'Plan-Check', (p.targetTime ? 'Zielzeit: ' : '') + ch[0], ch[1])
+    + evRow('check', 'check', 'Plan-Check', p.goal === 'event' && p.eventDate < iso(0) ? 'Event vorbei' : (p.targetTime ? 'Zielzeit: ' : '') + ch[0], p.goal === 'event' && p.eventDate < iso(0) ? '' : ch[1])
     + (p.goal === 'event' ? (([t, col]) => evRow('ev-goal', 'zeit', 'Zielzeit-Check', t, col))(egZielSub(p, c, ch)) : '')
     + evRow('ev-prof', 'prof', 'Anforderungsprofil', epSub(p) || prof)
     + (p.goal === 'event' ? evRow('ev-pace', 'pace', 'Pacing-Plan', pace) : '')
@@ -363,7 +363,7 @@ function evFuelPage(){
   const p = S.p; if (!evProfile(p)) return egOhneStrecke('Mit Distanz und Höhenmetern rechnet die App deine Mengen für Vorbereitung, Renntag und danach aus.');
   if (evFT === null) evFT = egReiter(p.eventDate);
   const tabs = ['Vorbereitung', 'Renntag', 'Danach'].map((t, k) => chip(t, evFT === k, `evFT=${ja(k)};render()`)).join('');
-  let body = ''; evFTon = true; try { body = eventFuelPlan(p); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<div class="evstep">') > 0) body = body.slice(body.indexOf('<div class="evstep">'));
+  let body = ''; evFTon = true; try { body = eventFuelPlan(p); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<!--st-->') > 0) body = body.slice(body.indexOf('<!--st-->'));
   return `<section class="panel p-4"><div class="flex flex-wrap gap-2">${tabs}</div><div class="mt-3 text-sm">${body}</div></section>`;
 }
 const EV_PAGES = {
