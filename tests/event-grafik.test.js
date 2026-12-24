@@ -232,3 +232,18 @@ test('Rechenbeispiele der Fachabnahme: 251 W bei Prognose 248 W; Woche 11 von 14
   const a = await egApp({...EG_KURZ, avail:[false, true, false, true, false, true, true], longDay:6, hours:5, dayMin:[60, 60, 60, 60, 60, 60, 120]}, 'S.p.lev = {}'); eq(egJ(a, "[egNeedP(S.p, tMin('8:10')), planCheck(S.p, true).base.mid]"), [251, 248]);
   egPlan(a, {weight:75, hours:8, targetTime:'3:30', eventDate:'2027-02-14'}); const [y, m, d] = a.$('S.p.start').split('-').map(Number); a.setNow(at(y, m, d + 70, 10)); a.$('S.wk = curWeek(S.p)'); eq(egJ(a, "[S.wk, planStats(S.p).tot]"), [11, 14]); eq(egJ(a, "(q => [q.weeks, q.ftp, hm2(q.t)])(ambTarget({...S.p, targetTime:'3:30'}, planCheck(S.p, true)))"), [4, 243, '3:50']); a.noErrors();
 });
+
+test('Ab 14 Tagen vor dem Event keine Werbung für mehr Training (F80)', async () => {
+  const a = await egApp({}); for (const [n, nah] of [[15, false], [14, true], [6, true]]) { a.setNow(at(2027, 6, 6 - n, 9)); let erholung = 0; for (let m = 170; m <= 290; m += 5) { a.$(`S.p.targetTime = hm2(${m}); S.p.pcV = null`); a.page('ev-goal');
+      const k = egTx(a, '.eg-ein h2')[0], t = egTx(a, '.eg-ein')[0], ma = egTx(a, '.eg-ma')[0], w = `${n} Tage, ${m} Min., ${ma}: ${k}`; if (/^Jetzt zählt Erholung/.test(k)) { erholung++; ok(ma !== 'Auf Kurs', w); }
+      if (nah) { ok(!/[Mm]it mehr Training|Ambitioniert:|ambitioniertem Training bis zum Event|Damit realistisch/.test(t), w); } } eq(erholung > 0, nah, n + ' Tage'); } a.noErrors();
+});
+
+test('„Knapp“ trotz ausreichendem heutigen Stand: Überschrift sagt „Rechnerisch“ (F80)', async () => {
+  const a = await egApp({dist:40, hm:100, targetTime:'1:08'}); let n = 0; for (const z of ['1:07', '1:08', '1:09', '1:10', '1:20']) for (const vor of [null, 1, 2]) { a.$(`S.p.targetTime = '${z}'; S.p.pcV = ${vor}`); a.page('ev-goal'); const k = egTx(a, '.eg-ein h2')[0], ma = egTx(a, '.eg-ma')[0]; if (/^Schon mit/.test(k)) eq(ma, 'Auf Kurs', z); if (/^Rechnerisch schon/.test(k)) { n++; ok(ma !== 'Auf Kurs', z); } } ok(n > 0, 'Fall kommt vor'); a.noErrors();
+});
+
+test('„Mehr Windschatten“ nie beim Zeitfahren oder bei Fahrweise Solo (F80)', async () => {
+  const a = await egApp({hm:300, fmt:'race'}), hat = () => egJ(a, "planCheck(S.p, true).sc.some(x => x.l === 'Mehr Windschatten')"); eq(hat(), true, 'Rennen im Feld'); a.$("S.p.draft = 'solo'"); eq(hat(), false, 'Solo');
+  a.$("delete S.p.draft; S.p.kind = 'tt'"); eq(egJ(a, 'evKindOf(S.p, S.p.eventName)'), 'tt'); eq(hat(), false, 'Zeitfahren'); a.page('ev-goal'); ok(!/Mehr Windschatten/.test(a.text())); a.noErrors();
+});

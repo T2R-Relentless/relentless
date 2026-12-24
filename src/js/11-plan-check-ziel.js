@@ -111,7 +111,7 @@ function planCheck(p, live){
     if (pen > 0) sc.push(row('Long Ride nach Empfehlung', `Long Ride bis ${mm(lRec)}`, base, 0));
     if (intOk(p, tev) && !p.intF) sc.push(row('Mehr Intensität', '2 bis 3 harte Einheiten, gleiche Wochenzeit', ftpProj({...p, intF:true}, h, weeks), pen));
     if (pr && pr.hk >= 10 && kg >= 62) sc.push(row('Leichter am Berg', '−2 kg Körpergewicht', base, pen, kg - 2));
-    if (pr && pr.race && pr.hk < 15 && (p.draft || 'grp') !== 'pel') sc.push(row('Mehr Windschatten', 'im Hauptfeld bleiben (Fahrtechnik, Positionierung)', base, pen, kg, 'pel'));
+    if (pr && pr.race && pr.hk < 15 && !['pel', 'solo'].includes(p.draft || 'grp') && evKindOf(p, p.eventName) !== 'tt' /* im Einzelzeitfahren verboten */) sc.push(row('Mehr Windschatten', 'im Hauptfeld bleiben (Fahrtechnik, Positionierung)', base, pen, kg, 'pel'));
     if (sc.length > 2) sc.push(row('Alles kombiniert', 'alle Maßnahmen oben', p2, 0, pr && pr.hk >= 10 && kg >= 62 ? kg - 2 : kg, pr && pr.race && pr.hk < 15 ? 'pel' : p.draft));
     const t0 = sc[0];
     if (!t0.t) notes.unshift({lv:3, t:'Für die Zielzeit-Prognose fehlen noch Distanz und Höhenmeter deines Events. Trag sie ein, dann prüft die App, ob deine Zielzeit zum Plan passt.', act:['editEv', 0, 'Strecke eintragen']});
