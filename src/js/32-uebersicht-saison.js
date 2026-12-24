@@ -195,7 +195,7 @@ function seasonForecast(p, o0, R0){
     /* F31: Pacing je Art (Feld, Zeitfahren, RTF/Radmarathon), siehe evPace */
     const T = o.t || tev, F = o.ftp || pf.ftp; o.pace = evPace(kind, T, F);
     const lt = p.lthr || 0; if (p.noPwr && lt) { const h = evHrPct(T); o.hr = {lo:Math.round(lt * h[0] / 100), hi:Math.round(lt * h[1] / 100)}; }
-    const row = R && R.rows.find(r => r.day === x.date); if (row) o.form = {ctl:Math.round(row.ctl), tsb:Math.round(row.tsb)};
+    const row = R && R.rows.find(r => r.day === x.date); if (row) o.form = {ctl:Math.round(row.ctl), ctl0:Math.round(row.ctl0), tsb:Math.round(row.tsb)};
     o.taper = x.main ? 'volles Tapering (1 bis 2 Wochen weniger Umfang)' : x.prio === 'A' ? 'Tapering über 3 Tage, danach eine lockere Woche' : x.prio === 'B' ? 'kurzes Tapering (3 Tage)' : 'kein Tapering, normal weiter trainieren';
     return o;
   });
@@ -217,6 +217,6 @@ function evSeasonPage(){
     <div class="mt-3 grid grid-cols-2 gap-3">${field('Distanz (km)', `<input type="text" inputmode="decimal" class="inp" style="min-height:44px" value="${esc(ask.dist || '')}" onchange="evSet('${ja(ask.id)}','dist',this.value)">`)}${field('Höhenmeter', `<input type="text" inputmode="numeric" class="inp" style="min-height:44px" value="${esc(ask.hm || '')}" onchange="evSet('${ja(ask.id)}','hm',this.value)">`)}</div>
     <button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="evSet('${ja(ask.id)}','skip')">Später</button></section>` : '';
   const noForm = (() => { const R = formRows(p); return ''; })();
-  return askCard + `<section class="panel p-4"><p class="eyebrow">Alle Events der Saison${fnMark()}</p>${infoK('Wie rechnet die App?', 'Zielzeit und Pacing rechnen mit deiner erwarteten FTP am jeweiligen Eventtag. Die Art des Events bestimmt den Windschatten: Rennen und Jedermann im Feld, RTF in der Gruppe, Zeitfahren solo.')}<div class="evlist mt-3">${F.map(o => evCard(o)).join('')}</div>${evAddBtn()}${noForm}
+  return askCard + `<section class="panel p-4"><p class="eyebrow">Alle Events der Saison${fnMark()}</p>${infoK('Wie rechnet die App?', 'Zielzeit und Pacing rechnen mit deiner erwarteten FTP am jeweiligen Eventtag. Die Art des Events bestimmt den Windschatten: Rennen und Jedermann im Feld, RTF in der Gruppe, Zeitfahren solo.')}<div class="evlist mt-3">${F.map(o => evCard(o)).join('')}</div>${F.some(o => o.form && !o.past) ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}${evAddBtn()}${noForm}
     ${fnStern('Modell: Leistungsbilanz nach Martin et al. 1998, etwa ±10 %. FTP-Prognose: Faustmodell des Plan-Checks. Pacing: haltbarer Anteil der FTP über die Dauer.')}</section>`;
 }

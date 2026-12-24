@@ -12,8 +12,8 @@ test('Saison mit 3 Events: 3 Abschnitte plus Zusammenfassung, dieselben Werte wi
   const F = a.$('seasonForecast(S.p)'), R = a.$('vzRows()'); ok(R, 'Formkurve hat Daten');
   F.forEach(o => { const s = secs.find(x => x.dataset.ev === String(o.id)); ok(s, 'Abschnitt für ' + o.name); const t = s.textContent;
     ok(t.includes(a.$('hm2')(o.t) + ' Std.'), o.name + ': Zielzeit wie Saisonübersicht'); ok(t.includes('FTP ' + o.ftp + ' W'), o.name + ': FTP');
-    const row = R.rows.find(r => r.day === o.date); eq(o.form, {ctl:Math.round(row.ctl), tsb:Math.round(row.tsb)}, o.name + ': Form wie Formkurve'); ok(t.includes('Fitness ' + o.form.ctl), o.name + ': Form im Plan-Check'); });
-  const ev = a.page('ev-saison'); F.forEach(o => ok(ev.includes(a.$('hm2')(o.t) + ' Std.') && ev.includes('Fitness ' + o.form.ctl), o.name + ': Saisonübersicht gleich'));
+    const row = R.rows.find(r => r.day === o.date); eq(o.form, {ctl:Math.round(row.ctl), ctl0:Math.round(row.ctl0), tsb:Math.round(row.tsb)}, o.name + ': Form wie Formkurve'); ok(t.includes('Fitness ' + o.form.ctl0), o.name + ': Form im Plan-Check'); });
+  const ev = a.page('ev-saison'); F.forEach(o => ok(ev.includes(a.$('hm2')(o.t) + ' Std.') && ev.includes('Fitness ' + o.form.ctl0), o.name + ': Saisonübersicht gleich'));
   a.noErrors();
 });
 
@@ -54,4 +54,14 @@ test('Plan-Check und Saisonprognose: gleiche Zielzeit und FTP für das Haupteven
     eq(m.t, c.sc[0].t, 'Zielzeit ' + JSON.stringify(d)); eq(m.ftp, c.base.mid, 'FTP ' + JSON.stringify(d));
     a.page('check'); const t = a.text(); ok(t.includes('Erwartete Zielzeit mit deinem Plan: ' + a.$('hm2')(m.t)), 'Kopfzeile'); ok([...a.w.document.querySelectorAll('details.sce')].find(s => /Hauptrennen/.test(s.textContent)).textContent.includes(a.$('hm2')(m.t) + ' Std.'), 'Abschnitt');
   }
+});
+
+test('F81: Fitness am Start eines Events überall gleich, Form nicht verschoben, Urteile rechnen weiter mit dem Tageswert', async () => {
+  for (const mit of [0, 1]) { const a = await boot(); scPlan(a, SC3); if (mit) rides(a); a.page('ev-saison');
+    const R = a.$('formRows(S.p)').rows, F = a.$('seasonForecast(S.p)'), i = d => R.findIndex(r => r.day === d); R.slice(1).forEach((r, k) => { if (Math.abs(r.ctl0 - R[k].ctl) > 1e-9) throw new Error(r.day + ': Startwert ist der Wert des Vortags'); });
+    F.forEach(o => { const v = R[i(o.date)]; eq(o.form.ctl0, Math.round(v.ctl0)); eq(o.form.tsb, Math.round(v.tsb), 'Form unverändert'); const n = 'Fitness ' + o.form.ctl0;
+      ok([...a.w.document.querySelectorAll('.evcard')].find(c => c.dataset.ev === String(o.id)).textContent.includes(n), 'Event-Karte'); eq(a.$(`evSum(S.p, '${o.id}')`).form.ctl0 > 0, true); });
+    ok(/Stand am Morgen des Events/.test(a.text())); const m = F.find(o => o.main); ok(a.page('ev-subs').replace(/\s+/g, ' ').includes(`am Start des Hauptevents ${m.form.ctl0}`), 'Saison'); a.page('check'); F.forEach(o => ok([...a.w.document.querySelectorAll('.sce')].find(c => c.dataset.ev === String(o.id)).textContent.includes('Fitness ' + o.form.ctl0), 'Plan-Check'));
+    if (mit) { const t = a.page('sform').replace(/\s+/g, ' '); ok(t.includes(`Fitness etwa ${m.form.ctl0}, Form`), 'Formkurve'); ok(new RegExp(`Fitness am Start ${m.form.ctl0}, nach dem Rennen ${m.form.ctl}`).test(a.$(`vzInfo(vzRows().rows.find(r => r.day === '${m.date}'), [], '2000-01-01')`).replace(/<[^>]+>/g, '')), 'Eventtag angetippt'); }
+    eq(a.$('evForm({prio:"A", form:{ctl:91, ctl0:80, tsb:8}}, 100)')[0], 'ok'); eq(a.$('evForm({prio:"A", form:{ctl:89, ctl0:88, tsb:8}}, 100)')[0], 'mid'); a.noErrors(); }
 });

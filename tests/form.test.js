@@ -34,7 +34,7 @@ test('B9/F28: Renntag-Linie liegt genau auf dem Eventdatum (Saison und bis Rennt
   const a = await seasonApp();
   for (const rng of ['season', 'race']) { a.$(`S.vzRng = '${rng}'`); const html = a.$('vzForm()'), m = /<line x1="([\d.]+)"[^>]*class="goal vz-evl[^"]*" data-day="([\d-]+)"/.exec(html); ok(m, rng + ': Renntag-Linie vorhanden');
     eq(m[2], '2027-10-03'); const id = (/data-vz="(vz\d+)"/.exec(html) || [])[1], g = a.$(`vzReg['${id}']`), i = g.rows.findIndex(r => r.day === '2027-10-03');
-    near(+m[1], g.X(i), 0.11, rng + ': x-Position'); ok(g.rows.length - 1 - i >= 7, rng + ': mindestens 7 Tage hinter dem Renntag'); ok(/Am Renntag \(03\.10\.2027\)/.test(html.replace(/<[^>]+>/g, '')), 'Text nennt das Eventdatum'); }
+    near(+m[1], g.X(i), 0.11, rng + ': x-Position'); ok(g.rows.length - 1 - i >= 7, rng + ': mindestens 7 Tage hinter dem Renntag'); ok(/Am Start \(03\.10\.2027\)/.test(html.replace(/<[^>]+>/g, '')), 'Text nennt das Eventdatum'); }
   a.$("S.vzRng = '8w'");
 });
 
@@ -47,5 +47,5 @@ test('B9: Renntag fachlich plausibel (Tapering), sonst Hinweis', async () => {
 });
 
 test('B9: Seite Formkurve rendert ohne Fehler (deutsch und englisch)', async () => {
-  const a = await seasonApp(); ok(/Am Renntag \(03\.10\.2027\)/.test(a.page('sform')), 'Formkurve mit Renntag sichtbar'); await a.en(); a.page('sform'); a.noErrors();
+  const a = await seasonApp(); ok(/Am Start \(03\.10\.2027\)/.test(a.page('sform')), 'Formkurve mit Renntag sichtbar'); await a.en(); a.page('sform'); a.noErrors();
 });

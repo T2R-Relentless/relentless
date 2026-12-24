@@ -15,12 +15,16 @@ function formPlan(p){
   const tot = ph[ph.length - 1].to, h0 = p.startH > 0 ? p.startH : hAv(p) * .7, seed = h0 * 50 / 7, kC = 1 - Math.exp(-1 / 42), kA = 1 - Math.exp(-1 / 7);
   let ctl = seed, atl = seed; const rows = [];
   for (let w = 1; w <= tot; w++) { let pl = []; try { pl = genWeek(p, w, true); } catch (e) { elog(e); }
-    for (let i = 0; i < 7; i++) { const day = addD(p.start, (w - 1) * 7 + i), t = pl[i] && pl[i].m > 0 ? tss(pl[i]) : 0, tsb = ctl - atl; ctl += (t - ctl) * kC; atl += (t - atl) * kA; rows.push({day, t, ctl, atl, tsb}); } }
+    for (let i = 0; i < 7; i++) { const day = addD(p.start, (w - 1) * 7 + i), t = pl[i] && pl[i].m > 0 ? tss(pl[i]) : 0, tsb = ctl - atl, ctl0 = ctl; ctl += (t - ctl) * kC; atl += (t - atl) * kA; rows.push({day, t, ctl, ctl0, atl, tsb}); } }
   const out = {rows, src:'plan'}; if (_fpC.size > 20) _fpC.clear(); _fpC.set(key, out); return out;
 }
 /* Formreihe für einen Plan: im laufenden Plan die Formkurve, sonst die Planrechnung */
 function formRows(p){ if (p && p === S.p) { try { const R = vzRows(); if (R) return {rows:R.rows, src:'rides'}; } catch (e) { elog(e); } } return formPlan(p); }
 
+/* Fitness am Start eines Events (Wert vor der Tagesbelastung), nur für die Anzeige: Form (tsb) ist schon der Startwert, alle Urteile rechnen weiter mit ctl.
+   Ältere gespeicherte Vergleichswerte (S.imp.ev0) kennen nur ctl */
+const evFit0 = f => f.ctl0 != null ? f.ctl0 : f.ctl;
+const evFit0T = () => wkL('Stand am Morgen des Events. Die Belastung des Rennens zählt erst danach.', 'As of the morning of the event. The load of the race only counts afterwards.');
 /* Mindestabstand zwischen zwei Events in Tagen, je nach Priorität des späteren und des früheren Events */
 const evGapNeed = (a, b) => b.prio === 'A' ? (a.prio === 'C' ? 3 : 7) : a.prio === 'A' ? 5 : b.prio === 'B' ? 3 : 1;
 /* Form und Fitness am Eventtag: [Farbe, Marke, Satz]. Die Marken heißen bewusst anders als das Urteil zur Zielzeit („Auf Kurs“, „Knapp“ …) */
@@ -30,9 +34,9 @@ function evForm(o, peak){
   if (o.prio === 'C') return na('Trainingsrennen ohne Tapering. Kein eigenes Ziel.');
   if (o.prio === 'B') return f.tsb >= -10 ? ok(`Ausreichend frisch (Form ${f.tsb > 0 ? '+' : ''}${f.tsb}).`) : mid(`Noch müde (Form ${f.tsb}). Das Mini-Tapering hilft, nimm das Rennen trotzdem etwas ruhiger.`);
   if (f.tsb < 0) return mid(`Am Eventtag noch etwas müde (Form ${f.tsb}). Ideal sind etwa +5 bis +25.`);
-  if (peak > 15 && f.ctl < peak * .9) return mid(`Fitness ${f.ctl} liegt unter dem Höchstwert der Saison (${Math.round(peak)}).`);
+  if (peak > 15 && f.ctl < peak * .9) return mid(`Fitness ${evFit0(f)} liegt unter dem Höchstwert der Saison (${Math.round(peak)}).`);
   if (f.tsb > 30) return mid(`Sehr frisch (Form +${f.tsb}), dabei geht schon etwas Fitness verloren.`);
-  return ok(`Formspitze: Form +${f.tsb} bei Fitness ${f.ctl}.`);
+  return ok(`Formspitze: Form +${f.tsb} bei Fitness ${evFit0(f)}.`);
 }
 /* Ampel je Event. Hauptevent mit eigener Zielzeit: Urteil und Marke aus dem planCheck der Seite (c), die Form als zweiter Satz.
    Sonst nur Form und Fitness, nie ein Zeit-Urteil. c wird durchgereicht, weil planCheck das letzte Urteil in p.pcV schreibt. */
@@ -77,7 +81,7 @@ function seasonCheckHtml(p, mode, c){
   const evRow = o => { const L = LIGHT[o.light]; return `<details class="ckd sce" data-ev="${esc(o.id)}"${o === nA ? ' open' : ''}><summary><span><span class="flex items-center gap-2">${prioBadge(o.prio)}<b class="min-w-0 flex-1" data-noi18n>${esc(o.name)}</b><i aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(L)}"></i></span><em>${fmt(o.date)} · ${o.t ? hm2(o.t) + ' Std.' : 'Zielzeit offen'}${o.form ? ' · Form ' + sg(o.form.tsb) : ''} · <span>${o.lab}</span></em></span></summary>
     <div class="ckb"><div class="grid grid-cols-2 gap-2 text-sm">
       <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">Zielzeit</div><div class="font-semibold">${o.t ? `${hm2(o.t)} Std.` : (o.miss ? 'Distanz oder Höhenmeter fehlen' : '–')}</div>${o.tAmb ? `<div class="text-xs">ambitioniert ${hm2(o.tAmb)} Std.</div>` : ''}${o.kmh ? `<div class="text-xs">Ø ${f1(o.kmh)} km/h</div>` : ''}</div>
-      <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">Am Eventtag</div><div class="font-semibold">${noPwr() ? (o.form ? `Form ${sg(o.form.tsb)}` : '–') : o.ftp ? `FTP ${o.ftp} W` : '–'}</div>${o.ftp && !noPwr() ? `<div class="text-xs">${f1(o.ftp / kg)} W/kg</div>` : ''}${o.form ? `<div class="text-xs">${noPwr() ? '' : `Form ${sg(o.form.tsb)} · `}Fitness ${o.form.ctl}</div>` : ''}</div></div>
+      <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">Am Eventtag</div><div class="font-semibold">${noPwr() ? (o.form ? `Form ${sg(o.form.tsb)}` : '–') : o.ftp ? `FTP ${o.ftp} W` : '–'}</div>${o.ftp && !noPwr() ? `<div class="text-xs">${f1(o.ftp / kg)} W/kg</div>` : ''}${o.form ? `<div class="text-xs">${noPwr() ? '' : `Am Start: Form ${sg(o.form.tsb)} · `}Fitness ${evFit0(o.form)}</div>` : ''}</div></div>
       <p class="mt-2 flex gap-2 text-sm"><i aria-hidden="true" style="flex:none;margin-top:5px;display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(L)}"></i><span>${o.why}</span></p>
       <p class="mt-1 text-xs" style="color:var(--mute)">${o.taper}${o.main ? ' · Saisonhöhepunkt' : ''}</p></div></details>`; };
   const nah = psNah(p), acts = [nah ? null : ['setH', Math.min(20, Math.round((c.hAv + 1) * 2) / 2)], c.hAv > 3 ? ['setH', Math.round((c.hAv - 1) * 2) / 2] : null, !nah && !p.intF ? ['intF', 1] : null, !nah && !p.longPri ? ['longPri', 1] : null].filter(Boolean);
@@ -86,5 +90,5 @@ function seasonCheckHtml(p, mode, c){
     <ul class="space-y-1 text-sm">${sum}</ul>
     <p class="mt-3 font-semibold">Ausblick je Event</p>${c.F.map(evRow).join('')}
     <details class="ckd" ontoggle="if(scMeas!==this.open){scMeas=this.open;render()}"${scMeas ? ' open' : ''}><summary><span>Maßnahmen für die ganze Saison<em>Wirkung auf jedes Event</em></span></summary><div class="ckb">${scMeas ? `${psErst(p)}<ul class="mt-2 space-y-2">${meas}</ul>` : ''}</div></details>
-    <p class="fnst">${c.src === 'plan' ? 'Die Form ist aus den geplanten Einheiten gerechnet, bis die App aus deinen Fahrten die Fitness kennt.' : 'Die Form kommt aus der Formkurve.'} Ampel: Hauptevent mit eigener Zielzeit wie im Plan-Check oben, sonst nach Form und Fitness am Eventtag.</p></div></details>`;
+    <p class="fnst">${c.src === 'plan' ? 'Die Form ist aus den geplanten Einheiten gerechnet, bis die App aus deinen Fahrten die Fitness kennt.' : 'Die Form kommt aus der Formkurve.'} Ampel: Hauptevent mit eigener Zielzeit wie im Plan-Check oben, sonst nach Form und Fitness am Eventtag. ${c.F.some(o => o.form) ? `<span data-noi18n>${evFit0T()}</span>` : ''}</p></div></details>`;
 }

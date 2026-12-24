@@ -202,7 +202,7 @@ test('Reisen kurz vor einem Event: Warnung mit Form am Renntag, Startzeit in Kö
   const A = rzTrip(a, {from:'2027-04-02', to:'2027-04-08', dest:'Dubai', tzDest:'Asia/Dubai', travelHours:7, facilities:['none']}); /* 10 Tage vor dem A-Rennen am 18.04. */
   let W = a.$(`rzEvWarn(rzGet('${A}'))`); eq(W.map(q => [q.name, q.prio, q.days]), [['Frühjahrsrennen', 'A', 10]].map(x => [a.$(`efList(S.p).find(q => q.date === '2027-04-18').name`), x[1], x[2]]), 'A-Event innerhalb von 3 Wochen');
   ok(W[0].a && W[0].b && typeof W[0].a.tsb === 'number', 'Form mit und ohne Reise'); ok(W[0].b.ctl <= W[0].a.ctl, 'mit Reise nicht mehr Fitness');
-  ok(/Form am Renntag ohne Reise/.test(a.$(`rzEvWarnUi(rzGet('${A}'))`)) && /Tapering/.test(a.$(`rzEvWarnUi(rzGet('${A}'))`)), 'Warnung mit Zahlen und Hinweis zum Tapering');
+  ok(/Am Start ohne Reise: Form/.test(a.$(`rzEvWarnUi(rzGet('${A}'))`)) && /Tapering/.test(a.$(`rzEvWarnUi(rzGet('${A}'))`)), 'Warnung mit Zahlen und Hinweis zum Tapering');
   a.$('S.rz.trips = []'); const far = rzTrip(a, {from:'2027-03-20', to:'2027-03-24', dest:'Paris', tzDest:'Europe/Paris', travelHours:2}); eq(a.$(`rzEvWarn(rzGet('${far}')).length`), 0, 'mehr als 3 Wochen vor dem A-Event: keine Warnung');
   a.$('S.rz.trips = []'); const b = rzTrip(a, {from:'2027-05-10', to:'2027-05-13', dest:'Paris', tzDest:'Europe/Paris', travelHours:2}); eq(a.$(`rzEvWarn(rzGet('${b}')).length`), 0, 'B-Event: 17 Tage davor keine Warnung');
   a.$('S.rz.trips = []'); const b2 = rzTrip(a, {from:'2027-05-18', to:'2027-05-21', dest:'Paris', tzDest:'Europe/Paris', travelHours:2}); eq(a.$(`rzEvWarn(rzGet('${b2}')).map(q => q.prio)`), ['B'], 'B-Event innerhalb von 2 Wochen');

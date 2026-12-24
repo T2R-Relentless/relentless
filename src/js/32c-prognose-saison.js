@@ -7,10 +7,10 @@ function psSaiD(p, R){
   const heute = iso(0), E = (p.subs || []).filter(s => s.date && s.date < p.eventDate).map(s => ({name:s.name, date:s.date, prio:s.prio || 'C', dist:+s.dist || 0, hm:+s.hm || 0}))
     .concat([{name:p.eventName || '', date:p.eventDate, prio:'A', main:true, dist:+p.dist || 0, hm:+p.hm || 0}]).sort((a, b) => a.date.localeCompare(b.date)).map(e => ({...e, n:egTage(e.date)}));
   const ph = phases(p), bis = addD(p.start, ph[ph.length - 1].to * 7 - 1), voll = bis >= p.eventDate, ende = voll ? p.eventDate : bis; /* höchstens 52 Wochen geplant: danach weder Phasen noch Fitness */
-  const rows = (R ? R.rows : []).filter(r => r.day >= p.start && r.day <= ende), wert = d => { const r = rows.find(x => x.day === d); return r ? Math.round(r.ctl) : null; };
+  const rows = (R ? R.rows : []).filter(r => r.day >= p.start && r.day <= ende).map(r => r.day === p.eventDate ? {...r, ctl:r.ctl0} : r) /* letzter Punkt: Stand am Start, wie auf der Event-Karte */, wert = d => { const r = rows.find(x => x.day === d); return r ? Math.round(r.ctl) : null; };
   /* Tapering-Satz nur, wenn die Fitness vor einem kommenden A-Event wirklich sinkt (Vortag gegen Höchstwert der drei Wochen davor) */
   const sinkt = E.some(e => { if (e.prio !== 'A' || e.n < 1) return false; const v = rows.filter(r => r.day < e.date).slice(-21).map(r => r.ctl); return v.length > 7 && Math.max(...v) - v[v.length - 1] >= 1; });
-  return {heute, sinkt, E, kom:E.filter(e => e.n >= 0), alt:E.filter(e => e.n < 0).reverse(), main:E[E.length - 1], ph, voll, ende, rows, src:R ? R.src : '', w0:wert(heute), w1:wert(p.eventDate),
+  return {heute, sinkt, E, kom:E.filter(e => e.n >= 0), alt:E.filter(e => e.n < 0).reverse(), main:E[E.length - 1], ph, voll, ende, rows, src:R ? R.src : '', w0:wert(heute), w1:(r => r ? Math.round(r.ctl0) : null)(rows.find(r => r.day === p.eventDate)),
     ist:R && R.src === 'rides' ? rows.filter(r => r.day <= heute) : [], plan:R && R.src === 'rides' ? rows.filter(r => r.day >= heute) : rows};
 }
 /* Zeitstrahl: Fahnen in drei Reihen (A, B, C), Fitness, Phasenband, Monate. Fahnen einer Reihe, die sich überdecken würden, werden zum Strich ohne Buchstaben */
@@ -50,7 +50,7 @@ function psSaison(p){
   let R = null; try { R = formRows(p); } catch (e) { elog(e); }
   const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = seasonNote(p), hat = (p.subs || []).length > 0;
   const kach = egKachel([nx && !nx.main ? ['Nächstes Event', T(nx.n)] : null, ['Hauptevent', D.main.n < 0 ? 'vorbei' : T(D.main.n)], ['Events geplant', D.kom.length]]);
-  const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Hauptevent <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+  const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
     ${P(D.src === 'rides' ? [D.ist.length > 1 ? 'Durchgezogen: aus deinen Fahrten.' : '', D.plan.length > 1 ? 'Gestrichelt: wenn du wie geplant trainierst.' : ''].filter(Boolean).join(' ') : 'Aus dem Plan geschätzt, noch nicht aus deinen Fahrten.')}${D.sinkt ? P('Vor dem Event sinkt die Fitness absichtlich: Du wirst frischer.') : ''}` : '';
   const leer = '<p class="text-sm" style="color:var(--mute)">Noch keine weiteren Events. Trag alle Rennen deiner Saison ein, beliebig viele: als A-Event mit eigenem Formhöhepunkt oder als B- und C-Rennen auf dem Weg zum Hauptevent.</p>';
   return `<section class="panel p-4" id="fx-subs"><div class="ps-ka">${kach}</div>
