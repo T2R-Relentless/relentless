@@ -139,4 +139,4 @@ try {
   const q = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)'); if (q && q.addEventListener) q.addEventListener('change', () => { if (q.matches) gaFertig(); });
 } catch (e) { elog(e); }
 /* „Wusstest du schon?“ und Neuigkeiten: zur Formkurve */
-function gaDyk(){ goPg('state'); goPg('sform'); dykFocus('fx-vzk'); }
+function gaDyk(){ navGo('state'); goPg('sform'); dykFocus('fx-vzk'); }

@@ -6,7 +6,7 @@
    - Aufbau-Effekt: bei jedem Aufruf der Seite (hsAnimAb), aus bei „Bewegung reduzieren“. Die Zahl steht immer
      als Endwert im HTML; das Hochzählen zeigt nur ein darübergelegtes Bild (CSS ::after), Vorleseprogramme und Tests sehen den Endwert. */
 const HS_GN = {hv:'HFV', rh:'Ruhepuls', ctl:'Fitness', tsb:'Form', sl:'Schlaf', sp:'Schritte', it:'Intensität', tz:'Trainingszeit', pef:'Entkopplung', psw:'Empfinden'};
-/* Aufbau bei jedem Aufruf der Seite (wie hgZeich): Steht das Element id noch nicht auf der Seite, beginnt er neu (0). Ein weiteres render()
+/* Aufbau bei jedem Aufruf der Seite: Steht das Element id noch nicht auf der Seite, beginnt er neu (0). Ein weiteres render()
    auf derselben Seite setzt ihn in den ersten 1,8 s an derselben Stelle fort (vergangene ms, negative Verzögerung --hsv), danach −1 = steht still. */
 const HS_ANIM_MS = 1800, hsAnimT = {};
 function hsAnimAb(id){

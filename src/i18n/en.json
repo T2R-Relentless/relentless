@@ -10341,5 +10341,9 @@
 "Ab {0} geht es wieder.": "You can ask again from {0}.",
 "Ab dem {0}. geht es wieder.": "You can ask again from the {0}st.",
 "Du kannst Caden bis zu {0} Fragen in der Woche stellen, solange das gemeinsame Monatsbudget reicht.": "You can ask Caden up to {0} questions a week, as long as the shared monthly budget lasts.",
-"Ein Tageslimit gibt es nicht, ab {0} zählt es neu.": "There is no daily limit; the count restarts on {0}."
+"Ein Tageslimit gibt es nicht, ab {0} zählt es neu.": "There is no daily limit; the count restarts on {0}.",
+"Alle Grafiken bauen sich beim Öffnen einer Seite kurz auf.": "All charts briefly build up when you open a page.",
+"Tippst du auf eine Kurve, steht sie sofort fertig da.": "Tap a curve and it is complete right away.",
+"Das ruht, wenn auf deinem Gerät „Bewegung reduzieren“ an ist.": "This is off when “Reduce motion” is on in your device settings.",
+"Zur Formkurve": "Go to the form curve"
 }
