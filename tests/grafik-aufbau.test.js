@@ -23,7 +23,7 @@ const GA_BSP = [
   ['.rcbar', "rcBar([['J', 12], ['F', 20], ['M', 0]], 1)"], ['.rcz', 'rcZoneBar({lo:80, mid:12, hi:8})'], ['.ga-ep', 'epBars({dur:3, lng:2, med:1, spr:0, tmp:2})'], ['.ga-pkt', 'evProfCard(S.p)'],
   ['.rzbar', 'rzSeason()'], ['.ga-mf', 'GAMINI()'], ['.ga-el', 'elevSvg(courseFromCP(EVS.find(e => e.cp)))'],
   ['.eg-sk', "egZiel({...S.p, tgtMan:true, targetTime:'3:20'})"], ['.eg-prof', "(() => { const p = {...S.p, course:courseFromCP(EVS.find(e => e.cp))}; return egPace({main:true, name:'x', prio:'A', pp:p, r:evProfile(p)}); })()"], ['.eg-rb', "egPace({main:true, name:'x', prio:'A', pp:S.p, r:evProfile(S.p)})"], ['.eg-kb', "egKlBalken([['f', 'Frühstück', 130]], egKlZiel(S.p), true, 'x')"], ['.eg-tb', '`<div class=eg-tb><i style=width:40%></i></div>`'], ['.eg-an', 'egAnf(evProfile(S.p), true)'], ['.eg-fu', "egFuelSvg(egFuelD(S.p, evProfile(S.p)), '09:00')"],
-  ['.wstrip', 'weekStrip()'], ['.wstrip', 'weekPrev(S.d)'], ['.ga-zy', 'cycRing({len:28, day:10, ph:cycPh(10, 28), col:"#c00"}, 112)'], ['.cyc-w', 'cyclePage(CYP)']
+  ['.ps-sai', 'psSaison(S.p)'], ['.ps-ftp', "checkCard(S.p, 'dash')"], ['.ps-sp', "checkCard(S.p, 'dash')"], ['.wstrip', 'weekStrip()'], ['.wstrip', 'weekPrev(S.d)'], ['.ga-zy', 'cycRing({len:28, day:10, ph:cycPh(10, 28), col:"#c00"}, 112)'], ['.cyc-w', 'cyclePage(CYP)']
 ];
 async function gaApp(){
   const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-06-20', dist:120, hm:1500, ftp:250, weight:75, hours:8, sex:'f', strength:true, strN:2, mobN:3});

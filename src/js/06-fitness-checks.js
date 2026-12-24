@@ -296,7 +296,7 @@ function testBox(w, i, cur){
 function msChart(p){
   const ph = phases(p), tot = ph[ph.length - 1].to, f0 = p.ftpStart || p.ftp; let h = hAv(p) * .86; try { h = planStats(p).hAvg; } catch (e) { elog(e); }
   const pts = Array.from({length:tot}, (_, k) => { const pj = ftpProj({...p, ftp:f0}, h, k); return {w:k + 1, lo:pj.lo - f0 * .02, mid:pj.mid, hi:pj.hi + f0 * .02}; });
-  const res = Object.entries(p.res || {}).map(([k, v]) => ({w:+k, ftp:v.ftp, st:v.st})), need = p.goal === 'ftp' ? +p.ftpTarget : p.goal === 'event' ? ((evCheck(p) || {}).ftpNeed || 0) : 0;
+  const res = Object.entries(p.res || {}).map(([k, v]) => ({w:+k, ftp:v.ftp, st:v.st})), need = p.goal === 'ftp' ? +p.ftpTarget : egNeedZ(p) || 0;
   const all = [...pts.map(x => x.lo), ...pts.map(x => x.hi), ...res.map(x => x.ftp), need || f0, f0], y0 = Math.min(...all) * .97, y1 = Math.max(...all) * 1.03;
   const W = 320, Hh = 150, X = w => 28 + (w - 1) / Math.max(1, tot - 1) * (W - 40), Y = v => 10 + (1 - (v - y0) / (y1 - y0)) * (Hh - 30);
   const band = pts.map(x => `${X(x.w).toFixed(1)},${Y(x.hi).toFixed(1)}`).join(' ') + ' ' + pts.slice().reverse().map(x => `${X(x.w).toFixed(1)},${Y(x.lo).toFixed(1)}`).join(' ');
@@ -318,7 +318,7 @@ function msPage(p){
   return `<section class="panel p-4"><h2 class="hd text-xl font-semibold">Bist du auf Kurs?</h2>
       <p class="mt-1 text-sm">Nach jeder zweiten Erholungswoche plant die App einen kurzen Fitness-Check ein: einen 20-Minuten-Test, ausgeruht gefahren. Daraus ergibt sich dein FTP. Die App vergleicht ihn mit dem Korridor, den dein Plan erwarten lässt, und sagt dir, ob du auf Kurs bist oder ob etwas angepasst werden sollte. Du entscheidest, was übernommen wird.</p>
       <div class="mt-3">${msChart(p)}</div>
-      <div class="mt-1 flex flex-wrap text-xs" style="color:var(--mute);column-gap:12px;row-gap:4px"><span><i class="cyc-dot" style="background:#00bcb3;opacity:.5"></i> erwarteter Korridor</span><span><i class="cyc-dot" style="background:#0a8f6a"></i> dein Ergebnis</span><span><i class="cyc-dot" style="background:#d9a400"></i> unter dem Korridor</span><span style="color:#e11d74">┆ Fitness-Check</span></div>
+      <div class="mt-1 flex flex-wrap text-xs" style="color:var(--mute);column-gap:12px;row-gap:4px"><span><i class="cyc-dot" style="background:#00bcb3;opacity:.5"></i> Erwartung ab Planstart</span><span><i class="cyc-dot" style="background:#0a8f6a"></i> dein Ergebnis</span><span><i class="cyc-dot" style="background:#d9a400"></i> unter dem Korridor</span><span style="color:#e11d74">┆ Fitness-Check</span></div>
       ${last != null ? `<div class="mt-3">${testRes(last, true)}</div>` : ''}</section>
     <section class="panel p-4"><h2 class="hd text-xl font-semibold">Deine Checks</h2>${rows || '<p class="mt-2 text-sm" style="color:var(--mute)">Für diesen Plan sind keine Fitness-Checks eingeplant.</p>'}
       <p class="mt-3 text-sm font-semibold">Fitness-Checks einplanen?</p><div class="mt-2 flex flex-wrap gap-2">${chip('Ja', testsOn(p), 'setTests(true)')}${chip('Nein', !testsOn(p), 'setTests(false)')}</div></section>

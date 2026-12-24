@@ -15,7 +15,7 @@ test('Jedes Event bekommt Zielzeit, Form am Eventtag und Pacing', async () => {
   F.forEach(o => { ok(o.t > 0 && o.kmh > 15 && o.kmh < 50, `${o.name}: Zielzeit ${o.t} min, ${o.kmh} km/h`); ok(o.form && isFinite(o.form.tsb) && o.form.ctl > 0, `${o.name}: Form`);
     ok(o.pace.wLo < o.pace.wHi && o.pace.wHi <= o.pace.wCl, `${o.name}: Pacing`); ok(o.ftp >= 280, `${o.name}: FTP-Prognose ${o.ftp}`); if (o.tAmb) ok(o.tAmb <= o.t, `${o.name}: ambitioniert schneller`); });
   eq(F.find(o => o.name === 'Bergzeitfahren').kind, 'tt', 'Bergzeitfahren als Zeitfahren erkannt');
-  await snap('season', 'prognose', F.map(o => ({n:o.name, t:o.t, tAmb:o.tAmb || null, ftp:o.ftp, form:o.form, pace:[o.pace.wLo, o.pace.wHi, o.pace.wCl], kind:o.kind})));
+  await snap('season', 'prognose', F.map(o => ({n:o.name, t:o.t, tAmb:o.tAmb || null, ftp:o.ftp, form:{ctl:o.form.ctl, tsb:o.form.tsb}, pace:[o.pace.wLo, o.pace.wHi, o.pace.wCl], kind:o.kind})));
   a.noErrors();
 });
 

@@ -101,14 +101,7 @@ function subsUi(d){
       <button class="btn" onclick="subAdd()">Event hinzufügen</button></div></div>`;
 }
 function editSubs(){ edit(); S.d.season = true; S.step = 4; save(); render(); setTimeout(() => { const el = [...document.querySelectorAll('.font-semibold')].find(e => /Weitere Events der Saison/.test(e.textContent)); if (el) el.scrollIntoView({block:'start'}); else scrollTop0(); }, 60); }
-function subsCard(p){
-  const L = (p.subs || []).filter(s => s.date >= iso(0) && s.date < p.eventDate); if (!L.length && !(p.subs || []).length) return '';
-  const rows = L.map(s => { const n = Math.ceil((new Date(s.date + 'T12:00:00') - Date.now()) / 864e5); return `<div class="flex items-center gap-2 text-sm">${prioBadge(s.prio)}<span class="flex-1"><b data-noi18n>${esc(s.name)}</b>, ${fmt(s.date)}${s.dist ? ', ' + f1(s.dist) + ' km' : ''}</span><span style="color:var(--mute)">${n <= 0 ? 'heute' : 'in ' + n + ' Tagen'}</span></div>`; }).join('');
-  const main = `<div class="flex items-center gap-2 text-sm">${prioBadge('A')}<span class="flex-1"><b>${p.eventName ? '<span data-noi18n>' + esc(p.eventName) + '</span>' : 'Hauptevent'}</b>, ${fmt(p.eventDate)} · Saisonhöhepunkt</span></div>`;
-  return fold('subs', 'Saison und Events', `<div class="mb-3">${seasonNote(p)}</div>${rows ? `<div class="space-y-2">${rows}${main}</div>` : '<p class="text-sm" style="color:var(--mute)">Alle weiteren Events liegen hinter dir.</p>'}
-    ${infoK('Was bedeuten A, B und C?', 'A-Event: Tapering davor, eine Woche Regeneration danach. B-Rennen: 2 bis 3 Tage Mini-Tapering davor, 1 bis 2 Tage Erholung danach. C-Rennen: kein Tapering, du fährst es als hartes Training. In der Woche eines Rennens ersetzt es den Long Ride.')}
-    <button class="ghost mt-3 !py-2 text-sm" onclick="editSubs()">Events bearbeiten</button>`, true, `${L.length} geplant`);
-}
+/* Seite „Saison und Events“: psSaison (32c) */
 const subsInWeek = (p, w) => (p.subs || []).filter(s => { const a = absDay(p, s.date); return a >= (w - 1) * 7 && a < w * 7 && s.date < p.eventDate; });
 /* tss: siehe 08-belastung.js (M5) */
 const watt = (pct) => Math.round(S.p.ftp * pct / 100);

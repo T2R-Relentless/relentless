@@ -78,7 +78,7 @@ function foKFtp(p, sf){
    nötigen W/kg-Wert nur mit eigener Zielzeit (pcTgt); geschätzter FTP bzw. Standardgewicht gekennzeichnet. Kein Text zum Abnehmen. */
 function foKWkg(p, sf){
   const kg = kgOf(p), w = p.ftp / kg, tg = p.goal === 'event' && !(sf && sf.past) ? pcTgt(p) : 0, kgE = hkKgEst(p), fe = hkEst(p) || !!p.noPwr;
-  const r = tg > 0 && !p.noPwr ? evCheck({...p, targetTime:hm2(tg)}) : null, nd = r && r.wkgNeed > 0 ? r.wkgNeed : 0; /* ohne Leistungsmesser kein Bedarfsbalken (Fachabnahme) */
+  const nd = tg > 0 ? (egNeedZ(p) || 0) / kg : 0; /* F81: dieselbe Zahl wie im Plan-Check; ohne Leistungsmesser kein Bedarfsbalken (Fachabnahme) */
   const mx = Math.max(nd, w) * 1.1, a = Math.round(100 * w / mx), b = Math.round(100 * nd / mx);
   const bar = nd ? `<span class="fo-mb" role="img" aria-label="${esc(`Heute ${f1(w)} W/kg, für ${hm2(tg)} Std. nötig: ${f1(nd)} W/kg.`)}"><i style="width:${a}%"></i><u style="left:${b}%"></u></span><span class="fo-kx">für ${hm2(tg)} Std. nötig: ${f1(nd)} W/kg</span>` : '';
   return foK(nd ? 'check' : 'sperf', `Watt pro Kilo${fe ? ' (FTP geschätzt)' : ''}`, `<span class="fo-kv">${foF1(w)}<small>W/kg</small></span>${bar}${kgE ? '<span class="fo-kx">Gewicht: Standardwert</span>' : ''}`);

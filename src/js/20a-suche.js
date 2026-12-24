@@ -24,7 +24,7 @@ const SR_T = {
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
-  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', kl:'Kohlenhydrate mitzählen',
+  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', psk:'FTP-Kurve im Plan-Check', pss:'Saison als Zeitstrahl', kl:'Kohlenhydrate mitzählen',
   lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
@@ -74,6 +74,8 @@ const SR_SYN = [
   [['hsana'], 'effizienz drift aerobe efficiency ermuedungsresistenz durability fatigue resistance empfinden anstrengung effort exertion rpe entkopplung decoupling widgets'],
   [['erweg'], 'ermuedungsresistenz ermuedung durability fatigue resistance lange fahrt bestwert 5 minuten kj kurve curve'],
   [['egz'], 'zielzeit skala prognose noetig watt target time forecast'],
+  [['psk'], 'plan check kurve ftp verlauf prognose szenario curve forecast'],
+  [['pss'], 'saison events zeitstrahl phasen fitness season timeline'],
   [['kl'], 'kohlenhydrat laden carboloading carb loading ladetag mitzaehlen zaehlen essen counting'],
   [['ga'], 'animation animiert aufbau grafik diagramm bewegung reduzieren charts animated build up reduce motion'],
   [['gz'], 'gesamtplan zeitstrahl phasen basis aufbau spitze tapering erholungswoche timeline full plan phases recovery week'],

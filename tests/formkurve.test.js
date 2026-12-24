@@ -69,14 +69,14 @@ test('F28: Kacheln, Fähnchen, Vollbild, VoiceOver DE/EN', async () => {
   const a = await seasonWithRides(); let t = a.page('sform');
   ok(/Fitness heute/.test(t) && /Form heute/.test(t) && /Frühjahrsklassiker/.test(t) && /Saisonspitze/.test(t), 'vier Kacheln');
   const lbl = a.w.document.querySelector('.vz-card [role="img"]').getAttribute('aria-label');
-  ok(/^Formkurve, 8 Wochen\. Fitness heute \d+, Form (plus|minus) \d+, .+\. Am Renntag 18\. April 2027 Fitness etwa \d+, Form (plus|minus) \d+\.$/.test(lbl), 'VoiceOver DE: ' + lbl);
+  ok(/^Formkurve, 8 Wochen\. Fitness heute \d+, Form (plus|minus) \d+, .+\. Am Start \(18\. April 2027\) Fitness etwa \d+, Form (plus|minus) \d+\.$/.test(lbl), 'VoiceOver DE: ' + lbl);
   a.$("vzJump('2027-04-18', 'race')"); eq(a.$('S.vzRng'), 'race', 'Kachel Renntag wechselt den Zeitraum'); eq(a.$('vzSt.sel'), '2027-04-18');
   a.$("S.vzRng = 'season'; render()"); const fl = [...a.w.document.querySelectorAll('.vz-main .vz-flt')].map(x => x.textContent); ok(fl.some(x => /^A · Frühjahrs/.test(x)) && fl.filter(x => /^A/.test(x)).length === 2, 'beide A-Events mit Fähnchen: ' + fl.join(' | '));
   a.$("vzSet('full', 1)"); ok(a.w.document.querySelector('.vz-fullv .vz-main'), 'Vollbild'); a.$("vzSet('full', 0)"); ok(!a.w.document.querySelector('.vz-fullv'), 'Vollbild zu');
   a.$("vzSet('show', 'atl')"); ok(!/class="vz-atl/.test(a.$('vzForm()')), 'Ermüdung ausgeblendet'); a.$("vzSet('show', 'atl')");
   ok(a.$("DYK.find(d => d[0] === 'form')[1]").includes('Wische') && a.$("WN_DATA['198'].length") === 1, 'Tipp und Neuigkeiten');
   await a.en(); a.$("S.vzRng = '8w'"); a.page('sform'); const en = a.w.document.querySelector('.vz-card [role="img"]').getAttribute('aria-label');
-  ok(/^Form chart, 8 weeks\. Fitness today \d+, form (plus|minus) \d+, .+\. On race day 18 April 2027 fitness about \d+, form (plus|minus) \d+\.$/.test(en), 'VoiceOver EN: ' + en);
+  ok(/^Form chart, 8 weeks\. Fitness today \d+, form (plus|minus) \d+, .+\. At the start \(18 April 2027\) fitness about \d+, form (plus|minus) \d+\.$/.test(en), 'VoiceOver EN: ' + en);
   a.noErrors();
 });
 

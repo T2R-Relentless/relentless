@@ -7,20 +7,20 @@ const rides = a => a.$(`S.man = [${[-3, -2, -1].map(k => `{id:'r${-k}', day:iso(
 test('Saison mit 3 Events: 3 Abschnitte plus Zusammenfassung, dieselben Werte wie Saisonübersicht und Formkurve', async () => {
   const a = await boot(); scPlan(a, SC3); rides(a);
   a.page('check'); const d = a.w.document, secs = [...d.querySelectorAll('details.sce')];
-  eq(secs.length, 3, 'ein Abschnitt je Event'); ok(/Saison im Überblick/.test(a.text()) && /FTP: heute 280 W/.test(a.text()) && /Höchste Fitness/.test(a.text()) && /verfügbar, .* geplant/.test(a.text()), 'Zusammenfassung');
+  eq(secs.length, 3, 'ein Abschnitt je Event'); ok(/Saison im Überblick/.test(a.text()), 'eingeklappt sichtbar'); const v = a.voll(); /* F81: Saisonteil ist eingeklappt */ ok(/FTP: heute 280 W/.test(v) && /Höchste Fitness/.test(v) && /verfügbar, .* geplant/.test(v), 'Zusammenfassung');
   ok(secs.find(s => /Klassiker/.test(s.textContent)).open, 'nächstes A-Event aufgeklappt'); ok(!secs.find(s => /Kriterium/.test(s.textContent)).open);
   const F = a.$('seasonForecast(S.p)'), R = a.$('vzRows()'); ok(R, 'Formkurve hat Daten');
   F.forEach(o => { const s = secs.find(x => x.dataset.ev === String(o.id)); ok(s, 'Abschnitt für ' + o.name); const t = s.textContent;
     ok(t.includes(a.$('hm2')(o.t) + ' Std.'), o.name + ': Zielzeit wie Saisonübersicht'); ok(t.includes('FTP ' + o.ftp + ' W'), o.name + ': FTP');
-    const row = R.rows.find(r => r.day === o.date); eq(o.form, {ctl:Math.round(row.ctl), tsb:Math.round(row.tsb)}, o.name + ': Form wie Formkurve'); ok(t.includes('Fitness ' + o.form.ctl), o.name + ': Form im Plan-Check'); });
-  const ev = a.page('ev-saison'); F.forEach(o => ok(ev.includes(a.$('hm2')(o.t) + ' Std.') && ev.includes('Fitness ' + o.form.ctl), o.name + ': Saisonübersicht gleich'));
+    const row = R.rows.find(r => r.day === o.date); eq(o.form, {ctl:Math.round(row.ctl), ctl0:Math.round(row.ctl0), tsb:Math.round(row.tsb)}, o.name + ': Form wie Formkurve'); ok(t.includes('Fitness ' + o.form.ctl0), o.name + ': Form im Plan-Check'); });
+  const ev = a.page('ev-saison'); F.forEach(o => ok(ev.includes(a.$('hm2')(o.t) + ' Std.') && ev.includes('Fitness ' + o.form.ctl0), o.name + ': Saisonübersicht gleich'));
   a.noErrors();
 });
 
 test('Ohne Fahrten: Form aus den geplanten Einheiten, für jedes Event', async () => {
   const a = await boot(); scPlan(a, SC3); const F = a.$('seasonForecast(S.p)').filter(o => !o.past);
   ok(F.every(o => o.form && Number.isFinite(o.form.ctl)), 'jedes Event mit Form'); eq(a.$('formRows(S.p).src'), 'plan');
-  ok(/aus den geplanten Einheiten gerechnet/.test(a.page('check')));
+  a.page('check'); ok(/aus den geplanten Einheiten gerechnet/.test(a.voll()));
 });
 
 test('Maßnahme zeigt die Wirkung auf alle Events', async () => {
@@ -33,13 +33,13 @@ test('Maßnahme zeigt die Wirkung auf alle Events', async () => {
 test('Zu dicht liegende Events werden markiert', async () => {
   const a = await boot(); scPlan(a, [...SC3, {name:'Rundfahrt', date:'2027-05-12', prio:'B', dist:90, hm:900}]);
   const c = a.$('seasonCheck(S.p)'); eq(c.close.map(x => [x.a.name, x.b.name, x.g]), [['Rundfahrt', 'Klassiker', 4]]);
-  ok(/Zu dicht: Rundfahrt \(B\) und Klassiker \(A\) liegen 4 Tage auseinander, empfohlen sind mindestens 7/.test(a.page('check').replace(/\s+/g, ' ')));
-  const b = await boot(); scPlan(b, SC3); eq(b.$('seasonCheck(S.p)').close, []); ok(/genug Zeit zur Erholung/.test(b.page('check')));
+  a.page('check'); ok(/Zu dicht: Rundfahrt \(B\) und Klassiker \(A\) liegen 4 Tage auseinander, empfohlen sind mindestens 7/.test(a.voll().replace(/\s+/g, ' ')));
+  const b = await boot(); scPlan(b, SC3); eq(b.$('seasonCheck(S.p)').close, []); b.page('check'); ok(/genug Zeit zur Erholung/.test(b.voll()));
 });
 
 test('Ampel: mit Zielzeit nach der Zeit, sonst nach Form; Tapering nach Priorität', async () => {
-  const a = await boot(); scPlan(a, [...SC3, {name:'Rundfahrt', date:'2027-04-18', prio:'B', dist:90, hm:900}], {targetTime:'3:00'});
-  const F = a.$('seasonCheck(S.p)').F, m = F.find(o => o.main); eq(m.light, 'high'); ok(/nicht erreichbar/.test(m.why));
+  const a = await boot(); scPlan(a, [...SC3, {name:'Rundfahrt', date:'2027-04-18', prio:'B', dist:90, hm:900}], {targetTime:'3:00', tgtMan:true});
+  const F = a.$('seasonCheck(S.p, planCheck(S.p, true))').F, m = F.find(o => o.main); eq(m.light, 'high'); ok(/Ziel gefährdet/.test(m.why)); /* F81: Urteil und Marke aus dem Plan-Check, die Form als zweiter Satz */
   eq(F.find(o => o.prio === 'C').light, 'na'); ok(['ok', 'mid'].includes(F.find(o => o.name === 'Klassiker').light));
   /* Tapering: A volles Tapering (Phase), B Aktivierung am Vortag, C ohne */
   const p = a.$('S.p'), ph = a.$('phases')(p), gw = a.$('genWeek'), dayOf = ds => { const n = a.$('absDay')(p, ds); return gw(p, Math.floor(n / 7) + 1)[n % 7]; }, prev = ds => a.$('addD')(ds, -1);
@@ -52,6 +52,16 @@ test('Plan-Check und Saisonprognose: gleiche Zielzeit und FTP für das Haupteven
   for (const d of [{}, {targetTime:'4:00', hours:6}, {draft:'pel'}, {dist:200, hm:3000, hours:5}]) {
     const a = await boot(); scPlan(a, SC3, d); const c = a.$('planCheck(S.p, true)'), m = a.$('seasonForecast(S.p)').find(o => o.main);
     eq(m.t, c.sc[0].t, 'Zielzeit ' + JSON.stringify(d)); eq(m.ftp, c.base.mid, 'FTP ' + JSON.stringify(d));
-    a.page('check'); const t = a.text(); ok(t.includes('Erwartete Zielzeit mit deinem Plan: ' + a.$('hm2')(m.t)), 'Kopfzeile'); ok([...a.w.document.querySelectorAll('details.sce')].find(s => /Hauptrennen/.test(s.textContent)).textContent.includes(a.$('hm2')(m.t) + ' Std.'), 'Abschnitt');
+    a.page('check'); eq(a.w.document.querySelector('.ps-gr').textContent, a.$('hm2')(m.t) + ' Std.', 'Kopfzeile'); ok([...a.w.document.querySelectorAll('details.sce')].find(s => /Hauptrennen/.test(s.textContent)).textContent.includes(a.$('hm2')(m.t) + ' Std.'), 'Abschnitt');
   }
+});
+
+test('F81: Fitness am Start eines Events überall gleich, Form nicht verschoben, Urteile rechnen weiter mit dem Tageswert', async () => {
+  for (const mit of [0, 1]) { const a = await boot(); scPlan(a, SC3); if (mit) rides(a); a.page('ev-saison');
+    const R = a.$('formRows(S.p)').rows, F = a.$('seasonForecast(S.p)'), i = d => R.findIndex(r => r.day === d); R.slice(1).forEach((r, k) => { if (Math.abs(r.ctl0 - R[k].ctl) > 1e-9) throw new Error(r.day + ': Startwert ist der Wert des Vortags'); });
+    F.forEach(o => { const v = R[i(o.date)]; eq(o.form.ctl0, Math.round(v.ctl0)); eq(o.form.tsb, Math.round(v.tsb), 'Form unverändert'); const n = 'Fitness ' + o.form.ctl0;
+      ok([...a.w.document.querySelectorAll('.evcard')].find(c => c.dataset.ev === String(o.id)).textContent.includes(n), 'Event-Karte'); eq(a.$(`evSum(S.p, '${o.id}')`).form.ctl0 > 0, true); });
+    ok(/Stand am Morgen des Events/.test(a.text())); const m = F.find(o => o.main); ok(a.page('ev-subs').replace(/\s+/g, ' ').includes(`am Start des Hauptevents ${m.form.ctl0}`), 'Saison'); a.page('check'); F.forEach(o => ok([...a.w.document.querySelectorAll('.sce')].find(c => c.dataset.ev === String(o.id)).textContent.includes('Fitness ' + o.form.ctl0), 'Plan-Check'));
+    if (mit) { const t = a.page('sform').replace(/\s+/g, ' '); ok(t.includes(`Fitness etwa ${m.form.ctl0}, Form`), 'Formkurve'); ok(new RegExp(`Fitness am Start ${m.form.ctl0}, nach dem Rennen ${m.form.ctl}`).test(a.$(`vzInfo(vzRows().rows.find(r => r.day === '${m.date}'), [], '2000-01-01')`).replace(/<[^>]+>/g, '')), 'Eventtag angetippt'); }
+    eq(a.$('evForm({prio:"A", form:{ctl:91, ctl0:80, tsb:8}}, 100)')[0], 'ok'); eq(a.$('evForm({prio:"A", form:{ctl:89, ctl0:88, tsb:8}}, 100)')[0], 'mid'); a.noErrors(); }
 });
