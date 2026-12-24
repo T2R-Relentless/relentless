@@ -150,8 +150,13 @@ const gaGraf = a => { const L = a.$("GA_REG.map(r => r[0])").flatMap(s => [...a.
 
 test('Neuzeichnen mitten im Aufbau: kein Neustart, kein Sprung, auch bei vielen render() nicht länger als 900 ms; wartende Grafiken warten weiter', async () => {
   const a = await seasonWithRides(); a.f.style.height = '3000px'; await a.tick(40); a.page('sform'); a.$('render(); render()'); eq(gaStat(a).n, 2, 'wartet nach render()'); ok(await gaBis(a, () => gaStat(a).an === 2), 'startet trotzdem'); const t0 = performance.now(); await a.tick(250);
-  const q = '.vz-ctl:not(.vz-dash)', v0 = gaWert(a, q, 'strokeDashoffset'), z0 = a.$('gaR[0].A[0].currentTime'); a.$('render()'); const v1 = gaWert(a, q, 'strokeDashoffset'), z1 = a.$('gaR[0].A[0].currentTime'); ok(v0 > 0 && v0 < 1, 'mittendrin: ' + v0); ok(v1 <= v0 + .001 && v0 - v1 < .25, `kein Sprung: ${v0} → ${v1}`); ok(z1 >= z0 - 1, `${z0} → ${z1}`);
+  const q = '.vz-ctl:not(.vz-dash)', v0 = gaWert(a, q, 'strokeDashoffset'), z0 = a.$('gaR[0].A[0].currentTime'); a.$('render()'); const v1 = gaWert(a, q, 'strokeDashoffset'), z1 = a.$('gaR[0].A[0].currentTime'); ok(v0 > 0 && v0 < 1, 'mittendrin: ' + v0); /* Die Zeitachse der Animationen läuft der Uhr bis zu ein Bild (17 ms, hier 0,04) voraus */ ok(v1 <= v0 + .04 && v0 - v1 < .25, `kein Sprung: ${v0} → ${v1}`); ok(z1 >= z0 - 17, `${z0} → ${z1}`);
   while (gaStat(a).n && performance.now() - t0 < 3000) { a.$('render()'); await a.tick(30); } const d = performance.now() - t0; ok(d >= 700 && d < 1250, `Aufbau mit vielen render(): ${Math.round(d)} ms`); eq(gaAn(a, q).length, 0); a.noErrors();
+});
+
+test('Neuzeichnen, wenn einzelne Teile schon fertig sind (Bänder, frühe Balken): sie bleiben stehen, statt zu verschwinden und noch einmal zu beginnen', async () => {
+  const a = await seasonWithRides(); a.f.style.height = '3000px'; await a.tick(40); a.page('sform'); ok(await gaBis(a, () => gaStat(a).an === 2)); ok(await gaBis(a, () => a.$("gaR.some(r => r.A.some(x => x.playState === 'finished'))")), 'erste Teile fertig'); await a.tick(60);
+  const stand = () => a.$("gaR.flatMap(r => r.A.map(x => x.currentTime))"), v = stand(); a.$('render()'); const n = stand(); eq(n.length, v.length, 'noch im Aufbau'); eq(n.filter((t, i) => t < v[i] - 17).length, 0, `zurückgesprungene Teile von ${n.length}`); a.noErrors();
 });
 
 test('Fertig bleibt fertig: auf jeder Seite spielt render() auch mit neuen Daten nicht erneut, Verlassen und Zurück spielt wieder', async () => {
