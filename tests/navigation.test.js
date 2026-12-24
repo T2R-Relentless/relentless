@@ -158,6 +158,7 @@ test('Scrollposition kommt zurück: installierte App (#sc) und Browser (Fenster)
 });
 
 /* ---------- Karten: [Name, Startseite, Auswahl oder Funktion, Ziel, Bedingung] ---------- */
+const nvtPacing = (a, id) => [...nvtD(a).querySelectorAll(`[data-ev="${id}"] button`)].find(e => /ev-pace/.test(e.getAttribute('onclick')));
 const nvtZu = a => [
   ['Countdown', 'state', '#fx-fos .fo-cd', 'event'], ['Skyline', 'state', '#fx-fos button:has(#fo-sky)', 'overview'], ['Summenzeile', 'state', '.fo-tw', 'logbook'],
   ...[0, 1, 2, 3, 4, 5, 6].map(i => ['Tag ' + i, 'state', () => nvtD(a).querySelectorAll('.fo-dy button')[i], 'week', () => a.$('open') === i && nvtD(a).querySelectorAll('#wt-l .wt-row')[i].getAttribute('aria-pressed') === 'true']),
@@ -167,6 +168,9 @@ const nvtZu = a => [
   ['Bestwert', 'spb', () => nvtD(a).querySelector(`#app section button[onclick="lbOpenRide('${a.w.__rid}')"]`), 'lb-ride', () => a.$('lbSel') === a.w.__rid],
   ['Belastung', 'lb-ride', `button.nv-k[onclick="goPg('sform')"]`, 'sform'], ['Leistung (NP)', 'lb-ride', `button.nv-k[onclick="goPg('sprof')"]`, 'sprof'], ['FTP verwendet', 'lb-ride', `button.nv-k[onclick="goPg('sperf')"]`, 'sperf'],
   ['Hochgeladene Fahrt', 'rides', `[onclick="lbOpenRide('alt')"]`, 'lb-ride', () => a.$('lbSel') === 'alt'],
+  ['Event-Karte Zielzeit', 'ev-saison', `[data-ev="main"] button[onclick="goPg('ev-goal')"]`, 'ev-goal'], ['Event-Karte Form', 'ev-saison', `[data-ev="main"] button[onclick="goPg('sform')"]`, 'sform'],
+  ['Event-Karte Pacing', 'ev-saison', () => nvtPacing(a, 'main'), 'ev-pace', () => a.$('efSel') === 'main'], ['Event-Karte Pacing Zwischenevent', 'ev-saison', () => nvtPacing(a, a.$('S.p.subs[0].id')), 'ev-pace', () => a.$('efSel === S.p.subs[0].id')],
+  ['Plan-Check Zielzeit', 'check', '#fx-pc .ps-kf button', 'ev-goal'], ['Plan-Check FTP-Prognose', 'check', `button[onclick="goPg('sperf')"]`, 'sperf'],
   ['Selbst eintragen', 'state', () => nvtText(a, '#app button', a.$('S.lang') === 'en' ? 'Enter it yourself' : 'Selbst eintragen') || nvtD(a).querySelector(`button.ghost[onclick="dykSet('settings','hr')"]`), 'set-hr', () => nvtD(a).activeElement.id === 'hrMaxI' && nvtSicht(nvtD(a).activeElement)]
 ];
 test('Jede Karte führt per Klick zu ihrer Seite und zurück; ab 44 pt, keine Knöpfe in Knöpfen, kein Überlauf bei 375 pt, Deutsch und Englisch, Plan unverändert', async () => {
@@ -265,4 +269,36 @@ test('Gezielter Sprung auf „Heute“ behält Zurück: Hinweis und Suche; unter
   await nvtGeh(a, "dykGo('hsDykDar()')", 120); eq([a.$('hsEdit'), nvtLbl(a)], [true, 'Fortschritt']); eq([await nvtZurueck(a), a.$('hsEdit')], ['state', false]);
   await nvtTab(a, 4); a.$("srHits = [{go:() => hsDyk()}]; srGo(0)"); await a.tick(120); eq([nvtPg(a), nvtLbl(a), await nvtZurueck(a)], [null, 'Mehr', 'more'], 'Suche');
   for (const s of ['.bnav button', 'header button[onclick="goPg(null)"]']) { await nvtTab(a, 3); await nvtGeh(a, "dykGo('hsDyk()')", 100); eq(nvtLbl(a), 'Fortschritt'); await nvtTap(a, s); eq([nvtPg(a), nvtLbl(a), a.$('NV.length')], [null, null, 0], s); } nvtEnde(a);
+});
+
+/* ---------- Paket C: Event-Karte, Plan-Check, Hinweis ---------- */
+test('Event-Karte: Zielzeit nur beim Hauptevent antippbar; ohne Strecke und bei nur einem Event keine toten Knöpfe; Art-Chips bleiben eigene Knöpfe', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2027-03-07', prio:'B', dist:60, hm:400}, {name:'Ohne Strecke', date:'2027-04-11', prio:'C'}]}), D = nvtD(a), I = a.$('S.p.subs.map(s => s.id)'); a.$("S.p.subs[1].dist = ''; S.p.subs[1].hm = ''; save()"); await nvtGeh(a, "goPg('ev-saison')");
+  const go = id => [...D.querySelectorAll(`[data-ev="${id}"] .grid > button`)].map(e => (e.getAttribute('onclick').match(/ev-goal|sform|ev-pace/) || ['?'])[0]);
+  eq([go('main'), go(I[0])], [['ev-goal', 'sform', 'ev-pace'], ['sform', 'ev-pace']]); ok(!go(I[1]).includes('ev-pace') && !go(I[1]).includes('ev-goal'), 'ohne Strecke: ' + go(I[1])); nvtSeite(a, 'Event-Karten');
+  const chip = [...D.querySelectorAll(`[data-ev="${I[0]}"] [role=group] button`)].find(e => e.getAttribute('aria-pressed') === 'false'); ok(chip && !chip.closest('button.nv-k'), 'Chip eigenständig'); chip.click(); await a.tick(30); eq([nvtPg(a), a.$('NV.length')], ['ev-saison', 1], 'Chip wechselt die Seite nicht');
+  const b = await nvtApp(); await nvtGeh(b, "goPg('ev-saison')"); await nvtTap(b, nvtPacing(b, 'main')); eq([nvtPg(b), await nvtZurueck(b)], ['ev-pace', 'ev-saison'], 'nur Hauptevent'); b.noErrors(); nvtEnde(a);
+});
+
+test('Plan-Check je Ziel: FTP-Ziel und Fitness führen zu „Leistung“, Event ohne Strecke und ohne Leistungsmesser ohne tote Knöpfe', async () => {
+  const go = a => [...nvtD(a).querySelectorAll('#app section > button.nv-k, #app .ps-kf button')].map(e => e.getAttribute('onclick')), f = "goPg('sperf')", z = "goPg('ev-goal')";
+  for (const [was, d, js, soll] of [['Event', {}, '', [z, f]], ['ohne Strecke', {dist:'', hm:''}, '', null], ['ohne Leistungsmesser', {}, 'S.p.noPwr = true', [z]], ['FTP-Ziel', {goal:'ftp', ftpGoal:260, eventDate:'', dist:'', hm:''}, '', [f, f]], ['Fitness', {goal:'fitness', eventDate:'', dist:'', hm:''}, '', [f, f]]]) {
+    const a = await nvtApp({d}); if (js) a.$(js + '; save(); render()'); await nvtTab(a, 3); await nvtGeh(a, "goPg('check')"); a.$('goalOpen = null; render()'); const L = go(a); if (soll) eq(L, soll, was); else ok(!L.includes(z), was + ': ' + L);
+    for (let i = 0; i < L.length; i++) { const e = [...nvtD(a).querySelectorAll('#app section > button.nv-k, #app .ps-kf button')][i], r = e.getBoundingClientRect(); ok(r.height >= 44 && r.width >= 44, `${was}: ${r.width}×${r.height}`); await nvtTap(a, e); ok(L[i].includes(nvtPg(a)), was); nvtSeite(a, was + ' Ziel'); eq(await nvtZurueck(a), 'check', was); } nvtSeite(a, was); nvtEnde(a); }
+});
+
+test('Knöpfe aus Plan-Check und Saison (F81) führen richtig zurück: Gesamtplan, Formkurve, Events bearbeiten, Strecke eintragen, Zielzeit festlegen, Optionen', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2027-03-07', prio:'B', dist:60, hm:400}]}); await nvtTab(a, 3); await nvtGeh(a, "goPg('check')"); await nvtGeh(a, "goPg('ev-subs')"); const st = nvtPlan(a);
+  for (const [t, z] of [['Gesamtplan', 'overview'], ['Formkurve', 'sform']]) { await nvtTapText(a, '.ps-kn button', t); eq([nvtPg(a), await nvtZurueck(a), nvtLbl(a)], [z, 'ev-subs', 'Plan-Check'], t); }
+  nvtSc(a).scrollTop = 200; const y = nvtSc(a).scrollTop; await nvtTapText(a, '#app button', 'Events bearbeiten', 100); eq(a.$('S.step'), 4); a.$('goBack()'); await a.tick(80); for (let i = 0; i < 5 && a.$('S.step'); i++) await nvtGeh(a, 'typeof cancelEdit === "function" ? cancelEdit() : goBack()');
+  eq([a.$('S.step'), nvtPg(a), nvtLbl(a), nvtSc(a).scrollTop], [0, 'ev-subs', 'Plan-Check', y], 'Bearbeiten abgebrochen'); await nvtZurueck(a);
+  await nvtGeh(a, "pcSetTgt('4:30', 'dash')", 120); eq([nvtPg(a), nvtD(a).activeElement.id], ['event', 'evMyT']); await nvtGeh(a, 'evClose()'); eq([await nvtZurueck(a), nvtLbl(a)], ['check', 'Fortschritt'], 'Zielzeit festlegen');
+  await nvtGeh(a, "openGoal('dash')"); eq([nvtPg(a), a.$('NV.length')], ['check', 1]); await nvtGeh(a, 'closeGoal()'); eq([nvtPg(a), await nvtZurueck(a)], ['check', 'state'], 'Optionen'); eq(nvtPlan(a), st, 'Plan unverändert'); nvtEnde(a);
+});
+
+test('Hinweis „Zurück und antippbare Karten“: erst ab Planstart, Knopf und Neuigkeit führen auf den heutigen Tag in „Diese Woche“, dann zurück', async () => {
+  const a = await nvtApp(), D = nvtD(a); ok(a.$("DYK.find(t => t[0] === 'nvk')[4]()")); ok(a.$('!!WN_DATA[288]')); await nvtTab(a, 0);
+  await nvtGeh(a, "dykGo(DYK.find(t => t[0] === 'nvk')[3])", 150); eq([nvtPg(a), D.activeElement.closest('.fo-dt') !== null, nvtLbl(a)], ['state', true, 'Heute']); ok(nvtSicht(D.activeElement)); await nvtTap(a, D.activeElement); eq(nvtPg(a), 'week'); eq([await nvtZurueck(a), await nvtZurueck(a)], ['state', null]);
+  await a.en(); a.$("dykPut({cur:'nvk', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); const t = nvtD(a).querySelector('#app').innerText; ok(/takes you back the way you came/.test(t) && /Go to the days/.test(t) && !/führt dich/.test(t), 'Hinweis auf Englisch');
+  const b = await nvtApp({ohneFahrt:true, d:{startDate:'2026-12-07'}}); eq([b.$("DYK.find(t => t[0] === 'nvk')[4]()"), b.$('hasStarted(S.p)')], [false, false], 'vor dem Start'); b.noErrors(); nvtEnde(a);
 });
