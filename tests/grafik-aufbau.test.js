@@ -78,3 +78,8 @@ test('Ohne Beobachter, ohne Meldung des Beobachters, bei Fehlern und „Bewegung
   a.$('window.IntersectionObserver = class { observe(){} unobserve(){} disconnect(){} }'); a.page('sform'); eq(gaStat(a).warten, 2); await a.tick(1700); eq(gaStat(a).n, 0, 'ohne Meldung'); a.$('render()'); eq(gaStat(a).n, 0);
   a.$('window.IntersectionObserver = class { constructor(){ throw new Error("Probe"); } }'); a.page('sform'); eq(gaStat(a).n, 0, 'Fehler'); a.$('window.IntersectionObserver = undefined'); a.page('sform'); eq(gaStat(a).n, 0, 'ohne Beobachter');
 });
+
+test('Hinweis und Neuigkeit führen zu einer Grafik, auch ohne Fahrten; Deutsch und Englisch', async () => {
+  const a = await seasonWithRides(); eq(a.$("WN_DATA['285'].every(x => x.de && x.en && x.go === 'fn:gaDyk')"), true); a.$("dykGo(DYK.find(d => d[0] === 'ga')[3])"); eq(a.$('pg'), 'sform'); await a.tick(120); ok(a.w.document.getElementById('fx-vzk').classList.contains('dyk-hit'));
+  const b = await boot(); makePlan(b, SEAS.d, []); b.$('S.man = []; save(); gaDyk()'); await b.tick(120); ok(b.w.document.querySelector('.dyk-hit svg.wk, .dyk-hit .wk-mini'), 'ohne Fahrten: Einheiten der Woche'); a.noErrors(); b.noErrors();
+});

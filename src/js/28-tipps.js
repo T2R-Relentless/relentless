@@ -135,7 +135,7 @@ const DYK = [
   ['erweg', 'Unter „FTP und Leistung“ zeigt „Ermüdungsresistenz“ jetzt eine Kurve: wie viel Watt du im Lauf deiner langen Fahrt über 5 Minuten gefahren bist und wie weit das unter deinem Bestwert liegt. Auf ruhigen Fahrten ist ein großer Abstand normal. Tippe auf eine Fahrt, um sie im Einzelnen zu sehen.', 'Kurve ansehen', "erDyk()", () => !!S.p && erGibt()],
   /* F78: Gesamtplan als Zeitstrahl; der Knopf öffnet die Seite mit Fokus auf dem Knopf der aktuellen Phase */
   ['gz', 'Der Gesamtplan zeigt deinen Weg jetzt als Zeitstrahl. Tippe auf eine Phase, um ihre Wochen zu sehen, und auf eine Woche, um sie zu öffnen.', 'Zum Zeitstrahl', "gzDyk()", () => !!S.p],
-  ['ga', 'Alle Grafiken bauen sich beim Öffnen einer Seite kurz auf. Tippst du auf eine Kurve, steht sie sofort fertig da. Das ruht, wenn auf deinem Gerät „Bewegung reduzieren“ an ist.', 'Zur Formkurve', "gaDyk()", () => !!S.p],
+  ['ga', 'Alle Grafiken bauen sich beim Öffnen einer Seite kurz auf. Tippst du auf eine Kurve, steht sie sofort fertig da. Das ruht, wenn auf deinem Gerät „Bewegung reduzieren“ an ist.', 'Grafiken ansehen', "gaDyk()", () => !!S.p],
   /* F64: Logbuch-Filter; der Knopf öffnet das Logbuch mit dem Cursor im Suchfeld über der Liste */
   ['lbf', 'Eine ältere Fahrt gesucht? Im Logbuch tippst du über der Liste einen Namen, ein Datum wie 12.03. oder einen Monat wie März ein. Unter „Filter“ wählst du Jahr und Monat.', 'Zum Suchfeld', "lbfDyk()", () => !!S.p && ((S.arch || []).length + (S.man || []).length) >= 5],
   /* F67: weitere Logbuch-Filter; der Knopf klappt „Filter“ im Logbuch auf, Fokus auf der Auswahlliste „Distanz“ */
