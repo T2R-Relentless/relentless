@@ -372,7 +372,7 @@ const EV_PAGES = {
   'ev-pace':() => egPacePage(),
   'ev-fuel':() => evFuelPage(),
   'ev-saison':() => (evSeasonPage() || `<section class="panel p-4"><p class="text-sm">Keine Events im Plan.</p></section>`) + rzSeason(),
-  'ev-subs':() => iaNoHead(subsCard(p0())) || `<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Noch keine weiteren Events. Trag alle Rennen deiner Saison ein, beliebig viele: als A-Event mit eigenem Formhöhepunkt oder als B- und C-Rennen auf dem Weg zum Hauptevent.</p><button class="ghost mt-3 !py-2 text-sm" onclick="editSubs()">Events hinzufügen</button></section>`
+  'ev-subs':() => psSaison(p0())
 };
 const p0 = () => S.p;
 const EV_T = {'ev-goal':'Zielzeit-Check', 'ev-prof':'Anforderungsprofil', 'ev-pace':'Pacing-Plan', 'ev-fuel':'Ernährungsstrategie', 'ev-subs':'Saison und Events', 'ev-saison':'Saisonübersicht'};

@@ -1250,3 +1250,12 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-lei p{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;color:var(--mute)}.eg-lei b{color:var(--ink);font-size:16px}.eg-lei i{display:block;height:4px;background:var(--tint)}.eg-lei>div>i{margin-top:6px}.eg-lei i>i{background:var(--teal)}
 #eg-lade [data-f]{scroll-margin-top:56px;scroll-margin-bottom:12px}#fx-laden{scroll-margin-top:12px}#fx-laden.dyk-hit{outline-offset:7px}
 .eg-zu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.eg-zu .eg-ha{grid-template-columns:24px minmax(0,1fr)}.eg-oe{min-width:44px;min-height:52px;padding:8px 0;border:0;background:none;text-align:right;color:var(--ink)}.eg-oe>*{display:block}.eg-oe .eg-we{max-width:none}.eg-ut td:first-child{white-space:nowrap}.eg-oe>span{font-size:12px;font-weight:600;color:var(--teal)}
+/* F81: Saison und Events (32c). Prioritäten wie prioBadge, B und C mit eigenem Wert für den dunklen Grund */
+:root{--psA:#f87171;--psAi:#450a0a;--psB:#0b1c49;--psBi:#fff;--psC:#e6f7f6;--psCi:#007a87}:root[data-theme=dark]{--psB:#a9bdf0;--psBi:#0b1c49;--psC:#123a44;--psCi:#7fe0da}
+.ps-A{--f:var(--psA);--i:var(--psAi)}.ps-B{--f:var(--psB);--i:var(--psBi)}.ps-C{--f:var(--psC);--i:var(--psCi)}
+.ps-sai{display:block;width:100%;height:auto;margin-top:6px;font-family:inherit}.ps-fl{fill:var(--teal);fill-opacity:.13}.ps-ist,.ps-pl{fill:none;stroke:var(--teal);stroke-width:2.2;stroke-linejoin:round}.ps-pl{stroke-dasharray:5 3.5}
+.ps-ph{fill:var(--c);stroke:var(--panel);stroke-width:1}.ps-lp{background:var(--c)}.ps-he{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 3}.ps-st{stroke:var(--mute);stroke-width:1}.ps-sa{stroke:var(--ink);stroke-width:1.6}
+.ps-fa>rect{fill:var(--f);stroke:var(--panel);stroke-width:1;paint-order:stroke}.ps-C.ps-fa>rect{stroke:var(--psCi)}.ps-fa>text{font-size:11.5px;font-weight:800;fill:var(--i)}.ps-vb{opacity:.45}
+.ps-ev{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.ps-li>:first-child{border-top:0}.ps-ev p{overflow-wrap:anywhere}.ps-pr{display:flex;align-items:center;justify-content:center;width:34px;height:34px;font-weight:800;background:var(--f);color:var(--i)}.ps-wa{font-size:13px;white-space:nowrap}
+.ps-kn{display:flex;gap:8px;margin-top:12px}.ps-kn .ghost{flex:1 1 0}
+.ps-ka .eg-kv div{padding:8px 6px}.ps-ka .eg-kv span{white-space:nowrap}

@@ -171,12 +171,12 @@ const evDraftOf = (src, kind, main) => src && src.draft ? src.draft : main && !(
 const evPen = (tev, maxL) => tev > 180 ? Math.max(0, Math.min(.05, (.7 - maxL / Math.min(tev, 420)) * .25, 1 - .9 * ifEv(tev, 0) / ifEv(tev))) : 0;
 const evWeeks = (p, ds, cw) => Math.max(0, seasWk(p, ds) - cw + 1);
 const evHrPct = t => t > 300 ? [78, 85] : t > 180 ? [81, 89] : t > 90 ? [85, 92] : [90, 96];
-/* F68: o = {cw, ftp} rechnet die Prognose wie zum Planstart nach (Woche 1, FTP zu Beginn); ohne o unverändert */
-function seasonForecast(p, o0){
+/* F68: o = {cw, ftp} rechnet die Prognose wie zum Planstart nach (Woche 1, FTP zu Beginn); ohne o unverändert. R0: schon geholte Formreihe (formRows), damit eine Seite sie nur einmal rechnet */
+function seasonForecast(p, o0, R0){
   if (!p || p.goal !== 'event') return [];
   let L = []; try { L = seasonEvs(p); } catch (e) { elog(e); return []; }
   const st = planStats(p), live = hasStarted(p), cw = o0 && o0.cw ? o0.cw : live ? curWeek(p) : 1, kg = kgOf(p), today = iso(0), pf = o0 && o0.ftp > 0 ? {...p, ftp:o0.ftp} : p;
-  let R = null; if (!o0) try { R = formRows(p); } catch (e) { elog(e); } /* gemeinsame Formreihe: Formkurve, sonst Planrechnung (11-saison-check.js) */
+  let R = R0 || null; if (!o0 && !R) try { R = formRows(p); } catch (e) { elog(e); } /* gemeinsame Formreihe: Formkurve, sonst Planrechnung (11-saison-check.js) */
   const rt = hAv(p) > 0 && st.hAvg > 0 ? Math.min(1, st.hAvg / hAv(p)) : .87;
   return L.map(x => {
     const src = evSrc(p, x), pp = x.pp, kind = evKindOf(src, x.name), dr = evDraftOf(src, kind, x.main), past = x.date < today;

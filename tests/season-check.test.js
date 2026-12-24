@@ -38,8 +38,8 @@ test('Zu dicht liegende Events werden markiert', async () => {
 });
 
 test('Ampel: mit Zielzeit nach der Zeit, sonst nach Form; Tapering nach Priorität', async () => {
-  const a = await boot(); scPlan(a, [...SC3, {name:'Rundfahrt', date:'2027-04-18', prio:'B', dist:90, hm:900}], {targetTime:'3:00'});
-  const F = a.$('seasonCheck(S.p)').F, m = F.find(o => o.main); eq(m.light, 'high'); ok(/nicht erreichbar/.test(m.why));
+  const a = await boot(); scPlan(a, [...SC3, {name:'Rundfahrt', date:'2027-04-18', prio:'B', dist:90, hm:900}], {targetTime:'3:00', tgtMan:true});
+  const F = a.$('seasonCheck(S.p, planCheck(S.p, true))').F, m = F.find(o => o.main); eq(m.light, 'high'); ok(/Ziel gefährdet/.test(m.why)); /* F81: Urteil und Marke aus dem Plan-Check, die Form als zweiter Satz */
   eq(F.find(o => o.prio === 'C').light, 'na'); ok(['ok', 'mid'].includes(F.find(o => o.name === 'Klassiker').light));
   /* Tapering: A volles Tapering (Phase), B Aktivierung am Vortag, C ohne */
   const p = a.$('S.p'), ph = a.$('phases')(p), gw = a.$('genWeek'), dayOf = ds => { const n = a.$('absDay')(p, ds); return gw(p, Math.floor(n / 7) + 1)[n % 7]; }, prev = ds => a.$('addD')(ds, -1);

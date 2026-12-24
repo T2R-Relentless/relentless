@@ -23,6 +23,8 @@ function egNeed(p, tgt, tev, pen, dr){
 }
 /* Hauptevent aus Plan oder Entwurf */
 function egNeedP(d, tgt){ const pv = d.start ? d : mkPrev(d), pr = evProfile(pv); return pr ? egNeed(pv, tgt, pr.tev, evPen(pr.tev, planStats(pv).maxL), egDraft(pv)) : null; }
+/* Für Linien und Balken auf anderen Seiten: nur mit eigener Zielzeit und Leistungsmesser, sonst null */
+const egNeedZ = p => p.goal === 'event' && !p.noPwr && !noPwr() && pcTgt(p) ? egNeedP(p, pcTgt(p)) : null;
 const egDraft = p => evDraftOf(p, evKindOf(p, p.eventName), true);
 
 /* ---------- Zielzeit-Check ---------- */
