@@ -574,7 +574,7 @@ function exeBlock(x, i, cur){
   }
   if (e) return `<div class="p-3" style="border:1px solid var(--line)"><p class="eyebrow mb-2">Bewertung deiner Fahrt</p>${exeBody(e, w, i)}
     ${e.acts.length ? `<div class="mt-3 flex flex-wrap gap-2">${e.acts.map(a => `<button class="${esc(a[2] ? 'btn !w-auto' : 'ghost')} lbl !py-1.5" onclick="${exeAct(a[1])}">${a[0]}</button>`).join('')}</div>` : ''}
-    <div class="mt-3 flex flex-wrap gap-2">${can ? (exeGmOn() ? exeUpSm(i, 'Andere Fahrt hochladen') : up('Andere Fahrt hochladen')) : ''}<button class="ghost !py-2 text-sm" onclick="exeDel(${ja(w)}, ${ja(i)})">Bewertung entfernen</button></div>${err}</div>`;
+    <div class="mt-3 flex flex-wrap gap-2">${can ? (exeGmOn() ? exeUpSm(i, 'Andere Fahrt hochladen') : up('Andere Fahrt hochladen')) : ''}${e.rid && lbRides().some(r => r.id === e.rid) ? `<button class="ghost !py-2 text-sm" style="min-height:44px" onclick="lbOpenRide('${ja(e.rid)}')">Ganze Fahrt ansehen</button>` : ''}<button class="ghost !py-2 text-sm" onclick="exeDel(${ja(w)}, ${ja(i)})">Bewertung entfernen</button></div>${err}</div>`;
   if (!can) return '';
   if (exeGmOn()) return exeGmLine(i, 1, exeUpSm(i, 'Datei hochladen')) + err;
   return `<div class="p-3" style="border:1px dashed var(--line)"><p class="font-semibold">Wie lief die Einheit?</p>${infoK('So lädst du hoch', 'Lade deine aufgezeichnete Fahrt hoch (FIT, GPX oder TCX, z. B. aus Strava, Garmin Connect, Wahoo oder Zwift). Die App vergleicht sie mit der Vorgabe, gibt dir eine Rückmeldung und passt den Plan bei Bedarf an.')}<div class="mt-2">${up('Fahrt hochladen und bewerten')}</div>${err}</div>`;

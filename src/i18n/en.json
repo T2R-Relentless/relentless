@@ -10682,5 +10682,13 @@
 "Ziel: unter {0} Std. · aktuell Regeneration-Phase · {1} W, {2} W/kg": "Goal: under {0} h · currently recovery phase · {1} W, {2} W/kg",
 "Ziel: gut vorbereitet ins Ziel kommen · aktuell Regeneration-Phase · {0} W, {1} W/kg": "Goal: reach the finish well prepared · currently recovery phase · {0} W, {1} W/kg",
 "{0} km, {1} hm ({2} hm/km), geplante Dauer etwa {3} Std. (aus deiner Zielzeit, auf ein realistisches Maß begrenzt), Marathon / Radrundfahrt": "{0} km, {1} m climbing ({2} m/km), planned duration about {3} h (from your target time, capped at a realistic level), sportive / gran fondo",
-"{0}× {1} Min. bei Puls {2}–{3}": "{0}× {1} min at heart rate {2}–{3}"
+"{0}× {1} Min. bei Puls {2}–{3}": "{0}× {1} min at heart rate {2}–{3}",
+"Gesamtplan öffnen": "Open full plan",
+"Tag öffnen": "Open day",
+"Fitness-Checks öffnen": "Open fitness checks",
+"Leistungsprofil öffnen": "Open power profile",
+"Formkurve öffnen": "Open form curve",
+"Leistung öffnen": "Open power",
+"Fahrt öffnen": "Open ride",
+"Ganze Fahrt ansehen": "View full ride"
 }

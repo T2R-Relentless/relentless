@@ -18,7 +18,7 @@ function fuelCalc(p){
       ['Unterwegs pro Stunde', r[1] ? `${r[0]} bis ${r[1]} g Kohlenhydrate${r[1] >= 90 ? ' (Glukose und Fruktose gemischt)' : ''}` : 'Wasser genügt, eventuell kleine Mengen'],
       ['Unterwegs gesamt', r[1] ? `etwa ${Math.round(r[0] * hrs / 10) * 10} bis ${Math.round(r[1] * hrs / 10) * 10} g, zum Beispiel ${Math.ceil(hrs)} Flaschen Sportgetränk (je 40 g) und ${Math.max(0, Math.round((r[1] * hrs - Math.ceil(hrs) * 40) / 25))} Gels (je 25 g)` : '–'],
       ['Trinken pro Stunde', 'etwa 400 bis 800 ml, nach Durst und Hitze; Schweißrate vorher im Training messen'],
-      ['Natrium pro Stunde', 'etwa 300 bis 600 mg, bei Hitze und starkem Schwitzen mehr (Praxiswert)']])}<button class="wnav mt-2" onclick="goPg('event');setTimeout(() => wGo('evfuel'), 50)">Ausführliche Ernährungsstrategie fürs Event ›</button></div>`;
+      ['Natrium pro Stunde', 'etwa 300 bis 600 mg, bei Hitze und starkem Schwitzen mehr (Praxiswert)']])}<button class="wnav mt-2" onclick="goPg('ev-fuel')">Ausführliche Ernährungsstrategie fürs Event ›</button></div>`;
   return `<div class="wcalc"><p class="font-semibold">Heute${x ? ': ' + esc(x.n) + (m ? ', ' + mm(m) : '') : ''}${fnMark()}</p>
     ${wtbl(['Was', 'Menge für ' + f1(kg) + ' kg'], [
       ['Kohlenhydrate am Tag', `${Math.round(kg * band[0])} bis ${Math.round(kg * band[1])} g (${band[0]} bis ${band[1]} g/kg, ${band[2]})`],
@@ -176,6 +176,7 @@ function fuelTip(x, i, p){
   if (/^Eventtag/.test(x.n || '')) {
     head = 'Renntag: Es gilt deine Event-Strategie.';
     out.push(fblk('Kurz gesagt', 'Frühstück 3 Std. vor dem Start, ab Minute 20 alle 20 Min. etwas essen oder trinken, nichts Neues ausprobieren. Den genauen Ablauf mit Uhrzeiten findest du auf der Event-Seite unter „Ernährungsstrategie“.', 'flag'));
+    if (efList(p).length) out.push(`<div class="flex flex-wrap" style="column-gap:20px">${[['ev-pace', 'Pacing-Plan'], ['ev-fuel', 'Ernährungsstrategie']].map(([k, l]) => `<button class="exl nv-p" style="min-height:44px" onclick="nvEvent('${ja(k)}','${ja(dstrW(i))}')">${l}</button>`).join('')}</div>`);
   } else if (x.feel === 'sick') {
     head = 'Krank: Dein Körper braucht jetzt Energie zum Gesundwerden. Kein Sparprogramm wie am Ruhetag und auf keinen Fall Diät.';
     out.push(fblk('Trinken', 'Viel trinken, über den Tag 2 bis 3 Liter, bei Fieber mehr: Wasser, warmer Tee, Brühe. Der Urin sollte hell sein.', 'bottle'));
@@ -270,7 +271,7 @@ function dashboard(){
   const impH = impactCard(cur ? rdExtraUi(p, w, plan, cur) : ''); /* F47: Zusatzfahrt in der Wochenbilanz, sonst wie bisher im Kasten fx-rd */
   const wt = wtTag(w, cur, plan); /* F70: gewählter Tag (46a-woche-tage.js) */
   const weekSec = `<section><div class="mb-2 flex items-center gap-2"><button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w<=1?';opacity:.3':''}" onclick="goWeek(${ja(w-1)})" aria-label="Vorherige Woche" ${w<=1?'disabled':''}>‹</button>
-      <div class="flex-1 text-center"><h2 class="hd text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</h2><div class="text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</div></div>
+      <h2 class="min-w-0 flex-1"><button class="nv-k" style="text-align:center" title="Gesamtplan öffnen" onclick="goPg('overview')"><span class="hd block text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</span><span class="block text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</span></button></h2>
       <button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w>=tot?';opacity:.3':''}" onclick="goWeek(${ja(w+1)})" aria-label="Nächste Woche" ${w>=tot?'disabled':''}>›</button></div>
       ${wtHero(p, w, plan, cur, wt, tm, tt)}<div class="wt-card space-y-2.5 mb-3" id="fx-wkt">${dayCard(plan[wt], wt, cur)}${xrDayRows(w, wt)}</div>
       ${impH}${cycWeek(p, w, plan)}

@@ -55,7 +55,7 @@ function gzPhase(P, L, j){
 const gzHaken = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12l5 5 9-10"/></svg>';
 function gzEvent(A, L, j){
   const da = L.vorbei || A.date < iso(0);
-  return `<li class="gz-se gz-ev${A.main ? ' gz-end' : ''}" style="--c:var(--ink);--d:${Math.round(100 + j * L.s)}ms"><span class="gz-ln" aria-hidden="true"></span><span class="gz-kn" aria-hidden="true">${da ? gzHaken : ''}</span><div class="gz-et">${gzFahne(18)}<p><span class="gz-nm">${L.ev ? 'Event' : 'Planende'} am ${gzTag(A.date)}</span>${A.name ? `<span class="gz-kl" data-noi18n>${esc(A.name)}</span>` : ''}</p></div></li>`;
+  return `<li class="gz-se gz-ev${A.main ? ' gz-end' : ''}" style="--c:var(--ink);--d:${Math.round(100 + j * L.s)}ms"><span class="gz-ln" aria-hidden="true"></span><span class="gz-kn" aria-hidden="true">${da ? gzHaken : ''}</span>${L.ev ? `<button class="gz-et nv-k nv-p" title="Event öffnen" onclick="${A.main ? "goPg('event')" : `nvEvKarte('${ja(A.id)}')`}">` : '<div class="gz-et">'}${gzFahne(18)}<span><span class="gz-nm">${L.ev ? 'Event' : 'Planende'} am ${gzTag(A.date)}</span>${A.name ? `<span class="gz-kl" data-noi18n>${esc(A.name)}</span>` : ''}</span>${L.ev ? '</button>' : '</div>'}</li>`;
 }
 const gzMonate = () => tbSeason();
 function gzSeite(p){

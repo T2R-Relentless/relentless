@@ -1252,3 +1252,9 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-zu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.eg-zu .eg-ha{grid-template-columns:24px minmax(0,1fr)}.eg-oe{min-width:44px;min-height:52px;padding:8px 0;border:0;background:none;text-align:right;color:var(--ink)}.eg-oe>*{display:block}.eg-oe .eg-we{max-width:none}.eg-ut td:first-child{white-space:nowrap}.eg-oe>span{font-size:12px;font-weight:600;color:var(--teal)}
 /* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
 .nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:46%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* F82: Karten und Zeilen, die direkt zur Detailseite führen (Knopf ohne eigenes Aussehen); „›“ nur als Zeichen, nicht vorgelesen */
+.nv-k{display:block;width:100%;min-height:44px;text-align:left;cursor:pointer}.nv-p::after{content:' ›';content:' ›' / '';color:var(--mute);font-weight:400}
+.fo-cd.nv-k,.fo-ms.nv-k,.gz-et.nv-k{display:flex}.fo-cd.nv-p::after{margin-left:auto;font-size:1rem}.gz-et.nv-p::after{margin-left:auto}
+.fo-tw.nv-k{display:grid}.fo-tw.nv-k>span{color:inherit}
+.fo-dy{gap:0;margin:2px -2px -8px}.fo-dy .nv-k{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;font-weight:inherit}
+button.gz-et{align-items:flex-start;margin:-10px 0;padding:10px 0}.gz-et>span{min-width:0}

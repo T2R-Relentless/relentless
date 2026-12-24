@@ -62,6 +62,10 @@ function nvEditZu(z, sonst){
   nvEnde(); nvLauf++; nvEdit = null; if (z) { NV = z.nv; nvSetz(z.ort); return; }
   NV = sonst === 'settings' ? [{...nvOrt(), pg:'more', vw:null, open:null, wtSel:null, y:0}] : []; pg = sonst; open = null; render(); scrollTop0();
 }
+/* F82: gezielt zu Pacing bzw. Ernährung des Events an diesem Tag (sonst Hauptevent) */
+function nvEvent(k, tag){ nvMerk(); const L = efList(S.p), e = L.find(q => q.date === tag) || L.find(q => q.main); if (e) efSel = e.id; evFT = null; goPg(k); }
+/* Weiteres Event in der Saisonübersicht: zu seiner Karte scrollen und sie kurz hervorheben */
+function nvEvKarte(id){ goPg('ev-saison'); nvSpaeter(() => { const e = [...document.querySelectorAll('[data-ev]')].find(q => q.dataset.ev === id); if (!e) return; e.scrollIntoView({block:'start'}); e.classList.add('dyk-hit'); setTimeout(() => e.classList.remove('dyk-hit'), 1800); }, 80); }
 function goPg(k, karte){ nvPush(k, karte); mrTlOpen = false; if (k !== 'logbook') lbHint = ''; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
 const ICO = {
   'tool-tire':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',

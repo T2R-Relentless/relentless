@@ -83,7 +83,7 @@ function hrBox(){
 }
 function hrHint(){
   if (hrMaxOf()) return ''; const e = hrMaxEst(); if (!e) return '';
-  return `<section class="panel p-4" style="border-left:4px solid var(--ice)"><p class="font-semibold">Maximale Herzfrequenz übernehmen?</p><p class="mt-1 text-sm" style="color:var(--mute)">Der höchste Puls in deinen Fahrten war ${e.v} am ${fmt(e.r.day)}. Mit diesem Wert erkennt die Analyse, welche Bestwerte wirklich ausgefahren waren.</p><div class="mt-3 flex flex-wrap gap-2"><button class="btn !py-2" onclick="setHr('hrMax', ${ja(e.v)})">${e.v} übernehmen</button><button class="ghost !py-2" onclick="navGo('more');goPg('settings')">Selbst eintragen</button></div></section>`;
+  return `<section class="panel p-4" style="border-left:4px solid var(--ice)"><p class="font-semibold">Maximale Herzfrequenz übernehmen?</p><p class="mt-1 text-sm" style="color:var(--mute)">Der höchste Puls in deinen Fahrten war ${e.v} am ${fmt(e.r.day)}. Mit diesem Wert erkennt die Analyse, welche Bestwerte wirklich ausgefahren waren.</p><div class="mt-3 flex flex-wrap gap-2"><button class="btn !py-2" onclick="setHr('hrMax', ${ja(e.v)})">${e.v} übernehmen</button><button class="ghost !py-2" onclick="dykSet('settings','hr')">Selbst eintragen</button></div></section>`;
 }
 function hrSettings(){
   const e = hrMaxEst(), lt = lthrEst(), hm = hrMaxOf(), L = lthrOf();

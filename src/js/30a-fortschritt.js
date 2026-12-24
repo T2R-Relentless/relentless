@@ -116,19 +116,19 @@ function foMeilen(p, D){
   M.push(['Erste Einheit erledigt', r1 && r1.w, 'Erste Einheit erledigen', left > 0 ? 'diese Woche' : null]);
   M.push(['Erste Woche mit mindestens 80 %', r2 && r2.w, 'Erste Woche mit mindestens 80 %', left > 0 ? 'diese Woche' : null]);
   M.push(['Erste Entlastungswoche eingehalten', r3 && r3.w, 'Erste Entlastungswoche', rn ? inW(rn) : null]);
-  M.push(['Erster Fitness-Check gemacht', tw[0], 'Erster Fitness-Check', tn ? (tn === cw ? 'diese Woche' : inW(tn)) : null]);
+  M.push(['Erster Fitness-Check gemacht', tw[0], 'Erster Fitness-Check', tn ? (tn === cw ? 'diese Woche' : inW(tn)) : null, 'ms']);
   M.push(['4 Wochen in Folge im Plan', strk(4), '4 Wochen in Folge im Plan', left >= 4 - sk.cur ? `noch ${4 - sk.cur} ${4 - sk.cur === 1 ? 'Woche' : 'Wochen'}` : null]);
   if (bu) M.push(['Aufbau-Phase erreicht', cw >= bu.from && bu.from, 'Aufbau-Phase beginnt', bu.from > cw ? inW(bu.from) : null]);
   if (tot >= 4) M.push(['Halbzeit', cw >= half && half, 'Halbzeit', half > cw ? inW(half) : null]);
   if (maxL) M.push(['Längste geplante Ausfahrt geschafft', lr && seasWk(p, lr.d), `Längste geplante Ausfahrt (${mm(maxL)})`, cw < (D.st.tpS || tot + 1) ? '' : null]);
   M.push(['8 Wochen in Folge im Plan', strk(8), '8 Wochen in Folge im Plan', left >= 8 - sk.cur ? `noch ${8 - sk.cur} ${8 - sk.cur === 1 ? 'Woche' : 'Wochen'}` : null]);
-  if (subs.length) M.push(['Zwischenevent gefahren', sp && seasWk(p, sp.date), sn ? `Zwischenevent <span data-noi18n>${esc(sn.name || '')}</span>` : 'Zwischenevent', sn ? fmt(sn.date) : null]);
+  if (subs.length) M.push(['Zwischenevent gefahren', sp && seasWk(p, sp.date), sn ? `Zwischenevent <span data-noi18n>${esc(sn.name || '')}</span>` : 'Zwischenevent', sn ? fmt(sn.date) : null, 'event']);
   if (tp) M.push(['Tapering begonnen', cw >= tp.from && tp.from, 'Tapering beginnt', tp.from > cw ? inW(tp.from) : null]);
-  if (ev && p.eventDate) { const d = foTage(p.eventDate, today); M.push(['Renntag geschafft', d < 0 && seasWk(p, p.eventDate), 'Renntag', d > 0 ? (d === 1 ? 'morgen' : `in ${d} Tagen`) : d === 0 ? 'heute' : null]); }
+  if (ev && p.eventDate) { const d = foTage(p.eventDate, today); M.push(['Renntag geschafft', d < 0 && seasWk(p, p.eventDate), 'Renntag', d > 0 ? (d === 1 ? 'morgen' : `in ${d} Tagen`) : d === 0 ? 'heute' : null, 'event']); }
   let last = null; M.forEach(m => { if (m[1] && (!last || m[1] >= last[1])) last = m; });
   const next = foTage(endOf(p), today) > 0 ? M.find(m => !m[1] && m[3] != null) : null;
-  const row = (ic, t, r) => `<div class="fo-ms"><span class="fo-msi">${svgI(ic, 16)}</span><span class="fo-mst">${t}</span><span class="fo-msr">${r}</span></div>`;
-  return (last ? row(ICO.check, last[0], `Woche ${last[1]}`) : '') + (next ? row(ICO.event, next[2], next[3]) : '');
+  const row = (ic, t, r, go) => `<${go ? `button title="${go === 'ms' ? 'Fitness-Checks öffnen' : 'Event öffnen'}" onclick="goPg('${ja(go)}')"` : 'div'} class="fo-ms${go ? ' nv-k' : ''}"><span class="fo-msi">${svgI(ic, 16)}</span><span class="fo-mst">${t}</span><span class="fo-msr${go ? ' nv-p' : ''}">${r}</span></${go ? 'button' : 'div'}>`; /* F82: nur der nächste Meilenstein mit eigener Seite ist ein Knopf */
+  return (last ? row(ICO.check, last[0], `Woche ${last[1]}`) : '') + (next ? row(ICO.event, next[2], next[3], next[4]) : '');
 }
 
 /* ---------- Karte Saison ---------- */
@@ -150,11 +150,11 @@ function foSaison(p){
   let sum = '', ms = '';
   if (D.live) {
     const W = rcWeeks().map(wdAnz), nd = W.reduce((q, r) => q + (r.nd || 0), 0), R = rcRides(p.startDate || p.start, today), s = rcSum(R), sec = s.n ? s.sec : W.reduce((q, r) => q + (r.dm || 0) * 60, 0), km = s.n && R.filter(a => a.km > 0).length >= .8 * s.n;
-    if (nd || sec) sum = `<div class="fo-tw${km ? '' : ' fo-tw2'}"><div><b>${nd}</b><span>Einheiten</span></div><div><b>${rcH(sec)}</b><span>${km ? 'Stunden' : 'Stunden seit Start'}</span></div>${km ? `<div><b>${rcKm(s.km)}</b><span>km seit Start</span></div>` : ''}</div>`;
+    if (nd || sec) sum = `<button class="fo-tw nv-k${km ? '' : ' fo-tw2'}" title="Logbuch öffnen" onclick="goPg('logbook',true)"><span><b>${nd}</b><span>Einheiten</span></span><span><b>${rcH(sec)}</b><span>${km ? 'Stunden' : 'Stunden seit Start'}</span></span>${km ? `<span><b>${rcKm(s.km)}</b><span>km seit Start</span></span>` : ''}</button>`;
     try { ms = foMeilen(p, D); } catch (e) { elog(e); }
   }
   const z = T.length && /Prognose Zielzeit/.test(T[0]);
-  return `<section class="panel fo-card" id="fx-fos"><div class="fo-cd">${kopf}</div><p class="fo-meta">${meta}</p>${foSky(D, hsAnimAb('fo-sky'))}${foLegende(D)}
+  return `<section class="panel fo-card" id="fx-fos"><button class="fo-cd nv-k nv-p" title="${ev ? 'Event öffnen' : 'Gesamtplan öffnen'}" onclick="goPg('${ev ? 'event' : 'overview'}')">${kopf}</button><p class="fo-meta">${meta}</p><button class="nv-k" title="Gesamtplan öffnen" onclick="goPg('overview')">${foSky(D, hsAnimAb('fo-sky'))}</button>${foLegende(D)}
     <div class="fo-g4">${T.join('')}</div>${sum}${ms ? `<div class="fo-msl">${ms}</div>` : ''}${z ? fnStern('Prognose aus einem Modell, etwa ±10 %. Den Vergleich mit dem Planstart rechnet die App mit deinem FTP zu Beginn nach.') : ''}</section>`;
 }
 
@@ -164,7 +164,7 @@ function foWoche(p){
   const k = (v, l) => `<div class="fo-k3k"><span class="fo-kv">${v}</span><span class="fo-ks">${l}</span></div>`;
   return `<section class="panel fo-card" id="fx-fow"><div class="fo-top"><h2 class="fo-ttl">Diese Woche</h2><span class="fo-st" style="color:${esc(state[1])}">${state[0] === 'Im Plan' ? svgI(ICO.check, 16) : ''}${state[0]}</span></div>
     <div class="fo-k3">${k(`${z.nd}<small>/${z.n}</small>`, 'Einheiten')}${k(rcH(z.dm * 60), `von ${rcH(z.pm * 60)} Std.`)}${k(`${st.cur}<small>Wo.</small>`, 'Serie im Plan')}</div>
-    <div class="fo-dy">${z.dy.map((c, i) => `<div class="${i === t ? 'fo-dt' : ''}"><i class="fo-d${c}" aria-hidden="true"></i><span>${i === t ? 'Heute' : DAYS[i].slice(0, 2)}</span><span class="sr-only">${SW[c]}</span></div>`).join('')}</div>
+    <div class="fo-dy">${z.dy.map((c, i) => `<div class="${i === t ? 'fo-dt' : ''}"><button class="nv-k" title="Tag öffnen" onclick="openDay(${ja(i)})"><i class="fo-d${c}" aria-hidden="true"></i><span>${i === t ? 'Heute' : DAYS[i].slice(0, 2)}</span><span class="sr-only">${SW[c]}</span></button></div>`).join('')}</div>
     ${txt ? `<p class="fo-txt">${txt}</p>` : ''}</section>`;
 }
 
