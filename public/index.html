@@ -1283,7 +1283,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-leg .ps-l1,.eg-leg .ps-l2,.eg-leg .ps-l3,.eg-leg .ps-l4{width:16px}.eg-leg .ps-l1,.eg-leg .ps-l2,.eg-leg .ps-l4{height:0}.ps-l1{border-top:3px solid var(--teal)}.ps-l2{border-top:3px dashed var(--teal)}.ps-l3{background:var(--teal);opacity:.2}.ps-l4{border-top:2px solid var(--ink)}
 .ps-wz{display:grid;grid-template-columns:126px minmax(0,1fr) 48px;gap:10px;align-items:center;padding:7px 0;font-size:14px}.ps-wz b{text-align:right;white-space:nowrap}.ps-su{margin-top:4px;padding-top:11px;border-top:1px solid var(--line);font-weight:700}
 .ps-sp{position:relative;height:16px;background:var(--tint)}.ps-sp i{position:absolute;top:0;bottom:0}.ps-v1{background:var(--teal)}.ps-v2{background:var(--teal);opacity:.8}.ps-sp u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink)}
-.ps-sz{padding:10px 0;border-top:1px solid var(--line)}.ps-sz:first-child{border-top:0;padding-top:6px}.ps-sk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;font-size:14px}.ps-sk small{display:block;font-size:12px;line-height:1.35;color:var(--mute)}.ps-sk>b{max-width:104px;text-align:right}.ps-sz .ps-sp{height:12px;margin-top:9px}
+.ps-sz{padding:10px 0;border-top:1px solid var(--line)}.ps-sz:first-child{border-top:0;padding-top:6px}.ps-sk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;font-size:14px}.ps-sk small{display:block;font-size:12px;line-height:1.35;color:var(--mute)}.ps-sk>b{max-width:124px;text-align:right}.ps-sz .ps-sp{height:12px;margin-top:9px}
 .ps-mehr>details.ckd:first-child{margin-top:0}.ps-wr>summary{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--teal);cursor:pointer}.ps-wr>p{font-size:14px;line-height:1.45;margin-bottom:6px}.ps-gb{padding:10px 12px;font-size:14px;line-height:1.45;border:1px solid #d9a400}.ps-gb ul{margin:6px 0;padding-left:18px;list-style:disc}
 .ps-mehr .ckb details:not(.ckd)>summary{display:flex;align-items:center;min-height:44px}
 </style>
@@ -4057,7 +4057,7 @@ function planCheck(p, live){
       let hb = null; for (let x = Math.ceil(h * 2) / 2 + .5; x <= hMax; x += .5) { const t = tP(x); if (t && t <= tgt) { hb = x; break; } }
       const tM = hb ? null : tP(hMax); if (tM && tM <= tgt) hb = hMax; /* Obergrenze liegt nicht immer auf dem halben Stundenraster */
       const hu = hb || hMax, tb = tP(hu), b = !zu && tb && t0.t && tb < t0.t - 4 ? boost(hu, L, hb ? 'Plan so anpassen, dass das Ziel erreichbar wird' : 'Plan bestmöglich verbessern') : null;
-      const tx = b ? ` <b>${hb ? 'Erreichbar' : 'Bestmöglich'} mit Anpassung:</b> etwa ${hm2(tb)} Std. erwartet, wenn du ${hStd(+b[1].split('|')[0])} Std. pro Woche zur Verfügung hast${L ? ' und der Long Ride Vorrang bekommt' : ''}.${L && +b[1].split('|')[0] > hAv(p) + .1 ? ` Beides zusammen bringt etwa ${Math.round(t0.t - tb)} Min.` : ''} Schrittweise steigern.` : '', txW = b ? `Wegen Aufbau- und Entlastungswochen trainierst du davon im Schnitt etwa ${hStd(hu)} Std.` : '';
+      const tx = b ? ` <b>${hb ? 'Erreichbar' : 'Bestmöglich'} mit Anpassung:</b> etwa ${hm2(tb)} Std. erwartet, wenn du ${hStd(+b[1].split('|')[0])} Std. pro Woche zur Verfügung hast${L ? ' und der Long Ride Vorrang bekommt' : ''}.${L && +b[1].split('|')[0] > hAv(p) + .1 && t0.t - tb > Math.max(0, ...sc.slice(1).filter(x => x.t && x.l !== 'Alles kombiniert').map(x => t0.t - x.t)) /* sonst wirkt es neben den gerundeten Balken widersprüchlich */ ? ` Beides zusammen bringt etwa ${Math.round(t0.t - tb)} Min.` : ''} Schrittweise steigern.` : '', txW = b ? `Wegen Aufbau- und Entlastungswochen trainierst du davon im Schnitt etwa ${hStd(hu)} Std.` : '';
       if (b) notes.forEach(n => { if (n.acts && n.acts[0] && n.acts[0][0] === 'boost') n.acts = []; });
       const tI = !zu && intOk(p, tev) && !p.intF ? evTime(p, ftpProj({...p, intF:true}, h, weeks).mid * (1 - pen) * lm, null, dr0) : null, aI = tI && t0.t && tI < t0.t - 1 ? ['intF', 1, `Intensität statt Umfang: gleiche Zeit, erwartet etwa ${hm2(tI)} Std.`, b ? 0 : 1] : null;
       const lvT = levKeys(p).filter(k => !(p.lev && p.lev[k]) && LEV[k].a(tev) > 0).length ? ' Prüfe auch die Renntag-Hebel weiter unten.' : '';
@@ -15354,7 +15354,8 @@ function psSaiSvg(p, D){
   return `<svg viewBox="0 0 ${W} ${H}" class="ps-sai" role="img" aria-label="${esc(`Zeitstrahl der Saison mit ${D.E.length} ${D.E.length === 1 ? 'Event' : 'Events'}, Trainingsphasen und Fitness`)}">${kurve}${band}${achse}${jetzt}${stg}${fah}</svg>`;
 }
 function psLegende(D){
-  const P = [...new Map(D.ph.map(q => [q.name, q.color])).entries()], nr = k => D.E.some(e => e.prio === k);
+  const C = new Map(); D.ph.forEach(q => { const s = C.get(q.color) || new Set(); s.add(q.name); C.set(q.color, s); }); /* gleiche Farbe = ein Eintrag (Aufbau, Wiederaufbau) */
+  const P = [...C.entries()].map(([c, s]) => [[...s].map(t => `<span>${t}</span>`).join(', '), c]), nr = k => D.E.some(e => e.prio === k);
   return `<div class="eg-leg">${P.map(([t, c]) => `<span><i class="ps-lp" style="--c:${esc(c)}"></i><span>${t}</span></span>`).join('')}</div>${['A', 'B', 'C'].filter(nr).length > 1 || D.E.length > 1 ? '<p class="mt-1 text-xs" style="color:var(--mute)">Fahnen = Events nach Priorität A, B und C</p>' : ''}`;
 }
 /* Eine Zeile je Event: Priorität, Name, Datum und Strecke, Tage bis dahin */
@@ -15380,7 +15381,7 @@ function psSaison(p){
   let R = null; try { R = formRows(p); } catch (e) { elog(e); }
   const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = psNote(p), hat = (p.subs || []).length > 0;
   const kach = egKachel([nx && !nx.main ? ['Nächstes Event', T(nx.n)] : null, ['Hauptevent', D.main.n < 0 ? 'vorbei' : T(D.main.n)], ['Events geplant', D.kom.length]]);
-  const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
+  const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm" style="text-wrap:balance">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
     ${P(D.src === 'rides' ? [D.ist.length > 1 ? 'Durchgezogen: aus deinen Fahrten.' : '', D.plan.length > 1 ? 'Gestrichelt: wenn du wie geplant trainierst.' : ''].filter(Boolean).join(' ') : 'Aus dem Plan geschätzt, noch nicht aus deinen Fahrten.')}${D.sinkt ? P('Vor dem Event sinkt die Fitness absichtlich: Du wirst frischer.') : ''}` : '';
   const leer = '<p class="text-sm" style="color:var(--mute)">Noch keine weiteren Events. Trag alle Rennen deiner Saison ein, beliebig viele: als A-Event mit eigenem Formhöhepunkt oder als B- und C-Rennen auf dem Weg zum Hauptevent.</p>';
   return `<section class="panel p-4" id="fx-subs"><div class="ps-ka">${kach}</div>
@@ -15445,7 +15446,7 @@ function psFtpD(p, c){
   if (v0 !== null) V.unshift({d:start, v:v0});
   if (V.length && !vorbei && V[V.length - 1].v !== p.ftp) V.push({d:heute, v:p.ftp});
   const n = !vorbei && ende > heute ? c.weeks : 0, f = (k, m) => p.ftp * (1 + c.base.G / 100 * (1 - Math.exp(-k / 12)) * m);
-  return {heute, ende, vorbei, start, gek:start !== s0, kurz:!vorbei && rest <= 6, ab:p.start > heute ? p.start : heute, V, n, mid:Array.from({length:n + 1}, (_, k) => f(k, 1)), lo:Array.from({length:n + 1}, (_, k) => f(k, .6)), hi:Array.from({length:n + 1}, (_, k) => f(k, 1.4))};
+  return {heute, ende, vorbei, start, gek:start !== s0, kurz:!vorbei && rest <= 8, ab:p.start > heute ? p.start : heute, V, n, mid:Array.from({length:n + 1}, (_, k) => f(k, 1)), lo:Array.from({length:n + 1}, (_, k) => f(k, .6)), hi:Array.from({length:n + 1}, (_, k) => f(k, 1.4))};
 }
 function psFtpSvg(p, c, D, need){
   const W = 343, H = 196, l = 30, re = 8, t = 22, b = 22, f = v => v.toFixed(1), z = d => dOnly(d).getTime(), sp = Math.max(1, z(D.ende) - z(D.start)), X = d => l + Math.min(1, Math.max(0, (z(d) - z(D.start)) / sp)) * (W - l - re), xE = W - re, xH = X(D.heute), xA = X(D.ab);

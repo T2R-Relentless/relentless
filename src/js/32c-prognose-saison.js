@@ -35,7 +35,8 @@ function psSaiSvg(p, D){
   return `<svg viewBox="0 0 ${W} ${H}" class="ps-sai" role="img" aria-label="${esc(`Zeitstrahl der Saison mit ${D.E.length} ${D.E.length === 1 ? 'Event' : 'Events'}, Trainingsphasen und Fitness`)}">${kurve}${band}${achse}${jetzt}${stg}${fah}</svg>`;
 }
 function psLegende(D){
-  const P = [...new Map(D.ph.map(q => [q.name, q.color])).entries()], nr = k => D.E.some(e => e.prio === k);
+  const C = new Map(); D.ph.forEach(q => { const s = C.get(q.color) || new Set(); s.add(q.name); C.set(q.color, s); }); /* gleiche Farbe = ein Eintrag (Aufbau, Wiederaufbau) */
+  const P = [...C.entries()].map(([c, s]) => [[...s].map(t => `<span>${t}</span>`).join(', '), c]), nr = k => D.E.some(e => e.prio === k);
   return `<div class="eg-leg">${P.map(([t, c]) => `<span><i class="ps-lp" style="--c:${esc(c)}"></i><span>${t}</span></span>`).join('')}</div>${['A', 'B', 'C'].filter(nr).length > 1 || D.E.length > 1 ? '<p class="mt-1 text-xs" style="color:var(--mute)">Fahnen = Events nach Priorität A, B und C</p>' : ''}`;
 }
 /* Eine Zeile je Event: Priorität, Name, Datum und Strecke, Tage bis dahin */
@@ -61,7 +62,7 @@ function psSaison(p){
   let R = null; try { R = formRows(p); } catch (e) { elog(e); }
   const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = psNote(p), hat = (p.subs || []).length > 0;
   const kach = egKachel([nx && !nx.main ? ['Nächstes Event', T(nx.n)] : null, ['Hauptevent', D.main.n < 0 ? 'vorbei' : T(D.main.n)], ['Events geplant', D.kom.length]]);
-  const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
+  const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm" style="text-wrap:balance">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
     ${P(D.src === 'rides' ? [D.ist.length > 1 ? 'Durchgezogen: aus deinen Fahrten.' : '', D.plan.length > 1 ? 'Gestrichelt: wenn du wie geplant trainierst.' : ''].filter(Boolean).join(' ') : 'Aus dem Plan geschätzt, noch nicht aus deinen Fahrten.')}${D.sinkt ? P('Vor dem Event sinkt die Fitness absichtlich: Du wirst frischer.') : ''}` : '';
   const leer = '<p class="text-sm" style="color:var(--mute)">Noch keine weiteren Events. Trag alle Rennen deiner Saison ein, beliebig viele: als A-Event mit eigenem Formhöhepunkt oder als B- und C-Rennen auf dem Weg zum Hauptevent.</p>';
   return `<section class="panel p-4" id="fx-subs"><div class="ps-ka">${kach}</div>
@@ -126,7 +127,7 @@ function psFtpD(p, c){
   if (v0 !== null) V.unshift({d:start, v:v0});
   if (V.length && !vorbei && V[V.length - 1].v !== p.ftp) V.push({d:heute, v:p.ftp});
   const n = !vorbei && ende > heute ? c.weeks : 0, f = (k, m) => p.ftp * (1 + c.base.G / 100 * (1 - Math.exp(-k / 12)) * m);
-  return {heute, ende, vorbei, start, gek:start !== s0, kurz:!vorbei && rest <= 6, ab:p.start > heute ? p.start : heute, V, n, mid:Array.from({length:n + 1}, (_, k) => f(k, 1)), lo:Array.from({length:n + 1}, (_, k) => f(k, .6)), hi:Array.from({length:n + 1}, (_, k) => f(k, 1.4))};
+  return {heute, ende, vorbei, start, gek:start !== s0, kurz:!vorbei && rest <= 8, ab:p.start > heute ? p.start : heute, V, n, mid:Array.from({length:n + 1}, (_, k) => f(k, 1)), lo:Array.from({length:n + 1}, (_, k) => f(k, .6)), hi:Array.from({length:n + 1}, (_, k) => f(k, 1.4))};
 }
 function psFtpSvg(p, c, D, need){
   const W = 343, H = 196, l = 30, re = 8, t = 22, b = 22, f = v => v.toFixed(1), z = d => dOnly(d).getTime(), sp = Math.max(1, z(D.ende) - z(D.start)), X = d => l + Math.min(1, Math.max(0, (z(d) - z(D.start)) / sp)) * (W - l - re), xE = W - re, xH = X(D.heute), xA = X(D.ab);
