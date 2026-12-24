@@ -140,12 +140,12 @@ test('„Zwei Stunden mehr“ entfällt als Balken bei genug Stunden und nach ei
 test('Abnahme 8: Ausfall-Kasten mit genau 70 %, nur die letzten 4 vollen Wochen, angebrochene erste Woche und laufende Woche zählen nicht', async () => {
   const a = await pcApp(), f = (W0, js = '') => { const W = {1:[100], 2:[100], 3:[100], 4:[100], 5:[100], 6:[100], ...W0}; a.$(`S.p.wh = ${JSON.stringify(Object.fromEntries(Object.entries(W).map(([w, x]) => [w, {w:+w, n:4, nd:3, pm:100, dm:x[0], sick:x[1] || 0, ak:{n:4, nd:3, pm:100, dm:x[0]}}])))}; ${js}`); return a.$('psAusfall(S.p)'); }; eq(a.$('S.wk'), 7);
   eq(f({3:[70], 4:[70], 5:[70], 6:[70]}), '', 'genau 70 %'); eq(f({1:[0], 2:[0], 3:[90], 4:[90], 5:[90], 6:[90]}), '', 'Wochen 1 und 2 liegen zu weit zurück'); eq(f({5:[90], 6:[90], 7:[0]}), '', 'laufende Woche'); eq(f({3:[100], 4:[100], 5:[39], 6:[39]}), 'aus', 'zusammen 69,5 %'); eq(f({5:[100, 6], 6:[100, 0]}), '', '6 Krankheitstage'); eq(f({5:[100, 7], 6:[100, 0]}), 'krank', '7 Krankheitstage');
-  a.setNow(new Date('2027-01-20T09:30:00').getTime()); a.$('S.wk = curWeek(S.p)'); eq(a.$('S.wk'), 3); eq(f({1:[0], 2:[0]}), 'aus'); eq(f({1:[0], 2:[0]}, "S.p.startDate = '2027-01-07'"), '', 'angebrochene Startwoche');
-  a.$('delete S.p.wh; S.p.startDate = S.p.start'); eq(a.$('psAusfall(S.p)'), 'aus', 'ohne Wochenrückblick zählen Plan und Fahrten'); a.page('check'); ok(/einiges ausgefallen/.test(a.text())); a.noErrors();
+  a.setNow(new Date('2027-01-20T09:30:00').getTime()); a.$('S.wk = curWeek(S.p)'); eq(a.$('S.wk'), 3); eq(f({1:[0], 2:[0]}), 'leer'); eq(f({1:[0], 2:[20]}), 'aus'); eq(f({1:[0], 2:[0]}, "S.p.startDate = '2027-01-07'"), '', 'angebrochene Startwoche');
+  a.$('delete S.p.wh; S.p.startDate = S.p.start'); eq(a.$('psAusfall(S.p)'), 'leer', 'ohne Wochenrückblick und ohne Fahrten: nichts eingetragen'); a.page('check'); ok(/kein Training eingetragen/.test(a.text()) && !/einiges ausgefallen/.test(a.text())); a.noErrors();
 });
 test('Ausfall aus der echten App: Zusatzfahrten der Woche zählen im Wochenstand mit', async () => {
   const a = await pcApp(), W = (js) => pcJ(a, `(() => { ${js}; const w = S.wk, r = {...whSum(S.p, w, S.plan, {}, {}), ak:wdAk(w, S.plan, {})}; S.p.wh = {[w - 1]:r, [w - 2]:r, [w - 3]:r, [w - 4]:r}; return [psAusfall(S.p), r.pm, r.ak.dm]; })()`);
-  const o = W('S.man = []'); eq(o[0], 'aus', 'nichts gefahren: ' + o); const m = W(`S.man = [0, 1, 2].map(k => ({id:'z' + k, day:addD(wkStart(S.p, S.wk), k), ts:addD(wkStart(S.p, S.wk), k) + 'T08:00:00.000Z', sec:${Math.ceil(o[1] / 3)} * 60, km:40, tss:60, off:true}))`); ok(m[2] >= m[1] * .7, 'Zusatzfahrten zählen: ' + m); eq(m[0], ''); a.noErrors();
+  const o = W('S.man = []'); eq(o[0], 'leer', 'nichts eingetragen: ' + o); const m = W(`S.man = [0, 1, 2].map(k => ({id:'z' + k, day:addD(wkStart(S.p, S.wk), k), ts:addD(wkStart(S.p, S.wk), k) + 'T08:00:00.000Z', sec:${Math.ceil(o[1] / 3)} * 60, km:40, tss:60, off:true}))`); ok(m[2] >= m[1] * .7, 'Zusatzfahrten zählen: ' + m); eq(m[0], ''); a.noErrors();
 });
 
 test('Abnahme 11: Seite ansehen, Optionen öffnen und 14 Tage vor dem Event ändert keine Einheit', async () => {
@@ -186,7 +186,7 @@ test('Ausfall: Krankheits-Wortlaut ab dem ersten Krankheitstag, bei aktueller Me
   const a = await pcApp(), k = js => { a.$(js + '; S.p.pcV = null'); a.page('check'); const e = egD(a).getElementById('fx-aus'); return e ? e.textContent : ''; };
   let t = k(pcWo({3:[50], 4:[50], 5:[50, 3], 6:[50]})); ok(/Steig ruhig wieder ein\./.test(t) && !/mach einfach mit der aktuellen Woche weiter/.test(t), '50 % gefahren, 3 Krankheitstage: ' + t); t = k(pcWo({3:[50], 4:[50], 5:[50], 6:[50]})); ok(/Hol nichts nach/.test(t));
   t = k('S.plan[0] = {...S.plan[0], feel:"sick"}'); ok(/Werde erst gesund und steig dann ruhig wieder ein\./.test(t) && !/Hol nichts nach/.test(t), 'krank in der laufenden Woche: ' + t);
-  const b = await pcApp(); b.$('S.p.wh = {}'); eq(b.$('psAusfall(S.p)'), 'aus', 'App vier Wochen nicht geöffnet'); b.$("S.man = Array.from({length:28}, (_, i) => ({id:'n' + i, day:addD(wkStart(S.p, 3), i), ts:addD(wkStart(S.p, 3), i) + 'T08:00:00.000Z', sec:3600, km:30, tss:40}))"); eq(b.$('psAusfall(S.p)'), '', 'später geladene Fahrten zählen'); [a, b].forEach(x => x.noErrors());
+  const b = await pcApp(); b.$('S.p.wh = {}'); eq(b.$('psAusfall(S.p)'), 'leer', 'App vier Wochen nicht geöffnet'); b.$("S.man = Array.from({length:28}, (_, i) => ({id:'n' + i, day:addD(wkStart(S.p, 3), i), ts:addD(wkStart(S.p, 3), i) + 'T08:00:00.000Z', sec:3600, km:30, tss:40}))"); eq(b.$('psAusfall(S.p)'), '', 'später geladene Fahrten zählen'); [a, b].forEach(x => x.noErrors());
 });
 test('Solange der Ausfall-Kasten steht, nirgends Werbung für mehr Training, Urteil und Einheiten gleich', async () => {
   const o = {hm:2600, targetTime:'4:20', subs0:PC_KL}, a = await pcApp(o), u = () => a.$('planCheck(S.p, true).verdict'), pl = () => a.$('JSON.stringify(S.plan)'), u0 = u(), p0 = pl(); a.$(pcWo({3:[20], 4:[20], 5:[20], 6:[20]}) + '; scMeas = true; S.p.pcV = null'); a.page('check');
@@ -205,4 +205,15 @@ test('Kurz vor dem Event: 6 Wochen Achse, ab 6 Tagen eine Zahl ohne Spanne, am E
 test('Hinweis: „Warum?“ eingeklappt, Knöpfe umrandet, unter 18 nur was in der Tabelle steht; Saison-Hinweis führt zum offenen Saisonteil', async () => {
   const a = await pcApp({birthDate:'2010-05-01', hm:2600, targetTime:'4:20', subs0:PC_KL}); const d = egD(a).querySelector('.ps-wr'); ok(d && !d.open && /Wegen Aufbau- und Entlastungswochen/.test(d.textContent)); ok(!egD(a).querySelector('#app li .btn:not(details .btn)')); ok(!/Gewicht (und Windschatten )?aus dem Ausblick/.test(a.voll())); ok(!/Du bist nah dran/.test(a.voll()));
   a.$('DYK_FN.psSaiDyk()'); await a.tick(120); ok(egD(a).getElementById('fx-sai').open); a.noErrors();
+});
+test('Nichts eingetragen ist kein Ausfall: neutraler Satz, Vorschläge bleiben; eine Fahrt oder eine Krankmeldung ändert das', async () => {
+  const o = {hm:2600, targetTime:'4:20'}, a = await pcApp(o), z = js => { a.$(js + '; S.p.pcV = null'); a.page('check'); const e = egD(a).getElementById('fx-aus'); return [a.$('psAusfall(S.p)'), e ? e.textContent : '', a.voll()]; };
+  const n = () => pcJ(a, "planCheck(S.p, true).sc.map(x => x.l)"); a.$(PC_WH); const voll = n(); let r = z('S.p.wh = {}; S.man = []'); eq(r[0], 'leer'); ok(/^Aus den letzten Wochen ist kein Training eingetragen\. Falls du pausiert hast.*bevor du mehr trainierst\.$/.test(r[1]), r[1]); eq(n(), voll, 'alle Maßnahmen bleiben'); ok(/Zwei Stunden mehr/.test(r[2]) && !/Danach kannst du über mehr Training entscheiden/.test(r[2]));
+  r = z("S.man = [{id:'n1', day:addD(wkStart(S.p, 5), 2), ts:addD(wkStart(S.p, 5), 2) + 'T08:00:00.000Z', sec:3600, km:30, tss:40}]"); eq(r[0], 'aus', 'eine Fahrt'); ok(/Hol nichts nach/.test(r[1])); ok(!/Zwei Stunden mehr/.test(r[2]));
+  r = z("S.man = []; S.plan[0] = {...S.plan[0], feel:'sick'}"); ok(['krank', 'akut'].includes(r[0]), r[0]); ok(!/kein Training eingetragen/.test(r[1]));
+  a.$('window.__sp = sickStrPause; sickStrPause = () => null'); r = z('0'); eq(r[0], 'krank', 'Pause vorbei'); ok(/Steig ruhig wieder ein/.test(r[1]) && !/Werde erst gesund/.test(r[1])); ok(!/Leichter am Berg|Gewicht nur reduzieren/.test(r[2]), 'nach Krankheit kein Gewichtsvorschlag');
+  a.$("sickStrPause = () => ({lv:'sick'})"); r = z('0'); eq(r[0], 'akut'); ok(/Werde erst gesund/.test(r[1])); ok(/Wenn du wieder gesund bist: Fahr erst zwei Wochen nach Plan\./.test(r[2]) && !/Fahr erst zwei Wochen wieder nach Plan/.test(r[2])); a.$('sickStrPause = window.__sp'); a.noErrors();
+});
+test('Reicht genau die Obergrenze der Stunden, heißt es „Erreichbar“ und nicht „Bestmöglich“', async () => {
+  const a = await pcApp({hours:5, targetTime:'3:30'}), t = pcJ(a, "planCheck(S.p, true).notes.map(n => n.t).join(' ')"); const m = t.match(/(Erreichbar|Bestmöglich) mit Anpassung:<\/b> etwa (\d+:\d+)/); if (m && m[2] <= '3:30') eq(m[1], 'Erreichbar', t); ok(m, t); a.noErrors();
 });

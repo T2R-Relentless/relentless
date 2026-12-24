@@ -92,8 +92,9 @@ function psErst(p){
 }
 /* Ausgefallenes Training (Fachregel 6): letzte bis zu 4 volle Planwochen, mindestens 2. Plan (pm) aus dem ursprünglichen Wochenstand, gefahren aus „ak“ samt
    Zusatzfahrten; der gekürzte Plan in „ak“ würde den Ausfall verstecken. Wochen ohne Eintrag (App nicht geöffnet) zählen mit den geplanten Minuten aus
-   planStats und den Fahrten des Tages. Auslöser: unter 70 % oder ab 7 Krankheitstagen. Rückgabe: '' oder der Wortlaut: 'aus', 'krank' (mindestens ein
-   Krankheitstag in diesen Wochen) oder 'akut' (Meldung krank, erkältet oder Schmerzen in den letzten 28 Tagen) */
+   planStats und den Fahrten des Tages. Auslöser: unter 70 % oder ab 7 Krankheitstagen. Rückgabe: '' oder der Wortlaut: 'aus', 'krank' (Krankheitstag in diesen
+   Wochen oder Meldung in den letzten 28 Tagen), 'akut' (Pause wegen krank, erkältet oder Schmerzen läuft noch) oder 'leer' (gar nichts eingetragen: neutraler
+   Hinweis, blendet nichts aus; planCheck meldet das getrennt als c.leer) */
 function psAusfall(p){
   if (!p.start || !hasStarted(p) || (psEnde(p) && egTage(psEnde(p)) < 0)) return '';
   const cw = curWeek(p), erst = p.startDate && p.startDate > p.start ? 2 : 1; let n = 0, pm = 0, dm = 0, sick = 0, wm = null;
@@ -103,11 +104,11 @@ function psAusfall(p){
     wm = wm || planStats(p).wm; pm += wm[w] || 0; for (let i = 0; i < 7; i++) { const t = hsTagIst(i, w); dm += t ? t.sec / 60 : 0; }
   }
   if (n < 2 || !(sick >= 7 || (pm > 0 && dm < pm * .7))) return '';
-  let R = []; try { R = sickReps(); } catch (e) { elog(e); }
-  return R.some(r => r.d <= iso(0) && r.d > iso(-28)) ? 'akut' : sick > 0 ? 'krank' : 'aus';
+  let R = [], pause = null; try { R = sickReps(); pause = sickStrPause(iso(0), R); } catch (e) { elog(e); }
+  return pause ? 'akut' : sick > 0 || R.some(r => r.d <= iso(0) && r.d > iso(-28)) ? 'krank' : dm === 0 ? 'leer' : 'aus';
 }
 /* Steht der Ausfall-Kasten, gibt es statt Vorschlägen für mehr Training diesen Satz */
-const PS_SPAETER = 'Fahr erst zwei Wochen wieder nach Plan. Danach kannst du über mehr Training entscheiden.', psSpaeter = p => psNah(p) ? '' : `<p class="mt-2 text-sm">${PS_SPAETER}</p>`;
+const psSpaeterT = aus => `${aus === 'akut' ? 'Wenn du wieder gesund bist: Fahr erst zwei Wochen nach Plan.' : 'Fahr erst zwei Wochen wieder nach Plan.'} Danach kannst du über mehr Training entscheiden.`, psSpaeter = (p, aus) => psNah(p) ? '' : `<p class="mt-2 text-sm">${psSpaeterT(aus)}</p>`;
 /* Am Zieltag selbst zeigt die Seite überall die heutige FTP. Nur Anzeige: Zeiten und Urteil bleiben aus planCheck */
 const psTag0 = p => !!psEnde(p) && egTage(psEnde(p)) === 0;
 const psBase0 = (p, b) => psTag0(p) ? {...b, mid:p.ftp, lo:p.ftp, hi:p.ftp} : b;
@@ -189,7 +190,7 @@ function psKopf(p, c, D, need){
   else if (p.goal === 'ftp') { const d = p.ftpTarget - wm; satz = Math.abs(d) <= 2 ? 'Prognose und Ziel liegen praktisch gleichauf.' : d > 0 ? (wv ? 'Nach der Prognose reicht es am Zieltermin noch nicht.' : `Nach der Prognose fehlen am Zieltermin etwa ${d} W.`) : wv ? 'Nach der Prognose hast du am Zieltermin Puffer.' : `Nach der Prognose hast du am Zieltermin etwa ${-d} W Puffer.`; }
   const satz2 = c.noDist ? c.notes.filter(n => n.lv === 3).map(n => n.t).join(' ') : c.prog ? 'Du hast keine eigene Zielzeit festgelegt. Deshalb zeigt die App nur die Prognose und kein Urteil.' : c.ack ? 'Du kennst die Prognose und gehst es trotzdem an. Die App unterstützt dich dabei, und du kannst jederzeit umentscheiden.' : c.verdict && c.verdict !== 'ok' || psNah(p) ? '' : c.relaxed ? 'Dein Ziel hat Puffer. Du entscheidest, ob du ihn nutzt oder weniger trainierst.' : 'Bleib dran: Regelmäßigkeit bringt dich am sichersten ans Ziel.';
   const aus = c.aus, alt = psFtpAlt(p);
-  const kasten = aus ? `<div class="ps-hw" id="fx-aus">In den letzten Wochen ist einiges ausgefallen. Die Prognose zieht das nicht ab und ist deshalb wahrscheinlich zu optimistisch. ${aus !== 'aus' ? `${aus === 'akut' ? 'Werde erst gesund und steig dann ruhig wieder ein.' : 'Steig ruhig wieder ein.'}${psNah(p) ? '' : ' Ein neuer FTP-Wert macht die Prognose genauer, sobald du dich wieder fit fühlst.'}` : 'Hol nichts nach, mach einfach mit der aktuellen Woche weiter.'}</div>` : '';
+  const kasten = aus ? `<div class="ps-hw" id="fx-aus">In den letzten Wochen ist einiges ausgefallen. Die Prognose zieht das nicht ab und ist deshalb wahrscheinlich zu optimistisch. ${aus !== 'aus' ? `${aus === 'akut' ? 'Werde erst gesund und steig dann ruhig wieder ein.' : 'Steig ruhig wieder ein.'}${psNah(p) ? '' : ' Ein neuer FTP-Wert macht die Prognose genauer, sobald du dich wieder fit fühlst.'}` : 'Hol nichts nach, mach einfach mit der aktuellen Woche weiter.'}</div>` : c.leer ? `<div class="ps-hw" id="fx-aus">Aus den letzten Wochen ist kein Training eingetragen. Falls du pausiert hast, ist die Prognose wahrscheinlich zu optimistisch.${psNah(p) ? '' : ' Fahr dann erst zwei Wochen wieder nach Plan, bevor du mehr trainierst.'}</div>` : '';
   const kurve = np ? (zeit && c.rg ? P('Fahrzeit: links schneller, rechts langsamer', 'ps-xs ps-ab') + egZeit(c, tgt) : '') : P(`FTP in Watt${wv ? ' · vorläufig, FTP geschätzt' : ''}`, 'ps-xs ps-ab') + psFtpSvg(p, c, D, need);
   const knapp = ev && mk === 'Knapp' && need > (c.base0 || c.base).hi, warum = `<span data-noi18n>${wkL('„Knapp“', '“Tight”')}</span> heißt es trotzdem, weil die Fahrzeit auch von Strecke, Gewicht und Messgenauigkeit abhängt.`;
   const band = np ? '' : D.kurz ? (knapp ? P(`Dein Ziel liegt über der Prognose. ${warum}`, 'ps-hw') : '') : D.n ? P(`Farbiger Bereich: So unterschiedlich sprechen Menschen auf dasselbe Training an. Grobe Faustregel, keine Garantie.${ev && tgt && c.verdict ? ' Das Urteil richtet sich nach der Fahrzeit, nicht nach diesem Bereich.' : ''}`, 'ps-xs') + (knapp ? P(`Dein Ziel liegt über dem farbigen Bereich. ${warum}`, 'ps-hw') : '') : '';
@@ -210,7 +211,7 @@ function psCheck(p, c, T){
   const ruhe = nah ? `<section class="panel mt-3 p-4"><h2 class="font-semibold">Jetzt zählt Erholung, nicht mehr Training.</h2><p class="mt-1 text-sm">${ev ? 'Für dieses Event ändert zusätzliches Training kaum noch etwas. Geh frisch an den Start und teil dir die Kraft nach dem Pacing-Plan ein.' : 'Für diesen Termin ändert zusätzliches Training kaum noch etwas. Geh ausgeruht in den Test.'}</p></section>` : '';
   const wie = nah || c.ack ? '' : c.verdict === 'high' ? 'Kein Grund zur Sorge: Unten findest du Wege, wie du dein Ziel erreichst oder ein starkes Zwischenziel setzt.' : '';
   const intB = c.intOn ? `<div class="mt-3 flex flex-wrap items-center gap-2 p-3 text-sm" style="background:var(--tint);border:1px solid var(--line)"><span class="flex-1"><b>Aktiv: Intensität statt Umfang.</b> 2 bis 3 harte Einheiten pro Woche bei gleicher Wochenzeit, dafür weniger lockere Grundlage.</span><button class="ghost !py-1.5 text-sm" onclick="applyChk('intF', 0, 'dash')">Zurücknehmen</button></div>` : '';
-  const hin = `<section class="panel mt-3 p-4"><h2 class="font-semibold">${T.sai ? `Hinweise und Maßnahmen zum Saisonhöhepunkt <span data-noi18n>${esc(p.eventName || '')}</span>` : 'Hinweise und Maßnahmen'}</h2>${wie ? `<p class="mt-1 text-sm">${wie}</p>` : ''}${c.notes.some(n => (n.acts || [n.act]).some(a => a && PS_MEHR.includes(a[0]))) ? psErst(p) : ''}${intB}${c.aus ? psSpaeter(p) : ''}${T.nts ? `<ul class="mt-2 space-y-2">${T.nts}</ul>` : c.noDist || nah || c.aus ? '' : '<p class="mt-2 text-sm" style="color:var(--ok)">✓ Umfang und Long Ride passen zum Ziel.</p>'}</section>`;
+  const hin = `<section class="panel mt-3 p-4"><h2 class="font-semibold">${T.sai ? `Hinweise und Maßnahmen zum Saisonhöhepunkt <span data-noi18n>${esc(p.eventName || '')}</span>` : 'Hinweise und Maßnahmen'}</h2>${wie ? `<p class="mt-1 text-sm">${wie}</p>` : ''}${c.notes.some(n => (n.acts || [n.act]).some(a => a && PS_MEHR.includes(a[0]))) ? psErst(p) : ''}${intB}${c.aus ? psSpaeter(p, c.aus) : ''}${T.nts ? `<ul class="mt-2 space-y-2">${T.nts}</ul>` : c.noDist || nah || c.aus ? '' : '<p class="mt-2 text-sm" style="color:var(--ok)">✓ Umfang und Long Ride passen zum Ziel.</p>'}</section>`;
   const mehr = `<section class="panel ps-mehr mt-3 p-4">${seasonCheckHtml(p, 'dash', T.sai)}${T.lev}${psFold('tbl', nah ? 'Tabelle und Rechenweg' : 'Ergebnisausblick', nah || (np && !c.sc[0].t) ? 'So rechnet der Plan-Check' : ev ? kofJung(p) || c.aus ? 'Tabelle je Szenario und Rechenweg' : 'Zielzeit je nach Szenario: Umfang, Intensität, Gewicht, Windschatten' : 'Tabelle je Szenario und Rechenweg', (np && !c.sc[0].t ? '' : T.tbl) + T.how)}</section>`;
   return kopf(need) + ruhe + weg + knopf + psSzen(p, c) + (T.nts || intB || !(c.noDist || nah) ? hin : '') + mehr;
 }
