@@ -261,11 +261,10 @@ function evModal(){
     <div class="mt-4 flex flex-wrap gap-2">${evBtn('evSave()', evL('Speichern', 'Save'), true)}${evBtn('evClose()', evL('Abbrechen', 'Cancel'))}</div>
     ${f.id ? `<div class="mt-3 flex flex-wrap gap-2" style="border-top:1px solid var(--line);padding-top:12px">${evBtn(`evDup('${ja(f.id)}')`, `${ic('copy', 16)} ${evL('Duplizieren (+1 Jahr)', 'Duplicate (+1 year)')}`)}${evBtn(`evDelOpen('${ja(f.id)}')`, `${ic('trash', 16)} ${evL('Löschen', 'Delete')}`)}</div>` : ''}</div></div>`;
 }
-/* Für die eigene Zielzeit nötige FTP am Eventtag (gleiches Modell wie die Prognose, Martin et al. 1998) */
+/* Für die eigene Zielzeit nötige FTP am Eventtag (gleiches Modell wie Prognose und Urteil, siehe egNeed in 32a) */
 function evNeedW(o, t){
-  try { const p = S.p, x = (seasonEvs(p).find(z => z.id === o.id) || {}).pp; if (!x || !(x.dist > 0)) return null; const src = evSrc(p, o), dr = evDraftOf(src, o.kind, o.main), kg = kgOf(p);
-    let lo = 80, hi = 600; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2, tt = evTime({...x, targetTime:'5:00', draft:dr, _prec:true}, mid, kg, dr); if (!tt) return null; if (tt > t) lo = mid; else hi = mid; }
-    return Math.round((lo + hi) / 2 / 5) * 5; } catch (e) { elog(e); return null; }
+  try { const p = S.p, x = seasonEvs(p).find(z => z.id === o.id); if (!x || !x.r) return null;
+    return egNeed(x.pp, t, x.r.tev, evPen(x.r.tev, planStats(p).maxL), evDraftOf(evSrc(p, o), o.kind, o.main)); } catch (e) { elog(e); return null; }
 }
 function evPropUi(){
   const P = evProp, b = P.before, a = P.after, sg = v => (v > 0 ? '+' : '') + v;

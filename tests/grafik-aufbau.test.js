@@ -22,6 +22,7 @@ const GA_BSP = [
   ['details.gz-ka .gz-ws', "gzSeite(S.p).replace(/<details/g, '<details open')"],
   ['.rcbar', "rcBar([['J', 12], ['F', 20], ['M', 0]], 1)"], ['.rcz', 'rcZoneBar({lo:80, mid:12, hi:8})'], ['.ga-ep', 'epBars({dur:3, lng:2, med:1, spr:0, tmp:2})'], ['.ga-pkt', 'evProfCard(S.p)'],
   ['.rzbar', 'rzSeason()'], ['.ga-mf', 'GAMINI()'], ['.ga-el', 'elevSvg(courseFromCP(EVS.find(e => e.cp)))'],
+  ['.eg-sk', "egZiel({...S.p, tgtMan:true, targetTime:'3:20'})"], ['.eg-prof', "(() => { const p = {...S.p, course:courseFromCP(EVS.find(e => e.cp))}; return egPace({main:true, name:'x', prio:'A', pp:p, r:evProfile(p)}); })()"], ['.eg-rb', "egPace({main:true, name:'x', prio:'A', pp:S.p, r:evProfile(S.p)})"], ['.eg-fu', "egFuelSvg(egFuelD(S.p, evProfile(S.p)), '09:00')"],
   ['.wstrip', 'weekStrip()'], ['.wstrip', 'weekPrev(S.d)'], ['.ga-zy', 'cycRing({len:28, day:10, ph:cycPh(10, 28), col:"#c00"}, 112)'], ['.cyc-w', 'cyclePage(CYP)']
 ];
 async function gaApp(){
@@ -112,7 +113,8 @@ const gaGeh = (a, k) => { a.w.goPg('more'); if (k) a.w.goPg(k); else a.w.navGo(n
 async function gaRundgang(a, f){
   const auf = async wo => { await f(wo); const D = [...a.w.document.querySelectorAll('#app details:not([open])')]; if (D.length) { D.forEach(d => { d.open = true; }); await f(wo + ' aufgeklappt'); } };
   a.page(null); await auf('Heute'); a.w.hsAuf(true); await auf('Startseite anpassen'); a.w.hsAuf(false);
-  for (const k of GA_SEITEN) { gaGeh(a, k); eq(a.$('pg'), k, 'Seite'); await auf(k); if (k === 'sprof') { a.w.mmSet('view', 'cv'); await auf('sprof Kurve'); a.w.mmSet('view', 'net'); } }
+  for (const k of GA_SEITEN) { gaGeh(a, k); eq(a.$('pg'), k, 'Seite'); await auf(k); if (k === 'sprof') { a.w.mmSet('view', 'cv'); await auf('sprof Kurve'); a.w.mmSet('view', 'net'); }
+    if (k === 'ev-fuel') { for (const t of [0, 1, 2]) { a.$(`evFT = ${t}; render()`); await auf('ev-fuel Reiter ' + t); } } if (k === 'ev-pace') { a.$("efSel = 'main'; render()"); await auf('ev-pace Höhepunkt'); a.$('efSel = null'); } }
   a.$(`lbOpenRide(S.man[0].id)`); await auf('Fahrt im Logbuch');
   for (const w of [0, 1]) { a.$(`navGo('week'); goWeek(S.wk + ${w})`); for (let i = 0; i < 7; i++) { a.det(i); await auf(`Woche +${w}, Tag ${i}`); } }
   a.$("exeShow = '1-1'; render()"); await auf('Bewertung im Dialog'); a.$('exeShow = null; render()');

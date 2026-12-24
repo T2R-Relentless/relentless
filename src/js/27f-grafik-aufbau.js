@@ -61,6 +61,11 @@ const GA_REG = [
   ['.rzbar', {x:':scope>span'}],
   ['.ga-mf', {b:'path'}],
   ['.ga-el', {b:'polygon', z:'polyline'}],
+  /* Event-Seiten (32a): Zielzeit-Skala, Höhenprofil (nur einblenden, sonst zeigt es kurz ein falsches Gelände), Regeln, Kohlenhydrate je Stunde */
+  ['.eg-sk', {n:'.eg-sb', e:'.eg-mk'}],
+  ['.eg-prof', {b:'.eg-fl'}, {k:() => efSel}],
+  ['.eg-rb', {x:':scope>i'}, {s:40, k:() => efSel}],
+  ['.eg-fu', {y:'.eg-bar', e:'.eg-zl,.eg-sy'}, {k:() => efSel}],
   /* Kacheln: Woche (20, 22), Zyklus (15) */
   ['.wstrip', {x:'.bar'}],
   ['.ga-zy', {b:'circle'}],

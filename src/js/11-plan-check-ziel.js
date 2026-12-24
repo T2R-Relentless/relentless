@@ -46,9 +46,9 @@ const LEV = {
 const levKeys = p => Object.keys(LEV).filter(k => k !== 'caf' || (p.lev && p.lev.caf) || !kofJung(p));
 const levMult = (p, tev) => Object.keys(LEV).reduce((m, k) => m * (p.lev && p.lev[k] ? 1 + LEV[k].a(tev) / 100 : 1), 1);
 function paceTxt(p, pr){
-  const tev = pr && pr.tev ? pr.tev : 180, ifs = Math.max(.6, ifEv(tev)), hi = Math.round(ifs * 100), lo = hi - 8, cl = Math.min(100, hi + 10), W = x => Math.round(p.ftp * x / 100);
+  const {hi, lo, cl, lang:lg, c1, c2} = egPaceZ(pr), W = x => Math.round(p.ftp * x / 100); /* F80: Grenzen auch für die Grafik (32a) */
   /* Paket C, Punkt 5: ab 6 Std. Anstiege in der ersten Hälfte höchstens IF + 8, im letzten Drittel IF + 3, nie über 85 % */
-  if (tev >= 360) { const c1 = Math.min(85, hi + 8), c2 = Math.min(85, hi + 3);
+  if (lg) {
     return `Pacing-Plan: erste Stunde höchstens ${hi} % FTP, im Flachen ${lo} bis ${hi} %, an Anstiegen in der ersten Hälfte höchstens ${c1} %, im letzten Drittel höchstens ${c2} % (mit deinem heutigen FTP ${W(lo)} bis ${W(hi)} W, am Berg bis ${W(c1)} W, später bis ${W(c2)} W, nach einem neuen FTP-Test anpassen). In der zweiten Hälfte nur steigern, wenn es sich gut anfühlt.`; }
   return `Pacing-Plan: erste Stunde höchstens ${hi} % FTP, im Flachen ${lo} bis ${hi} %, an Anstiegen höchstens ${cl} % (mit deinem heutigen FTP ${W(lo)} bis ${W(hi)} W, am Berg bis ${W(cl)} W, nach einem neuen FTP-Test anpassen). In der zweiten Hälfte nur steigern, wenn es sich gut anfühlt.`;
 }
@@ -148,7 +148,7 @@ function planCheck(p, live){
         hint:b ? 'Mehr Umfang nur übernehmen, wenn du die Zeit im Alltag wirklich hast. Gewicht und Windschatten aus dem Ausblick sind keine Planänderungen und werden nicht übernommen.' : ''});
     }
     if (tgt && t0.t && verdict && verdict !== 'ok' && ackOn(p)) {
-      const i = notes.findIndex(n => n.t.startsWith(`Zielzeit ${hm2(pcTgt(p))} Std.:`)), need = (evCheck(p) || {}).ftpNeed;
+      const i = notes.findIndex(n => n.t.startsWith(`Zielzeit ${hm2(pcTgt(p))} Std.:`)), need = egNeed(p, tgt, tev, pen, dr0); /* F80: gleiche Zahl wie auf Event-Karte und Event-Seite */
       const an = {lv:1, t:`<b>Dein Ziel, deine Entscheidung:</b> Du hältst an ${hm2(pcTgt(p))} Std. fest. Mit diesem Plan erwartet die App etwa ${hm2(t0.t)} Std.${need ? ` Für dein Ziel brauchst du am Eventtag etwa ${need} W FTP, erwartet sind etwa ${base.mid} W.` : ''} Was das für dich bedeutet: Pacing-Plan und Verpflegung richten sich nach deiner Zielzeit. Fährst du dieses Tempo von Anfang an, kann die zweite Hälfte sehr hart werden. Entscheide unterwegs nach Gefühl und Watt, ob du es hältst.`, acts:[['ack', 0, 'Optionen wieder ansehen']]};
       if (i >= 0) notes[i] = an; else notes.unshift(an);
     }
@@ -182,8 +182,8 @@ function planCheck(p, live){
   { const fE = hkEst(p) && !noPwr(), kE = hkKgEst(p) && p.goal === 'event', tw = fE && p.test0 ? t0W(p) : 0;
     if (fE || kE) notes.push({lv:0, hk:1, t:`<b>Prognose mit Schätzwerten:</b> ${fE ? `Dein FTP (${p.ftp} W) ist geschätzt.` : ''}${fE && kE ? ' ' : ''}${kE ? `Dein Gewicht (${f1(kgOf(p))} kg) ist ein Standardwert.` : ''} ${tw && tw >= cw ? `Nach deinem Fitnesstest in Woche ${tw} wird die Prognose genauer.` : fE && kE ? 'Mit einem Fitness-Check und deinem Gewicht wird die Prognose genauer.' : fE ? 'Mit einem Fitness-Check wird die Prognose genauer.' : 'Mit deinem Gewicht wird die Prognose genauer.'}`}); }
   let levs = [];
-  if (p.goal === 'event' && sc[0] && sc[0].t) { const lm0 = levMult(p, tev), pf = base.mid * (1 - pen);
-    levs = levKeys(p).filter(k => LEV[k].a(tev) > 0).map(k => { const on = !!(p.lev && p.lev[k]), f = 1 + LEV[k].a(tev) / 100, pp = {...p, _prec:1}, a = evTime(pp, pf * (on ? lm0 / f : lm0), null), b2 = evTime(pp, pf * (on ? lm0 : lm0 * f), null); return {k, on, sv:a && b2 ? Math.max(0, a - b2) : 0, pct:LEV[k].a(tev)}; }); }
+  if (p.goal === 'event' && sc[0] && sc[0].t) { const lm0 = levMult(p, tev), pf = base.mid * (1 - pen), dr = egDraft(p); /* F80: Windschatten wie in der Prognose */
+    levs = levKeys(p).filter(k => LEV[k].a(tev) > 0).map(k => { const on = !!(p.lev && p.lev[k]), f = 1 + LEV[k].a(tev) / 100, pp = {...p, _prec:1}, a = evTime(pp, pf * (on ? lm0 / f : lm0), null, dr), b2 = evTime(pp, pf * (on ? lm0 : lm0 * f), null, dr); return {k, on, sv:a && b2 ? Math.max(0, a - b2) : 0, pct:LEV[k].a(tev)}; }); }
   return {st, h, weeks, rec, lRec, pen, base, notes, sc, verdict, tev, pr, levs, intOn:!!p.intF && intOk(p, tev), relaxed, rg, lmt, gapC, prog:p.goal === 'event' && !pcTgt(p) && !!(sc[0] && sc[0].t), noDist:p.goal === 'event' && !(sc[0] && sc[0].t), ack:!!verdict && verdict !== 'ok' && ackOn(p)};
 }
 /* Zusätzliche Zeit auf die Tage verteilen: zuerst Long-Ride-Tag, dann Wochenende, dann Wochentage (mit Obergrenzen) */

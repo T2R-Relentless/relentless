@@ -139,17 +139,12 @@ function efOverview(L){
 }
 function efFuelPage(){
   const p = S.p, L = efList(p); if (L.length < 2) return null;
-  const x = efPick(p), pp = x.pp, days = Math.ceil((new Date(x.date + 'T12:00:00') - Date.now()) / 864e5);
-  if (evFT === null) evFT = days > 3 ? 0 : days >= 0 ? 1 : 2;
+  const x = efPick(p), pp = x.pp, days = egTage(x.date);
+  if (evFT === null) evFT = egReiter(x.date);
   const tabs = ['Vorbereitung', 'Renntag', 'Danach'].map((t, k) => chip(t, evFT === k, `evFT=${ja(k)};render()`)).join('');
   const s0 = efStrat(x); let body = ''; evFTon = true; try { body = eventFuelPlan(s0.load ? pp : {...pp, _noLoad:1}); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<div class="evstep">') > 0) body = body.slice(body.indexOf('<div class="evstep">'));
   const note = x.prio === 'C' ? '<p class="mt-2 p-2.5 text-xs" style="background:var(--tint)">C-Rennen: Kein Kohlenhydratladen nötig. Iss am Vortag normal und nutze das Rennen, um deine Verpflegung für die wichtigen Events zu testen.</p>' : x.prio === 'B' && x.r.tev <= 150 ? '<p class="mt-2 p-2.5 text-xs" style="background:var(--tint)">B-Rennen unter 2,5 Std.: Ein kohlenhydratreicher Vortag reicht, richtiges Laden lohnt sich erst bei längeren Rennen.</p>' : '';
-  return efOverview(L) + `<section class="panel mt-4 p-4" id="ef-det"><p class="eyebrow mb-2">Plan für ein Event</p>${efChips(L, x)}<p class="mt-3 text-sm"><b data-noi18n>${esc(x.name)}</b>, ${fmt(x.date)}${days >= 0 ? `, in ${days} ${days === 1 ? 'Tag' : 'Tagen'}` : ''}</p>${note}<div class="mt-3 flex flex-wrap gap-2">${tabs}</div><div class="mt-3 text-sm">${body}</div></section>`;
-}
-function efPacePage(){
-  const p = S.p, L = efList(p); if (L.length < 2) return null;
-  const x = efPick(p); let t = ''; try { t = paceTxt(x.pp, x.r); } catch (e) { elog(e); }
-  return `<section class="panel p-4"><p class="eyebrow mb-2">Pacing je Event</p>${efChips(L, x)}<p class="mt-3 text-sm"><b data-noi18n>${esc(x.name)}</b>, <span>${fmt(x.date)}</span> · <span>${EVTY[x.r.ty][0]}</span>, <span>ca. ${hm2(x.r.tev)} Std.</span></p><p class="mt-2 text-sm">${t}</p>${infoK('Wie wird das berechnet?', `Grundlage: haltbarer Anteil der FTP über die erwartete Fahrzeit (IF ≈ 1 − 0,10 · ln Std., ab 3 Std. mit Abschlag für nachlassende Ermüdungsresistenz).${x.prio === 'C' ? ' Bei einem C-Rennen darfst du ruhig mutiger fahren und testen, was geht.' : ''}`)}</section>`;
+  return efOverview(L) + `<section class="panel mt-4 p-4" id="ef-det"><p class="eyebrow mb-2">Plan für ein Event</p>${efChips(L, x)}<p class="mt-3 text-sm"><b data-noi18n>${esc(x.name)}</b>, ${fmt(x.date)}${days > 0 ? `, in ${days} ${days === 1 ? 'Tag' : 'Tagen'}` : days ? '' : ', heute'}</p>${note}<div class="mt-3 flex flex-wrap gap-2">${tabs}</div><div class="mt-3 text-sm">${body}</div></section>`;
 }
 /* ---------- F17: Zielzeit, Form und Pacing für jedes Event der Saison ----------
    Je Event (A, B, C und Hauptevent) rechnet die App mit denselben Modellen wie beim Hauptevent:
