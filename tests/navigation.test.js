@@ -241,7 +241,7 @@ test('Über Nacht offen: Zurück in die Woche zeigt den neuen Tag, nicht den ges
 test('Renntag eines Zwischenevents: Knöpfe öffnen genau dieses Event, Deutsch und Englisch', async () => {
   const a = await nvtApp({ohneFahrt:true, subs:[{name:'Kriterium', date:'2026-11-15', prio:'B', dist:60, hm:400}]}), id = a.$('S.p.subs[0].id'), st = nvtPlan(a);
   for (const [txt, z] of [['Pacing-Plan', 'ev-pace'], ['Ernährungsstrategie', 'ev-fuel']]) { a.$("efSel = 'main'; evFT = 2"); await nvtTab(a, 1); await nvtTag(a, 6, 'Verpflegung'); nvtSeite(a, 'Renntag'); await nvtTap(a, nvtKnopf(a, txt), 60); eq([nvtPg(a), a.$('efSel')], [z, id]); ok(/Kriterium/.test(a.voll())); eq([await nvtZurueck(a), a.$('open'), a.$('efSel')], ['week', 6, 'main']); }
-  await a.en(); await a.tick(30); a.w.__iMiss = new Map(); a.$('render()'); eq(nvtD(a).querySelectorAll('#fx-wkt button[onclick^="nvEvent("]').length, 2); eq(nvtFehlt(a), []); eq(nvtPlan(a), st); nvtEnde(a);
+  await a.en(); await a.tick(30); a.w.__iMiss = new Map(); a.$('render()'); eq(nvtD(a).querySelectorAll('#fx-wkt button[onclick^="nvEvent("]').length, 2); eq(nvtFehlt(a), []); { const k = nvtD(a).querySelector('#fx-wkt button[onclick^="nvEvent("]').parentElement; ok(!k.previousElementSibling && k.nextElementSibling, 'Knöpfe stehen vor den Textblöcken'); } eq(nvtPlan(a), st); nvtEnde(a);
 });
 
 test('Renntag ohne Strecke: keine Knöpfe zu Pacing und Ernährung, auch nicht mit einem fremden Event', async () => {
@@ -300,5 +300,5 @@ test('Hinweis „Zurück und antippbare Karten“: erst ab Planstart, Knopf und 
   const a = await nvtApp(), D = nvtD(a); ok(a.$("DYK.find(t => t[0] === 'nvk')[4]()")); ok(a.$('!!WN_DATA[288]')); await nvtTab(a, 0);
   await nvtGeh(a, "dykGo(DYK.find(t => t[0] === 'nvk')[3])", 150); eq([nvtPg(a), D.activeElement.closest('.fo-dt') !== null, nvtLbl(a)], ['state', true, 'Heute']); ok(nvtSicht(D.activeElement)); await nvtTap(a, D.activeElement); eq(nvtPg(a), 'week'); eq([await nvtZurueck(a), await nvtZurueck(a)], ['state', null]);
   await a.en(); a.$("dykPut({cur:'nvk', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); const t = nvtD(a).querySelector('#app').innerText; ok(/takes you back the way you came/.test(t) && /Go to the days/.test(t) && !/führt dich/.test(t), 'Hinweis auf Englisch');
-  const b = await nvtApp({ohneFahrt:true, d:{startDate:'2026-12-07'}}); eq([b.$("DYK.find(t => t[0] === 'nvk')[4]()"), b.$('hasStarted(S.p)')], [false, false], 'vor dem Start'); b.noErrors(); nvtEnde(a);
+  const b = await nvtApp({ohneFahrt:true, d:{startDate:'2026-12-07'}}); eq([b.$("DYK.find(t => t[0] === 'nvk')[4]()"), b.$('hasStarted(S.p)')], [false, false], 'vor dem Start'); await nvtTab(b, 0); await nvtGeh(b, "dykGo('nvDyk()')", 200); eq([nvtPg(b), nvtD(b).activeElement === nvtD(b).querySelector('#fx-fos .fo-cd')], ['state', true], 'Knopf der Neuigkeiten vor dem Start: Saisonkarte'); eq(await nvtZurueck(b), null); b.noErrors(); nvtEnde(a);
 });

@@ -68,8 +68,8 @@ function nvRenntag(p, x, tag){ if (!/^Eventtag/.test(x.n || '') && !x.sub) retur
 function nvEvent(k, tag, id){ nvMerk(); const e = efList(S.p).find(q => q.date === tag && (!id || q.id === id)); if (e) efSel = e.id; evFT = null; goPg(k); }
 /* Weiteres Event in der Saisonübersicht: zu seiner Karte scrollen und sie kurz hervorheben */
 function nvEvKarte(id){ goPg('ev-saison'); nvSpaeter(() => { const e = [...document.querySelectorAll('[data-ev]')].find(q => q.dataset.ev === id); if (!e) return; e.scrollIntoView({block:'start'}); e.classList.add('dyk-hit'); setTimeout(() => e.classList.remove('dyk-hit'), 1800); }, 80); }
-/* Hinweis F82: Tagesknöpfe in „Diese Woche“, Fokus auf heute */
-function nvDyk(){ navGo('state'); dykFocus('fx-fow', ['#fx-fow .fo-dt button', '#fx-fow .fo-dy button']); }
+/* Hinweis F82: Tagesknöpfe in „Diese Woche“, Fokus auf heute; vor dem Planstart gibt es sie nicht, dann die Saisonkarte */
+function nvDyk(){ navGo('state'); if (S.p && hasStarted(S.p)) dykFocus('fx-fow', ['#fx-fow .fo-dt button', '#fx-fow .fo-dy button']); else dykFocus('fx-fos', ['#fx-fos .fo-cd']); }
 function goPg(k, karte){ nvPush(k, karte); mrTlOpen = false; if (k !== 'logbook') lbHint = ''; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
 const ICO = {
   'tool-tire':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',

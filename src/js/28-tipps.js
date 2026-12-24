@@ -160,7 +160,7 @@ const DYK = [
   /* F71: Knopf führt zum ersten Tag mit solchen Abschnitten, Fokus auf der Grafik; nur wenn es so einen Tag gibt */
   ['wkabl', 'Sprints und schnelles oder langsames Treten siehst du in der Grafik der Einheit: Rote Striche sind Sprints, Streifen zeigen die vorgegebene Trittfrequenz. Beim Export für Garmin und Zwift sind dieselben Abschnitte dabei.', 'Grafik ansehen', "wtDykAbl()", () => { try { return !!wtAblTag(); } catch (e) { elog(e); return false; } }],
   /* F82: „Zurück“ und antippbare Karten; der Knopf führt zu den Tagen in „Diese Woche“. Die Karte gibt es erst ab dem Planstart */
-  ['nvk', 'Der Knopf oben links führt dich jetzt den Weg zurück, den du gegangen bist. Viele Karten öffnen direkt die passende Seite: Tippe zum Beispiel unter Fortschritt in der Wochenkarte auf einen Tag.', 'Zu den Tagen', "nvDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
+  ['nvk', 'Der Zurück-Knopf ‹ führt dich jetzt den Weg zurück, den du gegangen bist. Viele Karten öffnen direkt die passende Seite: Tippe zum Beispiel unter Fortschritt in der Wochenkarte auf einen Tag.', 'Zu den Tagen', "nvDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
   /* F73: Anrede mit dem Vornamen; der Knopf führt zum Feld „Vorname“ in den Einstellungen des Coachs */
   ['coname', 'Coach Caden spricht dich mit deinem Vornamen an, wenn du ihn einträgst. An die KI, die deine Fragen beantwortet, geht der Name nicht. Liest dir die KI-Stimme von Google eine Antwort vor, bekommt sie ihn mit.', 'Vornamen eintragen', "dykSet('settings','coname')", () => !!S.p && coOn() && !String((S.coach || {}).name || '').trim()],
 ];
