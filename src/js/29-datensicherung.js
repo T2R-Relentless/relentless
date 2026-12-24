@@ -36,7 +36,9 @@
    Ältere Sicherungen ohne diese Felder laden ohne Zustimmung und ohne Notizen (coDaGilt, coDaNzSt prüfen beim Lesen).
    F65: Spracheingabe (S.si = {ok:{at, v:1}, vor, d, s}: Zustimmung, Vorlesen aus, Sekunden des Tages) steht im Zustand und damit in der
    Sicherung; Schnappschüsse im Gerät nehmen S.si vom Stand von jetzt (HG_SNAP), ein Widerruf bleibt also bestehen. Ältere Sicherungen
-   ohne S.si laden ohne Zustimmung (siOk prüft beim Lesen). Aufnahmen speichert die App nie. */
+   ohne S.si laden ohne Zustimmung (siOk prüft beim Lesen). Aufnahmen speichert die App nie.
+   F80: Beim Kohlenhydrat-Laden Gezähltes (S.kl = {Tag: {m, x, g}}, S.klAus = ausgeblendet) steht im Zustand und damit in der Sicherung;
+   Schnappschüsse nehmen es vom Stand von jetzt (HG_SNAP). egKlSt (32b) prüft beim Lesen, ältere Sicherungen ohne S.kl: nichts gezählt. */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */

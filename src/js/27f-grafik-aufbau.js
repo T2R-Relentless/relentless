@@ -66,6 +66,10 @@ const GA_REG = [
   ['.eg-prof', {b:'.eg-fl'}, {k:() => efSel}],
   ['.eg-rb', {x:':scope>i'}, {s:40, k:() => efSel}],
   ['.eg-fu', {y:'.eg-bar', e:'.eg-zl,.eg-sy'}, {k:() => efSel}],
+  /* Kohlenhydrat-Laden und Anforderungsprofil (32b); beim Antippen zeichnet egKlNeu ohne Aufbau */
+  ['.eg-kb', {n:'.eg-sb', e:'.eg-rest'}, {k:() => efSel}],
+  ['.eg-tb', {x:':scope>i'}, {s:40, k:() => efSel}],
+  ['.eg-an', {s:':scope>i.on'}, {s:40, k:() => epSel}],
   /* Kacheln: Woche (20, 22), Zyklus (15) */
   ['.wstrip', {x:'.bar'}],
   ['.ga-zy', {b:'circle'}],

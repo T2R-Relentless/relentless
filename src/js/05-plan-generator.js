@@ -168,7 +168,8 @@ const EVMIX = {
   flach:{build:'VO2max 30/15 und Sweet Spot, die Belastungszeit steigt schrittweise', peak:'', long:'Gruppenfahrt mit 3×15 Minuten Gruppentempo bei 80 bis 88 % FTP'},
   ultra:{build:'Sweet Spot 2×30 und Tempo 2×40', peak:'Schwelle und Sweet Spot 2×30', long:'sehr gleichmäßig, Verpflegung und Licht wie im Rennen, ab und zu zwei lange Tage hintereinander'}
 };
-function evProfCard(p, compact){
+/* anf (F80, nur Event-Seite): Balken und „Darauf kommt es an“ aus egAnf (32b); anf 2 mit Satz zum Plan (A-Events), 1 ohne. Ohne anf wie in der Planung */
+function evProfCard(p, compact, anf){
   const r = evProfile(p); if (!r) return '';
   const t = EVTY[r.ty], dots = v => `<span class="ga-pkt" aria-label="${esc(v)} von 3">${[1, 2, 3].map(i => `<span style="display:inline-block;width:14px;height:6px;margin-right:2px;background:${esc(i <= v ? 'var(--teal)' : 'var(--line)')}"></span>`).join('')}</span>`;
   const rows = [['Grundlagenausdauer', r.sc.dur], ['Lange Anstiege (Schwelle)', r.sc.lng], ['Mittlere Anstiege (VO2max)', r.sc.med], ['Spritzigkeit (Antritte, Rampen)', r.sc.spr], ['Tempohärte im Feld', r.sc.tmp]].map(([l, v]) => `<div class="flex items-center justify-between gap-2 text-sm"><span>${l}</span>${dots(v)}</div>`).join('');
@@ -177,8 +178,8 @@ function evProfCard(p, compact){
   const cl = r.climbs ? (r.climbs.length ? `<p class="mt-3 text-sm"><b>Anstiege laut ${p.course.builtin ? 'hinterlegtem (rekonstruiertem) ' : ''}Streckenprofil${(p.course.laps || 1) > 1 ? ' (' + p.course.laps + ' Runden, Tabelle zeigt eine Runde)' : ''}:</b> ${r.nL} lange (über 12 Min.), ${r.nM} mittlere (3 bis 12 Min.), ${r.nS} kurze (unter 3 Min.).</p>
       <div class="mt-2 overflow-x-auto"><table class="text-xs"><thead><tr><th class="pr-2 text-left">ab km</th><th class="pr-2 text-left">Länge</th><th class="pr-2 text-left">hm</th><th class="pr-2 text-left">Ø Steigung</th><th class="text-left">Dauer bei 90 % FTP</th></tr></thead><tbody>${[...r.climbs].sort((a, b) => b.hm - a.hm).slice(0, 8).sort((a, b) => a.km - b.km).map(c => `<tr><td class="pr-2">${f1(c.km)}</td><td class="pr-2">${f1(c.len / 1000)} km</td><td class="pr-2">${Math.round(c.hm)}</td><td class="pr-2">${f1(c.g * 100)} %</td><td>${Math.round(c.min)} Min.</td></tr>`).join('')}</tbody></table></div>` : '<p class="mt-3 text-sm">Das Streckenprofil enthält keine nennenswerten Anstiege.</p>')
     : `${fnKlein(`Ohne Streckenprofil geschätzt aus den Höhenmetern pro Kilometer${EVS.find(x => x.id === p.evId && x.ty) ? ' und der bekannten Charakteristik des Events' : ''}. Mit der GPX-Datei der Strecke erkennt die App die einzelnen Anstiege und wird genauer.`)}`;
-  const inner = `<p class="hd text-xl font-semibold">${t[0]}</p><p class="mt-1 text-sm" style="color:var(--mute)">${facts}</p><p class="mt-2 text-sm">${t[1]}</p>${cl}
-    <div class="mt-3 space-y-1.5">${rows}</div>
+  const inner = `<p class="hd text-xl font-semibold">${t[0]}</p><p class="mt-1 text-sm" style="color:var(--mute)">${facts}</p>${anf ? `${egAnfTop(r.sc).length ? '' : `<p class="mt-2 text-sm">${t[1]}</p>`}${egAnf(r, anf === 2)}${cl}` : `<p class="mt-2 text-sm">${t[1]}</p>${cl}
+    <div class="mt-3 space-y-1.5">${rows}</div>`}
     ${compact ? '' : `<p class="mt-4 font-semibold">So ist dein Plan darauf ausgerichtet</p><ul class="mt-1 list-disc space-y-1 pl-5 text-sm">
       <li>Basisphase: Grundlage und Sweet Spot, wie bei jedem Ziel.</li>
       <li>Aufbauphase: ${mx.build}.</li>

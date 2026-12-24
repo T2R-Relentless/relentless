@@ -1,5 +1,5 @@
 /* ---------- F80: Event-Seiten als Grafik (Präfix eg) ----------
-   Zielzeit-Check (egZiel), Pacing-Plan (egPacePage) und Ernährung am Renntag (egFuelSvg). Diese Datei zeichnet nur: Alle Zahlen kommen aus
+   Zielzeit-Check (egZiel), Pacing-Plan (egPacePage) und Ernährung am Renntag (egFuelSvg). Laden und Anforderungsprofil: 32b. Diese Datei zeichnet nur: Alle Zahlen kommen aus
    planCheck, evProfile, courseTime, egPaceZ (auch Quelle von paceTxt) und egFuelD (auch Quelle von eventFuelPlan). */
 
 /* Kalendertage bis zum Event (0 = heute, negativ = vorbei). Aufrunden über Millisekunden sprang mittags um einen Tag. */
@@ -68,10 +68,10 @@ function egZiel(p){
   if (egTage(p.eventDate) < 0) return `<section class="panel p-5">${goalCard(true)}</section>`;
   const c = planCheck(p, true); /* genau ein Aufruf je Seite: schreibt das letzte Urteil in p.pcV */
   const kopf = `<section class="panel p-5">${goalCard(true)}</section>`;
-  if (c.noDist || !c.rg) return kopf + '<div class="mt-4">' + egOhneStrecke('Sobald Distanz und Höhenmeter eingetragen sind, rechnet die App deine Zielzeit aus.') + '</div>';
+  if (c.noDist || !c.rg) return kopf + '<div class="mt-4" id="fx-egz">' + egOhneStrecke('Sobald Distanz und Höhenmeter eingetragen sind, rechnet die App deine Zielzeit aus.') + '</div>';
   const np = noPwr(), tgt = pcTgt(p), ur = c.verdict ? chkHeadC(p, c)[0] : '', kl = c.ack ? 'mid' : c.verdict, need = tgt && c.verdict ? egNeed(p, tgt, c.tev, c.pen, egDraft(p)) : null, lage = need ? egLage(need, c.base.mid, c.verdict) : '';
   const vl = hkEst(p) && !np, r = c.rg;
-  const skala = `<section class="panel mt-4 p-4"><div class="flex items-start justify-between gap-2"><div><p class="text-xs" style="color:var(--mute)">${tgt ? 'Deine Zielzeit' : 'Prognose'}</p><p class="eg-gr">${hm2(tgt || r.mid)} Std.</p></div>${ur ? `<span class="eg-ma eg-${esc(kl)}">${ur}</span>` : ''}</div>
+  const skala = `<section class="panel mt-4 p-4" id="fx-egz"><div class="flex items-start justify-between gap-2"><div><p class="text-xs" style="color:var(--mute)">${tgt ? 'Deine Zielzeit' : 'Prognose'}</p><p class="eg-gr">${hm2(tgt || r.mid)} Std.</p></div>${ur ? `<span class="eg-ma eg-${esc(kl)}">${ur}</span>` : ''}</div>
     ${np ? egZeit(c, tgt) : `<p class="mt-3 text-xs" style="color:var(--mute)">FTP in Watt${vl ? ' · vorläufig, FTP geschätzt' : ''}</p>${egWatt(p, c, need, lage)}`}
     ${need && !np ? `<p class="mt-2 text-sm">${egSatz(p, c, need, lage)}</p>` : np && lage === 'grenz' ? `<p class="mt-2 text-sm">${egSatz(p, c, need, lage)}</p>` : ''}
     <p class="mt-2 text-sm"><b>Realistisch ${hm2(r.mid)} Std.,</b> Spanne ${hm2(r.lo)} bis ${hm2(r.hi)} Std.</p><p class="mt-1 text-xs" style="color:var(--mute)">${pcWhy(r)}</p>

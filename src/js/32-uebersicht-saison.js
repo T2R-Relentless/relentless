@@ -98,7 +98,7 @@ const EP_DIM = [['dur', 'Ausdauer'], ['lng', 'Lange Anstiege'], ['med', 'Mittler
 function epBars(sc){ return `<div class="ga-ep flex gap-1" aria-hidden="true">${EP_DIM.map(([k, l]) => `<span title="${esc(l)}" style="display:inline-block;width:10px;height:${esc(4 + (sc[k] || 0) * 5)}px;align-self:flex-end;background:${esc(sc[k] >= 3 ? 'var(--teal)' : sc[k] >= 2 ? 'var(--ice)' : 'var(--line)')}"></span>`).join('')}</div>`; }
 function epPage(){
   const p = S.p, all = seasonEvs(p), multi = all.length > 1;
-  if (!multi) return iaNoHead(evProfCard(p)) || '<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Trag Strecke und Höhenmeter deines Events ein (Plan anpassen), dann zeigt die App das Anforderungsprofil.</p></section>';
+  if (!multi) return iaNoHead(evProfCard(p, false, 2)) || '<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Trag Strecke und Höhenmeter deines Events ein (Plan anpassen), dann zeigt die App das Anforderungsprofil.</p></section>';
   const L = all.filter(x => x.r), peaks = L.filter(x => x.prio === 'A'), focus = peaks.length ? peaks : L;
   if (!L.find(x => x.id === epSel)) epSel = 'main';
   /* 1. Saison im Überblick */
@@ -116,7 +116,7 @@ function epPage(){
   /* 3. Detail des gewählten Events */
   const x = L.find(q => q.id === epSel) || L[L.length - 1], chips = L.map(q => chip(q.main ? 'Höhepunkt' : q.name.length > 18 ? q.name.slice(0, 17) + '…' : q.name, q.id === x.id, `epSel='${ja(q.id)}';render()`)).join('');
   const role = x.main ? 'Dein Saisonhöhepunkt. Auf ihn läuft die ganze Saison hinaus.' : x.prio === 'A' ? 'Ein Formhöhepunkt. In den Wochen davor richtet sich das Training nach diesem Profil, danach folgt eine Woche Regeneration.' : x.prio === 'B' ? 'Ein B-Rennen: wichtig, aber kein Höhepunkt. Davor gibt es 2 bis 3 ruhigere Tage, danach Erholung. Das Training richtet sich nach dem nächsten A-Event.' : 'Ein C-Rennen: ein harter Trainingstag. Das Training richtet sich nach dem nächsten A-Event.';
-  const card = x.prio === 'A' ? iaNoHead(evProfCard(x.pp)) : `<section class="panel p-4">${iaNoHead(evProfCard(x.pp, true)).replace('<div class="panel p-4"><p class="eyebrow mb-2">Anforderungsprofil des Events</p>', '').replace(/<\/div>$/, '')}</section>`;
+  const card = x.prio === 'A' ? iaNoHead(evProfCard(x.pp, false, 2)) : `<section class="panel p-4">${iaNoHead(evProfCard(x.pp, true, 1)).replace('<div class="panel p-4"><p class="eyebrow mb-2">Anforderungsprofil des Events</p>', '').replace(/<\/div>$/, '')}</section>`;
   const det = `<div id="ep-det" class="mt-5"><p class="eyebrow mb-2">Profil je Event</p><div class="flex flex-wrap gap-2">${chips}</div><p class="mt-3 text-sm"><b data-noi18n>${esc(x.name)}</b>, ${fmt(x.date)}. ${role}</p>${!x.main && !x.pp.hm ? fnKlein('Ohne Höhenmeter geschätzt. Trag sie beim Event ein (Events bearbeiten), dann wird das Profil genauer.') : ''}<div class="mt-3">${card}</div></div>`;
   return over + `<div class="mt-4">${need}</div>` + det;
 }
