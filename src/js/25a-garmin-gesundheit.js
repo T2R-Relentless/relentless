@@ -145,7 +145,7 @@ function hgOhne(fn){ hgAus++; try { return fn(); } finally { hgAus--; } }
 function hgWeg(){ delete S.hg; delete S.hgOk; delete S.hgKi; delete S.hgHw; try { coDaHgWeg(); } catch (e) { elog(e); } /* F63: Schlaf, HRV, Ruhepuls an die KI */ hgRein = null; hgKurve = null; hgMsg = null; hgBusy = false; hgGen++; hgSnapWeg().catch(e => elog(e)); }
 /* ---------- Schnappschüsse im Gerät ---------- */
 /* F63: Zustimmungen je Datenart (coDa) und Notizen (nz) ebenso immer vom Stand von jetzt */
-const HG_SNAP = ['hg', 'hgOk', 'hgKi', 'gmBed', 'coDa', 'nz', 'si']; /* F65: Zustimmung zur Spracheingabe ebenso */
+const HG_SNAP = ['hg', 'hgOk', 'hgKi', 'gmBed', 'coDa', 'nz', 'si', 'kl', 'klAus']; /* F65: Zustimmung zur Spracheingabe ebenso; F80: gezählte Kohlenhydrate (32b), Gelöschtes kommt nicht zurück */
 /* Zustand eines Schnappschusses v für das Wiederherstellen: Gesundheitswerte und Zustimmungen immer vom Stand von jetzt, ohne act */
 function hgSnapFuer(v){
   if (typeof v.state !== 'string') return v.state; const mit = {}; HG_SNAP.forEach(k => { if (S[k] != null) mit[k] = S[k]; });

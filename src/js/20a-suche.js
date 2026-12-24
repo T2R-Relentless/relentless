@@ -24,7 +24,7 @@ const SR_T = {
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
-  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken',
+  hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', kl:'Kohlenhydrate mitzählen',
   lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
@@ -73,6 +73,8 @@ const SR_SYN = [
   [['hs', 'hsl', 'hswg'], 'startseite home heute karten widgets gross groesse darstellung verlauf balken bereitschaft'],
   [['hsana'], 'effizienz drift aerobe efficiency ermuedungsresistenz durability fatigue resistance empfinden anstrengung effort exertion rpe entkopplung decoupling widgets'],
   [['erweg'], 'ermuedungsresistenz ermuedung durability fatigue resistance lange fahrt bestwert 5 minuten kj kurve curve'],
+  [['egz'], 'zielzeit skala prognose noetig watt target time forecast'],
+  [['kl'], 'kohlenhydrat laden carboloading carb loading ladetag mitzaehlen zaehlen essen counting'],
   [['ga'], 'animation animiert aufbau grafik diagramm bewegung reduzieren charts animated build up reduce motion'],
   [['gz'], 'gesamtplan zeitstrahl phasen basis aufbau spitze tapering erholungswoche timeline full plan phases recovery week'],
   [['ekweg'], 'entkopplung effizienz drift decoupling efficiency aerobe rechnung haelften watt pro herzschlag puls calculation'],
@@ -90,7 +92,7 @@ const SR_OHNE = {
   cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cowis:'Variante von „Frag den Coach“ (cowu)', cowuwo:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
   cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
 };
-const SR_JUNG = ['hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
+const SR_JUNG = ['kl', 'hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
 const SR_RANG = {fn:0, set:1, pg:1, w:2, ex:3};
 const SR_IC = {fn:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>'};
 const srIco = h => (h.ty === 'set' && typeof IA_ICO !== 'undefined' && IA_ICO[h.ic]) || (typeof ICO !== 'undefined' && ICO[h.ic]) || SR_IC.fn;

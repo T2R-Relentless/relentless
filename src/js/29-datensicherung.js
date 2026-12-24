@@ -36,7 +36,9 @@
    Ältere Sicherungen ohne diese Felder laden ohne Zustimmung und ohne Notizen (coDaGilt, coDaNzSt prüfen beim Lesen).
    F65: Spracheingabe (S.si = {ok:{at, v:1}, vor, d, s}: Zustimmung, Vorlesen aus, Sekunden des Tages) steht im Zustand und damit in der
    Sicherung; Schnappschüsse im Gerät nehmen S.si vom Stand von jetzt (HG_SNAP), ein Widerruf bleibt also bestehen. Ältere Sicherungen
-   ohne S.si laden ohne Zustimmung (siOk prüft beim Lesen). Aufnahmen speichert die App nie. */
+   ohne S.si laden ohne Zustimmung (siOk prüft beim Lesen). Aufnahmen speichert die App nie.
+   F80: Beim Kohlenhydrat-Laden Gezähltes (S.kl = {Tag: {m, x, g}}, S.klAus = ausgeblendet) steht im Zustand und damit in der Sicherung;
+   Schnappschüsse enthalten S.kl nicht (bkOhneKl), Wiederherstellen nimmt es vom Stand von jetzt (HG_SNAP). egKlSt (32b) prüft beim Lesen, ältere Sicherungen ohne S.kl: nichts gezählt. */
 /* F36: Die Statistik-Wahl (relentless.stats.off, relentless.stats.consent) gilt nur für dieses Gerät. Sie steht nicht mehr in
    BK_SIDE: Sicherungen und Schnappschüsse nehmen sie nicht auf, und Wiederherstellen (auch alter Dateien, die stats.off noch
    enthalten) lässt die Wahl auf diesem Gerät unverändert. */
@@ -79,12 +81,14 @@ async function bkAll(){ const db = await bkDb(); return new Promise((res, rej) =
 
 /* Spiegel nach jedem Speichern (gebündelt) und ein Schnappschuss pro Tag */
 function bkMirrorSoon(){ clearTimeout(bkTimer); bkTimer = setTimeout(bkMirror, 1500); }
+/* F80: gezählte Kohlenhydrate stehen in keinem Schnappschuss (die bleiben länger als 30 Tage liegen); Wiederherstellen nimmt sie vom Stand von jetzt */
+function bkOhneKl(r){ try { const o = JSON.parse(r.state); if (!o || !('kl' in o)) return r; delete o.kl; return {...r, state:JSON.stringify(o)}; } catch (e) { return r; } }
 async function bkMirror(){
   if (!bkReady) return;
   try {
     const r = bkRaw(false); if (!r.state) return; await bkPut('mirror', {at:Date.now(), ...r});
     const day = iso(0), k = 'snap:d:' + day;
-    if (bkPlansOf(r.lib) && !(await bkGet(k))) { await bkPut(k, {at:Date.now(), kind:'day', why:'Tägliche Sicherung', ...r}); await bkPrune(); }
+    if (bkPlansOf(r.lib) && !(await bkGet(k))) { await bkPut(k, {at:Date.now(), kind:'day', why:'Tägliche Sicherung', ...bkOhneKl(r)}); await bkPrune(); }
   } catch (e) { elog(e); }
 }
 async function bkPrune(){
@@ -95,7 +99,7 @@ async function bkPrune(){
 function bkPre(why){
   if (bkMute) return Promise.resolve(); /* F39: im Coach-Pfad gilt nur der Schnappschuss des Coachs */
   const r = bkRaw(false), k = 'snap:p:' + Date.now(); bkUndo = {k, why, at:Date.now()};
-  const pr = bkPut(k, {at:Date.now(), kind:'pre', why, ...r}).then(bkPrune).catch(() => {}); bkList = null;
+  const pr = bkPut(k, {at:Date.now(), kind:'pre', why, ...bkOhneKl(r)}).then(bkPrune).catch(() => {}); bkList = null;
   return pr;
 }
 async function bkRestore(k){

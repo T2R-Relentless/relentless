@@ -329,13 +329,13 @@ const IA_PAR = {'tool-tire':'more', 'set-lang':'settings', 'set-ali':'settings',
 /* ---------- Event: Übersicht mit Unterseiten ----------
    Oben das Ziel (Name, Datum, Zielzeit, Stand). Darunter je Thema eine Zeile mit dem Kern: Anforderungsprofil, Pacing-Plan,
    Ernährungsstrategie (auf ihrer Seite nach Vorbereitung, Renntag und Danach aufgeteilt) und Zwischenevents. */
-const EV_ICO = {
+const FIC_UHR = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', EV_ICO = {
   prof:'<path d="M2 20l6-9 4 5 3-4 7 8H2z"/>',
   pace:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-3M12 3v2"/>',
   fuel:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
   subs:'<path d="M5 21V4h11l-2 4 2 4H5"/><path d="M19 9v6M16 12h6"/>',
   goal:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
-  check:ICO.check, plans:ICO.plans /* F37: Mehr → „Event und meine Pläne“ führt hierher, deshalb auch die Pläne */
+  zeit:FIC_UHR, check:ICO.check, plans:ICO.plans /* F37: Mehr → „Event und meine Pläne“ führt hierher, deshalb auch die Pläne */
 };
 let evFT = null, evFTon = false;
 const evPh = (when, title) => /^(Wochen davor|2 Tage vorher|Tag vorher|Vorabend)$/.test(String(when)) ? 0 : title === 'Danach' ? 2 : 1;
@@ -344,14 +344,15 @@ function evPage(){
   const p = S.p, r = (() => { try { return evProfile(p); } catch (e) { elog(e); return null; } })(), L = (p.subs || []).filter(s => s.date >= iso(0) && s.date < p.eventDate);
   const prof = r ? `${EVTY[r.ty][0]}${p.dist ? ` · ${p.dist} km` : ''}${p.hm ? `, ${p.hm} hm` : ''}` : 'Strecke und Höhenmeter eintragen, dann zeigt die App, worauf es ankommt';
   const fuel = (() => { const n = efList(p).length; return n > 1 ? `Eigene Strategie für jedes deiner ${n} Events` : 'Vorbereitung, Renntag und danach, mit Mengen für dich'; })();
-  const pace = p.lev && p.lev.pace ? (() => { try { const n = efList(p).length; if (n > 1) return `Eigene Krafteinteilung für jedes deiner ${n} Events`; const m = String(paceTxt(p, r)).match(/höchstens (\d+) %/); return m ? `Erste Stunde höchstens ${m[1]} % FTP, danach gleichmäßig` : 'Wie du dir die Kraft einteilst'; } catch (e) { elog(e); return 'Wie du dir die Kraft einteilst'; } })() : '';
-  const ch = (() => { try { return chkHead(p); } catch (e) { elog(e); return ['Zielzeit und Strecke prüfen', '']; } })();
+  const pace = !r ? 'Strecke eintragen' : noPwr() ? 'Wie du dir die Kraft einteilst' : (() => { try { const n = efList(p).length; if (n > 1) return `Eigene Krafteinteilung für jedes deiner ${n} Events`; const m = String(paceTxt(p, r)).match(/höchstens (\d+) %/); return m ? `Erste Stunde höchstens ${m[1]} % FTP, danach gleichmäßig` : 'Wie du dir die Kraft einteilst'; } catch (e) { elog(e); return 'Wie du dir die Kraft einteilst'; } })();
+  let c = null, ch = ['Zielzeit und Strecke prüfen', '']; try { c = planCheck(p, true); ch = chkHeadC(p, c); } catch (e) { elog(e); }
   return `<section class="panel p-5">${goalCard(false)}</section>${evCycNote(p)}`
     + `<p class="eyebrow mb-2 mt-5">Vorbereitung auf das Event</p><div class="mlist">`
     + (efList(p).length > 1 ? evRow('ev-saison', 'goal', 'Saisonübersicht', 'Zielzeit, Form und Pacing für jedes Event') : '')
-    + evRow('check', 'check', 'Plan-Check', (p.targetTime ? 'Zielzeit: ' : '') + ch[0], ch[1])
+    + evRow('check', 'check', 'Plan-Check', p.goal === 'event' && p.eventDate < iso(0) ? 'Event vorbei' : (p.targetTime ? 'Zielzeit: ' : '') + ch[0], p.goal === 'event' && p.eventDate < iso(0) ? '' : ch[1])
+    + (p.goal === 'event' ? (([t, col]) => evRow('ev-goal', 'zeit', 'Zielzeit-Check', t, col))(egZielSub(p, c, ch)) : '')
     + evRow('ev-prof', 'prof', 'Anforderungsprofil', epSub(p) || prof)
-    + (pace ? evRow('ev-pace', 'pace', 'Pacing-Plan', pace) : '')
+    + (p.goal === 'event' ? evRow('ev-pace', 'pace', 'Pacing-Plan', pace) : '')
     + evRow('ev-fuel', 'fuel', 'Ernährungsstrategie', fuel)
     + evRow('ev-subs', 'subs', 'Saison und Events', (() => { const si = seasonInfo(p); return L.length ? `${si.multi ? si.nA + ' Formhöhepunkte · ' : ''}${L.length} weitere${L.length === 1 ? 's Event' : ' Events'}, nächstes: <span data-noi18n>${esc(L[0].name)}</span> am ${fmt(L[0].date)}` : 'Noch keine weiteren Events'; })())
     + `</div>`
@@ -359,16 +360,16 @@ function evPage(){
 }
 function evFuelPage(){
   const sp = efFuelPage(); if (sp) return sp;
-  const p = S.p, days = Math.ceil((new Date(p.eventDate + 'T12:00:00') - Date.now()) / 864e5);
-  if (evFT === null) evFT = days > 3 ? 0 : days >= 0 ? 1 : 2;
+  const p = S.p; if (!evProfile(p)) return egOhneStrecke('Mit Distanz und Höhenmetern rechnet die App deine Mengen für Vorbereitung, Renntag und danach aus.');
+  if (evFT === null) evFT = egReiter(p.eventDate);
   const tabs = ['Vorbereitung', 'Renntag', 'Danach'].map((t, k) => chip(t, evFT === k, `evFT=${ja(k)};render()`)).join('');
-  let body = ''; evFTon = true; try { body = eventFuelPlan(p); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<div class="evstep">') > 0) body = body.slice(body.indexOf('<div class="evstep">'));
+  let body = ''; evFTon = true; try { body = eventFuelPlan(p); } catch (e) { elog(e); } evFTon = false; if (evFT !== 1 && body.indexOf('<!--st-->') > 0) body = body.slice(body.indexOf('<!--st-->'));
   return `<section class="panel p-4"><div class="flex flex-wrap gap-2">${tabs}</div><div class="mt-3 text-sm">${body}</div></section>`;
 }
 const EV_PAGES = {
-  'ev-goal':() => `<section class="panel p-5">${goalCard(true)}</section>`,
+  'ev-goal':() => S.p.goal === 'event' ? egZiel(S.p) : `<section class="panel p-5">${goalCard(true)}</section>`,
   'ev-prof':() => epPage(),
-  'ev-pace':() => efPacePage() || `<section class="panel p-4"><p class="text-sm">${paceTxt(p0(), evProfile(p0()))}</p></section>`,
+  'ev-pace':() => egPacePage(),
   'ev-fuel':() => evFuelPage(),
   'ev-saison':() => (evSeasonPage() || `<section class="panel p-4"><p class="text-sm">Keine Events im Plan.</p></section>`) + rzSeason(),
   'ev-subs':() => iaNoHead(subsCard(p0())) || `<section class="panel p-4"><p class="text-sm" style="color:var(--mute)">Noch keine weiteren Events. Trag alle Rennen deiner Saison ein, beliebig viele: als A-Event mit eigenem Formhöhepunkt oder als B- und C-Rennen auf dem Weg zum Hauptevent.</p><button class="ghost mt-3 !py-2 text-sm" onclick="editSubs()">Events hinzufügen</button></section>`

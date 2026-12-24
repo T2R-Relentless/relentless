@@ -22,6 +22,7 @@ const GA_BSP = [
   ['details.gz-ka .gz-ws', "gzSeite(S.p).replace(/<details/g, '<details open')"],
   ['.rcbar', "rcBar([['J', 12], ['F', 20], ['M', 0]], 1)"], ['.rcz', 'rcZoneBar({lo:80, mid:12, hi:8})'], ['.ga-ep', 'epBars({dur:3, lng:2, med:1, spr:0, tmp:2})'], ['.ga-pkt', 'evProfCard(S.p)'],
   ['.rzbar', 'rzSeason()'], ['.ga-mf', 'GAMINI()'], ['.ga-el', 'elevSvg(courseFromCP(EVS.find(e => e.cp)))'],
+  ['.eg-sk', "egZiel({...S.p, tgtMan:true, targetTime:'3:20'})"], ['.eg-prof', "(() => { const p = {...S.p, course:courseFromCP(EVS.find(e => e.cp))}; return egPace({main:true, name:'x', prio:'A', pp:p, r:evProfile(p)}); })()"], ['.eg-rb', "egPace({main:true, name:'x', prio:'A', pp:S.p, r:evProfile(S.p)})"], ['.eg-kb', "egKlBalken([['f', 'Frühstück', 130]], egKlZiel(S.p), true, 'x')"], ['.eg-tb', '`<div class=eg-tb><i style=width:40%></i></div>`'], ['.eg-an', 'egAnf(evProfile(S.p), true)'], ['.eg-fu', "egFuelSvg(egFuelD(S.p, evProfile(S.p)), '09:00')"],
   ['.wstrip', 'weekStrip()'], ['.wstrip', 'weekPrev(S.d)'], ['.ga-zy', 'cycRing({len:28, day:10, ph:cycPh(10, 28), col:"#c00"}, 112)'], ['.cyc-w', 'cyclePage(CYP)']
 ];
 async function gaApp(){
@@ -43,7 +44,7 @@ test('Jede Zeile in GA_REG trifft eine Grafik der App: höchstens 900 ms, danach
     const wo = s + ' ← ' + h.slice(0, 40); ok(sel.includes(s), 'Zeile vorhanden: ' + s); a.$('_rDay = lstr(new Date())');
     gaRuhig(a, true); try { gaSetz(a, h); } catch (e) { bad.push(wo + ': ' + e.message); continue; } eq(a.$('gaR.length'), 0, 'Bewegung reduzieren'); const ohne = gaHtml(a).replace(/\b(vz|wk)\d+/g, '$1#');
     gaRuhig(a, false); gaSetz(a, h); const r = a.$('gaR').filter(q => [...D.querySelectorAll(s)].includes(q.el)); if (!r.length) { bad.push(wo + ': kein Aufbau'); continue; } da.add(s);
-    r.forEach(q => { if (q.ms > 900) bad.push(wo + ': ' + q.ms + ' ms'); q.A.forEach(an => { const t = an.effect.target; if (t.matches('text') || (t !== q.el && t.querySelector && t.querySelector('text'))) bad.push(wo + ': Text animiert'); }); });
+    r.forEach(q => { if (q.ms > 900) bad.push(wo + ': ' + q.ms + ' ms'); q.A.forEach(an => { const t = an.effect.target; if (t.matches('text.eg-pi') && Object.keys(an.effect.getKeyframes()[0]).every(k => /^(offset|computedOffset|easing|composite|opacity)$/.test(k))) return; /* F80: weiße Zahlen im Balken blenden mit ihm ein (nur Deckkraft, kein Verschieben), sonst stünden sie vor dem leeren Grund */ if (t.matches('text') || (t !== q.el && t.querySelector && t.querySelector('text'))) bad.push(wo + ': Text animiert'); }); });
     a.$('gaR.slice().forEach(q => { gaStart(q, 0); })'); a.$('gaR.slice().forEach(q => q.A.forEach(x => x.finish()))'); a.$('gaFertig()');
     if (gaHtml(a).replace(/\b(vz|wk)\d+/g, '$1#') !== ohne) bad.push(wo + ': Endbild weicht ab'); if (D.getAnimations().some(x => !x.animationName)) bad.push(wo + ': läuft noch');
   }
@@ -112,7 +113,8 @@ const gaGeh = (a, k) => { a.w.goPg('more'); if (k) a.w.goPg(k); else a.w.navGo(n
 async function gaRundgang(a, f){
   const auf = async wo => { await f(wo); const D = [...a.w.document.querySelectorAll('#app details:not([open])')]; if (D.length) { D.forEach(d => { d.open = true; }); await f(wo + ' aufgeklappt'); } };
   a.page(null); await auf('Heute'); a.w.hsAuf(true); await auf('Startseite anpassen'); a.w.hsAuf(false);
-  for (const k of GA_SEITEN) { gaGeh(a, k); eq(a.$('pg'), k, 'Seite'); await auf(k); if (k === 'sprof') { a.w.mmSet('view', 'cv'); await auf('sprof Kurve'); a.w.mmSet('view', 'net'); } }
+  for (const k of GA_SEITEN) { gaGeh(a, k); eq(a.$('pg'), k, 'Seite'); await auf(k); if (k === 'sprof') { a.w.mmSet('view', 'cv'); await auf('sprof Kurve'); a.w.mmSet('view', 'net'); }
+    if (k === 'ev-fuel') { for (const t of [0, 1, 2]) { a.$(`evFT = ${t}; render()`); await auf('ev-fuel Reiter ' + t); } } if (k === 'ev-pace') { a.$("efSel = 'main'; render()"); await auf('ev-pace Höhepunkt'); a.$('efSel = null'); } }
   a.$(`lbOpenRide(S.man[0].id)`); await auf('Fahrt im Logbuch');
   for (const w of [0, 1]) { a.$(`navGo('week'); goWeek(S.wk + ${w})`); for (let i = 0; i < 7; i++) { a.det(i); await auf(`Woche +${w}, Tag ${i}`); } }
   a.$("exeShow = '1-1'; render()"); await auf('Bewertung im Dialog'); a.$('exeShow = null; render()');

@@ -38,7 +38,7 @@ function homePage(){
   coPrep(); /* F39: Coach-Bericht einmal pro Aufbau, Karten mit derselben Regel blenden sich aus (coHide) */
   try {
     if (hsEdit) return hsEditUi() + mvModal() + vaModal();
-    const top = `${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${rzHome()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
+    const top = `${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${rzHome()}${egLadeHeute()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
     const K = {}, aus = hsAusL(); let pflicht = '';
     HS_ORD0.forEach(id => {
       if (!aus.includes(id)) { try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } return; }
