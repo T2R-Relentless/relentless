@@ -66,7 +66,7 @@ function egSatz(p, c, need, lage){
 /* „Was hilft“: Hebel einzeln, nie addiert (die Wirkung überschneidet sich). Koffein unter 18 nie. Gewicht steht bewusst nur im Plan-Check. */
 function egHilft(p, c){
   const L = (c.levs || []).filter(x => x.k !== 'caf' || !kofJung(p)), t0 = c.sc[0].t, wi = c.sc.find(x => x.l === 'Mehr Windschatten');
-  const Z = L.map(x => [LEV[x.k].ic, LEV[x.k].n, `${LEV[x.k].d}.${x.k === 'caf' ? kofErw(p) : ''}`, x.on ? 'schon eingerechnet' : x.sv < 1 ? 'unter 1 Min.' : `etwa ${Math.round(x.sv)} Min.`, x.on]);
+  const Z = L.map(x => [LEV[x.k].ic, LEV[x.k].n, `${psLev(p, x.k)}.${x.k === 'caf' ? kofErw(p) : ''}`, x.on ? 'schon eingerechnet' : x.sv < 1 ? 'unter 1 Min.' : `etwa ${Math.round(x.sv)} Min.`, x.on]);
   if (wi && wi.t && wi.t < t0) Z.push(['repeat', 'Mehr Windschatten', 'im Hauptfeld bleiben (Fahrtechnik, Positionierung).', `${hm2(wi.t)} statt ${hm2(t0)} Std.`]);
   if (!Z.length) return '';
   return `<section class="panel mt-4 p-4"><h2 class="eyebrow">Was hilft</h2><div class="eg-li mt-1">${Z.map(([ic, n, d, v, on]) => `<div class="eg-ze"><span class="eg-ic">${fic(ic, 22)}</span><div class="min-w-0"><p class="font-semibold">${n}</p><p class="text-xs" style="color:var(--mute)">${d}</p></div><b class="eg-we${on ? ' eg-on' : ''}">${v}</b></div>`).join('')}</div>

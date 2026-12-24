@@ -68,7 +68,7 @@ function seasonCheckHtml(p, mode, c){
   if (!c) return '';
   const sg = v => (v > 0 ? '+' : '') + v, kg = kgOf(p), nA = c.F.find(o => o.prio === 'A');
   const sum = [
-    `<li><b>FTP:</b> heute ${c.ftp0} W → höchster Wert ${c.ftpMax} W → am Saisonende ${c.ftpEnd} W (${f1(c.ftpEnd / kg)} W/kg)</li>`,
+    noPwr() ? '' : `<li><b>FTP:</b> heute ${c.ftp0} W → höchster Wert ${c.ftpMax} W → am Saisonende ${c.ftpEnd} W (${f1(c.ftpEnd / kg)} W/kg)</li>`,
     c.peak ? `<li><b>Höchste Fitness:</b> etwa ${c.peak.ctl} am ${fmt(c.peak.day)}</li>` : '',
     `<li><b>Stunden pro Woche:</b> ${hStd(c.hAv)} verfügbar, ${hStd(c.hPlan)} geplant (im Mittel, ohne Startwoche und Tapering)</li>`,
     c.aPk.length ? `<li><b>A-Events in der Formspitze:</b> ${c.aPk.map(x => `<span data-noi18n>${esc(x.o.name)}</span> ${x.ok ? '<span style="color:var(--ok)">ja</span>' : '<span style="color:#c2410c">nein</span>'}`).join(' · ')}</li>` : '',
@@ -77,14 +77,14 @@ function seasonCheckHtml(p, mode, c){
   const evRow = o => { const L = LIGHT[o.light]; return `<details class="ckd sce" data-ev="${esc(o.id)}"${o === nA ? ' open' : ''}><summary><span><span class="flex items-center gap-2">${prioBadge(o.prio)}<b class="min-w-0 flex-1" data-noi18n>${esc(o.name)}</b><i aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(L)}"></i></span><em>${fmt(o.date)} · ${o.t ? hm2(o.t) + ' Std.' : 'Zielzeit offen'}${o.form ? ' · Form ' + sg(o.form.tsb) : ''} · <span>${o.lab}</span></em></span></summary>
     <div class="ckb"><div class="grid grid-cols-2 gap-2 text-sm">
       <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">Zielzeit</div><div class="font-semibold">${o.t ? `${hm2(o.t)} Std.` : (o.miss ? 'Distanz oder Höhenmeter fehlen' : '–')}</div>${o.tAmb ? `<div class="text-xs">ambitioniert ${hm2(o.tAmb)} Std.</div>` : ''}${o.kmh ? `<div class="text-xs">Ø ${f1(o.kmh)} km/h</div>` : ''}</div>
-      <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">Am Eventtag</div><div class="font-semibold">${o.ftp ? `FTP ${o.ftp} W` : '–'}</div>${o.ftp ? `<div class="text-xs">${f1(o.ftp / kg)} W/kg</div>` : ''}${o.form ? `<div class="text-xs">Form ${sg(o.form.tsb)} · Fitness ${o.form.ctl}</div>` : ''}</div></div>
+      <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">Am Eventtag</div><div class="font-semibold">${noPwr() ? (o.form ? `Form ${sg(o.form.tsb)}` : '–') : o.ftp ? `FTP ${o.ftp} W` : '–'}</div>${o.ftp && !noPwr() ? `<div class="text-xs">${f1(o.ftp / kg)} W/kg</div>` : ''}${o.form ? `<div class="text-xs">${noPwr() ? '' : `Form ${sg(o.form.tsb)} · `}Fitness ${o.form.ctl}</div>` : ''}</div></div>
       <p class="mt-2 flex gap-2 text-sm"><i aria-hidden="true" style="flex:none;margin-top:5px;display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(L)}"></i><span>${o.why}</span></p>
       <p class="mt-1 text-xs" style="color:var(--mute)">${o.taper}${o.main ? ' · Saisonhöhepunkt' : ''}</p></div></details>`; };
-  const acts = [['setH', Math.min(20, Math.round((c.hAv + 1) * 2) / 2)], c.hAv > 3 ? ['setH', Math.round((c.hAv - 1) * 2) / 2] : null, !p.intF ? ['intF', 1] : null, !p.longPri ? ['longPri', 1] : null].filter(Boolean);
+  const nah = psNah(p), acts = [nah ? null : ['setH', Math.min(20, Math.round((c.hAv + 1) * 2) / 2)], c.hAv > 3 ? ['setH', Math.round((c.hAv - 1) * 2) / 2] : null, !nah && !p.intF ? ['intF', 1] : null, !nah && !p.longPri ? ['longPri', 1] : null].filter(Boolean);
   const meas = scMeas ? acts.map(a => `<li class="p-3" style="background:var(--tint);border:1px solid var(--line)"><p class="text-sm font-semibold">${actTxt(p, a)}</p><p class="mt-1 text-xs">Wirkung: ${impTxt(actImpact(p, a))}</p><button class="ghost lbl mt-2 !py-1.5" onclick="applyChk('${ja(a[0])}', ${ja(a[1])}, '${ja(mode)}')">Für die ganze Saison übernehmen</button></li>`).join('') : '';
-  return `<details class="ckd" open><summary><span>Saison im Überblick<em>${c.F.length} kommende Events${nA ? ` · nächstes A-Event <span data-noi18n>${esc(nA.name)}</span>` : ''}</em></span></summary><div class="ckb">
+  return `<details class="ckd"${mode === 'dash' ? `${psAuf.sai || scMeas ? ' open' : ''} ontoggle="psAuf.sai=this.open"` : ' open'}><summary><span>Saison im Überblick<em>${c.F.length} kommende Events${nA ? ` · nächstes A-Event <span data-noi18n>${esc(nA.name)}</span>` : ''}</em></span></summary><div class="ckb">
     <ul class="space-y-1 text-sm">${sum}</ul>
     <p class="mt-3 font-semibold">Ausblick je Event</p>${c.F.map(evRow).join('')}
-    <details class="ckd" ontoggle="if(scMeas!==this.open){scMeas=this.open;render()}"${scMeas ? ' open' : ''}><summary><span>Maßnahmen für die ganze Saison<em>Wirkung auf jedes Event</em></span></summary><div class="ckb">${scMeas ? `<ul class="space-y-2">${meas}</ul>` : ''}</div></details>
+    <details class="ckd" ontoggle="if(scMeas!==this.open){scMeas=this.open;render()}"${scMeas ? ' open' : ''}><summary><span>Maßnahmen für die ganze Saison<em>Wirkung auf jedes Event</em></span></summary><div class="ckb">${scMeas ? `${psErst(p)}<ul class="mt-2 space-y-2">${meas}</ul>` : ''}</div></details>
     <p class="fnst">${c.src === 'plan' ? 'Die Form ist aus den geplanten Einheiten gerechnet, bis die App aus deinen Fahrten die Fitness kennt.' : 'Die Form kommt aus der Formkurve.'} Ampel: Hauptevent mit eigener Zielzeit wie im Plan-Check oben, sonst nach Form und Fitness am Eventtag.</p></div></details>`;
 }

@@ -7,7 +7,7 @@ const rides = a => a.$(`S.man = [${[-3, -2, -1].map(k => `{id:'r${-k}', day:iso(
 test('Saison mit 3 Events: 3 Abschnitte plus Zusammenfassung, dieselben Werte wie Saisonübersicht und Formkurve', async () => {
   const a = await boot(); scPlan(a, SC3); rides(a);
   a.page('check'); const d = a.w.document, secs = [...d.querySelectorAll('details.sce')];
-  eq(secs.length, 3, 'ein Abschnitt je Event'); ok(/Saison im Überblick/.test(a.text()) && /FTP: heute 280 W/.test(a.text()) && /Höchste Fitness/.test(a.text()) && /verfügbar, .* geplant/.test(a.text()), 'Zusammenfassung');
+  eq(secs.length, 3, 'ein Abschnitt je Event'); ok(/Saison im Überblick/.test(a.text()), 'eingeklappt sichtbar'); const v = a.voll(); /* F81: Saisonteil ist eingeklappt */ ok(/FTP: heute 280 W/.test(v) && /Höchste Fitness/.test(v) && /verfügbar, .* geplant/.test(v), 'Zusammenfassung');
   ok(secs.find(s => /Klassiker/.test(s.textContent)).open, 'nächstes A-Event aufgeklappt'); ok(!secs.find(s => /Kriterium/.test(s.textContent)).open);
   const F = a.$('seasonForecast(S.p)'), R = a.$('vzRows()'); ok(R, 'Formkurve hat Daten');
   F.forEach(o => { const s = secs.find(x => x.dataset.ev === String(o.id)); ok(s, 'Abschnitt für ' + o.name); const t = s.textContent;
@@ -20,7 +20,7 @@ test('Saison mit 3 Events: 3 Abschnitte plus Zusammenfassung, dieselben Werte wi
 test('Ohne Fahrten: Form aus den geplanten Einheiten, für jedes Event', async () => {
   const a = await boot(); scPlan(a, SC3); const F = a.$('seasonForecast(S.p)').filter(o => !o.past);
   ok(F.every(o => o.form && Number.isFinite(o.form.ctl)), 'jedes Event mit Form'); eq(a.$('formRows(S.p).src'), 'plan');
-  ok(/aus den geplanten Einheiten gerechnet/.test(a.page('check')));
+  a.page('check'); ok(/aus den geplanten Einheiten gerechnet/.test(a.voll()));
 });
 
 test('Maßnahme zeigt die Wirkung auf alle Events', async () => {
@@ -33,8 +33,8 @@ test('Maßnahme zeigt die Wirkung auf alle Events', async () => {
 test('Zu dicht liegende Events werden markiert', async () => {
   const a = await boot(); scPlan(a, [...SC3, {name:'Rundfahrt', date:'2027-05-12', prio:'B', dist:90, hm:900}]);
   const c = a.$('seasonCheck(S.p)'); eq(c.close.map(x => [x.a.name, x.b.name, x.g]), [['Rundfahrt', 'Klassiker', 4]]);
-  ok(/Zu dicht: Rundfahrt \(B\) und Klassiker \(A\) liegen 4 Tage auseinander, empfohlen sind mindestens 7/.test(a.page('check').replace(/\s+/g, ' ')));
-  const b = await boot(); scPlan(b, SC3); eq(b.$('seasonCheck(S.p)').close, []); ok(/genug Zeit zur Erholung/.test(b.page('check')));
+  a.page('check'); ok(/Zu dicht: Rundfahrt \(B\) und Klassiker \(A\) liegen 4 Tage auseinander, empfohlen sind mindestens 7/.test(a.voll().replace(/\s+/g, ' ')));
+  const b = await boot(); scPlan(b, SC3); eq(b.$('seasonCheck(S.p)').close, []); b.page('check'); ok(/genug Zeit zur Erholung/.test(b.voll()));
 });
 
 test('Ampel: mit Zielzeit nach der Zeit, sonst nach Form; Tapering nach Priorität', async () => {
