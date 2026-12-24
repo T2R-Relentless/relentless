@@ -6,7 +6,7 @@ const svgI = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"
 /* Untere Leiste: leert den Verlauf (F82), außer mitten in einem gezielten Sprung (nvMerk(true)) */
 function navGo(k){ if (nvMerk().ziel) nvPush(k); else NV = []; mrTlOpen = false; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ vw = null; pg = k || null; open = null; wtSel = null; render(); scrollTop0(); }
 function goBack(){
-  nvEnde(); nvLauf++; mrTlOpen = false; const o = NV[NV.length - 1];
+  nvEnde(); nvLauf++; mrTlOpen = false; if (pg == null) hsEdit = false; /* wie navGo */ const o = NV[NV.length - 1];
   if (o) { NV = NV.slice(0, -1); nvSetz(o); return; }
   pg = nvZiel(); open = null; render(); scrollTop0();
 }

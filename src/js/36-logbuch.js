@@ -53,6 +53,8 @@ function lbRides(){
   m.forEach(a => { const t = rideTss(a); a.tss = t.tss; a.tsr = t; });
   return [...m.values()].filter(a => a.day).sort((a, b) => (b.day + (b.ts || '')).localeCompare(a.day + (a.ts || '')));
 }
+/* F82: Kann lbRidePage diese Fahrt (auch eine zusammengefasste) zeigen? Ohne den ganzen Aufbau von lbRides */
+const lbHat = id => !!id && ((S.man || []).some(a => a.id === id && a.day) || (S.arch || []).some(a => a.id === id && a.d) || !!mfLbGroupRow(id));
 const lbKind = id => { const l = S.lb && S.lb[id]; return l ? l.k : ''; };
 /* Filter „Geplant“ (Einheiten aus dem Plan, auch Kraft und Mobilität) und „Zusätzlich“ (alles andere, auch Fahrten ohne Zuordnung
    zum Plan, z. B. ältere Garmin-Fahrten). Gilt für Liste und Grafik. */
@@ -120,7 +122,7 @@ function lbRidePage(){
   const r = a || {day:l.day, km:0, sec:(l.am || 0) * 60, hm:0, tss:0, np:l.np};
   const live = (S.p && S.p.extra && S.p.extra[id]) || Object.values((S.p && S.p.exe) || {}).find(e => e && e.rid === id) || null;
   const hr = r.hr || (l && l.hr), np = r.np || (l && l.np), kmh = r.sec > 0 ? r.km / (r.sec / 3600) : 0, dt = new Date(r.day + 'T12:00:00');
-  const cell = (k, v, go, zu) => go ? `<button class="nv-k p-2.5" style="background:var(--tint);border:1px solid var(--line)" title="${zu}" onclick="goPg('${ja(go)}')"><span class="nv-p block text-xs" style="color:var(--mute)">${k}</span><span class="block font-semibold">${v}</span></button>`
+  const cell = (k, v, go, zu) => go ? `<button class="nv-k nv-o p-2.5" style="background:var(--tint);border:1px solid var(--line)" title="${zu}" onclick="goPg('${ja(go)}')"><span class="nv-p block text-xs" style="color:var(--mute)">${k}</span><span class="block font-semibold">${v}</span></button>`
     : `<div class="p-2.5" style="background:var(--tint);border:1px solid var(--line)"><div class="text-xs" style="color:var(--mute)">${k}</div><div class="font-semibold">${v}</div></div>`; /* F82: mit go öffnet die Kachel die passende Auswertung */
   const grid = [cell('Datum', `${DAYS[(dt.getDay() + 6) % 7]}, ${fmt(r.day)}`), cell('Dauer', mm(Math.round(r.sec / 60))), cell('Distanz', `${f1(r.km)} km`), cell('Höhenmeter', `${Math.round(r.hm || 0).toLocaleString('de-DE')} hm`),
     kmh ? cell('Schnitt', `${f1(kmh)} km/h`) : '', hr ? cell('Puls Ø', `${Math.round(hr)} bpm`) : '', np ? cell('Leistung (NP)', `${Math.round(np)} W`, 'sprof', 'Leistungsprofil öffnen') : '', ...(() => { const t = r.tsr || (typeof rideTss === 'function' ? rideTss(r) : null); if (!t) return [r.tss ? cell('Belastung', `TSS ${Math.round(r.tss)}`, 'sform', 'Formkurve öffnen') : ''];

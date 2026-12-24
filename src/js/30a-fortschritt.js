@@ -150,7 +150,7 @@ function foSaison(p){
   let sum = '', ms = '';
   if (D.live) {
     const W = rcWeeks().map(wdAnz), nd = W.reduce((q, r) => q + (r.nd || 0), 0), R = rcRides(p.startDate || p.start, today), s = rcSum(R), sec = s.n ? s.sec : W.reduce((q, r) => q + (r.dm || 0) * 60, 0), km = s.n && R.filter(a => a.km > 0).length >= .8 * s.n;
-    if (nd || sec) sum = `<button class="fo-tw nv-k${km ? '' : ' fo-tw2'}" title="Logbuch öffnen" onclick="goPg('logbook',true)"><span><b>${nd}</b><span>Einheiten</span></span><span><b>${rcH(sec)}</b><span>${km ? 'Stunden' : 'Stunden seit Start'}</span></span>${km ? `<span><b>${rcKm(s.km)}</b><span>km seit Start</span></span>` : ''}</button>`;
+    if (nd || sec) sum = `<button class="fo-tw nv-k${km ? '' : ' fo-tw2'}" title="Logbuch öffnen" onclick="goPg('logbook',true)"><span><b>${nd}</b><span>Einheiten</span></span><span><b>${rcH(sec)}</b><span${km ? '' : ' class="nv-p"'}>${km ? 'Stunden' : 'Stunden seit Start'}</span></span>${km ? `<span><b>${rcKm(s.km)}</b><span class="nv-p">km seit Start</span></span>` : ''}</button>`;
     try { ms = foMeilen(p, D); } catch (e) { elog(e); }
   }
   const z = T.length && /Prognose Zielzeit/.test(T[0]);

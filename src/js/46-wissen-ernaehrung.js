@@ -176,7 +176,6 @@ function fuelTip(x, i, p){
   if (/^Eventtag/.test(x.n || '')) {
     head = 'Renntag: Es gilt deine Event-Strategie.';
     out.push(fblk('Kurz gesagt', 'Frühstück 3 Std. vor dem Start, ab Minute 20 alle 20 Min. etwas essen oder trinken, nichts Neues ausprobieren. Den genauen Ablauf mit Uhrzeiten findest du auf der Event-Seite unter „Ernährungsstrategie“.', 'flag'));
-    if (efList(p).length) out.push(`<div class="flex flex-wrap" style="column-gap:20px">${[['ev-pace', 'Pacing-Plan'], ['ev-fuel', 'Ernährungsstrategie']].map(([k, l]) => `<button class="exl nv-p" style="min-height:44px" onclick="nvEvent('${ja(k)}','${ja(dstrW(i))}')">${l}</button>`).join('')}</div>`);
   } else if (x.feel === 'sick') {
     head = 'Krank: Dein Körper braucht jetzt Energie zum Gesundwerden. Kein Sparprogramm wie am Ruhetag und auf keinen Fall Diät.';
     out.push(fblk('Trinken', 'Viel trinken, über den Tag 2 bis 3 Liter, bei Fieber mehr: Wasser, warmer Tee, Brühe. Der Urin sollte hell sein.', 'bottle'));
@@ -205,6 +204,8 @@ function fuelTip(x, i, p){
     else if (m >= 60) out.push(fblk('Unterwegs', 'Regelmäßig trinken, etwa eine Flasche pro Stunde. Essen ist nicht nötig.', 'bottle'));
     out.push(fblk('Danach', hard || m >= 90 ? `Innerhalb von 1 bis 2 Std. zum Beispiel 500 ml Kakao und ein Käsebrötchen oder ein Teller Nudeln mit Hähnchen, Tofu oder Ei. Das liefert etwa 25 g Eiweiß und füllt die Speicher.${tm && ['sst', 'thr', 'vo2', 'long', 'race'].includes(tm.t) ? ' Morgen wird es wieder fordernd: am Abend eine ordentliche Portion Kohlenhydrate (Reis, Kartoffeln, Nudeln) einplanen.' : ''}` : 'Eine normale Mahlzeit mit etwas Eiweiß, zum Beispiel Joghurt, Eier oder Hülsenfrüchte.', 'meal'));
   }
+  const rt = x.feel === 'sick' ? null : nvRenntag(p, x, dstrW(i));
+  if (rt) out.push(`<div class="flex flex-wrap" style="column-gap:20px">${[['ev-pace', 'Pacing-Plan'], ['ev-fuel', 'Ernährungsstrategie']].map(([k, l]) => `<button class="exl nv-p" style="min-height:44px" onclick="nvEvent('${ja(k)}','${ja(rt.date)}','${ja(rt.id)}')"><span>${l}</span></button>`).join('')}</div>`);
   if (x.feel === 'neck') out.push(fblk('Leicht erkältet', 'Trink heute mehr als sonst, auch während der Fahrt, und fahr nicht nüchtern. Warme Getränke danach tun gut.', 'alert'));
   else if (x.fu != null && S.plan && S.plan[x.fu] && (S.plan[x.fu].feel === 'sick' || S.plan[x.fu].feelWhy === 'ill')) out.push(fblk('Nach der Krankheit', 'Iss wieder normal und ausreichend, dein Körper holt noch auf. Nüchtern fahren und ein Kaloriendefizit vorerst vermeiden, viel trinken.', 'alert'));
   if (big) out.push(fblk('Morgen wird es lang', `Morgen steht „${esc(tm.n)}“ an. Heute über den Tag mehr Kohlenhydrate: zum Frühstück Haferflocken, mittags eine große Portion Nudeln oder Reis, abends noch einmal Nudeln statt großem Salat, dazu Saft. Rohkost, Vollkorn und Fettiges sparsam.`, 'alert'));
@@ -280,7 +281,7 @@ function dashboard(){
   foldFlat = page !== 'home';
   let body = '';
   if (page === 'home') {
-    body = homePage();
+    body = (NV.length ? `<div>${nvKnopf(T)}</div>` : '') + homePage(); /* F82: nur nach einem gezielten Sprung hierher */
   } else {
     const PAGES_MAP = {
       week:() => weekSec,

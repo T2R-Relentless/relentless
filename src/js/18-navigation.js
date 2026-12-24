@@ -33,13 +33,13 @@ try { if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches
    Sonst leeren die untere Leiste (navGo) und das Logo den Verlauf. */
 let NV = [], nvZug = null, nvEdit = null, nvLauf = 0;
 const nvIstTab = k => k == null || TABS.includes(k);
-function nvOrt(){ const e = scEl(); return {pg, vw, open, wtSel:wtSel && {...wtSel}, lbSel, rcSel:{...rcSel}, efSel, epSel, evFT, wGrp, y:e ? e.scrollTop : window.scrollY}; }
+function nvOrt(){ const e = scEl(); return {tag:iso(0), pg, vw, open, wtSel:wtSel && {...wtSel}, lbSel, rcSel:{...rcSel}, efSel, epSel, evFT, wGrp, y:e ? e.scrollTop : window.scrollY}; }
 function nvEnde(){ nvZug = null; }
 document.addEventListener('click', nvEnde, true);
 function nvMerk(ziel){ if (!nvZug) { nvZug = {ort:nvOrt(), nv:NV, ziel:false}; nvLauf++; queueMicrotask(nvEnde); } if (ziel) nvZug.ziel = true; return nvZug; }
 function nvPush(k, karte){
   const z = nvMerk(), o = z.ort; k = k || null;
-  if (k === null || (nvIstTab(k) && nvIstTab(o.pg) && !karte && !z.ziel)) { NV = []; return; }
+  if ((k === null && !z.ziel) || (nvIstTab(k) && nvIstTab(o.pg) && !karte && !z.ziel)) { NV = []; return; }
   if ((o.pg || null) === k && (k !== 'lb-ride' || o.lbSel === lbSel)) { NV = z.nv; return; } /* dieselbe Seite: kein neuer Ort */
   NV = [...z.nv, o].slice(-30);
 }
@@ -47,7 +47,7 @@ function nvPush(k, karte){
 function nvSpaeter(fn, ms){ const n = nvLauf; setTimeout(() => { if (n === nvLauf) fn(); }, ms); }
 /* gemerkten Ort wieder herstellen; eine Woche, die es nach einer Planänderung nicht mehr gibt, wird zur laufenden Woche */
 function nvSetz(o){
-  ({pg, vw, open, wtSel, lbSel, efSel, epSel, evFT, wGrp} = o); rcSel = {...o.rcSel};
+  ({pg, vw, open, wtSel, lbSel, efSel, epSel, evFT, wGrp} = o); rcSel = {...o.rcSel}; if (o.tag !== iso(0)) { open = null; wtSel = null; } /* über Nacht offen: der Tag von gestern gilt nicht mehr */
   if (vw != null) { const tot = S.p ? phases(S.p).slice(-1)[0].to : 0; if (vw > tot) { vw = null; open = null; wtSel = null; } else if (vw === S.wk) vw = null; }
   render(); const e = scEl(); if (e) e.scrollTop = o.y; else window.scrollTo(0, o.y);
 }
@@ -62,8 +62,10 @@ function nvEditZu(z, sonst){
   nvEnde(); nvLauf++; nvEdit = null; if (z) { NV = z.nv; nvSetz(z.ort); return; }
   NV = sonst === 'settings' ? [{...nvOrt(), pg:'more', vw:null, open:null, wtSel:null, y:0}] : []; pg = sonst; open = null; render(); scrollTop0();
 }
-/* F82: gezielt zu Pacing bzw. Ernährung des Events an diesem Tag (sonst Hauptevent) */
-function nvEvent(k, tag){ nvMerk(); const L = efList(S.p), e = L.find(q => q.date === tag) || L.find(q => q.main); if (e) efSel = e.id; evFT = null; goPg(k); }
+/* F82: Renntag-Knöpfe: gezielt zu Pacing bzw. Ernährung des Events an diesem Tag. nvRenntag: dieses Event, wenn beide Seiten es zeigen
+   können (mit Strecke; bei nur einem Event zeigen sie immer das Hauptevent), sonst null */
+function nvRenntag(p, x, tag){ if (!/^Eventtag/.test(x.n || '') && !x.sub) return null; const L = efList(p), e = L.find(q => q.date === tag && (!x.sub || q.id === x.sub)); return e && (e.main || L.length > 1) ? e : null; }
+function nvEvent(k, tag, id){ nvMerk(); const e = efList(S.p).find(q => q.date === tag && (!id || q.id === id)); if (e) efSel = e.id; evFT = null; goPg(k); }
 /* Weiteres Event in der Saisonübersicht: zu seiner Karte scrollen und sie kurz hervorheben */
 function nvEvKarte(id){ goPg('ev-saison'); nvSpaeter(() => { const e = [...document.querySelectorAll('[data-ev]')].find(q => q.dataset.ev === id); if (!e) return; e.scrollIntoView({block:'start'}); e.classList.add('dyk-hit'); setTimeout(() => e.classList.remove('dyk-hit'), 1800); }, 80); }
 function goPg(k, karte){ nvPush(k, karte); mrTlOpen = false; if (k !== 'logbook') lbHint = ''; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
