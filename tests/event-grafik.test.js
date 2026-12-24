@@ -105,7 +105,7 @@ test('Satz widerspricht nie dem Urteil: Zielzeiten im Minutenraster, letztes Urt
 
 test('Skala: Zielzeit weit über der Prognose am Rand mit Pfeil, ohne Zielzeit nur zwei Marken und kein Urteil', async () => {
   const a = await egApp({targetTime:'2:40'}); a.page('ev-goal'); ok(egTx(a, '.eg-sk text').includes('weit über der Prognose')); eq(egD(a).querySelectorAll('.eg-sk path').length, 1, 'Pfeil'); eq(egTx(a, '.eg-ma'), ['Ziel gefährdet']);
-  egPlan(a, {tgtMan:false, targetTime:''}, 'S.p.evMyT = 0'); let t = a.page('ev-goal'); eq(egTx(a, '.eg-sk text').filter(x => !/ W$/.test(x)), ['heute', 'Prognose']); eq(egTx(a, '.eg-ma'), []); ok(/keine eigene Zielzeit festgelegt/.test(t) && /Zielzeit festlegen/.test(t)); ok(!/nötig|fehlen am Eventtag/.test(egTx(a, '#fx-egz').join()), 'kein Vergleich');
+  egPlan(a, {tgtMan:false, targetTime:''}, 'S.p.evMyT = 0'); let t = a.page('ev-goal'); eq(egTx(a, '.eg-sk text').filter(x => !/ W$/.test(x)), ['heute', 'Prognose']); eq(egTx(a, '.eg-ma'), []); eq(egTx(a, '.eg-ein h2'), [], 'ohne eigene Zielzeit keine Überschrift mit Urteil'); ok(/keine eigene Zielzeit festgelegt/.test(t) && /Zielzeit festlegen/.test(t)); ok(!/nötig|fehlen am Eventtag/.test(egTx(a, '#fx-egz').join()), 'kein Vergleich');
   t = a.page('event'); ok(/Zielzeit-Check\nPrognose etwa \d:\d\d Std\./.test(t), 'Zeile auf der Event-Seite'); a.noErrors();
 });
 

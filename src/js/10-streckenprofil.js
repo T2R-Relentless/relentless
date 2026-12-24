@@ -145,7 +145,7 @@ function evHtml(d0, c){
   if (c) {
     /* Überschrift passt immer zur Marke über der Skala (Fachabnahme, Antwort 5): „Auf Kurs“ nie mit „mehr Training“ */
     const kopf = v === 'ok' ? 'Schon mit deinem heutigen Stand machbar' : c.verdict === 'ok' ? 'Mit deinem aktuellen Plan erreichbar' : v === 'mid' ? r.tgt < a.t ? 'Auch mit mehr Training sehr ehrgeizig' : 'Mit mehr Training erreichbar' : `Auch mit mehr Training ein großer Schritt.${at ? ` Realistisch wären etwa ${at} Std.` : ''}`;
-    return `<div class="eg-ein"><h2 class="font-semibold">${kopf}</h2>${knoepfe}<details class="eg-dt"><summary>Einordnung und Rechenweg</summary>${satz}${modell}</details></div>`;
+    return `<div class="eg-ein">${c.verdict ? `<h2 class="font-semibold">${kopf}</h2>` : ''}${knoepfe}<details class="eg-dt"><summary>Einordnung und Rechenweg</summary>${satz}${modell}</details></div>`;
   }
   return `<div class="rounded-2xl p-4" style="background:${esc(C[0])};border:1px solid ${esc(C[1])};color:${esc(C[2])}"><h3 class="hd mb-1 text-xl font-semibold">Zielzeit-Check: ${C[3]}</h3>
     ${satz}

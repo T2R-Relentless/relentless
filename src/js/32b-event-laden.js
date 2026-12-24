@@ -103,7 +103,7 @@ function egKlBalken(T, z, luecke, aria){
     return `<rect x="${a.toFixed(1)}" y="${y}" width="${Math.max(.5, w - 1).toFixed(1)}" height="${h}" class="eg-sb eg-f0"/>${pas ? `<text x="${((a + b) / 2).toFixed(1)}" y="${y + 20}" text-anchor="middle" class="eg-pl eg-pi">${t}</text>` : ''}`; }).join('');
   const re = luecke && z.lo > v0 ? (a => { const b = X(z.lo), t = String(z.lo - v0); return `<rect x="${(a + .5).toFixed(1)}" y="${y + .5}" width="${(b - a - 2).toFixed(1)}" height="${h - 1}" class="eg-rest"/>${b - a >= t.length * 7 + 4 ? `<text x="${((a + b) / 2).toFixed(1)}" y="${y + 20}" text-anchor="middle" class="eg-t">${t}</text>` : ''}`; })(X(v0)) : '';
   const l = X(z.lo);
-  return `<svg viewBox="0 0 ${W} 70" class="eg-kb" role="img" aria-label="${aria}"><rect x="0" y="${y}" width="${W}" height="${h}" class="eg-spur"/>${re}${seg}<rect x="${(l - 1).toFixed(1)}" y="${y - 5}" width="2" height="${h + 10}" class="eg-mk"/><rect x="${W - 2}" y="${y - 5}" width="2" height="${h + 10}" class="eg-mk"/>
+  return `<svg viewBox="0 0 ${W} 74" class="eg-kb" role="img" aria-label="${aria}"><rect x="0" y="${y}" width="${W}" height="${h}" class="eg-spur"/>${re}${seg}<rect x="${(l - 1).toFixed(1)}" y="${y - 5}" width="2" height="${h + 10}" class="eg-mk"/><rect x="${W - 2}" y="${y - 5}" width="2" height="${h + 10}" class="eg-mk"/>
     <text x="${W}" y="10" text-anchor="end" class="eg-t">Zielbereich</text><text x="0" y="${y + h + 18}" class="eg-t">0</text><text x="${(l + 6).toFixed(1)}" y="${y + h + 18}" text-anchor="end" class="eg-t">${egKlGr(z.lo)}</text><text x="${W}" y="${y + h + 18}" text-anchor="end" class="eg-t">${egKlGr(z.hi)} g</text></svg>`;
 }
 /* Beide Ladetage und das Frühstück am Eventtag. zahl: gezählte Stände zeigen, jung: ohne Gramm */
