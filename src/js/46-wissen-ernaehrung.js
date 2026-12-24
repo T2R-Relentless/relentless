@@ -260,7 +260,8 @@ function wkSumMore(p, w, plan, tm, cur, tt){
 }
 let wkSumOpen = false;
 function dashboard(){
-  const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, cw = S.wk, page = pg || 'home', w = page === 'home' ? cw : (vw ?? cw), cur = w === cw && hasStarted(p);
+  const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, cw = S.wk, page = pg || 'home'; if (vw > tot) { vw = null; open = null; wtSel = null; } /* F82: Plan kürzer geworden, die gemerkte Woche gibt es nicht mehr */
+  const w = page === 'home' ? cw : (vw ?? cw), cur = w === cw && hasStarted(p);
   const plan = cur ? S.plan : genWeek(p, w), P = ph.find(x => w >= x.from && w <= x.to), rec = (recWk(p, w) || (p.recW || []).includes(w)) && P.key !== 'taper'; /* F54 Teil 2 */
   viewPlan = plan; strWeek = w; ({sm:strMap, mb:mobMap} = sickMaps(p, w, plan)); /* F48: Krankheit, Erkältung, Schmerzen nach Datum, auch über die Wochengrenze (06-krank-kraft.js) */
   const tm = plan.reduce((a, x) => a + x.m, 0), tt = plan.reduce((a, x) => a + tss(x), 0);
@@ -306,7 +307,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2"><button class="ghost shrink-0 whitespace-nowrap !px-3 !py-1.5 text-sm" onclick="goBack()"><span aria-hidden="true">‹</span> <span>${(() => { const par = PGP[page] || PG_PAR[page] || IA_PAR[page]; return par ? T[par] : (TABL[pgFrom] || 'Heute'); })()}</span></button><h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
+    body = `${isTab ? (NV.length ? `<div>${nvKnopf(T)}</div>` : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2">${nvKnopf(T)}<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">

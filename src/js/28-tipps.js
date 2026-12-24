@@ -166,7 +166,7 @@ const DYK_AT = {priv:['set-priv', 'fx-priv', '#trChips button'], gm:['set-gm', n
 const DYK_UP = {svo2:'state', shg:'state', 'ev-goal':'event'};
 function dykSet(p, k){ const at = p === 'settings' && DYK_AT[k]; if (at) { goPg('settings'); goPg(at[0]); dykFocus(at[1], at[2]); return; } if (DYK_UP[p]) goPg(DYK_UP[p]); goPg(p); dykFocus('fx-' + k); }
 /* Zum Abschnitt scrollen, Feld fokussieren und den Abschnitt kurz hervorheben */
-function dykFocus(id, sel){ setTimeout(() => { try { const el = id ? document.getElementById(id) : null, f = sel ? [].concat(sel).map(q => document.querySelector(q)).find(Boolean) || null : null, tg = el || (f && f.closest('section')) || f;
+function dykFocus(id, sel){ nvSpaeter(() => { try { const el = id ? document.getElementById(id) : null, f = sel ? [].concat(sel).map(q => document.querySelector(q)).find(Boolean) || null : null, tg = el || (f && f.closest('section')) || f;
   if (tg) tg.scrollIntoView({block:'start'}); if (f) try { f.focus({preventScroll:true}); } catch (e) { elog(e); }
   if (tg) { tg.classList.add('dyk-hit'); setTimeout(() => tg.classList.remove('dyk-hit'), 1800); } } catch (e) { elog(e); } }, 80); }
 function dykLim(){ if (typeof evOpen !== 'function') return; goPg('event'); evOpen('main'); dykFocus(null, '#evLim'); }
@@ -198,6 +198,7 @@ function dykTeam(){ window.open('https://teamrelentlessriders.de', '_blank', 'no
    Erlaubt sind nur die hier genannten Aufrufe mit Text-Argumenten und heroTab='…'. */
 const DYK_FN = {egDyk:() => egDyk(), dykEgz:() => dykSet('ev-goal', 'egz'), ekDyk:() => ekDyk(), erDyk:() => erDyk(), gzDyk:() => gzDyk(), gaDyk:() => gaDyk(), dykLim:() => dykLim(), bkCloudGo:() => bkCloudGo(), dykRd:() => dykRd(), goPg:a => goPg(a), navGo:a => navGo(a), dykSet:(a, b) => dykSet(a, b), dykRides:() => dykRides(), dykGarmin:() => dykGarmin(), dykInst:() => dykInst(), dykTeam:() => dykTeam(), dykSt:() => dykSt(), dykWeek:() => dykWeek(), wpDyk:a => wpDyk(a), impDyk:() => impDyk(), dykProf:() => dykProf(), dykTrack:() => dykTrack(), dykMm:() => dykMm(), dykVo2:() => dykVo2(), dykVo2g:() => dykVo2g(), dykHg:() => dykHg(), dykHgAb:() => dykHgAb(), dykTp:() => dykTp(), dykRz:() => dykRz(), dykRzDay:() => dykRzDay(), rzWpDyk:() => rzWpDyk(), coFitDyk:() => coFitDyk(), coAwDyk:() => coAwDyk(), coHrDyk:() => coHrDyk(), dykMf:() => dykMf(), dykEv:() => dykEv(), dykImp:() => dykImp(), dykTss:() => dykTss(), hsDyk:() => hsDyk(), hsDykWz:() => hsDykWz(), hsDykDar:() => hsDykDar(), hsDykAna:() => hsDykAna(), srDyk:() => srDyk(), render:() => render()};
 function dykRun(st){
+  nvMerk(true); /* F82: gezielter Sprung, „Zurück“ führt zum Ausgangspunkt */
   let m = st.match(/^heroTab\s*=\s*'(\w+)'$/); if (m) { heroTab = m[1]; return; }
   m = st.match(/^(\w+)\((.*)\)$/); const f = m && Object.prototype.hasOwnProperty.call(DYK_FN, m[1]) ? DYK_FN[m[1]] : null;
   if (!f) throw new Error('Unbekannte Tipp-Aktion: ' + st);

@@ -166,6 +166,6 @@ function srIn(v){
   el.innerHTML = srResH(); try { postRender(el); darkFix(el); } catch (e) { elog(e); }
   const c = document.getElementById('sr-cnt'); if (c) { c.className = srCls(); c.textContent = srCntTxt(); try { i18nDom(c); } catch (e) { elog(e); } }
 }
-function srGo(i){ const h = srHits[+i]; if (!h) return; try { h.go(); } catch (e) { elog(e); } }
+function srGo(i){ const h = srHits[+i]; if (!h) return; nvMerk(true); try { h.go(); } catch (e) { elog(e); } }
 /* Hinweis „Wusstest du schon?“: zum Suchfeld auf „Mehr“, Cursor im Feld */
 function srDyk(){ navGo('more'); dykFocus('fx-srch', '#sr-q'); }

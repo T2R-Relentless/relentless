@@ -6,7 +6,7 @@
    (hsAnimAb), dauert höchstens 1,75 s (unter HS_ANIM_MS), ändert nur Deckkraft und Maßstab und fehlt bei „Bewegung reduzieren“. */
 let gzAuf = {}, gzMon = false; /* Aufgeklapptes: beim Öffnen der Seite zu (goPg), bei „Zurück“ (goBack) wie verlassen */
 const gzRec = (p, w, P) => (recWk(p, w) || (p.recW || []).includes(w) || !!P.rec) && P.key !== 'taper';
-function gzZu(w){ goWeek(w); goPg('week'); }
+function gzZu(w){ nvMerk(true); goWeek(w); goPg('week'); }
 const gzTag = ds => dOnly(ds).toLocaleDateString('de-DE', {day:'numeric', month:'long'});
 const gzFahne = s => svgI('<path d="M5 21V4h12l-2.5 4 2.5 4H5"/>', s);
 function gzLage(p){

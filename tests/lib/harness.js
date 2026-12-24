@@ -104,7 +104,8 @@ async function boot({now = NOW0, store = null} = {}){
       const ev = (t, q) => (w.document.elementFromPoint(q.x, q.y) || w.document.body).dispatchEvent(new w.PointerEvent(t, {bubbles:true, cancelable:true, clientX:q.x, clientY:q.y, pointerId:1, isPrimary:true}));
       f.style.height = '1700px'; try { await app.tick(20); Z(i).scrollIntoView({block:'center', behavior:'instant'}); ev('pointerdown', m(i)); await app.tick(halt); const q = m(j); Z(i).dispatchEvent(new w.PointerEvent('pointermove', {bubbles:true, clientX:q.x, clientY:q.y, pointerId:1, isPrimary:true})); ev('pointerup', q); } finally { f.style.height = h; } await app.tick(420);
     },
-    page(k){ w.goPg(null); if (k) w.goPg(k); return app.text(); },
+    /* F82: zwei getrennte Schritte (nvEnde), wie zwei Antipper: erst „Heute“, dann die Seite; „Zurück“ führt danach zu „Heute“ */
+    page(k){ const e = () => { if (w.nvEnde) w.nvEnde(); }; e(); w.goPg(null); e(); if (k) w.goPg(k); e(); return app.text(); },
     async en(){ await w.i18nLoad(); w.setLang('en'); },
     noErrors(msg){ const e = w.__errs.filter(x => !/Netz im Test gesperrt/.test(x)); if (e.length) throw new Fail(`${msg || 'Laufzeitfehler'}: ${e.slice(0, 3).join(' | ')}`); }
   };

@@ -22,12 +22,47 @@ function stateCard(){
 }
 /* ---------- Navigation: Startseite mit Kacheln, Unterseiten je Thema ---------- */
 let pg = null, foldFlat = false;
-let PGP = {};
 /* B8: In der installierten App scrollt #sc statt der Seite (siehe app.css). scrollTop0 ersetzt window.scrollTo(0, 0). */
 const scEl = () => document.documentElement.classList.contains('sa-wrap') ? document.getElementById('sc') : null;
 function scrollTop0(){ const e = scEl(); if (e) e.scrollTop = 0; else window.scrollTo(0, 0); }
 try { if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) document.documentElement.classList.add('sa-wrap'); } catch (e) { elog(e); }
-function goPg(k){ mrTlOpen = false; if (k !== 'logbook') lbHint = ''; if (pg && !TABS.includes(pg) && k && k !== pg) PGP[k] = pg; else if (k) delete PGP[k]; if (pg == null || TABS.includes(pg)) pgFrom = pg; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
+/* F82: Verlauf. NV ist der gegangene Weg (Stapel, nur im Speicher, höchstens 30 Orte), „Zurück“ nimmt immer den obersten Ort.
+   Alle Navigationsaufrufe derselben Aktion (z. B. goPg('settings');goPg('set-gm')) sind EIN Schritt: Es zählt der Ort vor dem ersten
+   Aufruf (nvZug). Der Schritt endet nach der Aktion (Microtask), beim nächsten Klick und in goBack. Wer vor dem Sprung Zustand aus nvOrt
+   ändert (lbSel, efSel, Woche), ruft vorher nvMerk(). nvMerk(true): gezielter Sprung (Hinweis, Suche, Karte), auch navGo merkt dann den Ort.
+   Sonst leeren die untere Leiste (navGo) und das Logo den Verlauf. */
+let NV = [], nvZug = null, nvEdit = null, nvLauf = 0;
+const nvIstTab = k => k == null || TABS.includes(k);
+function nvOrt(){ const e = scEl(); return {pg, vw, open, wtSel:wtSel && {...wtSel}, lbSel, rcSel:{...rcSel}, efSel, epSel, evFT, wGrp, y:e ? e.scrollTop : window.scrollY}; }
+function nvEnde(){ nvZug = null; }
+document.addEventListener('click', nvEnde, true);
+function nvMerk(ziel){ if (!nvZug) { nvZug = {ort:nvOrt(), nv:NV, ziel:false}; nvLauf++; queueMicrotask(nvEnde); } if (ziel) nvZug.ziel = true; return nvZug; }
+function nvPush(k, karte){
+  const z = nvMerk(), o = z.ort; k = k || null;
+  if (k === null || (nvIstTab(k) && nvIstTab(o.pg) && !karte && !z.ziel)) { NV = []; return; }
+  if ((o.pg || null) === k && (k !== 'lb-ride' || o.lbSel === lbSel)) { NV = z.nv; return; } /* dieselbe Seite: kein neuer Ort */
+  NV = [...z.nv, o].slice(-30);
+}
+/* Nachlaufendes Scrollen und Fokussieren: entfällt, sobald inzwischen weiter- oder zurückgegangen wurde */
+function nvSpaeter(fn, ms){ const n = nvLauf; setTimeout(() => { if (n === nvLauf) fn(); }, ms); }
+/* gemerkten Ort wieder herstellen; eine Woche, die es nach einer Planänderung nicht mehr gibt, wird zur laufenden Woche */
+function nvSetz(o){
+  ({pg, vw, open, wtSel, lbSel, efSel, epSel, evFT, wGrp} = o); rcSel = {...o.rcSel};
+  if (vw != null) { const tot = S.p ? phases(S.p).slice(-1)[0].to : 0; if (vw > tot) { vw = null; open = null; wtSel = null; } else if (vw === S.wk) vw = null; }
+  render(); const e = scEl(); if (e) e.scrollTop = o.y; else window.scrollTo(0, o.y);
+}
+/* Ziel von „Zurück“, für Knopf und Sprung dasselbe. Ohne Verlauf (z. B. nach dem Neuladen) die übergeordnete Seite, sonst „Heute“ */
+const nvZiel = () => NV.length ? NV[NV.length - 1].pg : PG_PAR[pg] || IA_PAR[pg] || null;
+function nvKnopf(T){
+  const z = nvZiel(), d = nvIstTab(z) ? TABL[z] : T[z] || 'Zurück', t = wkL(d, trTxt(d)); /* fertig in der gewählten Sprache (data-noi18n), auch der Vorlesetext */
+  return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}"><span aria-hidden="true">‹</span> <span>${t}</span></button>`;
+}
+/* Planung aus einer Seite heraus geöffnet (edit): danach zurück an denselben Ort mit demselben Verlauf */
+function nvEditZu(z, sonst){
+  nvEnde(); nvLauf++; nvEdit = null; if (z) { NV = z.nv; nvSetz(z.ort); return; }
+  NV = sonst === 'settings' ? [{...nvOrt(), pg:'more', vw:null, open:null, wtSel:null, y:0}] : []; pg = sonst; open = null; render(); scrollTop0();
+}
+function goPg(k, karte){ nvPush(k, karte); mrTlOpen = false; if (k !== 'logbook') lbHint = ''; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
 const ICO = {
   'tool-tire':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',
   week:'<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -52,7 +87,7 @@ const EXGROUPS = [['Kraft', ['squat', 'rdl', 'bss', 'thrust', 'calf', 'stepup', 
 const exLibrary = () => EXGROUPS.map(([g, ids]) => `<section class="panel p-4"><h2 class="hd text-xl font-semibold">${g}</h2><div class="tgrid mt-3">${ids.filter(id => EXI[id]).map(id => `<button class="tile !p-2" onclick="openEx('${ja(id)}')"><span class="exf">${exStill(id)}</span><span class="text-sm font-semibold leading-tight">${esc(EXI[id].t)}</span></button>`).join('')}</div></section>`).join('');
 
 /* ---------- Übersicht: anstehende Einheit groß darstellen ---------- */
-function openDay(i){ wtZeig(i, true); pg = 'week'; render(); setTimeout(() => { const el = document.getElementById('fx-wkt'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 30); }
+function openDay(i){ nvPush('week', true); wtZeig(i, true); pg = 'week'; render(); nvSpaeter(() => { const el = document.getElementById('fx-wkt'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 30); }
 
 let heroTab = null, heroIdx = -1;
 function heroOpen(k){ heroTab = heroTab === k ? null : k; render(); }

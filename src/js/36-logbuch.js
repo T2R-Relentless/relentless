@@ -113,7 +113,7 @@ function lbLatestRated(){ lbSync(true); const r = lbRides().find(a => S.lb && S.
 function dykRides(){ const id = lbLatestRated(); if (id) { lbHint = ''; return lbOpenRide(id); } lbHint = 'Noch keine bewertete Fahrt – nach deiner nächsten Fahrt findest du die Auswertung hier.'; goPg('logbook'); }
 const lbHintUi = () => lbHint ? `<p class="mb-3 p-3 text-sm" role="status" style="border:1px solid var(--line);border-left:3px solid var(--teal)">${esc(lbHint)}</p>` : '';
 /* Detailansicht einer Fahrt (aus Logbuch und Woche) */
-function lbOpenRide(id){ lbSync(false); lbSel = id; try { xrSeen(id); } catch (e) { elog(e); } goPg('lb-ride'); }
+function lbOpenRide(id){ nvMerk(); lbSync(false); lbSel = id; try { xrSeen(id); } catch (e) { elog(e); } goPg('lb-ride'); }
 function lbRidePage(){
   const id = lbSel, a = lbRides().find(r => r.id === id) || (typeof mfLbGroupRow === 'function' ? mfLbGroupRow(id) : null), l = (S.lb || {})[id];
   if (!a && !l) return `<section class="panel p-4"><p class="text-sm">Diese Fahrt ist nicht mehr gespeichert.</p></section>`;

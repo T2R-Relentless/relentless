@@ -1250,3 +1250,5 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-lei p{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;color:var(--mute)}.eg-lei b{color:var(--ink);font-size:16px}.eg-lei i{display:block;height:4px;background:var(--tint)}.eg-lei>div>i{margin-top:6px}.eg-lei i>i{background:var(--teal)}
 #eg-lade [data-f]{scroll-margin-top:56px;scroll-margin-bottom:12px}#fx-laden{scroll-margin-top:12px}#fx-laden.dyk-hit{outline-offset:7px}
 .eg-zu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.eg-zu .eg-ha{grid-template-columns:24px minmax(0,1fr)}.eg-oe{min-width:44px;min-height:52px;padding:8px 0;border:0;background:none;text-align:right;color:var(--ink)}.eg-oe>*{display:block}.eg-oe .eg-we{max-width:none}.eg-ut td:first-child{white-space:nowrap}.eg-oe>span{font-size:12px;font-weight:600;color:var(--teal)}
+/* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
+.nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:46%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}

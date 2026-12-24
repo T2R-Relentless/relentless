@@ -1,11 +1,17 @@
 /* ---------- Navigation unten: Heute · Woche · Fortschritt · Mehr ---------- */
-let pgFrom = null, wGrp = null, icsMsg = '';
+let wGrp = null, icsMsg = '';
 const TABS = [null, 'week', 'logbook', 'state', 'more'];
 const NAVI = {logbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>', home:'<path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z"/>', week:'<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>', state:'<path d="M3 12h4l3-7 4 14 3-7h4"/>', more:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'};
 const svgI = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${d}</svg>`;
-function navGo(k){ mrTlOpen = false; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ PGP = {}; vw = null; pgFrom = null; pg = k || null; open = null; wtSel = null; render(); scrollTop0(); }
-function goBack(){ mrTlOpen = false; const par = PGP[pg] || (typeof PG_PAR !== 'undefined' && PG_PAR[pg]) || (typeof IA_PAR !== 'undefined' && IA_PAR[pg]); if (par) { pg = par; open = null; render(); scrollTop0(); return; } if (false) { pg = PG_PAR[pg]; open = null; render(); scrollTop0(); return; } const k = pgFrom; pgFrom = null; pg = k; open = null; render(); scrollTop0(); }
-const tabOf = page => TABS.includes(page) ? page : TABS.includes(pgFrom) ? pgFrom : 'more';
+/* Untere Leiste: leert den Verlauf (F82), außer mitten in einem gezielten Sprung (nvMerk(true)) */
+function navGo(k){ if (nvMerk().ziel) nvPush(k); else NV = []; mrTlOpen = false; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ vw = null; pg = k || null; open = null; wtSel = null; render(); scrollTop0(); }
+function goBack(){
+  nvEnde(); nvLauf++; mrTlOpen = false; const o = NV[NV.length - 1];
+  if (o) { NV = NV.slice(0, -1); nvSetz(o); return; }
+  pg = nvZiel(); open = null; render(); scrollTop0();
+}
+/* Markierter Bereich in der Leiste: der Tab selbst, sonst der jüngste Tab im Verlauf */
+const tabOf = page => { if (page === 'home') return null; if (TABS.includes(page)) return page; const o = [...NV].reverse().find(x => nvIstTab(x.pg)); return o ? o.pg || null : 'more'; };
 const TABL = {null:'Heute', week:'Woche', logbook:'Logbuch', state:'Fortschritt', more:'Mehr'};
 function navBar(page){
   const a = tabOf(page);
@@ -66,7 +72,7 @@ function weekStrip(){
     const T = TYPES[x.t] || TYPES.rest, ride = x.m > 0, dn = started && ride && i <= t && !!S.done[i], ex = strMap[i] || mobMap[i], pre = i < so;
     return `<button class="wsd${esc(i === t ? ' today' : '')}${esc(pre ? ' pre' : '')}${esc(started && ((i < t && ride && !dn) || (i <= t && !ride && po[i] && po[i].m > 0 && !S.done[i])) ? ' miss' : '')}" onclick="openDay(${ja(i)})" aria-label="${esc(DAYS[i])}: ${ride ? esc(x.n) + ', ' + mm(x.m) : 'Radfrei'}${esc(dn ? ', erledigt' : '')}"><span>${SD[i]}</span><i class="bar" style="background:${esc(ride ? T.c : 'var(--line)')}"></i><b>${ride ? shortM(x.m) : '–'}</b><em>${dn ? '✓' : !ride && started && xrAll().some(q => q.w === S.wk && q.i === i) ? '+' : ex ? '<i class="xd"></i>' : ''}</em></button>`;
   }).join('');
-  return `<section><div class="mb-2 flex items-baseline justify-between"><p class="eyebrow">${started ? 'Diese Woche' : 'Startwoche'}</p><button class="text-sm font-semibold" style="color:var(--teal);min-height:44px" onclick="navGo('week')">${started ? `${nd} von ${n} erledigt` : 'Wochenplan'} ›</button></div><div class="wstrip">${cells}</div></section>`;
+  return `<section><div class="mb-2 flex items-baseline justify-between"><p class="eyebrow">${started ? 'Diese Woche' : 'Startwoche'}</p><button class="text-sm font-semibold" style="color:var(--teal);min-height:44px" onclick="vw=null;goPg('week',true)">${started ? `${nd} von ${n} erledigt` : 'Wochenplan'} ›</button></div><div class="wstrip">${cells}</div></section>`;
 }
 
 /* ---------- Mehr (F37) ----------
@@ -157,7 +163,7 @@ function tipCard(){
 /* ---------- Wissen in drei Gruppen ---------- */
 const WGRP = [['ern', 'Ernährung', ['w-calc', 'w-alltag', 'w-vor', 'w-waehrend', 'w-nach', 'w-supp']], ['trn', 'Training', ['w-train', 'w-zonen', 'w-zeit', 'w-race']], ['ges', 'Gesundheit', ['w-erh', 'w-energie', 'w-sex']]];
 const wGrpOf = id => (WGRP.find(g => g[2].includes(id)) || WGRP[0])[0];
-function wOpen(id){ wGrp = wGrpOf(id); pgFrom = pg == null || TABS.includes(pg) ? pg : pgFrom; pg = 'science'; open = null; render(); setTimeout(() => wGo(id), 40); }
+function wOpen(id){ nvPush('science'); wGrp = wGrpOf(id); pg = 'science'; open = null; render(); nvSpaeter(() => wGo(id), 40); }
 function wissenGrouped(p){
   const html = wissenPage(p), g = wGrp || 'ern', G = WGRP.find(x => x[0] === g);
   const blocks = {}; html.replace(/<details id="(w-[a-z]+)"[\s\S]*?<\/details>/g, (m, id) => { blocks[id] = m; return m; });

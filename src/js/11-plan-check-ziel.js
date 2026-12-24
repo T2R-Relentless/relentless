@@ -381,19 +381,19 @@ function finish(){
   Object.keys(carry).forEach(k => { if (S.p[k] == null) S.p[k] = carry[k]; });
   if (keepP) { S.wk = curWeek(S.p); const nw = genWeek(S.p, S.wk), t = todayIdx(); S.plan = nw.map((x, i) => i <= t && oldPlan && oldPlan[i] ? (i === t ? {...oldPlan[i], kept:1} : oldPlan[i]) : x); S.blocked = {}; note('Plan angepasst', 'Deine Änderungen sind übernommen und gelten ab morgen. Das heutige Training, bisherige Einheiten und dein Fortschritt bleiben erhalten.', -2); }
   else { S.strDone = {}; S.mobDone = {}; S.wk = curWeek(S.p); S.plan = genWeek(S.p, S.wk); S.blocked = {}; S.log = []; S.done = {}; S.note = ''; } vw = null;
-  S.edit = false; S.step = 0; S.newFrom = null; pg = null; pgFrom = null; if (!S.pid) { S.pid = uid(); S.pname = planName(S.p); } else if (!S.pnameManual && (S.pname === oldAuto || isAutoName(S.pname))) S.pname = planName(S.p); analyze(); save();
+  S.edit = false; S.step = 0; S.newFrom = null; pg = null; NV = []; nvEdit = null; if (!S.pid) { S.pid = uid(); S.pname = planName(S.p); } else if (!S.pnameManual && (S.pname === oldAuto || isAutoName(S.pname))) S.pname = planName(S.p); analyze(); save();
   try { const v = planCheck(S.p, true).verdict; if ((v === 'high' || v === 'mid') && !ackOn(S.p) && S.goalSeen !== goalKey(S.p)) { goalCache = goalOpts(S.p, true); goalOpen = goalCache ? 'dash' : null; } } catch (e) { elog(e); }
   render();
   if (S.step === 0 && st0 !== 'same') { bkMarkChange(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { elog(e); } }
   if (S.step === 0) track(st0 === 'new' || st0 === 'goal' ? (md0 === 'light' ? 'plan-erstellt-schnell' : 'plan-erstellt-ausfuehrlich') : st0 === 'same' ? 'plan-unveraendert' : 'plan-angepasst');
 }
 function editCopy(){ return {...S.p, tb:S.p.tb ? JSON.parse(JSON.stringify(S.p.tb)) : S.p.tb, avail:[...S.p.avail], commute:[...S.p.commute], commuter: isComm(S.p), dayMin:[...(S.p.dayMin || [60,60,60,60,60,180,240])], subs:[...(S.p.subs || [])]}; }
-function cancelEdit(){ if (S.p) S.d = editCopy(); S.edit = false; S.step = 0; pg = null; save(); render(); scrollTop0(); }
+function cancelEdit(sonst){ if (S.p) S.d = editCopy(); S.edit = false; S.step = 0; save(); nvEditZu(nvEdit, sonst || null); }
 /* Einzelne Bereiche gezielt anpassen, ohne die ganze Planung zu durchlaufen */
 function editOnly(step){ edit(); S.only = step; S.step = step; save(); render(); scrollTop0(); }
-function onlyApply(){ S.only = null; finish(); if (S.step === 0) { pgFrom = 'more'; pg = 'settings'; goalMsg = ''; render(); scrollTop0(); } }
-function onlyCancel(){ S.only = null; cancelEdit(); pgFrom = 'more'; pg = 'settings'; render(); }
-function edit(){ S.only = null; pg = null; goalMsg = ''; S.d = {...S.p, tb:S.p.tb ? JSON.parse(JSON.stringify(S.p.tb)) : S.p.tb, avail:[...S.p.avail], commute:[...S.p.commute], commuter: isComm(S.p), dayMin:[...(S.p.dayMin || [60,60,60,60,60,180,240])]}; S.edit = true; S.step = 1; save(); render(); }
+function onlyApply(){ const z = nvEdit; S.only = null; finish(); if (S.step === 0) { goalMsg = ''; nvEditZu(z, 'settings'); } }
+function onlyCancel(){ S.only = null; cancelEdit('settings'); }
+function edit(){ if (!S.edit || !nvEdit) nvEdit = {ort:nvOrt(), nv:NV}; S.only = null; pg = null; goalMsg = ''; S.d = {...S.p, tb:S.p.tb ? JSON.parse(JSON.stringify(S.p.tb)) : S.p.tb, avail:[...S.p.avail], commute:[...S.p.commute], commuter: isComm(S.p), dayMin:[...(S.p.dayMin || [60,60,60,60,60,180,240])]}; S.edit = true; S.step = 1; save(); render(); }
 function tgl(k, i){ if (k === 'commute' && comWe(i)) return; /* F45/F46: am Wochenende kein Pendeln */
   if (k === 'avail' && i === S.d.longDay) return;
   S.d[k][i] = !S.d[k][i]; if (k === 'commute' && S.d[k][i]) S.d.avail[i] = true; if (k === 'commute') comToggled(S.d, i, S.d.commute[i]);
