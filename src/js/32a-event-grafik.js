@@ -59,7 +59,7 @@ function egSatz(p, c, need, lage){
   if (lage === 'grenz') return Math.abs(need - c.base.mid) <= Math.max(5, c.base.mid * .02) ? 'Grenzfall: Prognose und Ziel liegen praktisch gleichauf. Die Prognosezeit ist auf 5 Minuten aufgerundet.'
     : need < c.base.mid ? 'Rechnerisch reicht es. Das Urteil bleibt vorsichtig, weil die App die Prognosezeit auf 5 Minuten aufrundet und das Urteil nicht bei jeder kleinen Änderung wechselt.' : 'Rechnerisch fehlt noch etwas. Das Urteil wechselt erst bei einer deutlicheren Änderung.';
   if (lage === 'gleich') return 'Prognose und Ziel liegen praktisch gleichauf.';
-  const d = Math.abs(need - c.base.mid), vl = hkEst(p), kn = c.verdict === 'mid' ? ' Schneller als erwartet, aber noch innerhalb der Rechengenauigkeit.' : '';
+  const d = Math.abs(need - c.base.mid), vl = hkEst(p), kn = c.verdict !== 'mid' ? '' : c.rg && pcTgt(p) < c.rg.lo ? ' Dein Ziel ist schneller als die Prognose und liegt am Rand der Spanne der Fahrzeit.' : c.rg ? ` Dein Ziel ist schneller als die Prognose, liegt aber noch in der Spanne der Fahrzeit (${hm2(c.rg.lo)} bis ${hm2(c.rg.hi)} Std.).` : '';
   if (lage === 'fehlt') return (vl ? 'Nach der Prognose reicht es am Eventtag noch nicht.' : `Nach der Prognose fehlen am Eventtag etwa ${d} W.`) + kn;
   return vl ? 'Nach der Prognose hast du am Eventtag Puffer.' : `Nach der Prognose hast du am Eventtag etwa ${d} W Puffer.`;
 }
@@ -74,7 +74,7 @@ function egHilft(p, c){
 }
 function egZiel(p){
   if (egTage(p.eventDate) < 0) return `<section class="panel p-5">${goalCard(true)}</section>`;
-  const c = planCheck(p, true); /* genau ein Aufruf je Seite: schreibt das letzte Urteil in p.pcV */
+  const c = psC0(p, planCheck(p, true), true); /* genau ein Aufruf je Seite: schreibt das letzte Urteil in p.pcV */
   const kopf = `<section class="panel p-4">${goalCard(true)}</section>`;
   if (c.noDist || !c.rg) return kopf + '<div class="mt-4" id="fx-egz">' + egOhneStrecke('Sobald Distanz und Höhenmeter eingetragen sind, rechnet die App deine Zielzeit aus.') + '</div>';
   const np = noPwr(), tgt = pcTgt(p), ur = c.verdict ? chkHeadC(p, c)[0] : '', kl = c.ack ? 'mid' : c.verdict, need = tgt && c.verdict ? egNeed(p, tgt, c.tev, c.pen, egDraft(p)) : null, lage = need ? egLage(need, c.base.mid, c.verdict) : '';

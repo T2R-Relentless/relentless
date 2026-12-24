@@ -71,7 +71,7 @@ const GA_REG = [
   ['.eg-tb', {x:':scope>i'}, {s:40, k:() => efSel}],
   ['.eg-an', {s:':scope>i.on'}, {s:40, k:() => epSel}],
   /* Saison und Events (32c): Fitness bisher zeichnen, Gestricheltes und Fahnen nur einblenden */
-  ['.ps-sai', {n:'.ps-ph', b:'.ps-fl', z:'.ps-ist', e:'.ps-pl,.ps-st,.ps-fa>rect,.ps-he'}],
+  ['.ps-sai', {n:'.ps-ph', b:'.ps-fl', z:'.ps-ist', e:'.ps-pl,.ps-st,.ps-he'}],
   ['.ps-ftp', {b:'.ps-ba', z:'.ps-fi', e:'.ps-fp,.ps-zl,.ps-pe'}],
   ['.ps-sp', {x:':scope>i'}, {s:40}],
   /* Kacheln: Woche (20, 22), Zyklus (15) */

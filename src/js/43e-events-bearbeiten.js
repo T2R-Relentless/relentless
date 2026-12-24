@@ -85,10 +85,18 @@ function evDiff(id, f){
 }
 
 /* ---- Vorschlag: Vorher/Nachher ---- */
+/* Formreihe für den laufenden und den vorgeschlagenen Plan, beide wie die Event-Karte (Fahrten plus Plan). Für den Vorschlag gilt der neue Plan nur
+   während der Rechnung: laufende Woche wie nach dem Annehmen (evReplan), danach steht alles wieder wie vorher. Ohne Fahrten rechnet formPlan. */
+function evRows(p){
+  if (!p || p === S.p) return formRows(p);
+  const p0 = S.p, pl = S.plan, wk = S.wk, sw = strWeek; let R = null;
+  try { S.p = p; evReplan(); R = vzRows(); } catch (e) { elog(e); } finally { S.p = p0; S.plan = pl; S.wk = wk; strWeek = sw; }
+  return R ? {rows:R.rows, src:'rides'} : formPlan(p);
+}
 function evSum(p, id){
-  if (!id) return null; let F = []; try { F = seasonForecast(p); } catch (e) { elog(e); }
+  if (!id) return null; let F = [], R = null; try { R = evRows(p); F = seasonForecast(p, null, R); } catch (e) { elog(e); }
   const o = F.find(x => x.id === id) || null; let form = null;
-  try { const R = formPlan(p), row = R && o && R.rows.find(r => r.day === o.date); if (row) form = {ctl:Math.round(row.ctl), ctl0:Math.round(row.ctl0), tsb:Math.round(row.tsb)}; } catch (e) { elog(e); }
+  try { const row = R && o && R.rows.find(r => r.day === o.date); if (row) form = {ctl:Math.round(row.ctl), ctl0:Math.round(row.ctl0), tsb:Math.round(row.tsb)}; } catch (e) { elog(e); }
   return o ? {date:o.date, t:o.t || null, ftp:o.ftp || null, taper:o.taper, form, prio:o.prio, name:o.name} : null;
 }
 function evWeekDiff(p0, p1){
@@ -267,7 +275,7 @@ function evNeedW(o, t){
     return egNeed(x.pp, t, x.r.tev, evPen(x.r.tev, planStats(p).maxL), evDraftOf(evSrc(p, o), o.kind, o.main)); } catch (e) { elog(e); return null; }
 }
 function evPropUi(){
-  const P = evProp, b = P.before, a = P.after, sg = v => (v > 0 ? '+' : '') + v;
+  const P = evProp, b = P.before, a = P.after, sg = vzSgn;
   const cell = (l, x, y) => `<tr><td class="py-1 pr-2 text-xs" style="color:var(--mute)">${l}</td><td class="py-1 pr-2">${x || '–'}</td><td class="py-1">${y || '–'}</td></tr>`;
   const T = z => z && z.t ? evTF(z.t) + evL(' Std.', ' h') : '';
   const tbl = `<table class="mt-3 w-full text-sm" style="border-collapse:collapse"><thead><tr><th></th><th class="text-left text-xs" style="color:var(--mute)">${evL('Vorher', 'Before')}</th><th class="text-left text-xs" style="color:var(--mute)">${evL('Nachher', 'After')}</th></tr></thead><tbody>
@@ -308,7 +316,7 @@ function evPace(kind, T, F){
 
 /* ---- Karte je Event (Saisonübersicht) ---- */
 function evCard(o){
-  const p = S.p, e = evGet(o.id) || {}, sg = v => (v > 0 ? '+' : '') + v, kg = kgOf(p), pend = e.pend;
+  const p = S.p, e = evGet(o.id) || {}, sg = vzSgn, kg = kgOf(p), pend = e.pend;
   const dist = (e.dist ? `${f1(e.dist)} km${e.hm ? ', ' + Math.round(e.hm).toLocaleString('de-DE') + ' hm' : ''}` : evL('Distanz fehlt', 'Distance missing'));
   const days = Math.round((dOnly(e.date || o.date) - dOnly(iso(0))) / 864e5);
   const head = `<div class="flex items-start gap-2"><span class="mt-0.5">${prioBadge(e.prio || o.prio)}</span><button class="min-w-0 flex-1 text-left" style="background:none;border:0;padding:0;min-height:44px" onclick="evOpen('${ja(o.id)}')"><span class="block font-semibold" style="overflow-wrap:anywhere">${esc(e.name || o.name)}</span><span class="block text-xs" style="color:var(--mute)">${fmt(e.date || o.date)}${o.past ? '' : evL(`, in ${days} ${days === 1 ? 'Tag' : 'Tagen'}`, `, in ${days} ${days === 1 ? 'day' : 'days'}`)}${e.start ? ` · ${esc(e.start)} ${evL('Uhr', '')}` : ''}</span></button><button class="ghost !w-auto !px-2.5" style="min-height:44px;min-width:44px" aria-label="${esc(evL(`Event bearbeiten: ${e.name || o.name}`, `Edit event: ${e.name || o.name}`))}" onclick="evOpen('${ja(o.id)}')">${ic('pen', 18)}</button></div>`;
@@ -321,7 +329,7 @@ function evCard(o){
     const pc = o.pace || {}, rows = o.hr ? `<div class="font-semibold">${evL('Puls', 'Heart rate')} ${o.hr.lo}–${o.hr.hi} bpm</div>` : (pc.rows || []).map(r => `<div><span class="font-semibold">${r.wLo === r.wHi ? r.wHi : `${r.wLo}–${r.wHi}`} W</span> <span class="text-xs">${esc(r.l)}</span></div>`).join('');
     cells = `<div class="mt-2 grid grid-cols-2 gap-2 text-sm">
       <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">${evL('Zielzeit', 'Target time')}</div><div class="font-semibold">${o.t ? `${hm2(o.t)} ${evL('Std.', 'h')} · Ø ${f1(o.kmh)} km/h` : '–'}</div>${o.tAmb ? `<div class="text-xs">${evL('ambitioniert', 'ambitious')} ${hm2(o.tAmb)} ${evL('Std.', 'h')}</div>` : ''}${my}</div>
-      <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">${evL('Am Start', 'At the start')}</div><div class="font-semibold">${o.form ? `${evL('Form', 'Form')} ${sg(o.form.tsb)} · ${evL('Fitness', 'Fitness')} ${evFit0(o.form)}` : '–'}</div>${o.ftp ? `<div class="text-xs">FTP ${evL('etwa', 'about')} ${o.ftp} W (${f1(o.ftp / kg)} W/kg)</div><div class="text-xs" style="color:var(--mute)">${evL(`Prognose aus deiner FTP (${p.ftp} W) und dem Planverlauf bis dahin`, `Forecast from your FTP (${p.ftp} W) and the plan up to then`)}</div>` : ''}</div>
+      <div class="p-2.5" style="background:var(--tint)"><div class="text-xs" style="color:var(--mute)">${evL('Am Start', 'At the start')}</div><div class="font-semibold">${o.form ? `<span class="block">${evL('Form', 'Form')} ${sg(o.form.tsb)}</span> <span class="block">${evL('Fitness', 'Fitness')} ${evFit0(o.form)}</span>` : '–'}</div>${o.ftp ? `<div class="text-xs">FTP ${evL('etwa', 'about')} ${o.ftp} W (${f1(o.ftp / kg)} W/kg)</div><div class="text-xs" style="color:var(--mute)">${evL(`Prognose aus deiner FTP (${p.ftp} W) und dem Planverlauf bis dahin`, `Forecast from your FTP (${p.ftp} W) and the plan up to then`)}</div>` : ''}</div>
       <div class="p-2.5" style="background:var(--tint);grid-column:span 2"><div class="text-xs" style="color:var(--mute)">Pacing · ${evKindTxt(o.kind)}</div>${rows}${pc.note && !o.hr ? `<div class="mt-1 text-xs">${esc(pc.note)}</div>` : ''}<div class="mt-1 text-xs">${esc(trTxt(o.taper))}</div><div class="text-xs" style="color:var(--mute)">${evL('Richtwerte, abhängig von Feld, Strecke und Tagesform.', 'Guide values, depending on field, course and form on the day.')}</div></div></div>
       <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="${esc(evL('Art des Events', 'Event type'))}">${Object.keys(EV_KIND).map(k => `<button class="${o.kind === k ? 'btn' : 'ghost'} !w-auto !px-3 !py-1.5 text-xs" style="min-height:44px" aria-pressed="${o.kind === k}" onclick="evQuickKind('${ja(o.id)}','${ja(k)}')">${evKindTxt(k)}</button>`).join('')}</div>`;
   }

@@ -123,7 +123,7 @@ test('Punkt 3: ohne eigene Zielzeit nur Prognose mit Spanne, Stufen mit eigener 
   const a = await boot(); pcLight(a);
   const c = () => a.$('(() => { const c = planCheck(S.p, true); return {v:c.verdict, prog:c.prog, rg:c.rg, lmt:c.lmt}; })()');
   let r = c(); eq([r.v, r.prog], [null, true], 'kein Urteil ohne eigene Zielzeit'); ok(r.rg.lo < r.rg.mid && r.rg.hi > r.rg.mid && r.rg.s > .15, 'breite Spanne bei geschätztem FTP');
-  a.page('check'); ok(/Prognose \(vorläufig\)/.test(a.text()) && !/Auf Kurs/.test(a.text()), 'Anzeige „Prognose“'); ok(/Aus FTP \(geschätzt\), Gewicht und Streckenprofil, ohne Pausen\./.test(a.text()), 'Herkunft');
+  a.page('check'); ok(/Prognose \(vorläufig\)/.test(a.text()) && !/Auf Kurs/.test(a.text()), 'Anzeige „Prognose“'); ok(/Aus FTP \(geschätzt\), Gewicht und Streckenprofil, ohne Pausen\./.test(a.voll()), 'Herkunft');
   const set = t => { a.$(`S.p.targetTime = '${t}'; S.p.tgtMan = true; delete S.p.pcV;`); return c().v; };
   eq(set(a.$('hm2')(r.rg.mid + 30)), 'ok'); eq(set(a.$('hm2')(r.rg.mid - 30)), 'mid'); eq(set(a.$('hm2')(r.rg.lo - 30)), 'high');
   a.$('S.p.evLim = 600;'); eq(c().lmt.k, 'no', 'Limit unter der Prognose'); a.$('S.p.evLim = 1000;'); eq(c().lmt.k, 'ok');

@@ -52,7 +52,7 @@ test('Plan-Check und Saisonprognose: gleiche Zielzeit und FTP für das Haupteven
   for (const d of [{}, {targetTime:'4:00', hours:6}, {draft:'pel'}, {dist:200, hm:3000, hours:5}]) {
     const a = await boot(); scPlan(a, SC3, d); const c = a.$('planCheck(S.p, true)'), m = a.$('seasonForecast(S.p)').find(o => o.main);
     eq(m.t, c.sc[0].t, 'Zielzeit ' + JSON.stringify(d)); eq(m.ftp, c.base.mid, 'FTP ' + JSON.stringify(d));
-    a.page('check'); const t = a.text(); ok(t.includes('Erwartete Zielzeit mit deinem Plan: ' + a.$('hm2')(m.t)), 'Kopfzeile'); ok([...a.w.document.querySelectorAll('details.sce')].find(s => /Hauptrennen/.test(s.textContent)).textContent.includes(a.$('hm2')(m.t) + ' Std.'), 'Abschnitt');
+    a.page('check'); eq(a.w.document.querySelector('.ps-gr').textContent, a.$('hm2')(m.t) + ' Std.', 'Kopfzeile'); ok([...a.w.document.querySelectorAll('details.sce')].find(s => /Hauptrennen/.test(s.textContent)).textContent.includes(a.$('hm2')(m.t) + ' Std.'), 'Abschnitt');
   }
 });
 

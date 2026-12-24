@@ -94,3 +94,7 @@ test('Abnahme 11: Startwert ist nur eine Anzeige, Fitness, Form und Einheiten je
 test('Englisch ohne Lücken: Satz „Am Start“ der Formkurve', async () => {
   const a = await pcApp({subs0:PS_SUBS}, '2027-02-17', PS_RIDES); await a.en(); a.page('sform'); await a.tick(30); a.w.__iMiss = new Map(); a.$('render()'); await a.tick(30); eq([...a.w.__iMiss.keys()], []); a.noErrors();
 });
+test('20 Events: fünf nächste und das Hauptevent offen, Rest eingeklappt, knappe Abstände in einem Kasten; Spitze am Eventtag „nach dem Rennen“', async () => {
+  const E = Array.from({length:19}, (_, i) => ({name:'Rennen ' + (i + 1), date:psTag('2027-02-20', i * 5), prio:'CBCAC'[i % 5], dist:60 + i, hm:500})), a = await psApp({subs0:E}); eq(psZ(a).filter(z => !z.alt).map(z => z.n), [...E.slice(0, 5).map(e => e.name), 'Alpen-Marathon']); ok(/Weitere Events \(14\)/.test(a.text())); const eng = a.$('seasonInfo(S.p).gaps.filter(x => x.keep).length'); eq(egD(a).querySelectorAll('.ps-gb').length, 1); eq(egD(a).querySelectorAll('.ps-gb li').length, eng); a.noErrors();
+  const b = await pcApp({subs0:PS_SUBS}, '2027-02-17', PS_RIDES), pk = b.$('seasonCheck(S.p).peak.day'), ev = pcJ(b, 'seasonForecast(S.p).map(o => o.date)'); eq(/Höchste Fitness: etwa \d+ am \d\d\.\d\d\., nach dem Rennen/.test(b.voll().replace(/\s+/g, ' ')), ev.includes(pk)); b.page('sform'); eq(/, nach dem Rennen/.test(b.text()), ev.includes(b.$('(() => { const R = vzRows(); return R.rows.filter(r => r.day <= R.end).reduce((m, r) => !m || r.ctl > m.ctl ? r : m, null).day; })()'))); b.noErrors();
+});

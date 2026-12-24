@@ -44,11 +44,22 @@ function psEvZeile(e){
   const wann = e.n === 0 ? 'heute' : e.n > 0 ? `in ${e.n} ${e.n === 1 ? 'Tag' : 'Tagen'}` : `vor ${-e.n} ${e.n === -1 ? 'Tag' : 'Tagen'}`;
   return `<div class="ps-ev"><span class="ps-pr ps-${esc(e.prio)}" data-noi18n>${esc(e.prio)}</span><div class="min-w-0"><p class="font-semibold">${e.name ? `<span data-noi18n>${esc(e.name)}</span>` : 'Hauptevent'}</p><p class="text-xs" style="color:var(--mute)"><span>${fmt(e.date)}</span>${km}${e.main ? ' · <span class="eg-nb">Saisonhöhepunkt</span>' : ''}</p></div><b class="ps-wa">${wann}</b></div>`;
 }
+/* Kommende Events: die nächsten fünf und das Hauptevent, dazwischen der Rest eingeklappt */
+function psKommende(K){
+  const L = K.length > 7 ? K.slice(0, 5) : K, rest = K.slice(L.length, -1), Z = A => `<div class="ps-li mt-1">${A.map(psEvZeile).join('')}</div>`;
+  return Z(L) + (rest.length ? `<details class="eg-dt"><summary>Weitere Events (${rest.length})</summary>${Z(rest)}</details>${Z(K.slice(-1))}` : '');
+}
+/* Saisonhinweis wie seasonNote (05); mehrere knappe Abstände stehen in einem Kasten statt in fast gleichen */
+function psNote(p){
+  const si = seasonInfo(p), eng = si.gaps.filter(x => x.keep); if (!si.multi || eng.length < 2) return seasonNote(p);
+  return `<p class="text-sm"><b>${si.nA} Formhöhepunkte</b> in dieser Saison. Vor jedem A-Event plant die App ein Tapering, danach eine Woche Regeneration.</p>
+    <div class="ps-gb mt-2" style="background:#fff6dc;border:1px solid #d9a400"><p>Zwischen diesen A-Events liegt wenig Zeit:</p><ul>${eng.map(x => `<li><b data-noi18n>${esc(x.a.name)}</b> und <b data-noi18n>${esc(x.b.name)}</b>: <span>${x.g} ${x.g === 1 ? 'Woche' : 'Wochen'}</span></li>`).join('')}</ul><p>Für einen neuen Formaufbau braucht es etwa ${SEASON_MIN}. Die App hält deshalb deine Form mit kurzen, knackigen Einheiten und plant ein kurzes Tapering. Die Form erreicht trotzdem ihren Höhepunkt, aber nicht ganz so hoch wie nach einem vollen Aufbau.</p></div>`;
+}
 /* Seite „Saison und Events“ */
 function psSaison(p){
   if (!p || p.goal !== 'event' || !p.start || !p.eventDate) return egOhneStrecke('');
   let R = null; try { R = formRows(p); } catch (e) { elog(e); }
-  const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = seasonNote(p), hat = (p.subs || []).length > 0;
+  const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = psNote(p), hat = (p.subs || []).length > 0;
   const kach = egKachel([nx && !nx.main ? ['Nächstes Event', T(nx.n)] : null, ['Hauptevent', D.main.n < 0 ? 'vorbei' : T(D.main.n)], ['Events geplant', D.kom.length]]);
   const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
     ${P(D.src === 'rides' ? [D.ist.length > 1 ? 'Durchgezogen: aus deinen Fahrten.' : '', D.plan.length > 1 ? 'Gestrichelt: wenn du wie geplant trainierst.' : ''].filter(Boolean).join(' ') : 'Aus dem Plan geschätzt, noch nicht aus deinen Fahrten.')}${D.sinkt ? P('Vor dem Event sinkt die Fitness absichtlich: Du wirst frischer.') : ''}` : '';
@@ -57,7 +68,7 @@ function psSaison(p){
     <h2 class="mt-4 font-semibold">Fitness über die Saison${noPwr() ? ' (geschätzt)' : ''}</h2>${psSaiSvg(p, D)}${psLegende(D)}${fit}${D.voll ? '' : P('Phasen und Fitness sind höchstens 52 Wochen im Voraus geplant. Danach bleibt der Zeitstrahl leer.')}
     ${D.rows.length ? infoK('Was bedeutet Fitness?', 'Fitness ist deine durchschnittliche Belastung der letzten Wochen. Sie zeigt, wie viel du trainiert hast, nicht wie schnell du bist.') : ''}
     <div class="ps-kn"><button class="ghost" onclick="goPg('overview')">Gesamtplan</button><button class="ghost" onclick="goPg('sform')">Formkurve</button></div></section>
-  <section class="panel mt-4 p-4"><h2 class="eyebrow">Events</h2>${D.kom.length ? `<div class="ps-li mt-1">${D.kom.map(psEvZeile).join('')}</div>` : '<p class="mt-2 text-sm">Alle Events liegen hinter dir.</p>'}
+  <section class="panel mt-4 p-4"><h2 class="eyebrow">Events</h2>${D.kom.length ? `${psKommende(D.kom)}` : '<p class="mt-2 text-sm">Alle Events liegen hinter dir.</p>'}
     ${!hat ? `<div class="mt-3">${leer}</div>` : D.kom.length === 1 ? '<p class="mt-2 text-sm" style="color:var(--mute)">Alle weiteren Events liegen hinter dir.</p>' : ''}
     ${D.alt.length ? `<details class="eg-dt"><summary>Vergangene Events (${D.alt.length})</summary><div class="ps-li">${D.alt.map(psEvZeile).join('')}</div></details>` : ''}
     ${note ? `<div class="mt-3">${note}</div>` : ''}
@@ -80,15 +91,27 @@ function psErst(p){
   return e ? `<p class="mt-2 text-sm font-semibold" data-noi18n>${wkL(`Erst nach ${esc(e.name || 'dem nächsten A-Event')} beginnen.`, `Start only after ${esc(e.name || 'the next A event')}.`)}</p>` : '';
 }
 /* Ausgefallenes Training (Fachregel 6): letzte bis zu 4 volle Planwochen, mindestens 2. Plan (pm) aus dem ursprünglichen Wochenstand, gefahren aus „ak“ samt
-   Zusatzfahrten; der gekürzte Plan in „ak“ würde den Ausfall verstecken. Rückgabe: 'krank', 'aus' oder '' */
+   Zusatzfahrten; der gekürzte Plan in „ak“ würde den Ausfall verstecken. Wochen ohne Eintrag (App nicht geöffnet) zählen mit den geplanten Minuten aus
+   planStats und den Fahrten des Tages. Auslöser: unter 70 % oder ab 7 Krankheitstagen. Rückgabe: '' oder der Wortlaut: 'aus', 'krank' (mindestens ein
+   Krankheitstag in diesen Wochen) oder 'akut' (Meldung krank, erkältet oder Schmerzen in den letzten 28 Tagen) */
 function psAusfall(p){
   if (!p.start || !hasStarted(p) || (psEnde(p) && egTage(psEnde(p)) < 0)) return '';
-  const cw = curWeek(p), erst = p.startDate && p.startDate > p.start ? 2 : 1, W = [];
-  for (let w = cw - 1; w >= Math.max(erst, cw - 4); w--) if ((p.wh || {})[w]) W.push(p.wh[w]);
-  if (W.length < 2) return '';
-  const s = f => W.reduce((q, r) => q + (+f(r) || 0), 0), pm = s(r => r.pm);
-  return s(r => r.sick) >= 7 ? 'krank' : pm > 0 && s(r => r.ak ? r.ak.dm : r.dm) < pm * .7 ? 'aus' : '';
+  const cw = curWeek(p), erst = p.startDate && p.startDate > p.start ? 2 : 1; let n = 0, pm = 0, dm = 0, sick = 0, wm = null;
+  for (let w = cw - 1; w >= Math.max(erst, cw - 4); w--) {
+    const r = (p.wh || {})[w]; n++;
+    if (r) { pm += +r.pm || 0; dm += +(r.ak ? r.ak.dm : r.dm) || 0; sick += +r.sick || 0; continue; }
+    wm = wm || planStats(p).wm; pm += wm[w] || 0; for (let i = 0; i < 7; i++) { const t = hsTagIst(i, w); dm += t ? t.sec / 60 : 0; }
+  }
+  if (n < 2 || !(sick >= 7 || (pm > 0 && dm < pm * .7))) return '';
+  let R = []; try { R = sickReps(); } catch (e) { elog(e); }
+  return R.some(r => r.d <= iso(0) && r.d > iso(-28)) ? 'akut' : sick > 0 ? 'krank' : 'aus';
 }
+/* Steht der Ausfall-Kasten, gibt es statt Vorschlägen für mehr Training diesen Satz */
+const PS_SPAETER = 'Fahr erst zwei Wochen wieder nach Plan. Danach kannst du über mehr Training entscheiden.', psSpaeter = p => psNah(p) ? '' : `<p class="mt-2 text-sm">${PS_SPAETER}</p>`;
+/* Am Zieltag selbst zeigt die Seite überall die heutige FTP. Nur Anzeige: Zeiten und Urteil bleiben aus planCheck */
+const psTag0 = p => !!psEnde(p) && egTage(psEnde(p)) === 0;
+const psBase0 = (p, b) => psTag0(p) ? {...b, mid:p.ftp, lo:p.ftp, hi:p.ftp} : b;
+const psC0 = (p, c, live) => live && psTag0(p) ? {...c, base0:c.base, base:psBase0(p, c.base), sc:c.sc.map((x, i) => i ? x : {...x, ftp:psBase0(p, x.ftp)})} : c;
 /* Datum des letzten FTP-Werts, wenn er älter als 8 Wochen ist */
 function psFtpAlt(p){
   if (noPwr() || hkEst(p)) return '';
@@ -97,12 +120,12 @@ function psFtpAlt(p){
 }
 /* Kurve: bisher = eingetragene FTP-Werte (Stufen), Prognose = ftpProj in Schritten k = 0 bis c.weeks, gleichmäßig bis zum Zieltag verteilt. Das Ende ist c.base */
 function psFtpD(p, c){
-  const heute = iso(0), ende = psEnde(p) || addD(p.start, c.st.tot * 7 - 1), vorbei = ende < heute, start = p.start < heute ? p.start : heute, bis = vorbei ? ende : heute;
+  const heute = iso(0), ende = psEnde(p) || addD(p.start, c.st.tot * 7 - 1), vorbei = ende < heute, rest = egTage(ende), nah = !vorbei && rest <= 14, s0 = p.start < heute ? p.start : heute, w6 = addD(ende, -42), start = nah && w6 > s0 ? w6 : s0, /* ab 14 Tagen vorher zeigt die Achse nur die letzten 6 Wochen */ bis = vorbei ? ende : heute;
   const V = []; let v0 = null; (p.ftpH || []).filter(h => h && h.d && h.v > 0 && h.d <= bis).sort((a, b) => a.d.localeCompare(b.d)).forEach(h => { if (h.d <= start) v0 = h.v; else V.push({d:h.d, v:h.v}); });
   if (v0 !== null) V.unshift({d:start, v:v0});
   if (V.length && !vorbei && V[V.length - 1].v !== p.ftp) V.push({d:heute, v:p.ftp});
   const n = !vorbei && ende > heute ? c.weeks : 0, f = (k, m) => p.ftp * (1 + c.base.G / 100 * (1 - Math.exp(-k / 12)) * m);
-  return {heute, ende, vorbei, start, ab:p.start > heute ? p.start : heute, V, n, mid:Array.from({length:n + 1}, (_, k) => f(k, 1)), lo:Array.from({length:n + 1}, (_, k) => f(k, .6)), hi:Array.from({length:n + 1}, (_, k) => f(k, 1.4))};
+  return {heute, ende, vorbei, start, gek:start !== s0, kurz:!vorbei && rest <= 6, ab:p.start > heute ? p.start : heute, V, n, mid:Array.from({length:n + 1}, (_, k) => f(k, 1)), lo:Array.from({length:n + 1}, (_, k) => f(k, .6)), hi:Array.from({length:n + 1}, (_, k) => f(k, 1.4))};
 }
 function psFtpSvg(p, c, D, need){
   const W = 343, H = 196, l = 30, re = 8, t = 22, b = 22, f = v => v.toFixed(1), z = d => dOnly(d).getTime(), sp = Math.max(1, z(D.ende) - z(D.start)), X = d => l + Math.min(1, Math.max(0, (z(d) - z(D.start)) / sp)) * (W - l - re), xE = W - re, xH = X(D.heute), xA = X(D.ab);
@@ -110,27 +133,30 @@ function psFtpSvg(p, c, D, need){
   const mn = Math.min(...vals), mx = Math.max(...vals), st = [5, 10, 20, 50, 100, 200].find(s => Math.ceil(mx / s) - Math.floor(mn / s) <= 5) || 500, lo = Math.floor(mn / st) * st, hi = Math.max(lo + 2 * st, Math.ceil(mx / st) * st), Y = v => t + (hi + st / 2 - v) / (hi - lo + st) * (H - t - b), G = []; for (let v = lo; v <= hi; v += st) G.push(v);
   const xk = k => xA + (xE - xA) * k / D.n, li = A => A.map((v, k) => `${f(xk(k))},${f(Y(v))}`), ist = D.V.length ? 'M' + D.V.map((h, i) => (i ? `${f(X(h.d))},${f(Y(D.V[i - 1].v))}L` : '') + `${f(X(h.d))},${f(Y(h.v))}`).join('L') + `L${f(D.vorbei ? xE : xH)},${f(Y(D.V[D.V.length - 1].v))}` : '';
   /* Beschriftungen: erster Platz ohne Berührung mit Linien und anderen Zahlen */
-  const pk = [], box = [], seg = (x0, y0, x1, y1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4)); for (let i = 0; i <= n; i++) pk.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
+  const rt = `${p.goal === 'event' ? 'Event' : p.goal === 'ftp' ? 'Ziel' : 'Planende'} ${fmt(D.ende).slice(0, 6)}`, rw = trTxt(rt).length * 6.2, lt = D.gek ? (lang() === 'en' ? fmt(D.start).slice(0, 5).replace('.', '/') : fmt(D.start).slice(0, 6)) : p.start < D.heute || D.vorbei ? 'Planstart' : 'heute', mt = D.vorbei ? '' : p.start < D.heute ? 'heute' : p.start > D.heute ? 'Planstart' : '', mx2 = p.start < D.heute ? xH : xA, mw = trTxt(mt).length * 3.1;
+  const kl = mt && mx2 - mw < l + trTxt(lt).length * 6.2 + 6, kr = mt && mx2 + mw > xE - rw - 6, xT = Math.min(mx2, xE - 28 - mw);
+  const pk = [], box = kr && mt === 'heute' ? [[xT - mw - 2, 4, xT + mw + 2, 19]] : [], seg = (x0, y0, x1, y1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4)); for (let i = 0; i <= n; i++) pk.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
   D.V.forEach((h, i) => { const x1 = i + 1 < D.V.length ? X(D.V[i + 1].d) : D.vorbei ? xE : xH; seg(X(h.d), Y(h.v), x1, Y(h.v)); if (D.V[i + 1]) seg(x1, Y(h.v), x1, Y(D.V[i + 1].v)); });
   if (D.n) D.mid.forEach((v, k) => { if (k) seg(xk(k - 1), Y(D.mid[k - 1]), xk(k), Y(v)); }); if (need) seg(l, Y(need), xE, Y(need)); if (!D.vorbei) seg(xH, t, xH, H - b); if (p.goal === 'event') box.push([xE - 26, 2, xE, 19]);
-  const setz = (tx, L) => { const w = trTxt(tx).length * 6.9, B = ([x, y, a]) => { const x0 = a === 'end' ? x - w : x; return [x0, y - 10, x0 + w, y + 3]; };
+  const setz = (tx, L0) => { const w = trTxt(tx).length * 6.9, B = ([x, y, a]) => { const x0 = a === 'end' ? x - w : x; return [x0, y - 10, x0 + w, y + 3]; };
+    /* zuerst die Plätze neben dem Punkt, dann in kleinen Schritten weiter weg */
+    const L = L0.concat(...[8, 16, 24, 36, 48, 64].map(d => L0.flatMap(([x, y, a]) => [[x, y - d, a], [x, y + d, a]])));
     const k = L.map(q => { const r = B(q); return {q, r, m:pk.filter(([x, y]) => x > r[0] - 2 && x < r[2] + 2 && y > r[1] - 1 && y < r[3] + 1).length + 60 * box.filter(o => o[0] < r[2] + 3 && o[2] > r[0] - 3 && o[1] < r[3] + 1 && o[3] > r[1] - 1).length + (r[0] < l - 1 || r[2] > W || r[1] < 0 || r[3] > H - b + 2 ? 200 : 0)}; }).reduce((a, x) => !a || x.m < a.m ? x : a, null);
     box.push(k.r); return `<text x="${f(k.q[0])}" y="${f(k.q[1])}"${k.q[2] === 'end' ? ' text-anchor="end"' : ''} class="ps-ink">${tx}</text>`; };
   let tx = ''; const yH = Y(p.ftp);
-  if (D.n) { const eb = [[xE - 10, Y(D.lo[D.n]) + 17, 'end'], [xE - 10, Y(D.hi[D.n]) - 8, 'end'], [xE - 10, Y(D.lo[D.n]) + 31, 'end'], [xE - 10, Y(D.hi[D.n]) - 22, 'end']]; tx += setz(`${c.base.mid} W`, eb); }
-  if (!D.vorbei) tx += setz(`${p.ftp} W`, [[xH + 8, yH + 16], [xH - 8, yH - 8, 'end'], [xH - 8, yH + 16, 'end'], [xH + 8, yH - 8], [xH - 8, yH + 30, 'end'], [xH - 8, yH - 22, 'end'], [xH + 8, yH + 30]]);
-  else if (D.V.length) { const v = D.V[D.V.length - 1].v; tx += setz(`${v} W`, [[xE - 10, Y(v) + 16, 'end'], [xE - 10, Y(v) - 8, 'end']]); }
-  if (need) { const y = Y(need), n = p.goal === 'event' ? `nötig ${need} W` : `Ziel ${need} W`; tx += setz(n, [[l + 4, y - 5], [l + 4, y + 14], [xE - 30, y - 5, 'end'], [xE - 30, y + 14, 'end'], [(l + xE) / 2 - 30, y - 5], [(l + xE) / 2 - 30, y + 14]]); }
+  if (D.n || D.kurz) { const eb = [[xE - 10, Y(D.lo[D.n]) + 17, 'end'], [xE - 10, Y(D.hi[D.n]) - 8, 'end'], [xE - 10, Y(D.lo[D.n]) + 31, 'end'], [xE - 10, Y(D.hi[D.n]) - 22, 'end']].concat(D.kurz ? [[xH - 8, Y(D.mid[D.n]) - 8, 'end'], [xH - 8, Y(D.mid[D.n]) + 16, 'end']] : []); /* wenige Tage vorher ist zwischen „heute“ und dem Zieltag kein Platz */ tx += setz(`${D.kurz && D.n ? 'Prognose ' : ''}${c.base.mid} W`, eb); }
+  if (!D.vorbei && !D.kurz) tx += setz(`${p.ftp} W`, [[xH + 8, yH + 16], [xH - 8, yH - 8, 'end'], [xH - 8, yH + 16, 'end'], [xH + 8, yH - 8], [xH - 8, yH + 30, 'end'], [xH - 8, yH - 22, 'end'], [xH + 8, yH + 30]]);
+  else if (D.vorbei && D.V.length) { const v = D.V[D.V.length - 1].v; tx += setz(`${v} W`, [[xE - 10, Y(v) + 16, 'end'], [xE - 10, Y(v) - 8, 'end']]); }
+  if (need) { const y = Y(need), n = p.goal === 'event' ? `nötig ${need} W` : `Ziel ${need} W`; tx += setz(n, [[l + 4, y - 5], [l + 4, y + 14], [xE - 30, y - 5, 'end'], [xE - 30, y + 14, 'end'], ...Array.from({length:14}, (_, i) => l + 20 + i * 16).flatMap(x => [[x, y - 5], [x, y + 14]])]); }
   /* Achse: Anfang, heute, Zieltag; was sich überdecken würde, rückt nach oben oder entfällt */
-  const rt = `${p.goal === 'event' ? 'Event' : p.goal === 'ftp' ? 'Ziel' : 'Planende'} ${fmt(D.ende).slice(0, 6)}`, rw = trTxt(rt).length * 6.2, lt = p.start < D.heute || D.vorbei ? 'Planstart' : 'heute', mt = D.vorbei ? '' : p.start < D.heute ? 'heute' : p.start > D.heute ? 'Planstart' : '', mx2 = p.start < D.heute ? xH : xA, mw = trTxt(mt).length * 3.1, at = (x, y, a, s) => `<text x="${f(x)}" y="${y}"${a ? ` text-anchor="${a}"` : ''} class="eg-t">${s}</text>`;
-  const kl = mt && mx2 - mw < l + trTxt(lt).length * 6.2 + 6, kr = mt && mx2 + mw > xE - rw - 6;
-  const achse = (kl && mt === 'heute' && !kr ? '' : at(l, H - 5, '', lt)) + (!mt ? '' : kr ? (mt === 'heute' ? at(Math.min(mx2, xE - 28 - mw), 15, 'middle', mt) : '') : kl && mt !== 'heute' ? '' : at(Math.max(l + mw, mx2), H - 5, 'middle', mt)) + at(xE, H - 5, 'end', rt);
+  const at = (x, y, a, s) => `<text x="${f(x)}" y="${y}"${a ? ` text-anchor="${a}"` : ''} class="eg-t">${s}</text>`;
+  const achse = (kl && mt === 'heute' && !kr ? '' : at(l, H - 5, '', lt)) + (!mt ? '' : kr ? (mt === 'heute' ? at(xT, 15, 'middle', mt) : '') : kl && mt !== 'heute' ? '' : at(Math.max(l + mw, mx2), H - 5, 'middle', mt)) + at(xE, H - 5, 'end', rt);
   const al = D.vorbei ? 'FTP bisher' : `FTP bisher und Prognose: heute ${p.ftp} W${D.n ? `, Prognose ${c.base.mid} W` : ''}${need ? `, ${p.goal === 'event' ? 'nötig' : 'Ziel'} ${need} W` : ''}`;
   return `<svg viewBox="0 0 ${W} ${H}" class="ps-ftp" role="img" aria-label="${esc(al)}">${G.map((v, i) => `<line x1="${l}" x2="${xE}" y1="${f(Y(v))}" y2="${f(Y(v))}" class="eg-gl"/>${G.length > 4 && i % 2 ? '' : `<text x="${l - 5}" y="${f(Y(v) + 4)}" text-anchor="end" class="eg-t">${v}</text>`}`).join('')}
-    ${D.n ? `<polygon points="${li(D.hi).join(' ')} ${li(D.lo).reverse().join(' ')}" class="ps-ba"/>` : ''}${need ? `<line x1="${l}" x2="${xE}" y1="${f(Y(need))}" y2="${f(Y(need))}" class="ps-zl"/>` : ''}${D.vorbei ? '' : `<line x1="${f(xH)}" x2="${f(xH)}" y1="${t}" y2="${H - b}" class="ps-hl"/>`}
+    ${D.n && !D.kurz ? `<polygon points="${li(D.hi).join(' ')} ${li(D.lo).reverse().join(' ')}" class="ps-ba"/>` : ''}${need ? `<line x1="${l}" x2="${xE}" y1="${f(Y(need))}" y2="${f(Y(need))}" class="ps-zl"/>` : ''}${D.vorbei ? '' : `<line x1="${f(xH)}" x2="${f(xH)}" y1="${t}" y2="${H - b}" class="ps-hl"/>`}
     ${ist ? `<path d="${ist}" class="ps-fi"/>` : ''}${D.n ? `<polyline points="${li(D.mid).join(' ')}" class="ps-fp"/>` : ''}<line x1="${xE}" x2="${xE}" y1="${p.goal === 'event' ? 4 : t}" y2="${H - b}" class="ps-ft"/>${p.goal === 'event' ? `<path d="M${xE},4h-24v13h24z" class="ps-fn"/><text x="${xE - 12}" y="14.5" text-anchor="middle" class="ps-fb" data-noi18n>A</text>` : ''}
-    ${D.vorbei ? '' : `<rect x="${f(xH - 4)}" y="${f(yH - 4)}" width="8" height="8" class="ps-pt"/>`}${D.n ? `<rect x="${f(xE - 4.5)}" y="${f(Y(D.mid[D.n]) - 4.5)}" width="9" height="9" class="ps-pt ps-pe"/>` : ''}${tx}${achse}</svg>
-    <div class="eg-leg">${[ist ? ['ps-l1', 'bisher'] : 0, D.n ? ['ps-l2', 'Prognose'] : 0, D.n ? ['ps-l3', 'Spanne'] : 0, need ? ['ps-l4', p.goal === 'event' ? 'nötig für dein Ziel' : 'dein Ziel'] : 0].filter(Boolean).map(([k, n]) => `<span><i class="${k}"></i><span>${n}</span></span>`).join('')}</div>`;
+    ${D.vorbei || (D.kurz && D.n) ? '' : `<rect x="${f(xH - 4)}" y="${f(yH - 4)}" width="8" height="8" class="ps-pt"/>`}${D.n ? `<rect x="${f(xE - 4.5)}" y="${f(Y(D.mid[D.n]) - 4.5)}" width="9" height="9" class="ps-pt ps-pe"/>` : ''}${tx}${achse}</svg>
+    <div class="eg-leg">${[ist ? ['ps-l1', 'bisher'] : 0, D.n ? ['ps-l2', 'Prognose'] : 0, D.n && !D.kurz ? ['ps-l3', 'Spanne'] : 0, need ? ['ps-l4', p.goal === 'event' ? 'nötig für dein Ziel' : 'dein Ziel'] : 0].filter(Boolean).map(([k, n]) => `<span><i class="${k}"></i><span>${n}</span></span>`).join('')}</div>`;
 }
 /* Drei Zeilen: Heute + Training nach Plan = Prognose */
 function psWeg(p, c, need, fuss){
@@ -147,8 +173,8 @@ function psSzen(p, c){
   if (!R.length) return '';
   const ziel = tgt ? (zeit ? w0 - tgt : tgt - w0) : 0, mx = Math.max(ziel, ...R.map(r => r.d), zeit ? 5 : 2) * 1.2, wert = v => zeit ? hm2(v) : v, eh = zeit ? 'Std.' : 'W', pz = v => (Math.max(0, v) / mx * 100).toFixed(1);
   return `<section class="panel mt-3 p-4"><h2 class="eyebrow">Was die Prognose ändern würde</h2><div class="ps-sl"><div class="ps-sz"><div class="ps-sk"><span><b>Dein Plan</b><small>${c.sc[0].eff}</small></span><b>${wert(w0)} ${eh}</b></div></div>
-    ${R.map(r => `<div class="ps-sz"><div class="ps-sk"><span><b>${r.n}</b>${r.e ? `<small>${r.e}</small>` : ''}</span><b>${r.d === 0 ? 'kaum Unterschied' : `etwa ${wert(r.v)} statt ${wert(w0)} ${eh}`}</b></div><div class="ps-sp" aria-hidden="true"><i class="ps-v2" style="left:0;width:${pz(r.d)}%"></i>${ziel > 0 ? `<u style="left:${pz(ziel)}%"></u>` : ''}</div></div>`).join('')}</div>
-    <p class="ps-xs">${zeit ? 'Balken = Minuten schneller als dein Plan.' : 'Balken = Watt mehr als dein Plan.'}${ziel > 0 ? ' ' + (zeit ? `Strich = dein Ziel, ${ziel} Min. schneller.` : `Strich = dein Ziel, ${ziel} W mehr.`) : ''}</p><p class="ps-xs">Schätzwerte je Maßnahme. Nicht einfach zusammenzählen, die Wirkung überschneidet sich.</p>${psErst(p)}</section>`;
+    ${R.map(r => `<div class="ps-sz"><div class="ps-sk"><span><b>${r.n}</b>${r.e ? `<small>${r.e}</small>` : ''}</span><b>${r.d <= 0 ? (zeit ? 'unter 5 Min. schneller' : 'kaum Unterschied') : `etwa ${wert(r.v)} statt ${wert(w0)} ${eh}`}</b></div>${r.d <= 0 ? '' : `<div class="ps-sp" aria-hidden="true"><i class="ps-v2" style="left:0;width:${pz(r.d)}%"></i>${ziel > 0 ? `<u style="left:${pz(ziel)}%"></u>` : ''}</div>`}</div>`).join('')}</div>
+    <p class="ps-xs">${R.every(r => r.d <= 0) ? (zeit ? 'Einzeln bringt jede Maßnahme weniger als 5 Minuten.' : 'Einzeln macht jede Maßnahme kaum einen Unterschied.') : (zeit ? 'Balken = Minuten schneller als dein Plan.' : 'Balken = Watt mehr als dein Plan.') + (ziel > 0 ? ' ' + (zeit ? `Strich = dein Ziel, ${ziel} Min. schneller.` : `Strich = dein Ziel, ${ziel} W mehr.`) : '')}</p><p class="ps-xs">Schätzwerte je Maßnahme. Nicht einfach zusammenzählen, die Wirkung überschneidet sich.</p>${psErst(p)}</section>`;
 }
 /* Kopf mit Kurve. Zeit groß, Watt klein (Fachregel 5) */
 function psKopf(p, c, D, need){
@@ -157,18 +183,20 @@ function psKopf(p, c, D, need){
   const am = ev ? 'am Eventtag' : p.goal === 'ftp' ? 'am Zieltermin' : 'am Planende', kl = c.ack ? 'mid' : c.verdict, zeit = ev && !c.noDist;
   const gross = zeit ? `${hm2(c.sc[0].t)} Std.` : np ? '' : `${wm} W`, ziel = zeit && tgt ? `Ziel ${hm2(tgt)} Std.` : p.goal === 'ftp' ? `Ziel ${p.ftpTarget} W` : '';
   const kopf = `<div class="ps-kf"><div><small>${zeit || p.goal === 'ftp' ? `Prognose${vl ? ' (vorläufig)' : ''}` : np ? '' : `FTP ${am}`}</small><p class="ps-gr">${gross || (c.noDist ? 'Zielzeit noch offen' : mk)}</p></div><div class="ps-re">${gross ? `<span class="eg-ma${kl ? ` eg-${esc(kl)}` : ''}">${c.noDist ? 'Zielzeit noch offen' : mk}</span>` : ''}${ziel ? `<p class="ps-zi">${ziel}</p>` : ''}</div></div>`;
-  const klein = np ? '' : zeit ? `FTP am Eventtag etwa ${wm} W${need ? `, nötig etwa ${need} W` : ''}` : `Heute ${p.ftp} W, Spanne ${c.base.lo} bis ${c.base.hi} W`;
+  const klein = np ? '' : zeit ? `FTP am Eventtag etwa ${wm} W${need ? `, nötig etwa ${need} W` : ''}` : D.n && !D.kurz ? `Heute ${p.ftp} W, Spanne ${c.base.lo} bis ${c.base.hi} W` : D.n ? `Heute ${p.ftp} W` : '';
   let satz = '';
   if (ev && need) { const lage = egLage(need, wm, c.verdict); if (!np || lage === 'grenz') satz = egSatz(p, c, need, lage); }
   else if (p.goal === 'ftp') { const d = p.ftpTarget - wm; satz = Math.abs(d) <= 2 ? 'Prognose und Ziel liegen praktisch gleichauf.' : d > 0 ? (wv ? 'Nach der Prognose reicht es am Zieltermin noch nicht.' : `Nach der Prognose fehlen am Zieltermin etwa ${d} W.`) : wv ? 'Nach der Prognose hast du am Zieltermin Puffer.' : `Nach der Prognose hast du am Zieltermin etwa ${-d} W Puffer.`; }
   const satz2 = c.noDist ? c.notes.filter(n => n.lv === 3).map(n => n.t).join(' ') : c.prog ? 'Du hast keine eigene Zielzeit festgelegt. Deshalb zeigt die App nur die Prognose und kein Urteil.' : c.ack ? 'Du kennst die Prognose und gehst es trotzdem an. Die App unterstützt dich dabei, und du kannst jederzeit umentscheiden.' : c.verdict && c.verdict !== 'ok' || psNah(p) ? '' : c.relaxed ? 'Dein Ziel hat Puffer. Du entscheidest, ob du ihn nutzt oder weniger trainierst.' : 'Bleib dran: Regelmäßigkeit bringt dich am sichersten ans Ziel.';
-  const aus = psAusfall(p), alt = psFtpAlt(p);
-  const kasten = aus ? `<div class="ps-hw" id="fx-aus">In den letzten Wochen ist einiges ausgefallen. Die Prognose zieht das nicht ab und ist deshalb wahrscheinlich zu optimistisch. ${aus === 'krank' ? `Steig ruhig wieder ein.${psNah(p) ? '' : ' Ein neuer FTP-Wert macht die Prognose genauer, sobald du dich wieder fit fühlst.'}` : 'Hol nichts nach, mach einfach mit der aktuellen Woche weiter.'}</div>` : '';
+  const aus = c.aus, alt = psFtpAlt(p);
+  const kasten = aus ? `<div class="ps-hw" id="fx-aus">In den letzten Wochen ist einiges ausgefallen. Die Prognose zieht das nicht ab und ist deshalb wahrscheinlich zu optimistisch. ${aus !== 'aus' ? `${aus === 'akut' ? 'Werde erst gesund und steig dann ruhig wieder ein.' : 'Steig ruhig wieder ein.'}${psNah(p) ? '' : ' Ein neuer FTP-Wert macht die Prognose genauer, sobald du dich wieder fit fühlst.'}` : 'Hol nichts nach, mach einfach mit der aktuellen Woche weiter.'}</div>` : '';
   const kurve = np ? (zeit && c.rg ? P('Fahrzeit: links schneller, rechts langsamer', 'ps-xs ps-ab') + egZeit(c, tgt) : '') : P(`FTP in Watt${wv ? ' · vorläufig, FTP geschätzt' : ''}`, 'ps-xs ps-ab') + psFtpSvg(p, c, D, need);
-  const band = !np && D.n ? P(`Heller Bereich: So unterschiedlich sprechen Menschen auf dasselbe Training an. Grobe Faustregel, keine Garantie.${ev && tgt && c.verdict ? ' Das Urteil richtet sich nach der Fahrzeit, nicht nach diesem Bereich.' : ''}`, 'ps-xs') + (ev && mk === 'Knapp' && need > c.base.hi ? P(`Dein Ziel liegt über dem hellen Bereich. <span data-noi18n>${wkL('„Knapp“', '“Tight”')}</span> heißt es trotzdem, weil die Fahrzeit auch von Strecke, Gewicht und Messgenauigkeit abhängt.`, 'ps-hw') : '') : '';
-  return `${kopf}${klein ? P(klein, 'ps-kl') : ''}${satz ? P(`<span data-noi18n>${nb(trTxt(satz))}</span>`, 'ps-sm') : ''}${satz2 ? P(satz2, 'ps-sm') : ''}${c.noDist ? '<button class="btn mt-3 w-full" onclick="applyChk(\'editEv\', 0, \'dash\')">Strecke eintragen</button>' : ''}${pcLimHtml(c.lmt)}${kasten}${kurve}${band}
+  const knapp = ev && mk === 'Knapp' && need > (c.base0 || c.base).hi, warum = `<span data-noi18n>${wkL('„Knapp“', '“Tight”')}</span> heißt es trotzdem, weil die Fahrzeit auch von Strecke, Gewicht und Messgenauigkeit abhängt.`;
+  const band = np ? '' : D.kurz ? (knapp ? P(`Dein Ziel liegt über der Prognose. ${warum}`, 'ps-hw') : '') : D.n ? P(`Farbiger Bereich: So unterschiedlich sprechen Menschen auf dasselbe Training an. Grobe Faustregel, keine Garantie.${ev && tgt && c.verdict ? ' Das Urteil richtet sich nach der Fahrzeit, nicht nach diesem Bereich.' : ''}`, 'ps-xs') + (knapp ? P(`Dein Ziel liegt über dem farbigen Bereich. ${warum}`, 'ps-hw') : '') : '';
+  return `${kopf}${klein ? P(lang() === 'en' ? `<span data-noi18n>${nb(trTxt(klein))}</span>` : klein, 'ps-kl') : ''}${satz ? P(`<span data-noi18n>${nb(trTxt(satz))}</span>`, 'ps-sm') : ''}${satz2 ? P(satz2, 'ps-sm') : ''}${c.noDist ? '<button class="btn mt-3 w-full" onclick="applyChk(\'editEv\', 0, \'dash\')">Strecke eintragen</button>' : ''}${psTag0(p) && c.rg && !/Spanne der Fahrzeit \(/.test(satz) ? P(psSpanne(c), 'ps-xs') : ''}${pcLimHtml(c.lmt)}${kasten}${kurve}${band}
     ${P(np ? 'Die Prognose rechnet mit den geplanten Stunden. Ausgefallene Wochen zieht sie nicht ab.' : 'Die Prognose rechnet ab deinem heutigen FTP mit den geplanten Stunden. Ausgefallene Wochen zieht sie nicht ab.', 'ps-xs')}${alt ? P(`Dein FTP-Wert ist vom ${fmt(alt)}. Fortschritte seitdem kennt die Prognose noch nicht.`, 'ps-xs') : ''}`;
 }
+const psSpanne = c => `Spanne der Fahrzeit: ${hm2(c.rg.lo)} bis ${hm2(c.rg.hi)} Std.`;
 /* Offene Abschnitte der Seite bleiben über render() offen (nur im Speicher) */
 const psAuf = {};
 const psFold = (k, t, u, inn) => `<details class="ckd"${psAuf[k] ? ' open' : ''} ontoggle="psAuf.${k}=this.open"><summary><span>${t}<em>${u}</em></span></summary><div class="ckb">${inn}</div></details>`;
@@ -176,13 +204,13 @@ const psFold = (k, t, u, inn) => `<details class="ckd"${psAuf[k] ? ' open' : ''}
 function psCheck(p, c, T){
   const D = psFtpD(p, c), ev = p.goal === 'event', np = noPwr() && p.goal !== 'ftp', nah = psNah(p), kopf = need => `<section class="panel p-4" id="fx-pc">${psKopf(p, c, D, need)}</section>`; if (D.vorbei) return kopf(0);
   const need = ev ? (pcTgt(p) && c.verdict && c.sc[0].t ? egNeed(p, pcTgt(p), c.tev, c.pen, egDraft(p)) : 0) : p.goal === 'ftp' ? +p.ftpTarget || 0 : 0;
-  const spanne = c.rg ? `<p class="ps-xs">Erwartete Zielzeit mit deinem Plan: ${hm2(c.sc[0].t)} Std. (${hm2(c.rg.lo)} bis ${hm2(c.rg.hi)} Std.)</p><p class="ps-xs">${pcWhy(c.rg)}${c.rg.rough && !nah ? ' Grobe Schätzung: Mit einem Fitness-Check und deinem Gewicht wird sie deutlich genauer.' : ''}</p>` : '';
-  const weg = np ? (spanne ? `<section class="panel mt-3 p-4"><h2 class="eyebrow">So kommt die Prognose zustande</h2>${spanne}</section>` : '') : psWeg(p, c, need, spanne);
-  const knopf = `${c.verdict && c.verdict !== 'ok' ? '<button class="btn mt-3 w-full" onclick="openGoal(\'dash\')">Optionen mit Empfehlung ansehen</button>' : ''}${c.prog && c.rg ? `<button class="btn mt-3 w-full" onclick="pcSetTgt('${ja(hm2(c.rg.mid))}', 'dash')">Zielzeit festlegen</button>` : ''}${goalMsg ? `<p class="mt-2 text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
+  const spanne = c.rg ? `<p class="ps-xs">${psSpanne(c)}</p>` : '', knCl = nah ? 'ghost mt-3 w-full' : 'btn mt-3 w-full', knSt = nah ? ' style="min-height:44px"' : '';
+  const weg = psTag0(p) ? '' : np ? (spanne ? `<section class="panel mt-3 p-4"><h2 class="eyebrow">So kommt die Prognose zustande</h2>${spanne}</section>` : '') : psWeg(p, c, need, spanne);
+  const knopf = `${c.verdict && c.verdict !== 'ok' ? `<button class="${knCl}"${knSt} onclick="openGoal('dash')">Optionen mit Empfehlung ansehen</button>` : ''}${c.prog && c.rg ? `<button class="${knCl}"${knSt} onclick="pcSetTgt('${ja(hm2(c.rg.mid))}', 'dash')">Zielzeit festlegen</button>` : ''}${goalMsg ? `<p class="mt-2 text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
   const ruhe = nah ? `<section class="panel mt-3 p-4"><h2 class="font-semibold">Jetzt zählt Erholung, nicht mehr Training.</h2><p class="mt-1 text-sm">${ev ? 'Für dieses Event ändert zusätzliches Training kaum noch etwas. Geh frisch an den Start und teil dir die Kraft nach dem Pacing-Plan ein.' : 'Für diesen Termin ändert zusätzliches Training kaum noch etwas. Geh ausgeruht in den Test.'}</p></section>` : '';
-  const wie = nah || c.ack ? '' : c.verdict === 'high' ? 'Kein Grund zur Sorge: Unten findest du Wege, wie du dein Ziel erreichst oder ein starkes Zwischenziel setzt.' : c.verdict === 'mid' ? 'Du bist nah dran. Mit den Hinweisen unten machst du es sicherer.' : '';
+  const wie = nah || c.ack ? '' : c.verdict === 'high' ? 'Kein Grund zur Sorge: Unten findest du Wege, wie du dein Ziel erreichst oder ein starkes Zwischenziel setzt.' : '';
   const intB = c.intOn ? `<div class="mt-3 flex flex-wrap items-center gap-2 p-3 text-sm" style="background:var(--tint);border:1px solid var(--line)"><span class="flex-1"><b>Aktiv: Intensität statt Umfang.</b> 2 bis 3 harte Einheiten pro Woche bei gleicher Wochenzeit, dafür weniger lockere Grundlage.</span><button class="ghost !py-1.5 text-sm" onclick="applyChk('intF', 0, 'dash')">Zurücknehmen</button></div>` : '';
-  const hin = `<section class="panel mt-3 p-4"><h2 class="font-semibold">${T.sai ? `Hinweise und Maßnahmen zum Saisonhöhepunkt <span data-noi18n>${esc(p.eventName || '')}</span>` : 'Hinweise und Maßnahmen'}</h2>${wie ? `<p class="mt-1 text-sm">${wie}</p>` : ''}${c.notes.some(n => (n.acts || [n.act]).some(a => a && PS_MEHR.includes(a[0]))) ? psErst(p) : ''}${intB}${T.nts ? `<ul class="mt-2 space-y-2">${T.nts}</ul>` : c.noDist || nah ? '' : '<p class="mt-2 text-sm" style="color:var(--ok)">✓ Umfang und Long Ride passen zum Ziel.</p>'}</section>`;
-  const mehr = `<section class="panel ps-mehr mt-3 p-4">${seasonCheckHtml(p, 'dash', T.sai)}${T.lev}${psFold('tbl', nah ? 'Tabelle und Rechenweg' : 'Ergebnisausblick', nah ? 'So rechnet der Plan-Check' : ev ? kofJung(p) ? 'Tabelle je Szenario und Rechenweg' : 'Zielzeit je nach Szenario: Umfang, Intensität, Gewicht, Windschatten' : 'Tabelle je Szenario und Rechenweg', (np && !c.sc[0].t ? '' : T.tbl) + T.how)}</section>`;
-  return kopf(need) + weg + knopf + ruhe + psSzen(p, c) + (T.nts || intB || !(c.noDist || nah) ? hin : '') + mehr;
+  const hin = `<section class="panel mt-3 p-4"><h2 class="font-semibold">${T.sai ? `Hinweise und Maßnahmen zum Saisonhöhepunkt <span data-noi18n>${esc(p.eventName || '')}</span>` : 'Hinweise und Maßnahmen'}</h2>${wie ? `<p class="mt-1 text-sm">${wie}</p>` : ''}${c.notes.some(n => (n.acts || [n.act]).some(a => a && PS_MEHR.includes(a[0]))) ? psErst(p) : ''}${intB}${c.aus ? psSpaeter(p) : ''}${T.nts ? `<ul class="mt-2 space-y-2">${T.nts}</ul>` : c.noDist || nah || c.aus ? '' : '<p class="mt-2 text-sm" style="color:var(--ok)">✓ Umfang und Long Ride passen zum Ziel.</p>'}</section>`;
+  const mehr = `<section class="panel ps-mehr mt-3 p-4">${seasonCheckHtml(p, 'dash', T.sai)}${T.lev}${psFold('tbl', nah ? 'Tabelle und Rechenweg' : 'Ergebnisausblick', nah || (np && !c.sc[0].t) ? 'So rechnet der Plan-Check' : ev ? kofJung(p) || c.aus ? 'Tabelle je Szenario und Rechenweg' : 'Zielzeit je nach Szenario: Umfang, Intensität, Gewicht, Windschatten' : 'Tabelle je Szenario und Rechenweg', (np && !c.sc[0].t ? '' : T.tbl) + T.how)}</section>`;
+  return kopf(need) + ruhe + weg + knopf + psSzen(p, c) + (T.nts || intB || !(c.noDist || nah) ? hin : '') + mehr;
 }
