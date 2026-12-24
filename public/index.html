@@ -13009,7 +13009,7 @@ function vo2rUi(){
    Ein render() mittendrin setzt an derselben Stelle fort; fertig bleibt fertig, auch mit neuen Daten. Verschwindet die Grafik (andere Seite,
    zugeklappt durch render), beginnt sie beim nächsten Mal neu. „Bewegung reduzieren“, ältere Browser, Druck, Fehler: sofort das Endbild.
    Neue Grafik: eine Zeile in GA_REG (bzw. mit Grund in GA_AUS), sonst nichts. */
-const GA_MS = 900, GA_MAX = 60;
+const GA_MS = 900, GA_MAX = 110;
 /* Arten: Anfangs-Keyframe, Klasse für den Fixpunkt, Beginn, Dauer, Staffelung aller Teile zusammen, Verlauf
    z durchgezogene Linie zeichnen (gestrichelte und non-scaling-stroke nur einblenden) · b Fläche einblenden · e Einzelheiten am Ende einblenden
    y Balken wächst nach oben (mit o.nul: unter der Nulllinie nach unten) · u wächst nach unten · x wächst nach rechts · n gestapelte Teile nacheinander, ohne Lücke
@@ -13041,8 +13041,8 @@ const GA_REG = [
   ['.mm-cv', {z:'.mm-pa,.mm-p8', e:'.mm-ftp'}, {k:() => [mmPer, mmUnit, mmCf, mmCt]}],
   ['.mm-seg', {x:':scope>i'}, {s:40}],
   /* VO2max (27d), Gesundheit (25b) */
-  ['.v2-ch', {b:'.v2-tb', z:'.v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl)', e:'.v2-F.v2-tr,.v2-GAl,.v2-fw,.v2-gw>g,:scope>g:not(.v2-fw):not(.v2-gw),.hg-chip,.hg-chipt'}, {k:() => [vo2RngNow(), vo2Unit_]}],
-  ['.hg-ch', {b:'.hg-band,.hg-bandl,.hg-ref', y:'.hg-bar', z:'.hg-ln', e:'.hg-gap,.hg-pt,.hg-end,.hg-chip,.hg-chipt'}, {k:() => hgRng, v:1}],
+  ['.v2-ch', {b:'.v2-tb', z:'.v2-tr:not(.v2-F):not(.v2-FR):not(.v2-GAl)', e:'.v2-F.v2-tr,.v2-GAl,.v2-fw:not(.v2-aus),.v2-gw:not(.v2-aus)>g,:scope>g:not(.v2-fw):not(.v2-gw)'}, {k:() => [vo2RngNow(), vo2Unit_]}],
+  ['.hg-ch', {b:'.hg-band,.hg-bandl,.hg-ref', y:'.hg-bar', z:'.hg-ln', e:'.hg-gap,.hg-pt,.hg-end'}, {k:() => hgRng, v:1}],
   ['.hg-stp', {n:':scope>rect'}],
   /* Fortschritt: Verlauf und Umfang (20), Gewicht und FTP (38), Kacheln (30a), Fitness-Checks (06) */
   ['.ga-ftp', {b:'.band', z:'.ftpl', e:'.goal,.tdot'}],
@@ -13078,12 +13078,12 @@ const GA_AUS = [
   ['[role=progressbar]', 'Fortschritt eines laufenden Imports: zeigt echte Arbeit'],
   ['#sqRing', 'Uhr der Übungssequenz, läuft mit der Zeit'],
   ['.ga-note', 'fester Ring um die Note, stellt keinen Wert dar'],
-  ['.exbox svg,.exmedia,video', 'Übungsbilder und -videos'],
+  ['.exf svg,.exmedia,video', 'Übungsbilder und -videos'],
   ['.hg-lz,.wk-leg svg,.v2-lgk svg,.v2-chip svg', 'Zeichen in Legenden und Knöpfen'],
   ['svg[viewBox="0 0 24 24"],svg[viewBox="0 0 28 28"],svg[viewBox="0 0 38 24"]', 'Symbole']
 ];
 /* Zustand je Grafik: Schlüssel → {t: null wartet, Zahl Startzeit, −1 fertig; ms Dauer}. gaR laufende und wartende Grafiken, gaO Beobachter */
-const gaZ = new Map(); let gaR = [], gaO = [], gaW = 0;
+const gaZ = new Map(); let gaR = [], gaO = [], gaW = [];
 const gaRuhe = () => { try { return !window.IntersectionObserver || !Element.prototype.animate || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; } };
 /* Ansicht: Seite, Woche, auf der Tageskarte der gewählte Tag, Dialog, nächste feste id (Zähler wie vz1, wk1 zählen nicht) */
 function gaOrt(el){
@@ -13109,7 +13109,7 @@ function gaLauf(){
 /* Animationen einer Grafik anlegen, angehalten bei 0. n: wievielte Grafik dieser Art an diesem Ort */
 function gaBau(el, T, o, n){
   let G = Object.keys(T).map(a => [a, [...el.querySelectorAll(T[a])]]).filter(g => g[1].length); if (!G.length) return null;
-  if (!o.v && G.reduce((s, g) => s + g[1].length, 0) > GA_MAX) G = [['b', [el]]];
+  if (!o.v && G.reduce((s, g) => s + g[1].length, 0) > GA_MAX) G = [['b', G.flatMap(g => g[1])]]; /* sehr viele Teile: gemeinsam einblenden, Achsen und Zahlen stehen */
   const r = {el, A:[], weg:[], ms:0, T:0, aus:false}, vs = Math.min(n, 8) * (o.s || 0), nl = o.nul && el.querySelector(o.nul), y0 = nl ? +nl.getAttribute('y1') - .05 : null;
   try { G.forEach(([a, L]) => { const [kf, cls, d0, l, st, ea] = GA_ART[a], m = L.length, sch = m > 1 ? Math.min(60, st / (m - 1)) : 0;
     /* gestapelt: jeder Teil beginnt, wo der vorige endet, seine Dauer entspricht seiner Breite */
@@ -13123,19 +13123,18 @@ function gaBau(el, T, o, n){
   } catch (e) { gaEnde(r); throw e; }
   return r;
 }
-function gaStart(r, v){ if (r.aus) return; r.z.t = performance.now() - v; r.A.forEach(a => { a.currentTime = v; a.play(); }); r.T = setTimeout(() => gaEnde(r), Math.max(0, r.ms - v) + 40); }
+function gaStart(r, v){ if (r.aus) return; r.z.t = performance.now() - v; r.A.forEach(a => { a.currentTime = v; if (v < a.effect.getComputedTiming().endTime) a.play(); }); /* play() spult Fertiges auf den Anfang zurück */ r.T = setTimeout(() => gaEnde(r), Math.max(0, r.ms - v) + 40); }
 /* Endbild einer Grafik; auch beim Berühren, solange sie sich aufbaut */
 function gaEnde(r){ if (r.aus) return; r.aus = true; clearTimeout(r.T); r.A.forEach(a => { try { a.cancel(); } catch (e) { elog(e); } }); r.weg.forEach(f => f()); if (r.z) r.z.t = -1; gaR = gaR.filter(q => q !== r); }
-function gaZu(){ clearTimeout(gaW); gaO.forEach(o => o.disconnect()); gaO = []; }
+function gaZu(){ gaW.forEach(clearTimeout); gaW = []; gaO.forEach(o => o.disconnect()); gaO = []; }
 /* Alles sofort fertig zeigen */
 function gaFertig(){ gaZu(); gaR.slice().forEach(gaEnde); }
 /* Start, sobald sichtbar. Auf der Seite zählen die untersten 60 pt nicht (dort liegt die Leiste), im Dialog schon */
 function gaBeob(L){
-  const f = (E, O) => { clearTimeout(gaW); E.forEach(e => { if (!e.isIntersecting) return; O.unobserve(e.target); const r = gaR.find(q => q.el === e.target); if (r && r.z.t === null) gaStart(r, 0); }); };
+  const f = (E, O) => { clearTimeout(O.gaT); E.forEach(e => { if (!e.isIntersecting) return; O.unobserve(e.target); const r = gaR.find(q => q.el === e.target); if (r && r.z.t === null) gaStart(r, 0); }); };
   [[L.filter(r => !r.el.closest('[role=dialog]')), '0px 0px -60px 0px'], [L.filter(r => r.el.closest('[role=dialog]')), '0px']].forEach(([R, rootMargin]) => { if (!R.length) return;
     const o = {threshold:.3, rootMargin}; let O; try { O = new IntersectionObserver(f, {...o, root:document}); } catch (e) { O = new IntersectionObserver(f, o); } /* ältere Safari kennen document als root nicht */
-    gaO.push(O); R.forEach(r => O.observe(r.el)); });
-  gaW = setTimeout(gaFertig, 1500); /* der Beobachter meldet sich immer gleich einmal; bleibt das aus, sofort alles zeigen */
+    gaO.push(O); gaW.push(O.gaT = setTimeout(() => R.filter(r => r.z.t === null).forEach(gaEnde), 1500)); R.forEach(r => O.observe(r.el)); }); /* der Beobachter meldet sich immer gleich einmal; bleibt das aus, sofort alles zeigen */
 }
 try {
   window.addEventListener('beforeprint', gaFertig);
