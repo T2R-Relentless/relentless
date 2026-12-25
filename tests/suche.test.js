@@ -27,7 +27,7 @@ test('Stichproben Deutsch: Begriff führt zum richtigen Ziel', async () => {
   const knie = srKeys(a, 'knie'); ok(knie.slice(0, 4).some(k => k === 'ex' || k === 'mob'), 'knie → Kraftübungen oder Mobilität weit oben: ' + knie);
   ok(knie.every(k => /^ex|^mob$|^seq$|^sq[kt]$/.test(k)), 'knie → nur Übungsthemen: ' + knie);
   /* F84: neue und frühere Namen */
-  for (const [q, k] of [['datensicherung', 'backup'], ['export', 'exp'], ['fahrten analysieren', 'rides'], ['alltag', 'set-ali'], ['planstart', 'shift'], ['leistungsmesser', 'set-hr'], ['übungsablauf und töne', 'set-sq'], ['hilfe', 'set-lang'], ['fehlerprotokoll', 'set-lang'], ['training übertragen', 'export'], ['mein event', 'event']]) ok(srKeys(a, q).slice(0, 3).includes(k), q + ': ' + srKeys(a, q));
+  for (const [q, k] of [['datensicherung', 'backup'], ['export', 'exp'], ['fahrten analysieren', 'rides'], ['alltag', 'set-ali'], ['planstart', 'shift'], ['leistungsmesser', 'set-hr'], ['übungsablauf und töne', 'set-sq'], ['hilfe', 'set-lang'], ['fehlerprotokoll', 'set-lang'], ['training übertragen', 'exp'], ['mein event', 'event']]) ok(srKeys(a, q).slice(0, 3).includes(k), q + ': ' + srKeys(a, q));
   eq(top('urlaub'), 'vac'); eq(top('logbuch'), 'logbook'); ok(/^w-|^wvor$|^fuel$/.test(top('ernährung')), 'ernährung → Ernährungsthema: ' + top('ernährung')); eq(top('ernaehrung'), top('ernährung'), 'Umschreibung ae wie Umlaut');
   eq(srKeys(a, 'xyzgibtsnicht'), [], 'kein Treffer'); ok(srKeys(a, 'e').length <= 8, 'höchstens 8 Treffer'); eq(srKeys(a, '   '), []);
   ok(srKeys(a, 'garmin wochenpaket').includes('fw'), 'mehrere Wörter'); eq(srKeys(a, 'garmin xyz'), [], 'jedes Wort muss passen');
@@ -183,4 +183,13 @@ test('F73: „coach“, „caden“ und „persönlicher coach“ finden die Coa
   for (const q of ['coach', 'caden', 'persönlicher coach', 'coach caden']) { const k = srKeys(a, q); ok(k.includes('set-coach') || k.includes('coach'), q + ': ' + k);
     const T = a.$(`srFind(${JSON.stringify(q)}).map(h => h.t)`).filter(t => t === 'Coach Caden'); ok(T.length === 1, q + ': genau ein Treffer „Coach Caden“: ' + T.length); }
   await a.en(); ok(srKeys(a, 'caden').length > 0, 'EN'); a.noErrors();
+});
+
+test('Suche: genauer Menüname steht oben, Export nur einmal, früherer Name der Datensicherung (F84)', async () => {
+  const a = await boot(); makePlan(a); a.page('more');
+  const t = q => a.$(`srFind(${JSON.stringify(q)}).map(h => h.t)`);
+  eq(t('Garmin Connect')[0], 'Garmin Connect'); eq(t('Datensicherung')[0], 'Datensicherung');
+  const x = t('Export'); ok(x.includes('Training übertragen') && !x.includes('Export'), 'kein alter Name: ' + x.join(', '));
+  ok(t('Pläne und Sicherung').includes('Datensicherung'), 'früherer Name findet die Datensicherung');
+  await a.en(); a.page('more'); eq(a.$(`trTxt(srFind('Exercises')[0].t)`), 'Exercises'); eq(a.$(`trTxt(srFind('Backup')[0].t)`), 'Backup'); a.noErrors();
 });

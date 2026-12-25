@@ -67,3 +67,9 @@ test('Plan-Check und Gesamtplan unter Fortschritt und auf Heute', async () => {
   a.w.dykSt(); await a.tick(120); eq(a.$('pg'), 'state', 'Hinweis führt zu Fortschritt'); ok(a.$(`!!document.getElementById('fx-stplan')`), 'Anker vorhanden');
   ok(a.$(`DYK.some(t => t[0] === 'f37' && t[3] === 'dykSt()')`) && a.$(`!!WN_DATA['225']`), 'Hinweis und Neuigkeiten'); a.noErrors();
 });
+
+test('Offene Fahrt: Die Zeile sagt, was fehlt, nicht nur in Rot (F84)', async () => {
+  const a = await boot(); makePlan(a, MM_EV); a.$('S.pending = true'); a.page('more');
+  ok(/Befinden zur letzten Fahrt fehlt/.test(a.text()), 'deutsch'); await a.en(); a.page('more');
+  ok(/How you felt after your last ride is missing/.test(a.text()), 'englisch'); a.noErrors();
+});

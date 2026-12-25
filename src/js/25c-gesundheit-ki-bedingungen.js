@@ -39,8 +39,8 @@ function gmBedBox(){
 }
 /* Schon verbunden, Hinweis noch nicht bestätigt: einmalige Karte. Bis zur Bestätigung ruht der Abgleich. */
 function gmBedOffen(){ try { return !!gmMode() && !gmBedOk(); } catch (e) { elog(e); return false; } }
-/* Kurzfassung für „Heute“; der ganze Hinweis mit dem Verweis auf Garmins Bedingungen steht in den Einstellungen */
-const GM_BED_KURZ = '<p class="mt-1 text-sm">Garmin sieht den persönlichen API-Schlüssel nur für eigene Anwendungen zum eigenen Gebrauch vor und kann ihn sperren. <button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:inherit" onclick="gmBedMehr()">Ganzen Hinweis in den Einstellungen lesen</button></p>';
+/* Kurzfassung für „Heute“; der ganze Hinweis mit dem Verweis auf Garmins Bedingungen steht unter Mehr → Garmin Connect */
+const GM_BED_KURZ = '<p class="mt-1 text-sm">Garmin sieht den persönlichen API-Schlüssel nur für eigene Anwendungen zum eigenen Gebrauch vor und kann ihn sperren. <button class="underline" style="min-height:44px;background:none;border:0;padding:0;color:inherit" onclick="gmBedMehr()">Ganzen Hinweis lesen</button></p>';
 function gmBedMehr(){ navGo('more'); goPg('settings'); goPg('set-gm'); dykFocus(null, '#fx-gmbedk'); }
 function gmBedTrennen(){ gmWipeAsk = true; navGo('more'); goPg('settings'); goPg('set-gm'); dykFocus(null, '[role=alertdialog]'); }
 function gmBedKarte(inSet){

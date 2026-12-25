@@ -59,7 +59,7 @@ function nvKnopf(T){
 }
 /* Deutsche Titel mit langen Wörtern: weiche Trennstellen erst beim Anzeigen (wie rcTitelHy), T bleibt Schlüssel für Übersetzung und Suche.
    Vorgelesen wird der Titel ohne Trennzeichen (aria-label). Liefert die ganze Überschrift */
-const NV_HY = /(Ernährungs(?=strategie)|Anforderungs(?=profil)|Saison(?=übersicht)|Leistungs(?=profil)|Morgen(?=werte)|Gesundheits(?=hinweis)|Trainings(?=tage)|Watt(?=messer)|hoch(?=laden)|über(?=tragen)|Daten(?=schutz|sicherung)|Darstel(?=lung))/g;
+const NV_HY = /(Ernährungs(?=strategie)|Anforderungs(?=profil)|Saison(?=übersicht)|Leistungs(?=profil)|Morgen(?=werte)|Gesundheits(?=hinweis)|Trainings(?=tage)|Daten(?=schutz|sicherung)|Darstel(?=lung))/g;
 function nvTitel(t){
   const s = lang() === 'de' ? t.replace(NV_HY, '$1\u00ad') : t, hy = s !== t;
   return `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl"${hy ? ` data-noi18n aria-label="${esc(t)}"` : ''}>${hy ? esc(s) : t}</h1>`;

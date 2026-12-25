@@ -19,7 +19,7 @@ const SR_T = {
   day:'Tag sperren', move:'Einheit verschieben', variant:'Andere Variante', woplan:'Tage tauschen', rd:'Lockere Zusatzfahrt', commute:'Pendeln', impcmp:'Wochenbilanz',
   ms:'Fitness-Checks', check:'Plan-Check', subs:'Rennen der Saison', evedit:'Events bearbeiten', lim:'Zeitlimit des Events', evall:'Einschätzung je Rennen', tpshort:'Zwei Rennen kurz nacheinander',
   form:'Formkurve', pb:'Bestwerte', mmprof:'Leistungsprofil', vo2:'VO2max', tsslb:'Trainingsbelastung (TSS)', logbook:'Logbuch', up:'Fahrt hochladen', trace:'Fahrtbewertung', route:'Höhenprofil',
-  mfday:'Zwei Fahrten an einem Tag', ex:'Kraftübungen', mob:'Mobilitätsroutinen', seq:'Übungsablauf mit Tönen', sci:'Wissen', exp:'Export', fw:'Wochenpaket für Garmin', garmin:'Garmin Connect verbinden',
+  mfday:'Zwei Fahrten an einem Tag', ex:'Kraftübungen', mob:'Mobilitätsroutinen', seq:'Übungsablauf mit Tönen', sci:'Wissen', exp:'Training übertragen', fw:'Wochenpaket für Garmin', garmin:'Garmin Connect verbinden',
   imp:'Ältere Garmin-Fahrten importieren', backup:'Sicherung speichern', bkcloud:'Sicherung in der Cloud', plans:'Meine Pläne', coauto:'Automatische Entlastung', copu:'Morgennachricht des Coachs', coname:'Vorname für den Coach',
   wkprof:'Ablauf der Einheit als Grafik', seasonchk:'Saison-Check', sqk:'Takt bei Übungen', sqt:'Hinweise in der Übungssequenz', vo2h:'Bestwerte nachrechnen', rzday:'Tageswahl auf Reisen',
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
@@ -47,6 +47,7 @@ const SR_W = {'w-calc':['Dein Verpflegungsrechner', 'Persönliche Mengen für he
 const SR_SYN = [
   [['hr', 'set-hr', 'pulshin'], 'puls herzfrequenz hf hfmax heart rate hr bpm schwellenpuls lthr'],
   [['backup', 'bkcloud'], 'backup sicherung sichern datensicherung daten restore wiederherstellen'],
+  [['backup'], 'plaene und sicherung'], /* früherer Name (bis F84) */
   [['dark', 'set-lang'], 'dark dunkel darkmode nachtmodus design hell light theme'],
   [['tire', 'tool-tire'], 'reifen tire tyre luftdruck psi'],
   [['ex', 'mob', 'seq', 'sqk', 'sqt'], 'knie knee ruecken back dehnen stretching kraft strength gym'],
@@ -130,7 +131,7 @@ function srIndex(){
   /* Übungen mit Grafik */
   Object.entries(EXI).forEach(([id, e]) => { if (e && e.t) add('ex-' + id, 'ex', e.t, e.m ? 'Trainiert: ' + e.m : '', () => openEx(id), 'ex'); });
   const en = lang() === 'en', tr = s => en ? s + ' ' + trTxt(s) : s;
-  out.forEach(h => { h.nt = srNorm(tr(h.t)); h.nw = srNorm(syn[h.k] || ''); h.ns = srNorm(tr(h.s)); });
+  out.forEach(h => { h.nt = srNorm(tr(h.t)); h.nx = [h.t, en ? trTxt(h.t) : h.t].map(s => srNorm(s).trim()); h.nw = srNorm(syn[h.k] || ''); h.ns = srNorm(tr(h.s)); });
   return (srIdxC = out);
 }
 const srEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -142,7 +143,7 @@ function srScore(h, toks, q){
     const v = re.test(h.nt) ? 10 : re.test(h.nw) ? 6 : re.test(h.ns) ? 3 : mid && h.nt.includes(tk) ? 4 : mid && h.nw.includes(tk) ? 2 : mid && h.ns.includes(tk) ? 1 : 0;
     if (!v) return 0; sum += v;
   }
-  return sum + (h.nt.startsWith(q) ? 5 : 0);
+  return sum + (h.nt.startsWith(q) ? 5 : 0) + (h.nx.includes(q) ? 50 : 0); /* genauer Name zuerst */
 }
 function srFind(q){
   const n = srNorm(q).trim(); if (!n) return [];

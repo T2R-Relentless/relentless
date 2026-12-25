@@ -97,7 +97,7 @@ function morePage(){
   const ev = p.goal === 'event' ? row('event', 'Mein Event', mrEvSub(p)) : '';
   return srUi()
     + iaGrp('Plan', ev + row('plans', 'Meine Pläne', 'Anpassen, wechseln oder neu anlegen') + ms + cy)
-    + iaGrp('Fahrten und Geräte', row('rides', 'Fahrten hochladen', rN ? rN + ' hochgeladen' : 'Einheiten auswerten lassen', S.pending ? '#c0392b' : null) + row('set-gm', 'Garmin Connect', iaGmSub()) + row('export', 'Training übertragen', 'In Kalender, Zwift oder Garmin-Gerät'))
+    + iaGrp('Fahrten und Geräte', row('rides', 'Fahrten hochladen', S.pending ? 'Befinden zur letzten Fahrt fehlt' : rN ? rN + ' hochgeladen' : 'Einheiten auswerten lassen', S.pending ? '#c0392b' : null) + row('set-gm', 'Garmin Connect', iaGmSub()) + row('export', 'Training übertragen', 'In Kalender, Zwift oder Garmin-Gerät'))
     + iaGrp('Nachschlagen', row('ex', 'Übungen', `${exN} Übungen mit Grafik`) + row('science', 'Wissen', 'Ernährung, Training, Gesundheit') + row('tool-tire', 'Reifendruck', 'Startwert vorn und hinten für dein Rad'))
     + iaGrp('App', row('settings', 'Einstellungen', 'Körperwerte, Trainingstage, Sprache, Töne') + row('backup', 'Datensicherung', S.bkAt ? `Letzte Sicherung am ${fmt(lstr(new Date(S.bkAt)))}` : 'Noch keine Sicherung', S.bkAt ? null : '#c2410c') + team + lgl);
 }
