@@ -8,7 +8,7 @@
      Dunkel: dunkel-lila (--coachCard) mit hellem Text (--coachInk). Gemessen auf #1f1036: Text 15,0:1, gedämpft 9,5:1, Lila 6,7:1,
      Warntext 12,3:1, Grün 11,6:1, „Zustimmen“ (#1f1036 auf #c084fc) 6,7:1, Rand 3,3:1. Auf den inneren Kästen (#2b1650 bzw.
      Pro-Kasten #160b28) jeweils ≥ 5,9:1. */
-  html{scroll-padding-top:env(safe-area-inset-top,0px)}
+  html{scroll-padding-top:calc(max(env(safe-area-inset-top,0px),var(--nvb,0px)) + var(--nvh,0px))}
   body{background:var(--bg);color:var(--ink);font-family:'Geist',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;margin:0;-webkit-tap-highlight-color:transparent}
   .hd{font-family:'Arial Black',Impact,'Geist',sans-serif;font-weight:900!important;letter-spacing:-.02em;text-transform:uppercase}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:0;box-shadow:0 1px 0 rgba(11,28,73,.04)}
@@ -434,7 +434,7 @@
      Die Obergrenze 100lvh verhindert, dass die Seite scrollt, sobald der Bereich stimmt. Dafür darf html nicht overflow:hidden haben. */
   html.sa-wrap{padding-top:0;height:100%;min-height:min(100lvh, calc(100% + env(safe-area-inset-top,0px)));overscroll-behavior:none}
   html.sa-wrap body{height:100%;overflow:hidden}
-  html.sa-wrap #sc{position:fixed;top:var(--sat);left:0;right:0;bottom:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+  html.sa-wrap #sc{position:fixed;top:var(--sat);left:0;right:0;bottom:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;scroll-padding-top:calc(var(--nvb,0px) + var(--nvh,0px))}
   /* F18: Verlaufsgrafik im Logbuch */
   /* F28 Formkurve */
   .vz-card{padding:16px 12px}
@@ -1248,13 +1248,17 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-start{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:12px;font-size:14px;font-weight:600}.eg-start>span{white-space:nowrap}.eg-start>span:first-child{display:flex;align-items:center;gap:8px}.eg-start>span>span{display:block}.eg-start .inp{width:auto}.eg-kv em{font-style:normal}
 .eg-vb{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px}.eg-vb>.fic{flex:none;color:var(--teal)}
 .eg-kb .eg-mk{stroke:var(--panel);stroke-width:2;paint-order:stroke}
-.eg-lei{position:sticky;top:0;height:0;z-index:20;visibility:hidden}.eg-lei.on{visibility:visible}html:not(.sa-wrap) .eg-lei{top:env(safe-area-inset-top,0px)}.eg-lei>div{height:44px;margin:0 -16px;padding:8px 16px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+.eg-lei{position:sticky;top:calc(var(--nvb,0px) + var(--nvh,0px));height:0;z-index:20;visibility:hidden}.eg-lei.on{visibility:visible}html:not(.sa-wrap) .eg-lei{top:calc(max(env(safe-area-inset-top,0px),var(--nvb,0px)) + var(--nvh,0px))}.eg-lei>div{height:44px;margin:0 -16px;padding:8px 16px 0;background:var(--panel);border-bottom:1px solid var(--line)}
 .eg-lei p{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;color:var(--mute)}.eg-lei b{color:var(--ink);font-size:16px}.eg-lei i{display:block;height:4px;background:var(--tint)}.eg-lei>div>i{margin-top:6px}.eg-lei i>i{background:var(--teal)}
 #eg-lade [data-f]{scroll-margin-top:56px;scroll-margin-bottom:12px}#fx-laden{scroll-margin-top:12px}#fx-laden.dyk-hit{outline-offset:7px}
 .eg-zu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.eg-zu .eg-ha{grid-template-columns:24px minmax(0,1fr)}.eg-oe{min-width:44px;min-height:52px;padding:8px 0;border:0;background:none;text-align:right;color:var(--ink)}.eg-oe>*{display:block}.eg-oe .eg-we{max-width:none}.eg-ut td:first-child{white-space:nowrap}.eg-oe>span{font-size:12px;font-weight:600;color:var(--teal)}
 /* F83: Zeichen am linken Rand beim Wischen; Fläche immer deckend, der Winkel wird weiß, sobald Loslassen zurückgeht */
 .zw-ind{position:fixed;left:0;top:50%;width:44px;height:64px;margin-top:-32px;display:flex;align-items:center;justify-content:center;background:#071747;color:#fff;border:1px solid rgba(255,255,255,.55);border-left:0;z-index:90;pointer-events:none}.zw-ind svg{opacity:.5;transition:opacity .12s linear}.zw-ind.voll svg{opacity:1}
 @media (prefers-reduced-motion:reduce){.zw-ind svg{transition:none}}
+/* F83: Zeile mit „Zurück“ und Titel haftet oben, unter dem Update-Hinweis (70), über .eg-lei (20). --nvh/--nvb misst nvMess (18). Kein overflow an Elternelementen, sonst haftet sie nicht */
+.nv-kopf{position:sticky;top:max(env(safe-area-inset-top,0px),var(--nvb,0px));z-index:25;display:flex;align-items:center;gap:8px;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 16px}html.sa-wrap .nv-kopf{top:var(--nvb,0px)}
+#app .nv-kopf{margin:10px -16px -4px}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}
+@media print{.nv-kopf{position:static}}
 /* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
 .nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:50%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* F82: Karten und Zeilen, die direkt zur Detailseite führen (Knopf ohne eigenes Aussehen); „›“ nur als Zeichen, nicht vorgelesen */

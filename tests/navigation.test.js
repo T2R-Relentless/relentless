@@ -351,7 +351,7 @@ test('Jede Unterseite hat einen Zurück-Knopf, auch ohne Verlauf', async () => {
 });
 
 test('Hinweis zur Wischgeste: nur in der installierten iPhone-App; Knopf öffnet eine Unterseite mit Fokus auf „Zurück“; Neuigkeit 289; Deutsch und Englisch', async () => {
-  const a = await nvtApp(), D = nvtD(a), t4 = () => a.$("DYK.find(t => t[0] === 'nvw')[4]()"); eq(t4(), false); a.$('zwBoot(true)'); eq(t4(), true); eq(a.$('WN_DATA[289].map(x => [x.ic, x.go, !!WN_IC[x.ic]])'), [['back', 'fn:nvwDyk', true]]);
+  const a = await nvtApp(), D = nvtD(a), t4 = () => a.$("DYK.find(t => t[0] === 'nvw')[4]()"); eq(t4(), false); a.$('zwBoot(true)'); eq(t4(), true); eq(a.$('WN_DATA[289].map(x => [x.ic, x.go, !!WN_IC[x.ic]])'), [['back', 'fn:nvwDyk', true], ['back', null, true]]);
   await nvtTab(a, 4); await nvtGeh(a, "dykGo(DYK.find(t => t[0] === 'nvw')[3])", 150); eq([nvtPg(a), D.activeElement.className.includes('nv-z'), nvtLbl(a)], ['sperf', true, 'Mehr']); ok(nvtSicht(D.activeElement)); ok(zwtWisch(a)); eq(nvtPg(a), 'more');
   eq(a.$("srIdxC = null; srFind('wischen').map(h => h.k)").includes('nvw'), true, 'Suche'); await a.en(); a.w.__iMiss = new Map(); a.$("srIdxC = null; dykPut({cur:'nvw', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); ok(/Swipe from the left edge/.test(D.querySelector('#app').innerText)); eq(a.$("srFind('swipe').map(h => h.k)").includes('nvw'), true); eq([...a.w.__iMiss.keys()].filter(k => /[Ww]isch/.test(k)), []); nvtEnde(a);
 });
@@ -389,4 +389,46 @@ test('Wischgeste: auch Pulswerte, Ruhepuls, HRV, Testwerte und Kohlenhydrate spe
     e.value = '77'; ok(!zwtWisch(a), id + ': gesperrt'); eq(nvtPg(a), 'sperf', id); e.value = vor; ok(zwtWisch(a), id + ': unverändert'); eq(nvtPg(a), 'more', id);
   }
   nvtEnde(a);
+});
+
+/* ---------- F83: Zeile mit „Zurück“ und Titel haftet oben ---------- */
+const nvkR = a => { const k = nvtD(a).querySelector('.nv-kopf'); return k && k.getBoundingClientRect(); };
+const nvkSc = a => nvtSc(a).ownerDocument.documentElement.classList.contains('sa-wrap') ? nvtSc(a) : nvtD(a).scrollingElement;
+
+test('Haftende Zeile: jede Unterseite, App- und Browser-Modus, Deutsch und Englisch: bleibt oben, springt nicht, höchstens zwei Titelzeilen, Knopf ≥ 44 pt', async () => {
+  const a = await nvtApp(), D = nvtD(a), K = a.$("[...new Set([ST_T, RC_T, PP_T, SET_T, EXP_T, EV_T].flatMap(o => Object.keys(o)).concat(['tool-tire', 'lb-ride', 'check', 'event', 'overview', 'rides', 'ex', 'export', 'plans', 'settings', 'science', 'ms']))]"); let zwei = 0, haft = 0; a.$(`lbSel = '${a.w.__rid}'`);
+  for (const [app, en] of [[true, false], [true, true], [false, false]]) { if (en) await a.en(); else if (a.$("lang() === 'en'")) a.w.setLang('de'); D.documentElement.classList.toggle('sa-wrap', app);
+    for (const k of K) { a.$(`navGo('state'); nvEnde(); goPg('${k}'); nvEnde()`); if (nvtPg(a) !== k) continue; const wo = `${k}${en ? ' EN' : ''}${app ? '' : ' Browser'}: `, z = D.querySelector('.nv-kopf'), t = z.querySelector('h1'), b = z.querySelector('.nv-z').getBoundingClientRect(), h = z.offsetHeight, e = nvkSc(a), H = e.scrollHeight;
+      const n = Math.round(t.offsetHeight / parseFloat(a.w.getComputedStyle(t).lineHeight)); ok(n <= 2, wo + n + ' Zeilen'); if (n === 2) zwei++; ok(t.scrollWidth <= t.clientWidth + 1 && z.scrollWidth <= 375, wo + 'Titel zu breit'); ok(b.height >= 44 && b.width >= 44, wo + 'Tippfläche'); ok(z.querySelector('.nv-z svg') && !z.querySelector('.nv-z').textContent.includes('‹'), wo + 'SVG-Winkel');
+      eq(D.documentElement.style.getPropertyValue('--nvh'), h + 'px', wo); e.scrollTop = 400; if (e.scrollTop > 200) { haft++; near(nvkR(a).top, 0, 1, wo + 'haftet'); } eq([z.offsetHeight, e.scrollHeight], [h, H], wo + 'springt nicht'); e.scrollTop = 0; } }
+  ok(zwei > 20 && haft > 40, `geprüft: ${zwei} zweizeilig, ${haft} gescrollt`); nvtEnde(a);
+});
+
+test('Haftende Zeile: Hauptseiten ohne Knopf unverändert, nach einem Sprung haftet nur der Knopf und verdeckt am Seitenanfang nichts', async () => {
+  const a = await nvtApp(), D = nvtD(a), an = a.w.getComputedStyle(D.documentElement); for (let i = 0; i < 5; i++) { await nvtTab(a, i); eq([D.querySelector('.nv-kopf'), an.getPropertyValue('--nvh'), a.$('nvOben()')], [null, '0px', 0], 'Tab ' + i); eq(a.w.getComputedStyle(nvtSc(a)).scrollPaddingTop, '0px'); }
+  await nvtGeh(a, "navGo('state'); nvEnde(); goPg('overview'); nvEnde(); gzZu(6)"); eq([nvtPg(a), nvtLbl(a)], ['week', 'Gesamtplan']); const h2 = D.querySelector('#app h2').getBoundingClientRect(), k = nvkR(a); ok(h2.top >= k.bottom, 'Wochen-Kopfzeile frei'); eq(Math.round(k.height), 57);
+  nvtSc(a).scrollTop = 500; near(nvkR(a).top, 0, 1); eq(await nvtZurueck(a), 'overview'); await nvtGeh(a, "navGo('state'); nvEnde(); nvMerk(true); goPg(null)"); ok(nvkR(a), 'Heute nach Sprung'); nvtSc(a).scrollTop = 400; near(nvkR(a).top, 0, 1); nvtEnde(a);
+});
+
+test('Haftende Zeile: Sprungziele liegen darunter (Hinweise, Event-Karte, Tag, Wissen, Tab-Fokus); Zurück stellt den Scrollstand wieder her', async () => {
+  const a = await nvtApp({subs:[{name:'Kriterium', date:'2026-11-29', prio:'B', dist:60, hm:400}, {name:'Bergrennen', date:'2027-03-14', prio:'B', dist:60, hm:900}]}), D = nvtD(a), id = a.$('S.p.subs[1].id');
+  for (const app of [true, false]) { D.documentElement.classList.toggle('sa-wrap', app); const frei = (e, was) => { const r = e.getBoundingClientRect(), k = nvkR(a); ok(r.top >= k.bottom - 1 && r.top < a.w.innerHeight, `${was}${app ? '' : ' (Browser)'}: ${r.top} unter ${k.bottom}`); };
+    for (const [code, sel] of [["dykSet('settings', 'age')", '#fx-age'], ["dykSet('settings', 'vac')", '#fx-vac'], ["dykSet('check', 'sai')", '#fx-sai'], [`nvEvKarte('${id}')`, `[data-ev="${id}"]`]]) { await nvtGeh(a, "navGo('more'); nvEnde()"); await nvtGeh(a, code, 200); const e = D.querySelector(sel); ok(e, sel); frei(e, sel); }
+    await nvtGeh(a, "navGo('more'); nvEnde(); nvMerk(true); goPg('science'); nvEnde()"); const w = [...D.querySelectorAll('details[id^="w-"]')].slice(-1)[0]; w.scrollIntoView({block:'start', behavior:'instant'}); frei(w, 'Wissen');
+    await nvtGeh(a, "navGo('state'); nvEnde(); goPg('overview')"); nvkSc(a).scrollTop = 260; const y = nvkSc(a).scrollTop; ok(y > 100); await nvtGeh(a, "goPg('event')"); eq(await nvtZurueck(a), 'overview'); near(nvkSc(a).scrollTop, y, 1, 'Scrollstand'); }
+  nvtEnde(a);
+});
+
+test('Haftende Zeile: unter Update-Hinweis und Fenstern, über dem Inhalt; langer Titel wird kleiner; Größenänderung, Schriftgröße und Druck', async () => {
+  const a = await nvtApp(), D = nvtD(a), oben = (x, y) => D.elementFromPoint(x, y);
+  for (const app of [true, false]) { D.documentElement.classList.toggle('sa-wrap', app); await nvtGeh(a, "updNew = true; navGo('state'); nvEnde(); goPg('overview')"); nvkSc(a).scrollTop = 400; const B = D.querySelector('#app>.topb').getBoundingClientRect(), k = nvkR(a); near(B.top, 0, 1); near(k.top, B.bottom, 1, 'direkt unter dem Update-Hinweis'); ok(oben(60, k.top + 28).closest('.nv-z') && oben(300, 10).closest('.topb'), 'beide antippbar');
+    a.$('updNew = false; render()'); nvkSc(a).scrollTop = 400; near(nvkR(a).top, 0, 1); ok(oben(60, 28).closest('.nv-z')); }
+  D.documentElement.classList.add('sa-wrap'); await nvtGeh(a, "openEx(Object.keys(EXI)[0])"); nvtSc(a).scrollTop = 400; ok(oben(60, 28).closest('.exov'), 'Fenster liegt darüber'); await nvtGeh(a, 'closeEx()');
+  /* Titel mit drei und mehr Zeilen: kleinere Schrift statt dritter Zeile; Höhe folgt */
+  const t = D.querySelector('.nv-kopf h1'), h = () => D.documentElement.style.getPropertyValue('--nvh'); t.textContent = 'Herzfrequenz, Leistungsmesser und Trittfrequenz'; await a.tick(80); ok(Math.round(t.offsetHeight / parseFloat(a.w.getComputedStyle(t).lineHeight)) <= 2 && t.style.fontSize, t.style.fontSize + ' ' + t.offsetHeight); eq(h(), D.querySelector('.nv-kopf').offsetHeight + 'px', 'nachgemessen');
+  D.documentElement.style.fontSize = '24px'; await a.tick(80); eq(h(), D.querySelector('.nv-kopf').offsetHeight + 'px', 'große Schrift'); ok(D.documentElement.scrollWidth <= 375 && nvtSc(a).scrollWidth <= 375); D.documentElement.style.fontSize = '';
+  const css = [...D.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(q => q.media && q.media.mediaText === 'print').map(q => q.cssText).join(' '); ok(/\.nv-kopf\s*\{\s*position:\s*static/.test(css), 'Druck');
+  /* nichts dazwischen mit overflow, sonst haftet die Zeile nicht */
+  for (let e = D.querySelector('.nv-kopf').parentElement; e && e.id !== 'sc'; e = e.parentElement) eq(a.w.getComputedStyle(e).overflowY, 'visible', e.id || e.className); nvtEnde(a);
+  { const b = await seasonWithRides(), E = nvtD(b); b.page('sform'); ok(nvkR(b)); b.$("vzSet('full', 1)"); ok(E.querySelector('.vz-fullv') && E.elementFromPoint(60, Math.min(60, nvkR(b).top + 28)).closest('.vz-fullv'), 'Vollbild der Formkurve liegt darüber'); b.$("vzSet('full', 0)"); b.noErrors(); }
 });

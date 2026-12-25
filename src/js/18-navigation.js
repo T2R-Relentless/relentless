@@ -55,8 +55,29 @@ function nvSetz(o){
 const nvZiel = () => NV.length ? NV[NV.length - 1].pg : PG_PAR[pg] || IA_PAR[pg] || null;
 function nvKnopf(T){
   const z = nvZiel(), d = nvIstTab(z) ? TABL[z] : T[z] || 'Zurück', t = wkL(d, trTxt(d)); /* fertig in der gewählten Sprache (data-noi18n), auch der Vorlesetext */
-  return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}"><span aria-hidden="true">‹</span> <span>${t}</span></button>`;
+  return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}">${svgI(ZW_IC, 20)}<span>${t}</span></button>`;
 }
+/* F83: haftende Zeile mit Knopf und Titel (.nv-kopf). titel: fertiges HTML der Überschrift oder leer */
+const nvKopf = (T, titel) => `<div class="nv-kopf">${nvKnopf(T)}${titel || ''}</div>`;
+/* Höhe der Zeile messen und an app.css geben: --nvh (Zeile) und --nvb (haftender Update-Hinweis darüber). Davon hängen Sprungziele (scroll-padding-top)
+   und die Summenleiste .eg-lei ab. Der Titel bekommt höchstens zwei Zeilen, sonst kleinere Schrift. Aufruf in render() und bei jeder Größenänderung */
+let nvRO = null, nvMass = '';
+function nvMess(){
+  const k = document.querySelector('#app .nv-kopf'), st = document.documentElement.style; let h = 0, b = 0;
+  if (k) {
+    const t = k.querySelector('h1'), B = document.querySelector('#app>.topb'); if (B && getComputedStyle(B).position === 'sticky') b = B.offsetHeight;
+    if (t) for (const g of ['', '1.125rem', '1rem', '.875rem', '.75rem']) { t.style.fontSize = g; t.style.lineHeight = g && '1.25'; if (t.scrollWidth <= t.clientWidth + 1 && Math.round(t.offsetHeight / (parseFloat(getComputedStyle(t).lineHeight) || 28)) <= 2) break; }
+    h = k.offsetHeight;
+  }
+  const m = h + '/' + b; if (m === nvMass) return false; nvMass = m; st.setProperty('--nvh', h + 'px'); st.setProperty('--nvb', b + 'px'); return true;
+}
+function nvKopfAn(){
+  nvMess(); if (nvRO) nvRO.disconnect(); const k = document.querySelector('#app .nv-kopf'); if (!k || !window.ResizeObserver) return;
+  nvRO = nvRO || new ResizeObserver(() => requestAnimationFrame(() => { if (nvMess()) egLeiste(); })); /* im nächsten Bild: nvMess ändert selbst die Größe */ nvRO.observe(k);
+}
+window.addEventListener('resize', nvMess); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', nvMess);
+/* Unterkante der haftenden Zeile im Fenster, 0 ohne Zeile: für Beobachter, die auf Sichtbarkeit reagieren, und das Scrollen beim Verschieben */
+function nvOben(){ const k = document.querySelector('#app .nv-kopf'), e = scEl(); return k ? Math.round((e ? e.getBoundingClientRect().top : 0) + (parseFloat(getComputedStyle(k).top) || 0) + k.offsetHeight) : 0; }
 /* Planung aus einer Seite heraus geöffnet (edit): danach zurück an denselben Ort mit demselben Verlauf */
 function nvEditZu(z, sonst){
   nvEnde(); nvLauf++; nvEdit = null; if (z) { NV = z.nv; nvSetz(z.ort); return; }

@@ -108,7 +108,7 @@ function mvZielTxt(j, voll){ return lang() === 'en' ? `${voll ? 'swap with' : 'm
     if (!h) { h = document.createElement('span'); h.className = 'wt-was'; h.setAttribute('data-noi18n', ''); row.appendChild(h); } const j = +c.dataset.ziel, t = mvZielTxt(j, voll[j]); if (h.textContent !== t) h.textContent = t;
   };
   /* am Rand mitscrollen, damit auch weiter entfernte Tage erreichbar sind: oben unter der Statusleiste, unten über der Menüleiste */
-  const lauf = () => { if (!mvZiehAn) return; const s = scEl(), n = document.querySelector('.bnav'), o = s ? s.getBoundingClientRect().top : 0, u = n ? n.getBoundingClientRect().top : innerHeight;
+  const lauf = () => { if (!mvZiehAn) return; const s = scEl(), n = document.querySelector('.bnav'), o = nvOben() || (s ? s.getBoundingClientRect().top : 0), u = n ? n.getBoundingClientRect().top : innerHeight;
     const d = !bew ? 0 : py > u - 40 ? 8 : py < o + 90 ? -8 : 0; if (d) { if (s) s.scrollTop += d; else window.scrollBy(0, d); zeig(); } raf = requestAnimationFrame(lauf); };
   const aus = () => { clearTimeout(tm); tm = null; pid = null; bew = false; cancelAnimationFrame(raf); mvZiehAn = false; if (row) { row.classList.remove('wt-zieh'); row.style.transform = ''; const h = row.querySelector('.wt-was'); if (h) h.remove(); } row = null; document.querySelectorAll('.wt-hin,.wt-nein').forEach(q => q.classList.remove('wt-hin', 'wt-nein')); };
   document.addEventListener('pointerdown', e => { if (pid !== null && e.pointerId !== pid) return aus(); const c = e.target.closest && e.target.closest('[data-day]'); if (!c || c.dataset.day === '' || e.isPrimary === false || e.button > 0) return; aus(); pid = e.pointerId; src = +c.dataset.day; sx = px = e.clientX; sy = py = e.clientY; sc = lage();

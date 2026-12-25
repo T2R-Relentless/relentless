@@ -129,7 +129,7 @@ function ekAnim(id, ms){
 function ekAnBeob(){
   ekAnW = false;
   try { if (ekAnO) ekAnO.disconnect(); clearTimeout(ekAnR); const L = [...document.querySelectorAll('.ek-wart')]; if (!L.length) return;
-    const f = E => { clearTimeout(ekAnR); E.forEach(e => { if (!e.isIntersecting) return; ekAnO.unobserve(e.target); if (!e.target.classList.contains('ek-wart')) return; ekAnT[e.target.id] = performance.now(); e.target.classList.remove('ek-wart'); }); }, o = {threshold:.3, rootMargin:'0px 0px -60px 0px'} /* unten liegt die Leiste */;
+    const f = E => { clearTimeout(ekAnR); E.forEach(e => { if (!e.isIntersecting) return; ekAnO.unobserve(e.target); if (!e.target.classList.contains('ek-wart')) return; ekAnT[e.target.id] = performance.now(); e.target.classList.remove('ek-wart'); }); }, o = {threshold:.3, rootMargin:`-${nvOben()}px 0px -60px 0px`} /* unten liegt die Leiste, oben die Zeile mit „Zurück“ */;
     try { ekAnO = new IntersectionObserver(f, {...o, root:document}); } catch (e) { ekAnO = new IntersectionObserver(f, o); } /* ältere Safari kennen document als root nicht */
     L.forEach(e => ekAnO.observe(e)); ekAnR = setTimeout(ekAnFertig, 1500); /* der Beobachter meldet sich immer gleich einmal; bleibt das aus, sofort alles zeigen */
   } catch (e) { elog(e); ekAnFertig(); }
