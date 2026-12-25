@@ -29,7 +29,7 @@ const SR_T = {
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
-  'set-lang':['lang', 'Deutsch oder Englisch, hell oder dunkel, Tipps und Begriffe.'], 'set-ali':['ali', 'Trainingstage, Zeit pro Woche, Pendeln, Urlaub und Planstart.'],
+  'set-lang':['lang', 'Deutsch oder Englisch, hell oder dunkel, Hilfen und Fehlerprotokoll.'], 'set-ali':['ali', 'Trainingstage, Zeit pro Woche, Pendeln, Urlaub und Planstart.'],
   'set-hr':['hr', 'Maximale Herzfrequenz, Schwellenpuls und Wattmesser.'], 'set-wf':['wf', 'Körpergewicht und FTP, gemessen oder geschätzt.'], 'set-age':['age', 'Geburtsdatum für die Erholung nach Alter.'],
   'set-health':[null, 'Wichtiger Hinweis vor dem Training.'], 'set-sq':['sq', 'Töne, Ansagen und Übergänge der Übungen.'], 'set-wx':['wx', 'Ort für Wettervorhersage und Kleidungstipp.'],
   'set-gm':['gmc', 'Fahrten und Gesundheitsdaten von Garmin holen.'], 'set-priv':['priv', 'Anonyme Statistik ein- oder ausschalten.'], 'set-rz':[null, 'Plan für Reisen mit oder ohne Rad.'],
@@ -46,7 +46,7 @@ const SR_W = {'w-calc':['Dein Verpflegungsrechner', 'Persönliche Mengen für he
 /* Synonyme (Deutsch und Englisch, schon in Suchform: klein, ae statt ä): [Schlüssel der Einträge], Wörter */
 const SR_SYN = [
   [['hr', 'set-hr', 'pulshin'], 'puls herzfrequenz hf hfmax heart rate hr bpm schwellenpuls lthr'],
-  [['backup', 'bkcloud', 'plans'], 'backup sicherung sichern datensicherung daten restore wiederherstellen'],
+  [['backup', 'bkcloud'], 'backup sicherung sichern datensicherung daten restore wiederherstellen'],
   [['dark', 'set-lang'], 'dark dunkel darkmode nachtmodus design hell light theme'],
   [['tire', 'tool-tire'], 'reifen tire tyre luftdruck psi'],
   [['ex', 'mob', 'seq', 'sqk', 'sqt'], 'knie knee ruecken back dehnen stretching kraft strength gym'],
@@ -87,14 +87,17 @@ const SR_SYN = [
   [['ivstopp'], 'stopp ampel pause outdoor traffic light stop interval'],
   [['wotag'], 'woche wochenplan tag tage einheit profil dauer week day profile'],
   [['si'], 'sprache mikrofon diktieren sprechen voice microphone speech dictate'],
-  [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice']
+  [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice'],
+  /* F84: frühere Namen */
+  [['export', 'exp'], 'export exportieren'], [['rides', 'up'], 'fahrten analysieren auswerten analyse'], [['set-ali'], 'alltag wochenstunden daily life'], [['set-hr'], 'leistungsmesser powermeter power meter'],
+  [['set-sq'], 'uebungsablauf exercise sequence'], [['set-lang'], 'hilfe hilfen begriffe tipps fehler fehlerprotokoll help error log']
 ];
 /* Hinweise, die bewusst nicht in der Suche stehen (Test suche.test.js: jeder Hinweis mit Knopf ist im Katalog, in SR_T oder hier) */
 const SR_OHNE = {
   pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
   team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
   cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cowis:'Variante von „Frag den Coach“ (cowu)', cowuwo:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
-  cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
+  mehr:'Hinweis auf den Aufbau von „Mehr“ selbst', cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
 };
 const SR_JUNG = ['kl', 'hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
 const SR_RANG = {fn:0, set:1, pg:1, w:2, ex:3};
@@ -114,9 +117,10 @@ function srIndex(){
   /* Einstellungsseiten, mit Anker direkt zum Feld */
   Object.keys(SET_PAGES).forEach(k => { const d = SR_SET[k]; if (!d || !SET_T[k]) return;
     add(k, 'set', SET_T[k], d[1], () => { navGo('more'); if (d[0] && DYK_AT[d[0]]) dykSet('settings', d[0]); else { goPg('settings'); goPg(k); } }, k.slice(4)); });
-  /* Zeilen von „Mehr“ und Export */
-  const pgs = [['rides', 'Fahrten analysieren', 'Fahrt hochladen und analysieren lassen'], ['ex', 'Übungen', 'Kraft, Mobilität und Stabilität mit Grafik'], ['plans', 'Meine Pläne', 'Plan anpassen, speichern und wechseln'],
-    p && p.goal === 'event' ? ['event', 'Event', 'Zielzeit, Strecke und Zwischenevents'] : null, ['export', 'Export', 'Kalender, Garmin und Zwift'], ['settings', 'Einstellungen', 'Alle Einstellungen der App'],
+  /* Zeilen von „Mehr“ und „Training übertragen“ */
+  const pgs = [['rides', 'Fahrten hochladen', 'Fahrt hochladen und analysieren lassen'], ['ex', 'Übungen', 'Kraft, Mobilität und Stabilität mit Grafik'], ['plans', 'Meine Pläne', 'Plan anpassen, speichern und wechseln'],
+    p && p.goal === 'event' ? ['event', 'Mein Event', 'Zielzeit, Strecke und Zwischenevents'] : null, ['export', 'Training übertragen', 'In Kalender, Zwift oder Garmin-Gerät'], ['settings', 'Einstellungen', 'Alle Einstellungen der App'],
+    ['backup', 'Datensicherung', 'Sicherung speichern, laden und auf ein anderes Gerät bringen'],
     ['tool-tire', 'Reifendruck', 'Startwert vorn und hinten für dein Rad'], ['science', 'Wissen', 'Ernährung, Training, Gesundheit'],
     testsOn(p) && testWeeks(p).length ? ['ms', 'Fitness-Checks', 'Messen deinen Stand, danach passt die App die Werte an.'] : null, cycOn(p) ? ['cycle', 'Zyklus', 'Training passend zu deinem Zyklus'] : null,
     ['exp-ics', 'Kalender', 'Einheiten in deinen Kalender übernehmen', 'export'], ['exp-zwo', 'Zwift', 'Workouts für Zwift als Datei', 'export'], ['exp-fit', 'Garmin-Gerät', 'Workouts aufs Garmin-Gerät laden', 'export']];

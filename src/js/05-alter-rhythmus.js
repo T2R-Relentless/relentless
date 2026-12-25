@@ -6,7 +6,7 @@
    Gespeichert im Plan: birthDate (JJJJ-MM-TT; ältere Entwürfe: birthYear), bei eigener Wahl rhythm ('3:1' | '2:1') und
    gap2 (true/false). Ohne eigene Wahl gilt der Vorschlag nach dem Alter am Planstart. So wechselt der Rhythmus nicht
    mitten im Plan, nur weil ein Geburtstag dazwischen liegt.
-   Ändern: in der Planung direkt im Entwurf, im laufenden Plan unter Einstellungen → Training → Alter und Erholung. Dort
+   Ändern: in der Planung direkt im Entwurf, im laufenden Plan unter Einstellungen → Alter und Erholung. Dort
    wird ein Entwurf bearbeitet und erst mit „Speichern“ übernommen. Kommende Wochen richten sich sofort danach, für die
    laufende Woche macht die App einen Vorschlag, der erst nach Zustimmung umgesetzt wird (wie beim Zeitbudget). */
 const AGE_M = 50;
@@ -128,7 +128,7 @@ function ageUi(d, light, set){
     ${agMsg && (agPl() || !S.p) ? `<p class="mt-2 text-sm" style="color:#c0392b">${icWarn()}<span>${esc(agMsg)}</span></p>` : ''}
     ${infoK('Warum mehr Abstand?', 'Mit den Jahren braucht der Körper nach harten Einheiten meist länger, um sich zu erholen. Mit mehr Abstand legt die App harte Einheiten möglichst so, dass zwei lockere Tage dazwischen liegen. Die Studienlage dazu ist nicht eindeutig, darum entscheidest du selbst. Die Intensität der Einheiten bleibt gleich.')}</div>`;
 }
-/* Einstellungen → Training → Alter und Erholung */
+/* Einstellungen → Alter und Erholung */
 function agPage(){
   if (!S.p) return `<section class="panel p-4">${ageUi(S.d || {}, false, true)}</section>`;
   const d = agTgt(), ed = agDirty();

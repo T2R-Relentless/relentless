@@ -4,7 +4,7 @@
       höchstens 70 % Umfang und einer harten Einheit; 14–27 Tage → zwei Wochen (60 %, 80 %), nur Grundlage und Sweet Spot; ab 28 Tagen
       zusätzlich Vorschlag FTP −5 % und ein Fitness-Check. Leistung und VO2max sinken nach etwa zwei Wochen ohne Training messbar
       (Mujika & Padilla 2000).
-   2. Urlaub: Zeiträume unter Einstellungen → Alltag und Planstart. An Urlaubstagen plant die App nichts. Nach mindestens 7 Tagen Urlaub
+   2. Urlaub: Zeiträume unter Einstellungen → Trainingstage und Zeit. An Urlaubstagen plant die App nichts. Nach mindestens 7 Tagen Urlaub
       folgt automatisch ein Wiedereinstieg (wie oben, nach Länge).
    3. Krankheit am Wochenende: Die lockeren Folgetage nach „krank“ bzw. „richtig platt“ gelten auch für den Montag und Dienstag der nächsten
       Woche (p.sickNext). */
@@ -112,7 +112,7 @@ function sickNextSet(i, lv){
   if (!S.p) return; const d = lv === 'sick' ? [i + 1, i + 2].filter(j => j >= 7).map(j => j - 7) : i === 6 ? [0] : [];
   if (d.length) { S.p.sickNext = {w:S.wk + 1, d, lv}; S.d.sickNext = S.p.sickNext; }
 }
-/* ---- Urlaub eintragen (Einstellungen → Alltag und Planstart) ---- */
+/* ---- Urlaub eintragen (Einstellungen → Trainingstage und Zeit) ---- */
 let vacF = {from:'', to:''}, vacMsg = '';
 /* ohne Neuzeichnen: Das Datumsrad von iOS meldet jede Drehung, ein neu gezeichnetes Feld würde unter dem offenen Rad verschwinden */
 function vacSet(k, v){ vacF[k] = v; if (k === 'from' && (!vacF.to || vacF.to < v)) { vacF.to = v; try { const el = document.getElementById('vacTo'); if (el) { el.min = v; el.value = v; } } catch (e) { elog(e); } } }

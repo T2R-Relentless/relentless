@@ -124,21 +124,21 @@ const dsUa = (a, ua) => a.$(`Object.defineProperty(navigator, 'userAgent', {conf
 const dsShare = (a, how = 'ok') => a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (Linux; Android 15)'}); window.__shared = []; navigator.canShare = o => !!(o && o.files && o.files.length);
   navigator.share = async o => { if (${JSON.stringify(how)} === 'abort') { const e = new Error('abgebrochen'); e.name = 'AbortError'; throw e; } if (${JSON.stringify(how)} === 'fail') throw new Error('nicht erlaubt'); __shared.push(...o.files); };`);
 
-test('Cloud-Sicherung: Abschnitt unter Pläne und Sicherung, Tippflächen 44 pt, Hinweis je Gerät', async () => {
-  const a = await boot(); dsPlan(a); const t = a.page('plans');
+test('Cloud-Sicherung: Abschnitt unter Datensicherung, Tippflächen 44 pt, Hinweis je Gerät', async () => {
+  const a = await boot(); dsPlan(a); const t = a.page('backup');
   ok(/Auf einem anderen Gerät nutzen/.test(t), 'Abschnitt sichtbar'); ok(/iCloud Drive, Google Drive oder OneDrive/.test(a.voll()), 'Clouds genannt');
   ok(!/nichts an einen Server/.test(a.voll()) && /Es gilt immer der Stand der Datei/.test(a.voll()), 'Anleitung hinter dem Info-Knopf, ohne Technik-Satz');
   const d = a.w.document, b = d.getElementById('bkCloudB'), l = [...d.querySelectorAll('#fx-bkcloud label')].find(x => /Aus der Cloud laden/.test(x.textContent));
   ok(b && l, 'Knöpfe Sichern und Laden'); ok(b.getBoundingClientRect().height >= 44 && l.getBoundingClientRect().height >= 44, 'mindestens 44 pt hoch');
   ok(l.querySelector('input[type=file][accept*=json]'), 'Laden über den Dateidialog');
   a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'})`);
-  a.page('plans'); ok(/„In Dateien sichern“ und wähle iCloud Drive/.test(a.voll()), 'iPhone: In Dateien sichern');
+  a.page('backup'); ok(/„In Dateien sichern“ und wähle iCloud Drive/.test(a.voll()), 'iPhone: In Dateien sichern');
   a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (Linux; Android 15)'})`);
-  a.page('plans'); ok(/wähle im Teilen-Menü Drive oder OneDrive/.test(a.voll()), 'Android: Teilen-Menü'); a.noErrors();
+  a.page('backup'); ok(/wähle im Teilen-Menü Drive oder OneDrive/.test(a.voll()), 'Android: Teilen-Menü'); a.noErrors();
 });
 
 test('Cloud-Sicherung: Teilen-Menü mit der vollständigen Datei, sonst Download wie bisher', async () => {
-  const a = await boot(); dsPlan(a); dsShare(a); a.page('plans'); a.w.document.getElementById('bkCloudB').click(); await a.tick(50);
+  const a = await boot(); dsPlan(a); dsShare(a); a.page('backup'); a.w.document.getElementById('bkCloudB').click(); await a.tick(50);
   const sh = a.$('__shared'); eq(sh.length, 1, 'eine Datei geteilt'); ok(/^relentless-sicherung-\d{4}-\d{2}-\d{2}\.json$/.test(sh[0].name), 'Dateiname');
   const o = JSON.parse(await sh[0].text()); eq(o.app, 'relentless'); ok(o.state && o.lib && o.plans.length === 1, 'vollständige Sicherung');
   ok(a.$('S.bkAt') > 0, 'als Sicherung gezählt'); eq(a.$('__downloads.length'), 0, 'kein zusätzlicher Download');
@@ -147,7 +147,7 @@ test('Cloud-Sicherung: Teilen-Menü mit der vollständigen Datei, sonst Download
   const c = await boot(); dsPlan(c); dsShare(c, 'fail'); await c.w.exportPlans(true); eq(c.$('__downloads.length'), 1, 'Teilen scheitert: Download');
   /* Abbrechen im Teilen-Menü: keine Fehlermeldung, nicht als Sicherung gezählt */
   const d = await boot(); dsPlan(d); dsShare(d, 'abort'); d.$('S.bkAt = 0'); await d.w.exportPlans(true);
-  eq(d.$('S.bkAt'), 0, 'nicht gezählt'); ok(!/Sicherung nicht möglich/.test(d.page('plans')), 'keine Fehlermeldung'); eq(d.$('__downloads.length'), 0);
+  eq(d.$('S.bkAt'), 0, 'nicht gezählt'); ok(!/Sicherung nicht möglich/.test(d.page('backup')), 'keine Fehlermeldung'); eq(d.$('__downloads.length'), 0);
   /* Desktop: auch mit Teilen-Funktion des Browsers direkt der Download in den Cloud-Ordner (wie der Text sagt) */
   const f = await boot(); dsPlan(f); dsShare(f); dsUa(f, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)'); await f.w.exportPlans(true);
   eq(f.$('__shared.length'), 0, 'Desktop: kein Teilen-Menü'); eq(f.$('__downloads.length'), 1, 'Desktop: Download');
@@ -180,14 +180,14 @@ test('Cloud-Sicherung: 14-Tage-Erinnerung führt zur Cloud, Hinweis mit Anker, E
   const bs = [...a.w.document.querySelectorAll('#app section button')].filter(x => /^(Jetzt sichern|Später|Anderes Gerät)$/.test(x.textContent.trim()));
   eq(bs.length, 3, 'drei Knöpfe'); ok(bs.every(x => x.getBoundingClientRect().height >= 44), '44 pt');
   bs[0].click(); await a.tick(50); eq(a.$('__shared.length'), 1, '„Jetzt sichern“ öffnet das Teilen-Menü');
-  a.w.bkCloudGo(); await a.tick(150); eq(a.$('pg'), 'plans', 'zur Seite Pläne und Sicherung'); ok(a.w.document.getElementById('fx-bkcloud'), 'Abschnitt da');
+  a.w.bkCloudGo(); await a.tick(150); eq(a.$('pg'), 'backup', 'zur Seite Datensicherung'); ok(a.w.document.getElementById('fx-bkcloud'), 'Abschnitt da');
   eq(a.w.document.activeElement && a.w.document.activeElement.id, 'bkCloudB', 'Fokus auf dem Knopf');
   const dy = a.$(`DYK.find(x => x[0] === 'bkcloud')`); ok(dy && dy[3] === 'bkCloudGo()' && dy[4](), 'Hinweis in „Wusstest du schon?“ mit Anker');
-  ok(a.$(`WN_DATA[225].some(x => x.go === 'set:plans' && /Cloud/.test(x.de) && /cloud/.test(x.en))`), 'Neuigkeiten-Eintrag');
+  ok(a.$(`WN_DATA[225].some(x => x.go === 'more:backup' && /Cloud/.test(x.de) && /cloud/.test(x.en))`), 'Neuigkeiten-Eintrag');
   /* Englisch: keine fehlenden Übersetzungen in Abschnitt, Erinnerung, Hinweis beim Laden */
-  a.w.__iMiss = new Map(); await a.en(); a.$('S.bkSnooze = 0; S.bkRem = 0'); a.page(null); a.page('plans');
-  a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'})`); a.page('plans');
-  a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (Linux; Android 15)'})`); a.page('plans');
+  a.w.__iMiss = new Map(); await a.en(); a.$('S.bkSnooze = 0; S.bkRem = 0'); a.page(null); a.page('backup');
+  a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'})`); a.page('backup');
+  a.$(`Object.defineProperty(navigator, 'userAgent', {configurable:true, get:() => 'Mozilla/5.0 (Linux; Android 15)'})`); a.page('backup');
   for (const w of ['S.bkAt = Date.now() + 3600e3', 'S.bkAt = 0; S.bkChg = 2']) { a.$(w); a.$(`bkImp = {o:{exported:new Date(Date.now() - 864e5).toISOString(), plans:[]}, name:'x.json', full:true, n:1, date:''}`); a.w.render(); }
   eq([...a.w.__iMiss.keys()].filter(k => /Cloud|Gerät|Teilen|Datei|Sicherung|Server/.test(k)), [], 'alles übersetzt');
   ok(a.w.trText(dy[1]) !== dy[1] && a.w.trText(dy[2]) !== dy[2], 'Hinweis auf Englisch'); a.noErrors();

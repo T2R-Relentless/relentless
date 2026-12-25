@@ -26,6 +26,8 @@ test('Stichproben Deutsch: Begriff führt zum richtigen Ziel', async () => {
   eq(top('reifen'), 'tire', 'reifen'); eq(top('druck'), 'tire', 'Wortmitte „Reifendruck“');
   const knie = srKeys(a, 'knie'); ok(knie.slice(0, 4).some(k => k === 'ex' || k === 'mob'), 'knie → Kraftübungen oder Mobilität weit oben: ' + knie);
   ok(knie.every(k => /^ex|^mob$|^seq$|^sq[kt]$/.test(k)), 'knie → nur Übungsthemen: ' + knie);
+  /* F84: neue und frühere Namen */
+  for (const [q, k] of [['datensicherung', 'backup'], ['export', 'exp'], ['fahrten analysieren', 'rides'], ['alltag', 'set-ali'], ['planstart', 'shift'], ['leistungsmesser', 'set-hr'], ['übungsablauf und töne', 'set-sq'], ['hilfe', 'set-lang'], ['fehlerprotokoll', 'set-lang'], ['training übertragen', 'export'], ['mein event', 'event']]) ok(srKeys(a, q).slice(0, 3).includes(k), q + ': ' + srKeys(a, q));
   eq(top('urlaub'), 'vac'); eq(top('logbuch'), 'logbook'); ok(/^w-|^wvor$|^fuel$/.test(top('ernährung')), 'ernährung → Ernährungsthema: ' + top('ernährung')); eq(top('ernaehrung'), top('ernährung'), 'Umschreibung ae wie Umlaut');
   eq(srKeys(a, 'xyzgibtsnicht'), [], 'kein Treffer'); ok(srKeys(a, 'e').length <= 8, 'höchstens 8 Treffer'); eq(srKeys(a, '   '), []);
   ok(srKeys(a, 'garmin wochenpaket').includes('fw'), 'mehrere Wörter'); eq(srKeys(a, 'garmin xyz'), [], 'jedes Wort muss passen');
@@ -144,7 +146,7 @@ test('Vollständigkeit: jeder Hinweis aus „Wusstest du schon?“ ist im Katalo
   eq(Object.keys(SR_OHNE).filter(k => !r.dyk.some(x => x[0] === k) || r.sr.includes(k)), [], 'Ausnahmeliste aktuell (keine verwaisten oder doppelten Einträge)');
   eq(r.coOhneT, [], 'jeder Katalogeintrag hat einen Suchtitel (sonst fehlt er still)');
   eq(r.tOhne, [], 'jeder Suchtitel gehört zu Katalog oder Hinweis');
-  const ix = new Set(a.$('srIndex().map(h => h.k)')), pgs = ['rides', 'ex', 'plans', 'event', 'export', 'settings', 'tool-tire', 'science', 'ms', 'cycle', 'exp-ics', 'exp-zwo', 'exp-fit'];
+  const ix = new Set(a.$('srIndex().map(h => h.k)')), pgs = ['rides', 'ex', 'plans', 'backup', 'event', 'export', 'settings', 'tool-tire', 'science', 'ms', 'cycle', 'exp-ics', 'exp-zwo', 'exp-fit'];
   eq(r.syn.filter(k => !r.sr.includes(k) && !r.set.includes(k) && !r.w.includes(k) && !pgs.includes(k) && !ix.has(k)), [], 'Synonyme verweisen nur auf vorhandene Schlüssel');
   a.noErrors();
 });

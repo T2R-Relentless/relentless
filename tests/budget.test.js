@@ -11,7 +11,7 @@ test('B6: Zeitbudget nach Jahreszeit in der Planung einstellen', async () => {
   ok(tot(a.$('genWeek')(pv, wOf('2027-01-13'))) <= 270, 'Vorschau: Winterwoche im Budget');
   a.w.finish(); a.noErrors();
   eq(a.$('S.p.tb.on'), true, 'übernommen'); eq(a.$('S.p.tb === S.d.tb'), false, 'eigene Kopie im Plan');
-  ok(/Winter 4, Sommer 12 Std\. pro Woche/.test(a.page('more')), 'Übersicht nennt das Budget');
+  ok(/Winter 4 Std\., Sommer 12 Std\. pro Woche/.test(a.page('settings')), 'Zeile „Trainingstage und Zeit“ nennt das Budget');
 });
 
 test('B6: Abbrechen der Anpassung lässt das Budget unverändert', async () => {

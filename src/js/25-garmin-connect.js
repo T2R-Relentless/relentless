@@ -240,7 +240,7 @@ function gmNewsBar(){
 
 /* ---------- Gelegentlicher Hinweis: persönlichen Garmin-API-Schlüssel holen ----------
    Erscheint frühestens 2 Tage nach dem ersten Öffnen, danach höchstens alle 14 Tage, nur wenn Garmin hier verbunden werden kann
-   und noch nicht verbunden ist. „Nicht mehr anzeigen“ schaltet ihn dauerhaft ab (in Einstellungen → Sprache und Hilfen wieder an). */
+   und noch nicht verbunden ist. „Nicht mehr anzeigen“ schaltet ihn dauerhaft ab (in Einstellungen → Sprache und Darstellung wieder an). */
 const GT_KEY = 'relentless.gmtip', GT_GAP = 14 * 864e5;
 let gtOpen = false, gtStep = 0;
 const gtGet = () => { try { return JSON.parse(localStorage.getItem(GT_KEY) || '{}') || {}; } catch (e) { elog(e); return {}; } };
@@ -285,7 +285,7 @@ function gtModal(){
   return `<div class="exov" onclick="if(event.target===this)gtClose()" role="dialog" aria-modal="true" aria-label="Garmin-API-Schlüssel einrichten"><div class="exbox" style="max-width:460px">
     <p class="eyebrow mb-2">In 4 Schritten</p><h3 class="hd text-2xl font-semibold">Garmin verbinden</h3>
     <ol class="mt-3 space-y-3" style="list-style:none;padding:0">${steps}</ol>${input}
-    <p class="mt-3 text-xs" style="color:var(--mute)">Die App liest nur deine Aktivitätsliste und die Originaldateien. Sie schreibt nichts in dein Garmin-Konto. Du kannst die Verbindung jederzeit unter Einstellungen → Garmin Connect trennen, den Schlüssel dort löschen und ihn bei Garmin widerrufen.</p>
+    <p class="mt-3 text-xs" style="color:var(--mute)">Die App liest nur deine Aktivitätsliste und die Originaldateien. Sie schreibt nichts in dein Garmin-Konto. Du kannst die Verbindung jederzeit unter Mehr → Garmin Connect trennen, den Schlüssel dort löschen und ihn bei Garmin widerrufen.</p>
     ${gmBedBox()}<div class="mt-4 flex flex-wrap gap-2"><button class="btn !w-auto" data-gmbed ${gmBusy || !gmBedOk() ? 'disabled' : ''} onclick="gtConnect()">${gmBusy ? 'Verbinde …' : 'Verbinden'}</button><button class="ghost" onclick="gtClose()">Später</button></div>${busy}${msg}${never}</div></div>`;
 }
 
