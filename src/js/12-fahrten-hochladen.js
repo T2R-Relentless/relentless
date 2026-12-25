@@ -7,7 +7,7 @@ function startNow(){
 }
 const startCard = () => { const p = S.p; if (hasStarted(p)) return ''; const n = Math.ceil((new Date(p.startDate + 'T00:00:00') - Date.now()) / 864e5);
   return `<section class="panel p-4"><p class="eyebrow mb-1">Plan startet am</p><div class="hd text-3xl font-bold leading-none">${fmt(p.startDate)}</div><p class="mt-2 text-sm" style="color:var(--mute)">In ${n} ${n === 1 ? 'Tag' : 'Tagen'}.</p>${infoK('Was geht bis dahin?', 'Bis dahin ist alles eine Vorschau: Du kannst Tage sperren und Wochen planen, abhaken lässt sich noch nichts.')}${(sdLim(p) || '') > iso(0) ? `<p class="mt-3 text-sm">Ein Plan umfasst höchstens 52 Wochen. Darum startet er ${fmt(sdLim(p))} oder später, bis dahin einfach mit Freude fahren.</p>` : '<button class="btn mt-3" onclick="startNow()">Jetzt starten</button>'}
-    <details class="mt-3"${shiftAsk || shiftMsg ? ' open' : ''}><summary class="cursor-pointer text-sm font-semibold" style="color:var(--teal)">Start verschieben</summary><div class="mt-2">${shiftUi(p)}</div></details></section>`; };
+    <details class="mt-3"${shiftAsk || shiftMsg ? ' open' : ''}><summary class="cursor-pointer text-sm font-semibold" style="padding:12px 0;color:var(--teal)">Start verschieben</summary><div class="mt-2">${shiftUi(p)}</div></details></section>`; };
 
 /* ---------- Fahrten hochladen (FIT, GPX, TCX) ---------- */
 const allActs = () => [...(S.man || [])].sort((a, b) => b.ts.localeCompare(a.ts));

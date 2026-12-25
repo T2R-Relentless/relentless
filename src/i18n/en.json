@@ -10856,5 +10856,9 @@
 "ca. {0} Std.: Ein Gel oder Sportgetränk reicht, am Vortag kohlenhydratreich essen.": "approx. {0} h: one gel or sports drink is enough, eat carb-rich the day before.",
 "ca. {0} Std.: Ein Gel oder Sportgetränk reicht, normal essen wie an einem harten Trainingstag.": "approx. {0} h: one gel or sports drink is enough, eat normally as on a hard training day.",
 "ca. {0} Std.: {1} g Kohlenhydrate pro Stunde, normal essen wie an einem harten Trainingstag.": "approx. {0} h: {1} g carbohydrate per hour, eat normally as on a hard training day.",
-"Noch keine Daten": "No data yet"
+"Noch keine Daten": "No data yet",
+"Deine Fahrten erscheinen hier mit ihrer Bewertung.": "Your rides appear here with their evaluation.",
+", {0} km, {1} hm.": ", {0} km, {1} m climbing.",
+", {0} km.": ", {0} km.",
+", {0} hm.": ", {0} m climbing."
 }

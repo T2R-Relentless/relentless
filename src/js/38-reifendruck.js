@@ -66,7 +66,7 @@ function tpPage(){
       <div><p class="mb-2 font-semibold">Fahrtart</p>${chips('type', TP_TYPE)}</div>
       <div><p class="mb-2 font-semibold">Untergrund</p>${chips('surf', TP_SURF)}<div class="mt-2">${chip('Nass', !!o.wet, `tpSet('wet',${o.wet ? 'false' : 'true'})`)}</div></div>
       <div class="grid grid-cols-3 gap-3">${num('rider', 'Fahrer (kg)' + fnMark(), String(wfCur().kg || 75).replace('.', ','))}${num('bike', 'Rad (kg)')}${num('bag', 'Gepäck (kg)')}</div>
-      <div class="grid grid-cols-2 gap-3">${num('w', 'Reifenbreite (mm)' + fnMark(), '28')}${num('inner', 'Felge innen (mm)', '21')}</div>
+      <div class="grid grid-cols-2 gap-3">${num('w', 'Reifenbreite (mm)' + fnMark(), 'z. B. 28')}${num('inner', 'Felge innen (mm)', 'z. B. 21')}</div>
       <div><p class="mb-2 font-semibold">Karkasse</p>${chips('cas', TP_CASE)}</div>
       <div><p class="mb-2 font-semibold">Laufrad</p>${chips('wheel', {'700c':'700c', '650b':'650b', '650c':'650c'})}</div>
       <div><p class="mb-2 font-semibold">Felge</p>${chips('hook', {hook:'mit Haken', hookless:'Hookless'})}</div>

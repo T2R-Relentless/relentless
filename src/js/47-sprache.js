@@ -98,11 +98,13 @@ function trText(s){
 }
 /* Vorgabe-Name der App für Events ohne Namen: steht wie eigene Namen in data-noi18n, wird aber übersetzt (nur die Anzeige) */
 const I_EVN = 'Mein Event';
+/* Vorlesetexte enthalten den Namen mitten im Satz: nur ersetzen, wenn das Event bzw. der Plan wirklich so heißt */
+const iEvnAttr = v => (S.p && S.p.eventName === I_EVN) || S.pname === I_EVN || (S.d && S.d.eventName === I_EVN) ? v.replace(/(?<![\wäöüß-])Mein Event(?![\wäöüß-])/g, trS(I_EVN)) : v;
 const trTxt = s => lang() === 'en' ? trText(s) : s;
 function i18nDom(root){
   if (!root) return; document.documentElement.lang = lang(); if (lang() !== 'en') return; if (!i18nReady) { document.documentElement.classList.add('i18nwait'); i18nLoad().then(ok => { if (ok) render(); }); return; }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => { const p = n.parentElement; return !p || p.closest('script,style,textarea') || (p.closest('[data-noi18n]') && n.nodeValue.trim() !== I_EVN) || !/[A-Za-zÄÖÜäöüß]|\d\.\d{1,2}\.\d/.test(n.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }});
   const ns = []; while (w.nextNode()) ns.push(w.currentNode);
   ns.forEach(n => { const t = trText(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; });
-  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => { if (el.closest('[data-noi18n]')) return; ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v && /[A-Za-zÄÖÜäöüß]/.test(v)) { const t = trText(v); if (t !== v) el.setAttribute(a, t); } }); });
+  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => { const ni = el.closest('[data-noi18n]'); ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v && /[A-Za-zÄÖÜäöüß]/.test(v)) { const t = a === 'placeholder' && ni ? v : iEvnAttr(ni ? v : trText(v)); if (t !== v) el.setAttribute(a, t); } }); });
 }
