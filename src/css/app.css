@@ -237,7 +237,6 @@
   html{background:var(--bg)}
   :root{--btnbg:var(--ink);--btnfg:#fff;--heroBg:var(--navy)}
   .hd{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-weight:700!important;letter-spacing:-.015em;text-transform:none;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}
-  h1.hd.ml-1{hyphens:auto;-webkit-hyphens:auto} /* F64: Unterseiten-Titel bei 375 pt mit Trennung statt „LEISTUNGSMESSE/R“ */
   h1.hd,.brand .hd,.hd.text-5xl,.hd.text-4xl,.hdx{font-family:'Arial Black',Impact,'Geist',sans-serif;font-weight:900!important;letter-spacing:-.02em;text-transform:uppercase}
   .hero .hd.text-3xl{font-size:1.75rem;font-weight:800!important;line-height:1.15}
   .btn{background:var(--btnbg);color:var(--btnfg);text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:600;padding:.8rem 1.1rem}
@@ -1257,7 +1256,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 @media (prefers-reduced-motion:reduce){.zw-ind svg{transition:none}}
 /* F83: Zeile mit „Zurück“ und Titel haftet oben, unter dem Update-Hinweis (70), über .eg-lei (20). --nvh/--nvb misst nvMess (18). Kein overflow an Elternelementen, sonst haftet sie nicht */
 .nv-kopf{position:sticky;top:max(env(safe-area-inset-top,0px),var(--nvb,0px));z-index:25;display:flex;align-items:center;gap:8px;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 16px}html.sa-wrap .nv-kopf{top:var(--nvb,0px)}
-#app .nv-kopf{margin:10px -16px -4px}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}
+#app .nv-kopf{margin:10px -16px -4px}.nv-kopf h1{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal}.nv-kopf .nv-z:not(:only-child){max-width:40%}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}
 @media print{.nv-kopf{position:static}}
 /* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
 .nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:50%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}

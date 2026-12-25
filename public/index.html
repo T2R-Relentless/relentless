@@ -253,7 +253,6 @@
   html{background:var(--bg)}
   :root{--btnbg:var(--ink);--btnfg:#fff;--heroBg:var(--navy)}
   .hd{font-family:'Geist',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-weight:700!important;letter-spacing:-.015em;text-transform:none;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}
-  h1.hd.ml-1{hyphens:auto;-webkit-hyphens:auto} /* F64: Unterseiten-Titel bei 375 pt mit Trennung statt „LEISTUNGSMESSE/R“ */
   h1.hd,.brand .hd,.hd.text-5xl,.hd.text-4xl,.hdx{font-family:'Arial Black',Impact,'Geist',sans-serif;font-weight:900!important;letter-spacing:-.02em;text-transform:uppercase}
   .hero .hd.text-3xl{font-size:1.75rem;font-weight:800!important;line-height:1.15}
   .btn{background:var(--btnbg);color:var(--btnfg);text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:600;padding:.8rem 1.1rem}
@@ -1273,7 +1272,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 @media (prefers-reduced-motion:reduce){.zw-ind svg{transition:none}}
 /* F83: Zeile mit „Zurück“ und Titel haftet oben, unter dem Update-Hinweis (70), über .eg-lei (20). --nvh/--nvb misst nvMess (18). Kein overflow an Elternelementen, sonst haftet sie nicht */
 .nv-kopf{position:sticky;top:max(env(safe-area-inset-top,0px),var(--nvb,0px));z-index:25;display:flex;align-items:center;gap:8px;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 16px}html.sa-wrap .nv-kopf{top:var(--nvb,0px)}
-#app .nv-kopf{margin:10px -16px -4px}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}
+#app .nv-kopf{margin:10px -16px -4px}.nv-kopf h1{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal}.nv-kopf .nv-z:not(:only-child){max-width:40%}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}
 @media print{.nv-kopf{position:static}}
 /* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
 .nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:50%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -7047,25 +7046,34 @@ function nvKnopf(T){
   const z = nvZiel(), d = nvIstTab(z) ? TABL[z] : T[z] || 'Zurück', t = wkL(d, trTxt(d)); /* fertig in der gewählten Sprache (data-noi18n), auch der Vorlesetext */
   return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}">${svgI(ZW_IC, 20)}<span>${t}</span></button>`;
 }
+/* Deutsche Titel mit langen Wörtern: weiche Trennstellen erst beim Anzeigen (wie rcTitelHy), T bleibt Schlüssel für Übersetzung und Suche.
+   Vorgelesen wird der Titel ohne Trennzeichen (aria-label). Liefert die ganze Überschrift */
+const NV_HY = /(Ernährungs(?=strategie)|Anforderungs(?=profil)|Saison(?=übersicht)|Leistungs(?=profil)|Morgen(?=werte)|Gesundheits(?=hinweis)|Übungs(?=ablauf)|Daten(?=schutz)|Darstel(?=lung))/g;
+function nvTitel(t){
+  const s = lang() === 'de' ? t.replace(NV_HY, '$1\u00ad') : t, hy = s !== t;
+  return `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl"${hy ? ` data-noi18n aria-label="${esc(t)}"` : ''}>${hy ? esc(s) : t}</h1>`;
+}
 /* F83: haftende Zeile mit Knopf und Titel (.nv-kopf). titel: fertiges HTML der Überschrift oder leer */
 const nvKopf = (T, titel) => `<div class="nv-kopf">${nvKnopf(T)}${titel || ''}</div>`;
 /* Höhe der Zeile messen und an app.css geben: --nvh (Zeile) und --nvb (haftender Update-Hinweis darüber). Davon hängen Sprungziele (scroll-padding-top)
-   und die Summenleiste .eg-lei ab. Der Titel bekommt höchstens zwei Zeilen, sonst kleinere Schrift. Aufruf in render() und bei jeder Größenänderung */
+   und die Summenleiste .eg-lei ab. Der Titel bekommt höchstens zwei Zeilen, sonst kleinere Schrift, nie unter 14 px. Aufruf in render() und bei jeder Größenänderung */
 let nvRO = null, nvMass = '';
 function nvMess(){
   const k = document.querySelector('#app .nv-kopf'), st = document.documentElement.style; let h = 0, b = 0;
   if (k) {
     const t = k.querySelector('h1'), B = document.querySelector('#app>.topb'); if (B && getComputedStyle(B).position === 'sticky') b = B.offsetHeight;
-    if (t) for (const g of ['', '1.125rem', '1rem', '.875rem', '.75rem']) { t.style.fontSize = g; t.style.lineHeight = g && '1.25'; if (t.scrollWidth <= t.clientWidth + 1 && Math.round(t.offsetHeight / (parseFloat(getComputedStyle(t).lineHeight) || 28)) <= 2) break; }
+    if (t) { t.style.overflowWrap = ''; for (const g of ['', '1.125rem', '1rem', '.875rem']) { t.style.fontSize = g; t.style.lineHeight = g && '1.25'; if (t.scrollWidth <= t.clientWidth + 1 && Math.round(t.offsetHeight / (parseFloat(getComputedStyle(t).lineHeight) || 28)) <= 2) break; }
+      if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'; } /* nur bei sehr großer Schrift: lieber im Wort umbrechen als hinausragen */
     h = k.offsetHeight;
   }
   const m = h + '/' + b; if (m === nvMass) return false; nvMass = m; st.setProperty('--nvh', h + 'px'); st.setProperty('--nvb', b + 'px'); return true;
 }
+const nvNeu = () => { if (nvMess()) egLeiste(); }; /* neue Höhe: auch der Beobachter der Summenleiste (32b) */
 function nvKopfAn(){
   nvMess(); if (nvRO) nvRO.disconnect(); const k = document.querySelector('#app .nv-kopf'); if (!k || !window.ResizeObserver) return;
-  nvRO = nvRO || new ResizeObserver(() => requestAnimationFrame(() => { if (nvMess()) egLeiste(); })); /* im nächsten Bild: nvMess ändert selbst die Größe */ nvRO.observe(k);
+  nvRO = nvRO || new ResizeObserver(() => requestAnimationFrame(nvNeu)); /* im nächsten Bild: nvMess ändert selbst die Größe */ nvRO.observe(k);
 }
-window.addEventListener('resize', nvMess); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', nvMess);
+window.addEventListener('resize', nvNeu); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', nvNeu);
 /* Unterkante der haftenden Zeile im Fenster, 0 ohne Zeile: für Beobachter, die auf Sichtbarkeit reagieren, und das Scrollen beim Verschieben */
 function nvOben(){ const k = document.querySelector('#app .nv-kopf'), e = scEl(); return k ? Math.round((e ? e.getBoundingClientRect().top : 0) + (parseFloat(getComputedStyle(k).top) || 0) + k.offsetHeight) : 0; }
 /* Planung aus einer Seite heraus geöffnet (edit): danach zurück an denselben Ort mit demselben Verlauf */
@@ -20225,7 +20233,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (NV.length ? nvKopf(T) : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : nvKopf(T, `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1>`)}${inner ? inner() : ''}`;
+    body = `${isTab ? (NV.length ? nvKopf(T) : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : nvKopf(T, page === 'pdu' || page === 'pef' || (RC_T[page] && page !== 'rc') ? `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : rcTitelHy(T[page])}</h1>` : nvTitel(T[page] || ''))}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">
@@ -28397,7 +28405,7 @@ function render(){
   /* F51: Hinweise oben (.topb) liegen vor dem Kopf, ohne dass er sie überdeckt; die Rückgängig-Leisten schweben unten (.ubars)
      und werden nach der Seite aufgebaut, damit die Coach-Karte ihre eigene Kachel melden kann (bkUndoKarte) */
   bkUndoKarte = 0; evUndoKarte = 0; const _pg = (S.p && S.step === 0) ? dashboard() : onboarding(), _ub = bkUndoBar() + mfUndoBar() + evUndoBar() + siLeiste(); /* F65: Aufnahme und Hinweise der Spracheingabe */
-  document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + siModal() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); nvKopfAn(); /* F83: vor den Beobachtern messen */ gaLauf(); /* F79: Aufbau der Grafiken */ exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
+  document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + siModal() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); try { nvKopfAn(); } catch (e) { elog(e); } /* F83: vor den Beobachtern messen */ gaLauf(); /* F79: Aufbau der Grafiken */ exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
   try { document.documentElement.classList.toggle('modal-open', !!document.querySelector('#app .exov')); } catch (e) { elog(e); }
   flashIdx = null; wtMerk(); fkAfter(_fk, _fs);
   try { egLeiste(); } catch (e) { elog(e); } /* F80: haftende Summe beim Kohlenhydrat-Laden (32b) */

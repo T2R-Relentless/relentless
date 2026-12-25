@@ -309,7 +309,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (NV.length ? nvKopf(T) : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : nvKopf(T, `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1>`)}${inner ? inner() : ''}`;
+    body = `${isTab ? (NV.length ? nvKopf(T) : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : nvKopf(T, page === 'pdu' || page === 'pef' || (RC_T[page] && page !== 'rc') ? `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : rcTitelHy(T[page])}</h1>` : nvTitel(T[page] || ''))}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">

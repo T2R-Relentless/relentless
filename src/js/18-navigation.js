@@ -57,25 +57,34 @@ function nvKnopf(T){
   const z = nvZiel(), d = nvIstTab(z) ? TABL[z] : T[z] || 'Zurück', t = wkL(d, trTxt(d)); /* fertig in der gewählten Sprache (data-noi18n), auch der Vorlesetext */
   return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}">${svgI(ZW_IC, 20)}<span>${t}</span></button>`;
 }
+/* Deutsche Titel mit langen Wörtern: weiche Trennstellen erst beim Anzeigen (wie rcTitelHy), T bleibt Schlüssel für Übersetzung und Suche.
+   Vorgelesen wird der Titel ohne Trennzeichen (aria-label). Liefert die ganze Überschrift */
+const NV_HY = /(Ernährungs(?=strategie)|Anforderungs(?=profil)|Saison(?=übersicht)|Leistungs(?=profil)|Morgen(?=werte)|Gesundheits(?=hinweis)|Übungs(?=ablauf)|Daten(?=schutz)|Darstel(?=lung))/g;
+function nvTitel(t){
+  const s = lang() === 'de' ? t.replace(NV_HY, '$1\u00ad') : t, hy = s !== t;
+  return `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl"${hy ? ` data-noi18n aria-label="${esc(t)}"` : ''}>${hy ? esc(s) : t}</h1>`;
+}
 /* F83: haftende Zeile mit Knopf und Titel (.nv-kopf). titel: fertiges HTML der Überschrift oder leer */
 const nvKopf = (T, titel) => `<div class="nv-kopf">${nvKnopf(T)}${titel || ''}</div>`;
 /* Höhe der Zeile messen und an app.css geben: --nvh (Zeile) und --nvb (haftender Update-Hinweis darüber). Davon hängen Sprungziele (scroll-padding-top)
-   und die Summenleiste .eg-lei ab. Der Titel bekommt höchstens zwei Zeilen, sonst kleinere Schrift. Aufruf in render() und bei jeder Größenänderung */
+   und die Summenleiste .eg-lei ab. Der Titel bekommt höchstens zwei Zeilen, sonst kleinere Schrift, nie unter 14 px. Aufruf in render() und bei jeder Größenänderung */
 let nvRO = null, nvMass = '';
 function nvMess(){
   const k = document.querySelector('#app .nv-kopf'), st = document.documentElement.style; let h = 0, b = 0;
   if (k) {
     const t = k.querySelector('h1'), B = document.querySelector('#app>.topb'); if (B && getComputedStyle(B).position === 'sticky') b = B.offsetHeight;
-    if (t) for (const g of ['', '1.125rem', '1rem', '.875rem', '.75rem']) { t.style.fontSize = g; t.style.lineHeight = g && '1.25'; if (t.scrollWidth <= t.clientWidth + 1 && Math.round(t.offsetHeight / (parseFloat(getComputedStyle(t).lineHeight) || 28)) <= 2) break; }
+    if (t) { t.style.overflowWrap = ''; for (const g of ['', '1.125rem', '1rem', '.875rem']) { t.style.fontSize = g; t.style.lineHeight = g && '1.25'; if (t.scrollWidth <= t.clientWidth + 1 && Math.round(t.offsetHeight / (parseFloat(getComputedStyle(t).lineHeight) || 28)) <= 2) break; }
+      if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'; } /* nur bei sehr großer Schrift: lieber im Wort umbrechen als hinausragen */
     h = k.offsetHeight;
   }
   const m = h + '/' + b; if (m === nvMass) return false; nvMass = m; st.setProperty('--nvh', h + 'px'); st.setProperty('--nvb', b + 'px'); return true;
 }
+const nvNeu = () => { if (nvMess()) egLeiste(); }; /* neue Höhe: auch der Beobachter der Summenleiste (32b) */
 function nvKopfAn(){
   nvMess(); if (nvRO) nvRO.disconnect(); const k = document.querySelector('#app .nv-kopf'); if (!k || !window.ResizeObserver) return;
-  nvRO = nvRO || new ResizeObserver(() => requestAnimationFrame(() => { if (nvMess()) egLeiste(); })); /* im nächsten Bild: nvMess ändert selbst die Größe */ nvRO.observe(k);
+  nvRO = nvRO || new ResizeObserver(() => requestAnimationFrame(nvNeu)); /* im nächsten Bild: nvMess ändert selbst die Größe */ nvRO.observe(k);
 }
-window.addEventListener('resize', nvMess); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', nvMess);
+window.addEventListener('resize', nvNeu); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', nvNeu);
 /* Unterkante der haftenden Zeile im Fenster, 0 ohne Zeile: für Beobachter, die auf Sichtbarkeit reagieren, und das Scrollen beim Verschieben */
 function nvOben(){ const k = document.querySelector('#app .nv-kopf'), e = scEl(); return k ? Math.round((e ? e.getBoundingClientRect().top : 0) + (parseFloat(getComputedStyle(k).top) || 0) + k.offsetHeight) : 0; }
 /* Planung aus einer Seite heraus geöffnet (edit): danach zurück an denselben Ort mit demselben Verlauf */
