@@ -339,10 +339,10 @@ test('Wischgeste: gesperrt in der Planung, bei Fenster, Bearbeiten, Verschieben,
 
 test('Wischgeste: Zeichen halb, dann voll, liegen gelassener kurzer Wisch wieder halb; hält nur Randgesten an; kein Klick durch die Geste; ruhig bei reduzierter Bewegung', async () => {
   const a = await zwtApp(), D = nvtD(a); await nvtGeh(a, "goPg('sperf')"); ok(!zwtF(a, 'touchmove', [[200, 300]]).defaultPrevented, 'ohne Geste bleibt Scrollen frei');
-  zwtF(a, 'touchstart', [[6, 300]]); ok(!zwtF(a, 'touchmove', [[12, 300]]).defaultPrevented); ok(zwtF(a, 'touchmove', [[20, 300]]).defaultPrevented); const z = D.querySelector('.zw-ind'), r = z.getBoundingClientRect(), cs = a.w.getComputedStyle(z); ok(!z.classList.contains('voll')); eq([r.left, Math.round(r.width), Math.round(r.height), cs.pointerEvents, z.getAttribute('aria-hidden'), cs.borderTopRightRadius], [0, 44, 64, 'none', 'true', '0px']); ok(z.querySelector('svg') && !z.textContent.trim());
+  zwtF(a, 'touchstart', [[6, 300]]); ok(!zwtF(a, 'touchmove', [[12, 300]]).defaultPrevented); ok(zwtF(a, 'touchmove', [[20, 300]]).defaultPrevented); const z = D.querySelector('.zw-ind'), r = z.getBoundingClientRect(), cs = a.w.getComputedStyle(z); ok(!z.classList.contains('voll')); eq([cs.opacity, a.w.getComputedStyle(z.querySelector('svg')).opacity], ['1', '0.5'], 'Fläche deckend, Winkel blass'); eq([r.left, Math.round(r.width), Math.round(r.height), cs.pointerEvents, z.getAttribute('aria-hidden'), cs.borderTopRightRadius], [0, 44, 64, 'none', 'true', '0px']); ok(z.querySelector('svg') && !z.textContent.trim());
   zwtF(a, 'touchmove', [[60, 300]]); ok(z.classList.contains('voll'), 'schnell'); await a.tick(250); ok(!z.classList.contains('voll'), 'liegen geblieben'); zwtF(a, 'touchmove', [[100, 300]]); ok(z.classList.contains('voll'), 'weit genug'); zwtF(a, 'touchend', []); eq(nvtPg(a), null);
   let n = 0; D.body.addEventListener('click', () => n++); const kl = () => D.querySelector('#app').dispatchEvent(new a.w.MouseEvent('click', {bubbles:true, cancelable:true})); kl(); eq(n, 0, 'Klick direkt nach der Geste'); zwtF(a, 'touchstart', [[200, 300]]); zwtF(a, 'touchend', []); kl(); eq(n, 1, 'neue Berührung klickt sofort');
-  const css = [...D.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(q => q.media && /prefers-reduced-motion:\s*reduce/.test(q.media.mediaText)).map(q => q.cssText).join(' '); ok(/\.zw-ind\s*\{\s*transition:\s*none/.test(css), 'reduzierte Bewegung'); nvtEnde(a);
+  const css = [...D.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(q => q.media && /prefers-reduced-motion:\s*reduce/.test(q.media.mediaText)).map(q => q.cssText).join(' '); ok(/\.zw-ind svg\s*\{\s*transition:\s*none/.test(css), 'reduzierte Bewegung'); nvtEnde(a);
 });
 
 test('Jede Unterseite hat einen Zurück-Knopf, auch ohne Verlauf', async () => {
@@ -351,7 +351,28 @@ test('Jede Unterseite hat einen Zurück-Knopf, auch ohne Verlauf', async () => {
 });
 
 test('Hinweis zur Wischgeste: nur in der installierten iPhone-App; Knopf öffnet eine Unterseite mit Fokus auf „Zurück“; Neuigkeit 289; Deutsch und Englisch', async () => {
-  const a = await nvtApp(), D = nvtD(a), t4 = () => a.$("DYK.find(t => t[0] === 'nvw')[4]()"); eq(t4(), false); a.$('zwBoot(true)'); eq(t4(), true); eq(a.$('WN_DATA[289].map(x => x.go)'), ['fn:nvwDyk']);
+  const a = await nvtApp(), D = nvtD(a), t4 = () => a.$("DYK.find(t => t[0] === 'nvw')[4]()"); eq(t4(), false); a.$('zwBoot(true)'); eq(t4(), true); eq(a.$('WN_DATA[289].map(x => [x.ic, x.go, !!WN_IC[x.ic]])'), [['back', 'fn:nvwDyk', true]]);
   await nvtTab(a, 4); await nvtGeh(a, "dykGo(DYK.find(t => t[0] === 'nvw')[3])", 150); eq([nvtPg(a), D.activeElement.className.includes('nv-z'), nvtLbl(a)], ['sperf', true, 'Mehr']); ok(nvtSicht(D.activeElement)); ok(zwtWisch(a)); eq(nvtPg(a), 'more');
   eq(a.$("srIdxC = null; srFind('wischen').map(h => h.k)").includes('nvw'), true, 'Suche'); await a.en(); a.w.__iMiss = new Map(); a.$("srIdxC = null; dykPut({cur:'nvw', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); ok(/Swipe from the left edge/.test(D.querySelector('#app').innerText)); eq(a.$("srFind('swipe').map(h => h.k)").includes('nvw'), true); eq([...a.w.__iMiss.keys()].filter(k => /[Ww]isch/.test(k)), []); nvtEnde(a);
+});
+
+test('Wischgeste: offene Glossar-Erklärung schließt mit', async () => {
+  const a = await zwtApp(), D = nvtD(a); await nvtTab(a, 3); await nvtGeh(a, "goPg('sperf')"); const g = [...D.querySelectorAll('.gl')].find(nvtSicht); ok(g, 'Glossarwort'); g.click(); const t = D.querySelector('.gltip'); ok(nvtSicht(t), 'Erklärung offen');
+  ok(zwtWisch(a)); eq(nvtPg(a), 'state'); ok(!nvtSicht(t), 'Erklärung ist zu'); nvtEnde(a);
+});
+
+test('Wischgeste: ungespeicherte Eingabe bei Gewicht und FTP, VO2max-Wert und „FTP damals“ sperrt; unverändert, zurückgesetzt oder gespeichert geht es', async () => {
+  const a = await zwtApp(), D = nvtD(a), F = id => D.getElementById(id);
+  a.$("wfHist(); S.arch = [{id:'i1', imp:1, d:'2025-05-10', ts:'2025-05-10T08:00:00.000Z', np:200, sec:3600, km:30, tss:50, m20:210}]; S.gm = Object.assign(S.gm || {}, {}); save()");
+  /* Name, Seite öffnen, Felder mit neuem Wert, Speichern */
+  for (const [was, auf, felder, speichern] of [
+    ['Gewicht und FTP', "goPg('set-wf')", {wfKg:'71,5', wfFtp:'262'}, 'wfSave()'],
+    ['Laborwert', "goPg('svo2'); vo2FormOpen('L')", {v2Date:'2026-11-02', v2Val:'55', v2Unit:'abs', v2Kg:'70', v2Po:'380', v2Note:'Uni'}, 'vo2Save()'],
+    ['FTP damals', "goPg('set-gm'); if (!document.getElementById('impFtpV')) { const d = document.createElement('div'); d.innerHTML = impFtpUi(); document.getElementById('app').appendChild(d); }", {impFtpD:'2025-05-12', impFtpV:'231'}, 'impFtpAdd()']]) {
+    const los = async () => { await nvtGeh(a, "navGo('more'); nvEnde(); " + auf + '; nvEnde()', 120); if (D.activeElement) D.activeElement.blur(); return nvtPg(a); }; /* das Laborformular setzt den Fokus selbst, Fokus allein sperrt schon */
+    const pg = await los(); ok(zwtWisch(a), was + ': unverändert'); eq(nvtPg(a), 'more', was);
+    for (const [id, v] of Object.entries(felder)) { await los(); const e = F(id); ok(e, `${was}: Feld ${id}`); const alt = e.value; e.value = v; ok(e.value === v && v !== alt, id); e.dispatchEvent(new a.w.Event('input', {bubbles:true})); ok(!zwtWisch(a), `${id}: gesperrt`); eq([nvtPg(a), F(id).value], [pg, v], id + ': Eingabe bleibt'); e.value = alt; ok(zwtWisch(a), id + ': zurückgesetzt'); eq(nvtPg(a), 'more', id); }
+    await los(); for (const [id, v] of Object.entries(felder)) if (id !== 'v2Unit') F(id).value = v; ok(!zwtWisch(a), was); a.$(speichern); await a.tick(60); a.$('cheerShow = null; goalOpen = null; render()'); eq(nvtPg(a), pg, was + ': gespeichert'); ok(zwtWisch(a), was + ': nach dem Speichern'); eq(nvtPg(a), 'more', was);
+  }
+  eq(a.$('[S.p.weight, S.p.ftp, S.wf.some(h => h.back && h.ftp === 231), vo2List().some(e => e.method === "L")]'), [71.5, 262, true, true], 'wirklich gespeichert'); nvtEnde(a);
 });

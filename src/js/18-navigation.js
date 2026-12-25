@@ -80,9 +80,14 @@ function nvDyk(){ navGo('state'); if (S.p && hasStarted(S.p)) dykFocus('fx-fow',
 let zwAn = false, zwDa = false, zwG = null, zwKlickBis = 0;
 const ZW_RAND = 30, ZW_RICHT = 10, ZW_WINKEL = 1.5, ZW_WEG = 80, ZW_KURZ = 40, ZW_TEMPO = .35, ZW_LANG = 1200, ZW_KLICK = 400; /* px, px/ms, ms */
 const ZW_NIE = '.pchart, svg[onpointermove], svg[ontouchstart], .overflow-x-auto, .bnav, .eg-lei, input, textarea, select, [contenteditable]';
-/* Darf hier gewischt werden? Nicht in der Planung (Eingaben gingen verloren), ohne Ziel, bei offenem Fenster, Verschieben, Bearbeiten, Eingabe, Markierung, Vergrößerung */
+/* Felder mit eigenem „Speichern“, deren Eingabe beim Verlassen der Seite verloren ginge: Gewicht und FTP, VO2max-Wert, „FTP damals“.
+   Nur diese sperren den Wisch, und nur solange der Wert vom angezeigten Stand abweicht */
+const ZW_ROH = '#wfKg, #wfFtp, #v2Date, #v2Val, #v2Unit, #v2Kg, #v2Po, #v2Note, #impFtpD, #impFtpV';
+const zwOffen = () => [...document.querySelectorAll(ZW_ROH)].some(e => e.options ? e.selectedIndex > 0 : e.value !== e.defaultValue);
+const ZW_IC = '<path d="M15 5l-7 7 7 7"/>'; /* auch in den Neuigkeiten (WN_IC.back) */
+/* Darf hier gewischt werden? Nicht in der Planung (Eingaben gingen verloren), ohne Ziel, bei offenem Fenster, Verschieben, Bearbeiten, (ungespeicherter) Eingabe, Markierung, Vergrößerung */
 function zwOk(e){
-  if (!zwAn || !S.p || S.step !== 0 || !(NV.length || !nvIstTab(pg)) || mvZiehAn || hsEdit || wnBusy() || document.querySelector('.si-glow')) return false;
+  if (!zwAn || !S.p || S.step !== 0 || !(NV.length || !nvIstTab(pg)) || mvZiehAn || hsEdit || wnBusy() || document.querySelector('.si-glow') || zwOffen()) return false;
   if (window.visualViewport && visualViewport.scale > 1.01) return false;
   const f = document.activeElement, m = window.getSelection && getSelection(); if (f && (/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) || f.isContentEditable) || m && !m.isCollapsed) return false;
   return !(e && e.closest && e.closest(ZW_NIE));
@@ -101,7 +106,7 @@ function zwMove(e){
   if (!g.an) {
     if (Math.hypot(g.dx, g.dy) < ZW_RICHT) return; if (g.dx < g.dy * ZW_WINKEL) return zwAus();
     g.an = true; g.ind = document.createElement('div'); g.ind.className = 'zw-ind'; g.ind.setAttribute('aria-hidden', 'true');
-    g.ind.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>'; document.body.appendChild(g.ind);
+    g.ind.innerHTML = svgI(ZW_IC, 24); document.body.appendChild(g.ind);
   }
   if (e.cancelable) e.preventDefault();
   const ms = e.timeStamp - g.t, v = zwReicht(g, ms); g.ind.classList.toggle('voll', v); clearTimeout(g.matt);
@@ -109,7 +114,7 @@ function zwMove(e){
 }
 function zwEnde(e){
   const g = zwG; if (!g) return; const los = zwReicht(g, e.timeStamp - g.t) && g.pg === pg && g.n === nvLauf && zwOk(null);
-  if (g.an) zwKlickBis = e.timeStamp + ZW_KLICK; zwAus(); if (los) goBack();
+  if (g.an) zwKlickBis = e.timeStamp + ZW_KLICK; zwAus(); if (los) { glHide(); goBack(); } /* offene Glossar-Erklärung schließt sonst erst der nächste Klick */
 }
 /* an: installierte iPhone-App. Angemeldet wird höchstens einmal; mit zwAn = false tun die Listener nichts */
 function zwBoot(an){
