@@ -29,6 +29,16 @@
 - Hinweis „Zurück und antippbare Karten“ (`nvk`), Suche, Coach-Katalog, Neuigkeiten und englische Texte sind ergänzt.
 - Bilder: `claude/f82-bilder/`
 
+## Nachtrag 25.12.2026: gleiche Watt-Bereiche
+Auftrag des Nutzers: „Behebe davor noch den Fehler mit den unterschiedlichen Watt-Bereichen“.
+- **Ursache:** Die Karte rechnete mit erwarteter FTP, Prognosezeit und Regeln je Art, die Pacing-Seite mit heutiger FTP, eigener Fahrzeit und einer Regel für alle.
+- **Lösung:** Beide nehmen Grenzen (`egPaceZ`) und Zeilen (`egPaceRows`) aus derselben Quelle, mit heutiger FTP und derselben Fahrzeit.
+- **Beispiel** (75 km, 600 hm, FTP 256 W), Karte und Seite: Feld Ø 172–197 W, allein im Flachen 215–236 W, Anstiege bis 256 W.
+- **Renntag:** Heute-Karte, Tagesansicht und Kalender nennen keinen eigenen Bereich mehr, sondern „Renntempo, siehe Pacing-Plan“. In der App ist das antippbar, wenn eine Strecke eingetragen ist.
+- **Trainingsplan, FIT und ZWO:** vor und nach der Änderung Byte für Byte gleich (5 Pläne, 40 Renntage).
+- **Tests:** neue Datei `tests/pacing-watt.test.js`. Voller Lauf: 1604 bestanden, 0 fehlgeschlagen, dazu 5 Finger-Tests.
+- Fachliche Abnahme und Code-Prüfung bestanden. Die Punkte der Design-Prüfung sind umgesetzt.
+
 ## Nebenbei behoben
 - Unterseiten stürzten ab, wenn der Plan kürzer wurde als die gemerkte Woche.
 
@@ -44,7 +54,9 @@
 - Erklärungen zu Fachbegriffen (NP, TSS, FTP) entfallen innerhalb der neuen Knöpfe.
 
 ## Offene Fragen und Vorschläge
-- **Wattbereiche:** Event-Karte und Pacing-Seite nennen für dasselbe Rennen verschiedene Werte (Beispiel: 186–212 W „Im Feld (Ø)“ gegen 218–238 W „Flach“ als Obergrenze). Bestand vorher, fällt durch den neuen Link eher auf.
+- **Bewertung nach dem Hauptevent:** Die Fahrtbewertung nutzt für den Tag des Hauptevents weiter den technischen Bereich 60–85 % FTP (13-fahrt-bewertung.js:203–211, 466–473; 27-grafiken.js:69, 115). Wer nach Pacing-Plan fährt, kann „zu hart“ angezeigt bekommen. Bestand vorher, nur im Code gelesen. Eigene Aufgabe, weil es die Bewertung ändert.
+- **Lange Rennen (ab 6 Std.):** Die Zeile sagt „ab der Hälfte“, der Plantext „im letzten Drittel“. Die Watt sind gleich. Der Plantext blieb bewusst unverändert.
+- **Garmin-, Zwift-Export und Coach-Paket** enthalten am Eventtag weiter den technischen Bereich.
 - **System-Zurück für Android:** eigene Aufgabe mit Gerätetest.
 - **Nicht geprüft:** iPhone/Safari, VoiceOver, große Systemschrift.
 
