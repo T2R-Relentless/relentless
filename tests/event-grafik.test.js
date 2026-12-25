@@ -48,7 +48,7 @@ test('Ötztaler: Obergrenzen je Anstieg nach Fahrzeit, Abfahrten ohne Watt, Absc
   a.page('ev-pace'); const Z = [...egD(a).querySelectorAll('.eg-se')].map(z => z.textContent.replace(/\s+/g, ' ')); eq(Z.length, X.A.length, 'eine Zeile je Abschnitt');
   Z.forEach((z, i) => { const q = X.A[i]; if (q.k === 'd') { ok(/rollen$/.test(z), z); ok(!/\d W\b/.test(z), 'Abfahrt ohne Watt: ' + z); } else if (q.k === 'c') ok(z.includes(`bis ${W(q.z)} W`) && !/\d–\d+ W/.test(z), 'nur Obergrenze: ' + z); else ok(z.includes('160–180 W'), z); });
   ok(/Abfahrten: rollen lassen, bei Bedarf locker mittreten\./.test(a.text()), 'einmal über der Liste'); eq((a.text().match(/bei Bedarf locker mittreten/g) || []).length, 1);
-  ok(a.text().includes(a.$('paceTxt(S.p, evProfile(S.p))')), 'Satz bleibt auf der Seite'); ok(/Im Windschatten liegst du meist darunter\. Das sind Obergrenzen, keine Mindestwerte\./.test(a.text()), 'Hinweis Feld'); a.noErrors();
+  ok(a.text().includes(a.$('paceTxt(S.p, evProfile(S.p))')), 'Satz bleibt auf der Seite'); { const t = a.voll().replace(/\s+/g, ' '); ok(/Ohne Windschatten: Pacing-Plan: erste Stunde/.test(t) && /Im Feld \(Ø\)\s*125–143 W/.test(t), 'Feldzeile und Satz ohne Windschatten (F82)'); ok(/Obergrenzen gelten für gleichmäßiges Fahren\./.test(t) && !/Führung|Antritte/.test(t), 'ab 6 Std. ohne Führung und Antritte'); ok(!/Im Windschatten liegst du meist darunter/.test(t), 'alter Satz entfällt'); } a.noErrors();
 });
 
 test('Alle hinterlegten Strecken: lückenlos bis zum Ziel, Farbe in Profil und Liste = znRow der Obergrenze', async () => {
@@ -120,7 +120,7 @@ test('Ohne Leistungsmesser: Zone und Empfinden statt Watt, Puls nur einmal und n
   for (const lthr of [0, 168]) { const a = await egApp(EG_OETZ, `S.p.noPwr = S.d.noPwr = true; S.p.lthr = S.d.lthr = ${lthr}`); const t = a.page('ev-pace');
     ok(!/\d W\b/.test(t), 'keine Watt sichtbar'); ok(/Empfinden \d+–\d+ von 10/.test(t) && /bis Tempo/.test(t), 'Zone und Empfinden'); eq((t.match(/bpm/g) || []).length, lthr ? 1 : 0, 'Puls'); eq(egTx(a, '.eg-se').filter(z => /bpm/.test(z)), [], 'nie je Abschnitt');
     if (lthr) { ok(/Puls über das ganze Event: \d+ bis \d+ bpm\. Steigt der Puls spät bei gleichem Tempo, zählt dein Empfinden\./.test(t)); }
-    ok(/Für Fahrten mit Leistungsmesser: Pacing-Plan: erste Stunde/.test(a.voll()), 'Satz unter „Wie wird das berechnet?“');
+    ok(/Für Fahrten mit Leistungsmesser: Ohne Windschatten: Pacing-Plan: erste Stunde/.test(a.voll()), 'Satz unter „Wie wird das berechnet?“');
     a.page('ev-goal'); const s = egTx(a, '#fx-egz').join(); ok(!/\d W\b/.test(s), 'Skala in Zeit: ' + s); ok(egTx(a, '.eg-sk text').includes('dein Ziel') && egTx(a, '.eg-sk .eg-w').every(x => /^\d+:\d\d Std\.$/.test(x))); a.noErrors(); }
   const m = await egApp(EG_OETZ, 'S.p.pwMix = true; S.p.lthr = 168'), t = m.page('ev-pace'); ok(/bis 200 W/.test(t) && /Puls über das ganze Event/.test(t), 'mal mit, mal ohne: Watt und Puls'); m.noErrors();
 });

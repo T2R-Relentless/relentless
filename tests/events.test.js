@@ -85,7 +85,7 @@ test('Eigene Zielzeit: neben der Prognose, Prognose unverändert', async () => {
 test('Pacing je Art: Feld, Zeitfahren, Radmarathon', async () => {
   const a = await evBoot(), P = (k, T, F) => a.$(`evPace(${JSON.stringify(k)}, ${T}, ${F})`);
   const j = P('jed', 125, 275), t = P('tt', 125, 275), r = P('rtf', 600, 275), t1 = P('tt', 60, 275);
-  ok(j.hi <= 80 && j.wHi <= 275 * .8, `Jedermann 2 Std.: Ø im Feld höchstens 80 % FTP (${j.lo}–${j.hi} %)`); ok(j.rows.length === 4 && /Im Feld/.test(j.rows[0].l) && /Führung/.test(j.rows[1].l), 'Feld: getrennt Ø, Führung, Antritte, Anstiege');
+  ok(j.hi <= 80 && j.wHi <= 275 * .8, `Jedermann 2 Std.: Ø im Feld höchstens 80 % FTP (${j.lo}–${j.hi} %)`); eq(j.rows.map(x => [x.l, x.wLo, x.wHi]), [['Im Feld (Ø)', 187, 215], ['Führung, Lücken schließen', 261, 289], ['Antritte, kurze Rampen (unter 1 Min.)', 303, 358], ['Erste Stunde, auch am Anstieg', 0, 256], ['Flach, allein im Wind', 234, 256], ['Anstiege nach der 1. Stunde', 0, 275]], 'Feld: Ø, Führung, Antritte, erste Stunde, allein im Wind, Anstiege (F82)');
   ok(t.lo > j.hi && t.hi === t.IF, 'Zeitfahren deutlich höher als Ø im Feld'); ok(t1.hi >= 95, 'Zeitfahren 1 Std. nahe FTP'); ok(r.cl <= 85 && r.hi < t.lo, 'Radmarathon 10 Std.: Anstiege höchstens 85 %');
   ok(/Kohlenhydrate/.test(r.note) && /Windschatten/.test(j.note) && /gleichmäßig/i.test(t.note), 'Hinweise je Art');
   [j, t, r].forEach(x => ok(x.wLo < x.wHi && x.wHi <= x.wCl, 'Reihenfolge der Werte'));
