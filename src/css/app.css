@@ -1,5 +1,5 @@
   :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
-    --bg:#f5f9fa;--panel:#ffffff;--line:#d3e1e5;--ink:#0b1c49;--mute:#5b6f80;--ice:#00bcb3;--teal:#007a87;--navy:#071747;--tint:#eaf3f5;--ok:#0a8f6a;
+    --bg:#f5f9fa;--panel:#ffffff;--line:#d3e1e5;--ink:#0b1c49;--mute:#5b6f80;--ice:#00bcb3;--teal:#007a87;--navy:#071747;--tint:#eaf3f5;--ok:#087a5a;
     --coach:#7e22ce;--coachTint:#f7f0fd;--coachCard:#1f1036;--coachLine:#9333ea;--coachInk:#f3e8ff;--coachAcc:#c084fc;--coWarn:#9a6a00;--coWarnLine:#d9a400}
   /* F48: Coach-Farbe Elektro-Lila (gibt es sonst nicht in der App). --coach: Lila als Text und Symbol auf hellem bzw. dunklem Grund
      (hell #7e22ce 6,6:1, dunkel #c084fc 6,4:1). Die Coach-Karte folgt der Hell/Dunkel-Einstellung, der Rand ist in beiden --coachLine.
@@ -14,6 +14,7 @@
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:0;box-shadow:0 1px 0 rgba(11,28,73,.04)}
   .rounded-xl,.rounded-2xl,.rounded-lg{border-radius:0!important}
   .inp{width:100%;background:#fff;border:1px solid var(--line);border-radius:0;padding:.8rem .9rem;color:var(--ink);font-size:1rem}
+  .inp::placeholder{color:var(--mute);opacity:1} /* ab 4,5:1, hell und dunkel */
   .inp:focus,button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
   .panel.cocard{--mute:#5b5470;--line:#dcc8f2;--tint:var(--coachTint);--teal:var(--coach);--ice:var(--coach);--btnbg:var(--coach);--btnfg:#fff;--ok:#087a5a;--coWarn:#8a5f00;--coWarnLine:#b07c00;--coachBox:var(--coachTint);
     background:var(--panel);border:1px solid var(--coachLine);color:var(--ink);box-shadow:none}

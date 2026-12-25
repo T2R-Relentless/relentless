@@ -82,6 +82,7 @@ function lbPage(){
   let L = lbRides().concat(SS).sort((a, b) => (b.day + (b.ts || '')).localeCompare(a.day + (a.ts || '')));
   /* F30: zusammengeführte Fahrten als ein Eintrag (zählt als eine Fahrt) */
   try { L = mfLbFold(L); } catch (e) { elog(e); }
+  const pl = lbPlans(); if (lbPid && !pl.some(q => q[0] === lbPid)) lbPid = ''; /* Plan nicht mehr im Logbuch (z. B. Sicherung geladen): nicht unsichtbar weiterfiltern */
   L = L.filter(a => lbFOk(a.id, lbF, lbPid) && (lbF !== 'imp' || a.imp));
   /* F18: Balken angetippt → nur diese Woche bzw. diesen Monat */
   if (lbCh.sel) L = L.filter(a => lbPerKey(lbCh.mode, a.day) === lbCh.sel);
@@ -89,11 +90,13 @@ function lbPage(){
   const L0 = L; /* F64: Suchfeld, Jahr und Monat (36a-logbuch-filter.js) filtern nur die Liste */
   /* F67: Art-Auswahl als Segmentleiste (gleich breite Felder wie in der Grafik), Plan-Auswahl volle Breite darunter */
   const chip = (k, l) => `<button class="${lbF === k ? 'on' : ''}" style="min-height:44px" aria-pressed="${lbF === k}" onclick="lbF='${ja(k)}';render()">${l}</button>`;
-  const pl = lbPlans();
-  const sel = pl.length > 1 ? `<select class="inp lbf-sel mt-2" aria-label="Nach Plan filtern" onchange="lbPid=this.value;render()"><option value="">Alle Pläne</option>${pl.map(([id, n]) => `<option value="${esc(id)}"${lbPid === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : '';
+  const sel = pl.length > 1 || lbPid ? `<select class="inp lbf-sel mt-2" aria-label="Nach Plan filtern" onchange="lbPid=this.value;render()"><option value="">Alle Pläne</option>${pl.map(([id, n]) => `<option value="${esc(id)}"${lbPid === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : '';
   const arts = [['all', 'Alle'], ['plan', 'Geplant'], ['x', 'Zusätzlich'], ...(mfLbAny() || lbF === 'c' ? [['c', 'Pendeln']] : []), ...((S.arch || []).some(a => a.imp) || lbF === 'imp' ? [['imp', 'Importiert']] : [])];
   const artH = `<div class="lbc-pill lbf-art${arts.length > 4 ? ' lbf-art5' : ''}" data-ind="art" role="group" aria-label="Art der Einträge">${lbcIndH()}${arts.map(([k, l]) => chip(k, l)).join('')}</div>${sel}`;
-  if (!L.length) return lbHintUi() + (lbRides().length ? lbChart() : '') + `<section class="panel lbc-card p-4">${artH}${lbRides().length ? lbfUi([], [], lbRides()) : ''}<p class="mt-3 text-sm" style="color:var(--mute)">${lbF === 'all' && !lbPid ? 'Noch keine Fahrten. Lade Fahrten hoch oder verbinde Garmin, dann erscheinen sie hier mit ihrer Bewertung.' : 'Keine Fahrten für diesen Filter.'}</p></section>`;
+  /* Leer ist das Logbuch nur ganz ohne Einträge: dann ohne Filter und Grafik, mit den nächsten Schritten. Sonst ist ein Filter der Grund,
+     dann bleiben Filter und Grafik (Balkenauswahl, Rolle) immer sichtbar, damit sich jeder zurücksetzen lässt. */
+  if (!lbRides().length && !SS.length) return lbHintUi() + `<section class="panel lbc-card p-4" id="lb-leer"><p class="text-sm" style="color:var(--mute)">Noch keine Fahrten. Lade Fahrten hoch oder verbinde Garmin, dann erscheinen sie hier mit ihrer Bewertung.</p><div class="mt-3 flex flex-wrap gap-2"><button class="btn" style="min-height:44px" onclick="dykSet('rides','up')">Fahrt hochladen</button>${gmMode() ? '' : `<button class="ghost" style="min-height:44px" onclick="goPg('set-gm')">Garmin verbinden</button>`}</div></section>`;
+  if (!L.length) return lbHintUi() + lbChart() + `<section class="panel lbc-card mt-3 p-4">${artH}${lbRides().length ? lbfUi([], [], lbRides()) : ''}<p class="mt-3 text-sm" style="color:var(--mute)">Keine Fahrten für diesen Filter.</p></section>`;
   const head = g => { const R = g.l.filter(a => !a.sq), nS = g.l.length - R.length, s = R.reduce((o, a) => ({km:o.km + a.km, sec:o.sec + a.sec, hm:o.hm + a.hm, tss:o.tss + (a.tss || 0)}), {km:0, sec:0, hm:0, tss:0}), e = new Date(g.mo + 'T12:00:00'); e.setDate(e.getDate() + 6);
     return `<div class="flex items-baseline gap-2 px-1 pt-3 text-xs" style="color:var(--mute)"><span class="eyebrow">Woche ab ${fmt(g.mo)}</span><span class="flex-1 text-right">${R.length ? `<span>${R.length} ${R.length === 1 ? 'Fahrt' : 'Fahrten'} · ${Math.round(s.km).toLocaleString('de-DE')} km · ${mm(Math.round(s.sec / 60))} · ${Math.round(s.hm).toLocaleString('de-DE')} hm${s.tss ? ` · TSS ${Math.round(s.tss)}` : ''}</span>` : ''}${R.length && nS ? ' · ' : ''}${nS ? `<span>${nS} ${nS === 1 ? 'Übungseinheit' : 'Übungseinheiten'}</span>` : ''}</span></div>`; };
   const srow = a => { const l = S.lb[a.id], dt = new Date(a.day + 'T12:00:00'), wdn = SD[(dt.getDay() + 6) % 7];

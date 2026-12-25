@@ -29,7 +29,7 @@ const RC_T = {rc:'Rückblicke', 'rc-w':'Wochenrückblick', 'rc-m':'Monatsrückbl
 const rcTitelHy = t => `<span data-noi18n>${esc(trTxt(t)).replace(/^(Wochen|Monats|Jahres)(rückblick)$/, '$1&shy;$2')}</span>`;
 Object.assign(IA_PAR, {rc:'state', 'rc-w':'rc', 'rc-m':'rc', 'rc-y':'rc'});
 ST_ICO.rc = '<path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 13h3M8 16h6"/>';
-function rcSub(){ try { const W = rcWeeks().filter(r => !r.live).map(wdAnz), last = W[W.length - 1], m = rcPrevMon(iso(0).slice(0, 7)); return [last ? `Woche ${last.w}: ${rcNdAnz(last)}/${last.n}` : '', (S.arch || []).some(a => rcMonKey(a.d) === m) ? RC_MON[Number(m.slice(5)) - 1] : '', 'Jahr'].filter(Boolean).join(' · '); } catch (e) { elog(e); return 'Woche, Monat, Jahr'; } }
+function rcSub(){ try { const W = rcWeeks().filter(r => !r.live).map(wdAnz), last = W[W.length - 1], m = rcPrevMon(iso(0).slice(0, 7)); if (!last && !(S.arch || []).length && !(S.man || []).length) return 'Noch keine Daten'; return [last ? `Woche ${last.w}: ${rcNdAnz(last)}/${last.n}` : '', (S.arch || []).some(a => rcMonKey(a.d) === m) ? RC_MON[Number(m.slice(5)) - 1] : '', 'Jahr'].filter(Boolean).join(' · '); } catch (e) { elog(e); return 'Woche, Monat, Jahr'; } }
 /* Kurzer Ausblick für den Wochenrückblick auf der Startseite */
 function rcNext(){ try { if (!S.plan) return ''; const L = S.plan.map((x, i) => [x, i]).filter(([x]) => x && x.m && (HARD.includes(x.t) || x.t === 'long' || x.t === 'race' || x.t === 'test')).slice(0, 2); return L.length ? `Diese Woche wichtig: ${L.map(([x, i]) => `„${rcN(x.n)}“ am ${DAYS[i]}`).join(', ')}.` : ''; } catch (e) { elog(e); return ''; } }
 /* Bestehende Pläne: fehlender Start-Fitnesstest in der laufenden Woche nachtragen (einmalig) */

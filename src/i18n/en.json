@@ -10850,5 +10850,11 @@
 "Ganze Strecke, auch am Anstieg": "Whole course, also on climbs",
 "Pacing-Plan öffnen": "Open pacing plan",
 "Wische vom linken Bildschirmrand nach rechts, um eine Seite zurückzugehen. Der Zurück-Knopf ‹ oben auf der Seite macht dasselbe.": "Swipe from the left edge of the screen to the right to go back one page. The back button ‹ at the top of the page does the same.",
-"Mit einem Wisch zurück": "Swipe to go back"
+"Mit einem Wisch zurück": "Swipe to go back",
+"Mobilität und Stabilität ({0} bis {1} Min.)?": "Mobility and stability ({0} to {1} min)?",
+"Intervalle über der Schwelle und Sweet Spot, Umfang steigt": "Intervals above threshold and sweet spot, volume increases",
+"ca. {0} Std.: Ein Gel oder Sportgetränk reicht, am Vortag kohlenhydratreich essen.": "approx. {0} h: one gel or sports drink is enough, eat carb-rich the day before.",
+"ca. {0} Std.: Ein Gel oder Sportgetränk reicht, normal essen wie an einem harten Trainingstag.": "approx. {0} h: one gel or sports drink is enough, eat normally as on a hard training day.",
+"ca. {0} Std.: {1} g Kohlenhydrate pro Stunde, normal essen wie an einem harten Trainingstag.": "approx. {0} h: {1} g carbohydrate per hour, eat normally as on a hard training day.",
+"Noch keine Daten": "No data yet"
 }

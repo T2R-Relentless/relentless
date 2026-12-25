@@ -34,7 +34,9 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GRENZE = 18 * 60  # Sekunden, wie tools/test.mjs
+# Zeitgrenzen in Sekunden wie tools/test.mjs: gefilterter Lauf 28 Min., alle Tests 60 Min., --skript ohne Grenze
+GRENZE_NUR = 28 * 60
+GRENZE_ALLE = 60 * 60
 
 
 class Abbruch(Exception):
@@ -145,11 +147,11 @@ class Chrome:
         return r['result'].get('value')
 
     def ergebnis(self, versprechen, sek):
-        """Ergebnis eines Promise abfragen statt darauf zu warten (das Warten über awaitPromise bleibt sonst hängen)."""
+        """Ergebnis eines Promise abfragen statt darauf zu warten (das Warten über awaitPromise bleibt sonst hängen). sek=None: ohne Grenze."""
         self.wert("window.__tp = null; Promise.resolve(%s).then(x => { window.__tp = {v: JSON.stringify(x ?? null)}; }, "
                   "e => { window.__tp = {f: String(e && (e.stack || e.message) || e)}; }); 1" % versprechen)
-        ende = time.time() + sek
-        while time.time() < ende:
+        ende = time.time() + sek if sek else None
+        while ende is None or time.time() < ende:
             r = self.wert('window.__tp && JSON.stringify(window.__tp)')
             if r:
                 return json.loads(r)
@@ -530,7 +532,7 @@ def lauf(args, proz, profil):
     if skript:
         c.befehl('Page.navigate', url=basis)
         warte(lambda: c.wert("typeof boot === 'function' && document.readyState === 'complete'"), 'Testseite lädt')
-        r = c.ergebnis('(async () => {\n%s\n})()' % code, GRENZE)
+        r = c.ergebnis('(async () => {\n%s\n})()' % code, None)
         if 'f' in r:
             print('Skript-Fehler:', r['f'], file=sys.stderr)
             return 1
@@ -543,7 +545,7 @@ def lauf(args, proz, profil):
     c.befehl('Page.navigate', url=basis + '?' + urllib.parse.urlencode(q))
     warte(lambda: c.wert('!!window.__run'), 'Testseite lädt')
     t0 = time.time()
-    r = c.ergebnis('window.__run', GRENZE)
+    r = c.ergebnis('window.__run', GRENZE_NUR if nur else GRENZE_ALLE)
     if 'f' in r:
         raise Abbruch('runAll() ist abgebrochen: ' + r['f'])
     e = json.loads(r['v'])

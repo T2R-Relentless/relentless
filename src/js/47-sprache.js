@@ -96,10 +96,12 @@ function trText(s){
   out.push(trS(core.slice(st)));
   return lead + iSing(out.join('')) + trail;
 }
+/* Vorgabe-Name der App für Events ohne Namen: steht wie eigene Namen in data-noi18n, wird aber übersetzt (nur die Anzeige) */
+const I_EVN = 'Mein Event';
 const trTxt = s => lang() === 'en' ? trText(s) : s;
 function i18nDom(root){
   if (!root) return; document.documentElement.lang = lang(); if (lang() !== 'en') return; if (!i18nReady) { document.documentElement.classList.add('i18nwait'); i18nLoad().then(ok => { if (ok) render(); }); return; }
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => { const p = n.parentElement; return !p || p.closest('[data-noi18n],script,style,textarea') || !/[A-Za-zÄÖÜäöüß]|\d\.\d{1,2}\.\d/.test(n.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }});
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => { const p = n.parentElement; return !p || p.closest('script,style,textarea') || (p.closest('[data-noi18n]') && n.nodeValue.trim() !== I_EVN) || !/[A-Za-zÄÖÜäöüß]|\d\.\d{1,2}\.\d/.test(n.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }});
   const ns = []; while (w.nextNode()) ns.push(w.currentNode);
   ns.forEach(n => { const t = trText(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; });
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => { if (el.closest('[data-noi18n]')) return; ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v && /[A-Za-zÄÖÜäöüß]/.test(v)) { const t = trText(v); if (t !== v) el.setAttribute(a, t); } }); });
