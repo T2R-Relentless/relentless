@@ -436,7 +436,7 @@ def verlauf(c, basis):
             ('Fenster', 'openEx(Object.keys(EXI)[0])', 'closeEx()', 'Schließe zuerst das offene Fenster.'),
             ('Eingabe', f"{FELD}.focus(); {FELD}.value = '7'", 'render()', 'Noch nicht gespeichert. Speichere zuerst; der Zurück-Knopf oben verwirft die Eingabe.'),
             ('Textfeld', "document.getElementById('app').insertAdjacentHTML('beforeend', '<textarea></textarea>'); document.querySelector('#app textarea').value = 'halb'", 'render()', 'Noch nicht gespeichert. Speichere zuerst; der Zurück-Knopf oben verwirft die Eingabe.'),
-            ('Aufnahme', "document.body.insertAdjacentHTML('beforeend', '<div class=si-glow style=display:none></div>')", "document.querySelector('.si-glow').remove()", 'Beende zuerst die Aufnahme.'),
+            ('Aufnahme', "document.body.insertAdjacentHTML('beforeend', '<div class=\"si-glow si-glow-hoert\" style=display:none></div>')", "document.querySelector('.si-glow').remove()", 'Beende zuerst die Aufnahme.'),
             ('Verschieben', 'mvZiehAn = true', 'mvZiehAn = false', '')):
         klick("(document.querySelector('.nvh-h') || {remove(){}}).remove(); navGo('more'); nvEnde(); goPg('settings'); nvEnde(); goPg('set-wf')")
         klick(an)

@@ -184,31 +184,31 @@ function nvhSoon(){ if (!nvhAn || nvhBald) return; nvhBald = true; queueMicrotas
 function nvhSperre(){
   if (S.step !== 0) return ['Deine Eingaben sind noch offen. Nutze ‚Zurück‘ oder ‚Abbrechen‘ auf der Seite.', 'Your entries are still open. Use ‘Back’ or ‘Cancel’ on the page.'];
   if (mvZiehAn) return [];
-  if (document.querySelector('.si-glow')) return ['Beende zuerst die Aufnahme.', 'Stop the recording first.'];
+  if (document.querySelector('.si-glow-hoert')) return ['Beende zuerst die Aufnahme.', 'Stop the recording first.'];
+  if (siBusy) return ['Einen Moment, die Aufnahme wird noch verarbeitet.', 'One moment, your recording is still being processed.']; /* Denkt oder spricht der Coach, sperrt nichts */
   if (wnBusy()) return ['Schließe zuerst das offene Fenster.', 'Close the open window first.'];
   if (zwOffen() || [...document.querySelectorAll('#app textarea')].some(e => e.value !== e.defaultValue)) return ['Noch nicht gespeichert. Speichere zuerst; der Zurück-Knopf oben verwirft die Eingabe.', 'Not saved yet. Save first; the back button at the top discards your entry.'];
   return null;
 }
-/* Kurzer Hinweis, warum „Zurück“ gerade nichts tut; hängt an body, damit render() ihn stehen lässt */
-function nvhHinweis(t){
-  if (!t.length) return; let e = document.querySelector('.nvh-h'); if (!e) { e = document.createElement('div'); e.className = 'nvh-h'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
-  e.textContent = wkL(t[0], t[1]); clearTimeout(nvhWeg); nvhWeg = setTimeout(() => e.remove(), 3000);
-}
+/* Kurzer Hinweis, warum „Zurück“ gerade nichts tut; hängt an body, damit render() ihn stehen lässt. Das leere Element steht ab dem Start da,
+   sonst lesen Vorleseprogramme den Text oft nicht vor */
+function nvhFeld(){ let e = document.querySelector('.nvh-h'); if (!e) { e = document.createElement('div'); e.className = 'nvh-h'; e.setAttribute('role', 'status'); document.body.appendChild(e); } return e; }
+function nvhHinweis(t){ if (!t.length) return; const e = nvhFeld(); e.textContent = wkL(t[0], t[1]); clearTimeout(nvhWeg); nvhWeg = setTimeout(() => { e.textContent = ''; }, 5000); }
 function nvhPop(){
   if (!nvhAn) return; const von = nvhT, d = nvhTiefe(), ziel = nvhZiel; nvhT = d;
   try {
     if (ziel !== null) { clearTimeout(nvhUhr); nvhZiel = null; if (ziel === d) return nvhSync(); } /* unser eigenes go() */
     if (d > von) return nvhGeh(von - d); /* Vorwärts gibt es in der App nicht */
-    if (d === von) return nvhSync();
+    const n = Math.min(von, nvhSoll()) - d; if (n <= 0) return nvhSync(); /* der Zurück-Knopf war schon da: seinen Schritt nicht doppelt zählen */
     const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); /* onchange speichert */
-    const s = nvhSperre(); if (s) { nvhGeh(von - d); return nvhHinweis(s); }
-    if (von - d > 1) NV = NV.slice(0, Math.max(0, NV.length - (von - d) + 1)); /* mehrere Schritte auf einmal (Verlaufsliste des Browsers) */
+    const s = nvhSperre(); if (s) { nvhGeh(n); return nvhHinweis(s); }
+    if (n > 1) NV = NV.slice(0, Math.max(0, NV.length - n + 1)); /* mehrere Schritte auf einmal (Verlaufsliste des Browsers) */
     glHide(); goBack(); nvhSoon();
   } catch (e) { elog(e); }
 }
 /* h: Verlauf, für Tests austauschbar. Nach dem Neuladen steht die App auf „Heute“, der erste render() baut alte Einträge ab */
 function nvhStart(an, h){
-  clearTimeout(nvhUhr); nvhZiel = null; nvhAn = an; nvhH = h; if (!an) return; nvhT = nvhTiefe(); if (nvhDa) return; nvhDa = true;
+  clearTimeout(nvhUhr); nvhZiel = null; nvhAn = an; nvhH = h; if (!an) return; nvhT = nvhTiefe(); if (nvhDa) return; nvhDa = true; nvhFeld();
   window.addEventListener('popstate', nvhPop); window.addEventListener('pageshow', e => { if (e.persisted) nvhSync(); });
   document.addEventListener('click', () => { if (!nvhKlick) { nvhKlick = true; nvhSoon(); } }, true);
 }

@@ -481,13 +481,13 @@ test('Browser-Verlauf: jede Sperre hält Seite und Eintrag und nennt den Grund, 
   const a = await nvhtApp(), D = nvtD(a), S1 = 'Schließe zuerst das offene Fenster.', S2 = 'Noch nicht gespeichert. Speichere zuerst; der Zurück-Knopf oben verwirft die Eingabe.';
   for (const [was, an, aus, soll] of [['Fenster', 'openEx(Object.keys(EXI)[0])', 'closeEx()', S1], ['Eingabe', "document.getElementById('wfKg').focus(); document.getElementById('wfKg').value = '7'", 'render()', S2],
     ['Textfeld', "document.getElementById('app').insertAdjacentHTML('beforeend', '<textarea></textarea>'); document.querySelector('#app textarea').value = 'x'", 'render()', S2],
-    ['Aufnahme', "document.body.insertAdjacentHTML('beforeend', '<div class=\"si-glow\" style=\"display:none\"></div>')", "document.querySelector('.si-glow').remove()", 'Beende zuerst die Aufnahme.'], ['Verschieben', 'mvZiehAn = true', 'mvZiehAn = false', '']]){
+    ['Aufnahme', "document.body.insertAdjacentHTML('beforeend', '<div class=\"si-glow si-glow-hoert\" style=\"display:none\"></div>')", "document.querySelector('.si-glow').remove()", 'Beende zuerst die Aufnahme.'], ['Verarbeitung', 'siBusy = true', 'siBusy = false', 'Einen Moment, die Aufnahme wird noch verarbeitet.'], ['Verschieben', 'mvZiehAn = true', 'mvZiehAn = false', '']]){
     await nvtTab(a, 4); await nvtGeh(a, "goPg('settings'); nvEnde(); goPg('set-wf')", 40); a.$(an); await nvhtGo(a); eq([nvhtSt(a), nvhtHin(a)], [['set-wf', 2, 2], soll], was);
     if (was === 'Eingabe') eq(D.getElementById('wfKg').value, '7', 'halb getippt bleibt'); a.$(aus); if (D.querySelector('.nvh-h')) D.querySelector('.nvh-h').remove(); await nvhtGo(a); eq(nvhtSt(a), ['settings', 1, 1], was + ' vorbei');
   }
   a.$('edit()'); await a.tick(40); await nvhtGo(a); const h = D.querySelector('.nvh-h'), r = h.getBoundingClientRect(), cs = a.w.getComputedStyle(h);
   eq([h.parentNode === D.body, h.getAttribute('role'), cs.borderRadius, r.left >= 0 && r.right <= 375, r.bottom <= D.querySelector('.bnav, body').getBoundingClientRect().bottom], [true, 'status', '0px', true, true]); eq(a.w.document.querySelectorAll('.nvh-h').length, 1);
-  await a.tick(3100); eq(nvhtHin(a), '', 'verschwindet'); await a.en(); await nvhtGo(a); eq(nvhtHin(a), 'Your entries are still open. Use ‘Back’ or ‘Cancel’ on the page.'); a.$('cancelEdit()'); await a.tick(40);
+  await a.tick(5100); eq(nvhtHin(a), '', 'verschwindet'); await a.en(); await nvhtGo(a); eq(nvhtHin(a), 'Your entries are still open. Use ‘Back’ or ‘Cancel’ on the page.'); a.$('cancelEdit()'); await a.tick(40);
   await nvtTab(a, 3); await nvtGeh(a, "goPg('sperf')", 40); const g = [...D.querySelectorAll('.gl')].find(nvtSicht); g.click(); const t = D.querySelector('.gltip'); ok(nvtSicht(t)); await nvhtGo(a); eq(nvtPg(a), 'state'); ok(!nvtSicht(t), 'Erklärung ist zu'); nvtEnde(a);
 });
 
@@ -496,4 +496,11 @@ test('Browser-Verlauf: installierte App und eingebettete Seite legen nie Einträ
   eq([H.L.length, H.scrollRestoration, a.w.history.length], [1, 'auto', h]); const src = await (await fetch('../src/js/18-navigation.js')).text(); ok(src.includes('nvhStart(navigator.standalone !== true && window === window.top, window.history)'), 'ein Schalter');
   const t4 = (st, tp) => a.$(`(() => { nvhAn = true; ${st ? "Object.defineProperty(navigator, 'standalone', {value:false, configurable:true});" : 'delete navigator.standalone;'} Object.defineProperty(navigator, 'maxTouchPoints', {value:${tp}, configurable:true}); const r = DYK.find(t => t[0] === 'nvw')[4](); nvhAn = false; delete navigator.standalone; delete navigator.maxTouchPoints; return r; })()`);
   eq([t4(true, 5), t4(true, 0), t4(false, 5)], [true, false, false], 'iPhone, Mac, Android'); nvtEnde(a);
+});
+
+test('Browser-Verlauf: Zurück-Knopf und Browser-Zurück zugleich sind zwei Schritte, nicht drei; der sprechende Coach sperrt nicht', async () => {
+  const a = await nvhtApp(), H = a.w.__H, D = nvtD(a), weg = async () => { await nvtTab(a, 3); for (const k of ['event', 'check', 'sperf']) await nvtGeh(a, `goPg('${k}')`, 40); eq(nvhtSt(a), ['sperf', 3, 3]); };
+  await weg(); H.taub = 1; a.$('goBack()'); await a.tick(20); eq(nvtPg(a), 'check'); H.taub = 0; await nvhtGo(a, -2); eq(nvhtSt(a), ['event', 1, 1], 'in einem popstate gemeldet');
+  await weg(); H.taub = 1; a.$('goBack(); goBack()'); await a.tick(20); H.taub = 0; await nvhtGo(a, -1); await a.tick(40); eq(nvhtSt(a), ['event', 1, 1], 'Browser hinkt hinterher');
+  D.body.insertAdjacentHTML('beforeend', '<div class="si-glow si-glow-spricht" style="display:none"></div>'); await nvhtGo(a); eq([nvhtSt(a), nvhtHin(a)], [['state', 0, 0], '']); D.querySelector('.si-glow').remove(); nvtEnde(a);
 });

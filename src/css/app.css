@@ -1259,8 +1259,8 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 #app .nv-kopf{margin:10px -16px -4px}.nv-kopf h1{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal}.nv-kopf .nv-z:not(:only-child){max-width:40%}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}
 @media print{.nv-kopf{position:static}}
 /* F83: Hinweis, warum „Zurück“ des Browsers gerade nichts tut; über der unteren Leiste und über Fenstern */
-.nvh-h{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:544px;margin:0 auto;padding:12px 16px;background:#071747;color:#fff;border:1px solid rgba(255,255,255,.55);font-size:.95rem;line-height:1.4;z-index:10000;pointer-events:none;animation:nvhEin .15s linear}@keyframes nvhEin{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.nvh-h{animation:none}}
+.nvh-h{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:544px;margin:0 auto;padding:12px 16px;background:#071747;color:#fff;border:1px solid rgba(255,255,255,.55);font-size:.95rem;line-height:1.4;z-index:10000;pointer-events:none}.nvh-h:empty{opacity:0}.nvh-h:not(:empty){animation:nvhEin .15s linear}@keyframes nvhEin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nvh-h:not(:empty){animation:none}}
 @media print{.nvh-h{display:none}}
 /* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
 .nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:50%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
