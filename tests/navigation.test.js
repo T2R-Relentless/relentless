@@ -350,7 +350,7 @@ test('Jede Unterseite hat einen Zurück-Knopf, auch ohne Verlauf', async () => {
   const ohne = K.filter(k => { a.$(`NV = []; pg = '${k}'; render()`); return a.$('pg') === k && !a.$('nvIstTab(pg)') && !nvtD(a).querySelector('.nv-z'); }); eq(ohne, []); nvtEnde(a);
 });
 
-test('Hinweis zur Wischgeste: nur in der installierten iPhone-App; Knopf öffnet eine Unterseite mit Fokus auf „Zurück“; Neuigkeit 289; Deutsch und Englisch', async () => {
+test('Hinweis zur Wischgeste: nicht in jedem Browser; Knopf öffnet eine Unterseite mit Fokus auf „Zurück“; Neuigkeit 289; Deutsch und Englisch', async () => {
   const a = await nvtApp(), D = nvtD(a), t4 = () => a.$("DYK.find(t => t[0] === 'nvw')[4]()"); eq(t4(), false); a.$('zwBoot(true)'); eq(t4(), true); eq(a.$('WN_DATA[289].map(x => [x.ic, x.go, !!WN_IC[x.ic]])'), [['back', 'fn:nvwDyk', true], ['back', null, true]]);
   await nvtTab(a, 4); await nvtGeh(a, "dykGo(DYK.find(t => t[0] === 'nvw')[3])", 150); eq([nvtPg(a), D.activeElement.className.includes('nv-z'), nvtLbl(a)], ['sperf', true, 'Mehr']); ok(nvtSicht(D.activeElement)); ok(zwtWisch(a)); eq(nvtPg(a), 'more');
   eq(a.$("srIdxC = null; srFind('wischen').map(h => h.k)").includes('nvw'), true, 'Suche'); await a.en(); a.w.__iMiss = new Map(); a.$("srIdxC = null; dykPut({cur:'nvw', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); ok(/Swipe from the left edge/.test(D.querySelector('#app').innerText)); eq(a.$("srFind('swipe').map(h => h.k)").includes('nvw'), true); eq([...a.w.__iMiss.keys()].filter(k => /[Ww]isch/.test(k)), []); nvtEnde(a);
@@ -442,4 +442,58 @@ test('Haftende Zeile: Titel brechen nur an Leerzeichen, Bindestrich und Trennste
   ok([...getrennt].some(t => /^Ernährungs\u00adstrategie/.test(t)) && getrennt.size >= 4, [...getrennt].join()); a.w.setLang('de');
   for (const [k, t] of [['ev-fuel', 'Ernährungsstrategie'], ['ev-prof', 'Anforderungsprofil'], ['ev-saison', 'Saisonübersicht'], ['sprof', 'Leistungsprofil'], ['pmor', 'Morgenwerte'], ['set-health', 'Gesundheitshinweis'], ['set-sq', 'Übungsablauf und Töne'], ['set-priv', 'Datenschutz'], ['set-lang', 'Sprache, Darstellung, Hilfen']]) { await nvtGeh(a, `navGo('more'); nvEnde(); goPg('${k}')`); const h = D.querySelector('.nv-kopf h1'); if (nvtPg(a) !== k) continue; ok(h.textContent.includes('\u00ad'), t); eq(h.getAttribute('aria-label'), t); eq(a.$(`({...ST_T, ...PP_T, ...SET_T, ...EV_T})['${k}']`), t, 'Schlüssel unverändert'); await nvtGeh(a, "goPg('event')"); eq(nvtLbl(a), t, 'Zurück-Knopf ohne Trennzeichen'); }
   for (const q of ['Datenschutz', 'Übungsablauf', 'Darstellung']) ok(a.$(`srIdxC = null; srFind('${q}').length`) > 0, 'Suche ' + q); nvtEnde(a);
+});
+
+/* ---------- F83: Browser-Verlauf (nvh…) mit nachgebautem Verlauf ----------
+   go() wirkt wie im Browser erst später und meldet popstate. L: Einträge, i: Stand; L[0] ist die Seite vor dem ersten Eintrag */
+async function nvhtApp(o = {}, an = true){
+  const a = await nvtApp(o), H = a.w.__H = {L:[null], i:0, wirft:0, taub:0, scrollRestoration:'auto', get state(){ return H.L[H.i]; },
+    pushState(s, t, ...rest){ if (H.wirft) throw new a.w.DOMException('zu viele', 'SecurityError'); if (rest.length) throw new Error('Adresse übergeben'); H.L.length = ++H.i; H.L.push(JSON.parse(JSON.stringify(s))); },
+    go(n){ if (H.taub) return; setTimeout(() => { const z = H.i + n; if (z < 0 || z >= H.L.length) return; H.i = z; a.w.dispatchEvent(new a.w.PopStateEvent('popstate', {state:H.L[z]})); }, 5); }};
+  a.$(`nvhStart(${an}, window.__H)`); nvtD(a).body.click(); await a.tick(30); return a;
+}
+const nvhtSt = a => [nvtPg(a), a.w.__H.i, a.$('nvhSoll()')], nvhtHin = a => (nvtD(a).querySelector('.nvh-h') || {}).textContent || '';
+const nvhtGo = async (a, n = -1) => { a.w.__H.go(n); await a.tick(50); };
+
+test('Browser-Verlauf: je Schritt ein Eintrag mit Tiefe, Zurück des Browsers macht genau einen Schritt, Zurück-Knopf baut ab', async () => {
+  const a = await nvhtApp(), H = a.w.__H; await nvtTab(a, 3); eq([H.L.length, H.scrollRestoration], [1, 'auto']);
+  await nvtGeh(a, "goPg('sperf')", 40); eq([nvhtSt(a), H.L[1], H.scrollRestoration], [['sperf', 1, 1], {rl:1, d:1}, 'manual']); await nvtGeh(a, "goPg('pdu')", 40); eq(nvhtSt(a), ['pdu', 2, 2]);
+  await nvhtGo(a); eq(nvhtSt(a), ['sperf', 1, 1]); await nvhtGo(a, 1); eq(nvhtSt(a), ['sperf', 1, 1], 'Vorwärts'); await nvtGeh(a, "goPg('pdu')", 40); await nvhtGo(a, -2); eq(nvhtSt(a), ['state', 0, 0], 'zwei auf einmal');
+  await nvtGeh(a, "goPg('sperf'); nvEnde(); goPg('pdu')", 40); eq(nvhtSt(a), ['pdu', 2, 2]); a.$('goBack()'); eq(nvtPg(a), 'sperf', 'goBack wirkt sofort'); await a.tick(40); eq(nvhtSt(a), ['sperf', 1, 1]);
+  await nvtTab(a, 0); await a.tick(40); eq([H.i, a.$('nvhSoll()')], [0, 0]); nvtEnde(a);
+});
+
+test('Browser-Verlauf: Fehlschlag wird nachgeholt, ausbleibendes popstate gibt nach einer Sekunde frei, Neuladen und Rückkehr aus dem Zwischenspeicher gleichen an', async () => {
+  const a = await nvhtApp(), H = a.w.__H; await nvtTab(a, 4); H.wirft = 1; await nvtGeh(a, "goPg('settings')", 40); eq([nvtPg(a), H.i], ['settings', 0]); H.wirft = 0; await nvtGeh(a, "goPg('set-gm')", 40); eq(nvhtSt(a), ['set-gm', 2, 2]);
+  H.taub = 1; a.$("goBack()"); await a.tick(40); eq([nvtPg(a), H.i], ['settings', 2]); await a.tick(1100); H.taub = 0; a.$('render()'); await a.tick(40); eq(nvhtSt(a), ['settings', 1, 1], 'Notausgang');
+  a.$("NV = []; pg = null; render()"); await a.tick(40); H.L = [null, {rl:1, d:1}, {rl:1, d:2}]; H.i = 2; a.$('nvhStart(true, window.__H); render()'); await a.tick(40); eq([H.i, a.$('nvhSoll()')], [0, 0], 'Neuladen in der Tiefe');
+  H.i = 1; a.w.dispatchEvent(new a.w.PageTransitionEvent('pageshow', {persisted:true})); await a.tick(40); eq(H.i, 0, 'pageshow'); H.L = [{fremd:1}]; H.i = 0; eq(a.$('nvhTiefe()'), 0, 'fremder Eintrag'); nvtEnde(a);
+});
+
+test('Browser-Verlauf: Tiefe bei Planung, neuem Plan und erstem Einrichten', async () => {
+  const a = await nvhtApp(); await nvtTab(a, 4); await nvtGeh(a, "goPg('settings'); nvEnde(); goPg('set-wf')", 40); const plan = nvtPlan(a);
+  a.$('edit()'); await a.tick(40); eq([a.w.__H.i, a.$('nvhSoll()')], [3, 3]); a.$('nav(2)'); await a.tick(40); eq(a.w.__H.i, 3, 'Planungsschritt ist kein Eintrag'); await nvhtGo(a); eq([a.$('S.step'), a.w.__H.i, /^Deine Eingaben sind noch offen/.test(nvhtHin(a))], [2, 3, true]);
+  a.$('cancelEdit()'); await a.tick(40); eq(nvhtSt(a), ['set-wf', 2, 2]); eq(nvtPlan(a), plan, 'Plan unverändert');
+  eq(a.$("(() => { const m = [S.step, S.p, S.newFrom, nvEdit]; S.step = 1; nvEdit = null; const r = [nvhSoll()]; S.p = null; S.newFrom = 'x'; r.push(nvhSoll()); S.newFrom = null; r.push(nvhSoll()); [S.step, S.p, S.newFrom, nvEdit] = m; return r; })()"), [1, 1, 0]); nvtEnde(a);
+});
+
+test('Browser-Verlauf: jede Sperre hält Seite und Eintrag und nennt den Grund, Deutsch und Englisch; Glossar schließt mit', async () => {
+  const a = await nvhtApp(), D = nvtD(a), S1 = 'Schließe zuerst das offene Fenster.', S2 = 'Noch nicht gespeichert. Speichere zuerst; der Zurück-Knopf oben verwirft die Eingabe.';
+  for (const [was, an, aus, soll] of [['Fenster', 'openEx(Object.keys(EXI)[0])', 'closeEx()', S1], ['Eingabe', "document.getElementById('wfKg').focus(); document.getElementById('wfKg').value = '7'", 'render()', S2],
+    ['Textfeld', "document.getElementById('app').insertAdjacentHTML('beforeend', '<textarea></textarea>'); document.querySelector('#app textarea').value = 'x'", 'render()', S2],
+    ['Aufnahme', "document.body.insertAdjacentHTML('beforeend', '<div class=\"si-glow\" style=\"display:none\"></div>')", "document.querySelector('.si-glow').remove()", 'Beende zuerst die Aufnahme.'], ['Verschieben', 'mvZiehAn = true', 'mvZiehAn = false', '']]){
+    await nvtTab(a, 4); await nvtGeh(a, "goPg('settings'); nvEnde(); goPg('set-wf')", 40); a.$(an); await nvhtGo(a); eq([nvhtSt(a), nvhtHin(a)], [['set-wf', 2, 2], soll], was);
+    if (was === 'Eingabe') eq(D.getElementById('wfKg').value, '7', 'halb getippt bleibt'); a.$(aus); if (D.querySelector('.nvh-h')) D.querySelector('.nvh-h').remove(); await nvhtGo(a); eq(nvhtSt(a), ['settings', 1, 1], was + ' vorbei');
+  }
+  a.$('edit()'); await a.tick(40); await nvhtGo(a); const h = D.querySelector('.nvh-h'), r = h.getBoundingClientRect(), cs = a.w.getComputedStyle(h);
+  eq([h.parentNode === D.body, h.getAttribute('role'), cs.borderRadius, r.left >= 0 && r.right <= 375, r.bottom <= D.querySelector('.bnav, body').getBoundingClientRect().bottom], [true, 'status', '0px', true, true]); eq(a.w.document.querySelectorAll('.nvh-h').length, 1);
+  await a.tick(3100); eq(nvhtHin(a), '', 'verschwindet'); await a.en(); await nvhtGo(a); eq(nvhtHin(a), 'Your entries are still open. Use ‘Back’ or ‘Cancel’ on the page.'); a.$('cancelEdit()'); await a.tick(40);
+  await nvtTab(a, 3); await nvtGeh(a, "goPg('sperf')", 40); const g = [...D.querySelectorAll('.gl')].find(nvtSicht); g.click(); const t = D.querySelector('.gltip'); ok(nvtSicht(t)); await nvhtGo(a); eq(nvtPg(a), 'state'); ok(!nvtSicht(t), 'Erklärung ist zu'); nvtEnde(a);
+});
+
+test('Browser-Verlauf: installierte App und eingebettete Seite legen nie Einträge an; Hinweis nvw in Safari auf iPhone', async () => {
+  const a = await nvhtApp({}, false), H = a.w.__H, h = a.w.history.length; await nvtTab(a, 3); for (const k of ['check', 'sperf', 'settings', 'set-gm']) await nvtGeh(a, `goPg('${k}')`, 20); a.$('goBack(); edit()'); await a.tick(30); a.$('cancelEdit()'); await nvhtGo(a);
+  eq([H.L.length, H.scrollRestoration, a.w.history.length], [1, 'auto', h]); const src = await (await fetch('../src/js/18-navigation.js')).text(); ok(src.includes('nvhStart(navigator.standalone !== true && window === window.top, window.history)'), 'ein Schalter');
+  const t4 = (st, tp) => a.$(`(() => { nvhAn = true; ${st ? "Object.defineProperty(navigator, 'standalone', {value:false, configurable:true});" : 'delete navigator.standalone;'} Object.defineProperty(navigator, 'maxTouchPoints', {value:${tp}, configurable:true}); const r = DYK.find(t => t[0] === 'nvw')[4](); nvhAn = false; delete navigator.standalone; delete navigator.maxTouchPoints; return r; })()`);
+  eq([t4(true, 5), t4(true, 0), t4(false, 5)], [true, false, false], 'iPhone, Mac, Android'); nvtEnde(a);
 });

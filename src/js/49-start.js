@@ -19,6 +19,7 @@ function render(){
   document.getElementById('app').innerHTML = updBanner() + storeBanner() + (formMsg && S.step ? `<div role="alert" class="topb text-sm" style="background:#fdecea;color:#7a1f17;padding:10px 16px">${esc(formMsg)}</div>` : '') + _pg + (_ub ? `<div class="ubars">${_ub}</div>` : '') + wkModal() + exModal() + sqView() + siModal() + wnModal() + goalModal() + (S.p && S.step === 0 ? evModal() : '') + (exeShow ? exeModal() : (nextCheer(), (m => m || bkModal() || gtModal())(lglModal() || trAskModal() || cheerModal()))); glHide(); postRender(document.getElementById('app')); darkFix(document.getElementById('app')); try { nvKopfAn(); } catch (e) { elog(e); } /* F83: vor den Beobachtern messen */ gaLauf(); /* F79: Aufbau der Grafiken */ exAnimStart(); if (S.wx) setTimeout(() => wxFetch(), 0);
   try { document.documentElement.classList.toggle('modal-open', !!document.querySelector('#app .exov')); } catch (e) { elog(e); }
   flashIdx = null; wtMerk(); fkAfter(_fk, _fs);
+  try { nvhSoon(); } catch (e) { elog(e); } /* F83: Browser-Verlauf an die Tiefe der Seite angleichen (18) */
   try { egLeiste(); } catch (e) { elog(e); } /* F80: haftende Summe beim Kohlenhydrat-Laden (32b) */
   try { copuSoon(); } catch (e) { elog(e); } /* 18d: Push-Sätze nach Start und Planänderung abgleichen (gebündelt) */
 }
