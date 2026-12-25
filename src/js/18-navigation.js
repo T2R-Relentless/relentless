@@ -55,8 +55,38 @@ function nvSetz(o){
 const nvZiel = () => NV.length ? NV[NV.length - 1].pg : PG_PAR[pg] || IA_PAR[pg] || null;
 function nvKnopf(T){
   const z = nvZiel(), d = nvIstTab(z) ? TABL[z] : T[z] || 'Zurück', t = wkL(d, trTxt(d)); /* fertig in der gewählten Sprache (data-noi18n), auch der Vorlesetext */
-  return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}"><span aria-hidden="true">‹</span> <span>${t}</span></button>`;
+  return `<button class="ghost nv-z shrink-0 !px-3 !py-1.5 text-sm" data-noi18n onclick="goBack()" aria-label="${esc(wkL('Zurück zu ', 'Back to ') + t)}">${svgI(ZW_IC, 20)}<span>${t}</span></button>`;
 }
+/* Deutsche Titel mit langen Wörtern: weiche Trennstellen erst beim Anzeigen (wie rcTitelHy), T bleibt Schlüssel für Übersetzung und Suche.
+   Vorgelesen wird der Titel ohne Trennzeichen (aria-label). Liefert die ganze Überschrift */
+const NV_HY = /(Ernährungs(?=strategie)|Anforderungs(?=profil)|Saison(?=übersicht)|Leistungs(?=profil)|Morgen(?=werte)|Gesundheits(?=hinweis)|Übungs(?=ablauf)|Daten(?=schutz)|Darstel(?=lung))/g;
+function nvTitel(t){
+  const s = lang() === 'de' ? t.replace(NV_HY, '$1\u00ad') : t, hy = s !== t;
+  return `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl"${hy ? ` data-noi18n aria-label="${esc(t)}"` : ''}>${hy ? esc(s) : t}</h1>`;
+}
+/* F83: haftende Zeile mit Knopf und Titel (.nv-kopf). titel: fertiges HTML der Überschrift oder leer */
+const nvKopf = (T, titel) => `<div class="nv-kopf">${nvKnopf(T)}${titel || ''}</div>`;
+/* Höhe der Zeile messen und an app.css geben: --nvh (Zeile) und --nvb (haftender Update-Hinweis darüber). Davon hängen Sprungziele (scroll-padding-top)
+   und die Summenleiste .eg-lei ab. Der Titel bekommt höchstens zwei Zeilen, sonst kleinere Schrift, nie unter 14 px. Aufruf in render() und bei jeder Größenänderung */
+let nvRO = null, nvMass = '';
+function nvMess(){
+  const k = document.querySelector('#app .nv-kopf'), st = document.documentElement.style; let h = 0, b = 0;
+  if (k) {
+    const t = k.querySelector('h1'), B = document.querySelector('#app>.topb'); if (B && getComputedStyle(B).position === 'sticky') b = B.offsetHeight;
+    if (t) { t.style.overflowWrap = ''; for (const g of ['', '1.125rem', '1rem', '.875rem']) { t.style.fontSize = g; t.style.lineHeight = g && '1.25'; if (t.scrollWidth <= t.clientWidth + 1 && Math.round(t.offsetHeight / (parseFloat(getComputedStyle(t).lineHeight) || 28)) <= 2) break; }
+      if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'; } /* nur bei sehr großer Schrift: lieber im Wort umbrechen als hinausragen */
+    h = k.offsetHeight;
+  }
+  const m = h + '/' + b; if (m === nvMass) return false; nvMass = m; st.setProperty('--nvh', h + 'px'); st.setProperty('--nvb', b + 'px'); return true;
+}
+const nvNeu = () => { if (nvMess()) egLeiste(); }; /* neue Höhe: auch der Beobachter der Summenleiste (32b) */
+function nvKopfAn(){
+  nvMess(); if (nvRO) nvRO.disconnect(); const k = document.querySelector('#app .nv-kopf'); if (!k || !window.ResizeObserver) return;
+  nvRO = nvRO || new ResizeObserver(() => requestAnimationFrame(nvNeu)); /* im nächsten Bild: nvMess ändert selbst die Größe */ nvRO.observe(k);
+}
+window.addEventListener('resize', nvNeu); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', nvNeu);
+/* Unterkante der haftenden Zeile im Fenster, 0 ohne Zeile: für Beobachter, die auf Sichtbarkeit reagieren, und das Scrollen beim Verschieben */
+function nvOben(){ const k = document.querySelector('#app .nv-kopf'), e = scEl(); return k ? Math.round((e ? e.getBoundingClientRect().top : 0) + (parseFloat(getComputedStyle(k).top) || 0) + k.offsetHeight) : 0; }
 /* Planung aus einer Seite heraus geöffnet (edit): danach zurück an denselben Ort mit demselben Verlauf */
 function nvEditZu(z, sonst){
   nvEnde(); nvLauf++; nvEdit = null; if (z) { NV = z.nv; nvSetz(z.ort); return; }
@@ -72,6 +102,119 @@ function nvEvent(k, tag, id){ nvMerk(); const e = efList(S.p).find(q => q.date =
 function nvEvKarte(id){ goPg('ev-saison'); nvSpaeter(() => { const e = [...document.querySelectorAll('[data-ev]')].find(q => q.dataset.ev === id); if (!e) return; e.scrollIntoView({block:'start'}); e.classList.add('dyk-hit'); setTimeout(() => e.classList.remove('dyk-hit'), 1800); }, 80); }
 /* Hinweis F82: Tagesknöpfe in „Diese Woche“, Fokus auf heute; vor dem Planstart gibt es sie nicht, dann die Saisonkarte */
 function nvDyk(){ navGo('state'); if (S.p && hasStarted(S.p)) dykFocus('fx-fow', ['#fx-fow .fo-dt button', '#fx-fow .fo-dy button']); else dykFocus('fx-fos', ['#fx-fos .fo-cd']); }
+/* ---------- F83: Wischen vom linken Rand geht einen Schritt zurück, wie der Zurück-Knopf (goBack) ----------
+   Nur in der installierten iPhone-App (navigator.standalone gibt es nur bei Apple). In Safari und auf Android gehört der Rand der
+   Systemgeste, dort wird nichts angemeldet; „Zurück“ läuft über den Browser-Verlauf (nvh…). In der installierten iPhone-App bleibt der Verlauf leer, sonst
+   käme dort die Systemgeste dazu.
+   touchmove ist von Anfang an nicht passiv angemeldet: WebKit beachtet preventDefault bei erst während der Berührung angemeldeten Listenern
+   nicht verlässlich. Ohne laufende Randgeste kehrt zwMove sofort zurück. Alles hängt an document, weil render() den Inhalt von #app ersetzt. */
+let zwAn = false, zwDa = false, zwG = null, zwKlickBis = 0;
+const ZW_RAND = 30, ZW_RICHT = 10, ZW_WINKEL = 1.5, ZW_WEG = 80, ZW_KURZ = 40, ZW_TEMPO = .35, ZW_LANG = 1200, ZW_KLICK = 400; /* px, px/ms, ms */
+const ZW_NIE = '.pchart, svg[onpointermove], svg[ontouchstart], .overflow-x-auto, .bnav, .eg-lei, input, textarea, select, [contenteditable]';
+/* Felder mit eigenem „Speichern“, deren Eingabe beim Verlassen der Seite verloren ginge: Gewicht und FTP, VO2max-Wert, „FTP damals“.
+   Nur diese sperren den Wisch, und nur solange der Wert vom angezeigten Stand abweicht */
+const ZW_ROH = '#wfKg, #wfFtp, #v2Date, #v2Val, #v2Unit, #v2Kg, #v2Po, #v2Note, #impFtpD, #impFtpV, #hrMaxI, #lthrI, #moHr, #moHrv, #egKlGi, input[id^="tv"], input[id^="npv"]';
+const zwOffen = () => [...document.querySelectorAll(ZW_ROH)].some(e => e.options ? e.selectedIndex > 0 : e.value !== e.defaultValue);
+const ZW_IC = '<path d="M15 5l-7 7 7 7"/>'; /* auch in den Neuigkeiten (WN_IC.back) */
+/* Darf hier gewischt werden? Nicht in der Planung (Eingaben gingen verloren), ohne Ziel, bei offenem Fenster, Verschieben, Bearbeiten, (ungespeicherter) Eingabe, Markierung, Vergrößerung */
+function zwOk(e){
+  if (!zwAn || !S.p || S.step !== 0 || !(NV.length || !nvIstTab(pg)) || mvZiehAn || hsEdit || wnBusy() || document.querySelector('.si-glow') || zwOffen()) return false;
+  if (window.visualViewport && visualViewport.scale > 1.01) return false;
+  const f = document.activeElement, m = window.getSelection && getSelection(); if (f && (/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) || f.isContentEditable) || m && !m.isCollapsed) return false;
+  return !(e && e.closest && e.closest(ZW_NIE));
+}
+/* Würde Loslassen jetzt zurückgehen? Weit genug oder kurz und schnell, weiterhin waagerecht */
+const zwReicht = (g, ms) => g.an && ms < ZW_LANG && g.dx >= g.dy * ZW_WINKEL && (g.dx >= ZW_WEG || (g.dx >= ZW_KURZ && g.dx / Math.max(1, ms) >= ZW_TEMPO));
+function zwAus(){ if (!zwG) return; clearTimeout(zwG.uhr); clearTimeout(zwG.matt); if (zwG.ind) zwG.ind.remove(); zwG = null; }
+function zwStart(e){
+  zwKlickBis = 0; if (zwG) return zwAus(); /* zweiter Finger */
+  const t = e.touches[0]; if (e.touches.length !== 1 || t.clientX > ZW_RAND || !zwOk(e.target)) return;
+  zwG = {x:t.clientX, y:t.clientY, t:e.timeStamp, an:false, dx:0, dy:0, pg, n:nvLauf, ind:null, uhr:setTimeout(zwAus, ZW_LANG), matt:0};
+}
+function zwMove(e){
+  const g = zwG; if (!g) return; if (e.touches.length !== 1 || mvZiehAn) return zwAus();
+  const t = e.touches[0]; g.dx = t.clientX - g.x; g.dy = Math.abs(t.clientY - g.y);
+  if (!g.an) {
+    if (Math.hypot(g.dx, g.dy) < ZW_RICHT) return; if (g.dx < g.dy * ZW_WINKEL) return zwAus();
+    g.an = true; g.ind = document.createElement('div'); g.ind.className = 'zw-ind'; g.ind.setAttribute('aria-hidden', 'true');
+    g.ind.innerHTML = svgI(ZW_IC, 24); document.body.appendChild(g.ind);
+  }
+  if (e.cancelable) e.preventDefault();
+  const ms = e.timeStamp - g.t, v = zwReicht(g, ms); g.ind.classList.toggle('voll', v); clearTimeout(g.matt);
+  if (v && g.dx < ZW_WEG) g.matt = setTimeout(() => g.ind.classList.remove('voll'), Math.max(0, g.dx / ZW_TEMPO - ms)); /* kurz und schnell: bleibt der Finger liegen, zählt es nicht mehr */
+}
+function zwEnde(e){
+  const g = zwG; if (!g) return; const los = zwReicht(g, e.timeStamp - g.t) && g.pg === pg && g.n === nvLauf && zwOk(null);
+  if (g.an) zwKlickBis = e.timeStamp + ZW_KLICK; zwAus(); if (los) { glHide(); goBack(); } /* offene Glossar-Erklärung schließt sonst erst der nächste Klick */
+}
+/* an: installierte iPhone-App. Angemeldet wird höchstens einmal; mit zwAn = false tun die Listener nichts */
+function zwBoot(an){
+  zwAn = an; if (!an || zwDa) return; zwDa = true; const p = {passive:true, capture:true};
+  document.addEventListener('touchstart', zwStart, p); document.addEventListener('touchmove', zwMove, {passive:false, capture:true}); document.addEventListener('touchend', zwEnde, p); document.addEventListener('touchcancel', zwAus, p);
+  window.addEventListener('blur', zwAus); document.addEventListener('visibilitychange', zwAus);
+  document.addEventListener('click', e => { if (e.timeStamp < zwKlickBis) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
+zwBoot(navigator.standalone === true);
+/* ---------- F83: Unterseiten im Browser-Verlauf ----------
+   Im Browser (Randwisch in Safari, Zurück-Taste auf Android) gehört „Zurück“ dem System. Ohne eigene Einträge verließe es die App und zeigte
+   eine leere oder fremde Seite. Deshalb liegt je Schritt ein Eintrag im Verlauf: state {rl:1, d:Tiefe}, ohne eigene Adresse. Der Verlauf hält
+   nur die Tiefe; den Weg kennt weiterhin allein NV, und „Zurück“ macht immer goBack().
+   nvhSync gleicht nach jedem render() die Ist-Tiefe (history.state) an die Soll-Tiefe (nvhSoll) an: pushState oder history.go(-n).
+   Nach einem Schritt zurück bleibt im Browser immer ein Vorwärts-Eintrag, löschen lässt er sich nicht; „Vorwärts“ weist nvhPop ab.
+   Aus (nvhAn = false) in der installierten iPhone-App, dort wischt die App selbst (zw…), und in eingebetteten Seiten. */
+let nvhAn = false, nvhDa = false, nvhH = null, nvhT = 0, nvhZiel = null, nvhUhr = 0, nvhBald = false, nvhKlick = false, nvhWeg = 0;
+const nvhTiefe = () => { const s = nvhH.state; return s && s.rl === 1 && s.d > 0 ? s.d : 0; };
+/* Schritte bis zur Hauptseite: der gegangene Weg, dazu die übergeordneten Seiten des untersten Orts (wie nvZiel) */
+function nvhKette(k, L){ let n = L.length; if (n) k = L[0].pg; while (!nvIstTab(k)) { n++; k = PG_PAR[k] || IA_PAR[k] || null; } return n; }
+/* Planung: ein Schritt mehr als der Ort, an dem sie geöffnet wurde; beim ersten Einrichten 0, davor gibt es nichts */
+function nvhSoll(){ if (S.step !== 0) return nvEdit ? nvhKette(nvEdit.ort.pg, nvEdit.nv) + 1 : S.p || S.newFrom ? 1 : 0; return S.p ? nvhKette(pg, NV) : 0; }
+/* go() wirkt erst mit dem nächsten popstate. Bis dahin legt nvhSync nichts an; bleibt es aus, geht es nach 1 s weiter */
+function nvhGeh(n){ clearTimeout(nvhUhr); nvhZiel = nvhT + n; nvhUhr = setTimeout(() => { nvhZiel = null; nvhT = nvhTiefe(); }, 1000); nvhH.go(n); }
+function nvhSync(){
+  nvhBald = false; if (!nvhAn || nvhZiel !== null) return;
+  try {
+    const z = nvhSoll(); nvhT = nvhTiefe(); if (z < nvhT) return nvhGeh(z - nvhT);
+    if (z === nvhT || !nvhKlick) return; /* Einträge ohne vorheriges Antippen überspringt Chrome beim Zurückgehen */
+    if (nvhH.scrollRestoration) nvhH.scrollRestoration = 'manual'; /* den Scrollstand stellt nvSetz her */
+    while (nvhT < z) { nvhH.pushState({rl:1, d:nvhT + 1}, ''); nvhT++; }
+  } catch (e) { elog(e); } /* Safari begrenzt pushState: der nächste Schritt holt fehlende Einträge nach */
+}
+function nvhSoon(){ if (!nvhAn || nvhBald) return; nvhBald = true; queueMicrotask(nvhSync); }
+/* Was gerade gegen „Zurück“ spricht: [Deutsch, Englisch] für den Hinweis, [] still, null frei */
+function nvhSperre(){
+  if (S.step !== 0) return ['Deine Eingaben sind noch offen. Nutze ‚Zurück‘ oder ‚Abbrechen‘ auf der Seite.', 'Your entries are still open. Use ‘Back’ or ‘Cancel’ on the page.'];
+  if (mvZiehAn) return [];
+  if (document.querySelector('.si-glow-hoert')) return ['Beende zuerst die Aufnahme.', 'Stop the recording first.'];
+  if (siBusy) return ['Einen Moment, die Aufnahme wird noch verarbeitet.', 'One moment, your recording is still being processed.']; /* Denkt oder spricht der Coach, sperrt nichts */
+  if (wnBusy()) return ['Schließe zuerst das offene Fenster.', 'Close the open window first.'];
+  if (zwOffen() || [...document.querySelectorAll('#app textarea')].some(e => e.value !== e.defaultValue)) return ['Noch nicht gespeichert. Speichere zuerst; der Zurück-Knopf oben verwirft die Eingabe.', 'Not saved yet. Save first; the back button at the top discards your entry.'];
+  return null;
+}
+/* Kurzer Hinweis, warum „Zurück“ gerade nichts tut; hängt an body, damit render() ihn stehen lässt. Das leere Element steht ab dem Start da,
+   sonst lesen Vorleseprogramme den Text oft nicht vor */
+function nvhFeld(){ let e = document.querySelector('.nvh-h'); if (!e) { e = document.createElement('div'); e.className = 'nvh-h'; e.setAttribute('role', 'status'); document.body.appendChild(e); } return e; }
+function nvhHinweis(t){ if (!t.length) return; const e = nvhFeld(); e.textContent = wkL(t[0], t[1]); clearTimeout(nvhWeg); nvhWeg = setTimeout(() => { e.textContent = ''; }, 5000); }
+function nvhPop(){
+  if (!nvhAn) return; const von = nvhT, d = nvhTiefe(), ziel = nvhZiel; nvhT = d;
+  try {
+    if (ziel !== null) { clearTimeout(nvhUhr); nvhZiel = null; if (ziel === d) return nvhSync(); } /* unser eigenes go() */
+    if (d > von) return nvhGeh(von - d); /* Vorwärts gibt es in der App nicht */
+    const n = Math.min(von, nvhSoll()) - d; if (n <= 0) return nvhSync(); /* der Zurück-Knopf war schon da: seinen Schritt nicht doppelt zählen */
+    const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); /* onchange speichert */
+    const s = nvhSperre(); if (s) { nvhGeh(n); return nvhHinweis(s); }
+    if (n > 1) NV = NV.slice(0, Math.max(0, NV.length - n + 1)); /* mehrere Schritte auf einmal (Verlaufsliste des Browsers) */
+    glHide(); goBack(); nvhSoon();
+  } catch (e) { elog(e); }
+}
+/* h: Verlauf, für Tests austauschbar. Nach dem Neuladen steht die App auf „Heute“, der erste render() baut alte Einträge ab */
+function nvhStart(an, h){
+  clearTimeout(nvhUhr); nvhZiel = null; nvhAn = an; nvhH = h; if (!an) return; nvhT = nvhTiefe(); if (nvhDa) return; nvhDa = true; nvhFeld();
+  window.addEventListener('popstate', nvhPop); window.addEventListener('pageshow', e => { if (e.persisted) nvhSync(); });
+  document.addEventListener('click', () => { if (!nvhKlick) { nvhKlick = true; nvhSoon(); } }, true);
+}
+try { nvhStart(navigator.standalone !== true && window === window.top, window.history); } catch (e) { elog(e); }
+/* Hinweis F83: eine Unterseite zum Ausprobieren öffnen, Fokus auf dem Zurück-Knopf */
+function nvwDyk(){ nvMerk(true); goPg('sperf'); dykFocus(null, '.nv-z'); }
 function goPg(k, karte){ nvPush(k, karte); mrTlOpen = false; if (k !== 'logbook') lbHint = ''; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
 const ICO = {
   'tool-tire':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',

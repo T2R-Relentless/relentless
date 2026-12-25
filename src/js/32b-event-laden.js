@@ -127,8 +127,9 @@ function egKlLage(s, z, stunde){ return s > z.hi ? 'Das reicht für heute. Mehr 
 function egLeiste(){
   if (egLeiO) { egLeiO.disconnect(); egLeiO = null; }
   const l = document.querySelector('#eg-lade .eg-lei'), k = document.querySelector('#eg-lade .eg-kf .eg-gr'); if (!l || !k || !window.IntersectionObserver) return;
+  const rootMargin = `-${nvOben()}px 0px 0px 0px`; /* F83: unter der haftenden Zeile zählt als nicht sichtbar */
   const f = E => E.forEach(e => { l.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < innerHeight / 2); });
-  try { egLeiO = new IntersectionObserver(f, {root:document}); } catch (e) { egLeiO = new IntersectionObserver(f); } egLeiO.observe(k);
+  try { egLeiO = new IntersectionObserver(f, {root:document, rootMargin}); } catch (e) { egLeiO = new IntersectionObserver(f, {rootMargin}); } egLeiO.observe(k);
 }
 /* Karte „Kohlenhydrate laden“ in eventFuelPlan (46). An den zwei Ladetagen mit eigener Überschrift auf voller Breite */
 function egLaden(p){ egLadeP = p; egKlFrag = false; egKlMsg = ''; const n = egTage(p.eventDate); return `${egLadetag(p.eventDate) ? `<p class="text-xs font-semibold" style="color:var(--teal)">Ladetag ${3 - n} von 2</p><h3 class="hd text-xl font-semibold">Kohlenhydrate laden</h3>` : ''}<p class="sr-only" role="status" id="eg-kls"></p><div id="eg-lade">${egLadeIn(p)}</div>`; }

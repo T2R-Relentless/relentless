@@ -138,10 +138,10 @@ function gaEnde(r){ if (r.aus) return; r.aus = true; clearTimeout(r.T); r.A.forE
 function gaZu(){ gaW.forEach(clearTimeout); gaW = []; gaO.forEach(o => o.disconnect()); gaO = []; }
 /* Alles sofort fertig zeigen */
 function gaFertig(){ gaZu(); gaR.slice().forEach(gaEnde); }
-/* Start, sobald sichtbar. Auf der Seite zählen die untersten 60 pt nicht (dort liegt die Leiste), im Dialog schon */
+/* Start, sobald sichtbar. Auf der Seite zählen die untersten 60 pt (dort liegt die Leiste) und die haftende Zeile oben (F83) nicht, im Dialog schon */
 function gaBeob(L){
   const f = (E, O) => { clearTimeout(O.gaT); E.forEach(e => { if (!e.isIntersecting) return; O.unobserve(e.target); const r = gaR.find(q => q.el === e.target); if (r && r.z.t === null) gaStart(r, 0); }); };
-  [[L.filter(r => !r.el.closest('[role=dialog]')), '0px 0px -60px 0px'], [L.filter(r => r.el.closest('[role=dialog]')), '0px']].forEach(([R, rootMargin]) => { if (!R.length) return;
+  [[L.filter(r => !r.el.closest('[role=dialog]')), `-${nvOben()}px 0px -60px 0px`], [L.filter(r => r.el.closest('[role=dialog]')), '0px']].forEach(([R, rootMargin]) => { if (!R.length) return;
     const o = {threshold:.3, rootMargin}; let O; try { O = new IntersectionObserver(f, {...o, root:document}); } catch (e) { O = new IntersectionObserver(f, o); } /* ältere Safari kennen document als root nicht */
     gaO.push(O); gaW.push(O.gaT = setTimeout(() => R.filter(r => r.z.t === null).forEach(gaEnde), 1500)); R.forEach(r => O.observe(r.el)); }); /* der Beobachter meldet sich immer gleich einmal; bleibt das aus, sofort alles zeigen */
 }

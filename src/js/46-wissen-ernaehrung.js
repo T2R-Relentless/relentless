@@ -281,7 +281,7 @@ function dashboard(){
   foldFlat = page !== 'home';
   let body = '';
   if (page === 'home') {
-    body = (NV.length ? `<div>${nvKnopf(T)}</div>` : '') + homePage(); /* F82: nur nach einem gezielten Sprung hierher */
+    body = (NV.length ? nvKopf(T) : '') + homePage(); /* F82: nur nach einem gezielten Sprung hierher */
   } else {
     const PAGES_MAP = {
       week:() => weekSec,
@@ -309,7 +309,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (NV.length ? `<div>${nvKnopf(T)}</div>` : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2">${nvKnopf(T)}<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
+    body = `${isTab ? (NV.length ? nvKopf(T) : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : nvKopf(T, page === 'pdu' || page === 'pef' || (RC_T[page] && page !== 'rc') ? `<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : rcTitelHy(T[page])}</h1>` : nvTitel(T[page] || ''))}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">
