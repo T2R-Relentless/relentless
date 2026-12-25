@@ -18,47 +18,75 @@
    "main": false,
    "miss": "",
    "name": "Frühjahrsklassiker",
+   "pFtp": 280,
+   "pTev": 275,
    "pace": {
-    "IF": 85,
-    "cl": 90,
-    "hi": 70,
+    "IF": 83,
+    "cl": 93,
+    "hi": 68,
     "kind": "race",
-    "lo": 60,
+    "lo": 58,
     "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
     "rows": [
      {
-      "hi": 70,
+      "art": "von",
+      "hi": 68,
+      "k": "feld",
       "l": "Im Feld (Ø)",
-      "lo": 60,
-      "wHi": 207,
-      "wLo": 177
+      "lo": 58,
+      "wHi": 190,
+      "wLo": 162
      },
      {
+      "art": "kurz",
       "hi": 105,
+      "k": "fuehr",
       "l": "Führung, Lücken schließen",
       "lo": 95,
-      "wHi": 310,
-      "wLo": 280
+      "wHi": 294,
+      "wLo": 266
      },
      {
+      "art": "kurz",
       "hi": 130,
+      "k": "antr",
       "l": "Antritte, kurze Rampen (unter 1 Min.)",
       "lo": 110,
-      "wHi": 384,
-      "wLo": 325
+      "wHi": 364,
+      "wLo": 308
      },
      {
-      "hi": 90,
-      "l": "Lange Anstiege",
+      "art": "bis",
+      "hi": 83,
+      "k": "h1",
+      "l": "Erste Stunde, auch am Anstieg",
+      "lo": 0,
+      "wHi": 232,
+      "wLo": 0
+     },
+     {
+      "art": "von",
+      "hi": 83,
+      "k": "flach",
+      "l": "Flach, allein im Wind",
       "lo": 75,
-      "wHi": 266,
-      "wLo": 221
+      "wHi": 232,
+      "wLo": 210
+     },
+     {
+      "art": "bis",
+      "hi": 93,
+      "k": "cl",
+      "l": "Anstiege nach der 1. Stunde",
+      "lo": 0,
+      "wHi": 260,
+      "wLo": 0
      }
     ],
     "src": "richtwert",
-    "wCl": 266,
-    "wHi": 207,
-    "wLo": 177
+    "wCl": 260,
+    "wHi": 190,
+    "wLo": 162
    },
    "past": false,
    "prio": "A",
@@ -85,33 +113,48 @@
    "main": false,
    "miss": "",
    "name": "Bergzeitfahren",
+   "pFtp": 280,
+   "pTev": 65,
    "pace": {
     "IF": 99,
-    "cl": 104,
+    "cl": 100,
     "hi": 99,
     "kind": "tt",
-    "lo": 95,
-    "note": "Gleichmäßig fahren, an Anstiegen und bei Gegenwind etwa 5 % mehr, bergab und mit Rückenwind weniger.",
+    "lo": 91,
+    "note": "Gleichmäßig fahren, an Anstiegen und bei Gegenwind eher an der Obergrenze, bergab und mit Rückenwind weniger.",
     "rows": [
      {
+      "art": "bis",
       "hi": 99,
-      "l": "Gleichmäßig (Ø)",
-      "lo": 95,
-      "wHi": 293,
-      "wLo": 281
+      "k": "h1",
+      "l": "Erste Stunde, auch am Anstieg",
+      "lo": 0,
+      "wHi": 277,
+      "wLo": 0
      },
      {
-      "hi": 104,
-      "l": "Anstiege, Gegenwind",
-      "lo": 99,
-      "wHi": 308,
-      "wLo": 293
+      "art": "von",
+      "hi": 99,
+      "k": "flach",
+      "l": "Flach",
+      "lo": 91,
+      "wHi": 277,
+      "wLo": 255
+     },
+     {
+      "art": "bis",
+      "hi": 100,
+      "k": "cl",
+      "l": "Anstiege nach der 1. Stunde",
+      "lo": 0,
+      "wHi": 280,
+      "wLo": 0
      }
     ],
     "src": "richtwert",
-    "wCl": 308,
-    "wHi": 293,
-    "wLo": 281
+    "wCl": 280,
+    "wHi": 277,
+    "wLo": 255
    },
    "past": false,
    "prio": "B",
@@ -137,47 +180,75 @@
    "main": true,
    "miss": "",
    "name": "Hauptrennen",
+   "pFtp": 280,
+   "pTev": 345,
    "pace": {
-    "IF": 81,
-    "cl": 86,
-    "hi": 66,
+    "IF": 80,
+    "cl": 90,
+    "hi": 65,
     "kind": "race",
-    "lo": 56,
+    "lo": 55,
     "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
     "rows": [
      {
-      "hi": 66,
+      "art": "von",
+      "hi": 65,
+      "k": "feld",
       "l": "Im Feld (Ø)",
-      "lo": 56,
-      "wHi": 196,
-      "wLo": 166
+      "lo": 55,
+      "wHi": 182,
+      "wLo": 154
      },
      {
+      "art": "kurz",
       "hi": 105,
+      "k": "fuehr",
       "l": "Führung, Lücken schließen",
       "lo": 95,
-      "wHi": 312,
-      "wLo": 282
+      "wHi": 294,
+      "wLo": 266
      },
      {
+      "art": "kurz",
       "hi": 130,
+      "k": "antr",
       "l": "Antritte, kurze Rampen (unter 1 Min.)",
       "lo": 110,
-      "wHi": 386,
-      "wLo": 327
+      "wHi": 364,
+      "wLo": 308
      },
      {
-      "hi": 86,
-      "l": "Lange Anstiege",
-      "lo": 71,
-      "wHi": 255,
-      "wLo": 211
+      "art": "bis",
+      "hi": 80,
+      "k": "h1",
+      "l": "Erste Stunde, auch am Anstieg",
+      "lo": 0,
+      "wHi": 224,
+      "wLo": 0
+     },
+     {
+      "art": "von",
+      "hi": 80,
+      "k": "flach",
+      "l": "Flach, allein im Wind",
+      "lo": 72,
+      "wHi": 224,
+      "wLo": 202
+     },
+     {
+      "art": "bis",
+      "hi": 90,
+      "k": "cl",
+      "l": "Anstiege nach der 1. Stunde",
+      "lo": 0,
+      "wHi": 252,
+      "wLo": 0
      }
     ],
     "src": "richtwert",
-    "wCl": 255,
-    "wHi": 196,
-    "wLo": 166
+    "wCl": 252,
+    "wHi": 182,
+    "wLo": 154
    },
    "past": false,
    "prio": "A",
@@ -205,47 +276,75 @@
    "main": false,
    "miss": "",
    "name": "Frühjahrsklassiker",
+   "pFtp": 290,
+   "pTev": 270,
    "pace": {
-    "IF": 85,
-    "cl": 90,
-    "hi": 70,
+    "IF": 83,
+    "cl": 93,
+    "hi": 68,
     "kind": "race",
-    "lo": 60,
+    "lo": 58,
     "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
     "rows": [
      {
-      "hi": 70,
+      "art": "von",
+      "hi": 68,
+      "k": "feld",
       "l": "Im Feld (Ø)",
-      "lo": 60,
-      "wHi": 214,
-      "wLo": 183
+      "lo": 58,
+      "wHi": 197,
+      "wLo": 168
      },
      {
+      "art": "kurz",
       "hi": 105,
+      "k": "fuehr",
       "l": "Führung, Lücken schließen",
       "lo": 95,
-      "wHi": 320,
-      "wLo": 290
+      "wHi": 305,
+      "wLo": 276
      },
      {
+      "art": "kurz",
       "hi": 130,
+      "k": "antr",
       "l": "Antritte, kurze Rampen (unter 1 Min.)",
       "lo": 110,
-      "wHi": 397,
-      "wLo": 336
+      "wHi": 377,
+      "wLo": 319
      },
      {
-      "hi": 90,
-      "l": "Lange Anstiege",
+      "art": "bis",
+      "hi": 83,
+      "k": "h1",
+      "l": "Erste Stunde, auch am Anstieg",
+      "lo": 0,
+      "wHi": 241,
+      "wLo": 0
+     },
+     {
+      "art": "von",
+      "hi": 83,
+      "k": "flach",
+      "l": "Flach, allein im Wind",
       "lo": 75,
-      "wHi": 275,
-      "wLo": 229
+      "wHi": 241,
+      "wLo": 218
+     },
+     {
+      "art": "bis",
+      "hi": 93,
+      "k": "cl",
+      "l": "Anstiege nach der 1. Stunde",
+      "lo": 0,
+      "wHi": 270,
+      "wLo": 0
      }
     ],
     "src": "richtwert",
-    "wCl": 275,
-    "wHi": 214,
-    "wLo": 183
+    "wCl": 270,
+    "wHi": 197,
+    "wLo": 168
    },
    "past": false,
    "prio": "A",
@@ -271,33 +370,48 @@
    "main": false,
    "miss": "",
    "name": "Bergzeitfahren",
+   "pFtp": 290,
+   "pTev": 65,
    "pace": {
     "IF": 99,
-    "cl": 104,
+    "cl": 100,
     "hi": 99,
     "kind": "tt",
-    "lo": 95,
-    "note": "Gleichmäßig fahren, an Anstiegen und bei Gegenwind etwa 5 % mehr, bergab und mit Rückenwind weniger.",
+    "lo": 91,
+    "note": "Gleichmäßig fahren, an Anstiegen und bei Gegenwind eher an der Obergrenze, bergab und mit Rückenwind weniger.",
     "rows": [
      {
+      "art": "bis",
       "hi": 99,
-      "l": "Gleichmäßig (Ø)",
-      "lo": 95,
-      "wHi": 303,
-      "wLo": 291
+      "k": "h1",
+      "l": "Erste Stunde, auch am Anstieg",
+      "lo": 0,
+      "wHi": 287,
+      "wLo": 0
      },
      {
-      "hi": 104,
-      "l": "Anstiege, Gegenwind",
-      "lo": 99,
-      "wHi": 318,
-      "wLo": 303
+      "art": "von",
+      "hi": 99,
+      "k": "flach",
+      "l": "Flach",
+      "lo": 91,
+      "wHi": 287,
+      "wLo": 264
+     },
+     {
+      "art": "bis",
+      "hi": 100,
+      "k": "cl",
+      "l": "Anstiege nach der 1. Stunde",
+      "lo": 0,
+      "wHi": 290,
+      "wLo": 0
      }
     ],
     "src": "richtwert",
-    "wCl": 318,
-    "wHi": 303,
-    "wLo": 291
+    "wCl": 290,
+    "wHi": 287,
+    "wLo": 264
    },
    "past": false,
    "prio": "B",
@@ -323,47 +437,75 @@
    "main": true,
    "miss": "",
    "name": "Hauptrennen",
+   "pFtp": 290,
+   "pTev": 335,
    "pace": {
-    "IF": 81,
-    "cl": 86,
-    "hi": 66,
+    "IF": 80,
+    "cl": 90,
+    "hi": 65,
     "kind": "race",
-    "lo": 56,
+    "lo": 55,
     "note": "Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.",
     "rows": [
      {
-      "hi": 66,
+      "art": "von",
+      "hi": 65,
+      "k": "feld",
       "l": "Im Feld (Ø)",
-      "lo": 56,
-      "wHi": 203,
-      "wLo": 172
+      "lo": 55,
+      "wHi": 189,
+      "wLo": 160
      },
      {
+      "art": "kurz",
       "hi": 105,
+      "k": "fuehr",
       "l": "Führung, Lücken schließen",
       "lo": 95,
-      "wHi": 322,
-      "wLo": 292
+      "wHi": 305,
+      "wLo": 276
      },
      {
+      "art": "kurz",
       "hi": 130,
+      "k": "antr",
       "l": "Antritte, kurze Rampen (unter 1 Min.)",
       "lo": 110,
-      "wHi": 399,
-      "wLo": 338
+      "wHi": 377,
+      "wLo": 319
      },
      {
-      "hi": 86,
-      "l": "Lange Anstiege",
-      "lo": 71,
-      "wHi": 264,
-      "wLo": 218
+      "art": "bis",
+      "hi": 80,
+      "k": "h1",
+      "l": "Erste Stunde, auch am Anstieg",
+      "lo": 0,
+      "wHi": 232,
+      "wLo": 0
+     },
+     {
+      "art": "von",
+      "hi": 80,
+      "k": "flach",
+      "l": "Flach, allein im Wind",
+      "lo": 72,
+      "wHi": 232,
+      "wLo": 209
+     },
+     {
+      "art": "bis",
+      "hi": 90,
+      "k": "cl",
+      "l": "Anstiege nach der 1. Stunde",
+      "lo": 0,
+      "wHi": 261,
+      "wLo": 0
      }
     ],
     "src": "richtwert",
-    "wCl": 264,
-    "wHi": 203,
-    "wLo": 172
+    "wCl": 261,
+    "wHi": 189,
+    "wLo": 160
    },
    "past": false,
    "prio": "A",

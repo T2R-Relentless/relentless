@@ -103,6 +103,19 @@ function egPaceZ(pr){
 }
 /* Obergrenze am Anstieg zur Fahrzeit t (Min.): erste Stunde hi, danach cl bzw. ab 6 Std. c1 und ab der Hälfte c2 */
 const egGrenze = (z, t) => t < 60 ? z.hi : !z.lang ? z.cl : t < z.tev / 2 ? z.c1 : z.c2;
+/* F82: im Feld (Windschatten) nur bei Rennen und Jedermann, nicht bei Fahrweise „Solo“. src: evSrc(p, x) */
+const egFeld = (kind, src) => (kind === 'race' || kind === 'jed') && !(src && src.draft === 'solo');
+/* F82: Zeilen des Pacings, eine Quelle für Event-Karte und Pacing-Seite, alles aus egPaceZ. Prozent der FTP; art: von = Spanne, bis = Obergrenze (lo 0),
+   kurz = nur kurz. k feld/fuehr/antr nur im Feld: Ø IF − 25 bis IF − 15 (Windschatten, McCole et al. 1990), Führung und Antritte nur unter 6 Std. */
+function egPaceRows(z, feld){
+  const R = [], n = (k, l, lo, hi, art) => R.push({k, l, lo, hi, art});
+  if (feld) { const lo = Math.max(50, z.hi - 25); n('feld', 'Im Feld (Ø)', lo, Math.max(lo + 5, z.hi - 15), 'von'); if (!z.lang) { n('fuehr', 'Führung, Lücken schließen', 95, 105, 'kurz'); n('antr', 'Antritte, kurze Rampen (unter 1 Min.)', 110, 130, 'kurz'); } }
+  n('h1', z.tev > 60 ? 'Erste Stunde, auch am Anstieg' : 'Ganze Strecke, auch am Anstieg', 0, z.hi, 'bis'); n('flach', feld ? 'Flach, allein im Wind' : 'Flach', z.lo, z.hi, 'von');
+  if (z.tev > 60) { if (z.lang) { n('c1', 'Anstiege bis zur Hälfte', 0, z.c1, 'bis'); n('c2', 'Anstiege ab der Hälfte', 0, z.c2, 'bis'); } else n('cl', 'Anstiege nach der 1. Stunde', 0, z.cl, 'bis'); }
+  return R;
+}
+const EG_FELDK = ['feld', 'fuehr', 'antr'], egPaceWert = (w, r) => r.art === 'bis' ? w.bis(r.hi) : r.art === 'kurz' && w.np ? 'kurz hart' : w.von(r.lo, r.hi);
+const egFeldSatz = lang => 'Obergrenzen gelten für gleichmäßiges Fahren.' + (lang ? '' : ' Führung und Antritte dürfen kurz darüber liegen.');
 /* Strecke in lückenlose Abschnitte teilen: Anstiege ab 3 Min. (findClimbs), Abfahrten ab 2 % Gefälle und 1 km (spiegelbildlich, Unterbrechung bis 500 m),
    der Rest „flach und wellig“. Fahrzeit aus dem Rechenmodell mit konstanter Arbeitsleistung, passend zur Eventdauer. Bei mehreren Runden: eine Runde (runde).
    Dasselbe gilt für 24-Stunden-Rennen, deren Strecke nur eine Runde ist (unter 10 km/h im Schnitt): Dort sind Zeiten je Abschnitt unbekannt (ohneZeit). */
@@ -154,32 +167,37 @@ function egProfil(X){
     ${xt.map(v => `<text x="${x(v).toFixed(1)}" y="${H - 4}" text-anchor="${v ? 'middle' : 'start'}" class="eg-t">${v}</text>`).join('')}<text x="${W - re}" y="${H - 4}" text-anchor="end" class="eg-t">${Math.round(km)} km</text></svg>`;
 }
 function egLegende(L, ab){ const da = [...new Map(L.map(v => [egZone(v).c, egZone(v).q.n])).entries()].sort(); return `<div class="eg-leg">${da.map(([c, n]) => `<span><i class="${c}"></i><span>${n}</span></span>`).join('')}${ab ? '<span><i class="eg-ab"></i><span>rollen lassen</span></span>' : ''}</div>`; }
-function egListe(X, w){
+function egListe(X, w, feld){
   const min = v => v < 1 ? 'unter 1 Min.' : v >= 59.5 ? `etwa ${hm2(Math.round(v))} Std.` : `etwa ${Math.round(v)} Min.`, km = v => f1(v), z = X.z;
   return `<div class="eg-li">${X.A.map((q, i) => {
     const kz = q.kurz || [], ks = kz.includes(1) || kz.includes(2) ? `<span>Kurze Anstiege</span> ${[kz.includes(1) ? (kz.includes(0) ? '<span>nach der 1. Stunde</span> ' : '') + `<span>${w.bis(z.lang ? z.c1 : z.cl)}</span>` : '', kz.includes(2) ? (kz.length > 1 ? '<span>ab der Hälfte</span> ' : '') + `<span>${w.bis(z.c2)}</span>` : ''].filter(Boolean).join(', ')}` : '';
     const zu = q.k === 'd' ? '' : [q.k === 'f' ? ks : q.teil && q.erst ? 'Noch in der 1. Stunde' : '', w.rpe(q.z)].filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
-    return `<div class="eg-ze eg-se"><i class="${q.k === 'd' ? 'eg-ab' : egZone(q.z).c}"></i><span class="eg-nr">${i + 1}</span><div class="min-w-0"><p class="font-semibold">${q.k === 'c' ? 'Anstieg' : q.k === 'd' ? 'Abfahrt' : 'Flach und wellig'}${q.teil ? `, Teil ${q.teil}` : ''}</p><p class="text-xs" style="color:var(--mute)"><span>km ${km(q.km0)}–${km(q.km1)}</span>${q.k === 'c' ? ` · <span>${lang() === 'en' ? f1(q.g * 100).replace(',', '.') + '%' : f1(q.g * 100) + ' %'}</span>` : ''}${X.ohneZeit ? '' : ` · <span class="eg-nb">${min(q.min)}</span>`}</p>${zu ? `<p class="text-xs" style="color:var(--mute)">${zu}</p>` : ''}</div><b class="eg-we${q.k === 'd' ? ' eg-mu' : ''}">${q.k === 'd' ? 'rollen' : q.k === 'c' ? w.bis(q.z) : w.von(z.lo, z.hi)}</b></div>`; }).join('')}</div>`;
+    return `<div class="eg-ze eg-se"><i class="${q.k === 'd' ? 'eg-ab' : egZone(q.z).c}"></i><span class="eg-nr">${i + 1}</span><div class="min-w-0"><p class="font-semibold">${q.k === 'c' ? 'Anstieg' : q.k === 'd' ? 'Abfahrt' : feld ? 'Flach und wellig, allein im Wind' : 'Flach und wellig'}${q.teil ? `, Teil ${q.teil}` : ''}</p><p class="text-xs" style="color:var(--mute)"><span>km ${km(q.km0)}–${km(q.km1)}</span>${q.k === 'c' ? ` · <span>${lang() === 'en' ? f1(q.g * 100).replace(',', '.') + '%' : f1(q.g * 100) + ' %'}</span>` : ''}${X.ohneZeit ? '' : ` · <span class="eg-nb">${min(q.min)}</span>`}</p>${zu ? `<p class="text-xs" style="color:var(--mute)">${zu}</p>` : ''}</div><b class="eg-we${q.k === 'd' ? ' eg-mu' : ''}">${q.k === 'd' ? 'rollen' : q.k === 'c' ? w.bis(q.z) : w.von(z.lo, z.hi)}</b></div>`; }).join('')}</div>`;
 }
 /* Ohne Streckenprofil: die Regeln als Balken auf einer Skala von 0 bis 100 % FTP */
-function egRegeln(z, w){
-  const R = [['Erste Stunde, auch am Anstieg', 0, z.hi, w.bis(z.hi)], ['Flach', z.lo, z.hi, w.von(z.lo, z.hi)]].concat(z.tev <= 60 ? [] : z.lang ? [['Anstiege bis zur Hälfte', 0, z.c1, w.bis(z.c1)], ['Anstiege ab der Hälfte', 0, z.c2, w.bis(z.c2)]] : [['Anstiege nach der 1. Stunde', 0, z.cl, w.bis(z.cl)]]);
+function egRegeln(z, w, feld){
+  const R = egPaceRows(z, feld).filter(r => !EG_FELDK.includes(r.k)).map(r => [r.l, r.lo, r.hi, egPaceWert(w, r)]); /* Feldzeilen stehen darüber als Text, die Skala endet bei 100 % */
   return `<div class="eg-re">${R.map(([l, a, b, t]) => `<div><div class="flex items-baseline justify-between gap-2"><span class="text-sm">${l}</span><b>${t}</b></div><div class="eg-rb" aria-hidden="true"><i class="${egZone(b).c}" style="left:${a}%;width:${b - a}%"></i></div>${w.rpe(b) ? `<p class="mt-1 text-xs" style="color:var(--mute)">${w.rpe(b)}</p>` : ''}</div>`).join('')}</div>`;
 }
+/* Fertig übersetzten Text (data-noi18n) an Zahlen nicht umbrechen: „1 Min.“, „6–8 von 10“ */
+const egNb = t => t.replace(/(\d) (von|of) (?=\d)/g, '$1\u00a0$2\u00a0').replace(/(\d) (?=min\b)/gi, '$1\u00a0');
+/* Feldzeilen über Höhenprofil oder Regelbalken */
+const egFeldZ = (z, w) => `<div class="mt-3">${egPaceRows(z, true).filter(r => EG_FELDK.includes(r.k)).map(r => `<div class="eg-bz"><p class="text-sm" data-noi18n>${esc(egNb(trTxt(r.l)))}</p><b>${egPaceWert(w, r)}</b>${r.art === 'von' && w.rpe(r.hi) ? `<span>${w.rpe(r.hi)}</span>` : ''}</div>`).join('')}</div>`;
 /* x: Event der Saison (efPick) oder {main, pp, r} des Hauptevents */
 function egPace(x){
   const p = x.pp, r = x.r, z = egPaceZ(r), w = egPw(p), X = egAbschn(p, r), S0 = S.p, tgt = x.main ? pcTgt(p) : 0, src = x.main ? S0 : evSrc(S0, x), kind = evKindOf(src, x.name), lt = p.lthr || 0, hr = lt && (w.np || pwMix()) ? evHrPct(r.tev).map(v => Math.round(lt * v / 100)) : null;
   const L = X ? X.L : 1, W = [z.hi].concat(X ? X.A.filter(q => q.z).map(q => q.z) : z.tev <= 60 ? [] : z.lang ? [z.c1, z.c2] : [z.cl]), P = (t, c) => `<p class="${c || 'mt-2 text-sm'}">${t}</p>`;
-  const satz = paceTxt(p, r), felder = kind === 'race' || kind === 'jed' || r.race;
-  const info = `${w.np ? `<p><b>Für Fahrten mit Leistungsmesser:</b> ${satz}</p>` : ''}<p${w.np ? ' class="mt-2"' : ''}>Grundlage: haltbarer Anteil der FTP über die erwartete Fahrzeit (IF ≈ 1 − 0,10 · ln Std., ab 3 Std. mit Abschlag für nachlassende Ermüdungsresistenz).${x.prio === 'C' ? ' Bei einem C-Rennen darfst du ruhig mutiger fahren und testen, was geht.' : ''}</p>${X ? '<p class="mt-2">Einzeln stehen Anstiege ab etwa 3 Min. und Abfahrten ab 1 km mit mindestens 2 % Gefälle. Die Fahrzeiten je Abschnitt rechnet die App mit gleichmäßiger Leistung, passend zur erwarteten Eventdauer. Die Farbe zeigt die Leistungszone der Obergrenze.</p>' : ''}`;
+  const satz = paceTxt(p, r), felder = egFeld(kind, src), ohneW = felder ? '<b>Ohne Windschatten:</b> ' : '';
+  const info = `${w.np ? `<p><b>Für Fahrten mit Leistungsmesser:</b> ${ohneW}<span>${satz}</span></p>` : ''}<p${w.np ? ' class="mt-2"' : ''}>Grundlage: haltbarer Anteil der FTP über die erwartete Fahrzeit (IF ≈ 1 − 0,10 · ln Std., ab 3 Std. mit Abschlag für nachlassende Ermüdungsresistenz).${x.prio === 'C' ? ' Bei einem C-Rennen darfst du ruhig mutiger fahren und testen, was geht.' : ''}</p>${X ? '<p class="mt-2">Einzeln stehen Anstiege ab etwa 3 Min. und Abfahrten ab 1 km mit mindestens 2 % Gefälle. Die Fahrzeiten je Abschnitt rechnet die App mit gleichmäßiger Leistung, passend zur erwarteten Eventdauer. Die Farbe zeigt die Leistungszone der Obergrenze.</p>' : ''}`;
   return `<div>${egKachel([[tgt ? 'Zielzeit' : w.np ? 'Fahrzeit nach heutigem Stand' : 'Fahrzeit mit heutigem FTP', `${hm2(tgt || r.tev)} Std.`], ['Strecke', `${f1(p.dist)} km`], p.hm ? ['Höhenmeter', egEn(`${Number(p.hm).toLocaleString('de-DE')} hm`, `${Number(p.hm).toLocaleString('en-US')} m`)] : null])}</div>
     ${tgt && Math.abs(tgt - r.tev) > 2 ? P(`Der Pacing-Plan rechnet mit etwa ${hm2(r.tev)} Std. Fahrzeit.`, 'mt-2 text-xs') : ''}${w.est ? P('Vorläufig, FTP geschätzt', 'mt-2 text-xs font-semibold') : ''}
-    ${X ? `${X.runde ? P(L > 1 ? `Höhenprofil einer Runde, gefahren werden ${L} Runden` : 'Höhenprofil einer Runde', 'mt-3 text-xs') : ''}${egProfil(X)}<p class="mt-1 text-xs" style="color:var(--mute)">Zahlen = Abschnitte unten</p>${egLegende(W, X.A.some(q => q.k === 'd'))}` : egRegeln(z, w) + egLegende(W)}
-    ${w.np ? P('Ohne Leistungsmesser fährst du nach Zone und Empfinden (0 bis 10).') : P(satz)}
+    ${felder ? egFeldZ(z, w) : ''}
+    ${X ? `${X.runde ? P(L > 1 ? `Höhenprofil einer Runde, gefahren werden ${L} Runden` : 'Höhenprofil einer Runde', 'mt-3 text-xs') : ''}${egProfil(X)}<p class="mt-1 text-xs" style="color:var(--mute)">Zahlen = Abschnitte unten</p>${egLegende(W, X.A.some(q => q.k === 'd'))}` : egRegeln(z, w, felder) + egLegende(W)}
+    ${w.np ? P('Ohne Leistungsmesser fährst du nach Zone und Empfinden (0 bis 10).') : P(`${ohneW}<span>${satz}</span>`)}
     ${hr ? P(`<b>Puls über das ganze Event: ${hr[0]} bis ${hr[1]} bpm.</b> Steigt der Puls spät bei gleichem Tempo, zählt dein Empfinden.`) : ''}
-    ${felder ? P('Im Windschatten liegst du meist darunter. Das sind Obergrenzen, keine Mindestwerte.') : ''}
+    ${felder ? P(egFeldSatz(z.lang)) : ''}
     ${X ? '' : fnKlein(x.main ? 'Mit der GPX-Datei der Strecke zeigt die App hier das Höhenprofil mit einer Obergrenze für jeden Anstieg. Du lädst sie beim Bearbeiten des Events hoch.' : 'Das Höhenprofil gibt es nur für den Saisonhöhepunkt.')}
-    ${X ? `<h3 class="eyebrow mt-5">Abschnitte</h3>${X.runde && z.tev > 60 ? P(`In der ersten Stunde auch am Anstieg nur <span>${w.bis(z.hi)}</span>.${z.lang ? ` Ab der Hälfte der Fahrzeit am Anstieg nur <span>${w.bis(z.c2)}</span>.` : ''}`, 'mt-1 text-sm') : ''}${X.A.some(q => q.k === 'd') ? P('Abfahrten: rollen lassen, bei Bedarf locker mittreten.', 'mt-1 text-sm') : ''}${egListe(X, w)}${p.course.builtin ? fnKlein('Das Profil ist aus Pass- und Ortsdaten rekonstruiert, einzelne Abschnitte können abweichen.') : ''}` : ''}
+    ${X ? `<h3 class="eyebrow mt-5">Abschnitte</h3>${X.runde && z.tev > 60 ? P(`In der ersten Stunde auch am Anstieg nur <span>${w.bis(z.hi)}</span>.${z.lang ? ` Ab der Hälfte der Fahrzeit am Anstieg nur <span>${w.bis(z.c2)}</span>.` : ''}`, 'mt-1 text-sm') : ''}${X.A.some(q => q.k === 'd') ? P('Abfahrten: rollen lassen, bei Bedarf locker mittreten.', 'mt-1 text-sm') : ''}${egListe(X, w, felder)}${p.course.builtin ? fnKlein('Das Profil ist aus Pass- und Ortsdaten rekonstruiert, einzelne Abschnitte können abweichen.') : ''}` : ''}
     ${infoK('Wie wird das berechnet?', info)}`;
 }
 function egPacePage(){

@@ -173,7 +173,7 @@ function egLadeHeute(){
     return `<button class="panel flex w-full items-center gap-3 p-4 text-left" id="eg-lh" onclick="egLadeGo('${ja(h.x.id)}')"><span class="mi">${svgI(EV_ICO.fuel, 20)}</span><span class="min-w-0 flex-1"><span class="block font-semibold">Kohlenhydrat-Laden</span><span class="block text-sm" style="color:var(--mute)">${txt}</span></span><span aria-hidden="true" class="text-xl">›</span></button>`;
   } catch (e) { elog(e); return ''; }
 }
-function egLadeGo(id){ efSel = id || null; evFT = 0; egKlSel = null; goPg('event'); goPg('ev-fuel'); dykFocus('fx-laden'); }
+function egLadeGo(id){ nvMerk(); efSel = id || null; evFT = 0; egKlSel = null; goPg('event'); goPg('ev-fuel'); dykFocus('fx-laden'); }
 /* „Wusstest du schon?“: nächstes Event mit Ladetagen */
 const egLadeEv = () => S.p && S.p.goal === 'event' ? efList(S.p).filter(q => egTage(q.date) > 0 && efStrat(q).load).sort((a, b) => a.date.localeCompare(b.date))[0] || null : null;
 function egDyk(){ const x = egLadeEv(); if (x) egLadeGo(x.id); else goPg('ev-fuel'); }

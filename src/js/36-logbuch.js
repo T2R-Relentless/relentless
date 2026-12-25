@@ -53,6 +53,8 @@ function lbRides(){
   m.forEach(a => { const t = rideTss(a); a.tss = t.tss; a.tsr = t; });
   return [...m.values()].filter(a => a.day).sort((a, b) => (b.day + (b.ts || '')).localeCompare(a.day + (a.ts || '')));
 }
+/* F82: Kann lbRidePage diese Fahrt (auch eine zusammengefasste) zeigen? Ohne den ganzen Aufbau von lbRides */
+const lbHat = id => !!id && ((S.man || []).some(a => a.id === id && a.day) || (S.arch || []).some(a => a.id === id && a.d) || !!mfLbGroupRow(id));
 const lbKind = id => { const l = S.lb && S.lb[id]; return l ? l.k : ''; };
 /* Filter „Geplant“ (Einheiten aus dem Plan, auch Kraft und Mobilität) und „Zusätzlich“ (alles andere, auch Fahrten ohne Zuordnung
    zum Plan, z. B. ältere Garmin-Fahrten). Gilt für Liste und Grafik. */
@@ -113,17 +115,18 @@ function lbLatestRated(){ lbSync(true); const r = lbRides().find(a => S.lb && S.
 function dykRides(){ const id = lbLatestRated(); if (id) { lbHint = ''; return lbOpenRide(id); } lbHint = 'Noch keine bewertete Fahrt – nach deiner nächsten Fahrt findest du die Auswertung hier.'; goPg('logbook'); }
 const lbHintUi = () => lbHint ? `<p class="mb-3 p-3 text-sm" role="status" style="border:1px solid var(--line);border-left:3px solid var(--teal)">${esc(lbHint)}</p>` : '';
 /* Detailansicht einer Fahrt (aus Logbuch und Woche) */
-function lbOpenRide(id){ lbSync(false); lbSel = id; try { xrSeen(id); } catch (e) { elog(e); } goPg('lb-ride'); }
+function lbOpenRide(id){ nvMerk(); lbSync(false); lbSel = id; try { xrSeen(id); } catch (e) { elog(e); } goPg('lb-ride'); }
 function lbRidePage(){
   const id = lbSel, a = lbRides().find(r => r.id === id) || (typeof mfLbGroupRow === 'function' ? mfLbGroupRow(id) : null), l = (S.lb || {})[id];
   if (!a && !l) return `<section class="panel p-4"><p class="text-sm">Diese Fahrt ist nicht mehr gespeichert.</p></section>`;
   const r = a || {day:l.day, km:0, sec:(l.am || 0) * 60, hm:0, tss:0, np:l.np};
   const live = (S.p && S.p.extra && S.p.extra[id]) || Object.values((S.p && S.p.exe) || {}).find(e => e && e.rid === id) || null;
   const hr = r.hr || (l && l.hr), np = r.np || (l && l.np), kmh = r.sec > 0 ? r.km / (r.sec / 3600) : 0, dt = new Date(r.day + 'T12:00:00');
-  const cell = (k, v) => `<div class="p-2.5" style="background:var(--tint);border:1px solid var(--line)"><div class="text-xs" style="color:var(--mute)">${k}</div><div class="font-semibold">${v}</div></div>`;
+  const cell = (k, v, go, zu) => go ? `<button class="nv-k nv-o p-2.5" style="background:var(--tint);border:1px solid var(--line)" title="${zu}" onclick="goPg('${ja(go)}')"><span class="nv-p block text-xs" style="color:var(--mute)">${k}</span><span class="block font-semibold">${v}</span></button>`
+    : `<div class="p-2.5" style="background:var(--tint);border:1px solid var(--line)"><div class="text-xs" style="color:var(--mute)">${k}</div><div class="font-semibold">${v}</div></div>`; /* F82: mit go öffnet die Kachel die passende Auswertung */
   const grid = [cell('Datum', `${DAYS[(dt.getDay() + 6) % 7]}, ${fmt(r.day)}`), cell('Dauer', mm(Math.round(r.sec / 60))), cell('Distanz', `${f1(r.km)} km`), cell('Höhenmeter', `${Math.round(r.hm || 0).toLocaleString('de-DE')} hm`),
-    kmh ? cell('Schnitt', `${f1(kmh)} km/h`) : '', hr ? cell('Puls Ø', `${Math.round(hr)} bpm`) : '', np ? cell('Leistung (NP)', `${Math.round(np)} W`) : '', ...(() => { const t = r.tsr || (typeof rideTss === 'function' ? rideTss(r) : null); if (!t) return [r.tss ? cell('Belastung', `TSS ${Math.round(r.tss)}`) : ''];
-      return [cell('Belastung', t.tss ? `TSS ${t.tss}<span class="block text-xs font-normal" style="color:var(--mute)" data-noi18n>${esc(tssSrcTxt(t.src))}</span>` : `–<span class="block text-xs font-normal" style="color:var(--mute)" data-noi18n>${esc(tssSrcTxt('none'))}</span>`), t.IF ? cell('IF', String(t.IF.toFixed(2)).replace('.', ',')) : '', t.ftp ? cell('FTP verwendet', `${t.ftp} W${t.ftpEst ? '<span class="block text-xs font-normal" style="color:var(--mute)">geschätzt (vor deinem FTP-Verlauf)</span>' : ''}`) : '']; })(), r.imp ? cell('Herkunft', 'Garmin, importiert') : ''].join('');
+    kmh ? cell('Schnitt', `${f1(kmh)} km/h`) : '', hr ? cell('Puls Ø', `${Math.round(hr)} bpm`) : '', np ? cell('Leistung (NP)', `${Math.round(np)} W`, 'sprof', 'Leistungsprofil öffnen') : '', ...(() => { const t = r.tsr || (typeof rideTss === 'function' ? rideTss(r) : null); if (!t) return [r.tss ? cell('Belastung', `TSS ${Math.round(r.tss)}`, 'sform', 'Formkurve öffnen') : ''];
+      return [cell('Belastung', t.tss ? `TSS ${t.tss}<span class="block text-xs font-normal" style="color:var(--mute)" data-noi18n>${esc(tssSrcTxt(t.src))}</span>` : `–<span class="block text-xs font-normal" style="color:var(--mute)" data-noi18n>${esc(tssSrcTxt('none'))}</span>`, t.tss && 'sform', 'Formkurve öffnen'), t.IF ? cell('IF', String(t.IF.toFixed(2)).replace('.', ',')) : '', t.ftp ? cell('FTP verwendet', `${t.ftp} W${t.ftpEst ? '<span class="block text-xs font-normal" style="color:var(--mute)">geschätzt (vor deinem FTP-Verlauf)</span>' : ''}`, 'sperf', 'Leistung öffnen') : '']; })(), r.imp ? cell('Herkunft', 'Garmin, importiert') : ''].join('');
   const hints = [];
   if (l && l.mv != null) hints.push(`Verschoben von ${DAYS[l.mv]}.`);
   if (l && l.vo) hints.push(`Variante von „${esc(l.vo)}“: gleicher Trainingsreiz, Belastung innerhalb von ±10 %. Die Intervalle wurden gegen die gefahrene Variante geprüft.`);

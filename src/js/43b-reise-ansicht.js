@@ -158,7 +158,7 @@ function rzHome(){
   return out.join('');
 }
 function rzGo(id){ rzOpen = id || null; navGo('more'); goPg('settings'); goPg('set-rz'); dykFocus('fx-rz'); }
-function dykRzDay(){ navGo('week'); try { const t = todayIdx(), i = [0, 1, 2, 3, 4, 5, 6].map(k => (t + k) % 7).find(k => /class="rzpick"/.test(rzDayUi(S.plan[k], k, true, dstr(k)))); if (i != null) { wtZeig(i, true); render(); } } catch (e) { elog(e); } setTimeout(() => { try { const e = document.querySelector('.rzpick'); if (e) { e.scrollIntoView({block:'center'}); const b = e.querySelector('button'); if (b) b.focus({preventScroll:true}); } } catch (x) { elog(x); } }, 60); }
+function dykRzDay(){ navGo('week'); try { const t = todayIdx(), i = [0, 1, 2, 3, 4, 5, 6].map(k => (t + k) % 7).find(k => /class="rzpick"/.test(rzDayUi(S.plan[k], k, true, dstr(k)))); if (i != null) { wtZeig(i, true); render(); } } catch (e) { elog(e); } nvSpaeter(() => { try { const e = document.querySelector('.rzpick'); if (e) { e.scrollIntoView({block:'center'}); const b = e.querySelector('button'); if (b) b.focus({preventScroll:true}); } } catch (x) { elog(x); } }, 60); }
 function dykRz(){ navGo('more'); goPg('settings'); goPg('set-rz'); dykFocus('fx-rz', '#fx-rz .rzsw'); }
 /* ---- F49/F70: „Details zur Woche“ → Bereich „Unterwegs“ (16a wpWeekCtl) ----
    Reisen, die die Woche w berühren, mit Bearbeiten und Löschen (Rückfrage wie in der Liste), dazu „Reise eintragen“. */

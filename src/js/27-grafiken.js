@@ -145,11 +145,11 @@ function vzPrBadge(e){
   return `<div class="vz-pr mt-3 flex items-start gap-2 p-2.5 text-sm">${VZ_TROPHY}<span><b>${e.pr.length === 1 ? 'Neue Bestleistung' : e.pr.length + ' neue Bestleistungen'}:</b> ${top.map(r => `${r.l} <b>${r.w} W</b> <span style="opacity:.75">(vorher ${r.was} W)</span>`).join(' · ')}${more > 0 ? ` <span style="opacity:.75">(+${more} weitere)</span>` : ''}</span></div>`;
 }
 function vzPbCard(){
-  const pb = S.pb || {}, prev = vzPrev({id:null}), rows = VZ_PB.map(([k, , l]) => { const s = pb[k], v = Math.max(s ? s.w : 0, prev[k] || 0); return v ? {l, v, day:s && s.w === v ? s.day : null} : null; }).filter(Boolean);
+  const pb = S.pb || {}, prev = vzPrev({id:null}), rows = VZ_PB.map(([k, , l]) => { const s = pb[k], v = Math.max(s ? s.w : 0, prev[k] || 0); return v ? {l, v, day:s && s.w === v ? s.day : null, id:s && s.w === v && lbHat(s.id) ? s.id : null} : null; }).filter(Boolean);
   if (!rows.length) return '';
   const kg = S.p && typeof kgOf === 'function' ? kgOf(S.p) : 0;
   return `<section class="panel p-4"><div class="flex items-center gap-2"><span style="color:#b7791f">${VZ_TROPHY}</span><p class="hd text-xl font-semibold">Deine Bestwerte</p></div>
-    <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => `<div class="p-2.5" style="border:1px solid var(--line)"><p class="text-xs" style="color:var(--mute)">${r.l}</p><p class="hd text-xl font-semibold">${r.v} W</p><p class="text-xs" style="color:var(--mute)">${kg ? f1(r.v / kg) + ' W/kg' : ''}${r.day ? (kg ? ' · ' : '') + fmt(r.day) : ''}</p></div>`).join('')}</div></section>`;
+    <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => { const g = r.id ? 'button' : 'div'; return `<${g} class="${r.id ? 'nv-k nv-o ' : ''}p-2.5" style="border:1px solid var(--line)"${r.id ? ` title="Fahrt öffnen" onclick="lbOpenRide('${ja(r.id)}')"` : ''}><span class="${r.id ? 'nv-p ' : ''}block text-xs" style="color:var(--mute)">${r.l}</span><span class="hd block text-xl font-semibold">${r.v} W</span><span class="block text-xs" style="color:var(--mute)">${kg ? f1(r.v / kg) + ' W/kg' : ''}${r.day ? (kg ? ' · ' : '') + fmt(r.day) : ''}</span></${g}>`; }).join('')}</div></section>`;
 }
 
 /* ---------- Formkurve bis zum Event (Fitness, Ermüdung, Form) ---------- */

@@ -130,7 +130,7 @@ function hsWgRing(k, ctx){
 function hsWgZiel(k){
   const p = S.p; if (k === 'be') return 'hsWgBeGo()'; if (HS_WG[k][2] === 'g') return "goPg('shg')";
   if (k === 'pef' || k === 'pdu' || k === 'psw') return `goPg('${k}')`;
-  return k === 'vo' ? "goPg('svo2')" : k === 'ctl' || k === 'tsb' || k === 'fk' ? "goPg('sform')" : k === 'ftp' || k === 'wkg' ? "goPg('sperf')" : k === 'wo' || k === 'tz' ? "navGo('week')"
+  return k === 'vo' ? "goPg('svo2')" : k === 'ctl' || k === 'tsb' || k === 'fk' ? "goPg('sform')" : k === 'ftp' || k === 'wkg' ? "goPg('sperf')" : k === 'wo' || k === 'tz' ? "vw=null;goPg('week',true)"
     : `goPg('${p.goal === 'event' ? ((() => { try { return efList(p).length; } catch (e) { elog(e); return 0; } })() > 1 ? 'ev-saison' : 'event') : 'check'}')`;
 }
 /* Werte-Reihe auf „Heute“ (behält #hg-wz und die Ringe aus F58); erst ab Planstart, wie bisher die Ringe */

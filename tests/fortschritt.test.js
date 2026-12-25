@@ -168,7 +168,7 @@ test('Prognose Zielzeit: Veränderung zum Planstart nur ab 5 Min. und 2 %, Spann
   a.noErrors();
 });
 
-test('seasonForecast(p) ohne zweiten Parameter liefert dasselbe wie vor F68 (Vergleichsstand aus Version 267)', async () => {
+test('seasonForecast(p) ohne zweiten Parameter liefert dasselbe wie vor F68 (Vergleichsstand aus Version 267, Pacing seit F82 mit heutiger FTP)', async () => {
   const a = await boot(); makePlan(a, foEv({eventName:'Hauptrennen', eventDate:'2027-07-10', season:true, ftp:280, hours:10, dist:180, hm:2500, weight:70}),
     [{name:'Frühjahrsklassiker', date:'2027-04-18', prio:'A', dist:150, hm:1800}, {name:'Bergzeitfahren', date:'2027-05-30', prio:'B', dist:30, hm:900}]); eq(a.$('seasonForecast(S.p).length'), 3, 'drei Events');
   const ohne0 = L => L.map(o => o.form ? {...o, form:{ctl:o.form.ctl, tsb:o.form.tsb}} : o); /* F81: ctl0 (Anzeige am Start) kam dazu, der Rest bleibt gleich */
@@ -232,6 +232,10 @@ test('Tippflächen bei 375 pt: alle Knöpfe der neuen Karten mindestens 44 pt, n
     const B = [...D.querySelectorAll('#fx-fos button, #fx-fow button, #fx-fom button, #fx-fos [onclick], #fx-fom [onclick]')]; ok(B.length >= 5, 'klickbare Elemente: ' + B.length);
     B.forEach(b => { const r = b.getBoundingClientRect(); ok(r.height >= 44 && r.width >= 44, `Tippfläche ${foTx(b).slice(0, 30)}: ${Math.round(r.width)}×${Math.round(r.height)}`); ok(r.right <= 375.5, 'innerhalb 375 pt: ' + foTx(b).slice(0, 30)); });
     ok(D.documentElement.scrollWidth <= 375, 'keine waagrechte Verschiebung: ' + D.documentElement.scrollWidth);
+    /* Breitere Schrift (Linux, große Systemschrift): „Heute“ darf den anderen Tagen keinen Platz wegnehmen */
+    D.querySelector('#fx-fow .fo-dt').style.letterSpacing = '3px'; await a.tick(30);
+    const br = [...D.querySelectorAll('#fx-fow .fo-dy button')].map(b => b.getBoundingClientRect().width); eq(br.length, 7);
+    ok(Math.min(...br) >= 44 && Math.max(...br) - Math.min(...br) < .5, 'Tage gleich breit, auch mit breiter Schrift: ' + br.map(Math.round));
   }
   a.noErrors();
 });

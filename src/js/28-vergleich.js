@@ -57,7 +57,7 @@ function cmpDyk(){
   return F.filter(f => f.id === cur || !seen[f.id] || (dOnly(today) - dOnly(seen[f.id])) / 864e5 >= 60).map(f => { const t = [f.id, f.de, f.go === 'logbook' ? 'Logbuch' : f.go === 'sprof' ? 'Leistungsprofil' : 'Gewicht und FTP', '', () => true]; t.en = f.en; t.go = f.go; t.fact = 1; return t; });
 }
 function cmpShown(id){ if (!/^cmp-/.test(id)) return; S.cmp = S.cmp && typeof S.cmp === 'object' ? S.cmp : {}; if (S.cmp[id] !== iso(0)) { S.cmp[id] = iso(0); setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0); } }
-function cmpGo(k){ try { track('tipp-genutzt'); } catch (e) { elog(e); } if (k === 'set-wf') { goPg('settings'); goPg('set-wf'); } else if (k === 'sprof' && typeof dykMm === 'function') dykMm(); else goPg(k); }
+function cmpGo(k){ nvMerk(true); try { track('tipp-genutzt'); } catch (e) { elog(e); } if (k === 'set-wf') { goPg('settings'); goPg('set-wf'); } else if (k === 'sprof' && typeof dykMm === 'function') dykMm(); else goPg(k); }
 /* Einstellung: Vergleichsgruppe */
 function cmpUi(){
   const p = S.p || S.d || {}, g = p.cmpG != null ? p.cmpG : '';

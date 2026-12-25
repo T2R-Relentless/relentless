@@ -187,7 +187,7 @@ test('Ohne Leistungsmesser, alte Daten ohne neue Felder, beschädigte Felder und
 
 test('Hinweis „Wusstest du schon?“ und Neuigkeiten führen zur aktuellen Phase mit Fokus auf dem Knopf', async () => {
   const a = await gtApp(), D = a.w.document, e = a.$("DYK.find(x => x[0] === 'gz')"); ok(e && /Zeitstrahl/.test(e[1]), 'Hinweis vorhanden'); ok(e && a.$('WN_DATA["284"]').some(x => x.go === 'fn:gzDyk' && x.de && x.en), 'Neuigkeit DE und EN');
-  gtUhr(a, 10); a.page('more'); a.w.dykGo(e[3]); await a.tick(500); eq(a.$('pg'), 'overview'); ok(D.getElementById('gz-hier') && D.getElementById('gz-hier').contains(D.activeElement), 'Fokus in der aktuellen Phase: ' + (D.activeElement || {}).id); a.w.goBack(); eq(a.$('pg'), 'state', 'zurück zu Fortschritt'); a.noErrors();
+  gtUhr(a, 10); a.page('more'); a.w.dykGo(e[3]); await a.tick(500); eq(a.$('pg'), 'overview'); ok(D.getElementById('gz-hier') && D.getElementById('gz-hier').contains(D.activeElement), 'Fokus in der aktuellen Phase: ' + (D.activeElement || {}).id); a.w.goBack(); eq(a.$('pg'), 'more', 'F82: zurück zum Ausgangsort Mehr'); a.noErrors();
 });
 
 const gtStd = a => [...a.w.document.querySelectorAll('#fx-gz .gz-w')].map(b => /([\d,]+) Std/.exec(b.getAttribute('aria-label'))[1]), gtHoch = a => [...a.w.document.querySelectorAll('#fx-gz .gz-ba i')].map(e => e.style.height);

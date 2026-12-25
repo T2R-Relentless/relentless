@@ -18,7 +18,7 @@ function fuelCalc(p){
       ['Unterwegs pro Stunde', r[1] ? `${r[0]} bis ${r[1]} g Kohlenhydrate${r[1] >= 90 ? ' (Glukose und Fruktose gemischt)' : ''}` : 'Wasser genügt, eventuell kleine Mengen'],
       ['Unterwegs gesamt', r[1] ? `etwa ${Math.round(r[0] * hrs / 10) * 10} bis ${Math.round(r[1] * hrs / 10) * 10} g, zum Beispiel ${Math.ceil(hrs)} Flaschen Sportgetränk (je 40 g) und ${Math.max(0, Math.round((r[1] * hrs - Math.ceil(hrs) * 40) / 25))} Gels (je 25 g)` : '–'],
       ['Trinken pro Stunde', 'etwa 400 bis 800 ml, nach Durst und Hitze; Schweißrate vorher im Training messen'],
-      ['Natrium pro Stunde', 'etwa 300 bis 600 mg, bei Hitze und starkem Schwitzen mehr (Praxiswert)']])}<button class="wnav mt-2" onclick="goPg('event');setTimeout(() => wGo('evfuel'), 50)">Ausführliche Ernährungsstrategie fürs Event ›</button></div>`;
+      ['Natrium pro Stunde', 'etwa 300 bis 600 mg, bei Hitze und starkem Schwitzen mehr (Praxiswert)']])}<button class="wnav mt-2" onclick="goPg('ev-fuel')">Ausführliche Ernährungsstrategie fürs Event ›</button></div>`;
   return `<div class="wcalc"><p class="font-semibold">Heute${x ? ': ' + esc(x.n) + (m ? ', ' + mm(m) : '') : ''}${fnMark()}</p>
     ${wtbl(['Was', 'Menge für ' + f1(kg) + ' kg'], [
       ['Kohlenhydrate am Tag', `${Math.round(kg * band[0])} bis ${Math.round(kg * band[1])} g (${band[0]} bis ${band[1]} g/kg, ${band[2]})`],
@@ -156,11 +156,11 @@ function fuelNums(x){
   return {onT, bott:Math.min(2, Math.max(1, Math.round(m / 60))), gels:m > 150 ? Math.round(m / 60) : m > 90 ? 1 : 0, bars:m > 150 ? Math.ceil(m / 60 / 2) : m > 90 ? 1 : 0, every:m > 90, salt:m > 150, drink:hard && m <= 90 ? 'Sportgetränk' : m > 90 ? 'Sportgetränk' : 'Wasser'};
 }
 function heroIcons(x){
-  const z = znLbl(x), v = x.iv, f = fuelNums(x);
+  const ev = wpEvDay(x), z = ev ? '' : znLbl(x), ziel = ev && heroIdx != null ? nvPace(x, dstr(heroIdx)) : '', v = x.iv, f = fuelNums(x);
   const row = (k, main, sub) => `<div class="hrow">${fic(k, 20)}<div><p class="hrm">${main}</p>${sub ? `<p class="hrs">${sub}</p>` : ''}</div></div>`;
-  const zt = x.t === 'sst' ? 'Sweet Spot: fordernd, aber kontrolliert' : x.t === 'race' ? 'Rennen: nach Gefühl und Rennverlauf' : ZTXT[z] ? ZTXT[z][0].toUpperCase() + ZTXT[z].slice(1) : z;
+  const zt = ev ? EV_TEMPO : x.t === 'sst' ? 'Sweet Spot: fordernd, aber kontrolliert' : ZTXT[z] ? ZTXT[z][0].toUpperCase() + ZTXT[z].slice(1) : z;
   const ride = [v ? row('repeat', `${(v.sets || 1) > 1 ? v.sets + ' Serien à ' : ''}${v.reps}× ${durT(v.work)} bei ${noPwr() ? (hrRng(v.lo, v.hi) ? 'Puls ' + hrTxt(hrRng(v.lo, v.hi)) : 'Empfinden ' + rpeTxt(x)) : v.lo + '–' + v.hi + ' %'}`, `${v.reps > 1 ? durT(v.rest) + ' locker dazwischen · ' : ''}${v.wu} Min. ein- und ${v.cd} Min. ausfahren`) : null,
-    row('gauge', zt, [!v && (z === 'Z1' || z === 'Z2') ? 'Du kannst dich in ganzen Sätzen unterhalten' : '', x.cad ? x.cad : ''].filter(Boolean).join(' · ')),
+    ziel ? `<button class="hrow nv-k" ${ziel}>${fic('gauge', 20)}<span><span class="hrm nv-p block">${zt}</span>${x.cad ? `<span class="hrs block">${x.cad}</span>` : ''}</span></button>` : row('gauge', zt, [!v && (z === 'Z1' || z === 'Z2') ? 'Du kannst dich in ganzen Sätzen unterhalten' : '', x.cad ? x.cad : ''].filter(Boolean).join(' · ')),
     x.parts ? row('flag', x.parts.map(q => `${q.lbl} ${mm(q.m)}`).join(' · '), '') : null].filter(Boolean);
   const pack = [`${f.bott} Flasche${f.bott > 1 ? 'n' : ''} ${f.drink}`, f.gels ? `${f.gels} Gel${f.gels > 1 ? 's' : ''}` : '', f.bars ? `${f.bars} Riegel` : ''].filter(Boolean).join(' · ');
   const fuel = [row('drop', f.onT ? `≈ ${f.onT} g Kohlenhydrate unterwegs` : 'Unterwegs musst du nichts essen', f.every ? 'ab Minute 20 alle 20 Min. etwas' + (f.salt ? ', bei Wärme mit Salz' : '') : ''), row('bag', pack, '')];
@@ -204,6 +204,8 @@ function fuelTip(x, i, p){
     else if (m >= 60) out.push(fblk('Unterwegs', 'Regelmäßig trinken, etwa eine Flasche pro Stunde. Essen ist nicht nötig.', 'bottle'));
     out.push(fblk('Danach', hard || m >= 90 ? `Innerhalb von 1 bis 2 Std. zum Beispiel 500 ml Kakao und ein Käsebrötchen oder ein Teller Nudeln mit Hähnchen, Tofu oder Ei. Das liefert etwa 25 g Eiweiß und füllt die Speicher.${tm && ['sst', 'thr', 'vo2', 'long', 'race'].includes(tm.t) ? ' Morgen wird es wieder fordernd: am Abend eine ordentliche Portion Kohlenhydrate (Reis, Kartoffeln, Nudeln) einplanen.' : ''}` : 'Eine normale Mahlzeit mit etwas Eiweiß, zum Beispiel Joghurt, Eier oder Hülsenfrüchte.', 'meal'));
   }
+  const rt = x.feel === 'sick' ? null : nvRenntag(p, x, dstrW(i));
+  if (rt) out.unshift(`<div class="flex flex-wrap" style="column-gap:20px">${[['ev-pace', 'Pacing-Plan'], ['ev-fuel', 'Ernährungsstrategie']].map(([k, l]) => `<button class="exl nv-p" style="min-height:44px" onclick="nvEvent('${ja(k)}','${ja(rt.date)}','${ja(rt.id)}')"><span>${l}</span></button>`).join('')}</div>`);
   if (x.feel === 'neck') out.push(fblk('Leicht erkältet', 'Trink heute mehr als sonst, auch während der Fahrt, und fahr nicht nüchtern. Warme Getränke danach tun gut.', 'alert'));
   else if (x.fu != null && S.plan && S.plan[x.fu] && (S.plan[x.fu].feel === 'sick' || S.plan[x.fu].feelWhy === 'ill')) out.push(fblk('Nach der Krankheit', 'Iss wieder normal und ausreichend, dein Körper holt noch auf. Nüchtern fahren und ein Kaloriendefizit vorerst vermeiden, viel trinken.', 'alert'));
   if (big) out.push(fblk('Morgen wird es lang', `Morgen steht „${esc(tm.n)}“ an. Heute über den Tag mehr Kohlenhydrate: zum Frühstück Haferflocken, mittags eine große Portion Nudeln oder Reis, abends noch einmal Nudeln statt großem Salat, dazu Saft. Rohkost, Vollkorn und Fettiges sparsam.`, 'alert'));
@@ -260,7 +262,8 @@ function wkSumMore(p, w, plan, tm, cur, tt){
 }
 let wkSumOpen = false;
 function dashboard(){
-  const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, cw = S.wk, page = pg || 'home', w = page === 'home' ? cw : (vw ?? cw), cur = w === cw && hasStarted(p);
+  const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, cw = S.wk, page = pg || 'home'; if (vw > tot) { vw = null; open = null; wtSel = null; } /* F82: Plan kürzer geworden, die gemerkte Woche gibt es nicht mehr */
+  const w = page === 'home' ? cw : (vw ?? cw), cur = w === cw && hasStarted(p);
   const plan = cur ? S.plan : genWeek(p, w), P = ph.find(x => w >= x.from && w <= x.to), rec = (recWk(p, w) || (p.recW || []).includes(w)) && P.key !== 'taper'; /* F54 Teil 2 */
   viewPlan = plan; strWeek = w; ({sm:strMap, mb:mobMap} = sickMaps(p, w, plan)); /* F48: Krankheit, Erkältung, Schmerzen nach Datum, auch über die Wochengrenze (06-krank-kraft.js) */
   const tm = plan.reduce((a, x) => a + x.m, 0), tt = plan.reduce((a, x) => a + tss(x), 0);
@@ -269,7 +272,7 @@ function dashboard(){
   const impH = impactCard(cur ? rdExtraUi(p, w, plan, cur) : ''); /* F47: Zusatzfahrt in der Wochenbilanz, sonst wie bisher im Kasten fx-rd */
   const wt = wtTag(w, cur, plan); /* F70: gewählter Tag (46a-woche-tage.js) */
   const weekSec = `<section><div class="mb-2 flex items-center gap-2"><button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w<=1?';opacity:.3':''}" onclick="goWeek(${ja(w-1)})" aria-label="Vorherige Woche" ${w<=1?'disabled':''}>‹</button>
-      <div class="flex-1 text-center"><h2 class="hd text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</h2><div class="text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</div></div>
+      <h2 class="min-w-0 flex-1"><button class="nv-k" style="text-align:center" title="Gesamtplan öffnen" onclick="goPg('overview')"><span class="hd block text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</span><span class="block text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</span></button></h2>
       <button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w>=tot?';opacity:.3':''}" onclick="goWeek(${ja(w+1)})" aria-label="Nächste Woche" ${w>=tot?'disabled':''}>›</button></div>
       ${wtHero(p, w, plan, cur, wt, tm, tt)}<div class="wt-card space-y-2.5 mb-3" id="fx-wkt">${dayCard(plan[wt], wt, cur)}${xrDayRows(w, wt)}</div>
       ${impH}${cycWeek(p, w, plan)}
@@ -278,7 +281,7 @@ function dashboard(){
   foldFlat = page !== 'home';
   let body = '';
   if (page === 'home') {
-    body = homePage();
+    body = (NV.length ? `<div>${nvKnopf(T)}</div>` : '') + homePage(); /* F82: nur nach einem gezielten Sprung hierher */
   } else {
     const PAGES_MAP = {
       week:() => weekSec,
@@ -306,7 +309,7 @@ function dashboard(){
       ms:() => msPage(p)
     }; const inner = PAGES_MAP[page];
     const isTab = TABS.includes(page);
-    body = `${isTab ? (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2"><button class="ghost shrink-0 whitespace-nowrap !px-3 !py-1.5 text-sm" onclick="goBack()"><span aria-hidden="true">‹</span> <span>${(() => { const par = PGP[page] || PG_PAR[page] || IA_PAR[page]; return par ? T[par] : (TABL[pgFrom] || 'Heute'); })()}</span></button><h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
+    body = `${isTab ? (NV.length ? `<div>${nvKnopf(T)}</div>` : '') + (page === 'week' ? '' : `<h1 class="hd text-2xl font-semibold">${T[page] || ''}</h1>`) : `<div class="flex items-center gap-2">${nvKnopf(T)}<h1 class="hd ml-1 min-w-0 text-xl font-semibold sm:text-2xl">${page === 'pdu' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual">${wkL('Ermüdungs&shy;resistenz', 'Durability')}</span>` : page === 'pef' ? `<span data-noi18n style="hyphens:manual;-webkit-hyphens:manual;display:inline-block;line-height:1.15${wkL('', ';font-size:18px')}">${wkL('Effizienz und<br>Entkopplung', 'Efficiency &amp;<br>decoupling' /* kürzer und kleiner: Der Zurück-Knopf ist englisch breiter */)}</span>` : RC_T[page] && page !== 'rc' ? rcTitelHy(T[page]) : T[page] || ''}</h1></div>`}${inner ? inner() : ''}`;
   }
   foldFlat = false;
   return `<div class="space-y-4">

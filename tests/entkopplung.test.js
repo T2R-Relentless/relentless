@@ -123,7 +123,7 @@ test('Aufklappen übersteht render und den Weg ins Logbuch und zurück, Fokus bl
   a.page('pef'); ok(/Strecke wird geladen/.test(a.voll())); ok(!/Bei \d von/.test(a.voll()), 'beim Laden noch keine Zählung'); await a.tick(400); const n = a.$('__n'); ok(n <= 6, 'Neuaufbauten: ' + n); await a.tick(300); eq(a.$('__n'), n, 'keine Schleife'); ok(/Bei 2 von 3 Fahrten/.test(a.voll()) && !/wird geladen/.test(a.voll()));
   const b = D.getElementById('ek-r-A'); b.focus(); b.click(); a.$('render()'); eq(D.activeElement.id, 'ek-r-A', 'Fokus'); eq(D.getElementById('ek-r-A').getAttribute('aria-expanded'), 'true'); eq(D.getElementById('ek-r-A-i').hidden, false);
   [...D.querySelectorAll('.ek-l')].find(x => /Logbuch/.test(x.textContent)).click(); eq([a.$('pg'), a.$('lbSel')], ['lb-ride', 'A']); ok(/Fahrt A/.test(a.voll())); ok(/Effizienz und Entkopplung/.test(D.querySelector('#app button[onclick="goBack()"]').textContent), 'zurück zur Seite'); a.f.style.width = '375px'; await a.tick(30); ok(D.documentElement.scrollWidth <= 375, 'Fahrt-Seite nicht verschiebbar');
-  a.$('goBack()'); eq(a.$('pg'), 'pef'); eq(D.getElementById('ek-r-A').getAttribute('aria-expanded'), 'true', 'noch offen'); a.$('goBack()'); eq(a.$('pg'), 'sperf'); a.page('pef'); eq(D.querySelectorAll('#app [aria-expanded=true]').length, 0, 'neu geöffnet: alles zu'); a.noErrors();
+  a.$('goBack()'); eq(a.$('pg'), 'pef'); eq(D.getElementById('ek-r-A').getAttribute('aria-expanded'), 'true', 'noch offen'); a.$('goBack()'); eq(a.$('pg'), null, 'F82: zurück zum Ausgangsort Heute'); a.page('pef'); eq(D.querySelectorAll('#app [aria-expanded=true]').length, 0, 'neu geöffnet: alles zu'); a.noErrors();
 });
 
 test('375 pt, DE und EN: nichts läuft über, auch mit langem Namen und negativen Werten; Tippflächen 44 pt, Titel bricht nach „und“; Englisch vollständig', async () => {
@@ -140,6 +140,6 @@ test('375 pt, DE und EN: nichts läuft über, auch mit langem Namen und negative
 
 test('Hinweis „ekweg“: nur mit zählender Fahrt, öffnet die Seite mit Fokus auf der ersten Fahrt; Suche findet ihn', async () => {
   const a = await awApp(), D = a.w.document, da = () => a.$("dykList().some(t => t[0] === 'ekweg')"); a.$('S.hist = []; S.man = []; save()'); eq(da(), false, 'ohne Fahrt'); awEk(a, [5], [7]); a.$("S.hist[0].hb = '600,600'"); eq(da(), false, 'nur Intervalle'); awEk(a, [5, 6, 7], [21, 14, 7]); eq(da(), true);
-  const st = a.$('JSON.stringify([S.plan, S.p])'); a.w.dykRun('ekDyk()'); await a.tick(400); eq(a.$('pg'), 'pef'); eq(D.activeElement.id, 'ek-r-e2', 'Fokus auf der ersten Fahrt'); eq(a.$('JSON.stringify([S.plan, S.p])'), st, 'nichts geändert'); a.$('goBack()'); eq(a.$('pg'), 'sperf');
+  const st = a.$('JSON.stringify([S.plan, S.p])'); a.w.dykRun('ekDyk()'); await a.tick(400); eq(a.$('pg'), 'pef'); eq(D.activeElement.id, 'ek-r-e2', 'Fokus auf der ersten Fahrt'); eq(a.$('JSON.stringify([S.plan, S.p])'), st, 'nichts geändert'); a.$('goBack()'); eq(a.$('pg'), null, 'F82: zurück zum Ausgangsort Heute');
   for (const q of ['Entkopplung', 'Effizienz', 'Hälften']) ok(a.$(`srFind('${q}').some(h => h.k === 'ekweg')`), q); await a.en(); ok(a.$("srFind('decoupling').some(h => h.k === 'ekweg')")); a.noErrors();
 });

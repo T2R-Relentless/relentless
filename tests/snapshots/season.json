@@ -9,9 +9,9 @@
    "kind": "race",
    "n": "Frühjahrsklassiker",
    "pace": [
-    177,
-    207,
-    266
+    162,
+    190,
+    260
    ],
    "t": 245,
    "tAmb": 240
@@ -25,9 +25,9 @@
    "kind": "tt",
    "n": "Bergzeitfahren",
    "pace": [
-    281,
-    293,
-    308
+    255,
+    277,
+    280
    ],
    "t": 65,
    "tAmb": null
@@ -41,9 +41,9 @@
    "kind": "race",
    "n": "Kriterium",
    "pace": [
-    219,
-    249,
-    296
+    204,
+    232,
+    280
    ],
    "t": 65,
    "tAmb": null
@@ -57,9 +57,9 @@
    "kind": "race",
    "n": "Hauptrennen",
    "pace": [
-    166,
-    196,
-    255
+    154,
+    182,
+    252
    ],
    "t": 330,
    "tAmb": null

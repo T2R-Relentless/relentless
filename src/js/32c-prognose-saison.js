@@ -163,8 +163,8 @@ function psFtpSvg(p, c, D, need){
 /* Drei Zeilen: Heute + Training nach Plan = Prognose */
 function psWeg(p, c, need, fuss){
   const mid = c.base.mid, A = [p.ftp, mid].concat(need ? [need] : []), mn = Math.min(...A), mx = Math.max(...A), st = mx - mn > 80 ? 50 : 20, a = Math.max(0, Math.floor((mn - 5) / st) * st), e = Math.max(a + 40, Math.ceil((mx + 2) / 10) * 10), x = v => ((v - a) / (e - a) * 100).toFixed(1);
-  const Z = (n, u, o, k, w, cl) => `<div class="ps-wz${cl || ''}"><span>${n}</span><div class="ps-sp" aria-hidden="true"><i class="${k}" style="left:${x(u)}%;width:${(x(o) - x(u)).toFixed(1)}%"></i>${need ? `<u style="left:${x(need)}%"></u>` : ''}</div><b>${w}</b></div>`;
-  return `<section class="panel mt-3 p-4"><h2 class="eyebrow">So kommt die Prognose zustande</h2><div class="mt-1">${Z('Heute', a, p.ftp, 'ps-v1', `${p.ftp} W`)}${Z('Training nach Plan', p.ftp, mid, 'ps-v2', `+${mid - p.ftp} W`)}${Z('Prognose', a, mid, 'ps-v1', `${mid} W`, ' ps-su')}</div>
+  const Z = (n, u, o, k, w, cl) => `<span class="ps-wz${cl || ''}"><span${cl ? ' class="nv-p"' : ''}>${n}</span><span class="ps-sp" aria-hidden="true"><i class="${k}" style="left:${x(u)}%;width:${(x(o) - x(u)).toFixed(1)}%"></i>${need ? `<u style="left:${x(need)}%"></u>` : ''}</span><b>${w}</b></span>`;
+  return `<section class="panel mt-3 p-4"><h2 class="eyebrow">So kommt die Prognose zustande</h2><button class="nv-k mt-1" title="Leistung öffnen" onclick="goPg('sperf')">${Z('Heute', a, p.ftp, 'ps-v1', `${p.ftp} W`)}${Z('Training nach Plan', p.ftp, mid, 'ps-v2', `+${mid - p.ftp} W`)}${Z('Prognose', a, mid, 'ps-v1', `${mid} W`, ' ps-su')}</button>
     <p class="ps-xs">${need ? (p.goal === 'event' ? `Strich = nötig für dein Ziel (${need} W).` : `Strich = dein Ziel (${need} W).`) + ' ' : ''}Die Balken beginnen bei ${a} W.</p>${fuss}</section>`;
 }
 /* Szenarien: feste Reihenfolge (Fachregel 2). „Leichter am Berg“ und „Alles kombiniert“ stehen nur in der Tabelle. Zeit auf 5 Min. gerundet, Balken = gerundeter Unterschied */
@@ -184,7 +184,8 @@ function psKopf(p, c, D, need){
   if (D.vorbei) return `<p class="eg-gr">${ev ? 'Event vorbei' : p.goal === 'ftp' ? 'Zieltermin vorbei' : 'Plan beendet'}</p>${np || !D.V.length ? '' : P('FTP in Watt', 'ps-xs ps-ab') + psFtpSvg(p, c, D, 0)}`;
   const am = ev ? 'am Eventtag' : p.goal === 'ftp' ? 'am Zieltermin' : 'am Planende', kl = c.ack ? 'mid' : c.verdict, zeit = ev && !c.noDist;
   const gross = zeit ? `${hm2(c.sc[0].t)} Std.` : np ? '' : `${wm} W`, ziel = zeit && tgt ? `Ziel ${hm2(tgt)} Std.` : p.goal === 'ftp' ? `Ziel ${p.ftpTarget} W` : '';
-  const kopf = `<div class="ps-kf"><div><small>${zeit || p.goal === 'ftp' ? `Prognose${vl ? ' (vorläufig)' : ''}` : np ? '' : `FTP ${am}`}</small><p class="ps-gr">${gross || (c.noDist ? 'Zielzeit noch offen' : mk)}</p></div><div class="ps-re">${gross ? `<span class="eg-ma${kl ? ` eg-${esc(kl)}` : ''}">${c.noDist ? 'Zielzeit noch offen' : mk}</span>` : ''}${ziel ? `<p class="ps-zi">${ziel}</p>` : ''}</div></div>`;
+  const go = zeit ? 'ev-goal' : gross ? 'sperf' : '', g = go ? 'button' : 'div'; /* F82: große Zahl antippbar, Zielzeit → Zielzeit-Check, FTP → Leistung */
+  const kopf = `<div class="ps-kf"><${g}${go ? ` class="nv-k" title="${zeit ? 'Zielzeit-Check öffnen' : 'Leistung öffnen'}" onclick="goPg('${ja(go)}')"` : ''}><small${go ? ' class="nv-p"' : ''}>${zeit || p.goal === 'ftp' ? `Prognose${vl ? ' (vorläufig)' : ''}` : np ? '' : `FTP ${am}`}</small><span class="ps-gr">${gross || (c.noDist ? 'Zielzeit noch offen' : mk)}</span></${g}><div class="ps-re">${gross ? `<span class="eg-ma${kl ? ` eg-${esc(kl)}` : ''}">${c.noDist ? 'Zielzeit noch offen' : mk}</span>` : ''}${ziel ? `<p class="ps-zi">${ziel}</p>` : ''}</div></div>`;
   const klein = np ? '' : zeit ? `FTP am Eventtag etwa ${wm} W${need ? `, nötig etwa ${need} W` : ''}` : D.n && !D.kurz ? `Heute ${p.ftp} W, Spanne ${c.base.lo} bis ${c.base.hi} W` : D.n ? `Heute ${p.ftp} W` : '';
   let satz = '';
   if (ev && need) { const lage = egLage(need, wm, c.verdict); if (!np || lage === 'grenz') satz = egSatz(p, c, need, lage); }

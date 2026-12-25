@@ -154,7 +154,7 @@ function efFuelPage(){
    - Ambitioniert: das Höhere aus oberem empfohlenem Wochenumfang (wie ambTarget, höchstens 14 Std.) und der oberen
      Spanne der FTP-Prognose (gutes Ansprechen auf das Training).
    - Form am Eventtag: Fitness (CTL) und Form (TSB) aus der Formkurve (vzRows), sobald genug Fahrten vorliegen.
-   - Pacing: haltbarer Anteil der FTP über die erwartete Dauer, IF = 1 − 0,10 · ln(Std.); im Flachen IF − 8 bis IF,
+   - Pacing (F82): heutige FTP und Fahrzeit aus evProfile, dieselben Zeilen wie auf der Pacing-Seite (egPaceRows). Haltbarer Anteil der FTP über die Dauer, IF = 1 − 0,10 · ln(Std.); im Flachen IF − 8 bis IF,
      am Berg bis IF + 10 Prozentpunkte. Ohne Wattmesser Puls in % des Schwellenpulses (Friel: Zone 2 81–89 %,
      Zone 3 90–93 %, Zone 4 94–99 %), gewählt nach der Dauer.
    Fehlen Distanz oder Höhenmeter, fragt die App einmal danach (Karte in der Saisonübersicht) und rät nicht. */
@@ -192,9 +192,9 @@ function seasonForecast(p, o0, R0){
         const hv = Math.min(14, Math.max(hAv(p), hRec(pp, tev)[1])), pa = ftpProj(pf, hv * rt, weeks), ta = evTime(q, Math.max(pa.mid, o.ftpHi || 0) * (1 - pen) * lm, kg, dr);
         if (ta && (!o.t || ta < o.t)) o.tAmb = Math.floor(ta / 5) * 5; } catch (e) { elog(e); }
     }
-    /* F31: Pacing je Art (Feld, Zeitfahren, RTF/Radmarathon), siehe evPace */
-    const T = o.t || tev, F = o.ftp || pf.ftp; o.pace = evPace(kind, T, F);
-    const lt = p.lthr || 0; if (p.noPwr && lt) { const h = evHrPct(T); o.hr = {lo:Math.round(lt * h[0] / 100), hi:Math.round(lt * h[1] / 100)}; }
+    /* F31, F82: Pacing je Art mit heutiger FTP und der Fahrzeit der Pacing-Seite, nie mit Prognose oder Zielzeit; ohne Strecke keins */
+    o.pace = x.r ? evPace(kind, x.r.tev, pp.ftp, src && src.draft) : null; if (x.r) { o.pTev = x.r.tev; o.pFtp = pp.ftp; }
+    const lt = p.lthr || 0; if (x.r && p.noPwr && lt) { const h = evHrPct(x.r.tev); o.hr = {lo:Math.round(lt * h[0] / 100), hi:Math.round(lt * h[1] / 100)}; }
     const row = R && R.rows.find(r => r.day === x.date); if (row) o.form = {ctl:Math.round(row.ctl), ctl0:Math.round(row.ctl0), tsb:Math.round(row.tsb)};
     o.taper = x.main ? 'volles Tapering (1 bis 2 Wochen weniger Umfang)' : x.prio === 'A' ? 'Tapering über 3 Tage, danach eine lockere Woche' : x.prio === 'B' ? 'kurzes Tapering (3 Tage)' : 'kein Tapering, normal weiter trainieren';
     return o;
@@ -217,6 +217,6 @@ function evSeasonPage(){
     <div class="mt-3 grid grid-cols-2 gap-3">${field('Distanz (km)', `<input type="text" inputmode="decimal" class="inp" style="min-height:44px" value="${esc(ask.dist || '')}" onchange="evSet('${ja(ask.id)}','dist',this.value)">`)}${field('Höhenmeter', `<input type="text" inputmode="numeric" class="inp" style="min-height:44px" value="${esc(ask.hm || '')}" onchange="evSet('${ja(ask.id)}','hm',this.value)">`)}</div>
     <button class="ghost mt-3 !w-auto !px-3 text-sm" style="min-height:44px" onclick="evSet('${ja(ask.id)}','skip')">Später</button></section>` : '';
   const noForm = (() => { const R = formRows(p); return ''; })();
-  return askCard + `<section class="panel p-4"><p class="eyebrow">Alle Events der Saison${fnMark()}</p>${infoK('Wie rechnet die App?', 'Zielzeit und Pacing rechnen mit deiner erwarteten FTP am jeweiligen Eventtag. Die Art des Events bestimmt den Windschatten: Rennen und Jedermann im Feld, RTF in der Gruppe, Zeitfahren solo.')}<div class="evlist mt-3">${F.map(o => evCard(o)).join('')}</div>${F.some(o => o.form && !o.past) ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}${evAddBtn()}${noForm}
+  return askCard + `<section class="panel p-4"><p class="eyebrow">Alle Events der Saison${fnMark()}</p>${infoK('Wie rechnet die App?', 'Die Zielzeit rechnet mit deiner erwarteten FTP am Eventtag, das Pacing mit deiner heutigen. Die Art des Events bestimmt den Windschatten: Rennen und Jedermann im Feld, RTF in der Gruppe, Zeitfahren solo.')}<div class="evlist mt-3">${(L => F.map(o => evCard(o, L)).join(''))(efList(p))}</div>${F.some(o => o.form && !o.past) ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}${evAddBtn()}${noForm}
     ${fnStern('Modell: Leistungsbilanz nach Martin et al. 1998, etwa ±10 %. FTP-Prognose: Faustmodell des Plan-Checks. Pacing: haltbarer Anteil der FTP über die Dauer.')}</section>`;
 }

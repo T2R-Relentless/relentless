@@ -214,6 +214,7 @@
   .hmeta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:6px}
   .hmeta b{font-size:1.25rem}
   .hmeta span{font-size:.8rem;opacity:.7}
+  .hmeta b span{font-size:inherit;opacity:1}
   .hsec{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
   .hrow{display:flex;gap:10px;align-items:flex-start;margin-top:6px}
   .cyc-w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -672,6 +673,7 @@
 /* F31: Event-Karten klar abgegrenzt, „Anreise und Zeitzone“ als letzte Zeile innerhalb der Karte */
 .evlist{display:flex;flex-direction:column;gap:12px}
 .evcard{border:1px solid var(--line)}
+.ev-pz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:4px 0}.ev-pz b{text-align:right;white-space:nowrap;font-weight:600}.ev-pz small{grid-column:1/-1;font-size:12px;color:var(--mute)}
 .evcard .evfuel{border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
 .evcard .evfuel summary{min-height:44px;display:flex;align-items:center}
 /* F32: geplanter TSS als Umriss, Sprung-Hinweis */
@@ -1078,7 +1080,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .fo-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .fo-k3k{display:flex;flex-direction:column;min-width:0;padding:.6rem .7rem;background:var(--foTile)}
 .fo-k3k .fo-ks{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fo-dy{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.fo-dy{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
 .fo-dy > div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.6875rem;color:var(--mute)}
 .fo-dy i{display:block;width:100%;height:6px;background:var(--foTrk)}
 .fo-dy .fo-dt{color:var(--ink);font-weight:800}
@@ -1250,6 +1252,16 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-lei p{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;color:var(--mute)}.eg-lei b{color:var(--ink);font-size:16px}.eg-lei i{display:block;height:4px;background:var(--tint)}.eg-lei>div>i{margin-top:6px}.eg-lei i>i{background:var(--teal)}
 #eg-lade [data-f]{scroll-margin-top:56px;scroll-margin-bottom:12px}#fx-laden{scroll-margin-top:12px}#fx-laden.dyk-hit{outline-offset:7px}
 .eg-zu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.eg-zu .eg-ha{grid-template-columns:24px minmax(0,1fr)}.eg-oe{min-width:44px;min-height:52px;padding:8px 0;border:0;background:none;text-align:right;color:var(--ink)}.eg-oe>*{display:block}.eg-oe .eg-we{max-width:none}.eg-ut td:first-child{white-space:nowrap}.eg-oe>span{font-size:12px;font-weight:600;color:var(--teal)}
+/* F82: „Zurück“ nennt das Ziel; lange Namen werden gekürzt, damit die Überschrift daneben Platz hat */
+.nv-z{display:inline-flex;align-items:center;gap:.35em;min-height:44px;max-width:50%;white-space:nowrap}.nv-z>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* F82: Karten und Zeilen, die direkt zur Detailseite führen (Knopf ohne eigenes Aussehen); „›“ nur als Zeichen, nicht vorgelesen */
+.nv-k{display:block;width:100%;min-height:44px;text-align:left;cursor:pointer}.nv-p::after{content:' ›';content:' ›' / '';color:var(--mute);font-weight:400}
+.fo-cd.nv-k,.fo-ms.nv-k,.gz-et.nv-k,.hrow.nv-k{display:flex}.hrow .nv-p::after{color:inherit}.fo-cd.nv-k{position:relative;padding-right:20px}.fo-cd.nv-p::after{position:absolute;right:0;bottom:2px;font-size:1rem}.gz-et.nv-p::after{margin-left:auto}
+.fo-tw.nv-k{display:grid}.fo-tw.nv-k>span{color:inherit}
+.fo-dy{gap:0;margin:2px -2px -8px}.fo-dy .nv-k{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;font-weight:inherit}
+button.gz-et{align-items:flex-start;margin:-10px 0;padding:10px 0}.gz-et>span{min-width:0}.gz-ek{display:flow-root}
+.nv-o{display:flex;flex-direction:column;justify-content:flex-start}.nv-ze{display:flex}.nv-ze>.truncate{min-width:0}.nv-ze::after{flex:none;margin-left:.3em}
+.exl.nv-p{display:inline-flex;align-items:center;gap:.3em;text-decoration:none}.exl.nv-p>span{text-decoration:underline;text-underline-offset:3px}
 /* F81: Saison und Events (32c). Prioritäten wie prioBadge, B und C mit eigenem Wert für den dunklen Grund */
 :root{--psA:#f87171;--psAi:#450a0a;--psB:#0b1c49;--psBi:#fff;--psC:#e6f7f6;--psCi:#007a87}:root[data-theme=dark]{--psB:#a9bdf0;--psBi:#0b1c49;--psC:#123a44;--psCi:#7fe0da}
 .ps-A{--f:var(--psA);--i:var(--psAi)}.ps-B{--f:var(--psB);--i:var(--psBi)}.ps-C{--f:var(--psC);--i:var(--psCi)}
@@ -1260,7 +1272,7 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .ps-kn{display:flex;gap:8px;margin-top:12px}.ps-kn .ghost{flex:1 1 0}
 .ps-ka .eg-kv div{padding:8px 6px}.ps-ka .eg-kv span{white-space:nowrap}
 /* F81, Teil B: Plan-Check (32c) */
-.ps-kf{display:flex;justify-content:space-between;gap:8px}.ps-kf small{display:block;font-size:12px;color:var(--mute)}.ps-gr{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.ps-re{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.ps-zi{margin-top:6px;font-size:15px;font-weight:600}
+.ps-kf{display:flex;justify-content:space-between;gap:8px}.ps-kf small{display:block;font-size:12px;color:var(--mute)}.ps-kf>.nv-k{width:auto}.ps-gr{display:block;font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.ps-re{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.ps-zi{margin-top:6px;font-size:15px;font-weight:600}
 .ps-kl{text-wrap:pretty;margin-top:8px;font-size:13px;color:var(--mute)}.ps-sm{margin-top:8px;font-size:14px;line-height:1.45}.ps-xs{margin-top:8px;font-size:12px;line-height:1.45;color:var(--mute)}.ps-ab{margin-top:14px}.ps-hw{margin-top:10px;padding:10px 12px;background:var(--tint);font-size:14px;line-height:1.45}
 .ps-ftp{display:block;width:100%;height:auto;margin-top:4px;font-family:inherit}.ps-ink{font-size:12px;font-weight:700;fill:var(--ink);stroke:var(--panel);stroke-width:3.5;paint-order:stroke;stroke-linejoin:round}.ps-ba{fill:var(--teal);fill-opacity:.2}.ps-zl,.ps-ft{stroke:var(--ink);stroke-width:2}.ps-hl{stroke:var(--mute);stroke-width:1}.ps-fi,.ps-fp{fill:none;stroke:var(--teal);stroke-width:3}.ps-fp{stroke-dasharray:6 4}
 .ps-pt{fill:var(--teal)}.ps-pe{stroke:var(--panel);stroke-width:1.5}.ps-fn{fill:var(--ink)}.ps-fb{font-size:11px;font-weight:800;fill:var(--panel)}
