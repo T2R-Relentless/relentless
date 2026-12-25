@@ -163,3 +163,52 @@ test('Long Ride und Pendeln: ohne Anhebung wird die Woche nicht länger (4 Std.,
     else ok(lrcSum(P) <= Math.max(240, lrcSum(P0)) + 30 && L.m >= 75, `Woche ${w}: angehoben auf ${L.m}, Summe ${lrcSum(P)}`); }
   a.noErrors();
 });
+
+/* ---------- V290: Planung – Zielzeit ohne Strecke, Bedienbarkeit, Kontrast ---------- */
+async function obApp(d, step){ const a = await boot(); a.f.style.width = '375px'; a.$(`S = load(true); S.d = Object.assign(S.d, ${JSON.stringify({goal:'event', mode:'full', eventName:'Mein Rennen', eventDate:'2027-07-10', ...d})}); S.step = ${step}; render()`); return a; }
+const obStep = (a, n) => { a.$(`S.step = ${n}; render()`); return a; };
+const obH = e => { const r = e.getBoundingClientRect(); return {w:r.width, h:r.height}; };
+const obSum = (a, txt) => { const s = [...a.w.document.querySelectorAll('summary')].find(x => x.textContent.trim() === txt); ok(s, `Aufklappzeile „${txt}“`); for (let p = s.parentElement.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; return s; };
+const OB_TRAG = /Trag in Schritt 4 Distanz und Höhenmeter ein, dann schlägt die App eine realistische Zielzeit vor\./, OB_STAND = /Mit deinem Stand und deiner Zeit schlägt die App ein realistisches Ziel vor\./;
+const obLum = s => { const c = s.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const obCon = (x, y) => { const p = obLum(x), q = obLum(y); return (Math.max(p, q) + .05) / (Math.min(p, q) + .05); };
+
+test('V290 Zielzeit ohne Strecke: ein Satz und Knopf zu Schritt 4, Eingaben bleiben (auch ohne Leistungsmesser)', async () => {
+  for (const ex of [{dist:'', hm:1200}, {dist:0, hm:''}, {dist:'', hm:1200, noPwr:true}]) {
+    const a = await obApp(ex, 5), t = a.text(); ok(OB_TRAG.test(t), 'Aufforderung'); ok(!OB_STAND.test(t), 'kein Versprechen ohne Strecke'); ok(!/Dein Event\./.test(t), 'kein Vorspann'); eq((t.match(/Trag in Schritt 4/g) || []).length, 1);
+    const b = [...a.w.document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Strecke eintragen'); ok(b && obH(b).h >= 44, 'Knopf ab 44 pt'); ok(!b.closest('p'), 'Knopf steht nicht im Absatz');
+    b.click(); eq(a.$('[S.step, S.d.eventName, S.d.eventDate, S.d.hm]'), [4, 'Mein Rennen', '2027-07-10', ex.hm], 'Schritt 4, Werte erhalten'); ok(/Distanz \(km\)/.test(a.text()), 'Feld Distanz'); a.noErrors();
+  }
+});
+
+test('V290 Zielzeit mit Strecke: unverändert mit Name, Distanz und Satz zum Stand, kein Knopf; Englisch ohne Strecke', async () => {
+  const a = await obApp({dist:100, hm:1200}, 5), t = a.text(); ok(/Mein Rennen, 100 km, 1\.200 hm\. Mit deinem Stand/.test(t), t.slice(0, 260)); ok(!OB_TRAG.test(t) && !/Strecke eintragen/.test(t), 'keine Aufforderung');
+  a.$('S.d.dist = 0.5; render()'); ok(OB_STAND.test(a.text()), 'jede Distanz über 0 zählt');
+  a.$("S.d.dist = ''; render()"); await a.en(); await a.tick(50); a.$('render()'); const e = a.text(); ok(!/Trag in|Strecke eintragen|Zielzeit/.test(e), 'Englisch: ' + e.slice(0, 260)); a.noErrors();
+});
+
+test('V290 Vorlesehilfe: Zielkarten und Auswahlchips melden ihren Zustand, genau eine Wahl je Einfachauswahl', async () => {
+  const a = await obApp({}, 1), G = () => [...a.w.document.querySelectorAll('button[onclick^="pick("]')].map(b => b.getAttribute('aria-pressed'));
+  eq(G(), ['true', 'false', 'false'], 'Event-Ziel'); a.$("S.d.goal = 'ftp'; render()"); eq(G(), ['false', 'true', 'false'], 'Leistungs-Ziel'); a.$("S.d.goal = 'event'");
+  let n = 0; for (const s of [2, 3, 4, 5, 6]) { obStep(a, s); a.w.document.querySelectorAll('button.rounded-xl[style*="min-height:44px"]').forEach(b => { if (!/px-3\.5/.test(b.className)) return; n++; eq(b.getAttribute('aria-pressed'), String(/background:\s*var\(--ice\)/.test(b.getAttribute('style'))), `Schritt ${s}, ${b.textContent}`); }); }
+  ok(n >= 15, 'Chips gefunden: ' + n);
+  const St = () => [...a.w.document.querySelectorAll('button[onclick^="setStartD("]')]; obStep(a, 6); eq(St().filter(b => b.getAttribute('aria-pressed') === 'true').length, 1, 'ein Planstart'); St()[1].click(); eq(St().map(b => b.getAttribute('aria-pressed') === 'true').indexOf(true), 1, 'Wahl wandert mit'); eq(St().filter(b => b.getAttribute('aria-pressed') === 'true').length, 1);
+  a.noErrors();
+});
+
+test('V290 Tippflächen ab 44 pt bei 375 pt: Datumszeilen (Planung, Planstart, Start verschieben) und „Ändern“', async () => {
+  const a = await obApp({dist:100, hm:1000}, 4), H = (x, txt) => { const s = obSum(x, txt), h = obH(s).h; ok(h >= 44, `${txt}: ${h}`); ok(x.w.getComputedStyle(s).display === 'list-item', txt + ': Aufklappdreieck bleibt'); };
+  H(a, 'Genaues Datum wählen'); H(obStep(a, 6), 'Anderes Startdatum'); a.$("S.d.mode = 'light'"); H(obStep(a, 1), 'Genaues Datum wählen'); obStep(a, 4); H(a, 'Anderes Startdatum');
+  const B = [...a.w.document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Ändern'); eq(B.length, 3); B.forEach(b => { const r = obH(b); ok(r.w >= 44 && r.h >= 44, `Ändern: ${r.w} × ${r.h}`); }); ok(a.w.document.documentElement.scrollWidth <= 375, 'kein Querscrollen');
+  const c = await boot(); c.f.style.width = '375px'; makePlan(c, SCEN[4].d); c.page(null); H(c, 'Anderes Datum'); a.noErrors(); c.noErrors();
+});
+
+test('V290 Kontrast: Platzhalter und --ok ab 4,5:1 auf Weiß, Seite und Tönung, hell und dunkel; Dunkelwert unverändert', async () => {
+  const a = await obApp({}, 4); let okD = '';
+  for (const th of ['light', 'dark']) {
+    a.$(`S.theme = '${th}'; render()`); const g = (e, p) => a.w.getComputedStyle(e, p), I = [...a.w.document.querySelectorAll('.inp[placeholder]')]; ok(I.length, 'Feld mit Platzhalter');
+    I.forEach(e => { const p = g(e, '::placeholder'); eq(p.opacity, '1', 'Deckkraft'); const c = obCon(p.color, g(e).backgroundColor); ok(c >= 4.5, `Platzhalter ${th}: ${c.toFixed(2)}`); });
+    for (const v of ['--panel', '--bg', '--tint']) { const p = a.w.document.createElement('p'); p.style.cssText = `color:var(--ok);background:var(${v})`; a.w.document.body.appendChild(p); const q = g(p), c = obCon(q.color, q.backgroundColor); ok(c >= 4.5, `--ok auf ${v} ${th}: ${c.toFixed(2)}`); if (th === 'dark') okD = q.color; p.remove(); }
+  }
+  eq(okD, 'rgb(52, 199, 154)', 'dunkel wie bisher (#34c79a)'); a.noErrors();
+});

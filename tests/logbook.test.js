@@ -531,3 +531,80 @@ test('Logbuch-Grafik: Aufbau-Effekt bei jedem Aufruf und beim Wechsel der Ansich
   a.w.matchMedia = q => ({matches:/prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}});
   a.$('navGo(null)'); a.page('logbook'); ok(!an(), 'reduzierte Bewegung: kein Effekt'); a.noErrors();
 });
+
+/* ---------- V290: Leeres Logbuch. Leer ist es nur ohne Einträge; sonst ist ein Filter der Grund, bleibt sichtbar und lässt sich zurücksetzen ---------- */
+const LBE_NOCH = /Noch keine Fahrten\. Lade Fahrten hoch oder verbinde Garmin/, LBE_FILT = /Keine Fahrten für diesen Filter\./;
+async function lbeApp(ex = {}, set = ''){
+  const a = await boot({now:at(2027, 4, 7)}); a.f.style.width = '375px'; makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10', ...ex});
+  if (set) a.$(set + '; save();'); a.page('logbook'); return a;
+}
+const lbeQ = (a, q) => a.w.document.querySelector(q);
+/* Knopf bzw. Umschalter antippen, wie er auf der Seite steht; fehlt er, ist der Filter nicht erreichbar */
+function lbeTipp(a, txt){ const b = [...a.w.document.querySelectorAll('#app button')].find(x => x.textContent.trim() === txt && x.getBoundingClientRect().height > 0); ok(b, `Knopf „${txt}“ ist sichtbar`); b.click(); }
+function lbePlan(a, v){ const s = lbeQ(a, 'select[aria-label="Nach Plan filtern"]'); ok(s, 'Planauswahl ist sichtbar'); ok([...s.options].some(o => o.value === v), `Plan „${v}“ steht zur Wahl`); s.value = v; s.dispatchEvent(new a.w.Event('change', {bubbles:true})); }
+function lbeLeerSein(a, was){ const t = a.text(); ok(!lbeQ(a, '#lbf-list'), was + ': keine Liste'); ok(LBE_FILT.test(t), was + ': nennt den Filter als Grund'); ok(!LBE_NOCH.test(t), was + ': behauptet nicht, es gäbe keine Fahrten'); ok(lbeQ(a, '#lb-chart') && lbeQ(a, '.lbf-art'), was + ': Grafik und Filter bleiben'); }
+const LBE_MAN = `S.lb = {}; S.man = [{id:'a', n:'Fahrt a', day:'2027-04-06', ts:'2027-04-06T08:00:00.000Z', km:40, sec:5400, hm:300, tss:50}]`;
+const LBE_ZWEI = LBE_MAN + `; S.lb = {a:{k:'x', pid:'p1', day:'2027-04-06', n:'Fahrt a', at:1}, z:{k:'x', pid:'p2', day:'2027-04-05', n:'gelöscht', at:1}}`;
+
+test('V290 Leeres Logbuch: keine Filter und keine Grafik, zwei Knöpfe ab 44 pt führen zum Ziel und „Zurück“ ins Logbuch', async () => {
+  for (const ex of [{}, {noPwr:true}]) {
+    const a = await lbeApp(ex), B = () => [...a.w.document.querySelectorAll('#app section button')].filter(b => /^(Fahrt hochladen|Garmin verbinden)$/.test(b.textContent.trim()));
+    ok(LBE_NOCH.test(a.text()), 'Hinweis'); ok(!LBE_FILT.test(a.text()), 'kein Filtertext'); ok(!lbeQ(a, '.lbf-art,#fx-lbfs,#lb-chart,select[aria-label="Nach Plan filtern"]'), 'keine Filter, keine Grafik');
+    eq(B().map(b => b.textContent.trim()), ['Fahrt hochladen', 'Garmin verbinden']); B().forEach(b => { const r = b.getBoundingClientRect(); ok(r.height >= 44 && r.width >= 44 && r.right <= 375, `${b.textContent}: ${r.width} × ${r.height}`); });
+    for (const [i, pg, anker] of [[0, 'rides', 'fx-up'], [1, 'set-gm', 'fx-gmc']]) {
+      a.w.nvEnde(); B()[i].click(); await a.tick(150); eq(a.$('pg'), pg, 'Ziel'); ok(a.w.document.getElementById(anker), 'Feld ' + anker); a.w.nvEnde(); a.w.goBack(); await a.tick(50); eq(a.$('pg'), 'logbook', 'Zurück'); }
+    a.noErrors();
+  }
+});
+
+test('V290 Leeres Logbuch: mit verbundenem Garmin nur „Fahrt hochladen“, gemerkte Filter ändern nichts, Englisch', async () => {
+  const a = await lbeApp({}, "S.gm = {mode:'web'}"); ok(/Fahrt hochladen/.test(a.text()) && !/Garmin verbinden/.test(a.text()), 'schon verbunden');
+  for (const f of ["lbF = 'plan'", "lbF = 'all'; lbPid = 'weg'", "lbPid = ''; lbCh.sel = '2027-03-01'", "lbCh.sel = null; lbCh.roll = false"]) { a.$(f + '; render()'); ok(LBE_NOCH.test(a.text()) && !LBE_FILT.test(a.text()), f); }
+  a.$('S.gm = {}; render()'); await a.en(); const t = a.page('logbook'); ok(!/Noch keine|Fahrt hochladen|Garmin verbinden|Lade Fahrten/.test(t) && /Garmin/.test(t), 'Englisch: ' + t.slice(0, 200)); a.noErrors();
+});
+
+test('V290 Leer durch die Art der Einträge: „Alle“ zeigt die Fahrt wieder (Geplant, Pendeln, Importiert)', async () => {
+  const a = await lbeApp({}, LBE_MAN); ok(/Fahrt a|Zusätzliche Fahrt/.test(a.text()), 'Fahrt steht in der Liste');
+  lbeTipp(a, 'Geplant'); lbeLeerSein(a, 'Geplant'); lbeTipp(a, 'Alle'); eq(lbfShown(a), 1, 'wieder da');
+  /* Auswahl gemerkt, aber keine solchen Einträge mehr da: das aktive Feld bleibt sichtbar */
+  for (const [k, l] of [['c', 'Pendeln'], ['imp', 'Importiert']]) { a.$(`lbF = '${k}'; render()`); lbeLeerSein(a, l); eq(lbeQ(a, '.lbf-art [aria-pressed="true"]').textContent, l, 'aktives Feld'); lbeTipp(a, 'Alle'); eq(lbfShown(a), 1, l + ' aufgehoben'); }
+  a.noErrors();
+});
+
+test('V290 Leer durch die Planauswahl: bleibt auch bei nur einem Plan sichtbar und lässt sich zurücksetzen', async () => {
+  const a = await lbeApp({}, LBE_ZWEI); lbePlan(a, 'p2'); eq(a.$('lbPid'), 'p2'); lbeLeerSein(a, 'Plan ohne Fahrt'); eq(lbeQ(a, 'select[aria-label="Nach Plan filtern"]').value, 'p2', 'gewählter Plan steht in der Liste');
+  lbePlan(a, ''); eq(lbfShown(a), 1, 'alle Pläne');
+  lbePlan(a, 'p2'); a.$('delete S.lb.a; render()'); lbeLeerSein(a, 'nur noch ein Plan'); lbePlan(a, ''); eq(lbfShown(a), 1, 'aufgehoben'); a.noErrors();
+});
+
+test('V290 Planauswahl auf einen Plan, den es im Logbuch nicht mehr gibt (Sicherung geladen): filtert nicht unsichtbar weiter', async () => {
+  const a = await lbeApp({}, LBE_MAN); a.$("lbPid = 'weg'; render()"); eq(a.$('lbPid'), '', 'zurückgesetzt'); eq(lbfShown(a), 1, 'Fahrt sichtbar'); ok(!/Gefiltert nach Plan/.test(a.text()), 'kein Filterhinweis');
+  const b = await lbeApp({}, LBE_ZWEI); lbePlan(b, 'p1'); b.$('render()'); eq(b.$('lbPid'), 'p1', 'vorhandener Plan bleibt gewählt'); eq(lbfShown(b), 1); a.noErrors(); b.noErrors();
+});
+
+test('V290 Leer durch Balkenauswahl: „Filter aufheben“ zeigt die Fahrt wieder', async () => {
+  const a = await lbeApp({}, LBE_MAN), k = a.$('lbPeriods(lbCh.mode, lbCh.off)[1]');
+  [...a.w.document.querySelectorAll('#lb-chart rect[onclick]')].find(r => r.getAttribute('onclick').includes(k)).dispatchEvent(new a.w.MouseEvent('click', {bubbles:true})); eq(a.$('lbCh.sel'), k, 'Balken gewählt');
+  lbeLeerSein(a, 'Woche ohne Fahrt'); lbeTipp(a, 'Filter aufheben'); eq(a.$('lbCh.sel'), null); eq(lbfShown(a), 1, 'wieder da'); a.noErrors();
+});
+
+test('V290 Leer durch „inkl. Rolle“ aus: Umschalter bleibt und zeigt die Rollenfahrt wieder', async () => {
+  const a = await lbeApp({}, LBE_MAN.replace('tss:50', 'tss:50, in:1')); eq(lbfShown(a), 1, 'Rollenfahrt');
+  lbeTipp(a, 'inkl. Rolle'); eq(a.$('lbCh.roll'), false); lbeLeerSein(a, 'ohne Rolle'); lbeTipp(a, 'inkl. Rolle'); eq(lbfShown(a), 1, 'wieder da'); a.noErrors();
+});
+
+test('V290 Nur Übungseinträge und eine andere Woche gewählt: Auswahl lässt sich aufheben', async () => {
+  const a = await lbeApp({}, "S.man = []; S.arch = []; S.lb = {s1:{k:'s', day:'2027-03-29', n:'Kraft', sec:2700, sk:'str', at:1}}"); eq(lbfShown(a), 1, 'Übungseinheit');
+  a.$("lbSet('sel', '2027-03-22')"); lbeLeerSein(a, 'nur Übungen'); lbeTipp(a, 'Filter aufheben'); eq(lbfShown(a), 1, 'wieder da');
+  lbeTipp(a, 'Zusätzlich'); lbeLeerSein(a, 'nur Übungen, Zusätzlich'); lbeTipp(a, 'Alle'); eq(lbfShown(a), 1); a.noErrors();
+});
+
+test('V290 Mehrere Filter zugleich: einzeln zurücksetzbar, Suche und Jahr samt „Zurücksetzen“ bleiben erreichbar', async () => {
+  const a = await lbeApp({}, LBE_MAN); lbfType(a, 'gibtsnicht'); eq(lbfShown(a), 0, 'Suche ohne Treffer'); lbeTipp(a, 'Geplant'); a.$("lbCh.roll = false; lbSet('sel', '2027-03-22')"); lbeLeerSein(a, 'alles zugleich');
+  lbeTipp(a, 'Filter aufheben'); lbeTipp(a, 'Alle'); lbeTipp(a, 'inkl. Rolle'); eq(lbfShown(a), 0, 'Suche gilt weiter'); eq(lbfCntT(a), '0 von 1 Eintrag · Zurücksetzen'); lbeTipp(a, 'Zurücksetzen'); eq(lbfShown(a), 1, 'alles zurückgesetzt'); a.noErrors();
+});
+
+test('V290 Altdaten ohne Logbuch, Fahrten und Archiv: leeres Logbuch ohne Fehler, danach geladene Fahrt erscheint', async () => {
+  const a = await lbeApp({}, 'delete S.lb; delete S.man; delete S.arch'); ok(LBE_NOCH.test(a.text())); const b = await boot({now:at(2027, 4, 7), store:a.store()}); ok(LBE_NOCH.test(b.page('logbook')), 'nach Neustart');
+  b.$(LBE_MAN + '; save(); render()'); eq(lbfShown(b), 1); ok(!LBE_NOCH.test(b.text()), 'nicht mehr leer'); a.noErrors(); b.noErrors();
+});

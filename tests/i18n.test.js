@@ -44,3 +44,42 @@ test('F49: Schontag-Pendeln, Bereich „Unterwegs“, Hinweis und Übungs-Chip a
   eq(t('Bist du doch geradelt, tippe vorher auf ‚Doch pendeln‘, damit die Belastung stimmt.'), 'If you did ride, tap ‘Commute after all’ first so your load is right.'); eq(t('Befinden'), 'Wellbeing');
   const d = a.$("DYK.find(x => x[0] === 'rzwp')"); eq(t(d[1]), "You add trips right in the week view under “Week details”. There you see the week's trips, edit or delete them and add new ones."); eq(t(d[2]), "Go to this week's trips");
 });
+
+/* ---------- V290: Texte und englische Anzeige ---------- */
+const V290_DE = /[äöüÄÖÜß]|Umfang|Kohlenhydrat|Sportgetränk|\bStd\b|\bMin\b|normal essen|Noch keine/;
+test('V290 „Mein Event“ steht auf Englisch als „My event“, eigene und gespeicherte Namen bleiben', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'', eventDate:'2027-07-10', dist:100, hm:1000}); const nm = () => a.$('JSON.stringify([S.p.eventName, S.pname, S.d.eventName])'), n0 = nm(); ok(/Mein Event/.test(n0), 'Vorgabename'); await a.en();
+  const kn = x => { const w = x.w.document.createTreeWalker(x.w.document.getElementById('app'), 4), r = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('script,style,textarea')) r.push(w.currentNode.nodeValue.trim()); return r; }; let my = 0;
+  for (const k of [null, ...PAGES]) { a.page(k); const L = kn(a); ok(!L.includes('Mein Event'), `Seite ${k}: noch deutsch`); my += L.filter(t => t === 'My event').length; }
+  ok(my >= 3, 'englisch angezeigt: ' + my); eq(nm(), n0, 'gespeicherte Namen'); a.w.setLang('de'); ok(/Mein Event/.test(a.page(null)) && !/My event/.test(a.text()), 'zurück auf Deutsch');
+  const b = await boot(); makePlan(b, {goal:'event', eventName:'Mein Event Süd', eventDate:'2027-07-10', dist:100, hm:1000}); await b.en(); ok(/Mein Event Süd/.test(b.page('event')), 'eigener Name bleibt, wie er ist'); a.noErrors(); b.noErrors();
+});
+
+test('V290 Neue Übersetzungen: Mobilität, Aufbauphase, Event-Ernährung (Zahlen bleiben)', async () => {
+  const a = await boot(); await a.w.i18nLoad(); a.$("S.lang = 'en'"); const t = a.w.trText;
+  for (const [de, zahl] of [['Mobilität und Stabilität (10 bis 20 Min.)?', ['10', '20']], ['Intervalle über der Schwelle und Sweet Spot, Umfang steigt', []], ['ca. 1:05 Std.: Ein Gel oder Sportgetränk reicht, am Vortag kohlenhydratreich essen.', ['1:05']],
+    ['ca. 1:05 Std.: Ein Gel oder Sportgetränk reicht, normal essen wie an einem harten Trainingstag.', ['1:05']], ['ca. 2:05 Std.: 45 g Kohlenhydrate pro Stunde, normal essen wie an einem harten Trainingstag.', ['2:05', '45 g']]]) {
+    const e = t(de); ok(e !== de && !V290_DE.test(e), 'Deutsch übrig: ' + e); zahl.forEach(z => ok(e.includes(z), `${z} fehlt: ${e}`)); }
+  const b = await boot(); makePlan(b, {goal:'event', eventName:'Main race', eventDate:'2027-07-10', season:true, ftp:280, hours:8, dist:150, hm:1500}, [{name:'Crit', date:'2027-04-18', prio:'C', dist:20}, {name:'Sprint', date:'2027-05-09', prio:'B', dist:20}, {name:'Lap', date:'2027-06-06', prio:'C', dist:70}]);
+  await b.en(); let g = 0; for (const k of ['ev-saison', 'ev-fuel', 'ev-subs', 'event', 'overview']) { b.page(k); const v = b.voll(); ok(!/Ein Gel oder|normal essen|Umfang steigt|am Vortag/.test(v), k + ': deutscher Text'); g += (v.match(/one gel or sports drink is enough|eat normally as on a hard/g) || []).length; } ok(g >= 2, 'Texte kommen auf den Seiten vor: ' + g);
+  const c = await boot(); c.$("S = load(true); S.d = Object.assign(S.d, {goal:'event', mode:'full', eventDate:'2027-07-10'}); S.step = 3; render()"); ok(/Mobilität und Stabilität \(/.test(c.text())); await c.en(); await c.tick(50); c.$('render()'); ok(!/Mobilität und Stabilität/.test(c.text()) && /Mobility and stability \(/.test(c.text()), 'Schritt 3'); b.noErrors(); c.noErrors();
+});
+
+test('V290 Automatische Sicherungen: Grund und Anzahl der Pläne ganz auf Englisch, Einzahl und Mehrzahl, alte ohne Grund', async () => {
+  const a = await boot(); makePlan(a, {goal:'fitness', endDate:'2027-02-03'}); await a.w.i18nLoad();
+  a.$("bkList = [{k:'snap:x', at:Date.now(), why:'Tägliche Sicherung', n:1}, {k:'snap:y', at:Date.now(), why:'Tägliche Sicherung', n:2}, {k:'snap:z', at:Date.now(), n:1}]");
+  const z = () => { const d = a.w.document.createElement('div'); d.innerHTML = a.$('bkLocalUi()'); a.w.i18nDom(d); return [...d.querySelectorAll('button')].filter(b => /bkAsk/.test(b.getAttribute('onclick') || '')).map(b => b.previousElementSibling.lastElementChild.textContent.replace(/\s+/g, ' ').trim()); };
+  eq(z(), ['Tägliche Sicherung · 1 Plan', 'Tägliche Sicherung · 2 Pläne', '· 1 Plan'], 'Deutsch wie bisher'); a.$("S.lang = 'en'"); const e = z(); eq(e.length, 3); e.forEach(x => ok(!/Tägliche|Sicherung|Pläne|\bPlan\b/.test(x), 'Deutsch übrig: ' + x)); ok(/ · 1 plan$/.test(e[0]) && / · 2 plans$/.test(e[1]), e.join(' | ')); a.noErrors();
+});
+
+test('V290 Vorschau der Woche: kein doppelter Punkt hinter der Wochenzeit', async () => {
+  const a = await boot(); for (const h of [4, 6, 8, 9.5]) { a.$(`S = load(true); S.d = Object.assign(S.d, {goal:'event', mode:'full', eventDate:'2027-07-10', hours:${h}}); S.step = 3; render()`); const m = a.voll().match(/Zusammen pro Woche: [^P]{0,24}/); ok(m, 'Zeile da'); ok(/(Std|Min)\.(?!\.)/.test(m[0]) && !/\.\./.test(m[0]), m[0]); } a.noErrors();
+});
+
+test('V290 Fortschritt, Rückblicke: „Noch keine Daten“ nur ganz ohne Daten, Fahrt im laufenden Monat und Archiv zählen, Englisch', async () => {
+  const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-07-10', noPwr:true}); const zeile = () => a.$("[...document.querySelectorAll('#app button')].find(b => /Woche, Monat, Jahr|Week, month, year/i.test(b.textContent)).textContent"); a.page('state');
+  eq(a.$('rcSub()'), 'Noch keine Daten'); ok(/Noch keine Daten/.test(zeile()), zeile());
+  a.$("S.man = [{id:'m', n:'F', day:'2026-11-05', ts:'2026-11-05T08:00:00.000Z', km:30, sec:3600, hm:100}]"); ok(/Jahr/.test(a.$('rcSub()')) && !/Noch keine/.test(a.$('rcSub()')), 'laufender Monat: ' + a.$('rcSub()'));
+  a.$("S.man = []; S.arch = [{id:'o', n:'F', d:'2026-10-05', km:30, sec:3600, hm:100}]"); eq(a.$('rcSub()').replace(/<[^>]*>/g, ''), 'Oktober · Jahr', 'Vormonat im Archiv');
+  a.$('delete S.man; delete S.arch'); eq(a.$('rcSub()'), 'Noch keine Daten', 'Altdaten ohne Felder'); a.$('S.man = []; S.arch = []'); await a.en(); ok(/No data yet/.test(a.page('state')) && !/Noch keine Daten/.test(a.text()), 'Englisch'); a.noErrors();
+});
