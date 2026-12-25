@@ -19,6 +19,7 @@
 ## Tests
 - Neu: 17 Finger-Tests mit echten Berührungen in Chrome, dazu Tests in `tests/navigation.test.js`.
 - Neu zur feststehenden Zeile: fünf Tests (App und Browser, alle Unterseitentitel, Sprungziele, Update-Hinweis, Druck).
+- Entfernung der Anzeige beim Wischen: eigene Fehlerkorrektur, Version 290 (289 war schon veröffentlicht).
 - Vergleichsstände `plan-*`: Versions- und Build-Zeile der Einstellungen, das Zeichen „‹“ (jetzt SVG) und weiche Trennzeichen in sechs Titeln.
 
 ## Abweichungen vom Auftrag
