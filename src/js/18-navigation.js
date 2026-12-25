@@ -115,7 +115,7 @@ const ZW_NIE = '.pchart, svg[onpointermove], svg[ontouchstart], .overflow-x-auto
    Nur diese sperren den Wisch, und nur solange der Wert vom angezeigten Stand abweicht */
 const ZW_ROH = '#wfKg, #wfFtp, #v2Date, #v2Val, #v2Unit, #v2Kg, #v2Po, #v2Note, #impFtpD, #impFtpV, #hrMaxI, #lthrI, #moHr, #moHrv, #egKlGi, input[id^="tv"], input[id^="npv"]';
 const zwOffen = () => [...document.querySelectorAll(ZW_ROH)].some(e => e.options ? e.selectedIndex > 0 : e.value !== e.defaultValue);
-const ZW_IC = '<path d="M15 5l-7 7 7 7"/>'; /* auch in den Neuigkeiten (WN_IC.back) */
+const ZW_IC = '<path d="M15 5l-7 7 7 7"/>'; /* Zurück-Knopf und Neuigkeiten (WN_IC.back) */
 /* Darf hier gewischt werden? Nicht in der Planung (Eingaben gingen verloren), ohne Ziel, bei offenem Fenster, Verschieben, Bearbeiten, (ungespeicherter) Eingabe, Markierung, Vergrößerung */
 function zwOk(e){
   if (!zwAn || !S.p || S.step !== 0 || !(NV.length || !nvIstTab(pg)) || mvZiehAn || hsEdit || wnBusy() || document.querySelector('.si-glow') || zwOffen()) return false;
@@ -125,23 +125,20 @@ function zwOk(e){
 }
 /* Würde Loslassen jetzt zurückgehen? Weit genug oder kurz und schnell, weiterhin waagerecht */
 const zwReicht = (g, ms) => g.an && ms < ZW_LANG && g.dx >= g.dy * ZW_WINKEL && (g.dx >= ZW_WEG || (g.dx >= ZW_KURZ && g.dx / Math.max(1, ms) >= ZW_TEMPO));
-function zwAus(){ if (!zwG) return; clearTimeout(zwG.uhr); clearTimeout(zwG.matt); if (zwG.ind) zwG.ind.remove(); zwG = null; }
+function zwAus(){ if (!zwG) return; clearTimeout(zwG.uhr); zwG = null; }
 function zwStart(e){
   zwKlickBis = 0; if (zwG) return zwAus(); /* zweiter Finger */
   const t = e.touches[0]; if (e.touches.length !== 1 || t.clientX > ZW_RAND || !zwOk(e.target)) return;
-  zwG = {x:t.clientX, y:t.clientY, t:e.timeStamp, an:false, dx:0, dy:0, pg, n:nvLauf, ind:null, uhr:setTimeout(zwAus, ZW_LANG), matt:0};
+  zwG = {x:t.clientX, y:t.clientY, t:e.timeStamp, an:false, dx:0, dy:0, pg, n:nvLauf, uhr:setTimeout(zwAus, ZW_LANG)};
 }
 function zwMove(e){
   const g = zwG; if (!g) return; if (e.touches.length !== 1 || mvZiehAn) return zwAus();
   const t = e.touches[0]; g.dx = t.clientX - g.x; g.dy = Math.abs(t.clientY - g.y);
   if (!g.an) {
     if (Math.hypot(g.dx, g.dy) < ZW_RICHT) return; if (g.dx < g.dy * ZW_WINKEL) return zwAus();
-    g.an = true; g.ind = document.createElement('div'); g.ind.className = 'zw-ind'; g.ind.setAttribute('aria-hidden', 'true');
-    g.ind.innerHTML = svgI(ZW_IC, 24); document.body.appendChild(g.ind);
+    g.an = true; /* bewusst ohne Anzeige am Rand (Wunsch) */
   }
   if (e.cancelable) e.preventDefault();
-  const ms = e.timeStamp - g.t, v = zwReicht(g, ms); g.ind.classList.toggle('voll', v); clearTimeout(g.matt);
-  if (v && g.dx < ZW_WEG) g.matt = setTimeout(() => g.ind.classList.remove('voll'), Math.max(0, g.dx / ZW_TEMPO - ms)); /* kurz und schnell: bleibt der Finger liegen, zählt es nicht mehr */
 }
 function zwEnde(e){
   const g = zwG; if (!g) return; const los = zwReicht(g, e.timeStamp - g.t) && g.pg === pg && g.n === nvLauf && zwOk(null);

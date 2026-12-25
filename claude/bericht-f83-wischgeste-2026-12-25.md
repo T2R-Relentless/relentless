@@ -11,7 +11,7 @@
 - **Sperren mit Hinweis:** Planung, offenes Fenster, ungespeicherte Eingabe, laufende Aufnahme. Die Seite bleibt stehen, ein kurzer Hinweis nennt den Grund.
 - **Gesperrt:** ohne Zurück, in der Planung, bei offenem Fenster, in Diagrammen und waagerecht scrollbaren Tabellen, in Eingabefeldern, beim Verschieben einer Einheit, beim Bearbeiten der Startseite, während der Sprachaufnahme, bei vergrößerter Seite und bei ungespeicherten Eingaben (Gewicht, FTP, VO2max, Pulswerte, Testwerte, Kohlenhydrate).
 - **Abbruch:** zweiter Finger, Zurückziehen, mehr als 1,2 s, schräg oder senkrecht.
-- **Anzeige:** eckiges Feld am Rand, der Winkel wird weiß, sobald Loslassen zurückführt. Ohne Übergang bei „Bewegung reduzieren“.
+- **Keine Anzeige beim Wischen:** Das Feld mit dem Winkel am Rand ist auf Wunsch wieder entfernt.
 - **Feststehende Zeile** (`.nv-kopf`): Zurück-Knopf und Titel bleiben auf Unterseiten beim Scrollen oben stehen. Auf Hauptseiten nach einem Sprung bleibt nur der Knopf stehen. Die Höhe wird gemessen, Sprungziele und die Summenleiste beim Kohlenhydrat-Laden richten sich danach.
 - **Titel:** saubere Trennstellen („Ernährungs-strategie“), höchstens zwei Zeilen, mindestens 14 px bei normaler Schrift.
 - Neuigkeiten 289, Hinweis `nvw` (iPhone, App und Safari), Suche, Englisch.
