@@ -61,8 +61,9 @@ async function main() {
   await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/tests/`)).ok, 'Testserver startet');
 
   profile = mkdtempSync(join(tmpdir(), 'relentless-chrome-'));
+  // --hide-scrollbars: Linux zeigt sonst eine 15 px breite Bildlaufleiste, aus 375 pt würden 360 (iPhone und Mac haben keine)
   const chrome = spawn(findChrome(), ['--headless=new', `--remote-debugging-port=${DBG}`, `--user-data-dir=${profile}`,
-    '--lang=de-DE', '--accept-lang=de-DE,de', '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--no-sandbox', '--mute-audio',
+    '--lang=de-DE', '--accept-lang=de-DE,de', '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--no-sandbox', '--mute-audio', '--hide-scrollbars',
     '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
   procs.push(chrome);
   const targets = await waitFor(async () => {

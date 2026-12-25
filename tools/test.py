@@ -269,7 +269,7 @@ def lauf(args, proz, profil):
     # Port 0: Chrome wählt selbst einen freien Port und schreibt ihn in sein Profil
     proz.append(subprocess.Popen([
         chrome_pfad(), '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profil, '--lang=de-DE',
-        '--accept-lang=de-DE,de', '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--mute-audio',
+        '--accept-lang=de-DE,de', '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--mute-audio', '--hide-scrollbars',
         '--autoplay-policy=no-user-gesture-required', *(['--no-sandbox'] if os.environ.get('CI') else []), 'about:blank'],
         env=env, **still))
 
