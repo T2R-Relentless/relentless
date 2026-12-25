@@ -156,9 +156,9 @@ function fuelNums(x){
   return {onT, bott:Math.min(2, Math.max(1, Math.round(m / 60))), gels:m > 150 ? Math.round(m / 60) : m > 90 ? 1 : 0, bars:m > 150 ? Math.ceil(m / 60 / 2) : m > 90 ? 1 : 0, every:m > 90, salt:m > 150, drink:hard && m <= 90 ? 'Sportgetränk' : m > 90 ? 'Sportgetränk' : 'Wasser'};
 }
 function heroIcons(x){
-  const z = znLbl(x), v = x.iv, f = fuelNums(x);
+  const ev = wpEvDay(x), z = ev ? '' : znLbl(x), v = x.iv, f = fuelNums(x);
   const row = (k, main, sub) => `<div class="hrow">${fic(k, 20)}<div><p class="hrm">${main}</p>${sub ? `<p class="hrs">${sub}</p>` : ''}</div></div>`;
-  const zt = x.t === 'sst' ? 'Sweet Spot: fordernd, aber kontrolliert' : x.t === 'race' ? 'Rennen: nach Gefühl und Rennverlauf' : ZTXT[z] ? ZTXT[z][0].toUpperCase() + ZTXT[z].slice(1) : z;
+  const zt = ev ? EV_TEMPO : x.t === 'sst' ? 'Sweet Spot: fordernd, aber kontrolliert' : ZTXT[z] ? ZTXT[z][0].toUpperCase() + ZTXT[z].slice(1) : z;
   const ride = [v ? row('repeat', `${(v.sets || 1) > 1 ? v.sets + ' Serien à ' : ''}${v.reps}× ${durT(v.work)} bei ${noPwr() ? (hrRng(v.lo, v.hi) ? 'Puls ' + hrTxt(hrRng(v.lo, v.hi)) : 'Empfinden ' + rpeTxt(x)) : v.lo + '–' + v.hi + ' %'}`, `${v.reps > 1 ? durT(v.rest) + ' locker dazwischen · ' : ''}${v.wu} Min. ein- und ${v.cd} Min. ausfahren`) : null,
     row('gauge', zt, [!v && (z === 'Z1' || z === 'Z2') ? 'Du kannst dich in ganzen Sätzen unterhalten' : '', x.cad ? x.cad : ''].filter(Boolean).join(' · ')),
     x.parts ? row('flag', x.parts.map(q => `${q.lbl} ${mm(q.m)}`).join(' · '), '') : null].filter(Boolean);

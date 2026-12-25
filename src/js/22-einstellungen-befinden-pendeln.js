@@ -54,10 +54,11 @@ const HRMAP = [[0, 50], [55, 68], [75, 83], [90, 94], [105, 105], [120, 110], [1
 function hrPct(p){ for (let i = 1; i < HRMAP.length; i++) if (p <= HRMAP[i][0]) { const [a, x] = HRMAP[i - 1], [b, y] = HRMAP[i]; return x + (y - x) * (p - a) / (b - a); } return 115; }
 /* Für Antritte und Sprints (ab 120 % FTP) ist der Puls zu träge, dort gibt es keinen Pulsbereich */
 function hrRng(lo, hi){ const L = lthrOf(); if (!L || lo >= 120) return null; const mx = hrMaxOf() || 999; return [Math.min(Math.round(L * hrPct(lo) / 100), mx), Math.min(Math.round(L * hrPct(hi) / 100), mx)]; }
-function heroInt(x){ const h = hrRng(x.lo, x.hi), w = `<b>${watt(x.lo)}–${watt(x.hi)} W</b>`, hp = h ? `<b>Puls ${hrTxt(h)}</b>` : ''; return noPwr() ? (hp || `<b>Empfinden ${rpeTxt(x)}</b>`) : w + hp; }
+/* F82: Am Eventtag gilt der Pacing-Plan. lo, hi und Zone der Einheit sind dort nur der technische Bereich für den Export und stehen nicht in der Anzeige */
+const EV_TEMPO = 'Renntempo, siehe Pacing-Plan';
+function heroInt(x){ if (wpEvDay(x)) return `<b>${EV_TEMPO}</b>`; const h = hrRng(x.lo, x.hi), w = `<b>${watt(x.lo)}–${watt(x.hi)} W</b>`, hp = h ? `<b>Puls ${hrTxt(h)}</b>` : ''; return noPwr() ? (hp || `<b>Empfinden ${rpeTxt(x)}</b>`) : w + hp; }
 const rpeTxt = x => { const r = (typeof RPEX !== 'undefined' && RPEX[x.t]) || [3, 6]; return `${r[0]}–${r[1]}/10`; };
 const hrTxt = h => h[1] - h[0] < 3 ? `ab ${h[0]}` : `${h[0]}–${h[1]}`;
-/* F82: Am Eventtag gilt der Pacing-Plan. lo und hi der Einheit sind dort nur der technische Bereich für den Export und stehen nicht in der Anzeige */
 function intTiles(x, tl){
   if (wpEvDay(x)) return tl('Renntempo', 'siehe Pacing-Plan');
   const h = hrRng(x.lo, x.hi), T = (v, l) => tl(v, l);
@@ -66,7 +67,7 @@ function intTiles(x, tl){
   if (noPwr()) return (h ? T(hrTxt(h), 'Puls (Schläge/Min.)') : x.lo >= 120 ? T('Vollgas', 'Intensität') : T(`${x.lo}–${x.hi} %`, 'FTP')) + T(rpeTxt(x), 'Empfinden');
   return (h ? '' : T(`${x.lo}–${x.hi} %`, 'FTP')) + T(`${watt(x.lo)}–${watt(x.hi)} W`, 'Leistung') + (h ? T(hrTxt(h), 'Puls') : '');
 }
-function intDesc(x){ if (wpEvDay(x)) return 'Renntempo, siehe Pacing-Plan'; const h = hrRng(x.lo, x.hi); return noPwr() ? (h ? `Puls ${hrTxt(h)}` : `Empfinden ${rpeTxt(x)}`) : `${watt(x.lo)}–${watt(x.hi)} W${h ? `, Puls ${hrTxt(h)}` : ''}`; }
+function intDesc(x){ if (wpEvDay(x)) return EV_TEMPO; const h = hrRng(x.lo, x.hi); return noPwr() ? (h ? `Puls ${hrTxt(h)}` : `Empfinden ${rpeTxt(x)}`) : `${watt(x.lo)}–${watt(x.hi)} W${h ? `, Puls ${hrTxt(h)}` : ''}`; }
 function setHr(k, v){
   const n = v === true || v === false ? v : Math.round(Number(v) || 0);
   if (typeof n === 'number' && n && (n < 90 || n > 230)) { hrMsg = 'Bitte einen Wert zwischen 90 und 230 eintragen.'; return render(); }
