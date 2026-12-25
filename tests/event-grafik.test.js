@@ -196,7 +196,7 @@ test('Altdaten: Plan aus der Zeit vor F80 und Pläne ohne Event öffnen alle Sei
 });
 
 test('Hinweis „Wusstest du schon?“ führt zur Skala, Neuigkeiten nennen die Seiten', async () => {
-  const a = await egApp({}); a.$('DYK_FN.dykEgz()'); await a.tick(120); eq(a.$('pg'), 'ev-goal'); ok(egD(a).getElementById('fx-egz')); ok(a.$("DYK.some(x => x[0] === 'egz')") && a.$('!!WN_DATA[APP_VERSION]')); a.noErrors();
+  const a = await egApp({}); a.$('DYK_FN.dykEgz()'); await a.tick(120); eq(a.$('pg'), 'ev-goal'); ok(egD(a).getElementById('fx-egz')); ok(a.$("DYK.some(x => x[0] === 'egz')") && a.$("WN_DATA[286].some(x => x.go === 'fn:dykEgz')")); a.noErrors();
 });
 
 test('Laufender Plan: Einordnung rechnet mit den restlichen Wochen, mit und ohne eigene Zielzeit gleich', async () => {
