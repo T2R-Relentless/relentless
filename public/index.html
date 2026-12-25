@@ -7068,7 +7068,7 @@ const ZW_RAND = 30, ZW_RICHT = 10, ZW_WINKEL = 1.5, ZW_WEG = 80, ZW_KURZ = 40, Z
 const ZW_NIE = '.pchart, svg[onpointermove], svg[ontouchstart], .overflow-x-auto, .bnav, .eg-lei, input, textarea, select, [contenteditable]';
 /* Felder mit eigenem „Speichern“, deren Eingabe beim Verlassen der Seite verloren ginge: Gewicht und FTP, VO2max-Wert, „FTP damals“.
    Nur diese sperren den Wisch, und nur solange der Wert vom angezeigten Stand abweicht */
-const ZW_ROH = '#wfKg, #wfFtp, #v2Date, #v2Val, #v2Unit, #v2Kg, #v2Po, #v2Note, #impFtpD, #impFtpV';
+const ZW_ROH = '#wfKg, #wfFtp, #v2Date, #v2Val, #v2Unit, #v2Kg, #v2Po, #v2Note, #impFtpD, #impFtpV, #hrMaxI, #lthrI, #moHr, #moHrv, #egKlGi, input[id^="tv"], input[id^="npv"]';
 const zwOffen = () => [...document.querySelectorAll(ZW_ROH)].some(e => e.options ? e.selectedIndex > 0 : e.value !== e.defaultValue);
 const ZW_IC = '<path d="M15 5l-7 7 7 7"/>'; /* auch in den Neuigkeiten (WN_IC.back) */
 /* Darf hier gewischt werden? Nicht in der Planung (Eingaben gingen verloren), ohne Ziel, bei offenem Fenster, Verschieben, Bearbeiten, (ungespeicherter) Eingabe, Markierung, Vergrößerung */

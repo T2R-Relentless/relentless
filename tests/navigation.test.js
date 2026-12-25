@@ -376,3 +376,17 @@ test('Wischgeste: ungespeicherte Eingabe bei Gewicht und FTP, VO2max-Wert und �
   }
   eq(a.$('[S.p.weight, S.p.ftp, S.wf.some(h => h.back && h.ftp === 231), vo2List().some(e => e.method === "L")]'), [71.5, 262, true, true], 'wirklich gespeichert'); nvtEnde(a);
 });
+
+test('Wischgeste: auch Pulswerte, Ruhepuls, HRV, Testwerte und Kohlenhydrate sperren, solange sie nicht gespeichert sind', async () => {
+  const a = await zwtApp(), D = nvtD(a), Q = [...D.scripts].map(s => s.textContent).join('\n');
+  for (const id of ['hrMaxI', 'lthrI']) { /* echte Seite, die Felder entstehen über hrInp */
+    await nvtGeh(a, "navGo('more'); nvEnde(); goPg('set-hr'); nvEnde()", 60); const e = D.getElementById(id), alt = e.value; ok(e, id);
+    e.value = '177'; ok(!zwtWisch(a), id + ': gesperrt'); eq(nvtPg(a), 'set-hr', id); e.value = alt; ok(zwtWisch(a), id + ': unverändert'); eq(nvtPg(a), 'more', id);
+  }
+  for (const [id, vor] of [['moHr', ''], ['moHrv', ''], ['egKlGi', '60'], ['tv5', ''], ['npv5', '']]) {
+    ok(Q.includes(`id="${id.replace('5', '$' + '{')}`), 'Feld gibt es in der App: ' + id);
+    await nvtGeh(a, "navGo('more'); nvEnde(); goPg('sperf'); nvEnde()", 60); const e = D.createElement('input'); e.id = id; e.setAttribute('value', vor); D.getElementById('app').appendChild(e);
+    e.value = '77'; ok(!zwtWisch(a), id + ': gesperrt'); eq(nvtPg(a), 'sperf', id); e.value = vor; ok(zwtWisch(a), id + ': unverändert'); eq(nvtPg(a), 'more', id);
+  }
+  nvtEnde(a);
+});
