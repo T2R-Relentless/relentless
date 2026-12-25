@@ -158,7 +158,7 @@ class Chrome:
 
 
 def finger(c, basis):
-    """Echte Berührungen (DevTools) in der App unter Test: Tageszeile halten und ziehen, danach wischen. Liefert [(Name, Fehler oder '')]."""
+    """Echte Berührungen (DevTools) in der App unter Test: Tageszeile halten und ziehen, wischen, Randwisch zurück (F83). Liefert [(Name, Fehler oder '')]."""
     c.befehl('Page.navigate', url=basis)
     warte(lambda: c.wert("typeof boot === 'function' && document.readyState === 'complete'"), 'Testseite lädt')
     c.befehl('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=True)
@@ -234,6 +234,89 @@ def finger(c, basis):
     beruehre('touchEnd')
     time.sleep(.5)
     pruef('Wischen über die Zeilen scrollt und verschiebt nichts', stand(), [[0, 0, 60, 0, 240, 0, 0], False, True, 0])
+
+    # F83: Wischen vom linken Rand geht einen Schritt zurück (nur installierte iPhone-App, hier mit zwBoot(true) eingeschaltet)
+    app(W)
+    c.wert("fA.w.document.documentElement.classList.add('sa-wrap'), fA.$('zwBoot(true)'), 1")
+
+    def hin(js, y=0):
+        """Ausgangslage per Aufruf herstellen, dann die Seite auf Scrollstand y"""
+        c.wert('fA.$(%s), 1' % json.dumps("if (S.step) cancelEdit(); mvAsk = null; exOpen = null; wnShow = null; cheerShow = null; goalOpen = null; navGo(null); nvEnde(); " + js + "; nvEnde()"))
+        time.sleep(.2)
+        c.wert("fA.w.document.getElementById('sc').scrollTop = %d, 1" % y)
+        time.sleep(.1)
+
+    def wisch(x, y, x2, y2, n=10, pause=.016, halt=0, zweit=False, mitte=None):
+        """Berührung von (x, y) nach (x2, y2); liefert, ob vor dem Loslassen das Zeichen am Rand stand"""
+        beruehre('touchStart', x, y)
+        time.sleep(halt)
+        for k in range(1, n + 1):
+            beruehre('touchMove', x + (x2 - x) * k / n, y + (y2 - y) * k / n)
+            time.sleep(pause)
+            if mitte and k == n // 2:
+                c.wert(mitte)
+            if zweit and k == n // 2:
+                c.befehl('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x + (x2 - x) * k / n, 'y': y, 'id': 0}, {'x': 300, 'y': 600, 'id': 1}])
+                break
+        ind = c.wert("!!fA.w.document.querySelector('.zw-ind')")
+        beruehre('touchEnd')
+        time.sleep(.45)
+        return ind
+
+    def ort():
+        """Seite, Schritte im Verlauf, Zeichen noch da, Fehler"""
+        return c.wert("[fA.$('pg'), fA.$('NV.length'), !!fA.w.document.querySelector('.zw-ind'), fA.w.__errs.length]")
+    U = "navGo('state'); nvEnde(); goPg('sperf')"
+    zurueck, bleibt = ['state', 0, False, 0], ['sperf', 1, False, 0]
+    for name, weg, soll in [
+            ('langer Wisch geht einen Schritt zurück', dict(x=6, y=300, x2=126, y2=300), zurueck),
+            ('Start bei 28 px zählt noch', dict(x=28, y=300, x2=140, y2=300), zurueck),
+            ('Start bei 34 px zählt nicht', dict(x=34, y=300, x2=160, y2=300), bleibt),
+            ('kurz und schnell geht zurück', dict(x=6, y=300, x2=66, y2=300, n=3, pause=0), zurueck),
+            ('kurz und langsam bleibt', dict(x=6, y=300, x2=56, y2=300, n=20, pause=.03), bleibt),
+            ('langer Wisch über 1,2 s bleibt', dict(x=6, y=300, x2=126, y2=300, n=30, pause=.05), bleibt),
+            ('schräg mit 45 Grad bleibt', dict(x=6, y=300, x2=126, y2=420), bleibt),
+            ('zweiter Finger bricht ab', dict(x=6, y=300, x2=140, y2=300, zweit=True), bleibt),
+            ('render() während der Geste stört nicht', dict(x=6, y=300, x2=126, y2=300, mitte='fA.w.render(), 1'), zurueck)]:
+        hin(U, 100)
+        wisch(**weg)
+        pruef('Randwisch: ' + name, ort(), soll)
+    hin(U)
+    wisch(6, 600, 30, 250)
+    pruef('Randwisch: senkrechter Bogen scrollt die Seite', [ort(), c.wert("fA.w.document.getElementById('sc').scrollTop > 100")], [bleibt, True])
+    hin("navGo('state')")
+    ind = wisch(6, 300, 140, 300)
+    pruef('Randwisch: Hauptseite ohne Verlauf bleibt', [ind, ort()], [False, zurueck])
+    hin(U + '; nvEnde(); edit()')
+    ind = wisch(6, 300, 140, 300)
+    pruef('Randwisch: in der Planung passiert nichts', [ind, c.wert("fA.$('S.step') > 0")], [False, True])
+    hin(U + "; openEx(Object.keys(EXI)[0])")
+    ind = wisch(6, 300, 140, 300)
+    pruef('Randwisch: bei offenem Fenster passiert nichts', [c.wert("fA.$('wnBusy()')"), ind, ort()], [True, False, bleibt])
+    # Diagramm bis an den Rand gezogen: dort gehört die Berührung der Grafik
+    hin(U)
+    c.wert("(() => { const d = fA.w.document, e = d.createElement('div'); e.className = 'pchart'; e.id = 'zwT'; e.style.cssText = 'position:fixed;left:0;top:250px;width:200px;height:100px;z-index:50'; d.body.appendChild(e); return 1; })()")
+    ind = wisch(6, 300, 140, 300)
+    pruef('Randwisch: Start im Diagramm bleibt', [ind, ort()], [False, bleibt])
+    c.wert("fA.w.document.getElementById('zwT').remove(), 1")
+    WO = "navGo(null); nvEnde(); nvMerk(true); goPg('week')"
+    for halt, soll in ((0, [False, [None, 0, False, 0]]), (.6, [False, ['week', 1, False, 0]])):
+        hin(WO)
+        y = zeile(2)[1]
+        an = c.wert("fA.$('JSON.stringify(viewPlan.map(x => x.m))')")
+        ind = wisch(24, y, 150, y, halt=halt)
+        pruef(f'Randwisch: Wochenzeile, {halt} s gehalten', [an != c.wert("fA.$('JSON.stringify((viewPlan || S.plan).map(x => x.m))')"), ort()], soll)
+    # Tipp am Rand klickt weiter, auch gleich nach einer Geste; die Geste selbst löst keinen Klick aus
+    knopf = "(() => { const d = fA.w.document, e = d.createElement('button'); e.id = 'zwT'; e.style.cssText = 'position:fixed;left:0;top:250px;width:200px;height:100px;z-index:50'; fA.w.__kl = 0; e.onclick = () => { fA.w.__kl++; }; d.body.appendChild(e); return 1; })()"
+    hin(U)
+    c.wert(knopf)
+    wisch(6, 300, 140, 300)
+    nach = c.wert('fA.w.__kl')
+    beruehre('touchStart', 20, 300)
+    beruehre('touchEnd')
+    time.sleep(.3)
+    pruef('Randwisch: kein Klick durch die Geste, Tipp am Rand klickt', [ort(), nach, c.wert('fA.w.__kl')], [zurueck, 0, 1])
+    c.wert("fA.w.document.getElementById('zwT').remove(), 1")
     return aus
 
 

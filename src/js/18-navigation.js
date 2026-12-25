@@ -72,6 +72,55 @@ function nvEvent(k, tag, id){ nvMerk(); const e = efList(S.p).find(q => q.date =
 function nvEvKarte(id){ goPg('ev-saison'); nvSpaeter(() => { const e = [...document.querySelectorAll('[data-ev]')].find(q => q.dataset.ev === id); if (!e) return; e.scrollIntoView({block:'start'}); e.classList.add('dyk-hit'); setTimeout(() => e.classList.remove('dyk-hit'), 1800); }, 80); }
 /* Hinweis F82: Tagesknöpfe in „Diese Woche“, Fokus auf heute; vor dem Planstart gibt es sie nicht, dann die Saisonkarte */
 function nvDyk(){ navGo('state'); if (S.p && hasStarted(S.p)) dykFocus('fx-fow', ['#fx-fow .fo-dt button', '#fx-fow .fo-dy button']); else dykFocus('fx-fos', ['#fx-fos .fo-cd']); }
+/* ---------- F83: Wischen vom linken Rand geht einen Schritt zurück, wie der Zurück-Knopf (goBack) ----------
+   Nur in der installierten iPhone-App (navigator.standalone gibt es nur bei Apple). In Safari und auf Android gehört der Rand der
+   Systemgeste, dort wird nichts angemeldet. Kein Browser-Verlauf (pushState), sonst käme auf dem iPhone die Systemgeste dazu.
+   touchmove ist von Anfang an nicht passiv angemeldet: WebKit beachtet preventDefault bei erst während der Berührung angemeldeten Listenern
+   nicht verlässlich. Ohne laufende Randgeste kehrt zwMove sofort zurück. Alles hängt an document, weil render() den Inhalt von #app ersetzt. */
+let zwAn = false, zwDa = false, zwG = null, zwKlickBis = 0;
+const ZW_RAND = 30, ZW_RICHT = 10, ZW_WINKEL = 1.5, ZW_WEG = 80, ZW_KURZ = 40, ZW_TEMPO = .35, ZW_LANG = 1200, ZW_KLICK = 400; /* px, px/ms, ms */
+const ZW_NIE = '.pchart, svg[onpointermove], svg[ontouchstart], .overflow-x-auto, .bnav, .eg-lei, input, textarea, select, [contenteditable]';
+/* Darf hier gewischt werden? Nicht in der Planung (Eingaben gingen verloren), ohne Ziel, bei offenem Fenster, Verschieben, Bearbeiten, Eingabe, Markierung, Vergrößerung */
+function zwOk(e){
+  if (!zwAn || !S.p || S.step !== 0 || !(NV.length || !nvIstTab(pg)) || mvZiehAn || hsEdit || wnBusy() || document.querySelector('.si-glow')) return false;
+  if (window.visualViewport && visualViewport.scale > 1.01) return false;
+  const f = document.activeElement, m = window.getSelection && getSelection(); if (f && (/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) || f.isContentEditable) || m && !m.isCollapsed) return false;
+  return !(e && e.closest && e.closest(ZW_NIE));
+}
+/* Würde Loslassen jetzt zurückgehen? Weit genug oder kurz und schnell, weiterhin waagerecht */
+const zwReicht = (g, ms) => g.an && ms < ZW_LANG && g.dx >= g.dy * ZW_WINKEL && (g.dx >= ZW_WEG || (g.dx >= ZW_KURZ && g.dx / Math.max(1, ms) >= ZW_TEMPO));
+function zwAus(){ if (!zwG) return; clearTimeout(zwG.uhr); clearTimeout(zwG.matt); if (zwG.ind) zwG.ind.remove(); zwG = null; }
+function zwStart(e){
+  zwKlickBis = 0; if (zwG) return zwAus(); /* zweiter Finger */
+  const t = e.touches[0]; if (e.touches.length !== 1 || t.clientX > ZW_RAND || !zwOk(e.target)) return;
+  zwG = {x:t.clientX, y:t.clientY, t:e.timeStamp, an:false, dx:0, dy:0, pg, n:nvLauf, ind:null, uhr:setTimeout(zwAus, ZW_LANG), matt:0};
+}
+function zwMove(e){
+  const g = zwG; if (!g) return; if (e.touches.length !== 1 || mvZiehAn) return zwAus();
+  const t = e.touches[0]; g.dx = t.clientX - g.x; g.dy = Math.abs(t.clientY - g.y);
+  if (!g.an) {
+    if (Math.hypot(g.dx, g.dy) < ZW_RICHT) return; if (g.dx < g.dy * ZW_WINKEL) return zwAus();
+    g.an = true; g.ind = document.createElement('div'); g.ind.className = 'zw-ind'; g.ind.setAttribute('aria-hidden', 'true');
+    g.ind.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>'; document.body.appendChild(g.ind);
+  }
+  if (e.cancelable) e.preventDefault();
+  const ms = e.timeStamp - g.t, v = zwReicht(g, ms); g.ind.classList.toggle('voll', v); clearTimeout(g.matt);
+  if (v && g.dx < ZW_WEG) g.matt = setTimeout(() => g.ind.classList.remove('voll'), Math.max(0, g.dx / ZW_TEMPO - ms)); /* kurz und schnell: bleibt der Finger liegen, zählt es nicht mehr */
+}
+function zwEnde(e){
+  const g = zwG; if (!g) return; const los = zwReicht(g, e.timeStamp - g.t) && g.pg === pg && g.n === nvLauf && zwOk(null);
+  if (g.an) zwKlickBis = e.timeStamp + ZW_KLICK; zwAus(); if (los) goBack();
+}
+/* an: installierte iPhone-App. Angemeldet wird höchstens einmal; mit zwAn = false tun die Listener nichts */
+function zwBoot(an){
+  zwAn = an; if (!an || zwDa) return; zwDa = true; const p = {passive:true, capture:true};
+  document.addEventListener('touchstart', zwStart, p); document.addEventListener('touchmove', zwMove, {passive:false, capture:true}); document.addEventListener('touchend', zwEnde, p); document.addEventListener('touchcancel', zwAus, p);
+  window.addEventListener('blur', zwAus); document.addEventListener('visibilitychange', zwAus);
+  document.addEventListener('click', e => { if (e.timeStamp < zwKlickBis) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
+zwBoot(navigator.standalone === true);
+/* Hinweis F83: eine Unterseite zum Ausprobieren öffnen, Fokus auf dem Zurück-Knopf */
+function nvwDyk(){ nvMerk(true); goPg('sperf'); dykFocus(null, '.nv-z'); }
 function goPg(k, karte){ nvPush(k, karte); mrTlOpen = false; if (k !== 'logbook') lbHint = ''; pg = k || null; open = null; if (k === 'week') wtSel = null; /* F70 */ if (k === 'overview') { gzAuf = {}; gzMon = false; } /* F78 */ if (k === 'pef' || k === 'pdu') ekAuf = {}; /* F76, F77: beim Öffnen alles zu; „Zurück“ aus dem Logbuch (goBack) lässt Aufgeklapptes offen */ render(); scrollTop0(); }
 const ICO = {
   'tool-tire':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',

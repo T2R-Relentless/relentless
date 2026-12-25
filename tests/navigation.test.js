@@ -302,3 +302,56 @@ test('Hinweis „Zurück und antippbare Karten“: erst ab Planstart, Knopf und 
   await a.en(); a.$("dykPut({cur:'nvk', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); const t = nvtD(a).querySelector('#app').innerText; ok(/takes you back the way you came/.test(t) && /Go to the days/.test(t) && !/führt dich/.test(t), 'Hinweis auf Englisch');
   const b = await nvtApp({ohneFahrt:true, d:{startDate:'2026-12-07'}}); eq([b.$("DYK.find(t => t[0] === 'nvk')[4]()"), b.$('hasStarted(S.p)')], [false, false], 'vor dem Start'); await nvtTab(b, 0); await nvtGeh(b, "dykGo('nvDyk()')", 200); eq([nvtPg(b), nvtD(b).activeElement === nvtD(b).querySelector('#fx-fos .fo-cd')], ['state', true], 'Knopf der Neuigkeiten vor dem Start: Saisonkarte'); eq(await nvtZurueck(b), null); b.noErrors(); nvtEnde(a);
 });
+
+/* ---------- F83: Wischen vom linken Rand (installierte iPhone-App) ---------- */
+/* künstliche Berührung; an: Listener wie in der installierten App. Echte Finger prüft tools/test.py --finger */
+const zwtF = (a, t, L, ziel) => { const D = nvtD(a), z = ziel || D.querySelector('#app'), T = L.map(([x, y], i) => new a.w.Touch({identifier:i, target:z, clientX:x, clientY:y})), e = new a.w.TouchEvent(t, {bubbles:true, cancelable:true, touches:T, targetTouches:T, changedTouches:T}); z.dispatchEvent(e); return e; };
+const zwtInd = a => nvtD(a).querySelectorAll('.zw-ind').length;
+/* Wisch von x nach x + dx; liefert, ob das Zeichen kurz vor dem Loslassen da war */
+function zwtWisch(a, o = {}){ const {x = 6, dx = 120, dy = 0, ziel, ende = 'touchend', vor} = o; zwtF(a, 'touchstart', [[x, 300]], ziel); for (let k = 1; k <= 4; k++) zwtF(a, 'touchmove', [[x + dx * k / 4, 300 + dy * k / 4]], ziel); const n = zwtInd(a); if (vor) a.$(vor); zwtF(a, ende, [], ziel); eq(zwtInd(a), 0, 'Zeichen ist weg'); return n === 1; }
+async function zwtApp(o){ const a = await nvtApp(o); a.$('zwBoot(true)'); return a; }
+
+test('Wischgeste: gleiches Ergebnis wie der Zurück-Knopf samt Woche und Scrollposition, genau ein Schritt, kein Browser-Verlauf', async () => {
+  const a = await zwtApp(), st = nvtPlan(a), h = a.w.history.length, bild = () => a.$("JSON.stringify([pg, vw, open, wtSel, lbSel, efSel, NV.map(o => [o.pg, o.vw, o.y])])") + nvtSc(a).scrollTop + nvtLbl(a);
+  const weg = async () => { await nvtTab(a, 3); await nvtGeh(a, "goPg('overview')"); nvtSc(a).scrollTop = 220; await nvtGeh(a, 'gzZu(6)'); await nvtGeh(a, 'goWeek(7)'); nvtSc(a).scrollTop = 60; await nvtGeh(a, "goPg('event')"); await nvtGeh(a, "goPg('ev-pace')"); };
+  const L = [[], []]; for (const i of [0, 1]) { await weg(); for (let k = 0; k < 4; k++) { if (i) ok(zwtWisch(a), 'Zeichen'); else nvtD(a).querySelector('.nv-z').click(); await a.tick(5); L[i].push(bild()); } }
+  eq(L[1], L[0], 'Wisch wie Knopf'); eq([nvtPg(a), a.$('NV.length')], ['state', 0]); ok(!zwtWisch(a)); eq(nvtPg(a), 'state', 'ohne Ziel bleibt die Seite');
+  for (const k of ['check', 'event', 'ev-pace', 'overview', 'sperf', 'sform', 'science', 'settings', 'export', 'plans']) await nvtGeh(a, `goPg('${k}')`); for (let k = 0; k < 10; k++) { zwtWisch(a); await a.tick(2); } eq([nvtPg(a), a.w.history.length], ['state', h]); eq(nvtPlan(a), st, 'Plan unverändert'); nvtEnde(a);
+});
+
+test('Wischgeste: gesperrt in der Planung, bei Fenster, Bearbeiten, Verschieben, Aufnahme, Eingabe und in Grafiken; ohne installierte App nichts angemeldet', async () => {
+  const a = await zwtApp(), D = nvtD(a), da = async was => { await nvtGeh(a, "navGo('state'); nvEnde(); goPg('sperf')"); eq(nvtPg(a), 'sperf', was); };
+  const el = (html) => { const d = D.createElement('div'); d.id = 'zwt'; d.innerHTML = html; D.body.appendChild(d); return d.firstElementChild; }, weg = () => { const d = D.getElementById('zwt'); if (d) d.remove(); };
+  const nein = (was, o) => { ok(!zwtWisch(a, o), was + ': Zeichen'); eq(nvtPg(a), 'sperf', was); };
+  await da('Start'); for (const [was, an, aus] of [['Verschieben', 'mvZiehAn = true', 'mvZiehAn = false'], ['Startseite bearbeiten', 'hsEdit = true', 'hsEdit = false'], ['Geste aus', 'zwAn = false', 'zwAn = true'], ['kein Plan', 'window.__p = S.p; S.p = null', 'S.p = window.__p'], ['Planung', 'S.step = 1', 'S.step = 0']]) { a.$(an); nein(was); a.$(aus); }
+  for (const h of ['<div class="exov"></div>', '<div class="sqov"></div>', '<div role="dialog"></div>', '<div role="alertdialog"></div>', '<div class="si-glow"></div>']) { el(h); nein(h); weg(); }
+  for (const h of ['<input>', '<textarea></textarea>', '<select><option>1</option></select>']) { const e = el(h); e.focus(); if (D.activeElement === e) nein('Fokus ' + h); e.blur(); nein('Start in ' + h, {ziel:e}); weg(); }
+  for (const h of ['<div class="pchart"><b>1</b></div>', '<svg onpointermove="0"><g/></svg>', '<svg ontouchstart="0"><g/></svg>', '<div class="overflow-x-auto"><b>1</b></div>', '<div class="eg-lei"><b>1</b></div>', '<div contenteditable="true"><b>1</b></div>']) { const e = el(h); nein(h, {ziel:e.firstElementChild}); weg(); } nein('untere Leiste', {ziel:D.querySelector('.bnav button')});
+  { const e = el('<p>Text</p>'); a.w.getSelection().selectAllChildren(e); nein('markierter Text'); a.w.getSelection().removeAllRanges(); weg(); }
+  for (const [was, o] of [['touchcancel', {ende:'touchcancel'}], ['Seite gewechselt', {vor:"goPg('sform'); nvEnde(); goBack()"}], ['Fenster während der Geste', {vor:"document.body.insertAdjacentHTML('beforeend', '<div id=zwt><div class=exov></div></div>')"}]]) { ok(zwtWisch(a, o), was + ': Zeichen war da'); eq(nvtPg(a), 'sperf', was); weg(); }
+  for (const [was, o] of [['45 Grad', {dy:120}], ['nach links', {x:28, dx:-26}], ['Start bei 34', {x:34}]]) nein(was, o); ok(zwtWisch(a, {dx:30})); eq(nvtPg(a), 'sperf', '30 px reichen nicht');
+  { zwtF(a, 'touchstart', [[6, 300]]); zwtF(a, 'touchmove', [[60, 300]]); zwtF(a, 'touchmove', [[130, 300]]); eq(zwtInd(a), 1); zwtF(a, 'touchmove', [[20, 300]]); zwtF(a, 'touchend', []); eq([nvtPg(a), zwtInd(a)], ['sperf', 0], 'zurückgezogen'); }
+  for (const ev of ["window.dispatchEvent(new Event('blur'))", "document.dispatchEvent(new Event('visibilitychange'))"]) { zwtF(a, 'touchstart', [[6, 300]]); zwtF(a, 'touchmove', [[130, 300]]); a.$(ev); eq(zwtInd(a), 0, ev); zwtF(a, 'touchend', []); eq(nvtPg(a), 'sperf', ev); }
+  zwtF(a, 'touchstart', [[6, 300]]); zwtF(a, 'touchmove', [[130, 300]]); await a.tick(1300); eq(zwtInd(a), 0, 'zu lange gehalten'); zwtF(a, 'touchend', []); eq(nvtPg(a), 'sperf', 'zu lange'); ok(zwtWisch(a)); eq(nvtPg(a), 'state', 'danach geht es wieder');
+  /* Browser und Android: keine Listener, Berührungen bleiben unangetastet */
+  const b = await nvtApp({ohneFahrt:true}); eq([b.$('zwAn'), b.$('zwDa')], [false, false]); await nvtGeh(b, "goPg('sperf')"); ok(!zwtWisch(b)); eq(nvtPg(b), 'sperf'); a.noErrors(); nvtEnde(b);
+});
+
+test('Wischgeste: Zeichen halb, dann voll, liegen gelassener kurzer Wisch wieder halb; hält nur Randgesten an; kein Klick durch die Geste; ruhig bei reduzierter Bewegung', async () => {
+  const a = await zwtApp(), D = nvtD(a); await nvtGeh(a, "goPg('sperf')"); ok(!zwtF(a, 'touchmove', [[200, 300]]).defaultPrevented, 'ohne Geste bleibt Scrollen frei');
+  zwtF(a, 'touchstart', [[6, 300]]); ok(!zwtF(a, 'touchmove', [[12, 300]]).defaultPrevented); ok(zwtF(a, 'touchmove', [[20, 300]]).defaultPrevented); const z = D.querySelector('.zw-ind'), r = z.getBoundingClientRect(), cs = a.w.getComputedStyle(z); ok(!z.classList.contains('voll')); eq([r.left, Math.round(r.width), Math.round(r.height), cs.pointerEvents, z.getAttribute('aria-hidden'), cs.borderTopRightRadius], [0, 44, 64, 'none', 'true', '0px']); ok(z.querySelector('svg') && !z.textContent.trim());
+  zwtF(a, 'touchmove', [[60, 300]]); ok(z.classList.contains('voll'), 'schnell'); await a.tick(250); ok(!z.classList.contains('voll'), 'liegen geblieben'); zwtF(a, 'touchmove', [[100, 300]]); ok(z.classList.contains('voll'), 'weit genug'); zwtF(a, 'touchend', []); eq(nvtPg(a), null);
+  let n = 0; D.body.addEventListener('click', () => n++); const kl = () => D.querySelector('#app').dispatchEvent(new a.w.MouseEvent('click', {bubbles:true, cancelable:true})); kl(); eq(n, 0, 'Klick direkt nach der Geste'); zwtF(a, 'touchstart', [[200, 300]]); zwtF(a, 'touchend', []); kl(); eq(n, 1, 'neue Berührung klickt sofort');
+  const css = [...D.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(q => q.media && /prefers-reduced-motion:\s*reduce/.test(q.media.mediaText)).map(q => q.cssText).join(' '); ok(/\.zw-ind\s*\{\s*transition:\s*none/.test(css), 'reduzierte Bewegung'); nvtEnde(a);
+});
+
+test('Jede Unterseite hat einen Zurück-Knopf, auch ohne Verlauf', async () => {
+  const a = await nvtApp(), K = a.$("[...new Set([ST_T, RC_T, PP_T, SET_T, EXP_T, EV_T].flatMap(o => Object.keys(o)).concat(['tool-tire', 'check', 'event', 'overview', 'rides', 'ex', 'export', 'plans', 'settings', 'science', 'ms']))]"); ok(K.length > 40, K.length + ' Seiten');
+  const ohne = K.filter(k => { a.$(`NV = []; pg = '${k}'; render()`); return a.$('pg') === k && !a.$('nvIstTab(pg)') && !nvtD(a).querySelector('.nv-z'); }); eq(ohne, []); nvtEnde(a);
+});
+
+test('Hinweis zur Wischgeste: nur in der installierten iPhone-App; Knopf öffnet eine Unterseite mit Fokus auf „Zurück“; Neuigkeit 289; Deutsch und Englisch', async () => {
+  const a = await nvtApp(), D = nvtD(a), t4 = () => a.$("DYK.find(t => t[0] === 'nvw')[4]()"); eq(t4(), false); a.$('zwBoot(true)'); eq(t4(), true); eq(a.$('WN_DATA[289].map(x => x.go)'), ['fn:nvwDyk']);
+  await nvtTab(a, 4); await nvtGeh(a, "dykGo(DYK.find(t => t[0] === 'nvw')[3])", 150); eq([nvtPg(a), D.activeElement.className.includes('nv-z'), nvtLbl(a)], ['sperf', true, 'Mehr']); ok(nvtSicht(D.activeElement)); ok(zwtWisch(a)); eq(nvtPg(a), 'more');
+  eq(a.$("srIdxC = null; srFind('wischen').map(h => h.k)").includes('nvw'), true, 'Suche'); await a.en(); a.w.__iMiss = new Map(); a.$("srIdxC = null; dykPut({cur:'nvw', day:iso(0), hide:'', off:false}); navGo(null); render()"); await a.tick(30); ok(/Swipe from the left edge/.test(D.querySelector('#app').innerText)); eq(a.$("srFind('swipe').map(h => h.k)").includes('nvw'), true); eq([...a.w.__iMiss.keys()].filter(k => /[Ww]isch/.test(k)), []); nvtEnde(a);
+});
