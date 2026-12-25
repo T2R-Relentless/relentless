@@ -110,7 +110,7 @@ const egFeld = (kind, src) => (kind === 'race' || kind === 'jed') && !(src && sr
 function egPaceRows(z, feld){
   const R = [], n = (k, l, lo, hi, art) => R.push({k, l, lo, hi, art});
   if (feld) { const lo = Math.max(50, z.hi - 25); n('feld', 'Im Feld (Ø)', lo, Math.max(lo + 5, z.hi - 15), 'von'); if (!z.lang) { n('fuehr', 'Führung, Lücken schließen', 95, 105, 'kurz'); n('antr', 'Antritte, kurze Rampen (unter 1 Min.)', 110, 130, 'kurz'); } }
-  n('h1', 'Erste Stunde, auch am Anstieg', 0, z.hi, 'bis'); n('flach', feld ? 'Flach, allein im Wind' : 'Flach', z.lo, z.hi, 'von');
+  n('h1', z.tev > 60 ? 'Erste Stunde, auch am Anstieg' : 'Ganze Strecke, auch am Anstieg', 0, z.hi, 'bis'); n('flach', feld ? 'Flach, allein im Wind' : 'Flach', z.lo, z.hi, 'von');
   if (z.tev > 60) { if (z.lang) { n('c1', 'Anstiege bis zur Hälfte', 0, z.c1, 'bis'); n('c2', 'Anstiege ab der Hälfte', 0, z.c2, 'bis'); } else n('cl', 'Anstiege nach der 1. Stunde', 0, z.cl, 'bis'); }
   return R;
 }
@@ -179,8 +179,10 @@ function egRegeln(z, w, feld){
   const R = egPaceRows(z, feld).filter(r => !EG_FELDK.includes(r.k)).map(r => [r.l, r.lo, r.hi, egPaceWert(w, r)]); /* Feldzeilen stehen darüber als Text, die Skala endet bei 100 % */
   return `<div class="eg-re">${R.map(([l, a, b, t]) => `<div><div class="flex items-baseline justify-between gap-2"><span class="text-sm">${l}</span><b>${t}</b></div><div class="eg-rb" aria-hidden="true"><i class="${egZone(b).c}" style="left:${a}%;width:${b - a}%"></i></div>${w.rpe(b) ? `<p class="mt-1 text-xs" style="color:var(--mute)">${w.rpe(b)}</p>` : ''}</div>`).join('')}</div>`;
 }
+/* Fertig übersetzten Text (data-noi18n) an Zahlen nicht umbrechen: „1 Min.“, „6–8 von 10“ */
+const egNb = t => t.replace(/(\d) (von|of) (?=\d)/g, '$1\u00a0$2\u00a0').replace(/(\d) (?=min\b)/gi, '$1\u00a0');
 /* Feldzeilen über Höhenprofil oder Regelbalken */
-const egFeldZ = (z, w) => `<div class="mt-3">${egPaceRows(z, true).filter(r => EG_FELDK.includes(r.k)).map(r => `<div class="eg-bz"><p class="text-sm">${r.l}</p><b>${egPaceWert(w, r)}</b>${r.art === 'von' && w.rpe(r.hi) ? `<span>${w.rpe(r.hi)}</span>` : ''}</div>`).join('')}</div>`;
+const egFeldZ = (z, w) => `<div class="mt-3">${egPaceRows(z, true).filter(r => EG_FELDK.includes(r.k)).map(r => `<div class="eg-bz"><p class="text-sm" data-noi18n>${esc(egNb(trTxt(r.l)))}</p><b>${egPaceWert(w, r)}</b>${r.art === 'von' && w.rpe(r.hi) ? `<span>${w.rpe(r.hi)}</span>` : ''}</div>`).join('')}</div>`;
 /* x: Event der Saison (efPick) oder {main, pp, r} des Hauptevents */
 function egPace(x){
   const p = x.pp, r = x.r, z = egPaceZ(r), w = egPw(p), X = egAbschn(p, r), S0 = S.p, tgt = x.main ? pcTgt(p) : 0, src = x.main ? S0 : evSrc(S0, x), kind = evKindOf(src, x.name), lt = p.lthr || 0, hr = lt && (w.np || pwMix()) ? evHrPct(r.tev).map(v => Math.round(lt * v / 100)) : null;

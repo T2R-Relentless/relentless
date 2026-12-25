@@ -56,11 +56,11 @@ function hrPct(p){ for (let i = 1; i < HRMAP.length; i++) if (p <= HRMAP[i][0]) 
 function hrRng(lo, hi){ const L = lthrOf(); if (!L || lo >= 120) return null; const mx = hrMaxOf() || 999; return [Math.min(Math.round(L * hrPct(lo) / 100), mx), Math.min(Math.round(L * hrPct(hi) / 100), mx)]; }
 /* F82: Am Eventtag gilt der Pacing-Plan. lo, hi und Zone der Einheit sind dort nur der technische Bereich für den Export und stehen nicht in der Anzeige */
 const EV_TEMPO = 'Renntempo, siehe Pacing-Plan';
-function heroInt(x){ if (wpEvDay(x)) return `<b>${EV_TEMPO}</b>`; const h = hrRng(x.lo, x.hi), w = `<b>${watt(x.lo)}–${watt(x.hi)} W</b>`, hp = h ? `<b>Puls ${hrTxt(h)}</b>` : ''; return noPwr() ? (hp || `<b>Empfinden ${rpeTxt(x)}</b>`) : w + hp; }
+function heroInt(x){ if (wpEvDay(x)) return ''; /* steht unter „So fährst du“ */ const h = hrRng(x.lo, x.hi), w = `<b>${watt(x.lo)}–${watt(x.hi)} W</b>`, hp = h ? `<b>Puls ${hrTxt(h)}</b>` : ''; return noPwr() ? (hp || `<b>Empfinden ${rpeTxt(x)}</b>`) : w + hp; }
 const rpeTxt = x => { const r = (typeof RPEX !== 'undefined' && RPEX[x.t]) || [3, 6]; return `${r[0]}–${r[1]}/10`; };
 const hrTxt = h => h[1] - h[0] < 3 ? `ab ${h[0]}` : `${h[0]}–${h[1]}`;
-function intTiles(x, tl){
-  if (wpEvDay(x)) return tl('Renntempo', 'siehe Pacing-Plan');
+function intTiles(x, tl, ziel){ /* ziel: Knopf-Teile aus nvPace, nur am Eventtag */
+  if (wpEvDay(x)) return ziel ? `<button class="nv-k p-2" style="background:var(--tint);text-align:center" ${ziel}><span class="hd block text-lg font-semibold">Renntempo</span><span class="nv-p block text-xs" style="color:var(--mute)">siehe Pacing-Plan</span></button>` : tl('Renntempo', 'siehe Pacing-Plan');
   const h = hrRng(x.lo, x.hi), T = (v, l) => tl(v, l);
   /* Lauf und Laufband (Reisemodus): kein FTP-Anteil, stattdessen der Pulsbereich; ohne eingetragenen Puls der Weg zum Feld */
   if (typeof rzNoBike === 'function' && rzNoBike(x)) return T(h ? hrTxt(h) : `<button type="button" class="underline" style="min-height:44px;min-width:44px" onclick="dykSet('settings','hr')">Puls eintragen</button>`, 'Puls (Schläge/Min.)') + T(rpeTxt(x), 'Empfinden');

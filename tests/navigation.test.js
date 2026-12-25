@@ -224,7 +224,7 @@ test('Renntag: „Pacing-Plan“ und „Ernährungsstrategie“ öffnen das Haup
 });
 
 test('Renntag auf Englisch: Knöpfe übersetzt, richtiges Ziel', async () => {
-  const a = await nvtApp(); await a.en(); await a.tick(30); await nvtTab(a, 1); a.w.__iMiss = new Map(); await nvtGeh(a, "goWeek(99)"); await nvtTag(a, 6); const b = nvtD(a).querySelector('#fx-wkt button[onclick^="nvEvent(\'ev-fuel\'"]'); ok(b); b.closest('details').querySelector('summary').click(); await a.tick(20); ok(!/Ernährung|Pacing-Plan/.test(b.parentNode.textContent), b.parentNode.textContent); nvtSeite(a, 'EN'); await nvtTap(a, b, 60); eq([nvtPg(a), nvtLbl(a)], ['ev-fuel', 'Week']); eq(nvtFehlt(a), []); nvtEnde(a);
+  const a = await nvtApp(); await a.en(); await a.tick(30); await nvtTab(a, 1); a.w.__iMiss = new Map(); await nvtGeh(a, "goWeek(99)"); await nvtTag(a, 6); const b = nvtD(a).querySelector('#fx-wkt button.exl[onclick^="nvEvent(\'ev-fuel\'"]'); ok(b); b.closest('details').querySelector('summary').click(); await a.tick(20); ok(!/Ernährung|Pacing-Plan/.test(b.parentNode.textContent), b.parentNode.textContent); nvtSeite(a, 'EN'); await nvtTap(a, b, 60); eq([nvtPg(a), nvtLbl(a)], ['ev-fuel', 'Week']); eq(nvtFehlt(a), []); nvtEnde(a);
 });
 
 test('„Ort festlegen“ in der Kleidung des Tages: führt ans Ortsfeld und zurück zum Tag', async () => {
@@ -241,14 +241,14 @@ test('Über Nacht offen: Zurück in die Woche zeigt den neuen Tag, nicht den ges
 test('Renntag eines Zwischenevents: Knöpfe öffnen genau dieses Event, Deutsch und Englisch', async () => {
   const a = await nvtApp({ohneFahrt:true, subs:[{name:'Kriterium', date:'2026-11-15', prio:'B', dist:60, hm:400}]}), id = a.$('S.p.subs[0].id'), st = nvtPlan(a);
   for (const [txt, z] of [['Pacing-Plan', 'ev-pace'], ['Ernährungsstrategie', 'ev-fuel']]) { a.$("efSel = 'main'; evFT = 2"); await nvtTab(a, 1); await nvtTag(a, 6, 'Verpflegung'); nvtSeite(a, 'Renntag'); await nvtTap(a, nvtKnopf(a, txt), 60); eq([nvtPg(a), a.$('efSel')], [z, id]); ok(/Kriterium/.test(a.voll())); eq([await nvtZurueck(a), a.$('open'), a.$('efSel')], ['week', 6, 'main']); }
-  await a.en(); await a.tick(30); a.w.__iMiss = new Map(); a.$('render()'); eq(nvtD(a).querySelectorAll('#fx-wkt button[onclick^="nvEvent("]').length, 2); eq(nvtFehlt(a), []); { const k = nvtD(a).querySelector('#fx-wkt button[onclick^="nvEvent("]').parentElement; ok(!k.previousElementSibling && k.nextElementSibling, 'Knöpfe stehen vor den Textblöcken'); } eq(nvtPlan(a), st); nvtEnde(a);
+  await a.en(); await a.tick(30); a.w.__iMiss = new Map(); a.$('render()'); eq(nvtD(a).querySelectorAll('#fx-wkt button.exl[onclick^="nvEvent("]').length, 2); eq(nvtFehlt(a), []); { const k = nvtD(a).querySelector('#fx-wkt button.exl[onclick^="nvEvent("]').parentElement; ok(!k.previousElementSibling && k.nextElementSibling, 'Knöpfe stehen vor den Textblöcken'); } eq(nvtPlan(a), st); nvtEnde(a);
 });
 
 test('Renntag ohne Strecke: keine Knöpfe zu Pacing und Ernährung, auch nicht mit einem fremden Event', async () => {
-  const zahl = async (o, w) => { const a = await nvtApp({ohneFahrt:true, ...o}); await nvtTab(a, 1); if (w) await nvtGeh(a, 'goWeek(99)'); await nvtTag(a, 6); const n = nvtD(a).querySelectorAll('#fx-wkt [onclick^="nvEvent("]').length; nvtEnde(a); return n; };
+  const zahl = async (o, w) => { const a = await nvtApp({ohneFahrt:true, ...o}); await nvtTab(a, 1); if (w) await nvtGeh(a, 'goWeek(99)'); await nvtTag(a, 6); const n = nvtD(a).querySelectorAll('#fx-wkt .exl[onclick^="nvEvent("]').length; nvtEnde(a); return n; };
   const sub = d => [{name:'Kriterium', date:'2026-11-15', prio:'B', dist:60, hm:400, ...d}];
   eq(await zahl({subs:sub()}, true), 2, 'Hauptevent mit Strecke'); eq(await zahl({d:{dist:'', hm:''}, subs:sub()}, true), 0, 'Hauptevent ohne Strecke'); eq(await zahl({d:{dist:'', hm:''}, subs:sub()}), 0, 'nur das Zwischenevent hat eine Strecke: Die Seiten zeigen dann das Hauptevent');
-  const a = await nvtApp({ohneFahrt:true, subs:sub()}); a.$("S.p.subs[0].dist = ''; S.p.subs[0].hm = ''; save(); render()"); const da = a.$("efList(S.p).some(q => q.date === '2026-11-15')"); await nvtTab(a, 1); await nvtTag(a, 6); eq(nvtD(a).querySelectorAll('#fx-wkt [onclick^="nvEvent("]').length, da ? 2 : 0, 'Zwischenevent ohne Strecke'); nvtEnde(a);
+  const a = await nvtApp({ohneFahrt:true, subs:sub()}); a.$("S.p.subs[0].dist = ''; S.p.subs[0].hm = ''; save(); render()"); const da = a.$("efList(S.p).some(q => q.date === '2026-11-15')"); await nvtTab(a, 1); await nvtTag(a, 6); eq(nvtD(a).querySelectorAll('#fx-wkt .exl[onclick^="nvEvent("]').length, da ? 2 : 0, 'Zwischenevent ohne Strecke'); nvtEnde(a);
 });
 
 test('Zusammengefasste Fahrt: „Ganze Fahrt ansehen“ öffnet beide Abschnitte, Zurück zeigt den Tag', async () => {

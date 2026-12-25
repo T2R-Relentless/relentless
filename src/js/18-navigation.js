@@ -65,6 +65,8 @@ function nvEditZu(z, sonst){
 /* F82: Renntag-Knöpfe: gezielt zu Pacing bzw. Ernährung des Events an diesem Tag. nvRenntag: dieses Event, wenn beide Seiten es zeigen
    können (mit Strecke; bei nur einem Event zeigen sie immer das Hauptevent), sonst null */
 function nvRenntag(p, x, tag){ if (!/^Eventtag/.test(x.n || '') && !x.sub) return null; const L = efList(p), e = L.find(q => q.date === tag && (!x.sub || q.id === x.sub)); return e && (e.main || L.length > 1) ? e : null; }
+/* Knopf-Teile zum Pacing-Plan des Rennens an diesem Tag, '' ohne Ziel (kein Renntag, krank, ohne Strecke) */
+function nvPace(x, tag){ const e = S.p && x.feel !== 'sick' ? nvRenntag(S.p, x, tag) : null; return e ? `title="Pacing-Plan öffnen" onclick="nvEvent('ev-pace','${ja(e.date)}','${ja(e.id)}')"` : ''; }
 function nvEvent(k, tag, id){ nvMerk(); const e = efList(S.p).find(q => q.date === tag && (!id || q.id === id)); if (e) efSel = e.id; evFT = null; goPg(k); }
 /* Weiteres Event in der Saisonübersicht: zu seiner Karte scrollen und sie kurz hervorheben */
 function nvEvKarte(id){ goPg('ev-saison'); nvSpaeter(() => { const e = [...document.querySelectorAll('[data-ev]')].find(q => q.dataset.ev === id); if (!e) return; e.scrollIntoView({block:'start'}); e.classList.add('dyk-hit'); setTimeout(() => e.classList.remove('dyk-hit'), 1800); }, 80); }
