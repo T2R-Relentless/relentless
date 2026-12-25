@@ -232,6 +232,10 @@ test('Tippflächen bei 375 pt: alle Knöpfe der neuen Karten mindestens 44 pt, n
     const B = [...D.querySelectorAll('#fx-fos button, #fx-fow button, #fx-fom button, #fx-fos [onclick], #fx-fom [onclick]')]; ok(B.length >= 5, 'klickbare Elemente: ' + B.length);
     B.forEach(b => { const r = b.getBoundingClientRect(); ok(r.height >= 44 && r.width >= 44, `Tippfläche ${foTx(b).slice(0, 30)}: ${Math.round(r.width)}×${Math.round(r.height)}`); ok(r.right <= 375.5, 'innerhalb 375 pt: ' + foTx(b).slice(0, 30)); });
     ok(D.documentElement.scrollWidth <= 375, 'keine waagrechte Verschiebung: ' + D.documentElement.scrollWidth);
+    /* Breitere Schrift (Linux, große Systemschrift): „Heute“ darf den anderen Tagen keinen Platz wegnehmen */
+    D.querySelector('#fx-fow .fo-dt').style.letterSpacing = '3px'; await a.tick(30);
+    const br = [...D.querySelectorAll('#fx-fow .fo-dy button')].map(b => b.getBoundingClientRect().width); eq(br.length, 7);
+    ok(Math.min(...br) >= 44 && Math.max(...br) - Math.min(...br) < .5, 'Tage gleich breit, auch mit breiter Schrift: ' + br.map(Math.round));
   }
   a.noErrors();
 });
