@@ -294,24 +294,15 @@ function evPropUi(){
 }
 
 /* ---- Pacing je Art (Richtwerte, Quellen im Bericht F31) ----
-   IF solo über die Dauer: ifEv (1 − 0,10 · ln(Std.), ab 3 Std. mit Abschlag für Ermüdungsresistenz, Paket C).
-   Feld (Rennen, Jedermann): Ø im Feld IF − 25 bis IF − 15 Prozentpunkte, weil der Windschatten im Feld den Luftwiderstand
-   stark senkt (Blocken et al. 2018); Führung 95–105 %, Antritte unter 1 Min. 110–130 %, lange Anstiege bis IF + 5.
-   Zeitfahren (solo): gleichmäßig IF − 4 bis IF, am Berg und bei Gegenwind bis IF + 5 (Atkinson et al. 2007, Abbiss und Laursen 2008).
-   RTF/Radmarathon: Ø IF − 15 bis IF − 8, Anstiege höchstens IF + 2 und nie über 85 % FTP, Verpflegung (Jeukendrup 2014). */
-function evPace(kind, T, F){
-  const IF = Math.round(Math.max(.6, ifEv(T)) * 100), w = v => Math.round(F * v / 100), R = [];
-  let lo, hi, cl, note;
-  if (kind === 'tt') { lo = IF - 4; hi = IF; cl = Math.min(105, IF + 5);
-    R.push([evL('Gleichmäßig (Ø)', 'Steady (avg)'), lo, hi], [evL('Anstiege, Gegenwind', 'Climbs, headwind'), hi, cl]);
-    note = evL('Gleichmäßig fahren, an Anstiegen und bei Gegenwind etwa 5 % mehr, bergab und mit Rückenwind weniger.', 'Ride evenly, about 5 % more on climbs and into headwind, less downhill and with tailwind.'); }
-  else if (EV_KIND[kind] && EV_KIND[kind][1] === 'pel') { lo = Math.max(50, IF - 25); hi = Math.max(lo + 5, IF - 15); cl = Math.min(100, IF + 5);
-    R.push([evL('Im Feld (Ø)', 'In the bunch (avg)'), lo, hi], [evL('Führung, Lücken schließen', 'Pulls, closing gaps'), 95, 105], [evL('Antritte, kurze Rampen (unter 1 Min.)', 'Attacks, short ramps (under 1 min)'), 110, 130], [evL('Lange Anstiege', 'Long climbs'), Math.min(cl, hi + 5), cl]);
-    note = evL('Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.', 'Save energy in the draft: in the bunch you need much less power than alone. The surges decide, not the average.'); }
-  else { lo = Math.max(50, IF - 15); hi = Math.max(lo + 4, IF - 8); cl = Math.max(hi, Math.min(85, IF + 2));
-    R.push([evL('Im Flachen (Ø)', 'On the flat (avg)'), lo, hi], [evL('Anstiege höchstens', 'Climbs at most'), hi, cl]);
-    note = evL(`Am Berg dosieren, damit für die zweite Hälfte etwas bleibt. Verpflegung: 30 bis 60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Std. bis 90 g.`, 'Pace the climbs so something is left for the second half. Fuelling: 30 to 60 g of carbohydrate per hour, up to 90 g for more than 2.5 h.'); }
-  return {lo, hi, cl, wLo:w(lo), wHi:w(hi), wCl:w(cl), IF, kind, rows:R.map(([l, a, b]) => ({l, lo:a, hi:b, wLo:w(a), wHi:w(b)})), note, src:'richtwert'};
+   F82: nur noch Hülle für die Event-Karte. Alle Werte kommen aus egPaceZ und egPaceRows (32a), dieselbe Quelle wie Pacing-Seite und paceTxt.
+   T: Fahrzeit aus evProfile (Min.), F: heutige FTP, draft: eigene Wahl der Fahrweise („solo“ = kein Feld). Namen der Zeilen deutsch, Anzeige über trTxt. */
+function evPace(kind, T, F, draft){
+  const z = egPaceZ({tev:T}), feld = egFeld(kind, {draft}), w = v => Math.round(F * v / 100), rows = egPaceRows(z, feld).map(r => ({...r, wLo:w(r.lo), wHi:w(r.hi)}));
+  const {lo, hi} = rows.find(r => r.k === (feld ? 'feld' : 'flach')), cl = z.tev <= 60 ? z.hi : z.lang ? z.c1 : z.cl;
+  const note = feld ? evL('Im Windschatten Kräfte sparen: Im Feld brauchst du deutlich weniger Leistung als allein. Die Spitzen entscheiden, nicht der Schnitt.', 'Save energy in the draft: in the bunch you need much less power than alone. The surges decide, not the average.')
+    : kind === 'rtf' ? evL('Am Berg dosieren, damit für die zweite Hälfte etwas bleibt. Verpflegung: 30 bis 60 g Kohlenhydrate pro Stunde, bei mehr als 2,5 Std. bis 90 g.', 'Pace the climbs so something is left for the second half. Fuelling: 30 to 60 g of carbohydrate per hour, up to 90 g for more than 2.5 h.')
+    : evL('Gleichmäßig fahren, an Anstiegen und bei Gegenwind eher an der Obergrenze, bergab und mit Rückenwind weniger.', 'Ride evenly, closer to the upper limit on climbs and into headwind, less downhill and with tailwind.');
+  return {lo, hi, cl, wLo:w(lo), wHi:w(hi), wCl:w(cl), IF:z.hi, kind, rows, note, src:'richtwert'};
 }
 
 /* ---- Karte je Event (Saisonübersicht) ---- */
@@ -327,13 +318,17 @@ function evCard(o, L = efList(S.p)){
   if (o.past) cells = `<p class="mt-1 text-xs" style="color:var(--mute)">${evL('vorbei', 'past')}</p>`;
   else {
     const my = e.myT ? `<span class="block text-xs">${evL(`Dein Ziel ${evTF(e.myT)}`, `Your target ${evTF(e.myT)}`)}${o.t ? evL(` · Prognose ${evTF(o.t)}`, ` · forecast ${evTF(o.t)}`) : ''}${(() => { const n = evNeedW(o, e.myT); return n ? evL(` · nötig etwa ${n} W FTP`, ` · needs about ${n} W FTP`) : ''; })()}</span>` : '';
-    const pc = o.pace || {}, rows = o.hr ? `<span class="block font-semibold">${evL('Puls', 'Heart rate')} ${o.hr.lo}–${o.hr.hi} bpm</span>` : (pc.rows || []).map(r => `<span class="block"><span class="font-semibold">${r.wLo === r.wHi ? r.wHi : `${r.wLo}–${r.wHi}`} W</span> <span class="text-xs">${esc(r.l)}</span></span>`).join('');
+    /* F82: Werte und Namen wie auf der Pacing-Seite (egPaceRows, egPw). Ohne Leistungsmesser Puls, ohne Schwellenpuls Zone und Empfinden, nie Watt */
+    const pc = o.pace, w = egPw(p), puls = w.np && o.hr, feld = pc && !puls && pc.rows.some(r => r.k === 'feld'), kl = (t, c) => `<span class="mt-1 block text-xs"${c ? ` style="${esc(c)}"` : ''}>${t}</span>`;
+    const rows = !pc ? `<span class="block font-semibold">${evL('Strecke eintragen', 'Enter course')}</span>` : puls ? `<span class="block font-semibold">${evL('Puls', 'Heart rate')} ${o.hr.lo}–${o.hr.hi} bpm</span>`
+      : pc.rows.map(r => `<span class="block"><span class="font-semibold">${esc(trTxt(egPaceWert(w, r)))}</span> <span class="text-xs">${esc(trTxt(r.l))}${w.np && r.art !== 'kurz' ? ' · ' + esc(trTxt(w.rpe(r.hi))) : ''}</span></span>`).join('');
+    const rech = pc ? kl(w.np ? evL(`Gerechnet für etwa ${hm2(o.pTev)} Std.`, `Calculated for about ${hm2(o.pTev)} h`) : evL(`Mit deiner heutigen FTP (${o.pFtp} W), gerechnet für etwa ${hm2(o.pTev)} Std.`, `With your current FTP (${o.pFtp} W), calculated for about ${hm2(o.pTev)} h`), 'color:var(--mute)') + (w.est ? kl(trTxt('Vorläufig, FTP geschätzt'), 'font-weight:600') : '') : '';
     const zelle = (go, zu, kopf, inn, st = '') => { const g = go ? 'button' : 'div'; return `<${g} class="${go ? 'nv-k nv-o ' : ''}p-2.5" style="background:var(--tint)${esc(st)}"${go ? ` title="${esc(zu)}" onclick="${esc(go)}"` : ''}><span class="${go ? 'nv-p ' : ''}block text-xs" style="color:var(--mute)">${kopf}</span>${inn}</${g}>`; };
     const pace = (o.main || L.length > 1) && L.some(q => q.id === o.id);
     cells = `<div class="mt-2 grid grid-cols-2 gap-2 text-sm">
       ${zelle(o.main && o.t ? "goPg('ev-goal')" : '', evL('Zielzeit-Check öffnen', 'Open target time check'), evL('Zielzeit', 'Target time'), `<span class="block font-semibold">${o.t ? `${hm2(o.t)} ${evL('Std.', 'h')} · Ø ${f1(o.kmh)} km/h` : '–'}</span>${o.tAmb ? `<span class="block text-xs">${evL('ambitioniert', 'ambitious')} ${hm2(o.tAmb)} ${evL('Std.', 'h')}</span>` : ''}${my}`)}
       ${zelle(o.form ? "goPg('sform')" : '', evL('Formkurve öffnen', 'Open form curve'), evL('Am Start', 'At the start'), `<span class="block font-semibold">${o.form ? `<span class="block">${evL('Form', 'Form')} ${sg(o.form.tsb)}</span> <span class="block">${evL('Fitness', 'Fitness')} ${evFit0(o.form)}</span>` : '–'}</span>${o.ftp ? `<span class="block text-xs">FTP ${evL('etwa', 'about')} ${o.ftp} W (${f1(o.ftp / kg)} W/kg)</span><span class="block text-xs" style="color:var(--mute)">${evL(`Prognose aus deiner FTP (${p.ftp} W) und dem Planverlauf bis dahin`, `Forecast from your FTP (${p.ftp} W) and the plan up to then`)}</span>` : ''}`)}
-      ${zelle(pace ? `nvEvent('ev-pace','${ja(o.date)}','${ja(o.id)}')` : '', evL('Pacing-Plan öffnen', 'Open pacing plan'), `Pacing · ${evKindTxt(o.kind)}`, `${rows}${pc.note && !o.hr ? `<span class="mt-1 block text-xs">${esc(pc.note)}</span>` : ''}<span class="mt-1 block text-xs">${esc(trTxt(o.taper))}</span><span class="block text-xs" style="color:var(--mute)">${evL('Richtwerte, abhängig von Feld, Strecke und Tagesform.', 'Guide values, depending on field, course and form on the day.')}</span>`, ';grid-column:span 2')}</div>
+      ${zelle(!pc ? `evOpen('${ja(o.id)}')` : pace ? `nvEvent('ev-pace','${ja(o.date)}','${ja(o.id)}')` : '', pc ? evL('Pacing-Plan öffnen', 'Open pacing plan') : evL('Event bearbeiten', 'Edit event'), `Pacing · ${evKindTxt(o.kind)}`, `${rech}${rows}${feld ? kl(esc(trTxt(egFeldSatz(!pc.rows.some(r => r.k === 'fuehr'))))) : ''}${pc && !puls ? kl(esc(pc.note)) : ''}${kl(esc(trTxt(o.taper)))}<span class="block text-xs" style="color:var(--mute)">${!pc ? '' : evL('Richtwerte, abhängig von Feld, Strecke und Tagesform.', 'Guide values, depending on field, course and form on the day.')}</span>`, ';grid-column:span 2')}</div>
       <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="${esc(evL('Art des Events', 'Event type'))}">${Object.keys(EV_KIND).map(k => `<button class="${o.kind === k ? 'btn' : 'ghost'} !w-auto !px-3 !py-1.5 text-xs" style="min-height:44px" aria-pressed="${o.kind === k}" onclick="evQuickKind('${ja(o.id)}','${ja(k)}')">${evKindTxt(k)}</button>`).join('')}</div>`;
   }
   const extra = (e.note ? `<p class="mt-2 text-sm" style="overflow-wrap:anywhere">${esc(e.note)}</p>` : '') + (e.link && evLinkOk(e.link) ? `<p class="mt-1 text-sm"><a class="underline" style="color:var(--teal);overflow-wrap:anywhere" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">${evL('Ausschreibung', 'Event website')}</a></p>` : '');

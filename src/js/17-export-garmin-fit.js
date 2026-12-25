@@ -166,7 +166,7 @@ function dayCard(x, i, cur = true){ try { /* npOver gilt nur während dieses Auf
   if (isOpen) {
     const tabs = [x.m || !extras ? ['ride', 'Rad'] : null, sm ? ['str', 'Kraft'] : null, mb ? ['mob', mb.n] : null].filter(Boolean);
     let tab = dtab[strWeek + '-' + i]; if (!tabs.some(q => q[0] === tab)) tab = tabs[0][0];
-    const ride = `${rzDayUi(x, i, cur, dstrW(i))}${x.m ? `<div class="grid grid-cols-3 gap-2 text-center">
+    const ride = `${rzDayUi(x, i, cur, dstrW(i))}${x.m ? `<div class="grid ${wpEvDay(x) ? 'grid-cols-2' : 'grid-cols-3'} gap-2 text-center">
       ${intTiles(x, (v, l) => `<div class="rounded-lg p-2" style="background:var(--tint)"><div class="hd text-lg font-semibold">${v}</div><div class="text-xs" style="color:var(--mute)">${l}</div></div>`)}
       <div class="rounded-lg p-2" style="background:var(--tint)"><div class="hd text-lg font-semibold">${znLbl(x)}</div><div class="text-xs" style="color:var(--mute)">Zone, ${znOf(x).b}</div></div></div>
       ${rzNoBike(x) ? '' : `<p><b>Trittfrequenz:</b> ${x.cad}</p>${cur && typeof npToggle === 'function' ? npToggle(i, false) : ''}`}` : ''}

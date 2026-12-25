@@ -57,14 +57,16 @@ function hrRng(lo, hi){ const L = lthrOf(); if (!L || lo >= 120) return null; co
 function heroInt(x){ const h = hrRng(x.lo, x.hi), w = `<b>${watt(x.lo)}–${watt(x.hi)} W</b>`, hp = h ? `<b>Puls ${hrTxt(h)}</b>` : ''; return noPwr() ? (hp || `<b>Empfinden ${rpeTxt(x)}</b>`) : w + hp; }
 const rpeTxt = x => { const r = (typeof RPEX !== 'undefined' && RPEX[x.t]) || [3, 6]; return `${r[0]}–${r[1]}/10`; };
 const hrTxt = h => h[1] - h[0] < 3 ? `ab ${h[0]}` : `${h[0]}–${h[1]}`;
+/* F82: Am Eventtag gilt der Pacing-Plan. lo und hi der Einheit sind dort nur der technische Bereich für den Export und stehen nicht in der Anzeige */
 function intTiles(x, tl){
+  if (wpEvDay(x)) return tl('Renntempo', 'siehe Pacing-Plan');
   const h = hrRng(x.lo, x.hi), T = (v, l) => tl(v, l);
   /* Lauf und Laufband (Reisemodus): kein FTP-Anteil, stattdessen der Pulsbereich; ohne eingetragenen Puls der Weg zum Feld */
   if (typeof rzNoBike === 'function' && rzNoBike(x)) return T(h ? hrTxt(h) : `<button type="button" class="underline" style="min-height:44px;min-width:44px" onclick="dykSet('settings','hr')">Puls eintragen</button>`, 'Puls (Schläge/Min.)') + T(rpeTxt(x), 'Empfinden');
   if (noPwr()) return (h ? T(hrTxt(h), 'Puls (Schläge/Min.)') : x.lo >= 120 ? T('Vollgas', 'Intensität') : T(`${x.lo}–${x.hi} %`, 'FTP')) + T(rpeTxt(x), 'Empfinden');
   return (h ? '' : T(`${x.lo}–${x.hi} %`, 'FTP')) + T(`${watt(x.lo)}–${watt(x.hi)} W`, 'Leistung') + (h ? T(hrTxt(h), 'Puls') : '');
 }
-function intDesc(x){ const h = hrRng(x.lo, x.hi); return noPwr() ? (h ? `Puls ${hrTxt(h)}` : `Empfinden ${rpeTxt(x)}`) : `${watt(x.lo)}–${watt(x.hi)} W${h ? `, Puls ${hrTxt(h)}` : ''}`; }
+function intDesc(x){ if (wpEvDay(x)) return 'Renntempo, siehe Pacing-Plan'; const h = hrRng(x.lo, x.hi); return noPwr() ? (h ? `Puls ${hrTxt(h)}` : `Empfinden ${rpeTxt(x)}`) : `${watt(x.lo)}–${watt(x.hi)} W${h ? `, Puls ${hrTxt(h)}` : ''}`; }
 function setHr(k, v){
   const n = v === true || v === false ? v : Math.round(Number(v) || 0);
   if (typeof n === 'number' && n && (n < 90 || n > 230)) { hrMsg = 'Bitte einen Wert zwischen 90 und 230 eintragen.'; return render(); }

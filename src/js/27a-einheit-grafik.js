@@ -116,7 +116,9 @@ const wkKn = k => { const v = WK_KN[k] || WK_KN.steady; return wkL(v[0], v[1]); 
 /* Zielangabe: Watt (aus FTP), sonst Puls (ohne Wattmesser), sonst Empfinden */
 /* Lauf und Laufband (Reisemodus): Grafik, Beschreibung und Kennzahlen ohne FTP-Anteil, dafür Puls oder Empfinden */
 const wkNb = x => !!(x && (x.nb || (typeof rzNoBike === 'function' && rzNoBike(x))));
+const wkPace = () => wkL('siehe Pacing-Plan', 'see pacing plan'); /* F82: Eventtag ohne eigenen Bereich */
 function wkTgt(b, ftp, x){
+  if (b.k === 'race') return wkPace();
   if (b.max) return typeof noPwr === 'function' && noPwr() ? wkL('maximal, nach Gefühl', 'all-out, by feel') : wkL('maximal, ohne Wattziel', 'all-out, no power target');
   if (wkNb(x)) { const a = Math.min(b.lo, b.hi), c = Math.max(b.lo, b.hi), h = typeof hrRng === 'function' ? hrRng(a, c) : null; return h ? wkL('Puls ', 'HR ') + hrTxt(h) : b.k === 'work' || b.k === 'steady' ? wkL('Empfinden ', 'RPE ') + rpeTxt(x) : wkL('locker', 'easy'); }
   const np = typeof noPwr === 'function' && noPwr(), lo = Math.min(b.lo, b.hi), hi = Math.max(b.lo, b.hi), pc = `${Math.round(lo)}–${Math.round(hi)} % FTP`;
@@ -148,7 +150,7 @@ function wkSay(x, bl){
       out.push((sets ? wkL(`${sets} Serien mit je `, `${sets} sets of `) : '') + wkL(`${reps} mal ${wkMinSay(b.d)} ${pct(b)}`, `${reps} times ${wkMinSay(b.d)} ${pct(b)}`) + (rest ? wkL(` mit ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'knapp unter der Schwelle' : 'Pause'}`, ` with ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'just below threshold' : 'recovery'}`) : '') + (b.tfx ? wkIvSay(bl.slice(i, j)) : ''));
       i = Math.max(j, i + 1); continue; }
     if (b.k === 'rest' || b.k === 'sr') { i++; continue; }
-    out.push(b.k === 'wu' || b.k === 'cd' ? `${wkMinSay(b.d)} ${wkKn(b.k)}` : `${wkMinSay(b.d)} ${wkKn(b.k)} ${pct(b)}${b.tfx ? wkRpm(b.cad) : ''}`);
+    out.push(b.k === 'wu' || b.k === 'cd' ? `${wkMinSay(b.d)} ${wkKn(b.k)}` : `${wkMinSay(b.d)} ${wkKn(b.k)}${b.k === 'race' ? ', ' + wkPace() : ' ' + pct(b)}${b.tfx ? wkRpm(b.cad) : ''}`);
     i++;
   }
   return wkL(`Einheit ${wkMinSay(x.m * 60)}: `, `Workout ${wkMinSay(x.m * 60)}: `) + out.join(', ');
