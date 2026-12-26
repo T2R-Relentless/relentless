@@ -28,6 +28,9 @@ const rgT = (de, en) => `<span data-noi18n>${rgL(de, en)}</span>`;
 const rgN = (v, d = 0) => mmNum(v, d);
 const rgMonN = i => (rgEn() ? RC_MON_EN : RC_MON0)[i];
 const rgTag = ds => { const d = +ds.slice(8, 10), m = rgMonN(+ds.slice(5, 7) - 1); return rgEn() ? `${d} ${m}` : `${d}. ${m}`; };
+/* Zeitraum im Kopf des Jahres: „1. Jan. bis 26. Dez. 2026“ / “1 Jan to 26 Dec 2026” */
+const RG_MON_K = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+const rgSpanne = (a, b) => { const t = d => rgEn() ? `${+d.slice(8, 10)} ${RC_MON_EN[+d.slice(5, 7) - 1].slice(0, 3)}` : `${+d.slice(8, 10)}. ${RG_MON_K[+d.slice(5, 7) - 1]}`; return `<span data-noi18n>${t(a)} ${rgL('bis', 'to')} ${t(b)} ${b.slice(0, 4)}</span>`; };
 const rgOrt = n => esc(rgEn() ? CMP_EN[n] || n : n);
 const rgStd = () => rgL('Std.', 'h');
 const rgDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
@@ -75,7 +78,7 @@ function rgWochenD(y, to){
 }
 function rgWochen(y, to){
   const D = rgWochenD(y, to), L = D.L, N = L.length; if (!D.mit && !D.plan) return '';
-  const B = 128, st = 314 / N, bw = Math.min(3.4, st - 1.8), X = i => 3 + i * st, mx = Math.max(1, ...L.map(w => w.h)), sc = 100 / mx;
+  const B = 134, st = 314 / N, bw = Math.min(3.4, st - 1.8), X = i => 3 + i * st, mx = Math.max(1, ...L.map(w => w.h)), sc = 100 / mx;
   const hh = L.map(w => w.st === 'zu' ? 0 : w.st === 'sick' ? (w.h > 0 ? Math.max(5, w.h * sc) : 1.5) : w.st === 'low' ? Math.max(3, w.h * sc) : w.h * sc), ser = D.best >= 2;
   let o = `<line class="rg-ax" x1="0" x2="320" y1="${B}" y2="${B}"/>`;
   L.forEach((w, i) => { const h = hh[i]; if (h <= 0) return; const x = X(i), gr = i === D.big && w.st !== 'sick';
@@ -83,18 +86,18 @@ function rgWochen(y, to){
       : `<rect class="rg-y ${gr ? 'rg-fg' : w.st === 'sick' ? 'rg-fr' : w.st === 'ok' ? 'rg-ft' : 'rg-fn'}" x="${rgR(x)}" y="${rgR(B - h)}" width="${rgR(bw)}" height="${rgR(h)}"/>`; });
   for (let i = 0; i < 12; i++) o += `<text x="${rgR(3 + st * rgDiff(L[0].m, y + '-' + String(i + 1).padStart(2, '0') + '-15') / 7)}" y="${B + 12}" text-anchor="middle">${rgMonN(i).slice(0, 1)}</text>`;
   /* größte Woche: Stundenzahl darüber */
-  let bx = -99, by = 0; if (D.big >= 0) { bx = rgKlemm(X(D.big) + bw / 2, 26, 294); by = B - hh[D.big] - 6; o += `<text class="rg-ti rg-fw" x="${rgR(bx)}" y="${rgR(by)}" font-size="9" text-anchor="middle">${rcH(L[D.big].h * 3600)} ${rgStd()}</text>`; }
+  let bx = -99, by = 0; if (D.big >= 0) { bx = rgKlemm(X(D.big) + bw / 2, 31, 289); by = B - hh[D.big] - 6; o += `<text class="rg-ti rg-fw rg-t10" x="${rgR(bx)}" y="${rgR(by)}" text-anchor="middle">${rcH(L[D.big].h * 3600)} ${rgStd()}</text>`; }
   /* Krankheitspause: das Wort steht über dem höchsten Strich in seiner Breite und über der Stundenzahl, überdeckt also nichts */
-  const kt = rgL('Krankheitspause', 'Sick break'), kw = kt.length * 4.7; let re = -1e9;
+  const kt = rgL('Krankheitspause', 'Sick break'), kw = kt.length * 5.6; let re = -1e9;
   D.K.forEach(([a, b]) => { const c = rgKlemm((X(a) + X(b) + bw) / 2, kw / 2, 320 - kw / 2), l = c - kw / 2 - 2, r = c + kw / 2 + 2; if (l < re) return; re = r;
-    let top = B; L.forEach((w, i) => { if (hh[i] > 0 && X(i) + bw >= l && X(i) <= r) top = Math.min(top, B - hh[i]); }); if (r >= bx - 28 && l <= bx + 28) top = Math.min(top, by - 9);
-    o += `<text class="rg-tr" x="${rgR(c)}" y="${rgR(top - 4)}" font-size="8.5" text-anchor="middle">${kt}</text>`; });
+    let top = B; L.forEach((w, i) => { if (hh[i] > 0 && X(i) + bw >= l && X(i) <= r) top = Math.min(top, B - hh[i]); }); if (r >= bx - 32 && l <= bx + 32) top = Math.min(top, by - 10);
+    o += `<text class="rg-tr rg-t10" x="${rgR(c)}" y="${rgR(top - 4)}" text-anchor="middle">${kt}</text>`; });
   /* Klammer genau unter der längsten Serie, Beschriftung darunter */
-  if (ser) { const x0 = X(D.a), x1 = X(D.e) + bw, t = rgL(`längste Serie: ${D.best} Wochen`, `longest streak: ${D.best} weeks`), tw = t.length * 4.4;
-    o += `<path class="rg-e rg-kl" d="M${rgR(x0)} ${B + 20}v4H${rgR(x1)}v-4"/><text class="rg-tg" x="${rgR(rgKlemm((x0 + x1) / 2, tw / 2, 320 - tw / 2))}" y="${B + 35}" font-size="8.5" text-anchor="middle">${t}</text>`; }
+  if (ser) { const x0 = X(D.a), x1 = X(D.e) + bw, t = rgL(`längste Serie: ${D.best} Wochen`, `longest streak: ${D.best} weeks`), tw = t.length * 5.4;
+    o += `<path class="rg-e rg-kl" d="M${rgR(x0)} ${B + 20}v4H${rgR(x1)}v-4"/><text class="rg-tg rg-t10" x="${rgR(rgKlemm((x0 + x1) / 2, tw / 2, 320 - tw / 2))}" y="${B + 36}" text-anchor="middle">${t}</text>`; }
   const hat = k => L.some((w, i) => w.st === k && hh[i] > 0), leg = [hat('ok') ? ['rg-lz-ok', 'Plan erfüllt'] : null, hat('low') ? ['rg-lz-ol', 'weniger als geplant'] : null, hat('sick') ? ['rg-lz-kr', 'krank'] : null, hat('none') || hat('live') ? ['rg-lz-on', hat('live') ? (hat('none') ? 'ohne Plan oder laufende Woche' : 'laufende Woche') : 'ohne Plan'] : null].filter(Boolean);
   return rgAbs('Dein Jahr Woche für Woche', (D.plan ? rgGross(rgT(D.okN, D.okN), `von ${D.plan} Wochen im Plan`) : rgGross(rgT(D.mit, D.mit), `von ${D.bis} Wochen gefahren`))
-    + `<div class="mt-4">${rgSvg(B + (ser ? 40 : 16), o, rgL('Stunden je Woche', 'Hours per week'))}</div>${rgLeg(leg)}` + rgSatz('Jeder Strich ist eine Woche, die Höhe sind deine Stunden.'));
+    + `<div class="mt-4">${rgSvg(B + (ser ? 40 : 16), o, (D.plan ? rgL(`${D.okN} von ${D.plan} Wochen im Plan`, `${D.okN} of ${D.plan} weeks on plan`) : rgL(`${D.mit} von ${D.bis} Wochen gefahren`, `Rode in ${D.mit} of ${D.bis} weeks`)) + (D.big >= 0 ? rgL(`, größte Woche ${rcH(L[D.big].h * 3600)} Std.`, `, biggest week ${rcH(L[D.big].h * 3600)} h`) : ''))}</div>${rgLeg(leg)}` + rgSatz('Jeder Strich ist eine Woche, die Höhe sind deine Stunden.'));
 }
 
 /* ---------- Strecke als Linie ---------- */
@@ -106,12 +109,12 @@ function rgRoute(km, klein){
   if (!(km >= 10)) return ''; const D = rgRouteD(km), S0 = D.st, n = S0.length, X = k => 8 + 304 * k / D.len, A = S0[0][0], Z = S0[n - 1][0], xk = X(D.km);
   /* Beschriftung abwechselnd oben und unten; überlappt ein Zwischenort auf beiden Seiten, bleibt nur sein Strich */
   const kl = k => k ? rgN(Math.round(k / (D.len >= 1000 ? 100 : 10)) * (D.len >= 1000 ? 100 : 10)) + ' km' : 'Start', bel = [[], []], P = [];
-  const setz = (i, s) => { const [nm, k] = S0[i], w = Math.max(rgOrt(nm).length * 5, kl(k).length * 4.4) + 4, x = X(k), l = i === 0 ? x : i === n - 1 ? x - w : rgKlemm(x - w / 2, 0, 320 - w), r = l + w;
+  const setz = (i, s) => { const [nm, k] = S0[i], w = Math.max(rgOrt(nm).length * 5.8, kl(k).length * 5) + 4, x = X(k), l = i === 0 ? x : i === n - 1 ? x - w : rgKlemm(x - w / 2, 0, 320 - w), r = l + w;
     for (const q of [s, 1 - s]) if (!bel[q].some(e => l < e[1] + 4 && r > e[0] - 4)) { bel[q].push([l, r]); P[i] = {q, an:i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', tx:i === 0 ? x : i === n - 1 ? x : l + w / 2}; return; } };
   setz(0, 0); setz(n - 1, (n - 1) % 2); for (let i = 1; i < n - 1; i++) setz(i, i % 2);
   let o = `<line class="rg-ax" x1="8" x2="312" y1="34" y2="34"/><rect class="rg-x rg-ft" x="8" y="33.25" width="${rgR(xk - 8)}" height="1.5"/>`;
   S0.forEach(([nm, k], i) => { const x = rgR(X(k)), da = k <= D.km + .5, p = P[i], up = p ? p.q === 0 : i % 2 === 0;
-    o += `<line class="${da ? 'rg-st' : 'rg-sm'}" x1="${x}" x2="${x}" y1="${up ? 24 : 34}" y2="${up ? 34 : 44}"/>` + (p ? `<text class="${da ? 'rg-ti' : ''}" x="${rgR(p.tx)}" y="${up ? 19 : 54}" font-size="9" text-anchor="${p.an}">${rgOrt(nm)}</text><text x="${rgR(p.tx)}" y="${up ? 9 : 64}" text-anchor="${p.an}">${kl(k)}</text>` : ''); });
+    o += `<line class="${da ? 'rg-st' : 'rg-sm'}" x1="${x}" x2="${x}" y1="${up ? 24 : 34}" y2="${up ? 34 : 44}"/>` + (p ? `<text class="rg-t10${da ? ' rg-ti' : ''}" x="${rgR(p.tx)}" y="${up ? 19 : 55}" text-anchor="${p.an}">${rgOrt(nm)}</text><text x="${rgR(p.tx)}" y="${up ? 7 : 67}" text-anchor="${p.an}">${kl(k)}</text>` : ''); });
   o += `<polygon class="rg-e rg-fg" points="${rgR(xk)},28 ${rgR(xk + 5)},34 ${rgR(xk)},40 ${rgR(xk - 5)},34"/>`;
   let i = 0; S0.forEach(([, k], j) => { if (k <= D.km + .5) i = j; }); const nx = S0[Math.min(n - 1, i + 1)], rest = Math.max(1, Math.round(nx[1] - D.km)), a = rgOrt(A), z = rgOrt(Z), p = rgOrt(S0[i][0]), q = rgOrt(nx[0]);
   const satz = D.ueber ? rgT(`Weiter als von ${a} nach ${z} über die gezeigten Orte, in Luftlinie.`, `Further than from ${a} to ${z} via the places shown, as the crow flies.`)
@@ -120,7 +123,7 @@ function rgRoute(km, klein){
     : rgT(`Von ${a} über ${p} hinaus: Bis ${q} fehlen noch ${rgN(rest)} km Luftlinie.`, `From ${a} past ${p}: ${rgN(rest)} km to ${q} as the crow flies.`);
   const lg = a.length > 10 ? ' rg-big-s' : a.length > 7 ? ' rg-big-m' : '';
   return rgAbs('So weit bist du gefahren', (klein ? rgZahl(rgT(rgN(km), rgN(km)), 'km') : rgGross(`<span data-noi18n>${a}</span>`, `<span data-noi18n>→ ${z}</span>`, lg.trim()))
-    + `<div class="mt-3">${rgSvg(68, o, rgL(`Strecke von ${a} nach ${z}`, `Route from ${a} to ${z}`))}</div>` + rgSatz(satz));
+    + `<div class="mt-3">${rgSvg(70, o, rgL(`Strecke von ${a} nach ${z}: ${rgN(km)} km gefahren`, `Route from ${a} to ${z}: ${rgN(km)} km ridden`))}</div>` + rgSatz(satz));
 }
 
 /* ---------- Höhenmeter als Berge ---------- */
@@ -133,7 +136,7 @@ function rgBerge(hm, klein){
   const sj = Math.floor(hm / RG_STILFS), mal = rgN(q, 1), hoehe = rgN(b[0]);
   const satz = rgT(`Das ist ${mal}-mal die Höhe ${b[2]} (${hoehe} m über dem Meer)${sj >= 2 ? `, oder ${rgN(sj)}-mal das Stilfser Joch von Prad aus` : ''}.`, `That is ${mal} times the height of ${b[3]} (${hoehe} m above sea level)${sj >= 2 ? `, or ${rgN(sj)} times the Stelvio Pass from Prato allo Stelvio` : ''}.`);
   const kopf = klein ? rgZahl(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`, rgT(`${rgN(hm)} Höhenmeter`, `${rgN(hm)} m of climbing`)) : rgGross(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`) + `<p class="mt-1 text-sm rg-mu">${rgT(`${rgN(hm)} Höhenmeter`, `${rgN(hm)} m of climbing`)}</p>`;
-  return rgAbs('So hoch bist du geklettert', kopf + `<div class="mt-3">${rgSvg(62, o, rgL('Höhenmeter als Berge', 'Climbing as mountains'), tot <= 3 ? vb : 0)}</div>` + rgSatz(satz));
+  return rgAbs('So hoch bist du geklettert', kopf + `<div class="mt-3">${rgSvg(62, o, rgL(`${mal}-mal ${b[1]}: ${rgN(hm)} Höhenmeter`, `${mal} times ${b[1]}: ${rgN(hm)} m of climbing`), tot <= 3 ? vb : 0)}</div>` + rgSatz(satz));
 }
 
 /* ---------- Fitnesskurve (Belastung der letzten sechs Wochen, CTL) ---------- */
@@ -158,11 +161,11 @@ function rgFormSvg(from, to, o){
   rcEvents(from, to).filter(e => e.date <= to).forEach(e => M.push({x:X(e.date), t:String(e.name || '').length > 18 ? String(e.name).slice(0, 17) + '…' : String(e.name || ''), c:'g'}));
   (o.krank || []).forEach(d => { if (d >= from && d <= to) M.push({x:X(d), t:rgL('Krankheitspause', 'Sick break'), c:'r'}); });
   if (!o.jahr) prs.forEach(q => M.push({x:X(q.day), t:rgL('Rekord ', 'Record ') + q.l, c:'g'}));
-  rgReihen(M, 4.7, [10, 21]).forEach(m => { s += `<line class="rg-e ${m.c === 'r' ? 'rg-mr' : 'rg-mg'}" x1="${rgR(m.x)}" x2="${rgR(m.x)}" y1="${m.ly ? m.ly + 3 : 24}" y2="${base}"/>` + (m.ly ? `<text class="${m.c === 'r' ? 'rg-tr' : 'rg-tg'}" x="${rgR(m.lx)}" y="${m.ly}" font-size="8.5" text-anchor="middle">${esc(m.t)}</text>` : ''); });
+  rgReihen(M, 5.6, [10, 22]).forEach(m => { s += `<line class="rg-e ${m.c === 'r' ? 'rg-mr' : 'rg-mg'}" x1="${rgR(m.x)}" x2="${rgR(m.x)}" y1="${m.ly ? m.ly + 3 : 24}" y2="${base}"/>` + (m.ly ? `<text class="rg-t10 ${m.c === 'r' ? 'rg-tr' : 'rg-tg'}" x="${rgR(m.lx)}" y="${m.ly}" text-anchor="middle">${esc(m.t)}</text>` : ''); });
   prs.forEach(q => { const p = at(q.day); s += `<rect class="rg-e rg-fg" x="${rgR(X(p.d) - 2.5)}" y="${rgR(Y(p.c) - 2.5)}" width="5" height="5"/>`; });
   s += o.jahr ? rgAchse(h - 3) : `<text x="4" y="${h - 3}">${rgTag(from)}</text><text x="316" y="${h - 3}" text-anchor="end">${rgTag(o.bis)}</text>`;
   const hi = R.L.reduce((a, p) => p.c > a.c ? p : a);
-  return {svg:rgSvg(h, s, rgL('Verlauf deiner Fitness', 'Your fitness over time')), hi, c0:Math.round(R.vor), c1:Math.round(R.L[R.L.length - 1].c), prs:prs.length, ein:G.some(g => g.a === 'ein'), leer:G.some(g => g.a === 'leer')};
+  return {svg:rgSvg(h, s, rgL(`Verlauf deiner Fitness, höchster Wert ${Math.round(hi.c)} am ${rgTag(hi.d)}`, `Your fitness over time, highest value ${Math.round(hi.c)} on ${rgTag(hi.d)}`)), hi, c0:Math.round(R.vor), c1:Math.round(R.L[R.L.length - 1].c), prs:prs.length, ein:G.some(g => g.a === 'ein'), leer:G.some(g => g.a === 'leer')};
 }
 const rgFormLeg = F => rgLeg([F.prs ? ['rg-lz-pr', 'neue Bestleistung'] : null, F.leer ? ['rg-lz-lg', 'Woche ohne Fahrt'] : null, F.ein ? ['rg-lz-ld', 'erste sechs Wochen: Wert schwingt sich ein'] : null].filter(Boolean));
 function rgForm(y, to, K){
@@ -192,16 +195,16 @@ function rgVorjahr(y, to){
   const D = rgVorjahrD(y, to); if (!D) return ''; const h = 124, top = 14, base = h - 14, mx = Math.max(D.cur, D.vor) * 1.06, X = i => 4 + 312 * i / 365, Y = v => base - (base - top) * v / mx;
   const pf = T => T.map((v, i) => (i ? 'L' : 'M') + rgR(X(i)) + ' ' + rgR(Y(v))).join(''), nC = D.C.length - 1, xc = X(nC), oben = D.cur >= D.vt, tc = `${y}: ${rgN(D.cur)} km`, tv = `${y - 1}: ${rgN(D.vor)} km`;
   /* Die höhere Linie trägt ihre Zahl darüber, die tiefere darunter: unter dem tiefsten Punkt der Linie in der Breite der Schrift */
-  const end = xc > 150, wc = tc.length * 5.2, wv = tv.length * 4.6, iAb = (T, x) => rgKlemm(Math.round((x - 4) * 365 / 312), 0, T.length - 1), unter = (T, xl) => Math.min(base - 3, Y(T[iAb(T, xl)]) + 12);
+  const end = xc > 150, wc = tc.length * 6.2, wv = tv.length * 5.4, iAb = (T, x) => rgKlemm(Math.round((x - 4) * 365 / 312), 0, T.length - 1), unter = (T, xl) => Math.min(base - 3, Y(T[iAb(T, xl)]) + 13);
   const yc = oben ? Math.max(9, Y(D.cur) - 6) : unter(D.C, end ? xc - wc : xc), yv = oben ? unter(D.V, 312 - wv) : Math.max(9, Y(D.vor) - 6);
   const s = `<line class="rg-ax" x1="4" x2="316" y1="${base}" y2="${base}"/>` + rgAchse(h - 3) + `<path class="rg-e rg-lv" d="${pf(D.V)}"/><path class="rg-z rg-ln rg-l13" d="${pf(D.C)}"/>`
-    + `<text class="rg-ti rg-fw" x="${rgR(end ? Math.min(xc, 314) : xc + 4)}" y="${rgR(yc)}" font-size="10" text-anchor="${end ? 'end' : 'start'}">${tc}</text><text x="314" y="${rgR(yv)}" font-size="9" text-anchor="end">${tv}</text>`;
+    + `<text class="rg-ti rg-fw rg-t11" x="${rgR(end ? Math.min(xc, 314) : xc + 4)}" y="${rgR(yc)}" text-anchor="${end ? 'end' : 'start'}">${tc}</text><text class="rg-t10" x="314" y="${rgR(yv)}" text-anchor="end">${tv}</text>`;
   const d0 = y + '-01-01', mon = D.seit < D.C.length ? rgMonN(+addD(d0, D.seit).slice(5, 7) - 1) : '', diff = rgN(Math.abs(D.cur - D.vt));
   const satz = D.cur <= D.vt ? rgT(`${y - 1} warst du ${D.ganz ? 'am Jahresende' : 'an diesem Tag'} ${diff} km weiter.`, `In ${y - 1} you were ${diff} km further ${D.ganz ? 'at the end of the year' : 'on this day'}.`)
     : D.seit <= 7 ? rgT(`Du liegst seit Jahresbeginn vor ${y - 1}.`, `You have been ahead of ${y - 1} since the start of the year.`)
     : rgT(`Seit ${mon} liegst du durchgehend vor ${y - 1}.`, `Since ${mon} you have been ahead of ${y - 1} throughout.`);
   const gr = D.pct != null ? rgGross(rgT(`${D.pct >= 0 ? '+' : '−'}${Math.abs(D.pct)} %`, `${D.pct >= 0 ? '+' : '−'}${Math.abs(D.pct)}%`), D.ganz ? 'Kilometer' : 'km bis heute', D.pct >= 0 ? 'rg-tt' : '') : rgGross(rgT(`+${diff}`, `+${diff}`), 'Kilometer', 'rg-tt');
-  return rgAbs('Gegen dein Vorjahr', gr + `<div class="mt-2">${rgSvg(h, s, rgL('Kilometer im Jahresverlauf gegen das Vorjahr', 'Kilometres through the year against last year'))}</div>` + rgSatz(satz));
+  return rgAbs('Gegen dein Vorjahr', gr + `<div class="mt-2">${rgSvg(h, s, rgL(`Kilometer im Jahresverlauf: ${tc}, ${tv}`, `Kilometres through the year: ${tc}, ${tv}`))}</div>` + rgSatz(satz));
 }
 
 /* ---------- Bestwerte im Vergleich: Skala Untrainiert bis Weltklasse ---------- */
@@ -228,15 +231,16 @@ function rgBestD(y, from, to){
     return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, kg:kgOk ? mmKgAt(b.d) : 0, vor:v && v.w > 0 && !(t === 5 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
   const ftp = !p.noPwr && p.ftp > 0 && rgFtpDa(to) ? rcFtpAt(to) : 0, ftpV = ftp && vj && rgFtpDa((y - 1) + '-12-31') ? rcFtpAt((y - 1) + '-12-31') : 0, b20 = R.find(r => r.t === 1200);
   if (ftp > 0) R.push({t:3600, lab:'Schwelle (FTP)', kurz:rgL('an der Schwelle', 'at threshold'), w:ftp, kg:kgOk ? mmKgAt(to) : 0, vor:ftpV, vj:y - 1, ftp:1});
-  return {R, ftp, ftpV, f0:ftp ? rcFtpAt(from) : 0, /* alt: nur aus einem 20-Minuten-Bestwert der letzten 90 Tage vor dem Stichtag */
+  return {R, ftp, ftpV, /* f0: Schwelle zu Jahresbeginn nur, wenn sie da schon bekannt war (sonst kein „seit Jahresbeginn“) */
+    f0:ftp && rgFtpDa(from) ? rcFtpAt(from) : 0, /* alt: nur aus einem 20-Minuten-Bestwert der letzten 90 Tage vor dem Stichtag */
     alt:!!(ftp && b20 && b20.d >= addD(to, -90) && .95 * b20.w > 1.03 * ftp), kgOk, g:cmpGroup(p), alter:ageAt(p, to)};
 }
 function rgBestwerte(y, from, to){
   const D = rgBestD(y, from, to), R = D.R, g = D.g; if (!R.length) return '';
   const S5 = R.map(r => r.kg > 0 ? rgStufe(r.w / r.kg, r.t, g) : null), fr = R.find(r => r.ftp), fs = fr && fr.kg > 0 ? rgStufe(fr.w / fr.kg, 3600, g) : null, eins = S5.some(s => s && s.i === 0), top = g ? mmBounds(3600, g).top : 0, gain = D.ftp && D.f0 ? D.ftp - D.f0 : 0;
   /* Kopf: Anteil an einem Weltklasse-Wert nur mit Gewicht und Vergleichsgruppe und oberhalb der untersten Stufe; sonst steht der eigene Fortschritt vorn */
-  const um = (z, t) => `<p class="hd rg-bw"><span class="rg-um" data-noi18n>${z}</span><span class="rg-bw-t"> ${t}</span></p>`;
-  const kopf = fs && g && fs.i > 0 ? `<p class="rg-vor">etwa</p>` + um(rgL(`${Math.round(100 * fr.w / fr.kg / top)} %`, `${Math.round(100 * fr.w / fr.kg / top)}%`), rgT(`eines Weltklasse-Werts pro Kilogramm (${rgN(top, 1)} W/kg)`, `of a world-class value per kilogram (${rgN(top, 1)} W/kg)`))
+  const um = (z, t, vor) => `<p class="hd rg-bw">${vor ? `<span class="rg-bw-t">${vor} </span>` : ''}<span class="rg-um" data-noi18n>${z}</span><span class="rg-bw-t"> ${t}</span></p>`;
+  const kopf = fs && g && fs.i > 0 ? um(rgL(`${Math.round(100 * fr.w / fr.kg / top)} %`, `${Math.round(100 * fr.w / fr.kg / top)}%`), rgT(`eines Weltklasse-Werts pro Kilogramm (${rgN(top, 1)} W/kg)`, `of a world-class value per kilogram (${rgN(top, 1)} W/kg)`), rgT('etwa', 'about'))
     : gain > 0 ? um(`+${rgN(gain)} W`, 'Schwellenleistung seit Jahresbeginn') : D.ftp ? um(`${rgN(D.ftp)} W`, 'Schwellenleistung') : um(`${rgN(R[0].w)} W`, rgT(`über ${R[0].kurz}`, `over ${R[0].kurz}`));
   let bi = -1; S5.forEach((s, i) => { if (s && (bi < 0 || s.f > S5[bi].f)) bi = i; }); const mitV = R.filter(r => r.vor > 0), alle = mitV.length >= 2 && mitV.length === R.length && mitV.every(r => r.w > r.vor), vorn = S5.filter(Boolean).length >= 2 && bi >= 0;
   const wo = vorn ? (R[bi].ftp ? rgL('an der Schwelle', 'at threshold') : rgL('über ', 'over ') + R[bi].kurz) : '';
@@ -253,19 +257,20 @@ function rgBergSek(ftp, kg){
     for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2; if (m * 9.81 * (Math.sin(th) + A.crr * Math.cos(th)) * v + .5 * A.rho * A.cda * v ** 3 > P) hi = v; else lo = v; } return A.L / lo; };
   let t = zeit(1); for (let i = 0; i < 4; i++) { const mi = t / 60; t = zeit(mi <= 60 ? 1 : mi >= 120 ? .9 : 1 - .1 * (mi - 60) / 60); } return t;
 }
-const rgMinTxt = mi => mi > 120 ? rgL('über 2 Std.', 'over 2 h') : mi >= 100 ? `${Math.floor(mi / 60)}:${String(mi % 60).padStart(2, '0')} ${rgStd()}` : `${mi} ${rgL('Min.', 'min')}`;
+/* Zeiten einheitlich als Std.:Min. (0:39, 1:03, 1:50); „etwa“ steht im Satz darunter */
+const rgMinTxt = mi => mi > 120 ? rgL('über 2:00', 'over 2:00') : `${Math.floor(mi / 60)}:${String(Math.round(mi) % 60).padStart(2, '0')}`;
 function rgBergzeit(y, to){
   const p = S.p || {}, A = RG_ANSTIEG, g = cmpGroup(p); if (!(p.weight > 0) || p.noPwr || !(p.ftp > 0)) return '';
   if (!rgFtpDa(to)) return ''; const ftp = rcFtpAt(to), kg = mmKgAt(to); if (!(ftp > 0) || !(kg > 0)) return ''; const mi = Math.round(rgBergSek(ftp, kg) / 60), vE = (y - 1) + '-12-31';
   const mv = rcRides((y - 1) + '-01-01', vE).length && rgFtpDa(vE) ? Math.round(rgBergSek(rcFtpAt(vE), mmKgAt(vE)) / 60) : 0;
   const un = g === 'm' ? Math.round(rgBergSek(CMP_REF.untr.m * A.untrKg, A.untrKg) / 60) : 121, ref = g === 'f' ? A.wkF : A.spitze / 60;
-  const Z = [[g === 'f' ? rgL('Weltklasse Frauen, gerechnet', 'World-class women, calculated') : rgL(`Tour-Spitze ${A.jahr}`, `Tour leaders ${A.jahr}`), g === 'f' ? rgL('etwa ', 'about ') + rgMinTxt(A.wkF) : `${Math.floor(A.spitze / 60)}:${String(A.spitze % 60).padStart(2, '0')}`, ref],
+  const Z = [[g === 'f' ? rgL('Weltklasse Frauen, gerechnet', 'World-class women, calculated') : rgL(`Tour-Spitze ${A.jahr}`, `Tour leaders ${A.jahr}`), rgMinTxt(Math.floor(ref)), ref],
     [rgL(`Du ${y}`, `You ${y}`), rgMinTxt(mi), mi, 1], mv ? [rgL(`Du ${y - 1}`, `You ${y - 1}`), rgMinTxt(mv), mv] : null, [rgL('Untrainiert, gerechnet', 'Untrained, calculated'), rgMinTxt(un), un]].filter(Boolean), mx = Math.max(...Z.map(z => Math.min(121, z[2])));
   const zeilen = `<div class="rg-rn" data-noi18n>${Z.map(z => `<div class="${z[3] ? 'rg-rn-i' : ''}"><span>${z[0]}</span><div class="rg-g rg-rn-b"><i class="rg-x" style="width:${rgR(100 * Math.min(121, z[2]) / mx)}%"></i></div><b>${z[1]}</b></div>`).join('')}</div>`;
   const d = Math.round(mi - ref), satz = mi > 120 ? '' : mv && mv > mi && mv <= 120 ? rgT(`Gegenüber ${y - 1} wärst du etwa ${mv - mi} Min. schneller oben.`, `Compared with ${y - 1} you would be about ${mv - mi} min faster to the top.`)
     : d > 0 ? (g === 'f' ? rgT(`Eine Weltklasse-Fahrerin wäre etwa ${d} Min. vor dir oben.`, `A world-class woman would reach the top about ${d} min ahead of you.`) : rgT(`Die Tour-Spitze ${A.jahr} war etwa ${d} Min. schneller oben.`, `The Tour leaders of ${A.jahr} reached the top about ${d} min faster.`)) : '';
-  const gr = mi > 120 ? rgGross(rgT('über 2', 'over 2'), rgT('Std.', 'h'), 'rg-um') : `<p class="rg-vor">etwa</p>` + rgGross(rgT(mi, mi), rgT('Min.', 'min'), 'rg-um');
-  return rgDk(g === 'f' ? 'Alpe d’Huez: du und die Weltklasse' : 'Alpe d’Huez: du und die Tour-Spitze', `<p class="rg-kl2">${rgT(`${rgN(A.L / 1000, 1)} km, ${rgN(A.H)} Höhenmeter, mit deiner Schwellenleistung gerechnet`, `${rgN(A.L / 1000, 1)} km, ${rgN(A.H)} m of climbing, calculated from your threshold power`)}</p><div class="mt-3">${gr}</div>${zeilen}`
+  const gr = rgGross(rgT(rgMinTxt(mi), rgMinTxt(mi)), rgT('Std.', 'h'), 'rg-um');
+  return rgDk(g === 'f' ? 'Alpe d’Huez: du und die Weltklasse' : 'Alpe d’Huez: du und die Tour-Spitze', `<p class="rg-kl2">${rgT(`${rgN(A.L / 1000, 1)} km, ${rgN(A.H)} Höhenmeter, mit deiner Schwellenleistung gerechnet, Zeiten in Std.:Min.`, `${rgN(A.L / 1000, 1)} km, ${rgN(A.H)} m of climbing, calculated from your threshold power, times in h:min`)}</p><div class="mt-3">${gr}</div>${zeilen}`
     + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + `<p class="rg-fn2">Geschätzt aus deiner Schwellenleistung und deinem Gewicht, mit 9 kg Rad und Ausrüstung, ohne Wind.</p>`);
 }
 
@@ -280,20 +285,26 @@ function rgMonate(y, to, M, K){
 
 /* ---------- Das steckt dahinter: Alltagsvergleiche, nur was die Daten hergeben ---------- */
 function rgAlltag(rides, s){
-  const T = [], A = RG_ALLTAG, kachel = (z, t, extra) => T.push(`<div class="rg-al"><p class="hd text-xl font-semibold" data-noi18n>${z}</p><p class="text-xs rg-mu">${t}</p>${extra || ''}</div>`);
+  /* Kachel: Zahl groß, Wort kleiner in derselben Zeile (bricht bei 375 pt nicht um); Zeichenreihen: Quadrate (Tage) und Dreiecke (Pizzen) */
+  const T = [], A = RG_ALLTAG, kachel = (z, w, t, extra) => T.push(`<div class="rg-al"><p class="hd font-semibold rg-al-z" data-noi18n><b>${z}</b>${w ? ` <span>${w}</span>` : ''}</p><p class="text-xs rg-mu">${t}</p>${extra || ''}</div>`);
   const q = (n, an) => `<div class="rg-g rg-qd">${Array.from({length:n}, (_, i) => `<i class="${i < an ? 'rg-e rg-q1' : 'rg-q0'}"></i>`).join('')}</div>`;
+  const tri = n => `<div class="rg-g rg-qd">${'<i class="rg-e rg-q3"></i>'.repeat(n)}</div>`;
   const tage = s.sec / 86400, at = Math.round(s.sec / 28800);
-  if (tage >= 1) kachel(rgL(`${rgN(tage, 1)} Tage`, `${rgN(tage, 1)} days`), rgT(`am Stück im Sattel (${rcH(s.sec).split(':')[0]} Std.)`, `in the saddle non-stop (${rcH(s.sec).split(':')[0]} h)`), q(Math.min(40, Math.ceil(tage)), Math.round(tage)));
-  if (at >= 2) kachel(rgL(`${rgN(at)} Arbeitstage`, `${rgN(at)} working days`), 'zu je 8 Stunden');
+  if (tage >= 1) kachel(rgN(tage, 1), rgL('Tage', 'days'), rgT(`am Stück im Sattel (${rcH(s.sec).split(':')[0]} Std.)`, `in the saddle non-stop (${rcH(s.sec).split(':')[0]} h)`), q(Math.min(40, Math.ceil(tage)), Math.round(tage)));
+  if (at >= 2) kachel(rgN(at), rgL('Arbeitstage', 'working days'), 'zu je 8 Stunden');
   /* Arbeit am Pedal: nur Fahrten mit Watt; unter 80 % der Fahrzeit mit Zusatz */
   const mw = rides.filter(a => a.np > 0 && a.sec > 0), kj = mw.reduce((v, a) => v + a.np * a.sec * A.np / 1000, 0), teil = mw.reduce((v, a) => v + a.sec, 0) < .8 * s.sec, zus = teil ? rgL(', in deinen Fahrten mit Wattmesser', ', in your rides with a power meter') : '';
   if (kj >= 360) { const kwh = kj / 3600, st = A.strom.find(x => kwh / x[0] >= 10) || A.strom[A.strom.length - 1], kw = rgN(rg2(kwh), kwh < 10 ? 1 : 0);
-    kachel(`${rgN(rg2(kwh / st[0]))} ${rgL(st[1], st[2])}`, rgT(`etwa, gerechnet aus deiner Arbeit am Pedal (${kw} kWh)${zus}`, `roughly, calculated from your work at the pedals (${kw} kWh)${zus}`));
-    const pz = rg2(kj / A.pizza); if (pz >= 2) kachel(rgL(`${rgN(pz)} Pizzen`, `${rgN(pz)} pizzas`), rgT(`Energie von etwa ${rgN(pz)} Pizzen Margherita (${rgN(rg2(kj))} kcal)${zus}`, `the energy of about ${rgN(pz)} margherita pizzas (${rgN(rg2(kj))} kcal)${zus}`)); }
+    kachel(rgN(rg2(kwh / st[0])), rgL(st[1], st[2]), rgT(`etwa, gerechnet aus deiner Arbeit am Pedal (${kw} kWh)${zus}`, `roughly, calculated from your work at the pedals (${kw} kWh)${zus}`));
+    /* Pizzen: höchstens 24 Zeichen, ein Zeichen steht für eine runde Anzahl */
+    const pz = rg2(kj / A.pizza); if (pz >= 2) { const je = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(k => pz / k <= 24) || 5000, zz = je > 1 ? rgL(`, 1 Zeichen = ${rgN(je)}`, `, 1 symbol = ${rgN(je)}`) : '';
+      kachel(rgN(pz), rgL('Pizzen', 'pizzas'), rgT(`Energie von etwa ${rgN(pz)} Pizzen Margherita (${rgN(rg2(kj))} kcal)${zus}${zz}`, `the energy of about ${rgN(pz)} margherita pizzas (${rgN(rg2(kj))} kcal)${zus}${zz}`), tri(Math.max(1, Math.round(pz / je)))); } }
   /* Kurbelumdrehungen: Trittfrequenz × Minuten, nur Fahrten mit Trittfrequenz */
   const mc = rides.filter(a => a.cad > 0 && a.sec > 0), um = mc.reduce((v, a) => v + a.cad * a.sec / 60, 0);
-  if (um >= 1000) kachel(um >= 1e6 ? rgL(`${rgN(um / 1e6, 1)} Mio.`, `${rgN(um / 1e6, 1)} million`) : rgN(rg2(um)), rgT(`Kurbelumdrehungen${mc.reduce((v, a) => v + a.sec, 0) < .8 * s.sec ? ', in deinen Fahrten mit Trittfrequenz' : ''}`, `pedal revolutions${mc.reduce((v, a) => v + a.sec, 0) < .8 * s.sec ? ', in your rides with cadence' : ''}`));
-  return T.length ? rgAbs('Das steckt dahinter', `<div class="rg-al-g">${T.join('')}</div>`) : '';
+  if (um >= 1000) kachel(um >= 1e6 ? rgN(um / 1e6, 1) : rgN(rg2(um)), um >= 1e6 ? rgL('Mio.', 'million') : '', rgT(`Kurbelumdrehungen${mc.reduce((v, a) => v + a.sec, 0) < .8 * s.sec ? ', in deinen Fahrten mit Trittfrequenz' : ''}`, `pedal revolutions${mc.reduce((v, a) => v + a.sec, 0) < .8 * s.sec ? ', in your rides with cadence' : ''}`));
+  /* ungerade Anzahl: die letzte Kachel steht flach über beide Spalten (keine verwaiste halbe Kachel); die Paare darüber sind gleich hoch */
+  const ung = T.length % 2 === 1 ? T.pop().replace('class="rg-al"', 'class="rg-al rg-al-w"') : '';
+  return T.length || ung ? rgAbs('Das steckt dahinter', (T.length ? `<div class="rg-al-g">${T.join('')}</div>` : '') + ung) : '';
 }
 
 /* ---------- Monat: Kalenderblatt mit Stunden je Tag ---------- */
@@ -303,19 +314,19 @@ function rgKalender(mk, to, rides, zusatz){
   const tag = i => { const d = mk + '-' + String(i).padStart(2, '0'), v = sec[d] || 0, k = v ? (v / mx > .75 ? 4 : v / mx > .5 ? 3 : v / mx > .25 ? 2 : 1) : 0;
     return `<div class="${v ? 'rg-k rg-k' + k : d > to ? 'rg-kz' : ''}${lg && lg.d === d ? ' rg-kx' : ''}"><b>${i}</b>${v ? `<span>${rgN(v / 3600, 1)} h</span>` : ''}</div>`; };
   const satz = lg ? rgT(`Deine größte Fahrt: <b>${rcH(lg.sec)} Std.</b> am ${rgTag(lg.d)}.`, `Your biggest ride: <b>${rcH(lg.sec)} h</b> on ${rgTag(lg.d)}.`) : '';
-  return rgAbs('Dein Monat auf einen Blick', `<div class="rg-g rg-kal" data-noi18n>${wd.map(t => `<span>${t}</span>`).join('')}${'<span></span>'.repeat(leer)}${Array.from({length:n}, (_, i) => tag(i + 1)).join('')}</div>` + rgSatz(satz) + (zusatz ? `<p class="mt-2 text-sm">${zusatz}</p>` : ''));
+  return rgAbs('Tag für Tag', `<div class="rg-g rg-kal" data-noi18n>${wd.map(t => `<span>${t}</span>`).join('')}${'<span></span>'.repeat(leer)}${Array.from({length:n}, (_, i) => tag(i + 1)).join('')}</div>` + rgSatz(satz) + (zusatz ? `<p class="mt-2 text-sm">${zusatz}</p>` : ''));
 }
 /* ---------- Monat: Abschnitte gegen den Vormonat (Umriss) ---------- */
 function rgWochenVgl(mk, to, rides, vorR){
   const n = +rcMonTo(mk).slice(8, 10), G = [[1, 7], [8, 14], [15, 21], [22, 28], [29, n]].filter(g => g[0] <= n), tag = a => +a.d.slice(8, 10), std = (R, g) => R.filter(a => tag(a) >= g[0] && tag(a) <= g[1]).reduce((v, a) => v + a.sec, 0) / 3600;
   const C = G.map(g => std(rides, g)), V = G.map(g => std(vorR, g)), mx = Math.max(1, ...C, ...V), sc = 62 / mx, B = 86, w = 320 / G.length, hatV = V.some(v => v > 0), bi = C.indexOf(Math.max(...C)), heute = +to.slice(8, 10);
   let s = '', mehr = 0, fertig = 0; G.forEach((g, i) => { const x = i * w + w / 2, c = C[i], v = V[i]; if (g[1] <= heute || to === rcMonTo(mk)) { fertig++; if (c > v) mehr++; }
-    s += (hatV && v > 0 ? `<rect class="rg-y rg-ol" x="${rgR(x - 15)}" y="${rgR(B - v * sc)}" width="12" height="${rgR(v * sc)}"/>` : '') + (c > 0 ? `<rect class="rg-y ${i === bi ? 'rg-fg' : 'rg-ft'}" x="${rgR(x + 3)}" y="${rgR(B - c * sc)}" width="12" height="${rgR(c * sc)}"/><text class="rg-ti rg-fw" x="${rgR(x + 9)}" y="${rgR(B - c * sc - 4)}" font-size="9.5" text-anchor="middle">${rgN(c, 1)}</text>` : '')
-      + `<text x="${rgR(x)}" y="${B + 13}" font-size="8.5" text-anchor="middle">${rgEn() ? `${g[0]}–${g[1]}` : `${g[0]}.–${g[1]}.`}</text>`; });
+    s += (hatV && v > 0 ? `<rect class="rg-y rg-ol" x="${rgR(x - 15)}" y="${rgR(B - v * sc)}" width="12" height="${rgR(v * sc)}"/>` : '') + (c > 0 ? `<rect class="rg-y ${i === bi ? 'rg-fg' : 'rg-ft'}" x="${rgR(x + 3)}" y="${rgR(B - c * sc)}" width="12" height="${rgR(c * sc)}"/><text class="rg-ti rg-fw rg-t10" x="${rgR(x + 9)}" y="${rgR(B - c * sc - 4)}" text-anchor="middle">${rgN(c, 1)}</text>` : '')
+      + `<text x="${rgR(x)}" y="${B + 13}" text-anchor="middle">${rgEn() ? `${g[0]}–${g[1]}` : `${g[0]}.–${g[1]}.`}</text>`; });
   s += `<line class="rg-ax" x1="4" x2="316" y1="${B}" y2="${B}"/>`; const vm = rgMonN(+rcPrevMon(mk).slice(5, 7) - 1);
   const satz = !hatV || fertig < 1 ? 'Deine Stunden je Abschnitt des Monats.' : mehr === fertig && fertig >= 2 ? rgT(`In jedem Abschnitt warst du länger unterwegs als im ${vm} (Umriss).`, `In every stretch you rode longer than in ${vm} (outline).`)
     : rgT(`In ${mehr} von ${fertig} Abschnitten warst du länger unterwegs als im ${vm} (Umriss).`, `In ${mehr} of ${fertig} stretches you rode longer than in ${vm} (outline).`);
-  return rgAbs('Woche für Woche', rgSvg(B + 16, s, rgL('Stunden je Abschnitt des Monats', 'Hours per stretch of the month')) + rgSatz(satz));
+  return rgAbs('Woche für Woche', rgSvg(B + 16, s, rgL('Stunden je Abschnitt des Monats: ', 'Hours per stretch of the month: ') + C.map(c => rgN(c, 1)).join('; ')) + rgSatz(satz));
 }
 /* ---------- Monat: Bestwert mit Skala (nur wenn es im Monat eine neue Bestleistung gab) ---------- */
 function rgBestMonat(from, to){

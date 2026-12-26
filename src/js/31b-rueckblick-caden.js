@@ -13,7 +13,7 @@
 const RCC_N = 12;
 const RCC_KEYT = ['sst', 'thr', 'vo2', 'test', 'race', 'long'], RCC_LOCK = ['rec', 'base', 'com', 'long'];
 const RCC_ORD = [['ersten', 'first'], ['zweiten', 'second'], ['dritten', 'third'], ['vierten', 'fourth'], ['fünften', 'fifth'], ['sechsten', 'sixth']];
-const RCC_IC = {ok:'<path d="M5 12.5l4.5 4.5L19 7"/>', hin:'<circle cx="12" cy="12" r="4"/>'};
+const RCC_IC = {ok:'<path d="M5 12.5l4.5 4.5L19 7"/>', hin:'<path d="M6 12h12"/>'};
 const rccEn = () => lang() === 'en';
 const rccT = (de, en) => rccEn() ? en : de;
 const rccTag = i => (rccEn() ? RC_WD_EN : RC_WD0)[i] || '';
@@ -123,7 +123,7 @@ function rccUrteil(l, r, F, ton){
     F = {...F, n:fl.length, nd:fl.filter(q => q[2] === 1).length};
     const a = F.n === 0 ? T('Die Woche läuft noch, bisher war keine Einheit fällig.', 'The week is still running, no session has been due yet.')
       : F.n === 1 ? (F.nd ? T('Zwischenstand: Die erste Einheit der Woche ist drin.', 'So far: the first session of the week is done.') : T('Zwischenstand: Die erste Einheit der Woche ist noch offen.', 'So far: the first session of the week is still open.'))
-      : T(`Zwischenstand: ${F.nd} von ${F.n} fälligen Einheiten sind drin.`, `So far: ${F.nd} of ${F.n} sessions due are done.`);
+      : T(`Zwischenstand: ${F.nd} von ${F.n} fälligen Einheiten ${F.nd === 1 ? 'ist' : 'sind'} drin.`, `So far: ${F.nd} of ${F.n} sessions due ${F.nd === 1 ? 'is' : 'are'} done.`);
     return {s:[a], namen:[nm], schritt:!x ? T('Lass die Woche ruhig ausklingen.', 'Let the week wind down gently.') : x.key ? T(`Wichtig ist jetzt noch „${nm}“ ${wann}.`, `The one that matters now is “${nm}” ${wann}.`) : T(`Als Nächstes steht „${nm}“ ${wann} an.`, `Next up is “${nm}” ${wann}.`)}; }
   if (l === 4) return {s:[T('Rennwoche: Hier zählt das Rennen, nicht die Zahl der Einheiten.', 'Race week: what counts here is the race, not the number of sessions.')], schritt:T('Gönn dir danach zwei bis drei lockere Tage, bevor es wieder hart wird.', 'Give yourself two or three easy days afterwards before it gets hard again.')};
   if (l === 5) { const mehr = (F.pm > 0 && F.dm > 1.1 * F.pm) || (F.pt > 0 && F.dt > 1.15 * F.pt);
@@ -234,11 +234,11 @@ function rccMusterAlle(W, d0){
   /* B3 und S2: Entkopplung auf Fahrten ab 90 Min. (8 Wochen) */
   { const L = E8.filter(q => rccEkOk(q.e, 5400)).map(q => Math.max(0, q.e.hrc.dec)), med = L.length ? Math.round(rccMed(L) * 10) / 10 : 0;
     M.B3 = {gen:L.length >= 3, a:med, ok:L.length >= 3 && med >= 7}; M.S2 = {gen:L.length >= 3, a:med, ok:L.length >= 3 && med < 5}; }
-  /* B4: die letzten 5 harten Einheiten aus 8 Wochen, mindestens 3 unter dem Ziel (ohne „Zeit fehlte“ und „kürzer und härter“: dort passte die Leistung) */
+  /* B4: die letzten 5 harten Einheiten aus 8 Wochen, mindestens 4 davon vorhanden und mindestens 3 unter dem Ziel (nie „3 deiner letzten 3“) (ohne „Zeit fehlte“ und „kürzer und härter“: dort passte die Leistung) */
   /* Nicht nennen bei Zeichen von Überlastung (ovlSignals, mindestens 2) oder wenn die Folgewoche eine Erholungswoche ist: dann ist Erholung das Thema, nicht der Fitness-Check */
   { const L = E8.filter(q => HARD.includes(q.e.x.t) && q.e.hasP && Array.isArray(q.e.iv) && q.e.iv.length).slice(-5), a = L.filter(q => q.e.verdict === 'under' && !q.e.ivz && !q.e.ivh).length;
     let frei = true; try { const p = S.p; frei = !(ovlSignals().length >= 2 || recWk(p, W + 1) || (p.recW || []).includes(W + 1)); } catch (e) { elog(e); }
-    M.B4 = {gen:frei && L.length >= 5, a, b:L.length, ok:frei && a >= 3}; }
+    M.B4 = {gen:frei && L.length >= 5, a, b:L.length, ok:frei && L.length >= 4 && a >= 3}; }
   /* B5, B6: Tagesstatus der letzten Wochen (nur gespeicherte Wochen), ohne krank und Urlaub */
   { const Wn = []; for (let w = W; w > W - 6 && w >= 1; w--) { const d = tage(w); if (d) Wn.push(d); }
     const all = Wn.flat().filter(q => q[2] < 2), ky = all.filter(q => RCC_KEYT.includes(q[1])), lo = all.filter(q => !RCC_KEYT.includes(q[1])), qK = ky.length ? ky.filter(q => q[2] === 1).length / ky.length : 1, qL = lo.length ? lo.filter(q => q[2] === 1).length / lo.length : 1;
@@ -271,6 +271,9 @@ function rccMuster(W, lage, d0, nurHaken){
 /* → {kopf, txt, schritt} zum gespeicherten Muster */
 function rccMusterTxt(m){
   const T = rccT, tg = m.t != null ? rccTag(m.t) : '', a = m.a, b = m.b, pz = v => rccKo(v) + '\u00a0%';
+  /* Beschädigter Eintrag: fehlen die Zahlen, die der Satz nennt, entfällt das Muster (sonst stünde „undefined von undefined“ da) */
+  const zahl = v => typeof v === 'number' && isFinite(v), br = m.f === 2 ? [] : ['B3', 'S2', 'S3', 'S4'].includes(m.k) ? [a] : [a, b];
+  if (m.k === 'B6' && !tg) return null; if (!br.every(zahl)) return null; if (m.f === 1 && !(m.k === 'B3' ? zahl(m.a0) : zahl(m.a0) && zahl(m.b0))) return null;
   if (m.f === 2) { const t = {B1:T('Deine Leistung fällt inzwischen seltener zum letzten Intervall hin ab.', 'Your power now drops towards the last interval less often.'), B2:T('Deine lockeren Fahrten liegen inzwischen seltener über dem Bereich.', 'Your easy rides are now above the range less often.'),
     B3:T('Auf langen Fahrten steigt dein Puls inzwischen weniger an.', 'On long rides your pulse now climbs less.'), B4:T('Deine Intervalle liegen inzwischen seltener unter dem Ziel.', 'Your intervals are now below target less often.'),
     B5:T('Deine Schlüsseleinheiten kommen inzwischen verlässlicher zustande.', 'Your key sessions now happen more reliably.'), B6:T(`Der ${tg} klappt inzwischen wieder öfter.`, `${tg} is happening more often again.`)}[m.k];

@@ -74,16 +74,18 @@ test('F85 Bergzeit Alpe d’Huez: Prüfwerte der Fachabnahme, über 2 Std., nur 
   near(s(6.08 * 65, 65), 40 * 60 + 17, 4, '6,08 W/kg bei 65 kg → 40:17'); near(s(271, 75), 63 * 60 + 12, 4, '271 W bei 75 kg → 63:12'); near(s(262, 75), 65 * 60 + 29, 4, '262 W bei 75 kg → 65:29');
   ok(s(300, 75) < s(271, 75) && s(271, 80) > s(271, 75), 'mehr Leistung schneller, mehr Gewicht langsamer');
   /* über 60 Min. sinkt die haltbare Leistung: 262 W braucht mehr als im Verhältnis der Leistung */
-  ok(s(120, 90) > 7200, '120 W bei 90 kg: über 2 Std.'); eq([a.$('rgMinTxt')(121), a.$('rgMinTxt')(63), a.$('rgMinTxt')(110)], ['über 2 Std.', '63 Min.', '1:50 Std.']);
+  ok(s(120, 90) > 7200, '120 W bei 90 kg: über 2 Std.'); eq([a.$('rgMinTxt')(121), a.$('rgMinTxt')(63), a.$('rgMinTxt')(110)], ['über 2:00', '1:03', '1:50']); /* Runde 2: Zeiten einheitlich als Std.:Min. */
   /* Block: 245 W, 75 kg */
-  const soll = Math.round(s(245, 75) / 60); let t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Alpe d’Huez'));
-  ok(new RegExp(`etwa ${soll} Min\\.`).test(t), 'große Zahl auf volle Minuten mit „etwa“: ' + t); ok(/Tour-Spitze 2022 39:12/.test(t), t); ok(new RegExp(`Du 2026 ${soll} Min\\.`).test(t), t); ok(/Untrainiert, gerechnet 1:50 Std\./.test(t), t);
+  const hm = mi => Math.floor(mi / 60) + ':' + String(mi % 60).padStart(2, '0'), soll = Math.round(s(245, 75) / 60); let t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Alpe d’Huez'));
+  /* Runde 2 (Design): alle Zeiten als Std.:Min., „etwa“ steht im Satz darunter statt in einer eigenen Zeile */
+  ok(new RegExp(`Zeiten in Std\\.:Min\\. ${hm(soll)} Std\\.`).test(t), 'große Zahl auf volle Minuten: ' + t); ok(/wärst du etwa \d+ Min\. schneller oben|etwa \d+ Min\. schneller oben/.test(t), '„etwa“ im Satz: ' + t);
+  ok(/Tour-Spitze 2022 0:39/.test(t), t); ok(new RegExp(`Du 2026 ${hm(soll)} `).test(t), t); ok(/Untrainiert, gerechnet 1:50 /.test(t), t);
   ok(/Geschätzt aus deiner Schwellenleistung und deinem Gewicht, mit 9 kg Rad und Ausrüstung, ohne Wind\./.test(t), 'Pflichtzeile'); ok(!/Tour-Sieger|Profis/.test(t), 'kein „Tour-Sieger“');
-  ok(new RegExp(`Du 2025 ${Math.round(s(215, 75) / 60)} Min\\.`).test(t), 'Vorjahr mit der Schwelle von Ende 2025 (215 W): ' + t);
+  ok(new RegExp(`Du 2025 ${hm(Math.round(s(215, 75) / 60))} `).test(t), 'Vorjahr mit der Schwelle von Ende 2025 (215 W): ' + t);
   /* über 2 Std. */
-  a.$("S.p.ftpH = [{d:'2025-03-01', v:110}]; S.p.ftp = 110; S.p.weight = 95; S.wf = null; save()"); t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Alpe d’Huez')); ok(/über 2 Std\./.test(t) && !/etwa \d+ Min/.test(t), 'über 2 Std.: ' + t); rgSauber(rgJahr(a, 2026), 'über 2 Std.');
+  a.$("S.p.ftpH = [{d:'2025-03-01', v:110}]; S.p.ftp = 110; S.p.weight = 95; S.wf = null; save()"); t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Alpe d’Huez')); ok(/über 2:00 Std\./.test(t) && !/etwa \d+ Min/.test(t), 'über 2 Std.: ' + t); rgSauber(rgJahr(a, 2026), 'über 2 Std.');
   /* Frauen: gerechnete Weltklasse statt Tour-Spitze */
-  const f = await rgApp({sex:'f'}); t = rgTxt(rgAbschn(rgJahr(f, 2026), 'Alpe d’Huez')); ok(/Alpe d’Huez: du und die Weltklasse/.test(t) && /Weltklasse Frauen, gerechnet etwa 43 Min\./.test(t) && !/Tour-Spitze/.test(t), 'Frauen: ' + t); ok(/Untrainiert, gerechnet über 2 Std\./.test(t), t);
+  const f = await rgApp({sex:'f'}); t = rgTxt(rgAbschn(rgJahr(f, 2026), 'Alpe d’Huez')); ok(/Alpe d’Huez: du und die Weltklasse/.test(t) && /Weltklasse Frauen, gerechnet 0:43 /.test(t) && !/Tour-Spitze/.test(t), 'Frauen: ' + t); ok(/Untrainiert, gerechnet über 2:00/.test(t), t);
   a.noErrors(); f.noErrors();
 });
 
@@ -212,7 +214,7 @@ test('F85 Abschnitte entfallen sauber: ohne Wattmesser, ohne Gewicht, ohne Gesch
   const o = await rgApp({sex:''}); eq(o.$('cmpGroup(S.p)'), '', 'Voraussetzung: keine Vergleichsgruppe'); h = rgJahr(o, 2026); eq(da(h), alle, 'ohne Geschlecht'); t = rgTxt(rgAbschn(h, 'Deine Bestwerte im Vergleich'));
   ok(/Stufen für Erwachsene allgemein/.test(t), t); ok(!/%/.test(t) && !/Weltklasse-Werts/.test(t), 'keine Prozent-Aussage: ' + t); ok(!/Männer|Frauen/.test(t), t);
   /* Mittel der Tabellen: 1 min 520 W / 75 kg = 6,93 W/kg, Grenzen 5,9 und 7,15 → Hobby */
-  ok(/1 Minute 520 W 6,9 W\/kg Stufe Hobby/.test(t), t); t = rgTxt(rgAbschn(h, 'Alpe d’Huez')); ok(/Untrainiert, gerechnet über 2 Std\./.test(t), 'allgemein: untrainiert über 2 Std.: ' + t); rgSauber(h, 'ohne Geschlecht'); o.noErrors();
+  ok(/1 Minute 520 W 6,9 W\/kg Stufe Hobby/.test(t), t); t = rgTxt(rgAbschn(h, 'Alpe d’Huez')); ok(/Untrainiert, gerechnet über 2:00/.test(t), 'allgemein: untrainiert über 2 Std.: ' + t); rgSauber(h, 'ohne Geschlecht'); o.noErrors();
   /* ohne Vorjahr */
   const n = await rgApp({}, {ohneVorjahr:true, ftpH:[{d:'2026-01-05', v:230}, {d:'2026-06-01', v:245}]}); h = rgJahr(n, 2026); eq(da(h), alle.filter(t => !/Vorjahr/.test(t)), 'ohne Vorjahr'); t = rgTxt(h);
   ok(!/2025/.test(t.replace(/01\.01\.2026/g, '')), 'kein Bezug auf 2025: ' + (t.match(/.{50}2025.{30}/) || [''])[0]); ok(/Im Schnitt \d+:\d\d Std\. pro Woche\./.test(t), 'Kopf ohne Vergleich'); rgSauber(h, 'ohne Vorjahr'); n.noErrors();
@@ -229,7 +231,7 @@ test('F85 wenig Daten: eine einzige Fahrt, leeres Jahr, leerer Monat', async () 
   /* sehr kurze Fahrt: unter 10 km keine Route, unter 300 Hm keine Berge */
   a.$("S.arch = [{id:'k', d:'2026-08-15', n:'Kurz', km:6, hm:40, sec:1200, tss:10, np:0}]; save()"); h = rgJahr(a, 2026); rgSauber(h, 'kurze Fahrt'); ok(!rgAbschn(h, 'So weit bist du gefahren') && !rgAbschn(h, 'So hoch bist du geklettert'), 'ohne Route und Berge');
   /* leeres Jahr, leerer Monat */
-  h = rgJahr(a, 2024); t = rgTxt(h); ok(/2024: der Anfang/.test(t) && /noch kaum Fahrten gespeichert/.test(t), t); eq((h.match(/<section/g) || []).length, 1, 'nur der Kopf'); ok(/id="fx-rgk"/.test(h), 'Anker für den Hinweis bleibt'); rgSauber(h, 'leeres Jahr');
+  h = rgJahr(a, 2024); t = rgTxt(h); ok(/bis 31\. Dez\. 2024 Der Anfang/.test(t) && /noch kaum Fahrten gespeichert/.test(t), t); eq((h.match(/<section/g) || []).length, 1, 'nur der Kopf'); ok(/id="fx-rgk"/.test(h), 'Anker für den Hinweis bleibt'); rgSauber(h, 'leeres Jahr');
   h = rgMonat(a, '2026-02'); t = rgTxt(h); ok(/Februar 2026 Ein ruhiger Monat/.test(t) && /keine Fahrten gespeichert/.test(t), t); rgSauber(h, 'leerer Monat');
   a.$('S.arch = []; save()'); rgSauber(rgJahr(a, 2026), 'ohne Archiv'); rgSauber(rgMonat(a, '2026-11'), 'ohne Archiv, Monat'); eq(a.$('elogRead().length'), 0, 'Fehlerprotokoll leer'); a.noErrors();
 });

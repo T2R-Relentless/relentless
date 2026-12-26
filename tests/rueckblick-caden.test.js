@@ -290,19 +290,22 @@ test('F86 Muster B1 und B2: Intervalle fallen ab, lockere Fahrten zu hart – mi
 
 test('F86 Muster B4: Intervalle wiederholt unter dem Ziel → Fitness-Check; entfällt vor einer Erholungswoche und bei Zeichen von Überlastung', async () => {
   const unter = (x, i) => rkExe(x, i, {...RK_THR, e:RK_UNTER});
-  /* Woche 4 eine, Woche 5 zwei harte Einheiten unter dem Ziel; Woche 6 ist keine Erholungswoche */
-  const a = await rkApp(6, (x, v) => { if (v === 4) unter(x, 1); if (v === 5) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); });
+  /* Wochen 4 und 5 je zwei harte Einheiten unter dem Ziel; Woche 6 ist keine Erholungswoche.
+     Runde 2 (Entscheidung Leitung): B4 braucht mindestens 4 harte Einheiten im Fenster, davon 3 unter dem Ziel; „3 deiner letzten 3“ gibt es nicht mehr */
+  const a = await rkApp(6, (x, v) => { if (v === 4 || v === 5) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); });
   eq(a.$('recWk(S.p, 6)'), false); let I = rkI(a, 5);
-  eq(I.m, {kopf:'Daran kannst du arbeiten:', txt:'In 3 deiner letzten 3 harten Einheiten lagen die Intervalle unter dem Ziel.', k:'B4'}); eq(I.schritt, 'Mach einen Fitness-Check, dann passen die Vorgaben wieder zu dir.'); a.noErrors();
-  /* dieselben drei Einheiten in den Wochen 2 und 3, danach folgt die Erholungswoche 4 → kein B4 */
-  const b = await rkApp(4, (x, v) => { if (v === 2) unter(x, 1); if (v === 3) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); });
+  eq(I.m, {kopf:'Daran kannst du arbeiten:', txt:'In 4 deiner letzten 4 harten Einheiten lagen die Intervalle unter dem Ziel.', k:'B4'});
+  /* nur drei harte Einheiten im Fenster, alle unter dem Ziel → zu wenig für B4 */
+  const a3 = await rkApp(6, (x, v) => { if (v === 4) unter(x, 1); if (v === 5) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); }); ok(!rkI(a3, 5).m || rkI(a3, 5).m.k !== 'B4', 'drei von drei reicht nicht: ' + JSON.stringify(rkI(a3, 5).m)); a3.noErrors(); eq(I.schritt, 'Mach einen Fitness-Check, dann passen die Vorgaben wieder zu dir.'); a.noErrors();
+  /* dieselben vier Einheiten in den Wochen 2 und 3, danach folgt die Erholungswoche 4 → kein B4 */
+  const b = await rkApp(4, (x, v) => { if (v === 2 || v === 3) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); });
   eq(b.$('recWk(S.p, 4)'), true); I = rkI(b, 3); ok(!I.m || I.m.k !== 'B4', 'vor der Erholungswoche: ' + JSON.stringify(I.m)); ok(!/Fitness-Check/.test(I.schritt), I.schritt); b.noErrors();
   /* Überlastung: zwei Zeichen (zwei harte Einheiten in 14 Tagen nicht wie geplant, an 4 von 10 Tagen müde oder platt) → kein B4 */
-  const c = (await rkFall(5, x => { unter(x, 1); unter(x, 3); rkHak(x, RK_ALLE); x.$("[0, 2, 4, 5].forEach(i => { S.plan[i] = {...S.plan[i], feel:'tired'}; }); Object.values(S.p.exe).forEach(e => { e.at = Date.now(); }); save()"); }, (x, v) => { if (v === 4) unter(x, 1); rkHak(x, RK_ALLE); })).a;
+  const c = (await rkFall(5, x => { unter(x, 1); unter(x, 3); rkHak(x, RK_ALLE); x.$("[0, 2, 4, 5].forEach(i => { S.plan[i] = {...S.plan[i], feel:'tired'}; }); Object.values(S.p.exe).forEach(e => { e.at = Date.now(); }); save()"); }, (x, v) => { if (v === 4) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); })).a;
   ok(c.$('ovlSignals().length') >= 2, 'Voraussetzung: zwei Zeichen von Überlastung, waren ' + c.$('ovlSignals().length')); I = rkI(c, 5);
   ok(!I.m || I.m.k !== 'B4', 'bei Überlastung: ' + JSON.stringify(I.m)); ok(!/Fitness-Check/.test(I.schritt), I.schritt); c.noErrors();
   /* Gegenprobe auf demselben Weg ohne die müden Tage: B4 wird genannt */
-  const d = (await rkFall(5, x => { unter(x, 1); unter(x, 3); rkHak(x, RK_ALLE); }, (x, v) => { if (v === 4) unter(x, 1); rkHak(x, RK_ALLE); })).a; eq((rkI(d, 5).m || {}).k, 'B4', 'ohne Überlastung');
+  const d = (await rkFall(5, x => { unter(x, 1); unter(x, 3); rkHak(x, RK_ALLE); }, (x, v) => { if (v === 4) { unter(x, 1); unter(x, 3); } rkHak(x, RK_ALLE); })).a; eq((rkI(d, 5).m || {}).k, 'B4', 'ohne Überlastung');
 });
 
 test('F86 Muster B5 und B6 für Nutzer, die nur abhaken: ab 4 gespeicherten Wochen, vorher nichts', async () => {
@@ -391,17 +394,18 @@ test('F86 Coach aus: keine Karte und die bisherigen Sätze; mit Karte nennt der 
   const kopf = a => rkTxt(a.w.document.querySelector('#app section.panel'));
   /* volle Woche */
   const a = await rkApp(2); rkHak(a, RK_ALLE); rkZu(a, 2); ok(rkSeite(a, 2), 'Karte da'); let k = kopf(a);
-  ok(/4 von 4 Einheiten, 6:33 Std\./.test(k), 'Kopf mit Zahlen: ' + k); ok(!/Lehrbuch|entsteht Form|stark|Tipp:/.test(k), 'Kopf ohne Wertung: ' + k);
+  /* Runde 2 (Design): mit Karte wiederholt der Kopf die Kachelzahlen nicht mehr als Satz; es bleibt höchstens ein Satz, der Neues sagt */
+  ok(/4\/4\s*Einheiten/.test(k) && !/4 von 4 Einheiten/.test(k), 'Zahlen nur in den Kacheln: ' + k); ok(!/Lehrbuch|entsteht Form|stark|Tipp:|Woche in Folge/.test(k), 'Kopf ohne Wertung: ' + k);
   ok(/^Coach Caden/.test(rkTxt(rkSeite(a, 2))) && /Deine Woche/.test(rkTxt(rkSeite(a, 2))), 'Kartenkopf');
   a.$('S.coach = {...(S.coach || {}), on:false}; save()'); eq(rkSeite(a, 2), null, 'Coach aus: keine Karte'); k = kopf(a);
   ok(/Genau so entsteht Form|Eine Woche wie aus dem Lehrbuch/.test(k), 'alter Satz steht wieder: ' + k);
   a.$('S.coach = {...S.coach, on:true}; save()'); ok(rkSeite(a, 2), 'wieder an: Karte da'); a.noErrors();
   /* schwache Woche: Tipp-Satz nur ohne Karte */
-  const b = await rkApp(2); rkHak(b, [2]); rkZu(b, 2); ok(rkSeite(b, 2)); k = kopf(b); ok(/1 von 4 Einheiten, 2:00 Std\./.test(k), k); ok(!/Tipp:|Weniger als geplant|jede Einheit zählt/.test(k), 'kein Urteil im Kopf: ' + k);
+  const b = await rkApp(2); rkHak(b, [2]); rkZu(b, 2); ok(rkSeite(b, 2)); k = kopf(b); ok(/1\/4\s*Einheiten/.test(k) && !/1 von 4 Einheiten/.test(k), k); ok(!/Tipp:|Weniger als geplant|jede Einheit zählt/.test(k), 'kein Urteil im Kopf: ' + k);
   b.$('S.coach = {...(S.coach || {}), on:false}; save()'); rkSeite(b, 2); k = kopf(b); ok(/Weniger als geplant, aber jede Einheit zählt für deine Form\./.test(k) && /Tipp: Leg dir für nächste Woche/.test(k), 'alte Sätze: ' + k); b.noErrors();
   /* Krankheitswoche und laufende Woche */
-  const c = await rkApp(2); rkHak(c, [2, 3]); c.$("feelDay(1, 'sick')"); k = (rkSeite(c, 2), kopf(c)); ok(/Du warst diese Woche einen Tag krank\./.test(k) && !/Gut, dass du pausiert hast|richtige Entscheidung/.test(k), 'krank, laufend: ' + k);
-  const d = await rkApp(2); rkHak(d, [1]); rkSeite(d, 2); k = kopf(d); ok(/Bisher 1 von 4 Einheiten, 0:48 Std\./.test(k), 'laufend: ' + k); c.noErrors(); d.noErrors();
+  const c = await rkApp(2); rkHak(c, [2, 3]); c.$("feelDay(1, 'sick')"); k = (rkSeite(c, 2), kopf(c)); ok(!/Du warst diese Woche|Gut, dass du pausiert hast|richtige Entscheidung/.test(k), 'krank, laufend: kein Satz, der Kachel oder Caden wiederholt: ' + k);
+  const d = await rkApp(2); rkHak(d, [1]); rkSeite(d, 2); k = kopf(d); ok(/1\/4\s*Einheiten/.test(k) && !/Bisher 1 von 4/.test(k), 'laufend: ' + k); c.noErrors(); d.noErrors();
   /* ausgeschalteter Coach hält kein Muster als genannt fest */
   const e = await rkApp(2); e.$('S.coach = {...(S.coach || {}), on:false}; save()'); for (let w = 2; w <= 5; w++) { e.setNow(rkTag(w, 6)); e.page(null); rkHak(e, RK_ALLE); } rkZu(e, 5);
   ok(Object.values(e.$('S.p.rccW.w')).every(o => !o.m), 'Coach aus: kein Muster gespeichert'); ok(Object.keys(e.$('S.p.rccW.w')).length >= 4, 'Lage und Tagesstatus werden trotzdem festgehalten'); e.noErrors();
