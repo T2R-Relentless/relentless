@@ -119,6 +119,8 @@ const DYK = [
   ['bkcloud', 'Deine Pläne auch auf Tablet oder neuem Handy: Speichere die Sicherung in deiner eigenen Cloud, etwa iCloud Drive, Google Drive oder OneDrive, und lade sie auf dem anderen Gerät. Die App schickt dabei nichts an einen Server.', 'So geht’s', "bkCloudGo()", () => !!S.p],
   /* F59, F60: Auswertung nach jeder eingelesenen Fahrt in „Dein Coach“; der Knopf öffnet die Karte und führt zu den Daumen (sonst zu den Coach-Kennzahlen) */
   ['dfx', 'Nach jeder eingelesenen Fahrt steht in „Coach Caden“ auf „Heute“ deine Auswertung: was du gefahren bist, wie die App es einordnet und wie es weitergeht. Mit Daumen hoch oder runter sagst du, ob es hilfreich war; das zählt nur auf deinem Gerät.', 'Zur Auswertung', "dykDfx()", () => !!S.p && coOn()],
+  /* F87: Befunde von Caden; der Knopf führt zum ersten Satz in der Karte und klappt ihn auf */
+  ['cbf', 'Caden sagt dir auf „Heute“ jetzt mit Zahlen, was sich bei dir tut: in deinen letzten Fahrten, auf dem Weg zum Event und bei der Erholung. Tippe auf einen Satz, dann siehst du, woher die Zahl kommt.', 'Zu Cadens Analyse', "dykCbf()", () => !!S.p && coOn() && !hsAusL().includes('coach')],
   /* F60: Coach-Karte minimieren; der Knopf führt zum Pfeil in der Kopfzeile der Karte */
   ['comin', 'Brauchst du den Coach auf „Heute“ gerade nicht, verkleinere die Karte mit dem Pfeil oben rechts auf eine Zeile. Gibt es einen Vorschlag oder einen wichtigen Hinweis, öffnet sie sich von selbst.', 'Zum Pfeil', "dykCoMin()", () => !!S.p && coOn() && !hsAusL().includes('coach')],
   /* F61: Startseite anpassen; der Knopf führt zum Knopf „Startseite anpassen“ unten auf „Heute“ */

@@ -11,6 +11,8 @@
    F60: Coach-Karte minimiert (S.coach.min: 1 minimiert, 0 offen) und die Kennungen der schon gemerkten Fälle (S.coach.minAuf; je Fall öffnet
    sich die Karte höchstens einmal von selbst) stehen ebenfalls in S.coach. Beim Laden wird nichts umgeschrieben: Ältere Sicherungen ohne
    die Felder (und jeder andere Wert als 1) zeigen die Karte offen (coMinAn), coMinSt räumt min und minAuf erst beim nächsten Fall auf.
+   F87: Befunde von Caden (S.coach.bef = {d, k, l}, Tag und Stand der letzten Anzeige je Befund) stehen ebenfalls in S.coach. Beim Lesen prüft
+   cbfSt (48s) sie; ältere Sicherungen ohne das Feld laden wie bisher (noch nichts gezeigt).
    F42: Die automatischen Entlastungen (S.ae, mit vorheriger Einheit für „Rückgängig“) und der Schalter S.coach.auto stehen im
    Zustand und damit in der Sicherungsdatei; Sicherungen ohne S.ae laden unverändert (aeSt legt den Speicher bei Bedarf an).
    F43: Zustimmung zum Fitness-Steckbrief (S.coach.fitOk = {at, v:1}) und Ablehnung (S.coach.fitNo) stehen ebenfalls in S.coach;

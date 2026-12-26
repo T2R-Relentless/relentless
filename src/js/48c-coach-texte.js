@@ -267,6 +267,7 @@ function coReport(pk, r, o){
     try { const k = coKern(pk, r, ctx); rep.kern = k.t; rep.kernId = k.id; } catch (er) { elog(er); rep.kern = ''; rep.kernId = ''; }
     if (!calm && pk.naechste) rep.teaser = coFill(g(T.teaser), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin});
     if (evT === 1 && rep.insight) rep.insight = L ? rep.insight.replace(/\b1 days\b/, '1 day') : rep.insight.replace(/\b1 Tage\b/, '1 Tag');
+    rep.mehrI = rep.insight; /* F87: Fassung für die Karte, unten ohne Trend- und Formsatz */
     rep.calm = !!calm; rep.rule = r.id; rep.anr = calm ? null : coAnrIn(rep.spruch); rep.used = ctx.used; rep.words = coWords(rep.insight) + coWords(rep.einheit) + coWords(rep.spruch);
     return rep;
   };
@@ -291,7 +292,7 @@ function coReport(pk, r, o){
   }
   /* ---- Insight: (1) Trend bzw. Neuling/Lücke/Stunden, (2) Form (+ Morgen am Ruhetag), (3) Ausblick ---- */
   const rest = !e, stg = f && f.frische != null ? coFS(f.frische) : null, lim84 = dt < 84, quiet = I.taper || I.rec;
-  let s1 = '', s2 = '', s2a = '', s2b = '', s3 = '';
+  let s1 = '', s2 = '', s2a = '', s2b = '', s3 = '', trend = false; /* trend: s1 ist der Trendsatz (F87: nicht unter „Mehr“) */
   if (I.lucke) s1 = g(T.luecke);
   else if (dt < 7) s1 = g(T.neu);
   else if (dt >= 126 && f && f.fitnessVor28Tagen != null) {
@@ -299,7 +300,7 @@ function coReport(pk, r, o){
     const r01 = c.r01 && ddiff(c.r01, today) <= 21, m56 = k === '0' && !quiet && !I.noData && coFT56(f.fitness, f.fitnessVor56Tagen);
     const arr = m56 ? (r01 ? T.ft.mp : gt(T.ft.m56, tk)) : k === 'm' && quiet ? T.ft.mg : k === 'm' && r01 ? T.ft.mp : gt(T.ft[k], tk);
     if (o.cap) o.cap.trend = m56 ? (r01 ? 'sinkt nach Pause' : 'sinkt') : {pp:'steigt deutlich', p:'steigt leicht', 0:'hält'}[k] || (quiet ? 'sinkt gewollt' : r01 ? 'sinkt nach Pause' : 'sinkt');
-    s1 = g(vv('ft', arr)); if (rest && tk === 'k' && (k === 'pp' || k === 'p')) s1 = s1.replace(/\.$/, g(T.rtStay));
+    trend = true; s1 = g(vv('ft', arr)); if (rest && tk === 'k' && (k === 'pp' || k === 'p')) s1 = s1.replace(/\.$/, g(T.rtStay));
   } else if (dt >= 14 && pk.zeit && pk.zeit.stdLetzteWoche != null) { if (o.cap) o.cap.stunden = {diese:coR(pk.zeit.stdDieseWoche, 2), letzte:coR(pk.zeit.stdLetzteWoche, 2)}; s1 = coFill(g(gt(T.zeit, tk)), {std:coNum(pk.zeit.stdDieseWoche, Lc), stdVor:coNum(pk.zeit.stdLetzteWoche, Lc)}); }
   if (!I.lucke && dt >= 7) {
     const FW = {5:'sehr frisch', 4:'frisch', 3:'ausgewogen', 2:'müde', 1:'sehr müde'};
@@ -420,6 +421,9 @@ function coReport(pk, r, o){
   /* Unter 60 Wörtern: Kraft/Mobilität und die Einheit von morgen ergänzen (nur Platzhalter aus dem Paket) */
   if (rep.words < 60 && e && !I.fertig && r.id !== 'VL4') { const more = []; if (pk.kraft) more.push(coFill(g(T.rtKraft), {kraft:g(T.kraftW[pk.kraft])})); if (pk.naechste) more.push(coFill(g(T.rt[tk][1]), {next:qq(tn(coTr(pk.naechste.titel, Lc))), nextDauer:pk.naechste.dauerMin}));
     for (const m of more) { if (rep.words >= 60 || !m) break; const i = ein.length - (r.id === 'R5a' ? 1 : 0), E2 = ein.slice(); E2.splice(i, 0, m); const r2 = fin(insOf(parts), E2, spr, false); if (r2.words <= 80) { ein = E2; rep = r2; } } }
+  /* F87: Trend- und Formsatz (samt Anhang und „morgen“) stehen nicht mehr in der Karte, dort übernehmen die Befunde (48s). rep.insight und o.cap bleiben
+     vollständig: Steckbrief und KI-Spruch bauen darauf auf. */
+  { const M = insOf(parts.filter(q => !(q[0] === 2 || q[0] === 5 || (q[0] === 1 && trend)))).join(' ').replace(/\{name\}/g, name); rep.mehrI = evT === 1 ? (L ? M.replace(/\b1 days\b/, '1 day') : M.replace(/\b1 Tage\b/, '1 Tag')) : M; }
   return rep;
 }
 

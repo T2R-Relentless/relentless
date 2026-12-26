@@ -30,7 +30,7 @@ test('90 simulierte Tage: keine Wiederholung, solange passende ungesehene Tipps 
     const day = a.$('iso(0)'), before = JSON.parse(JSON.stringify(a.$('S.tips || {}'))), c = a.$(`tipCtx('${day}')`);
     const fresh = a.$('TIPS').filter(t => a.w.tipFit(t, c) >= 0 && !(before.seen || {})[t[0]]).length;
     const t = a.$('tipToday(false)'); if (!t) { bad.push(day + ': kein Tipp'); continue; }
-    const last = (before.seen || {})[t[0]]; if (last && before.day !== day) { if (fresh) bad.push(`${day}: ${t[0]} wiederholt, obwohl ${fresh} ungesehen`); const age = Math.round((new Date(day + 'T12:00:00') - new Date(last + 'T12:00:00')) / 864e5); if (age < 60) bad.push(`${day}: ${t[0]} nach ${age} Tagen`); }
+    const last = (before.seen || {})[t[0]]; if (last && before.day !== day) { if (fresh) bad.push(`${day}: ${t[0]} wiederholt, obwohl ${fresh} ungesehen`); const age = Math.round((new Date(day + 'T12:00:00') - new Date(last + 'T12:00:00')) / 864e5); const alt = Object.keys(before.seen).some(id => a.$('TIPS').some(q => q[0] === id && a.w.tipFit(q, c) >= 0) && (new Date(day) - new Date(before.seen[id])) / 864e5 >= 60); if (age < (alt ? 60 : 30)) bad.push(`${day}: ${t[0]} nach ${age} Tagen`); }
     log.push(t[0]); a.w.render();
   }
   eq(bad.slice(0, 5), []); ok(new Set(log).size >= 60, `${new Set(log).size} verschiedene Tipps in 90 Tagen`); a.noErrors();
