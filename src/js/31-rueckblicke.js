@@ -104,12 +104,13 @@ function rcGoalLine(ds){
   return p.goal === 'ftp' ? `Dein Ziel: ${p.ftpTarget} W FTP bis ${fmt(p.endDate)}, aktuell ${p.ftp} W.` : `Dein Ziel läuft bis ${fmt(p.endDate)}.`;
 }
 /* ---------- Woche ---------- */
-/* ohneTipp (F86): mit Cadens Karte entfällt der Tipp-Satz, den Schritt nennt dann Caden */
-function rcWeekLines(r, ohneTipp){
+/* caden (F86): Steht Cadens Karte darunter, nennt der Kopf nur Zahlen ohne Wertung; Urteil, Lob und Tipp kommen dann von Caden */
+function rcWeekLines(r, caden){
   const p = S.p, k = 'w' + r.w + p.start, pc = r.n ? r.nd / r.n : r.ak ? 0 : 1, L = [], rides = rcRides(r.from, r.to), s = rcSum(rides);
   const ev = rcEvals().filter(e => e.day >= r.from && e.day <= r.to && rcEvGefahren(e)).sort((a, b) => b.score - a.score)[0];
   const xr = rcExtras().filter(e => e.day >= r.from && e.day <= r.to), prs = rcPrs(r.from, r.to), st = rcStreak(), prev = wdAnz(rcWeeks().find(q => q.w === r.w - 1));
-  if (r.sick) L.push(pickV([`Du warst diese Woche ${r.sick === 1 ? 'einen Tag' : r.sick + ' Tage'} krank. Gut, dass du pausiert hast.`, `${r.sick === 1 ? 'Ein Krankheitstag hat' : r.sick + ' Krankheitstage haben'} die Woche gebremst. Pause war die richtige Entscheidung.`], k));
+  if (caden) L.push(`<span data-noi18n>${r.sick ? wkL(`Du warst diese Woche ${r.sick === 1 ? 'einen Tag' : r.sick + ' Tage'} krank.`, `You were ill for ${r.sick === 1 ? 'one day' : r.sick + ' days'} this week.`) : wkL(`${r.live ? 'Bisher ' : ''}${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std.`, `${r.live ? 'So far ' : ''}${r.nd} of ${r.n} sessions, ${rcH(r.dm * 60)} h.`)}</span>`);
+  else if (r.sick) L.push(pickV([`Du warst diese Woche ${r.sick === 1 ? 'einen Tag' : r.sick + ' Tage'} krank. Gut, dass du pausiert hast.`, `${r.sick === 1 ? 'Ein Krankheitstag hat' : r.sick + ' Krankheitstage haben'} die Woche gebremst. Pause war die richtige Entscheidung.`], k));
   else if (pc >= .95) L.push(pickV([`Alle ${r.n} Einheiten erledigt, ${rcH(r.dm * 60)} Std. im Sattel. Genau so entsteht Form.`, `${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Eine Woche wie aus dem Lehrbuch.`], k));
   else if (pc >= .7) L.push(`${r.nd} von ${r.n} Einheiten und ${rcH(r.dm * 60)} Std. Das Wichtigste der Woche ist drin.`);
   else if (r.nd) L.push(`${r.nd} von ${r.n} Einheiten, ${rcH(r.dm * 60)} Std. Weniger als geplant, aber jede Einheit zählt für deine Form.`);
@@ -119,8 +120,8 @@ function rcWeekLines(r, ohneTipp){
   else if (s.n && rides.length) { const lg = [...rides].sort((a, b) => b.sec - a.sec)[0]; if (lg.sec >= 5400) L.push(`Längste Fahrt: ${rcN(lg.n)}, ${rcKm(lg.km)} km in ${rcH(lg.sec)} Std.`); }
   if (xr.length) L.push(`Dazu ${xr.length === 1 ? 'eine Zusatzfahrt' : xr.length + ' Zusatzfahrten'} mit ${rcH(xr.reduce((q, e) => q + e.sec, 0))} Std.`);
   if (!r.sick && st.cur >= 3 && pc >= .8) L.push(`Das ist deine ${st.cur}. Woche in Folge mit mindestens 80 %.`);
-  else if (!r.sick && prev && prev.n && pc > prev.nd / prev.n + .15) L.push('Deutlich mehr umgesetzt als in der Woche davor, stark.');
-  else if (!r.sick && pc < .6 && !ohneTipp) L.push('Tipp: Leg dir für nächste Woche die zwei wichtigsten Einheiten fest in den Kalender, der Rest ist Bonus.');
+  else if (!r.sick && !caden && prev && prev.n && pc > prev.nd / prev.n + .15) L.push('Deutlich mehr umgesetzt als in der Woche davor, stark.');
+  else if (!r.sick && pc < .6 && !caden) L.push('Tipp: Leg dir für nächste Woche die zwei wichtigsten Einheiten fest in den Kalender, der Rest ist Bonus.');
   return L.slice(0, 4);
 }
 /* ---------- Monat ----------
