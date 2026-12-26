@@ -92,7 +92,8 @@ test('F26: Fahrertyp für typische Profile und die Nutzerwerte', async () => {
   eq(T({5:950, 60:640, 300:420, 1200:300, 3600:270}), 'Puncheur');
   eq(T({5:900, 60:480, 300:370, 1200:350, 3600:335}, 78), 'Zeitfahrer');
   eq(T({5:700, 60:380, 300:300, 1200:280, 3600:265}, 58), 'Kletterer');
-  eq(T({5:1270, 60:620, 300:354, 1200:305, 3600:293}), 'Allrounder'); /* F85: Stufen linear nach der Tabelle; das frühere Beispiel (5 s 1340, 1 min 705 W) ist damit ein Puncheur */
+  /* F88: 5 s und 1 min neu geeicht. Ausgeglichen ist jetzt 5 s 1010 W (13,5 W/kg), 1 min 532 W (7,1); das frühere Beispiel mit 1270 W über 5 s ist ein Sprinter, das mit 705 W über 1 min bleibt Puncheur */
+  eq(T({5:1010, 60:532, 300:354, 1200:305, 3600:293}), 'Allrounder'); eq(T({5:1270, 60:620, 300:354, 1200:305, 3600:293}), 'Sprinter');
   eq(T({5:1340, 60:705, 300:345, 1200:296, 3600:281}), 'Puncheur');
   const [u, C] = typ({...LP_U}); R.mmType = u ? u.txt : '–'; R.mmCats = Object.entries(C).map(([k, x]) => k + ' ' + (x ? x.lv : '–')).join(', ');
   ok(u && /Potenzial|ausgeglichen/.test(u.txt), 'Satz zum Fahrertyp: ' + (u && u.txt));
@@ -162,14 +163,15 @@ test('Hinweise und Neuigkeiten zu F26', async () => {
 
 /* F85: Korrektur der Stufen. Vorher wurde die Grenze der Schwelle mit einem Verhältnis multipliziert und lag bei 5 s und 1 min bis 17 % über der
    Tabelle (Männer, 1 min, „gut trainiert“ ab 9,21 statt 7,9 W/kg). Soll: die Tabelle der Fachregeln (Allen, Coggan, McGregor 2019), linear dazwischen. */
-const LP_TAB = {m:{5:[12.6, 15.9, 19.5, 23.2, 25.2], 60:[6.6, 7.9, 9.3, 10.7, 11.5], 300:[3.2, 4.4, 5.6, 6.9, 7.6], 1200:[2.7, 3.8, 4.9, 6.1, 6.7], 3600:[2.6, 3.6, 4.7, 5.8, 6.4]},
-  f:{5:[9.8, 12.5, 15.2, 18.1, 19.4], 60:[5.2, 6.4, 7.5, 8.7, 9.3], 300:[2.6, 3.7, 4.8, 6.1, 6.6], 1200:[2.2, 3.3, 4.3, 5.5, 6.0], 3600:[2.1, 3.1, 4.1, 5.2, 5.7]}};
+/* F88: 5 s und 1 min unten und in der Mitte an Felddaten angepasst (f88-stufengrenzen-fachregeln); 5 min, 20 min und Schwelle unverändert */
+const LP_TAB = {m:{5:[7.7, 12.1, 17.1, 23.2, 25.2], 60:[4.5, 6.5, 8.7, 10.7, 11.5], 300:[3.2, 4.4, 5.6, 6.9, 7.6], 1200:[2.7, 3.8, 4.9, 6.1, 6.7], 3600:[2.6, 3.6, 4.7, 5.8, 6.4]},
+  f:{5:[6.0, 9.5, 13.3, 18.1, 19.4], 60:[3.5, 5.3, 7.0, 8.7, 9.3], 300:[2.6, 3.7, 4.8, 6.1, 6.6], 1200:[2.2, 3.3, 4.3, 5.5, 6.0], 3600:[2.1, 3.1, 4.1, 5.2, 5.7]}};
 test('F85: mmBounds trifft die Tabelle der Fachregeln (Männer, Frauen; 5 s, 1 min, 5 min, 20 min, Schwelle), ohne Geschlecht das Mittel', async () => {
   const a = await boot(); makePlan(a, lpDat()); const B = (t, g) => { const b = a.$('mmBounds')(t, g); return [b.b[1], b.b[3], b.b[5], b.b[7], b.top]; };
   for (const g of ['m', 'f']) for (const t of [5, 60, 300, 1200, 3600]) B(t, g).forEach((v, i) => near(v, LP_TAB[g][t][i], 1e-9, `${g}, ${t} s, Spalte ${i + 1}`));
   for (const t of [5, 60, 300, 1200, 3600]) B(t, '').forEach((v, i) => near(v, (LP_TAB.m[t][i] + LP_TAB.f[t][i]) / 2, 1e-9, `ohne Geschlecht, ${t} s, Spalte ${i + 1}`));
   for (const g of [undefined, null, 'x']) eq(a.$('mmBounds')(60, g), a.$('mmBounds')(60, ''), 'unbekannte Angabe wie keine');
-  near(a.$('mmBounds')(60, 'm').b[3], 7.9, 1e-9, 'Männer, 1 min, „gut trainiert“ ab 7,9 W/kg (vorher 9,21)');
+  near(a.$('mmBounds')(60, 'm').b[3], 6.5, 1e-9, 'Männer, 1 min, „gut trainiert“ ab 6,5 W/kg (F85: 7,9; davor 9,21)');
   /* alle Dauern der Kurve: acht Grenzen steigen an, Skalenende darüber; kürzere Dauer hat nie die niedrigere Grenze */
   const D = a.$('MM_D').filter(t => t <= 3600);
   for (const g of ['m', 'f', '']) { let vor = null; for (const t of D) { const b = a.$('mmBounds')(t, g); eq(b.b.length, 8); ok(b.b[0] === 0 && b.b.every((v, i) => !i || v > b.b[i - 1]) && b.top > b.b[7], `${g || 'ohne'}, ${t} s: Grenzen steigen`);
@@ -177,6 +179,33 @@ test('F85: mmBounds trifft die Tabelle der Fachregeln (Männer, Frauen; 5 s, 1 m
   /* zwischen den Eckzeilen linear auf der logarithmischen Zeitachse: 30 s liegt zwischen 5 s und 1 min, bei log(30/5) / log(60/5) = 72,1 % des Wegs */
   const f = Math.log(30 / 5) / Math.log(60 / 5); B(30, 'm').forEach((v, i) => near(v, LP_TAB.m[5][i] + (LP_TAB.m[60][i] - LP_TAB.m[5][i]) * f, 1e-9, '30 s, Spalte ' + (i + 1)));
   /* Kategorie des Leistungsprofils an der Grenze */
-  eq(a.$('mmScore')(7.9, 60, 'm').k, 3, 'genau 7,9 W/kg: „gut trainiert“'); eq(a.$('mmScore')(7.89, 60, 'm').k, 2); eq(a.$('mmScore')(9.21, 60, 'm').k, 4, '9,21 W/kg ist inzwischen „sehr gut trainiert“');
+  eq(a.$('mmScore')(6.5, 60, 'm').k, 3, 'genau 6,5 W/kg: „gut trainiert“'); eq(a.$('mmScore')(6.49, 60, 'm').k, 2); eq(a.$('mmScore')(7.9, 60, 'm').k, 4, '7,9 W/kg ist inzwischen „sehr gut trainiert“'); eq(a.$('mmScore')(9.21, 60, 'm').k, 5, '9,21 W/kg: „Amateur-Elite“');
   eq(a.$('mmScore')(2.59, 3600, 'm').lv, 1, 'unter 2,6 W/kg an der Schwelle: Einstieg'); eq(a.$('MM_LV')[0], ['Einstieg', 'Entry']); a.noErrors();
+});
+
+/* F88: Stufengrenzen für 5 s und 1 min neu geeicht (Felddaten Cycling Analytics 2018). Die acht Kategorien liegen linear zwischen den Stützstellen,
+   im selben Verhältnis wie bei der Schwelle: Kategorie 2 auf halbem Weg zwischen 1 und 3, Kategorie 4 und 6 bei 6/11 des Wegs (Männer). */
+test('F88: acht Kategorien für 5 s und 1 min, Zwischenkategorien linear, Stützstellen genau, 5 min bis Schwelle unverändert, Quelle genannt', async () => {
+  const a = await boot(); makePlan(a, lpDat()); const b = (t, g) => a.$('mmBounds')(t, g).b, z = 6 / 11;
+  const soll = {m:{5:[0, 7.7, 9.9, 12.1, 12.1 + 5 * z, 17.1, 17.1 + 6.1 * z, 23.2], 60:[0, 4.5, 5.5, 6.5, 6.5 + 2.2 * z, 8.7, 8.7 + 2 * z, 10.7]},
+    f:{5:[0, 6.0, 7.75, 9.5, 11.4, 13.3, 13.3 + 4.8 * 5 / 11, 18.1], 60:[0, 3.5, 4.4, 5.3, 6.15, 7.0, 7.0 + 1.7 * 5 / 11, 8.7]}};
+  for (const g of ['m', 'f']) for (const t of [5, 60]) b(t, g).forEach((v, i) => near(v, soll[g][t][i], 1e-9, `${g}, ${t} s, Kategorie ${i}`));
+  /* Stützstellen ohne Rundungsrest: genau der Tabellenwert */
+  for (const g of ['m', 'f']) for (const t of [5, 60, 300, 1200]) [1, 3, 5, 7].forEach((k, i) => eq(b(t, g)[k], LP_TAB[g][t][i], `${g}, ${t} s, Kategorie ${k} genau`));
+  /* unverändert gegenüber F85 */
+  [0, 3.2, 3.8, 4.4, 4.4 + 1.2 * z, 5.6, 5.6 + 1.3 * z, 6.9].forEach((v, i) => near(b(300, 'm')[i], v, 1e-9, '5 min, Kategorie ' + i)); [3.2, 4.4, 5.6, 6.9].forEach((v, i) => eq(b(300, 'm')[1 + 2 * i], v)); [2.7, 3.8, 4.9, 6.1].forEach((v, i) => eq(b(1200, 'm')[1 + 2 * i], v));
+  eq(b(3600, 'm'), [0, 2.6, 3.1, 3.6, 4.2, 4.7, 5.3, 5.8]); eq(b(3600, 'f'), [0, 2.1, 2.6, 3.1, 3.6, 4.1, 4.6, 5.2]); eq(a.$('MM_REF.top'), {m:6.4, f:5.7});
+  /* 2 min liegt glatt zwischen 1 min und 5 min: log(120/60) / log(300/60) = 43,1 % des Wegs */
+  const f = Math.log(2) / Math.log(5); [4.5, 6.5, 8.7, 10.7].forEach((v, i) => near(b(120, 'm')[1 + 2 * i], v + (LP_TAB.m[300][i] - v) * f, 1e-9, '2 min, Spalte ' + (i + 1)));
+  /* Stufen der Leistungsprofil-Seite (MM_LV, 1–6) an den neuen Grenzen */
+  const lv = (v, t, g) => a.$('mmScore')(v, t, g).lv;
+  eq([7.69, 7.7, 9.89, 9.91, 12.09, 12.1, 14.9, 17.1, 20.5, 23.2].map(v => lv(v, 5, 'm')), [1, 1, 1, 2, 2, 3, 4, 5, 6, 6], '5 s Männer');
+  eq([4.49, 5.49, 5.51, 6.49, 6.5, 7.71, 8.7, 9.8].map(v => lv(v, 60, 'm')), [1, 1, 2, 2, 3, 4, 5, 6], '1 min Männer'); eq([4.39, 4.41, 5.29, 5.3, 6.16, 7.0].map(v => lv(v, 60, 'f')), [1, 2, 2, 3, 4, 5], '1 min Frauen');
+  ok(/Cycling Analytics 2018/.test(a.$('MM_REF.src')) && /Allen H, Coggan A, McGregor S/.test(a.$('MM_REF.src')), 'beide Quellen: ' + a.$('MM_REF.src'));
+  /* Beispiel des Nutzers (Mann, 87 kg): 5 s 1200 W, 1 min 557 W, 5 min 374 W, 20 min 331 W → ausgeglichen statt „Zeitfahrer mit Schwäche bei 1 min“ */
+  const B = a.$('MM_D').map(t => ({5:1200, 60:557, 300:374, 1200:331})[t] ? {w:({5:1200, 60:557, 300:374, 1200:331})[t], kg:87, id:'x', d:'2026-11-01'} : null), C = a.$('mmCats')(B, 'm'), T = a.$('mmType')(C, 87);
+  eq([C.spr.lv, C.att.lv, C.vo2.lv, C.thr.lv], [3, 2, 2, 3], 'Stufen Sprint, Angriff, VO2max, Schwelle'); eq(T.k, 'Allrounder');
+  /* Erklärung auf der Seite nennt die Anpassung, Deutsch und Englisch */
+  ok(/Sprint und 1 Minute sind an Fahrdaten von Fahrern mit Wattmesser angepasst/.test(a.$('mmInfo')()), 'Erklärung DE'); await a.en();
+  ok(/sprint and 1 minute are adjusted to ride data from riders with power meters/.test(a.$('mmInfo')()) && !/Fahrdaten|genähert/.test(a.$('mmInfo')()), 'Erklärung EN'); a.noErrors();
 });
