@@ -15506,9 +15506,10 @@ function rccMusterAlle(W, d0){
 function rccMuster(W, lage, d0){
   const M = rccMusterAlle(W, d0), sp = rccLes(), nah = k => [W - 1, W - 2].map(w => sp[w] && sp[w].m).find(m => m && m.k === k) || null;
   const lw = Object.keys(sp).map(Number).filter(w => w < W && sp[w] && sp[w].m).sort((a, b) => b - a)[0], lm = lw != null ? sp[lw].m : null;
-  const besser = (q, v) => q.b && v.b ? q.a / q.b < v.a / v.b : q.a < v.a; let weak = null, stark = null;
+  /* besser: kleinerer Anteil, bei B5 (Anteil der gemachten Schlüsseleinheiten) größerer */
+  const besser = (k, q, v) => q.b && v.b ? (k === 'B5' ? q.a / q.b > v.a / v.b : q.a / q.b < v.a / v.b) : q.a < v.a; let weak = null, stark = null;
   for (const k of ['B1', 'B2', 'B3', 'B4', 'B5', 'B6']) { const q = M[k], v = nah(k), t = q.t != null ? {t:q.t} : {};
-    if (q.ok) { if (!v) { weak = {k, y:'w', f:0, a:q.a, b:q.b || 0, ...t}; break; } if (v.f !== 2 && besser(q, v)) { weak = {k, y:'w', f:1, a:q.a, b:q.b || 0, a0:v.a, b0:v.b || 0, ...t}; break; } }
+    if (q.ok) { if (!v) { weak = {k, y:'w', f:0, a:q.a, b:q.b || 0, ...t}; break; } if (v.f !== 2 && besser(k, q, v)) { weak = {k, y:'w', f:1, a:q.a, b:q.b || 0, a0:v.a, b0:v.b || 0, ...t}; break; } }
     else if (q.gen && v && v.y === 'w' && v.f !== 2 && !stark) stark = {k, y:'s', f:2, ...(v.t != null ? {t:v.t} : {})}; }
   if (!stark) for (const k of ['S1', 'S4', 'S2', 'S3']) if (M[k].ok && !nah(k)) { stark = {k, y:'s', f:0, a:M[k].a, b:M[k].b || 0}; break; }
   if ([5, 6, 8].includes(lage)) return stark;
@@ -15528,7 +15529,7 @@ function rccMusterTxt(m){
     B4:[T(`In ${a} deiner letzten ${b} harten Einheiten lagen die Intervalle unter dem Ziel`, `In ${a} of your last ${b} hard sessions, the intervals were below target`), T('Mach einen Fitness-Check, dann passen die Vorgaben wieder zu dir.', 'Do a fitness check so your targets fit you again.')],
     B5:[T(`Von deinen Schlüsseleinheiten kamen zuletzt ${a} von ${b} zustande, von den lockeren deutlich mehr`, `Of your key sessions, ${a} of ${b} happened recently, clearly more of the easy ones`), T('Leg die Schlüsseleinheit auf deinen verlässlichsten Tag, im Wochenplan kannst du sie verlegen.', 'Put the key session on your most reliable day, you can move it in the weekly plan.')],
     B6:[T(`Der ${tg} fiel in ${a} der letzten ${b} Wochen aus`, `${tg} dropped out in ${a} of the last ${b} weeks`), T('Prüf in den Einstellungen, ob deine Trainingstage noch passen.', 'Check in the settings whether your training days still fit.')]}[m.k];
-  if (W) return {kopf:T('Daran kannst du arbeiten:', 'Something to work on:'), txt:W[0] + (m.f === 1 ? (m.k === 'B3' ? T(`, zuletzt waren es noch ${pz(m.a0)}.`, `, down from ${pz(m.a0)}.`) : T(`, zuletzt waren es noch ${m.a0} von ${m.b0}.`, `, down from ${m.a0} of ${m.b0}.`)) : '.'), schritt:W[1]};
+  if (W) return {kopf:T('Daran kannst du arbeiten:', 'Something to work on:'), txt:W[0] + (m.f === 1 ? (m.k === 'B3' ? T(`, davor waren es ${pz(m.a0)}.`, `, previously ${pz(m.a0)}.`) : T(`, davor waren es ${m.a0} von ${m.b0}.`, `, previously ${m.a0} of ${m.b0}.`)) : '.'), schritt:W[1]};
   const St = {S1:a === b ? T(`In allen ${b} Intervall-Einheiten der letzten Wochen hast du die Vorgabe getroffen.`, `In all ${b} interval sessions of recent weeks you hit the target.`) : T(`In ${a} der letzten ${b} Intervall-Einheiten hast du die Vorgabe getroffen.`, `In ${a} of the last ${b} interval sessions you hit the target.`), S4:T(`Deine Intervalle sind sehr gleichmäßig, sie weichen nur ${pz(a)} voneinander ab.`, `Your intervals are very even, they differ by only ${pz(a)}.`),
     S2:T(`Auf deinen langen Fahrten bleiben Puls und Leistung stabil (${pz(a)}).`, `On your long rides, pulse and power stay stable (${pz(a)}).`), S3:T(`Seit ${a} Wochen setzt du jeweils den größten Teil deines Plans um.`, `For ${a} weeks you have done most of your plan each week.`)}[m.k];
   return St ? {kopf:T('Deine Stärke:', 'Your strength:'), txt:St, schritt:''} : null;
@@ -15576,8 +15577,9 @@ function rccInhalt(r){
   /* Nach dem Hauptevent oder am Planende kein Schritt für „nächste Woche“; nach einer Pause ab 7 Tagen nur der Verweis auf den Wiedereinstieg */
   if (l !== 1 && l !== 3 && l !== 4 && l !== 8) {
     if (F.ende) schritt = rccT('Gönn dir jetzt zwei bis drei lockere Tage.', 'Give yourself two or three easy days now.');
-    else { let pause = 0; try { const neu = rcWeeks().filter(q => !q.live).pop(), L = lastAct(); pause = neu && neu.w === r.w && L ? ddiff(L, iso(0)) - 1 : 0; } catch (e) { elog(e); }
-      if (pause >= 7) schritt = rccT('Nach der Pause hilft dir der Wiedereinstieg auf der Startseite.', 'After the break, the return plan on the home screen helps you get going again.'); }
+    else { let pause = false; /* nur die jüngste abgeschlossene Woche, und nur wenn die Startseite den Wiedereinstieg wirklich anbietet oder er läuft (gapInfo, p.reent) */
+      try { const neu = rcWeeks().filter(q => !q.live).pop(); pause = !!neu && neu.w === r.w && (!!gapInfo() || (p.reent || []).some(q => q.w === S.wk)); } catch (e) { elog(e); }
+      if (pause) schritt = rccT('Nach der Pause hilft dir der Wiedereinstieg auf der Startseite.', 'After the break, the return plan on the home screen helps you get going again.'); }
   }
   const zl = q => `${rccTag(q.i)}, ${q.name}: ${q.txt}`;
   if (!rccSauber(U.s.join(' ') + ' ' + schritt, namen, U.gesund)) return null;
