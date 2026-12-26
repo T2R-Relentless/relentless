@@ -4,9 +4,9 @@ const TABS = [null, 'week', 'logbook', 'state', 'more'];
 const NAVI = {logbook:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>', home:'<path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z"/>', week:'<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>', state:'<path d="M3 12h4l3-7 4 14 3-7h4"/>', more:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'};
 const svgI = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${d}</svg>`;
 /* Untere Leiste: leert den Verlauf (F82), außer mitten in einem gezielten Sprung (nvMerk(true)) */
-function navGo(k){ if (nvMerk().ziel) nvPush(k); else NV = []; mrTlOpen = false; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ vw = null; pg = k || null; open = null; wtSel = null; render(); scrollTop0(); }
+function navGo(k){ if (nvMerk().ziel) nvPush(k); else NV = []; if (k) hsEdit = false; /* F61: Bearbeiten-Modus endet beim Verlassen von „Heute“ */ vw = null; pg = k || null; open = null; wtSel = null; render(); scrollTop0(); }
 function goBack(){
-  nvEnde(); nvLauf++; mrTlOpen = false; if (pg == null) hsEdit = false; /* wie navGo */ const o = NV[NV.length - 1];
+  nvEnde(); nvLauf++; if (pg == null) hsEdit = false; /* wie navGo */ const o = NV[NV.length - 1];
   if (o) { NV = NV.slice(0, -1); nvSetz(o); return; }
   pg = nvZiel(); open = null; render(); scrollTop0();
 }
@@ -26,7 +26,7 @@ function navBar(page){
    Coach-Sicherheitshinweise, automatische Entlastung und Fahrt-Auswertung (F42), offene Krankheitsfrage, bei ausgeblendeter Einheit
    des Tages Befinden, Krankheitspause und „Als erledigt markieren“ (hsHeuteZeile). Ganz unten der Knopf „Startseite anpassen“. */
 const HS_KARTEN = {
-  coach:() => coCard() || aeBox() + dfxSolo(),
+  coach:() => mrCoWeg(coCard()) || aeBox() + dfxSolo(),
   einsch:() => hgKarte(),
   widgets:() => hsWidgets(),
   heute:p => heroDay(p) + mvTodayCard(),
@@ -50,7 +50,7 @@ function homePage(){
       if (!aus.includes(id)) { try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } return; }
       try {
         /* F42 und Fachentscheid A: ausgeblendeter Coach – Sicherheitshinweise als Zeile, automatische Entlastung mit „Rückgängig“ und Fahrt-Auswertung bleiben oben */
-        if (id === 'coach') pflicht += coCard(1) + aeBox() + dfxSolo();
+        if (id === 'coach') pflicht += mrCoWeg(coCard(1)) + aeBox() + dfxSolo();
         else if (id === 'heute') { t0Fix(p); tdFix(p); pflicht += hsHeuteZeile(p); }
       } catch (e) { elog(e); }
     });
@@ -75,26 +75,31 @@ function weekStrip(){
   return `<section><div class="mb-2 flex items-baseline justify-between"><p class="eyebrow">${started ? 'Diese Woche' : 'Startwoche'}</p><button class="text-sm font-semibold" style="color:var(--teal);min-height:44px" onclick="vw=null;goPg('week',true)">${started ? `${nd} von ${n} erledigt` : 'Wochenplan'} ›</button></div><div class="wstrip">${cells}</div></section>`;
 }
 
-/* ---------- Mehr (F37) ----------
-   Immer sechs feste Punkte (der sechste, Team, öffnet die Homepage), darunter genau eine aufklappbare Zeile „Extras“. Sie ist beim Öffnen der Seite immer zu,
-   der Zustand wird nicht gespeichert (mrTlOpen gilt nur, solange man auf der Seite bleibt, damit ein render() sie nicht schließt).
+/* ---------- Mehr (F37, F84) ----------
+   Vier Gruppen nach Themen, alles offen: Plan, Fahrten und Geräte, Nachschlagen, App. „Mein Event“, „Fitness-Checks“ und „Zyklus“ nur bei Bedarf,
+   Team öffnet die Homepage. Die Namen der Zeilen sind zugleich die Seitentitel (T in 46, SET_T in 30), auch in der Suche (20a).
    Plan-Check und Gesamtplan stehen unter „Fortschritt“ und auf „Heute“; die Seiten-IDs check und overview bleiben. */
-let mrTlOpen = false;
-const MR_EXT = '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', MR_TL = '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>', MR_CHV = '<path d="M6 9l6 6 6-6"/>';
+const MR_EXT = '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', MR_CHV = '<path d="M6 9l6 6 6-6"/>';
+/* Der Satz aus coAwUndoZeile (48k) nennt den früheren Weg zur Datensicherung */
+const mrCoWeg = h => String(h || '').replace('unter Einstellungen → Pläne und Sicherung:', 'unter Mehr → Datensicherung:');
+function mrEvSub(p){
+  const n = p.eventDate ? egTage(p.eventDate) : null, t = n == null ? '' : n > 1 ? `noch ${n} Tage` : n === 1 ? 'noch 1 Tag' : n === 0 ? 'heute' : 'Event vorbei', nm = String(p.eventName || '').trim();
+  return [nm && `<span data-noi18n>${esc(nm)}</span>`, t && `<span style="white-space:nowrap">${t}</span>`].filter(Boolean).join(' · ') || 'Zielzeit und Strecke';
+}
 function morePage(){
-  const p = S.p, cw = S.wk, pr = p.goal === 'event' ? evProfile(p) : null;
-  const ns = (p.subs || []).filter(s => s.date >= iso(0) && s.date < p.eventDate).length, libN = Object.keys(readLib().plans).length, exN = Object.keys(EXI).length;
-  const row = (k, t, sub, warn) => `<button class="mrow" onclick="goPg('${ja(k)}')"><span class="mi">${svgI(ICO[k])}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${t}</span><span class="block text-xs" style="color:${esc(warn || 'var(--mute)')}">${sub}</span></span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`;
+  const p = S.p, cw = S.wk, exN = Object.keys(EXI).length, rN = (S.man || []).length;
+  const row = (k, t, sub, warn) => `<button class="mrow" id="fx-mr-${esc(k)}" onclick="goPg('${ja(k)}')"><span class="mi">${svgI(ICO[k])}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${t}</span><span class="block text-xs" style="color:${esc(warn || 'var(--mute)')}">${sub}</span></span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`;
   const ms = testsOn(p) && testWeeks(p).length ? (() => { const tw = testWeeks(p), rs = Object.keys(p.res || {}).map(Number).sort((a, b) => b - a), lr = rs.length ? p.res[rs[0]] : null, nx = tw.find(w => w >= cw && !(p.res || {})[w]); return row('ms', 'Fitness-Checks', lr && !(nx === cw) ? `${ST[lr.st][0]} (${lr.ftp} W)` : nx ? (nx === cw ? 'Check diese Woche' : `Nächster Check: Woche ${nx}`) : 'Alle Checks erledigt'); })() : '';
   const cy = cycOn(p) ? (c => row('cycle', 'Zyklus', `Tag ${c.day}, ${c.label}`))(cycInfo(p, iso(0))) : '';
-  const ev = p.goal === 'event' ? row('event', 'Event und meine Pläne', `<span>${pr ? EVTY[pr.ty][0] : 'Zielzeit und Strecke'}${ns ? ', ' + ns + ' Zwischenevent' + (ns > 1 ? 's' : '') : ''}</span> · <span style="white-space:nowrap">Plan anpassen, ${libN} gespeichert</span>`) : row('plans', 'Meine Pläne', `Plan anpassen, ${libN} gespeichert`);
   const team = `<a class="mrow" href="https://teamrelentlessriders.de" target="_blank" rel="noopener" onclick="try{track('homepage-geoeffnet')}catch(e){elog(e)}" style="text-decoration:none;color:inherit" aria-label="Team Relentless Riders, öffnet teamrelentlessriders.de in einem neuen Fenster"><span class="mi">${svgI('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>')}</span><span class="min-w-0 flex-1"><span class="block font-semibold">Team Relentless Riders</span><span class="block text-xs" style="color:var(--mute)" data-noi18n>teamrelentlessriders.de</span></span><span aria-hidden="true" style="color:var(--mute);display:flex">${svgI(MR_EXT, 18)}</span></a>`;
-  const tl = [ms && 'Fitness-Checks', cy && 'Zyklus', 'Reifendruck', 'Wissen', RL_LEGAL_ON && 'Impressum'].filter(Boolean);
   /* F36: Impressum und Datenschutz, vorerst ausgeblendet (RL_LEGAL_ON in 26a-rechtliches.js) */
   const lgl = RL_LEGAL_ON ? `<button class="mrow" onclick="lglOpen('imp')"><span class="mi">${svgI('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>')}</span><span class="min-w-0 flex-1"><span class="block font-semibold">Impressum und Datenschutz</span><span class="block text-xs" style="color:var(--mute)">Anbieter, Datenschutzerklärung, Statistik</span></span><span aria-hidden="true" style="color:var(--mute)">›</span></button>` : '';
-  return srUi() + `<div class="mlist mt-3">${row('rides', 'Fahrten analysieren', (S.man || []).length ? (S.man || []).length + ' hochgeladen' : 'Fahrt hochladen und analysieren lassen', S.pending ? '#c0392b' : null)}${row('ex', 'Übungen', `${exN} Übungen mit Grafik`)}${ev}${row('export', 'Export', 'Kalender, Garmin und Zwift')}${row('settings', 'Einstellungen', `${p.tb && p.tb.on ? 'Winter ' + hStd(p.tb.prof.w.h) + ', Sommer ' + hStd(p.tb.prof.s.h) : hStd(p.hours)} Std. pro Woche, ${p.ftp} W`)}${team}</div>`
-    + `<details class="mlist mr-tl mt-4" id="fx-extras"${mrTlOpen ? ' open' : ''} ontoggle="mrTlOpen=this.open"><summary class="mrow"><span class="mi">${svgI(MR_TL)}</span><span class="min-w-0 flex-1"><span class="block font-semibold">Extras</span><span class="block text-xs" style="color:var(--mute)">${tl.join(', ')}</span></span><span class="mr-chv" aria-hidden="true" style="color:var(--mute);display:flex">${svgI(MR_CHV, 18)}</span></summary>`
-    + `${ms}${cy}${row('tool-tire', 'Reifendruck', 'Startwert vorn und hinten für dein Rad')}${row('science', 'Wissen', 'Ernährung, Training, Gesundheit')}${lgl}</details>`;
+  const ev = p.goal === 'event' ? row('event', 'Mein Event', mrEvSub(p)) : '';
+  return srUi()
+    + iaGrp('Plan', ev + row('plans', 'Meine Pläne', 'Anpassen, wechseln oder neu anlegen') + ms + cy)
+    + iaGrp('Fahrten und Geräte', row('rides', 'Fahrten hochladen', S.pending ? 'Befinden zur letzten Fahrt fehlt' : rN ? rN + ' hochgeladen' : 'Einheiten auswerten lassen', S.pending ? '#c0392b' : null) + row('set-gm', 'Garmin Connect', iaGmSub()) + row('export', 'Training übertragen', 'In Kalender, Zwift oder Garmin-Gerät'))
+    + iaGrp('Nachschlagen', row('ex', 'Übungen', `${exN} Übungen mit Grafik`) + row('science', 'Wissen', 'Ernährung, Training, Gesundheit') + row('tool-tire', 'Reifendruck', 'Startwert vorn und hinten für dein Rad'))
+    + iaGrp('App', row('settings', 'Einstellungen', 'Körperwerte, Trainingstage, Sprache, Töne') + row('backup', 'Datensicherung', S.bkAt ? `Letzte Sicherung am ${fmt(lstr(new Date(S.bkAt)))}` : 'Noch keine Sicherung', S.bkAt ? null : '#c2410c') + team + lgl);
 }
 
 /* ---------- Wochenrückblick ---------- */

@@ -286,11 +286,6 @@
   .lbf-sor{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
   .lbf-sol{font-size:.875rem;font-weight:600;color:var(--ink)}
   .lbf-sor .lbf-sel{width:100%}
-  .mr-tl>summary{list-style:none;cursor:pointer;min-height:56px}
-  .mr-tl>summary::-webkit-details-marker{display:none}
-  .mr-tl>summary:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-  .mr-tl .mr-chv svg{transition:transform .15s}
-  .mr-tl[open] .mr-chv svg{transform:rotate(180deg)}
   .hm-pl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .hm-pl button{display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.9rem;text-align:left}
   .hm-pl button .mi{color:var(--teal);display:flex;flex:none}
@@ -1251,9 +1246,6 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 .eg-lei p{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;color:var(--mute)}.eg-lei b{color:var(--ink);font-size:16px}.eg-lei i{display:block;height:4px;background:var(--tint)}.eg-lei>div>i{margin-top:6px}.eg-lei i>i{background:var(--teal)}
 #eg-lade [data-f]{scroll-margin-top:56px;scroll-margin-bottom:12px}#fx-laden{scroll-margin-top:12px}#fx-laden.dyk-hit{outline-offset:7px}
 .eg-zu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.eg-zu .eg-ha{grid-template-columns:24px minmax(0,1fr)}.eg-oe{min-width:44px;min-height:52px;padding:8px 0;border:0;background:none;text-align:right;color:var(--ink)}.eg-oe>*{display:block}.eg-oe .eg-we{max-width:none}.eg-ut td:first-child{white-space:nowrap}.eg-oe>span{font-size:12px;font-weight:600;color:var(--teal)}
-/* F83: Zeichen am linken Rand beim Wischen; Fläche immer deckend, der Winkel wird weiß, sobald Loslassen zurückgeht */
-.zw-ind{position:fixed;left:0;top:50%;width:44px;height:64px;margin-top:-32px;display:flex;align-items:center;justify-content:center;background:#071747;color:#fff;border:1px solid rgba(255,255,255,.55);border-left:0;z-index:90;pointer-events:none}.zw-ind svg{opacity:.5;transition:opacity .12s linear}.zw-ind.voll svg{opacity:1}
-@media (prefers-reduced-motion:reduce){.zw-ind svg{transition:none}}
 /* F83: Zeile mit „Zurück“ und Titel haftet oben, unter dem Update-Hinweis (70), über .eg-lei (20). --nvh/--nvb misst nvMess (18). Kein overflow an Elternelementen, sonst haftet sie nicht */
 .nv-kopf{position:sticky;top:max(env(safe-area-inset-top,0px),var(--nvb,0px));z-index:25;display:flex;align-items:center;gap:8px;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 16px}html.sa-wrap .nv-kopf{top:var(--nvb,0px)}
 #app .nv-kopf{margin:10px -16px -4px}.nv-kopf h1{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal}.nv-kopf .nv-z:not(:only-child){max-width:40%}.nv-kopf .nv-z svg{flex:none;color:var(--teal);margin:0 -3px 0 -5px}

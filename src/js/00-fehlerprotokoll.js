@@ -2,7 +2,7 @@
    Viele Stellen fangen Fehler bewusst ab, damit die App weiterläuft (z. B. gesperrter Speicher im privaten Modus oder eine
    kaputte Fahrtdatei). Damit solche Fehler nicht spurlos verschwinden, landen sie hier: je Fehlerart ein Eintrag mit Anzahl,
    letztem Auftreten und der Stelle im Code. Höchstens 40 Einträge, nur auf diesem Gerät (relentless.errlog), nie in
-   Sicherungen, in der Statistik oder auf einem Server. Ansehen, kopieren, leeren: Einstellungen → Sprache, Darstellung, Hilfen.
+   Sicherungen, in der Statistik oder auf einem Server. Ansehen, kopieren, leeren: Einstellungen → Sprache und Darstellung.
    Steht ganz oben (mit var), damit es schon beim Start bereitsteht. Darf selbst nie einen Fehler auslösen. */
 var ELOG = null, elogT = 0, elogMsg = '';
 function elogRead(){

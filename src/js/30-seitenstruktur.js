@@ -191,7 +191,7 @@ function zxNoteHtml(d, home){
   return `<div class="flex items-start gap-2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><div class="min-w-0 flex-1">
     <p class="font-semibold">Zwift-Workouts neu exportieren</p><p class="mt-1 text-sm" style="color:var(--mute)">Dein Plan hat sich seit dem Export am ${fmt(lstr(new Date(S.zxExp.at)))} geändert. In Zwift liegen noch die alten Workouts. Exportiere neu und ersetze die alten Dateien.</p>
     <ul class="mt-2 space-y-0.5 text-sm" style="list-style:disc;padding-left:1.1rem">${list}</ul>
-    <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !py-2" onclick="${home ? "goPg('export')" : 'zxAgain()'}">${home ? 'Zum Export' : 'Jetzt neu exportieren'}</button>${home ? `<button class="ghost !py-2" onclick="zxLater()">Später</button>` : ''}</div></div></div>`;
+    <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !py-2" onclick="${home ? "goPg('export')" : 'zxAgain()'}">${home ? 'Training übertragen' : 'Jetzt neu exportieren'}</button>${home ? `<button class="ghost !py-2" onclick="zxLater()">Später</button>` : ''}</div></div></div>`;
 }
 function zxHomeNote(){ try { const d = zxDiff(); if (!d || S.zxAck === d.sig) return ''; return `<section class="panel p-4" style="border-left:4px solid #c2410c">${zxNoteHtml(d, true)}</section>`; } catch (e) { elog(e); return ''; } }
 function zxCardNote(){ try { const d = zxDiff(); return d ? `<div class="mt-3 p-3" style="border:1px solid #f2b134;background:var(--tint)">${zxNoteHtml(d, false)}</div>` : ''; } catch (e) { elog(e); return ''; } }
@@ -266,6 +266,7 @@ const IA_ICO = {
   zwo:'<path d="M4 18h16M6 18l3-9 4 5 3-7 2 11"/>',
   fit:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7h4M12 17h.01"/>'
 };
+ICO.backup = IA_ICO.data; ICO['set-gm'] = IA_ICO.gm; /* F84: Zeilen unter „Mehr“ */
 const iaRow = (k, ic, t, sub, warn) => `<button class="mrow" onclick="goPg('${ja(k)}')"><span class="mi">${svgI(IA_ICO[ic])}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${t}</span><span class="block text-xs" style="color:${esc(warn ? '#c2410c' : 'var(--mute)')}">${sub}</span></span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`;
 const iaGrp = (t, rows) => `<p class="eyebrow mb-2 mt-5">${t}</p><div class="mlist">${rows}</div>`;
 const iaNoHead = h => String(h || '').replace(/<h2 class="hd text-xl font-semibold">[^<]*<\/h2>(<p class="mt-0\.5 text-sm" style="color:var\(--mute\)">[^<]*<\/p>)?/, '');
@@ -288,17 +289,25 @@ const SET_PAGES = {
   'set-gm':() => `<section class="panel p-4" id="fx-gmc">${gmCard('man')}${typeof impCard === 'function' ? impCard() : ''}</section>`,
   'set-priv':() => iaNoHead(iaSetParts().priv || ''),
 };
-const SET_T = {'set-lang':'Sprache, Darstellung, Hilfen', 'set-ali':'Alltag und Planstart', 'set-hr':'Herzfrequenz und Leistungsmesser', 'set-wf':'Gewicht und FTP', 'set-age':'Alter und Erholung', 'set-health':'Gesundheitshinweis', 'set-sq':'Übungsablauf und Töne', 'set-wx':'Wetter und Kleidung', 'set-gm':'Garmin Connect', 'set-priv':'Datenschutz'};
+const SET_T = {'set-lang':'Sprache und Darstellung', 'set-ali':'Trainingstage und Zeit', 'set-hr':'Puls und Wattmesser', 'set-wf':'Gewicht und FTP', 'set-age':'Alter und Erholung', 'set-health':'Gesundheitshinweis', 'set-sq':'Töne und Ansagen', 'set-wx':'Wetter und Kleidung', 'set-gm':'Garmin Connect', 'set-priv':'Datenschutz'};
+/* Stand der Garmin-Verbindung für die Zeile unter „Mehr“ */
+const iaGmSub = () => S.gm && S.gm.mode ? `Verbunden${S.gm.last ? ', zuletzt ' + fmt(lstr(new Date(S.gm.last))) : ''}` : 'Nicht verbunden';
+/* Trainingstage: ab drei Tagen am Stück „Di bis So“, sonst einzeln (Englisch: Regel in 47-sprache.js) */
+function iaTage(av){
+  const L = av.map((v, i) => v ? i : -1).filter(i => i >= 0), n = L.length;
+  return n > 2 && L[n - 1] - L[0] === n - 1 ? `${SD[L[0]]} bis ${SD[L[n - 1]]}` : L.map(i => SD[i]).join(', ');
+}
 function setPage(){
   const p = S.p, x = iaSetParts(), th = !S.theme ? 'Design automatisch' : S.theme === 'dark' ? 'Dunkel' : 'Hell';
-  const alltag = (() => { try { return `${p.avail.map((v, i) => v ? SD[i] : null).filter(Boolean).join(', ')}, ${hStd(p.hours)} Std. pro Woche${isComm(p) ? ', Pendeln' : ''}`; } catch (e) { elog(e); return 'Trainingstage, Zeit, Pendeln'; } })();
+  const alltag = (() => { try { return `${iaTage(p.avail)}, ${hStd(p.hours)} Std. pro Woche${isComm(p) ? ', Pendeln' : ''}`; } catch (e) { elog(e); return 'Trainingstage, Zeit, Pendeln'; } })();
   const hr = (() => { const a = hrMaxOf(), l = lthrOf(), pw = p.noPwr ? 'Ohne Wattmesser' : p.pwMix ? 'Mal mit, mal ohne Wattmesser' : 'Mit Wattmesser'; return a || l ? [a ? `HFmax ${a}` : '', l ? `Schwellenpuls ${l}` : '', pw].filter(Boolean).join(' · ') : `Puls noch nicht eingetragen · ${pw}`; })();
   const wx = S.wx ? `${esc(S.wx.name || 'Ort gespeichert')}` : 'Aus, Kleidungstipp ohne Vorhersage';
-  const gm = S.gm && S.gm.mode ? `Verbunden${S.gm.last ? ', zuletzt ' + fmt(lstr(new Date(S.gm.last))) : ''}` : 'Nicht verbunden';
-  const n = Object.keys(readLib().plans).length;
-  return iaGrp('Allgemein', iaRow('set-lang', 'lang', 'Sprache, Darstellung, Hilfen', `${lang() === 'en' ? 'English' : 'Deutsch'} · ${th}`) + iaRow('set-sq', 'sq', 'Übungsablauf und Töne', (() => { const c = sqCfg(); return [c.snd ? 'Töne an' : 'Töne aus', c.voice ? 'Ansage an' : '', `Übergang ${c.tr} Sek.`].filter(Boolean).join(' · '); })()) + iaRow('set-health', 'hr', 'Gesundheitshinweis', S.hlthOk ? 'Gelesen' : 'Bitte einmal lesen', !S.hlthOk) + coSetRow())
-    + iaGrp('Training', iaRow('set-ali', 'ali', 'Alltag und Planstart', tbSub() || alltag) + iaRow('set-rz', 'rz', 'Reisemodus', `<span data-noi18n>${esc(rzSub1())}</span>`) + iaRow('set-wf', 'wf', 'Gewicht und FTP', esc(wfSub())) + iaRow('set-age', 'age', 'Alter und Erholung', agSub()) + iaRow('set-hr', 'hr', 'Herzfrequenz und Leistungsmesser', hr, !hrMaxOf() && !lthrOf()) + iaRow('set-wx', 'wx', 'Wetter und Kleidung', wx))
-    + iaGrp('Verbindungen und Daten', iaRow('set-gm', 'gm', 'Garmin Connect', gm) + iaRow('plans', 'data', 'Pläne und Sicherung', `${n} ${n === 1 ? 'Plan' : 'Pläne'}${S.bkAt ? ', letzte Sicherung ' + fmt(lstr(new Date(S.bkAt))) : ', noch keine Sicherung'}`, !S.bkAt) + (x.priv ? iaRow('set-priv', 'priv', 'Datenschutz', (c => c === 'ja' ? 'Anonyme Statistik an' : c === 'nein' ? 'Anonyme Statistik aus' : 'Statistik: noch nicht entschieden')(typeof trConsent === 'function' ? trConsent() : '')) : ''))
+  const zeile = (...t) => t.filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); /* einzeln, damit jeder Teil einen Wörterbucheintrag hat */
+  return iaGrp('Über dich', iaRow('set-wf', 'wf', SET_T['set-wf'], esc(wfSub())) + iaRow('set-hr', 'hr', SET_T['set-hr'], hr, !hrMaxOf() && !lthrOf()) + iaRow('set-age', 'age', SET_T['set-age'], agSub()))
+    + iaGrp('Dein Training', iaRow('set-ali', 'ali', SET_T['set-ali'], zeile(tbSub() || alltag, 'Urlaub, Planstart')) + iaRow('set-rz', 'rz', 'Reisemodus', `<span data-noi18n>${esc(rzSub1())}</span>`) + iaRow('set-wx', 'wx', SET_T['set-wx'], wx))
+    + iaGrp('App', iaRow('set-lang', 'lang', SET_T['set-lang'], zeile(lang() === 'en' ? 'English' : 'Deutsch', th, 'Hilfen')) + iaRow('set-sq', 'sq', SET_T['set-sq'], (c => zeile(c.snd ? 'Töne an' : 'Töne aus', c.voice && 'Ansage an'))(sqCfg())) + coSetRow()
+      + (x.priv ? iaRow('set-priv', 'priv', SET_T['set-priv'], (c => c === 'ja' ? 'Anonyme Statistik an' : c === 'nein' ? 'Anonyme Statistik aus' : 'Statistik: noch nicht entschieden')(typeof trConsent === 'function' ? trConsent() : '')) : '')
+      + iaRow('set-health', 'hr', SET_T['set-health'], S.hlthOk ? 'Gelesen' : 'Bitte einmal lesen', !S.hlthOk))
     + `<div class="mt-6">${x.dz || ''}</div>` + verLine();
 }
 /* ---------- Export ---------- */
@@ -319,12 +328,13 @@ function exPage(){
   const lib = exLibrary(), parts = lib.split(/(?=<section class="panel p-4"><h2 class="hd text-xl font-semibold">)/).filter(Boolean);
   return rtCards() + `<div class="mt-3 flex flex-wrap gap-2">${tabs}</div>${iaNoHead(parts[exGrp] || parts[0] || '')}`;
 }
-/* ---------- Fahrten analysieren: Garmin kompakt, Anpassungen nur noch unter Fortschritt ---------- */
+/* ---------- Fahrten hochladen: Garmin kompakt, Anpassungen nur noch unter Fortschritt ---------- */
 function ridesGm(){
   if (S.gm && S.gm.mode) return `<section class="panel p-4"><p class="hd text-xl font-semibold">Garmin Connect</p>${gmCard('man')}</section>`;
   return `<div class="mlist">${iaRow('set-gm', 'gm', 'Garmin Connect verbinden', 'Fahrten automatisch holen statt Dateien hochladen')}</div>`;
 }
-const IA_PAR = {'tool-tire':'more', 'set-lang':'settings', 'set-ali':'settings', 'set-hr':'settings', 'set-wx':'settings', 'set-wf':'settings', 'set-age':'settings', 'set-health':'settings', 'set-sq':'settings', 'set-gm':'settings', 'set-priv':'settings', 'exp-ics':'export', 'exp-zwo':'export', 'exp-fit':'export'};
+const IA_PAR = {'tool-tire':'more', 'set-lang':'settings', 'set-ali':'settings', 'set-hr':'settings', 'set-wx':'settings', 'set-wf':'settings', 'set-age':'settings', 'set-health':'settings', 'set-sq':'settings', 'set-gm':'more', 'set-priv':'settings', 'exp-ics':'export', 'exp-zwo':'export', 'exp-fit':'export',
+  plans:'more', backup:'more', rides:'more', export:'more', ex:'more', science:'more', settings:'more', ms:'more', cycle:'more'}; /* „event“ fehlt bewusst: ohne Verlauf zurück zu „Heute“ */
 
 /* ---------- Event: Übersicht mit Unterseiten ----------
    Oben das Ziel (Name, Datum, Zielzeit, Stand). Darunter je Thema eine Zeile mit dem Kern: Anforderungsprofil, Pacing-Plan,
@@ -335,7 +345,7 @@ const FIC_UHR = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', EV_ICO
   fuel:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
   subs:'<path d="M5 21V4h11l-2 4 2 4H5"/><path d="M19 9v6M16 12h6"/>',
   goal:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
-  zeit:FIC_UHR, check:ICO.check, plans:ICO.plans /* F37: Mehr → „Event und meine Pläne“ führt hierher, deshalb auch die Pläne */
+  zeit:FIC_UHR, check:ICO.check, plans:ICO.plans /* F37: unten auf der Event-Seite stehen auch die Pläne */
 };
 let evFT = null, evFTon = false;
 const evPh = (when, title) => /^(Wochen davor|2 Tage vorher|Tag vorher|Vorabend)$/.test(String(when)) ? 0 : title === 'Danach' ? 2 : 1;

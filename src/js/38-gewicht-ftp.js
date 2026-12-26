@@ -1,5 +1,5 @@
 /* ---------- Backlog 07.11.2026, Punkt 4 (F7): Gewicht und FTP in den Einstellungen ----------
-   Eine Seite unter Einstellungen → Training. Gewicht (kg) und FTP (W) direkt bearbeiten, W/kg wird berechnet.
+   Eine Seite unter Einstellungen → Gewicht und FTP. Gewicht (kg) und FTP (W) direkt bearbeiten, W/kg wird berechnet.
    Jede Änderung landet mit Datum im Verlauf S.wf (gehört zum normalen Speicher und damit zu Spiegel, Schnappschüssen
    und Sicherungsdatei). Eine neue FTP läuft über setFtpNow: kommende Einheiten rechnen ihre Wattbereiche aus der
    aktuellen FTP, gespeicherte Bewertungen behalten ihren damaligen Wert (Feld ftp der Bewertung). */

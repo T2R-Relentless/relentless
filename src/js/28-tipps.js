@@ -1,6 +1,6 @@
 /* ---------- „Wusstest du schon?“: täglich ein Tipp zu einer Funktion der App ----------
    Pro Tag ein neuer Tipp (zuerst die noch nicht gesehenen), passend zum Plan: Tipps zu Funktionen, die schon genutzt werden,
-   fallen weg. „Weiter“ zeigt den nächsten, ✕ blendet ihn bis morgen aus. In Einstellungen → Sprache und Hilfen abschaltbar. */
+   fallen weg. „Weiter“ zeigt den nächsten, ✕ blendet ihn bis morgen aus. In Einstellungen → Sprache und Darstellung abschaltbar. */
 const DYK_KEY = 'relentless.dyk';
 const dykGet = () => { try { return JSON.parse(localStorage.getItem(DYK_KEY) || '{}') || {}; } catch (e) { elog(e); return {}; } };
 const dykPut = o => { try { localStorage.setItem(DYK_KEY, JSON.stringify({...dykGet(), ...o})); } catch (e) { elog(e); } };
@@ -21,14 +21,14 @@ const DYK = [
   ['variant', 'Lust auf Abwechslung? Mit „Andere Variante“ tauschst du eine Einheit gegen eine gleichwertige mit demselben Trainingsreiz, auch in kommenden Wochen.', 'Woche ansehen', "wtDykAkt('vaOpen')", () => true],
   ['seasonchk', 'Der Plan-Check bewertet deine ganze Saison: Jedes Event bekommt eine Ampel, und bei jeder Maßnahme siehst du, wie viele Minuten sie dir bei welchem Rennen bringt.', 'Plan-Check öffnen', "psSaiDyk()", () => S.p && S.p.goal === 'event' && (S.p.subs || []).length > 0],
   ['evall', 'Nicht nur für dein Hauptevent: Für jedes Rennen der Saison zeigt die App Zielzeit, Form am Renntag und eine Empfehlung zum Pacing.', 'Saison ansehen', "navGo('event')", () => S.p && S.p.goal === 'event' && (S.p.subs || []).length > 0],
-  ['vac', 'Urlaub oder Reise ohne Rad? Trag den Zeitraum unter Einstellungen → Alltag und Planstart ein. Die App plant drumherum und danach einen sanften Wiedereinstieg.', 'Urlaub eintragen', "dykSet('settings','vac')", () => hasStarted(S.p)],
-  ['tb', 'Im Winter weniger Zeit als im Sommer? Unter Einstellungen → Alltag und Planstart legst du ein Zeitbudget je Jahreszeit fest. Der Plan richtet seinen Umfang danach.', 'Zeitbudget festlegen', "dykSet('settings','tb')", () => true],
+  ['vac', 'Urlaub oder Reise ohne Rad? Trag den Zeitraum unter Einstellungen → Trainingstage und Zeit ein. Die App plant drumherum und danach einen sanften Wiedereinstieg.', 'Urlaub eintragen', "dykSet('settings','vac')", () => hasStarted(S.p)],
+  ['tb', 'Im Winter weniger Zeit als im Sommer? Unter Einstellungen → Trainingstage und Zeit legst du ein Zeitbudget je Jahreszeit fest. Der Plan richtet seinen Umfang danach.', 'Zeitbudget festlegen', "dykSet('settings','tb')", () => true],
   ['age', 'Mit deinem Geburtsdatum stimmt die App die Erholung auf dein Alter ab: Ab 50 schlägt sie jede dritte Woche eine Entlastungswoche und mehr Abstand zwischen harten Einheiten vor. Ob du das übernimmst, entscheidest du.', 'Alter und Erholung', "dykSet('settings','age')", () => !(S.p && ageOf(S.p))],
   ['seq', 'Kraft- und Mobilitätsübungen laufen als Ablauf mit Tönen und Ansagen. Du musst nicht aufs Handy sehen: Die App sagt dir, wann die nächste Übung oder Satzpause beginnt.', 'Ablauf einstellen', "dykSet('settings','sq')", () => true],
   ['sqk', 'Bei Übungen mit Wiederholungen gibt die Sequenz den Takt vor: Töne und kurze Worte wie „runter“ und „hoch“ zeigen das Tempo, dazu zählt sie mit und sagt die letzten drei an. Abschalten lässt sich das in den Einstellungen der Sequenz.', 'Takt einstellen', "dykSet('settings','sqk')", () => true],
   ['sqt', 'Die Übungssequenz läuft ganz auf Zeit: Wiederholungen im passenden Tempo, ein kurzer Übergang beim Seitenwechsel und wechselnde Ausführungshinweise während der Übung. Mit „Fertig – weiter“ geht es früher weiter.', 'Hinweise einstellen', "dykSet('settings','sqh')", () => true],
   ['mob', 'Unter Mehr → Übungen findest du Mobilitätsroutinen für vor und nach der Fahrt, für Ruhetage und für den Schreibtisch.', 'Übungen ansehen', "goPg('ex')", () => true],
-  ['tire', 'Unter Mehr → Extras berechnet der Reifendruckrechner einen Startwert für vorn und hinten, passend zu Gewicht, Reifenbreite, Felge und Untergrund.', 'Reifendruck berechnen', "navGo('more');goPg('tool-tire')", () => true],
+  ['tire', 'Unter Mehr → Reifendruck berechnet die App einen Startwert für vorn und hinten, passend zu Gewicht, Reifenbreite, Felge und Untergrund.', 'Reifendruck berechnen', "navGo('more');goPg('tool-tire')", () => true],
   ['trace', 'In jeder Fahrtbewertung siehst du den Verlauf deiner Fahrt mit dem Zielbereich der Intervalle und darunter, wie viel Zeit du in welcher Zone warst.', 'Fahrten ansehen', "dykRides()", () => true],
   ['garmin', 'Mit einem persönlichen API-Schlüssel von Garmin holt die App deine Fahrten selbst ab und bewertet sie. Kein Exportieren mehr.', 'Einrichten', "dykGarmin()", () => !(S.gm && S.gm.mode) && typeof gmWebOk !== 'undefined' && (gmWebOk === true || !!(window.claude && window.claude.use))],
   ['rpe', 'Nach jeder bewerteten Fahrt fragt die App, wie anstrengend es war und wie du dich fühlst. Dein Empfinden fließt in die Anpassung ein: Fühlt sich eine leichte Einheit hart an, nimmt die App Tempo raus.', '', '', () => true],
@@ -43,11 +43,11 @@ const DYK = [
   ['day', 'Kein Training möglich an einem Tag? Öffne in der Woche seine Details und tippe auf „Tag sperren“. Die App verlegt die Einheit auf einen passenden anderen Tag.', 'Woche ansehen', "dykWeek()", () => true],
   ['shift', 'Urlaub, Krankheit oder Pause? Unter Einstellungen kannst du den Planstart verschieben, dann beginnt der Plan später neu.', 'Planstart verschieben', "dykSet('settings','shift')", () => true],
   ['ex', 'Kraft- und Mobilitätsübungen sind mit Grafik erklärt. Du findest sie bei der Einheit und unter Mehr → Übungen.', 'Übungen ansehen', "goPg('ex')", () => true],
-  ['sci', 'Unter Mehr → Extras → Wissen erklärt die App kurz Training, Ernährung und Gesundheit, mit Quellen.', 'Wissen öffnen', "goPg('science')", () => true],
-  ['exp', 'Exportiere deine Einheiten in den Kalender oder als Workout für Garmin und Zwift. Dann fährst du die Intervalle direkt vom Radcomputer oder auf der Rolle.', 'Export öffnen', "goPg('export')", () => true],
+  ['sci', 'Unter Mehr → Wissen erklärt die App kurz Training, Ernährung und Gesundheit, mit Quellen.', 'Wissen öffnen', "goPg('science')", () => true],
+  ['exp', 'Exportiere deine Einheiten in den Kalender oder als Workout für Garmin und Zwift. Dann fährst du die Intervalle direkt vom Radcomputer oder auf der Rolle.', 'Training übertragen', "goPg('export')", () => true],
   ['check', 'Der Plan-Check zeigt, ob du dein Ziel mit dem aktuellen Plan erreichst, und schlägt Anpassungen vor, falls nicht.', 'Plan-Check öffnen', "goPg('check')", () => true],
   ['subs', 'Plane deine ganze Saison: Trag alle Rennen ein, beliebig viele. A-Events bekommen einen eigenen Formhöhepunkt, B- und C-Rennen sind Bausteine auf dem Weg zum Hauptevent.', 'Event öffnen', "goPg('event')", () => S.p && S.p.goal === 'event'],
-  ['backup', 'Deine Pläne liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, dann kannst du sie auf einem neuen Handy wieder laden.', 'Sicherung speichern', "goPg('plans')", () => true],
+  ['backup', 'Deine Pläne liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, dann kannst du sie auf einem neuen Handy wieder laden.', 'Sicherung speichern', "goPg('backup')", () => true],
   ['plans', 'Du kannst mehrere Pläne anlegen, z. B. für zwei Rennen, und zwischen ihnen wechseln. Den aktiven Plan passt du unter Mehr bei deinen Plänen an.', 'Meine Pläne', "goPg('plans')", () => true],
   ['vo2h', 'Ältere Garmin-Fahrten importiert? Lass die App Bestwerte und VO2max aus der Historie nachrechnen, dann siehst du deine Entwicklung über das letzte Jahr.', 'Nachrechnen', "dykImp()", () => { try { return gmMode() && S.imp && S.imp.st === 'done' && !S.imp.vo2At; } catch (e) { return false; } }],
   ['imp', 'Garmin verbunden, aber die Formkurve beginnt erst mit dem Plan? Importiere ältere Fahrten, etwa die letzten 3 Monate. Dann stimmt deine Fitness von Anfang an.', 'Fahrten importieren', "dykImp()", () => { try { return gmMode() && !(S.imp && S.imp.st === 'done'); } catch (e) { return false; } }],
@@ -62,18 +62,18 @@ const DYK = [
   ['pcp', 'Der Plan-Check urteilt nur über eine Zielzeit, die du selbst festgelegt hast: Auf Kurs, Knapp oder Ziel gefährdet. Ohne eigene Zielzeit zeigt er eine Prognose mit Spanne und sagt, woher sie kommt.', 'Plan-Check öffnen', "dykSet('check','pc')", () => !!S.p && S.p.goal === 'event'],
   ['lim', 'Hat dein Event ein Zeitlimit? Trag es beim Event ein. Dann zeigt der Plan-Check, wie viel Puffer du mit Pausen hast.', 'Zeitlimit eintragen', "dykLim()", () => !!S.p && S.p.goal === 'event' && !S.p.evLim],
   ['rd', 'An freien Tagen kannst du eine lockere Zusatzfahrt einplanen, freiwillig und mit Prüfung, ob sie in deine Woche passt. Ein freier Tag ist genauso wertvoll.', 'Zur Woche', "dykRd()", () => !!S.p && hasStarted(S.p)],
-  ['fw', 'Die ganze Woche aufs Garmin-Gerät: Unter Export → Garmin-Gerät lädst du alle Einheiten der Woche als ein .fit-Paket.', 'Wochenpaket', "dykSet('exp-fit','fw')", () => !!S.p],
+  ['fw', 'Die ganze Woche aufs Garmin-Gerät: Unter Mehr → Training übertragen → Garmin-Gerät lädst du alle Einheiten der Woche als ein .fit-Paket.', 'Wochenpaket', "dykSet('exp-fit','fw')", () => !!S.p],
   ['dark', 'Die App gibt es auch im dunklen Design, angenehm am Abend.', 'Darstellung', "dykSet('settings','theme')", () => S.theme !== 'dark'],
   ['en', 'Die App spricht auch Englisch: Tippe oben auf „EN“.', '', '', () => true],
   ['inst', 'Leg die App auf deinen Home-Bildschirm. Dann startet sie wie eine echte App, ohne Browserleiste und auch offline.', 'So geht’s', "dykInst()", () => dykWeb() && !dykAlone() && typeof instOs === 'function' && !!instOs()],
   /* F37: neues Mehr-Menü */
-  ['f37', 'Plan-Check und Gesamtplan findest du jetzt unter Fortschritt im Abschnitt „Plan“. Auf Heute führen zwei Knöpfe unter deinem Ziel direkt hin. Unter Mehr stehen die wichtigsten Punkte fest, alles Weitere unter „Extras“.', 'Zu Fortschritt', "dykSt()", () => !!S.p],
+  ['f37', 'Plan-Check und Gesamtplan findest du jetzt unter Fortschritt im Abschnitt „Plan“. Auf Heute führen zwei Knöpfe unter deinem Ziel direkt hin.', 'Zu Fortschritt', "dykSt()", () => !!S.p],
   /* F38: VO2max-Trend aus Fahrten */
   ['v2r', 'Unter Fortschritt → VO2max schätzt die App deine VO2max jetzt auch aus gleichmäßigen Fahrten mit Wattmesser und Puls, als Trend mit Spanne über mehrere Wochen. Ältere Garmin-Fahrten der letzten 6 Monate rechnet sie auf Wunsch nach.', 'Trend ansehen', "dykSet('svo2','v2r')", () => { try { return vo2rAny() || vo2rTodo().length > 0; } catch (e) { return false; } }],
   /* F36 (Version 223) */
   ['priv', 'Du entscheidest, ob die App anonym zählen darf. Unter Einstellungen → Datenschutz änderst du das jederzeit' + (RL_LEGAL_ON ? ', dort findest du auch Impressum und Datenschutzerklärung.' : '.'), 'Datenschutz öffnen', "dykSet('settings','priv')", () => true],
-  ['gmdel', 'Garmin nicht mehr nutzen? Unter Einstellungen → Garmin Connect trennst du die Verbindung und löschst den Schlüssel von diesem Gerät.', 'Zu Garmin Connect', "dykSet('settings','gm')", () => { try { return gmHasData(); } catch (e) { return false; } }],
-  ['team', 'Neuigkeiten, Ausfahrten und Termine des Teams findest du auf teamrelentlessriders.de, verlinkt unter Mehr → Team.', 'Zur Homepage', "dykTeam()", () => true],
+  ['gmdel', 'Garmin nicht mehr nutzen? Unter Mehr → Garmin Connect trennst du die Verbindung und löschst den Schlüssel von diesem Gerät.', 'Zu Garmin Connect', "dykSet('settings','gm')", () => { try { return gmHasData(); } catch (e) { return false; } }],
+  ['team', 'Neuigkeiten, Ausfahrten und Termine des Teams findest du auf teamrelentlessriders.de, verlinkt unter Mehr → Team Relentless Riders.', 'Zur Homepage', "dykTeam()", () => true],
   /* F45/F70: Woche umplanen (Ziehen, Pendeln, Tage sperren); der Knopf führt zu „Tag sperren“ in den Details des nächsten Tages */
   /* F50: „Fit und motiviert“ bzw. „Heute geht es wieder“ (Anker: Stufe im Befinden auf Heute) und Puls-Hinweis (Anker: Schalter Medikamente beim VO2max-Trend) */
   ['fitmeld', 'Geht es dir nach einer Krankheit wieder gut oder fühlst du dich fit und motiviert? Trag es unter „Befinden“ auf Heute ein. Der Coach beendet dann den Krank-Hinweis, die lockeren Tage danach bleiben. An einem lockeren Grundlagetag bietet er dir bis zu 30 Min. mehr an.', 'Befinden öffnen', "coFitDyk()", () => { try { return !!S.p && !!S.plan && hasStarted(S.p) && coOn(); } catch (e) { elog(e); return false; } }],
@@ -163,6 +163,8 @@ const DYK = [
   ['nvk', 'Der Zurück-Knopf ‹ führt dich jetzt den Weg zurück, den du gegangen bist. Viele Karten öffnen direkt die passende Seite: Tippe zum Beispiel unter Fortschritt in der Wochenkarte auf einen Tag.', 'Zu den Tagen', "nvDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
   /* F83: Wischen vom linken Rand, nur auf iPhone und iPad (installierte App oder Safari); der Knopf öffnet „Leistung“, Fokus auf dem Zurück-Knopf */
   ['nvw', 'Wische vom linken Bildschirmrand nach rechts, um eine Seite zurückzugehen. Der Zurück-Knopf ‹ oben auf der Seite macht dasselbe.', 'Ausprobieren', "nvwDyk()", () => !!S.p && (zwAn || (nvhAn && 'standalone' in navigator && navigator.maxTouchPoints > 1))],
+  /* F84: „Mehr“ nach Themen; der Knopf hebt die neue Zeile „Datensicherung“ hervor */
+  ['mehr', 'Das Menü „Mehr“ ist neu nach Themen geordnet. Die Datensicherung hat dort einen eigenen Punkt.', 'Mehr öffnen', "dykSet('more', 'mr-backup')", () => !!S.p],
   /* F73: Anrede mit dem Vornamen; der Knopf führt zum Feld „Vorname“ in den Einstellungen des Coachs */
   ['coname', 'Coach Caden spricht dich mit deinem Vornamen an, wenn du ihn einträgst. An die KI, die deine Fragen beantwortet, geht der Name nicht. Liest dir die KI-Stimme von Google eine Antwort vor, bekommt sie ihn mit.', 'Vornamen eintragen', "dykSet('settings','coname')", () => !!S.p && coOn() && !String((S.coach || {}).name || '').trim()],
 ];

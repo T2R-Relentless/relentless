@@ -3,7 +3,7 @@
      Garmin-Schlüssel nur auf Wunsch. Laden: „Alles wiederherstellen“ oder „Nur Pläne hinzufügen“. v1-Dateien bleiben lesbar.
    2 Zweite Kopie im Gerät: Spiegel in IndexedDB, dauerhafter Speicher angefordert. Fehlt der normale Speicher, wird automatisch
      aus dem Spiegel wiederhergestellt.
-   3 Tägliche Schnappschüsse (die letzten 7) in IndexedDB, wiederherstellbar unter „Meine Pläne“.
+   3 Tägliche Schnappschüsse (die letzten 7) in IndexedDB, wiederherstellbar unter Mehr → Datensicherung.
    4 Vor Zurücksetzen, Plan löschen und Sicherung laden: automatischer Schnappschuss und „Rückgängig“.
    5 Erinnerung nach wichtigen Änderungen (neuer oder angepasster Plan, 5 neue Bewertungen) oder spätestens nach 14 Tagen.
    F59: Karte „Deine Fahrt“ (S.coach.df, höchstens 14 Fahrtage mit KI-Text, gesehen, Daumen, Entscheidung) und lokale Kennzahlen
@@ -188,7 +188,17 @@ function bkUndoBar(){
   return `<div class="wp-undo ubar" role="status" id="fx-bkundo"><span class="min-w-0 flex-1">${bkUndo.wp ? `<span class="ubar-t block">${esc(bkUndo.why)}</span>` /* F70: Umplanen der Woche nennt nur die Änderung */ : `<span class="ubar-t block">Vorheriger Stand gesichert.</span><span class="ubar-w block text-xs">${esc(bkUndo.why)}</span>`}</span><button onclick="bkUndoGo()">Rückgängig</button><button class="ubar-x" aria-label="Hinweis schließen" onclick="bkUndo=null;render()">${icX()}</button></div>`;
 }
 
-/* ---------- Automatische Sicherungen im Gerät (Liste unter „Meine Pläne“) ---------- */
+/* ---------- F84: Seite „Datensicherung“ (Mehr → App), früher Teil von „Pläne und Sicherung“ ----------
+   frage: Rückfrage zu „Alles zurücksetzen“ (resetBox aus 46), solange sie offen ist */
+function bkPage(frage){
+  const inner = `<div class="flex flex-wrap gap-2"><button class="btn !w-auto" style="min-height:44px" onclick="exportPlans()">Sicherung speichern</button><label class="ghost cursor-pointer" style="min-height:44px;display:inline-flex;align-items:center">Sicherung laden<input type="file" accept=".json,application/json" class="hidden" style="display:none" onchange="importPlans(this)"></label></div><label class="mt-2 flex items-center gap-3 text-sm" id="fx-bktrk" style="min-height:44px;cursor:pointer"><input type="checkbox" style="width:24px;height:24px;margin:10px;flex:none" ${S.bkTrk === false ? '' : 'checked'} onchange="S.bkTrk=this.checked;save()"><span data-noi18n>${wkL('Streckendaten (Höhenprofil, GPS-Spur) in die Sicherung aufnehmen', 'Include route data (elevation, GPS track) in the backup')}</span></label>
+    ${impMsg ? `<p class="mt-2 text-sm" style="color:var(--ok)">${esc(impMsg)}</p>` : ''}
+    ${storeErr ? '<p class="mt-2 text-sm" style="color:#c0392b">Speichern im Browser ist nicht möglich (privater Modus oder blockierte Daten). Speichere eine Sicherung.</p>' : ''}
+    <p class="mt-3 text-xs" style="color:var(--mute)">Deine Daten liegen nur auf diesem Gerät. Die Sicherungsdatei (.json) enthält alles: Pläne, Einstellungen, Fahrten und Bestwerte. <button class="underline" style="display:inline-flex;align-items:center;min-height:44px;padding:0 4px;background:none;border:0;color:inherit" onclick="reset()">Alles zurücksetzen</button></p>${frage || ''}${bkKeyUi()}${bkCloudUi()}${bkLocalUi()}`;
+  return fold('backup', '', inner, true);
+}
+
+/* ---------- Automatische Sicherungen im Gerät (Liste unter Mehr → Datensicherung) ---------- */
 async function bkLoadList(){ try { bkList = (await bkAll()).filter(([k]) => String(k).startsWith('snap:')).map(([k, v]) => ({k, at:v.at, kind:v.kind, why:v.why, n:bkPlansOf(v.lib)})).sort((a, b) => b.at - a.at); } catch (e) { elog(e); bkList = []; } render(); }
 function bkLocalUi(){
   if (bkList === null) { bkList = []; bkLoadList(); }
@@ -252,7 +262,7 @@ function bkAgeNote(o){
     : S.p && ((S.bkChg || 0) > 0 || bkExeN() > (S.bkEx || 0)) ? 'Auf diesem Gerät hast du seit der letzten Sicherung etwas geändert.' : '';
   return t ? `<p role="note" class="bk-warn mt-2 text-sm">${t} „Alles wiederherstellen“ ersetzt diesen Stand. Nimm die Datei mit deinem neuesten Stand.</p>` : '';
 }
-function bkCloudGo(){ S.fold = S.fold || {}; S.fold.plans = true; goPg('plans'); dykFocus('fx-bkcloud', '#bkCloudB'); }
+function bkCloudGo(){ goPg('backup'); dykFocus('fx-bkcloud', '#bkCloudB'); }
 function bkCloudUi(){
   const os = typeof instOs === 'function' ? instOs() : '';
   const s1 = os === 'ios' ? 'Tippe auf „In meiner Cloud sichern“, dann im Teilen-Menü auf „In Dateien sichern“ und wähle iCloud Drive. Google Drive und OneDrive erscheinen dort, wenn die App installiert ist.'
@@ -260,6 +270,6 @@ function bkCloudUi(){
     : 'Klicke auf „In meiner Cloud sichern“ und speichere die Datei in deinem Ordner von iCloud Drive, Google Drive oder OneDrive.';
   return `<div id="fx-bkcloud" class="mt-4 rounded-xl p-3" style="border:1px solid var(--line)"><p class="font-semibold">Auf einem anderen Gerät nutzen</p>
     ${infoK('So geht es', `<p>Leg die Sicherungsdatei in deiner eigenen Cloud ab, zum Beispiel iCloud Drive, Google Drive oder OneDrive.</p>
-    <ol class="mt-2 list-decimal space-y-1 pl-5"><li>${s1}</li><li>Auf dem anderen Gerät: Einstellungen → Pläne und Sicherung → „Aus der Cloud laden“, die Datei wählen, dann „Alles wiederherstellen“.</li><li>Es gilt immer der Stand der Datei. Änderst du danach etwas, sichere auf diesem Gerät erneut.</li></ol>`)}
+    <ol class="mt-2 list-decimal space-y-1 pl-5"><li>${s1}</li><li>Auf dem anderen Gerät: Mehr → Datensicherung → „Aus der Cloud laden“, die Datei wählen, dann „Alles wiederherstellen“.</li><li>Es gilt immer der Stand der Datei. Änderst du danach etwas, sichere auf diesem Gerät erneut.</li></ol>`)}
     <div class="mt-1 flex flex-wrap gap-2"><button id="bkCloudB" class="btn !w-auto" style="min-height:44px" onclick="exportPlans(true)">In meiner Cloud sichern</button><label class="ghost cursor-pointer" style="min-height:44px;display:inline-flex;align-items:center">Aus der Cloud laden<input type="file" accept=".json,application/json" class="hidden" style="display:none" onchange="importPlans(this)"></label></div>${bkHgNote().replace('id="bkHgNote"', 'id="bkHgNoteC"')}</div>`;
 }

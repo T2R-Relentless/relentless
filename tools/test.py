@@ -248,7 +248,7 @@ def finger(c, basis):
         time.sleep(.1)
 
     def wisch(x, y, x2, y2, n=10, pause=.016, halt=0, zweit=False, mitte=None):
-        """Berührung von (x, y) nach (x2, y2); liefert, ob vor dem Loslassen das Zeichen am Rand stand"""
+        """Berührung von (x, y) nach (x2, y2); liefert, ob die Randgeste vor dem Loslassen lief"""
         beruehre('touchStart', x, y)
         time.sleep(halt)
         for k in range(1, n + 1):
@@ -259,14 +259,14 @@ def finger(c, basis):
             if zweit and k == n // 2:
                 c.befehl('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x + (x2 - x) * k / n, 'y': y, 'id': 0}, {'x': 300, 'y': 600, 'id': 1}])
                 break
-        ind = c.wert("!!fA.w.document.querySelector('.zw-ind')")
+        ind = c.wert("!!fA.$('zwG && zwG.an')")
         beruehre('touchEnd')
         time.sleep(.45)
         return ind
 
     def ort():
-        """Seite, Schritte im Verlauf, Zeichen noch da, Fehler"""
-        return c.wert("[fA.$('pg'), fA.$('NV.length'), !!fA.w.document.querySelector('.zw-ind'), fA.w.__errs.length]")
+        """Seite, Schritte im Verlauf, Geste noch offen, Fehler"""
+        return c.wert("[fA.$('pg'), fA.$('NV.length'), !!fA.$('zwG'), fA.w.__errs.length]")
     U = "navGo('state'); nvEnde(); goPg('sperf')"
     zurueck, bleibt = ['state', 0, False, 0], ['sperf', 1, False, 0]
     for name, weg, soll in [

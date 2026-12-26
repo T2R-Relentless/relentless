@@ -1,9 +1,9 @@
 /* ---------- F36: Impressum und Datenschutz ----------
-   Erreichbar (wenn RL_LEGAL_ON) unter Mehr → Extras, unter Einstellungen → Datenschutz, aus der Statistik-Abfrage und vor der Planerstellung
+   Erreichbar (wenn RL_LEGAL_ON) unter „Mehr“, unter Einstellungen → Datenschutz, aus der Statistik-Abfrage und vor der Planerstellung
    (Fußzeile der Planung). Als Fenster, damit es auch ohne Plan geht. Platzhalter sind gelb markiert und müssen vor der
    Veröffentlichung ersetzt werden; der Text ist ein Entwurf und juristisch zu prüfen.
    F37: Vorerst ausgeblendet (Entscheidung der Nutzerin bzw. des Nutzers). RL_LEGAL_ON = true schaltet alle Zugänge wieder ein:
-   Mehr → Extras, Einstellungen → Datenschutz, Statistik-Abfrage, Fußzeile der Planung, Hinweis „priv“. */
+   „Mehr“, Einstellungen → Datenschutz, Statistik-Abfrage, Fußzeile der Planung, Hinweis „priv“. */
 const RL_LEGAL_ON = false;
 let lglShow = null;
 function lglOpen(k){ if (!RL_LEGAL_ON) return; if (!lglShow) { try { track('rechtliches-geoeffnet'); } catch (e) { elog(e); } } lglShow = k === 'ds' ? 'ds' : 'imp'; render(); }
@@ -36,7 +36,7 @@ function lglDs(){
     + lglP('Schaltest du unter Einstellungen das Wetter ein, schickt die App den eingegebenen Ort bzw. die Koordinaten an Open-Meteo (' + lglPh('Anbieter und Sitz') + '), um die Vorhersage zu holen. Dabei sieht Open-Meteo deine IP-Adresse. Den Standort deines Geräts fragt die App nur, wenn du darauf tippst. Rechtsgrundlage ist ' + lglPh('Art. 6 Abs. 1 lit. b bzw. f DSGVO') + '.')
     + lglH('6. Garmin Connect, nur wenn du es verbindest')
     + lglP('Deinen persönlichen Garmin-Schlüssel speichert die App nur auf diesem Gerät. Bei jedem Abruf schickt sie ihn verschlüsselt an den Vermittler dieser App (eine Funktion bei Netlify unter /api/garmin). Der Vermittler holt damit bei Garmin (' + lglPh('Garmin-Gesellschaft und Sitz') + ') deine Aktivitätsliste und die Originaldateien und gibt sie direkt an dein Gerät weiter. Er speichert weder Schlüssel noch Fahrten und schreibt sie in kein Protokoll. Nur ein kurzlebiges Zugangstoken von Garmin hält er bis zu seinem Ablauf im Arbeitsspeicher, zusammen mit einem Prüfwert des Schlüssels, nicht mit dem Schlüssel selbst. Für die Begrenzung zu vieler Abrufe zählt er kurz die Aufrufe je IP-Adresse.')
-    + lglP('Die Fahrten enthalten Puls und Strecke. Puls kann ein Gesundheitsdatum sein. Rechtsgrundlage ist ' + lglPh('Art. 6 Abs. 1 lit. a bzw. b und Art. 9 Abs. 2 lit. a DSGVO') + '. Unter Einstellungen → Garmin Connect trennst du die Verbindung und löschst den Schlüssel. Widerrufe ihn zusätzlich bei Garmin.')
+    + lglP('Die Fahrten enthalten Puls und Strecke. Puls kann ein Gesundheitsdatum sein. Rechtsgrundlage ist ' + lglPh('Art. 6 Abs. 1 lit. a bzw. b und Art. 9 Abs. 2 lit. a DSGVO') + '. Unter Mehr → Garmin Connect trennst du die Verbindung und löschst den Schlüssel. Widerrufe ihn zusätzlich bei Garmin.')
     + lglP('Garmin sieht den persönlichen API-Schlüssel nur für eigene Anwendungen zum eigenen Gebrauch vor und kann ihn sperren. Die App zeigt dir diesen Hinweis vor dem Verbinden und holt erst nach deiner Bestätigung Fahrten oder Werte.')
     + lglH('6a. Gesundheitsdaten aus Garmin, nur mit Zustimmung')
     + lglP('Stimmst du unter Fortschritt → Gesundheitsdaten zu, holt die App über denselben Vermittler (/api/garmin) zusätzlich Werte je Tag aus deinem Garmin-Konto: Schlafdauer, Schlafphasen (tief, leicht, REM, wach) und wie oft du aufgewacht bist, Herzfrequenz-Variabilität in der Nacht (HFV), Ruhepuls, Stress im Tagesmittel und die Dauer je Stressstufe, Body Battery (höchster und niedrigster Wert, Wert beim Aufwachen, Laden im Schlaf, geladen und verbraucht am Tag), Atemfrequenz, Sauerstoffsättigung (SpO2), Schritte, Intensitätsminuten, Gewicht, VO2max und Fitnessalter. Dazu kommt der Verlauf der Body Battery der letzten 24 Stunden; ihn speichert die App nicht. Das sind Gesundheitsdaten. Der Vermittler gibt nur Datum und Zahlen je Tag an dein Gerät weiter. Er speichert die Werte nicht und schreibt sie in kein Protokoll.')

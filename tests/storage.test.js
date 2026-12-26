@@ -50,7 +50,7 @@ test('Garmin-Schlüssel landet nie in der Sicherung', async () => {
 test('Manipulierte gespeicherte Daten werden entschärft', async () => {
   const a = await boot(); makePlan(a, BASE_D); const st = a.store(), s = JSON.parse(st['kurbelwerk.v2']);
   s.p.eventName = '<img src=x onerror="window.__pwn=1">'; s.pid = "x');window.__pwn=2;//"; st['kurbelwerk.v2'] = JSON.stringify(s);
-  const b = await boot({store:st}); b.page(null); b.page('event'); b.page('plans'); await b.tick(50);
+  const b = await boot({store:st}); b.page(null); b.page('event'); b.page('plans'); b.page('backup'); await b.tick(50);
   eq(b.w.__pwn, undefined, 'kein eingeschleuster Code ausgeführt'); ok(!b.w.document.querySelector('#app img[src="x"]'), 'kein eingeschleustes Bild');
   ok(b.$('typeof S.pid !== "string" || /^[A-Za-z0-9_.:-]{1,64}$/.test(S.pid)'), 'ungültige ID ersetzt');
 });
