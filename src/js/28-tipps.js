@@ -167,6 +167,8 @@ const DYK = [
   ['mehr', 'Das Menü „Mehr“ ist neu nach Themen geordnet. Die Datensicherung hat dort einen eigenen Punkt.', 'Mehr öffnen', "dykSet('more', 'mr-backup')", () => !!S.p],
   /* F85: Jahres- und Monatsrückblick als Grafik; der Knopf öffnet den Jahresrückblick, Fokus auf dem Kopf mit den Jahreszahlen. Erst mit einigen Fahrten */
   ['rgjahr', 'Dein Jahresrückblick zeigt dein Jahr jetzt in Grafiken: jede Woche als Strich, deine Strecke als Route, deine Höhenmeter als Berge und deine Bestwerte auf einer Skala bis zur Weltklasse.', 'Jahresrückblick ansehen', "rgDyk()", () => !!S.p && (S.arch || []).length >= 5],
+  /* F86: Cadens Feedback im Wochenrückblick; der Knopf öffnet den letzten Wochenrückblick, Fokus auf Cadens Karte. Nur mit Coach und einer Planwoche */
+  ['rccwoche', 'Im Wochenrückblick sagt dir Coach Caden jetzt, wie deine Woche lief: was bei einzelnen Einheiten gut war, woran du arbeiten kannst und was dein nächster Schritt ist.', 'Wochenrückblick ansehen', "rccDyk()", () => !!S.p && coOn() && rcWeeks().length > 0],
   /* F73: Anrede mit dem Vornamen; der Knopf führt zum Feld „Vorname“ in den Einstellungen des Coachs */
   ['coname', 'Coach Caden spricht dich mit deinem Vornamen an, wenn du ihn einträgst. An die KI, die deine Fragen beantwortet, geht der Name nicht. Liest dir die KI-Stimme von Google eine Antwort vor, bekommt sie ihn mit.', 'Vornamen eintragen', "dykSet('settings','coname')", () => !!S.p && coOn() && !String((S.coach || {}).name || '').trim()],
 ];

@@ -25,7 +25,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', psk:'FTP-Kurve im Plan-Check', pss:'Saison als Zeitstrahl', nvk:'Tage der Woche direkt öffnen', nvw:'Mit einem Wisch zurück', kl:'Kohlenhydrate mitzählen',
-  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen', rgjahr:'Jahresrückblick'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen', rgjahr:'Jahresrückblick', rccwoche:'Cadens Feedback zur Woche'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {

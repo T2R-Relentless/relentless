@@ -106,7 +106,8 @@ function rcGoalLine(ds){
   return p.goal === 'ftp' ? `Dein Ziel: ${p.ftpTarget} W FTP bis ${fmt(p.endDate)}, aktuell ${p.ftp} W.` : `Dein Ziel läuft bis ${fmt(p.endDate)}.`;
 }
 /* ---------- Woche ---------- */
-function rcWeekLines(r){
+/* ohneTipp (F86): mit Cadens Karte entfällt der Tipp-Satz, den Schritt nennt dann Caden */
+function rcWeekLines(r, ohneTipp){
   const p = S.p, k = 'w' + r.w + p.start, pc = r.n ? r.nd / r.n : r.ak ? 0 : 1, L = [], rides = rcRides(r.from, r.to), s = rcSum(rides);
   const ev = rcEvals().filter(e => e.day >= r.from && e.day <= r.to && rcEvGefahren(e)).sort((a, b) => b.score - a.score)[0];
   const xr = rcExtras().filter(e => e.day >= r.from && e.day <= r.to), prs = rcPrs(r.from, r.to), st = rcStreak(), prev = wdAnz(rcWeeks().find(q => q.w === r.w - 1));
@@ -121,7 +122,7 @@ function rcWeekLines(r){
   if (xr.length) L.push(`Dazu ${xr.length === 1 ? 'eine Zusatzfahrt' : xr.length + ' Zusatzfahrten'} mit ${rcH(xr.reduce((q, e) => q + e.sec, 0))} Std.`);
   if (!r.sick && st.cur >= 3 && pc >= .8) L.push(`Das ist deine ${st.cur}. Woche in Folge mit mindestens 80 %.`);
   else if (!r.sick && prev && prev.n && pc > prev.nd / prev.n + .15) L.push('Deutlich mehr umgesetzt als in der Woche davor, stark.');
-  else if (!r.sick && pc < .6) L.push('Tipp: Leg dir für nächste Woche die zwei wichtigsten Einheiten fest in den Kalender, der Rest ist Bonus.');
+  else if (!r.sick && pc < .6 && !ohneTipp) L.push('Tipp: Leg dir für nächste Woche die zwei wichtigsten Einheiten fest in den Kalender, der Rest ist Bonus.');
   return L.slice(0, 4);
 }
 /* ---------- Monat ----------
