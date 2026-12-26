@@ -40,8 +40,9 @@ const rgSauber = (h, was) => { const x = String(h).replace(/ onclick="[^"]*"/g, 
 
 test('F85 Stufen: Zuordnung genau auf der Grenze und knapp darunter, alle Dauern, Männer, Frauen und ohne Angabe', async () => {
   const a = await boot(); makePlan(a, RG_D); const st = (v, t, g) => a.$('rgStufe')(v, t, g).i;
-  const TAB = {m:{5:[12.6, 15.9, 19.5, 23.2], 60:[6.6, 7.9, 9.3, 10.7], 300:[3.2, 4.4, 5.6, 6.9], 1200:[2.7, 3.8, 4.9, 6.1], 3600:[2.6, 3.6, 4.7, 5.8]},
-    f:{5:[9.8, 12.5, 15.2, 18.1], 60:[5.2, 6.4, 7.5, 8.7], 300:[2.6, 3.7, 4.8, 6.1], 1200:[2.2, 3.3, 4.3, 5.5], 3600:[2.1, 3.1, 4.1, 5.2]}};
+  /* F88: 5 s und 1 min neu geeicht */
+  const TAB = {m:{5:[7.7, 12.1, 17.1, 23.2], 60:[4.5, 6.5, 8.7, 10.7], 300:[3.2, 4.4, 5.6, 6.9], 1200:[2.7, 3.8, 4.9, 6.1], 3600:[2.6, 3.6, 4.7, 5.8]},
+    f:{5:[6.0, 9.5, 13.3, 18.1], 60:[3.5, 5.3, 7.0, 8.7], 300:[2.6, 3.7, 4.8, 6.1], 1200:[2.2, 3.3, 4.3, 5.5], 3600:[2.1, 3.1, 4.1, 5.2]}};
   for (const g of ['m', 'f']) for (const t of [5, 60, 300, 1200, 3600]) TAB[g][t].forEach((v, i) => {
     eq(st(v, t, g), i + 1, `${g}, ${t} s: genau ${v} W/kg ist Stufe ${i + 1}`); eq(st(v - .01, t, g), i, `${g}, ${t} s: ${v} − 0,01 W/kg ist Stufe ${i}`); });
   /* ohne Angabe: Mittel beider Tabellen */
@@ -52,20 +53,20 @@ test('F85 Stufen: Zuordnung genau auf der Grenze und knapp darunter, alle Dauern
   a.noErrors();
 });
 
-test('F85 Stufen: unterste Stufe heißt „Einstieg“ (Entry), sonst Untrainiert … Weltklasse; in Skala und Zeile, Deutsch und Englisch', async () => {
+test('F85/F88 Stufen: unterste Stufe heißt immer „Einstieg“ (Entry), nie „Untrainiert“; in Skala und Zeile, Deutsch und Englisch', async () => {
   const a = await rgApp(); const N = () => [0, 1, 2, 3, 4].map(i => a.$('rgStufeN')(i));
-  eq(N(), ['Einstieg', 'Hobby', 'Ambitioniert', 'Elite', 'Weltklasse']);
-  /* 5 s: 900 W / 75 kg = 12,0 W/kg liegt unter 12,6 → unterste Stufe; 5 min: 330 / 75 = 4,4 → genau die Grenze zu „Ambitioniert“ */
+  eq(N(), ['Einstieg', 'Hobby', 'Ambitioniert', 'Elite', 'Weltklasse']); eq(a.$('typeof RG_EINSTIEG'), 'undefined', 'Sonderregel entfällt');
+  /* F88: 5 s: 900 W / 75 kg = 12,0 W/kg liegt knapp unter 12,1 → Hobby; 1 min 6,9 ≥ 6,5 → Ambitioniert; 5 min: 330 / 75 = 4,4 → genau die Grenze zu „Ambitioniert“ */
   let b = rgAbschn(rgJahr(a, 2026), 'Deine Bestwerte im Vergleich'), t = rgTxt(b); ok(b, 'Abschnitt da');
-  ok(/5 Sekunden \(Sprint\) 900 W 12,0 W\/kg Stufe Einstieg/.test(t), t); ok(/1 Minute 520 W 6,9 W\/kg Stufe Hobby/.test(t), t); ok(/5 Minuten 330 W 4,4 W\/kg Stufe Ambitioniert/.test(t), t);
+  ok(/5 Sekunden \(Sprint\) 900 W 12,0 W\/kg Stufe Hobby/.test(t), t); ok(/1 Minute 520 W 6,9 W\/kg Stufe Ambitioniert/.test(t), t); ok(/5 Minuten 330 W 4,4 W\/kg Stufe Ambitioniert/.test(t), t);
   ok(/20 Minuten 262 W 3,5 W\/kg Stufe Hobby/.test(t), t); ok(/Schwelle \(FTP\) 245 W 3,3 W\/kg Stufe Hobby/.test(t), t);
-  ok(/Einstieg Hobby Ambitioniert Elite Weltklasse/.test(t) && !/Untrainiert Hobby/.test(t), 'eigener Wert in der untersten Stufe: Skala beginnt mit „Einstieg“: ' + t);
-  /* kein Wert in der untersten Stufe: Skala beginnt mit „Untrainiert“ */
+  ok(/Einstieg Hobby Ambitioniert Elite Weltklasse/.test(t) && !/Untrainiert/.test(t), 'kein Wert in der untersten Stufe: Skala beginnt trotzdem mit „Einstieg“: ' + t);
   a.$("delete S.mm.m26; delete S.mm.m25; save()"); rgMm(a, 'x26', '2026-08-15', {60:520, 300:330, 1200:262}); t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Deine Bestwerte im Vergleich'));
-  ok(/Untrainiert Hobby Ambitioniert Elite Weltklasse/.test(t) && !/Einstieg/.test(t), t); ok(!/5 Sekunden/.test(t), 'ohne echten 5-s-Wert keine Sprint-Zeile (nie abgeleitet): ' + t);
-  rgMm(a, 'y26', '2026-08-16', {5:900, 60:520, 300:330, 1200:262}); await a.en();
+  ok(/Einstieg Hobby Ambitioniert Elite Weltklasse/.test(t) && !/Untrainiert/.test(t), t); ok(!/5 Sekunden/.test(t), 'ohne echten 5-s-Wert keine Sprint-Zeile (nie abgeleitet): ' + t);
+  /* eigener Wert in der untersten Stufe: 570 W / 75 kg = 7,6 W/kg liegt unter 7,7 */
+  rgMm(a, 'y26', '2026-08-16', {5:570, 60:520, 300:330, 1200:262}); t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Deine Bestwerte im Vergleich')); ok(/5 Sekunden \(Sprint\) 570 W 7,6 W\/kg Stufe Einstieg/.test(t), t); await a.en();
   eq(N(), ['Entry', 'Recreational', 'Trained', 'Elite', 'World class']); b = rgSeite(a, 'rc-y', 'rcSel.y = 2026'); t = [...b.querySelectorAll('section')].map(s => s.innerText.replace(/\s+/g, ' ')).find(s => /Threshold \(FTP\)/.test(s)) || '';
-  ok(/Level Entry/.test(t) && /Level Recreational/.test(t) && /Level Trained/.test(t), 'EN: ' + t); ok(/Entry\s*Recreational\s*Trained\s*Elite\s*World class/.test(t), 'EN Skala: ' + t); ok(!/Stufe|Einstieg|Hobby|Ambitioniert|Weltklasse/.test(t), 'EN ohne deutsche Stufen: ' + t);
+  ok(/Level Entry/.test(t) && /Level Recreational/.test(t) && /Level Trained/.test(t), 'EN: ' + t); ok(/Entry\s*Recreational\s*Trained\s*Elite\s*World class/.test(t), 'EN Skala: ' + t); ok(!/Stufe|Einstieg|Hobby|Ambitioniert|Weltklasse|Untrained/.test(t), 'EN ohne deutsche Stufen: ' + t);
   a.noErrors();
 });
 
@@ -213,8 +214,8 @@ test('F85 Abschnitte entfallen sauber: ohne Wattmesser, ohne Gewicht, ohne Gesch
   /* ohne Geschlecht: Erwachsene allgemein, keine Prozentzahl */
   const o = await rgApp({sex:''}); eq(o.$('cmpGroup(S.p)'), '', 'Voraussetzung: keine Vergleichsgruppe'); h = rgJahr(o, 2026); eq(da(h), alle, 'ohne Geschlecht'); t = rgTxt(rgAbschn(h, 'Deine Bestwerte im Vergleich'));
   ok(/Stufen für Erwachsene allgemein/.test(t), t); ok(!/%/.test(t) && !/Weltklasse-Werts/.test(t), 'keine Prozent-Aussage: ' + t); ok(!/Männer|Frauen/.test(t), t);
-  /* Mittel der Tabellen: 1 min 520 W / 75 kg = 6,93 W/kg, Grenzen 5,9 und 7,15 → Hobby */
-  ok(/1 Minute 520 W 6,9 W\/kg Stufe Hobby/.test(t), t); t = rgTxt(rgAbschn(h, 'Alpe d’Huez')); ok(/Untrainiert, gerechnet über 2:00/.test(t), 'allgemein: untrainiert über 2 Std.: ' + t); rgSauber(h, 'ohne Geschlecht'); o.noErrors();
+  /* Mittel der Tabellen (F88): 1 min 520 W / 75 kg = 6,93 W/kg, Grenzen 5,9 und 7,85 → Ambitioniert; 5 s 12,0 W/kg, Grenzen 10,8 und 15,2 → Ambitioniert */
+  ok(/1 Minute 520 W 6,9 W\/kg Stufe Ambitioniert/.test(t), t); ok(/5 Sekunden \(Sprint\) 900 W 12,0 W\/kg Stufe Ambitioniert/.test(t), t); t = rgTxt(rgAbschn(h, 'Alpe d’Huez')); ok(/Untrainiert, gerechnet über 2:00/.test(t), 'allgemein: untrainiert über 2 Std.: ' + t); rgSauber(h, 'ohne Geschlecht'); o.noErrors();
   /* ohne Vorjahr */
   const n = await rgApp({}, {ohneVorjahr:true, ftpH:[{d:'2026-01-05', v:230}, {d:'2026-06-01', v:245}]}); h = rgJahr(n, 2026); eq(da(h), alle.filter(t => !/Vorjahr/.test(t)), 'ohne Vorjahr'); t = rgTxt(h);
   ok(!/2025/.test(t.replace(/01\.01\.2026/g, '')), 'kein Bezug auf 2025: ' + (t.match(/.{50}2025.{30}/) || [''])[0]); ok(/Im Schnitt \d+:\d\d Std\. pro Woche\./.test(t), 'Kopf ohne Vergleich'); rgSauber(h, 'ohne Vorjahr'); n.noErrors();
@@ -263,7 +264,7 @@ test('F85 Fachregeln im Text: „Fitness“ statt „Form“, kein „Tour-Siege
   ok(/4,7 × Mount Everest 42\.000 Höhenmeter/.test(t), t.slice(300, 700)); ok(/Das ist 4,7-mal die Höhe des Mount Everest \(8\.849 m über dem Meer\), oder 22-mal das Stilfser Joch von Prad aus\./.test(t));
   ok(/Luftlinie/.test(rgTxt(rgAbschn(h, 'So weit bist du gefahren'))), 'Strecke als Luftlinie benannt');
   /* 245 W / 75 kg = 3,27 W/kg; 3,27 / 6,4 = 51 % */
-  ok(/etwa 51 % eines Weltklasse-Werts pro Kilogramm \(6,4 W\/kg\)/.test(t), 'Anteil mit „etwa“ und ganzen Prozent'); ok(/Stufen für Männer nach der Erfahrungstabelle von Allen, Coggan und McGregor\./.test(t));
+  ok(/etwa 51 % eines Weltklasse-Werts pro Kilogramm \(6,4 W\/kg\)/.test(t), 'Anteil mit „etwa“ und ganzen Prozent'); ok(/Stufen für Männer nach der Erfahrungstabelle von Allen, Coggan und McGregor; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst\./.test(t));
   ok(/beeindruckend konsequent/.test(t), 'bei belegter Planerfüllung'); ok(!/FTP womöglich veraltet/.test(t) && !/Die Skala kennt kein Alter/.test(t), 'ohne Anlass keine Hinweise');
   /* FTP womöglich veraltet: 0,95 × 280 W = 266 W liegt mehr als 3 % über 245 W; nur aus den letzten 90 Tagen */
   rgMm(a, 'neu', '2026-10-10', {1200:280}); t = rgTxt(rgAbschn(rgJahr(a, 2026), 'Deine Bestwerte im Vergleich')); ok(/FTP womöglich veraltet/.test(t), '20-min-Wert vom 10.10.: ' + t); ok(/Schwelle \(FTP\) 245 W/.test(t), 'FTP bleibt die eingestellte, nie der 20-min-Wert');
@@ -362,4 +363,73 @@ test('F85 Altdaten und Hinweis: alter Stand ohne neue Felder, „Wusstest du sch
   eq([b.$('pg'), b.$('rcSel.y')], ['rc-y', 2026]); const k = b.w.document.getElementById('fx-rgk'); ok(k && k.classList.contains('dyk-hit'), 'Kopf hervorgehoben');
   /* nur Fahrten aus dem Vorjahr: Hinweis öffnet das letzte Jahr mit Fahrten */
   b.$("S.arch = S.arch.filter(x => x.d < '2026-01-01'); save()"); b.page(null); b.$('DYK_FN.rgDyk()'); await b.tick(120); eq(b.$('rcSel.y'), 2025, 'letztes Jahr mit Fahrten'); b.noErrors(); a.noErrors();
+});
+
+/* F88: Stufengrenzen für 5 s und 1 min neu geeicht, neue Hinweise unter dem Block (f88-stufengrenzen-fachregeln). mm: Bestwerte vom 15.7.2026
+   (älter als 90 Tage, damit „FTP womöglich veraltet“ nur erscheint, wo es der Fall vorsieht) */
+const rgF88 = async (d, mm, o) => { const a = await rgApp({ftp:296, weight:87, ...(d || {})}, {ohneMm:true, ftpH:[{d:'2026-01-05', v:(d && d.ftp) || 296}], ...(o || {})}); rgMm(a, 'n26', '2026-07-15', mm || {5:1200, 60:557, 300:374, 1200:331}); return a; };
+const rgBw = a => rgAbschn(rgJahr(a, 2026), 'Deine Bestwerte im Vergleich'), rgFn = h => (String(h).match(/<p class="rg-fn2">/g) || []).length;
+const RG_KURZ = /Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen\. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher\./, RG_KG = /Watt pro Kilogramm zählt am Berg\. In der Ebene und im Sprint zählen eher die Watt selbst\./, RG_ZUS = /; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst\./;
+test('F88 Beispiel des Nutzers (Mann, 87 kg): 5 s Ambitioniert, 1 min Hobby, 5 min Hobby, 20 min Ambitioniert, Schwelle Hobby', async () => {
+  const a = await rgF88(); eq(a.$("mmKgAt('2026-07-15')"), 87, 'Voraussetzung: 87 kg'); const h = rgBw(a), t = rgTxt(h);
+  /* 1200 / 87 = 13,79; 557 / 87 = 6,40 (unter 6,5); 374 / 87 = 4,30 (unter 4,4); 331 / 87 = 3,805 (ab 3,8); 296 / 87 = 3,40 (unter 3,6) */
+  ok(/5 Sekunden \(Sprint\) 1\.200 W 13,8 W\/kg Stufe Ambitioniert/.test(t), t); ok(/1 Minute 557 W 6,4 W\/kg Stufe Hobby/.test(t), t); ok(/5 Minuten 374 W 4,3 W\/kg Stufe Hobby/.test(t), t);
+  ok(/20 Minuten 331 W 3,8 W\/kg Stufe Ambitioniert/.test(t), t); ok(/Schwelle \(FTP\) 296 W 3,4 W\/kg Stufe Hobby/.test(t), t); ok(!/Stufe Einstieg|Untrainiert/.test(t), 'keine Zeile in der untersten Stufe: ' + t);
+  ok(/Stufen für Männer nach der Erfahrungstabelle von Allen, Coggan und McGregor; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst\./.test(t), t); ok(RG_KURZ.test(t) && RG_KG.test(t), 'beide Hinweise: ' + t); eq(rgFn(h), 3, 'drei Fußnoten');
+  /* verglichen wird der ungerundete Wert: 328 W / 87 kg = 3,77 steht als „3,8 W/kg“ da und bleibt Hobby */
+  a.$('delete S.mm.n26; save()'); rgMm(a, 'r26', '2026-07-15', {5:1200, 60:557, 300:374, 1200:328}); ok(/20 Minuten 328 W 3,8 W\/kg Stufe Hobby/.test(rgTxt(rgBw(a))), rgTxt(rgBw(a)));
+  /* 1 min genau auf der Grenze: 565,5 W gibt es nicht, also 6,5 × 86 kg = 559 W */
+  const b = await rgF88({weight:86}, {5:1200, 60:559, 300:374, 1200:331}); ok(/1 Minute 559 W 6,5 W\/kg Stufe Ambitioniert/.test(rgTxt(rgBw(b))), rgTxt(rgBw(b))); a.noErrors(); b.noErrors();
+});
+
+test('F88 Stufen 5 s und 1 min: genau auf und knapp unter der Grenze (Männer, Frauen), ohne Geschlecht das Mittel', async () => {
+  const a = await boot(); makePlan(a, RG_D); const st = (v, t, g) => a.$('rgStufe')(v, t, g).i;
+  const G = {m:{5:[7.7, 12.1, 17.1, 23.2], 60:[4.5, 6.5, 8.7, 10.7]}, f:{5:[6.0, 9.5, 13.3, 18.1], 60:[3.5, 5.3, 7.0, 8.7]}};
+  for (const g of ['m', 'f']) for (const t of [5, 60]) G[g][t].forEach((v, i) => { eq(st(v, t, g), i + 1, `${g}, ${t} s, genau ${v}`); eq(st(v - .001, t, g), i, `${g}, ${t} s, knapp unter ${v}`); eq(st(v + .001, t, g), i + 1); });
+  /* ohne Geschlecht: 5 s 6,85 | 10,8 | 15,2 | 20,65; 1 min 4,0 | 5,9 | 7,85 | 9,7 */
+  const M = {5:[6.85, 10.8, 15.2, 20.65], 60:[4.0, 5.9, 7.85, 9.7]};
+  for (const t of [5, 60]) M[t].forEach((v, i) => { near(a.$('mmBounds')(t, '').b[1 + 2 * i], v, 1e-9, `Mittel, ${t} s`); eq(st(v + .001, t, ''), i + 1, `ohne Angabe, ${t} s, ${v}`); eq(st(v - .001, t, ''), i, `ohne Angabe, ${t} s, knapp unter ${v}`); });
+  /* Skalenende unverändert, Lage wächst mit dem Wert */
+  eq([a.$('mmBounds')(5, 'm').top, a.$('mmBounds')(60, 'm').top, a.$('mmBounds')(5, 'f').top, a.$('mmBounds')(60, 'f').top], [25.2, 11.5, 19.4, 9.3]);
+  for (const t of [5, 60]) { let vor = 0; for (let v = 2; v <= 26; v += .2) { const f = a.$('rgStufe')(v, t, 'm').f; ok(f >= vor && f >= .02 && f <= .98, `Lage wächst (${t} s, ${v})`); vor = f; } } a.noErrors();
+});
+
+test('F88 Hinweise: kurze Bestwerte nur mit Zeile 5 s oder 1 min, Gewichtshinweis ab 85 kg (Männer, ohne Angabe) bzw. 70 kg (Frauen), höchstens drei Fußnoten', async () => {
+  const lang = {300:374, 1200:331}, kurz = {60:557, 300:374, 1200:331};
+  /* Gewicht 84 / 85 kg, Frau 69 / 70 kg, ohne Angabe 84 / 85 kg */
+  for (const [d, soll, was] of [[{weight:84}, false, 'Mann 84 kg'], [{weight:85}, true, 'Mann 85 kg'], [{weight:69, sex:'f'}, false, 'Frau 69 kg'], [{weight:70, sex:'f'}, true, 'Frau 70 kg'], [{weight:84, sex:''}, false, 'ohne Angabe 84 kg'], [{weight:85, sex:''}, true, 'ohne Angabe 85 kg']]) {
+    const a = await rgF88(d, kurz), h = rgBw(a), t = rgTxt(h); eq(RG_KG.test(t), soll, was + ': ' + t.slice(-330)); ok(RG_KURZ.test(t) && RG_ZUS.test(t), was + ': kurze Zeile → Hinweis und Zusatz'); eq(rgFn(h), soll ? 3 : 2, was + ': Fußnoten'); a.noErrors(was); }
+  /* keine Zeile 5 s oder 1 min: nur die Schwelle (ein 5-Minuten-Wert ergäbe über die Kurve auch eine Zeile für 1 Minute). Kein Zusatz, kein Hinweis auf kurze Bestwerte; Gewichtshinweis bleibt */
+  const l = await rgApp({ftp:296, weight:87}, {ohneMm:true, ftpH:[{d:'2026-01-05', v:296}]}); let h = rgBw(l), t = rgTxt(h); ok(/Schwelle \(FTP\) 296 W 3,4 W\/kg Stufe Hobby/.test(t) && !/Minute|Sekunden/.test(t), 'Voraussetzung: nur die Schwelle: ' + t);
+  ok(!RG_KURZ.test(t) && !/Fahrdaten/.test(t), 'ohne kurze Zeile: ' + t); ok(/Coggan und McGregor\. Watt pro Kilogramm/.test(t), 'Quelle ohne Zusatz, dann Gewicht: ' + t); eq(rgFn(h), 2); l.noErrors();
+  /* aus 5 und 20 min abgeleitete Minute: keine Zeile, keine Stufe, kein Hinweis auf kurze Bestwerte */
+  const ab = await rgF88({}, lang); t = rgTxt(rgBw(ab)); ok(!/1 Minute/.test(t) && /5 Minuten 374 W/.test(t) && !RG_KURZ.test(t) && !RG_ZUS.test(t), 'abgeleitete Minute bekommt keine Zeile und keine Stufe: ' + t); ab.noErrors();
+  /* nur 5 s zählt auch als kurze Zeile */
+  const s5 = await rgF88({weight:75}, {5:1100, 300:374, 1200:331}); t = rgTxt(rgBw(s5)); ok(RG_KURZ.test(t) && RG_ZUS.test(t) && !RG_KG.test(t), 'nur 5 s: ' + t); s5.noErrors();
+  /* alles zusammen: 87 kg, 40 Jahre, FTP womöglich veraltet (0,95 × 331 = 314 W liegt über 1,03 × 296 = 305 W, Wert vom 10.10.) → drei Fußnoten, Gewichtshinweis entfällt, Alter steht in der Quellenzeile */
+  const v = await rgF88({birthYear:1986}, {5:1200, 60:557, 300:374, 1200:300}); rgMm(v, 'neu', '2026-10-10', {1200:331}); h = rgBw(v); t = rgTxt(h); eq(rgFn(h), 3, 'höchstens drei: ' + t);
+  ok(/FTP womöglich veraltet/.test(t) && RG_KURZ.test(t) && RG_ZUS.test(t), t); ok(!RG_KG.test(t), 'Gewichtshinweis hat die niedrigste Priorität: ' + t);
+  ok(/angepasst\. Die Skala kennt kein Alter\. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt\. Kurze Bestwerte/.test(t), 'Altershinweis in der Quellenzeile: ' + t); ok(/<p class="rg-fn2"><span data-noi18n>Stufen für Männer[^<]*<\/span> Die Skala kennt kein Alter\.[^<]*<\/p>/.test(h), 'ein Absatz');
+  /* Englisch: derselbe Stand ohne deutsche Reste */
+  await v.en(); let e = [...rgSeite(v, 'rc-y', 'rcSel.y = 2026').querySelectorAll('section')].map(x => x.innerText.replace(/\s+/g, ' ')).find(x => /Threshold \(FTP\)/.test(x)) || '';
+  ok(/Levels for men from the experience-based table by Allen, Coggan and McGregor; sprint and 1 minute adjusted to ride data from riders with power meters\. The scale does not account for age\. Peak values drop by about 5 to 10% per decade even in trained riders\./.test(e), 'EN Quelle und Alter: ' + e);
+  ok(/Short bests rarely come from all-out efforts\. A deliberate sprint or one minute at your limit often gives a higher value\./.test(e) && /FTP may be out of date/.test(e), 'EN Hinweise: ' + e); ok(!/[äöüß]|Stufe|Kurze|Skala|Watt pro|Fahrdaten|\b(und|der|die|das|mit|oft|am)\b/.test(e), 'EN ohne deutsche Reste: ' + e); v.noErrors();
+  /* Englisch mit Gewichtshinweis; Frauen und ohne Angabe im Quellensatz */
+  const m = await rgF88(); await m.en(); e = [...rgSeite(m, 'rc-y', 'rcSel.y = 2026').querySelectorAll('section')].map(x => x.innerText.replace(/\s+/g, ' ')).find(x => /Threshold \(FTP\)/.test(x)) || '';
+  ok(/Watts per kilogram matter uphill\. On the flat and in sprints, the watts themselves matter more\./.test(e) && /Level Trained/.test(e) && /1 minute 557 W 6\.4 W\/kg Level Recreational/.test(e), 'EN Nutzer: ' + e); ok(!/[äöüß]|Stufe|Watt pro|Ebene/.test(e), e); m.noErrors();
+  const f = await rgF88({sex:'f', weight:60}); t = rgTxt(rgBw(f)); ok(/Stufen für Frauen nach der Erfahrungstabelle von Allen, Coggan und McGregor; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst\./.test(t), t);
+  const o = await rgF88({sex:''}); t = rgTxt(rgBw(o)); ok(/Stufen für Erwachsene allgemein nach der Erfahrungstabelle von Allen, Coggan und McGregor; Sprint und 1 Minute an Fahrdaten/.test(t), t); f.noErrors(); o.noErrors();
+  /* ohne Gewicht: keine Stufen, kein Gewichtshinweis, kein Hinweis auf kurze Bestwerte (ohne Stufen sagt er nichts) */
+  const g = await rgF88({}, null, {ohneGewicht:true}); h = rgBw(g); t = rgTxt(h); ok(/Mit deinem Gewicht ordnet die App/.test(t) && !RG_KURZ.test(t) && !RG_KG.test(t) && !/Erfahrungstabelle/.test(t), 'ohne Gewicht: ' + t); eq(rgFn(h), 1); g.noErrors();
+});
+
+test('F88 Bestwerte-Block bei 375 pt: alle Fußnoten ohne Überlauf, hell, dunkel und Englisch', async () => {
+  for (const [d, was] of [[{}, 'Nutzer 87 kg'], [{birthYear:1980, sex:''}, 'ohne Angabe, 46 Jahre']]) { const a = await rgF88(d); a.f.style.width = '375px'; a.f.parentNode.style.width = '375px';
+    try { const D = a.w.document, passt = wo => { const W = D.documentElement.clientWidth; ok(W <= 375, 'Breite 375'); ok(D.documentElement.scrollWidth <= W, `${wo}: Seite waagerecht verschiebbar (${D.documentElement.scrollWidth} > ${W})`);
+        const s = [...D.querySelectorAll('#app section')].find(x => x.querySelector('.rg-lt')), r = s && s.getBoundingClientRect(); ok(s && r.left >= -.5 && r.right <= W + .5, wo + ': Abschnitt im Bild'); const F = [...s.querySelectorAll('.rg-fn2')]; eq(F.length, 3, wo + ': drei Fußnoten');
+        s.querySelectorAll('p, b, span, .rg-lt, .rg-lt-h span').forEach(e => { const q = e.getBoundingClientRect(); ok(!q.width || (q.right <= r.right + 1 && q.left >= r.left - 1), `${wo}: ragt hinaus: ${e.textContent.slice(0, 50)}`); });
+        F.forEach(e => ok(parseFloat(D.defaultView.getComputedStyle(e).fontSize) <= 11, wo + ': kleine Schrift')); rgSauber(s.innerHTML, wo); };
+      rgSeite(a, 'rc-y', 'rcSel.y = 2026'); await a.tick(20); passt(was + ', hell'); a.$("S.theme = 'dark'; save()"); rgSeite(a, 'rc-y', 'rcSel.y = 2026'); await a.tick(20); eq(D.documentElement.getAttribute('data-theme'), 'dark', 'dunkles Design aktiv'); passt(was + ', dunkel');
+      await a.en(); rgSeite(a, 'rc-y', 'rcSel.y = 2026'); await a.tick(20); passt(was + ', englisch');
+    } finally { a.f.style.width = ''; a.f.parentNode.style.width = ''; } a.noErrors(was); }
 });

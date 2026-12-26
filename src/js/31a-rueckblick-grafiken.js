@@ -14,8 +14,11 @@ const RG_STILFS = 1850; /* Stilfser Joch von Prad aus, Höhenmeter des Anstiegs 
 const RG_ROUTEN = [['Köln', 'Bonn'], ['Düsseldorf', 'Köln', 'Bonn'], ['Köln', 'Bonn', 'Frankfurt'], ['Hamburg', 'Hannover', 'Frankfurt'], ['München', 'Nürnberg', 'Leipzig', 'Berlin', 'Hamburg'],
   ['Kopenhagen', 'Hamburg', 'Frankfurt', 'Zürich', 'Mailand', 'Rom'], ['Hamburg', 'Paris', 'Barcelona', 'Madrid', 'Lissabon'], ['Lissabon', 'Madrid', 'Paris', 'Berlin', 'Warschau', 'Moskau'],
   ['Berlin', 'Moskau', 'Jekaterinburg', 'Nowosibirsk', 'Irkutsk', 'Peking'], ['Berlin', 'Istanbul', 'Teheran', 'Delhi', 'Bangkok', 'Singapur'], ['Berlin', 'Istanbul', 'Teheran', 'Delhi', 'Bangkok', 'Singapur', 'Sydney']];
-/* Fünf Stufen des Rückblicks: fassen die acht Kategorien aus CMP_REF.cat zusammen (Grenzen 1, 3, 5, 7 aus mmBounds, keine eigenen W/kg-Zahlen) */
-const RG_STUFEN = [['Untrainiert', 'Untrained'], ['Hobby', 'Recreational'], ['Ambitioniert', 'Trained'], ['Elite', 'Elite'], ['Weltklasse', 'World class']], RG_EINSTIEG = ['Einstieg', 'Entry'];
+/* Fünf Stufen des Rückblicks: fassen die acht Kategorien aus CMP_REF.cat zusammen (Grenzen 1, 3, 5, 7 aus mmBounds, keine eigenen W/kg-Zahlen).
+   F88: Die unterste Stufe heißt immer „Einstieg“ (vorher „Untrainiert“, solange kein eigener Wert dort lag) */
+const RG_STUFEN = [['Einstieg', 'Entry'], ['Hobby', 'Recreational'], ['Ambitioniert', 'Trained'], ['Elite', 'Elite'], ['Weltklasse', 'World class']];
+/* F88: Gewicht, ab dem der Hinweis „Watt pro Kilogramm zählt am Berg“ erscheint (ohne Geschlecht wie Männer) */
+const RG_SCHWER = {m:85, f:70};
 /* Alpe d’Huez: Länge und Höhe in m; Rechnung nach Martin et al. 1998 (Wirkungsgrad Antrieb, 9 kg Rad und Ausrüstung, Rollwiderstand,
    Luftwiderstand ohne Wind). spitze: Tour-Spitze 2022 in Sekunden (39:12). wkF: Weltklasse Frauen, gerechnet mit 5,7 W/kg, in Minuten */
 const RG_ANSTIEG = {L:13800, H:1100, eta:.975, rad:9, crr:.005, cda:.35, rho:1.05, spitze:39 * 60 + 12, jahr:2022, wkF:43, untrKg:75};
@@ -207,14 +210,14 @@ function rgVorjahr(y, to){
   return rgAbs('Gegen dein Vorjahr', gr + `<div class="mt-2">${rgSvg(h, s, rgL(`Kilometer im Jahresverlauf: ${tc}, ${tv}`, `Kilometres through the year: ${tc}, ${tv}`))}</div>` + rgSatz(satz));
 }
 
-/* ---------- Bestwerte im Vergleich: Skala Untrainiert bis Weltklasse ---------- */
+/* ---------- Bestwerte im Vergleich: Skala Einstieg bis Weltklasse ---------- */
 /* Stufe 0–4 und Lage 0–1 auf der Skala. Dieselbe lineare Rechnung wie das Leistungsprofil (mmBounds, 27c) */
 function rgStufe(wkg, t, g){
   const B = mmBounds(t, g), T = [B.b[1], B.b[3], B.b[5], B.b[7], B.top], E = [T[0] * .6, ...T]; let i = 0; while (i < 4 && wkg >= T[i]) i++;
   return {i, f:rgKlemm((i + rgKlemm((wkg - E[i]) / (E[i + 1] - E[i]), 0, 1)) / 5, .02, .98)};
 }
-const rgStufeN = i => rgL(...(i ? RG_STUFEN[i] : RG_EINSTIEG));
-const rgStufenKopf = eins => `<div class="rg-lt-h" data-noi18n>${RG_STUFEN.map((s, i) => `<span>${rgL(...(!i && eins ? RG_EINSTIEG : s))}</span>`).join('')}</div>`;
+const rgStufeN = i => rgL(...RG_STUFEN[i]);
+const rgStufenKopf = () => `<div class="rg-lt-h" data-noi18n>${RG_STUFEN.map(s => `<span>${rgL(...s)}</span>`).join('')}</div>`;
 /* Eine Zeile: Dauer, Watt, mit Gewicht W/kg und Skala; ohne Gewicht nur Watt und Vorjahr. r: {lab, w, kg, t, vor, vj} */
 function rgLeiter(r, g){
   const wkg = r.kg > 0 ? r.w / r.kg : 0, st = wkg ? rgStufe(wkg, r.t, g) : null;
@@ -227,17 +230,17 @@ const rgFtpDa = ds => { const p = S.p || {}; return (p.ftpH || []).some(h => h.d
 /* Zeilen des Jahres: 5 s nur als echter Wert aus dem Leistungsprofil (nie abgeleitet), 1, 5 und 20 min, Schwelle = eingestellte FTP */
 function rgBestD(y, from, to){
   const p = S.p || {}, kgOk = p.weight > 0, B = mmBest(from, to), V = mmBest((y - 1) + '-01-01', (y - 1) + '-12-31'), vj = rcRides((y - 1) + '-01-01', (y - 1) + '-12-31').length > 0;
-  const R = [[5, 'Sekunden (Sprint)'], [60, 'Minute'], [300, 'Minuten'], [1200, 'Minuten']].map(([t, l]) => { const b = B[mmIx(t)], v = V[mmIx(t)]; if (!b || !(b.w > 0) || (t === 5 && b.der)) return null;
-    return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, kg:kgOk ? mmKgAt(b.d) : 0, vor:v && v.w > 0 && !(t === 5 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
+  const R = [[5, 'Sekunden (Sprint)'], [60, 'Minute'], [300, 'Minuten'], [1200, 'Minuten']].map(([t, l]) => { const b = B[mmIx(t)], v = V[mmIx(t)]; if (!b || !(b.w > 0) || (t <= 60 && b.der)) return null;
+    return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, kg:kgOk ? mmKgAt(b.d) : 0, vor:v && v.w > 0 && !(t <= 60 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
   const ftp = !p.noPwr && p.ftp > 0 && rgFtpDa(to) ? rcFtpAt(to) : 0, ftpV = ftp && vj && rgFtpDa((y - 1) + '-12-31') ? rcFtpAt((y - 1) + '-12-31') : 0, b20 = R.find(r => r.t === 1200);
   if (ftp > 0) R.push({t:3600, lab:'Schwelle (FTP)', kurz:rgL('an der Schwelle', 'at threshold'), w:ftp, kg:kgOk ? mmKgAt(to) : 0, vor:ftpV, vj:y - 1, ftp:1});
   return {R, ftp, ftpV, /* f0: Schwelle zu Jahresbeginn nur, wenn sie da schon bekannt war (sonst kein „seit Jahresbeginn“) */
     f0:ftp && rgFtpDa(from) ? rcFtpAt(from) : 0, /* alt: nur aus einem 20-Minuten-Bestwert der letzten 90 Tage vor dem Stichtag */
-    alt:!!(ftp && b20 && b20.d >= addD(to, -90) && .95 * b20.w > 1.03 * ftp), kgOk, g:cmpGroup(p), alter:ageAt(p, to)};
+    alt:!!(ftp && b20 && b20.d >= addD(to, -90) && .95 * b20.w > 1.03 * ftp), kgOk, kg:kgOk ? mmKgAt(to) : 0, g:cmpGroup(p), alter:ageAt(p, to)};
 }
 function rgBestwerte(y, from, to){
   const D = rgBestD(y, from, to), R = D.R, g = D.g; if (!R.length) return '';
-  const S5 = R.map(r => r.kg > 0 ? rgStufe(r.w / r.kg, r.t, g) : null), fr = R.find(r => r.ftp), fs = fr && fr.kg > 0 ? rgStufe(fr.w / fr.kg, 3600, g) : null, eins = S5.some(s => s && s.i === 0), top = g ? mmBounds(3600, g).top : 0, gain = D.ftp && D.f0 ? D.ftp - D.f0 : 0;
+  const S5 = R.map(r => r.kg > 0 ? rgStufe(r.w / r.kg, r.t, g) : null), fr = R.find(r => r.ftp), fs = fr && fr.kg > 0 ? rgStufe(fr.w / fr.kg, 3600, g) : null, top = g ? mmBounds(3600, g).top : 0, gain = D.ftp && D.f0 ? D.ftp - D.f0 : 0;
   /* Kopf: Anteil an einem Weltklasse-Wert nur mit Gewicht und Vergleichsgruppe und oberhalb der untersten Stufe; sonst steht der eigene Fortschritt vorn */
   const um = (z, t, vor) => `<p class="hd rg-bw">${vor ? `<span class="rg-bw-t">${vor} </span>` : ''}<span class="rg-um" data-noi18n>${z}</span><span class="rg-bw-t"> ${t}</span></p>`;
   const kopf = fs && g && fs.i > 0 ? um(rgL(`${Math.round(100 * fr.w / fr.kg / top)} %`, `${Math.round(100 * fr.w / fr.kg / top)}%`), rgT(`eines Weltklasse-Werts pro Kilogramm (${rgN(top, 1)} W/kg)`, `of a world-class value per kilogram (${rgN(top, 1)} W/kg)`), rgT('etwa', 'about'))
@@ -245,9 +248,15 @@ function rgBestwerte(y, from, to){
   let bi = -1; S5.forEach((s, i) => { if (s && (bi < 0 || s.f > S5[bi].f)) bi = i; }); const mitV = R.filter(r => r.vor > 0), alle = mitV.length >= 2 && mitV.length === R.length && mitV.every(r => r.w > r.vor), vorn = S5.filter(Boolean).length >= 2 && bi >= 0;
   const wo = vorn ? (R[bi].ftp ? rgL('an der Schwelle', 'at threshold') : rgL('über ', 'over ') + R[bi].kurz) : '';
   const satz = vorn ? rgT(`Am weitesten vorn bist du ${wo}${alle ? `; alle Werte liegen über ${y - 1}` : ''}.`, `You are furthest ahead ${wo}${alle ? `; all values are above ${y - 1}` : ''}.`) : alle ? rgT(`Alle Werte liegen über ${y - 1}.`, `All values are above ${y - 1}.`) : '';
-  const hin = [D.kgOk ? rgT(`Stufen für ${g === 'm' ? 'Männer' : g === 'f' ? 'Frauen' : 'Erwachsene allgemein'} nach der Erfahrungstabelle von Allen, Coggan und McGregor.`, `Levels for ${g === 'm' ? 'men' : g === 'f' ? 'women' : 'adults in general'} from the experience-based table by Allen, Coggan and McGregor.`) : 'Mit deinem Gewicht ordnet die App deine Werte in Stufen ein (Einstellungen → Gewicht und FTP).',
-    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : '', D.kgOk && D.alter >= 40 ? 'Die Skala kennt kein Alter. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt.' : ''].filter(Boolean);
-  return rgDk('Deine Bestwerte im Vergleich', kopf + (D.kgOk ? rgStufenKopf(eins) : '') + R.map(r => rgLeiter(r, g)).join('') + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + hin.map(t => `<p class="rg-fn2">${t}</p>`).join(''));
+  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), kurze Bestwerte, FTP womöglich veraltet.
+     F88: Der Gewichtshinweis hat die niedrigste Priorität und entfällt, wenn schon drei Absätze stehen */
+  const kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
+  const hin = [D.kgOk ? rgT(`Stufen für ${wer[0]} nach der Erfahrungstabelle von Allen, Coggan und McGregor${kurz ? '; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst' : ''}.`, `Levels for ${wer[1]} from the experience-based table by Allen, Coggan and McGregor${kurz ? '; sprint and 1 minute adjusted to ride data from riders with power meters' : ''}.`)
+      + (D.alter >= 40 ? ' Die Skala kennt kein Alter. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt.' : '') : 'Mit deinem Gewicht ordnet die App deine Werte in Stufen ein (Einstellungen → Gewicht und FTP).',
+    kurz && D.kgOk ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
+    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean);
+  if (schwer && hin.length < 3) hin.push('Watt pro Kilogramm zählt am Berg. In der Ebene und im Sprint zählen eher die Watt selbst.');
+  return rgDk('Deine Bestwerte im Vergleich', kopf + (D.kgOk ? rgStufenKopf() : '') + R.map(r => rgLeiter(r, g)).join('') + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + hin.map(t => `<p class="rg-fn2">${t}</p>`).join(''));
 }
 
 /* ---------- Alpe d’Huez: gerechnete Zeit aus Schwellenleistung und Gewicht ---------- */

@@ -132,16 +132,21 @@ function mmPrE(e){ try { const id = e && (e.rid || (e.a && e.a.id)); if (!id) re
    diesen Stützstellen, in demselben Verhältnis wie bei der Schwelle. Eine gemeinsame Rechnung für Leistungsprofil und Rückblick
    (rgStufe in 31a). Vorher wurde die Schwellen-Grenze mit einem Verhältnis multipliziert; das lag bei 5 s und 1 min bis 17 % über der Tabelle.
    Dauern zwischen den Eckzeilen: linear zwischen den beiden Nachbarzeilen, auf der logarithmischen Zeitachse der Kurve (wie bisher).
-   Sicherheit: mittel (Erfahrungstabelle aus der Trainingspraxis, keine repräsentative Bevölkerungsstudie).
+   F88: Die Eckzeilen für 5 s und 1 min sind unten und in der Mitte neu geeicht. Die Tabelle ist linear zwischen zwei Ankern geteilt und
+   für Bestwerte aus normalen Fahrten dort zu streng. Die Grenzen „Einsteiger“ und „gut trainiert“ entsprechen jetzt etwa dem 10. und
+   50. Perzentil der Felddaten von Fahrern mit Wattmesser (Cycling Analytics 2018, Männer 5 s 7,7 / 12,1, 1 min 4,5 / 6,5 W/kg),
+   „Amateur-Elite“ liegt knapp über dem 90. Perzentil; „Weltklasse“ und Skalenende bleiben aus der Tabelle. Frauen: geschätzt über
+   denselben Faktor wie bei den Männern. 5 min, 20 min und Schwelle passen zu den Felddaten und bleiben unverändert.
+   Sicherheit: mittel (Erfahrungstabelle aus der Trainingspraxis und Felddaten mit Selbstauswahl, keine repräsentative Bevölkerungsstudie).
    60 min entspricht der Schwelle. Ausdauer über 60 min: eigene Einteilung der App (Anteil der FTP, die du über 2 h hältst,
    MM_REF.ratio), keine belegte Tabelle. */
 const MM_REF = {
   top:{m:6.4, f:5.7}, bot:{m:1.86, f:1.5},
-  tab:{m:{5:[12.6, 15.9, 19.5, 23.2, 25.2], 60:[6.6, 7.9, 9.3, 10.7, 11.5], 300:[3.2, 4.4, 5.6, 6.9, 7.6], 1200:[2.7, 3.8, 4.9, 6.1, 6.7]},
-       f:{5:[9.8, 12.5, 15.2, 18.1, 19.4], 60:[5.2, 6.4, 7.5, 8.7, 9.3], 300:[2.6, 3.7, 4.8, 6.1, 6.6], 1200:[2.2, 3.3, 4.3, 5.5, 6.0]}},
+  tab:{m:{5:[7.7, 12.1, 17.1, 23.2, 25.2], 60:[4.5, 6.5, 8.7, 10.7, 11.5], 300:[3.2, 4.4, 5.6, 6.9, 7.6], 1200:[2.7, 3.8, 4.9, 6.1, 6.7]},
+       f:{5:[6.0, 9.5, 13.3, 18.1, 19.4], 60:[3.5, 5.3, 7.0, 8.7, 9.3], 300:[2.6, 3.7, 4.8, 6.1, 6.6], 1200:[2.2, 3.3, 4.3, 5.5, 6.0]}},
   ratio:{3600:[1, 1], 7200:[.88, .9]},
   dur:[0, .65, .72, .78, .83, .88],
-  src:'Allen H, Coggan A, McGregor S: Training and Racing with a Power Meter, 3. Aufl. 2019 (Power Profile); Sicherheit mittel'
+  src:'Allen H, Coggan A, McGregor S: Training and Racing with a Power Meter, 3. Aufl. 2019 (Power Profile); 5 s und 1 min angepasst an Cycling Analytics 2018, How does your cycling power output compare? (Felddaten von Fahrern mit Wattmesser); Sicherheit mittel'
 };
 const mmG = () => { try { return cmpGroup(S.p || S.d || {}); } catch (e) { elog(e); return ''; } };
 /* Über 60 min: Anteil der Schwellen-Grenze, abhängig von der Lage u zwischen „untrainiert“ (0) und „Weltklasse“ (1) */
@@ -161,7 +166,7 @@ function mmRow(t, gg){
 function mmBounds(t, g){
   const one = gg => { const B = CMP_REF.cat[gg].map(x => x[0]), lo = MM_REF.bot[gg], hi = MM_REF.top[gg], X = mmRow(3600, gg), Y = mmRow(t, gg);
     if (t > 3600) { const u = v => Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return {b:B.map(v => v * mmRatio(t, u(v))), top:hi * mmRatio(t, 1)}; }
-    const lin = v => { if (v <= 0) return 0; let j = 0; while (j < X.length - 2 && v > X[j + 1]) j++; return Y[j] + (Y[j + 1] - Y[j]) * (v - X[j]) / (X[j + 1] - X[j]); };
+    const lin = v => { if (v <= 0) return 0; /* F88: >= statt >, damit eine Stützstelle genau den Tabellenwert ergibt (keine Rundung über die Interpolation) */ let j = 0; while (j < X.length - 2 && v >= X[j + 1]) j++; return Y[j] + (Y[j + 1] - Y[j]) * (v - X[j]) / (X[j + 1] - X[j]); };
     return {b:B.map(lin), top:Y[4]}; };
   if (g === 'm' || g === 'f') return one(g);
   const a = one('m'), b = one('f'); return {b:a.b.map((v, k) => (v + b.b[k]) / 2), top:(a.top + b.top) / 2};
@@ -399,7 +404,7 @@ function mmFtpUi(){
   return `<section class="panel mt-3 p-4" id="fx-mmftp" data-noi18n><p class="hd text-lg font-semibold">${wkL('FTP aus dem Leistungsprofil', 'FTP from the power profile')}${fnMark()}</p><p class="mt-1 text-sm">${wkL('ca.', 'about')} <b>${est.v} W</b>, ${how}${src}.${rng}</p>${fnStern(`${wkL('Aus den Bestwerten der letzten 8 Wochen. Die App ändert deine FTP nie von selbst.', 'From the best efforts of the last 8 weeks. The app never changes your FTP by itself.')}`)}${act}</section>`;
 }
 function mmInfo(){
-  return `<details class="mt-3 text-xs" style="color:var(--mute)" data-noi18n><summary class="cursor-pointer text-sm" style="color:var(--teal);min-height:44px;display:flex;align-items:center">${wkL('Wie wird das berechnet?', 'How is this calculated?')}</summary><p class="mt-1">${wkL('Für jede Fahrt mit Wattmesser berechnet die App den höchsten Durchschnitt über 5 Sekunden bis 2 Stunden. Pausen über 10 Sekunden werden nicht überbrückt, Einzelwerte über 2000 W gelten als Messfehler. Im Netz liegt jede Achse zwischen „untrainiert“ und „Weltklasse“ derselben Dauer, so zeigt die Form deine Stärken. Die Stufen beruhen auf der Leistungsprofil-Tabelle nach Allen und Coggan (Training and Racing with a Power Meter); für 5 s, 1 min und 5 min sind sie genähert. Gespeichert werden nur die Bestwerte je Fahrt, alles bleibt auf diesem Gerät.', 'For every ride with a power meter the app calculates the highest average over 5 seconds to 2 hours. Pauses over 10 seconds are not bridged, single values above 2000 W count as measurement errors. In the web each axis runs from “untrained” to “world class” for that duration, so the shape shows your strengths. Levels are based on the power profile table by Allen and Coggan (Training and Racing with a Power Meter); for 5 s, 1 min and 5 min they are approximations. Only the best efforts per ride are stored, everything stays on this device.')}</p></details>`;
+  return `<details class="mt-3 text-xs" style="color:var(--mute)" data-noi18n><summary class="cursor-pointer text-sm" style="color:var(--teal);min-height:44px;display:flex;align-items:center">${wkL('Wie wird das berechnet?', 'How is this calculated?')}</summary><p class="mt-1">${wkL('Für jede Fahrt mit Wattmesser berechnet die App den höchsten Durchschnitt über 5 Sekunden bis 2 Stunden. Pausen über 10 Sekunden werden nicht überbrückt, Einzelwerte über 2000 W gelten als Messfehler. Im Netz liegt jede Achse zwischen „untrainiert“ und „Weltklasse“ derselben Dauer, so zeigt die Form deine Stärken. Die Stufen beruhen auf der Leistungsprofil-Tabelle nach Allen und Coggan (Training and Racing with a Power Meter); Sprint und 1 Minute sind an Fahrdaten von Fahrern mit Wattmesser angepasst, Dauern dazwischen genähert. Gespeichert werden nur die Bestwerte je Fahrt, alles bleibt auf diesem Gerät.', 'For every ride with a power meter the app calculates the highest average over 5 seconds to 2 hours. Pauses over 10 seconds are not bridged, single values above 2000 W count as measurement errors. In the web each axis runs from “untrained” to “world class” for that duration, so the shape shows your strengths. Levels are based on the power profile table by Allen and Coggan (Training and Racing with a Power Meter); sprint and 1 minute are adjusted to ride data from riders with power meters, durations in between are approximations. Only the best efforts per ride are stored, everything stays on this device.')}</p></details>`;
 }
 
 /* ---------- Ältere Fahrten mit Garmin nachberechnen (Fortschritt, abbrechbar, später fortsetzbar) ---------- */
