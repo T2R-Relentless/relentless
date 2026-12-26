@@ -92,7 +92,8 @@ test('F26: Fahrertyp für typische Profile und die Nutzerwerte', async () => {
   eq(T({5:950, 60:640, 300:420, 1200:300, 3600:270}), 'Puncheur');
   eq(T({5:900, 60:480, 300:370, 1200:350, 3600:335}, 78), 'Zeitfahrer');
   eq(T({5:700, 60:380, 300:300, 1200:280, 3600:265}, 58), 'Kletterer');
-  eq(T({5:1340, 60:705, 300:345, 1200:296, 3600:281}), 'Allrounder');
+  eq(T({5:1270, 60:620, 300:354, 1200:305, 3600:293}), 'Allrounder'); /* F85: Stufen linear nach der Tabelle; das frühere Beispiel (5 s 1340, 1 min 705 W) ist damit ein Puncheur */
+  eq(T({5:1340, 60:705, 300:345, 1200:296, 3600:281}), 'Puncheur');
   const [u, C] = typ({...LP_U}); R.mmType = u ? u.txt : '–'; R.mmCats = Object.entries(C).map(([k, x]) => k + ' ' + (x ? x.lv : '–')).join(', ');
   ok(u && /Potenzial|ausgeglichen/.test(u.txt), 'Satz zum Fahrertyp: ' + (u && u.txt));
   eq(C.spr.note.length > 0, true, 'Sprint aus 15 s geschätzt (5 s fehlt)');
