@@ -402,7 +402,7 @@ test('F88 Hinweise: kurze Bestwerte nur mit Zeile 5 s oder 1 min, Gewichtshinwei
   /* keine Zeile 5 s oder 1 min: nur die Schwelle (ein 5-Minuten-Wert ergäbe über die Kurve auch eine Zeile für 1 Minute). Kein Zusatz, kein Hinweis auf kurze Bestwerte; Gewichtshinweis bleibt */
   const l = await rgApp({ftp:296, weight:87}, {ohneMm:true, ftpH:[{d:'2026-01-05', v:296}]}); let h = rgBw(l), t = rgTxt(h); ok(/Schwelle \(FTP\) 296 W 3,4 W\/kg Stufe Hobby/.test(t) && !/Minute|Sekunden/.test(t), 'Voraussetzung: nur die Schwelle: ' + t);
   ok(!RG_KURZ.test(t) && !/Fahrdaten/.test(t), 'ohne kurze Zeile: ' + t); ok(/Coggan und McGregor\. Watt pro Kilogramm/.test(t), 'Quelle ohne Zusatz, dann Gewicht: ' + t); eq(rgFn(h), 2); l.noErrors();
-  /* aus 5 und 20 min abgeleitete Zeile für 1 Minute zählt als kurze Zeile */
+  /* aus 5 und 20 min abgeleitete Minute: keine Zeile, keine Stufe, kein Hinweis auf kurze Bestwerte */
   const ab = await rgF88({}, lang); t = rgTxt(rgBw(ab)); ok(!/1 Minute/.test(t) && /5 Minuten 374 W/.test(t) && !RG_KURZ.test(t) && !RG_ZUS.test(t), 'abgeleitete Minute bekommt keine Zeile und keine Stufe: ' + t); ab.noErrors();
   /* nur 5 s zählt auch als kurze Zeile */
   const s5 = await rgF88({weight:75}, {5:1100, 300:374, 1200:331}); t = rgTxt(rgBw(s5)); ok(RG_KURZ.test(t) && RG_ZUS.test(t) && !RG_KG.test(t), 'nur 5 s: ' + t); s5.noErrors();
