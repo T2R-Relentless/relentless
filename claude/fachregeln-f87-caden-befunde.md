@@ -328,7 +328,7 @@ Thema Fahrten. Schlüssel `vgl.iv`, `vgl.locker` (dort auch lange Fahrten). Jede
 
 | Fall | Text |
 |---|---|
-| gleich | „{einheitX}: {w} W bei Puls {h}, {vor} {wA} W bei {hA}. Dein Grundtempo ist stabil, {tagL} darf es genauso ruhig bleiben.“ |
+| gleich | „{einheitX}: {w} W bei Puls {h}, {vor} {wA} W bei {hA}. Das ist praktisch gleich, {tagL} darf es genauso ruhig bleiben.“ |
 | Schwankung | „{einheitX}: Puls {h} bei {w} W, {vor} {hA} bei {wA} W. Das ist normale Tagesschwankung, fahr weiter nach Watt.“ |
 | tiefer ab 8 | „{einheitX}: Puls {h} bei {w} W, {vor} waren es {hA}. Eine Fahrt beweist noch nichts, bestätigt sich das, melde ich mich.“ |
 | höher ab 8 | „{einheitX}: Puls {h} bei {w} W, {vor} waren es {hA}. Wärme, wenig Schlaf oder Müdigkeit können das erklären. Bleib {tagL} im unteren Bereich.“ |
@@ -337,7 +337,7 @@ Thema Fahrten. Schlüssel `vgl.iv`, `vgl.locker` (dort auch lange Fahrten). Jede
 
 **d) Platz neben „Deine Fahrt“:** Heute sperrt die Karte alle Fahrtenbefunde. Wer an drei oder vier Tagen nacheinander fährt, sähe `vgl` deshalb selten. Empfehlung: `vgl` als den **einen** Befund neben „Deine Fahrt“ zulassen, wenn die Karte denselben Vergleich nicht schon nennt. Das ändert die Regel „anderes Thema“ und braucht das Ja des Nutzers. Bis dahin: neue Fahrt darf 4 statt 3 Tage alt sein, Anzeige an Tagen ohne Fahrtkarte. **Entschieden nach dem Zwischenstand: erlaubt.** `vgl` darf der eine Befund neben „Deine Fahrt“ sein, außer er wiederholt die Auswertung darunter (über oder unter dem Ziel, zu hoher Puls). Übrige Fahrtbefunde bleiben dort gesperrt.
 
-**e) Sinkende Prognose (`ziel.kurs`):** Liegt sie mindestens 3 W unter der ersten Nennung der letzten 4 Wochen, sagt Caden das („etwas gesunken … Reserve kleiner“) statt „Weiter auf Kurs“. Verglichen wird mit dieser ersten Nennung.
+**e) Prognose (`ziel.kurs`):** ersetzt durch 9.8 Nr. 1.
 
 ### 9.2 Bestätigungen: Rang und Entwicklung
 **Neuer Rang:** W > E > H (`ziel.fehlt` hier, als letzter) > **F Fahrten und Werte** (`vgl.iv` > `vgl.locker` > `puls` > `vo2` > `iv.gut` > `entk.stabil` > `locker.gut`, höchstens zwei, verschiedene Themen) > **B Bestätigung** (`ziel.kurs` > `lang.stand` > `konst`).
@@ -345,11 +345,11 @@ Thema Fahrten. Schlüssel `vgl.iv`, `vgl.locker` (dort auch lange Fahrten). Jede
 - B2 [W] Mindestens 2 Tage zwischen zwei Bestätigungen, jede für sich weiter höchstens alle 7 Tage. Die am längsten nicht gezeigte zuerst.
 - B3 [B] `erf.gut` und `schl.alle` werden **eine** Bestätigung `konst`, zusammen höchstens einmal in 7 Tagen (gemeinsamer Zeitstempel).
 - B4 [B] Je Schlüssel den gezeigten Stand mit Datum merken: `ziel` {mid, need}, `lang` {L, M}, `konst` {d, n}. Der Text nennt immer die Entwicklung seitdem. Liegt der Stand über 21 Tage zurück oder hat sich das Ziel geändert (Zielzeit, Strecke, Event): Ersttext.
-- B5 Verändert: `ziel` ab 1 % und 3 W, `lang` ab 10 Min., `konst` bei anderem d oder n. Sonst „unverändert“ **plus etwas Neues**: Wochen bis zum Event, nächster Meilenstein (Fitness-Check, nächste Phase, längste geplante Fahrt; nicht zweimal derselbe).
+- B5 Verändert: `ziel` nach 9.8 Nr. 1, `lang` ab 10 Min., `konst` bei anderem d oder n. Sonst „unverändert“ **plus etwas Neues**: Wochen bis zum Event, nächster Meilenstein (Fitness-Check, nächste Phase, längste geplante Fahrt; nicht zweimal derselbe).
 
 | Schlüssel | Text |
 |---|---|
-| ziel.kurs, gestiegen | „Deine Prognose zum Event steigt: {vor} {midA} W Schwellenleistung (FTP), jetzt {mid} W. Für {ziel} Std. brauchst du etwa {need} W, bleib beim Plan.“ |
+| ziel.kurs, neue FTP | „Mit deiner neuen Schwellenleistung (FTP) liegt die Prognose zum Event bei {mid} statt {midA} W. Für {ziel} Std. brauchst du etwa {need} W, bleib beim Plan.“ |
 | gestiegen, Fitness-Check seitdem | „Nach deinem Fitness-Check steigt die Prognose zum Event von {midA} auf {mid} W Schwellenleistung (FTP). Für {ziel} Std. reichen etwa {need} W.“ |
 | gesunken, weiter auf Kurs | „Deine Prognose zum Event liegt bei {mid} W Schwellenleistung (FTP), {vor} waren es {midA} W. Für {ziel} Std. reicht das weiter, nötig sind etwa {need} W.“ |
 | unverändert | „Weiter auf Kurs für {ziel} Std.: {mid} W erwartet, etwa {need} W nötig. Noch {wo} Wochen, als Nächstes: {meilenstein}.“ |
@@ -397,7 +397,7 @@ Thema Fahrten. Schlüssel `vgl.iv`, `vgl.locker` (dort auch lange Fahrten). Jede
 ### 9.6 Ohne Wattmesser: was seriös dazukommt
 Puls beschreibt hier die Belastung, nie „bessere Form“. Nichts mit Puls bei Geschwindigkeit (Wind, Höhenmeter, Gruppe). Bei Puls-Medikamenten entfallen 1, 2 und 4.
 1. **`vgl.locker` über Puls:** gleiche Art, Dauer ±20 %, Temperatur wie 9.1 b, beide mit mindestens 80 % Pulsdaten. Ab 8 Schlägen Unterschied, bis 3 gleich, dazwischen nichts.
-   - „{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Du bist ruhiger gefahren, genau so ist locker gemeint.“
+   - „{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Der Puls blieb diesmal niedriger und im lockeren Bereich, genau so ist es gedacht.“
    - „{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Bleib {tagL} unter {grenze}, auch bergauf.“ (nur wenn {h} über der Grenze liegt)
    - gleich: „{einheitX}: Puls {h}, {vor} {hA}. Du triffst dein lockeres Tempo zuverlässig.“ (nur unter der Grenze)
 2. **`anteil` ruhige Zeit:** Anteil der Zeit aller lockeren Fahrten unter der Pulsgrenze (`hr`, `hrc.ceil`), letzte 28 gegen die 28 Tage davor, je mindestens 4 Fahrten und 4 Std., gleiche Grenze, ohne Fahrten ab 25 °C. Ab 10 Prozentpunkten. Klasse F.
@@ -418,3 +418,14 @@ Nicht bauen: geschätzte Watt, Tempo-Rekorde, VO2max ohne Watt, Puls in Interval
 13. Je Woche höchstens eine `konst`, nie zwei Bestätigungen an einem Tag, mindestens eine Bestätigung in 9 Tagen (außer bei Sperren).
 14. Erholungswoche ohne leeren Tag, wenn weder Befund noch Fahrtkarte steht.
 15. Caden rät am Donnerstag zur Erholung, die Einheit entfällt: 14 Tage kein `schl.miss`, `erf.schwach`, `umf.weniger`, der darauf beruht.
+
+### 9.8 Korrekturrunde 2 (geht den Abschnitten davor vor)
+1. **Prognose:** Eine andere Zahl nennt Caden nur, wenn sich die FTP seit der letzten Nennung geändert hat (`w.ftp`) **und** die Prognose um mindestens 3 % abweicht, sonst „Weiter auf Kurs“. Gesunken höchstens alle 28 Tage (`w.s`). Steigt sie nach einem übernommenen Fitness-Check, bleibt „Nach deinem Fitness-Check steigt …“. Grund: Die Prognose sinkt auch ohne neue Daten von Woche zu Woche leicht (Rechenartefakt).
+2. **`vgl.iv` schwächer:** „Beides passt zum Ziel“ nur, wenn auch die ältere Einheit im Ziel lag. Lag sie über 103 %: „Diesmal lagst du im Zielbereich, genau so ist es gedacht.“ Lag sie darunter oder ist die FTP geschätzt: kein Befund.
+3. **Ohne Wattmesser** kein Lob bei `hrc.flag` oder Müdigkeit.
+4. **Heute schon gefahren** (auch frei): Ausblick ab morgen, `erh.auf` entfällt.
+5. **`gefuehl`:** Schlaf und Essen nur über der Obergrenze von `RPEX`, sonst „Für diese Einheit ist das normal.“
+6. **„Alle locker“ nach Puls** erst ab 85 % der Zeit unter der Grenze.
+7. **Vergangene Planwerte** nur gespeichert: laufende und vorige Woche, Plan an gewerteten Fahrten, Wochenrückblick. Nie `genWeek` mit heutigen Einstellungen. Ältere Wochen zählen bei „alle Intervalle und langen Fahrten“ nur, wenn jede Einheit gefahren ist.
+8. **Tipp vom Morgen** weicht einer Fahrt vom selben Tag. `t01` nicht an Tagen mit lockerer Einheit.
+9. **Warnung zur Erholung** ohne Folgesatz, solange „Gesundheitsdaten“ auf Heute steht.

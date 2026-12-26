@@ -1090,7 +1090,8 @@ async function coWuSend(nf){
   /* F54: mit w5 Sperrthemen (LF2), Vorjahr ohne Daten (HV7) und Fahrt nicht gefunden (FA1) lokal; ohne Zustimmung bei einer
      Verlaufs- oder Fahrtfrage einmal nachfragen (danach wie bisher w4). Nichts gesendet, zählt nicht. */
   const w5 = coWuKi() && coVlOk();
-  { let z = null; try { z = w5 ? coW5Vorab(txt, nf, st) : coWuKi() && !nf ? coVlFragen(txt) : null; } catch (e) { elog(e); } if (z) { coW5Auf = false; coWuSt = z; render(); return coWuNachSend(); } }
+  /* F87: „Erklär mir das“ (bf = genau dieser Satz): Wochentage und Zielzeit darin sind keine Frage nach einer Fahrt oder zum Verlauf, also ohne diese lokalen Antworten */
+  if (st.bf !== txt) { let z = null; try { z = w5 ? coW5Vorab(txt, nf, st) : coWuKi() && !nf ? coVlFragen(txt) : null; } catch (e) { elog(e); } if (z) { coW5Auf = false; coWuSt = z; render(); return coWuNachSend(); } }
   /* F53 (V7): Reifendruck, Kleidung, Sicherung, Export erkennt die App selbst: nichts gesendet, zählt nicht, auch offline.
      F54: mit w5 beantwortet die KI Essen vor und nach dem Training selbst (Thema ernaehrung, Mengen aus Tabelle ER) */
   if (!nf) { let fl = null; try { fl = coFnLokal(txt, coWuKi()); } /* F74: auch ohne die erweiterte Zustimmung beantwortet die KI Essen vor und nach dem Training selbst */ catch (e) { elog(e); } if (fl) { coWuSt = {st:'funktion', fn:fl, frage:txt, txt:'', open:true}; render(); return coWuNachSend(); } }

@@ -99,17 +99,19 @@ test('F87, Prüffall 10: gleiche Einheit im Vergleich: 2 % mehr ist gleiches Niv
 
 test('F87, Prüffall 11: lockere Fahrten: Pulsvergleich nur bei ähnlicher Temperatur; einzelne Fahrt nie als bessere Form', async () => {
   const a = await cbApp(), lauf = (h, tA) => { a.$(`(() => { const H = v => { const r = {pts:Array.from({length:4500}, (_, i) => ({t:i, h:v, p:150}))}; return hrHist(r, 600); }; cbExe(2, cbB, {np:150, avS:150, ah:{hrW:H(${h}), tAvg:15}}); cbExe(16, cbB, {np:150, avS:150, ah:{hrW:H(140), tAvg:${tA}}}); save(); })()`); return cbJ(a, "(() => { const {D, L} = cbfAlle(), b = L.find(q => q.key === 'vgl.locker'); return b ? cbfText(b, null, D.U, false).t : ''; })()"); };
-  ok(/Grundtempo ist stabil/.test(lauf(138, 15)), 'gleich'); ok(/normale Tagesschwankung/.test(lauf(135, 15)), 'Schwankung'); const t = lauf(128, 15); ok(/Eine Fahrt beweist noch nichts/.test(t) && !/Form/.test(t), t); eq(lauf(128, 28), '', '28 gegen 15 Grad'); eq(lauf(128, 22), '', 'über 5 Grad Abstand'); a.noErrors();
+  ok(/Das ist praktisch gleich/.test(lauf(138, 15)), 'gleich'); ok(/normale Tagesschwankung/.test(lauf(135, 15)), 'Schwankung'); const t = lauf(128, 15); ok(/Eine Fahrt beweist noch nichts/.test(t) && !/Form/.test(t), t); eq(lauf(128, 28), '', '28 gegen 15 Grad'); eq(lauf(128, 22), '', 'über 5 Grad Abstand'); a.noErrors();
 });
 
 test('F87: Entwicklung seit dem letzten Stand; altes oder geändertes Ziel ergibt den Ersttext', async () => {
   const a = await cbApp({now:at(2027, 2, 18, 7, 0), start:at(2026, 11, 2)}); a.$("S.p.wh = {}; for (let w = 1; w < S.wk; w++) S.p.wh[w] = {n:4, nd:4, pm:400, dm:400, ak:{n:4, nd:4, pm:400, dm:400}}; S.p.ftpH = [{d:iso(-20), v:S.p.ftp}]; render()");
   const z = cbJ(a, "cbfAlle().L.find(b => b.k === 'ziel') || null"); ok(z && z.key === 'ziel.kurs', 'auf Kurs'); eq(z.nur.includes(0), true, 'Ersttext');
-  const nach = (tage, w) => { a.$(`S.coach.bef = (() => { const w = ${JSON.stringify({...z.w, ...w})}, d = iso(-${tage}); w.h = (${JSON.stringify(w.h || null)} || [[${tage}, w.mid]]).map(q => [iso(-q[0]), q[1]]); return {d, k:['ziel.kurs'], l:{'ziel.kurs':{d, v:0, n:1, w}}}; })(); save()`); return cbJ(a, "(() => { const {D, L} = cbfAlle(), b = L.find(q => q.k === 'ziel'); return cbfText(b, null, D.U, false).t; })()"); };
-  ok(/Prognose zum Event steigt: vor einer Woche/.test(nach(8, {mid:z.w.mid - 8})), 'gestiegen'); { const s = nach(8, {mid:z.w.mid + 8}); ok(/etwas gesunken: vor einer Woche/.test(s) && /Reserve ist aber kleiner/.test(s) && !/Weiter auf Kurs/.test(s), s); }
-  /* langsam gesunken: zuletzt nur 1 W, seit der ersten Nennung vor drei Wochen 3 W; 2 W oder eine Nennung vor 30 Tagen zählen nicht */
-  { const M = z.w.mid, s = nach(7, {mid:M + 1, h:[[21, M + 3], [14, M + 2], [7, M + 1]]}); ok(s.includes(`etwas gesunken: vor drei Wochen ${M + 3} W`) && s.includes(`jetzt ${M} W`), s);
-    ok(/^Weiter auf Kurs/.test(nach(7, {mid:M + 1, h:[[21, M + 2], [7, M + 1]]})), '2 W'); ok(/^Weiter auf Kurs/.test(nach(7, {mid:M + 1, h:[[30, M + 5], [7, M + 1]]})), 'älter als 4 Wochen'); } const u = nach(14, {}); ok(/^Weiter auf Kurs .*Noch .* Wochen/.test(u) && !/\.\.( |$)/.test(u), u); ok(/^(Dein Plan|Für dein Ziel)/.test(nach(25, {mid:z.w.mid - 8})), 'Stand zu alt'); ok(/^(Dein Plan|Für dein Ziel)/.test(nach(8, {mid:z.w.mid - 8, z:z.w.z + 10})), 'anderes Ziel'); a.noErrors();
+  const nach = (tage, w) => { a.$(`S.coach.bef = {d:iso(-${tage}), k:['ziel.kurs'], l:{'ziel.kurs':{d:iso(-${tage}), v:0, n:1, w:${JSON.stringify({...z.w, ...w})}}}}; save()`); return cbJ(a, "(() => { const {D, L} = cbfAlle(), b = L.find(q => q.k === 'ziel'); return {t:cbfText(b, null, D.U, false).t, s:b.w.s || ''}; })()"); };
+  const M = z.w.mid, F = z.w.ftp, neu = /^Mit deiner neuen Schwellenleistung/, kurs = /^Weiter auf Kurs/; eq(F, a.$('Math.round(S.p.ftp)'), 'FTP gemerkt');
+  /* ohne neue FTP nie „gestiegen“ oder „gesunken“, auch bei großem Abstand nicht; alte Stände ohne FTP ebenso */
+  [M - 30, M + 30, M].forEach(m => ok(kurs.test(nach(8, {mid:m}).t), 'gleiche FTP: ' + m)); ok(kurs.test(nach(8, {mid:M + 30, ftp:undefined}).t), 'alter Stand ohne FTP');
+  let q = nach(8, {mid:Math.round(M * 1.05), ftp:F + 10}); ok(neu.test(q.t) && q.t.includes(`bei ${M} statt ${Math.round(M * 1.05)} W`), q.t); eq(q.s, a.$('iso(0)'), 'Tag der Meldung gemerkt'); ok(kurs.test(nach(8, {mid:Math.round(M * 1.02), ftp:F + 10}).t), 'unter 3 %');
+  ok(kurs.test(nach(8, {mid:Math.round(M * 1.05), ftp:F + 10, s:a.$('iso(-20)')}).t), 'gesunken höchstens alle 28 Tage'); ok(neu.test(nach(8, {mid:Math.round(M * 1.05), ftp:F + 10, s:a.$('iso(-28)')}).t), 'nach 28 Tagen wieder'); ok(neu.test(nach(8, {mid:Math.round(M * .95), ftp:F - 10, s:a.$('iso(-5)')}).t), 'gestiegen auch davor');
+  const u = nach(14, {}).t; ok(/^Weiter auf Kurs .*Noch .* Wochen/.test(u) && !/\.\.( |$)/.test(u), u); ok(/^(Dein Plan|Für dein Ziel)/.test(nach(25, {}).t), 'zu alt: Ersttext'); ok(/^(Dein Plan|Für dein Ziel)/.test(nach(8, {z:z.w.z + 10}).t), 'anderes Ziel'); a.noErrors();
 });
 
 test('F87, Prüffall 15: Tage mit Rat „Erholung“ sind kein Vorwurf; Warnung steigt trotz Sperre einmal', async () => {
@@ -170,12 +172,17 @@ test('F87, „Erklär mir das“: Knopf nur mit Pro-Code und Zustimmung; gesende
   const B = wu()[0].b, s = JSON.stringify(B); ok(s.includes(a.$(`CBF_FRAGE['${key.split('.')[0]}'][0]`)), s.slice(0, 300)); ok(!/"bef"|"gewicht"|"weight"|"ruhepuls"|"hrv"|\bkg\b/i.test(s), 'keine Gesundheitswerte: ' + s.slice(0, 1500)); a.noErrors();
 });
 
-test('F87, „Erklär mir das“: jede Frage geht als Trainingsfrage durch (keine lokale Abzweigung) und endet mit „?“; Pulsbefunde ohne Zahl', async () => {
-  const {a, log} = await cbKiApp(), bad = []; a.$("S.coach.fitOk = {v:1, d:iso(0)}; save()");
-  const L = cbJ(a, `(() => { const out = [], P = {x:7, n:9, w:210, vor:'vor einer Woche', wA:206, einheitX:'„Sweet Spot 3×12“', ziel:'5:30', need:231, mid:240, midA:243, L:'3:30', T:'5:30', datum:'01.10.2026'}; for (const l of [0, 1]) { for (const k of Object.keys(CBF_TXT)) { const g = k.split('.')[0]; if (!CBF_FRAGE[g] || g === 'erh') continue; CBF_TXT[k].v.forEach(v => out.push({k:g, key:k, l, t:v[l].replace(/\\{(\\w+)\\}/g, (_, n) => (n === 'datum' && l ? '1 October 2026' : P[n]) || '12')})); } } return out; })()`);
-  ok(L.length > 80, 'alle Sätze'); const st = [...new Set(L.map(b => b.k))]; ok(!st.includes('erh'));
-  for (const b of L) { a.$(`S.lang = '${b.l ? 'en' : 'de'}'`); const f = a.$(`cbfFrage({k:'${b.k}', t:${JSON.stringify(b.t)}})`); if (!/\?$/.test(f) || f.length > 300 || /\d{2}\.\d{2}\.\d{4}/.test(f)) bad.push('Form ' + b.key + ': ' + f); log.length = 0; a.$(`coWuSt = {st:'leer', txt:${JSON.stringify(f)}, open:true}; S.coach.wuT = null`); a.$('coWuTag = () => ({r:0, n:0})'); await a.$('coWuSend()'); if (!log.some(q => /coach-wunsch/.test(q.u))) bad.push(b.key + '/' + b.l + ' → ' + a.$('coWuSt.st') + ': ' + f); }
-  eq(bad.slice(0, 6), [], bad.length + ' nicht durchgekommen'); const D = cbJ(a, "Object.keys(CBF_TXT).map(k => k)"); ok(D.length);
+test('F87, „Erklär mir das“: jeder Satz geht an Caden (Zustimmung v1 und v2, echte Wochentage, mit und ohne Fahrten), endet mit „?“; Pulsbefunde ohne Zahl', async () => {
+  const bad = []; let n = 0;
+  for (const [v, mit] of [[1, 0], [1, 1], [2, 0], [2, 1]]) { const {a, log} = await cbKiApp(); if (mit) a.$(CB_FAHRTEN); a.$(`S.coach.fitOk = {v:${v}, d:iso(0)}; save(); coWuTag = () => ({r:0, n:0}); window.__w0 = cbfWahl; window.__b = null; cbfWahl = o => __b ? {L:[__b]} : __w0(o)`);
+    const L = cbJ(a, `(() => { const out = [], W = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], WE = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']; let z = 0;
+      const P = {x:7, n:9, w:210, wA:206, einheitX:'„Sweet Spot 3×12“', alt:'„Long Ride“', ziel:'5:30', need:231, mid:240, midA:250, L:'3:30', T:'5:30'}; for (const l of [0, 1]) for (const k of Object.keys(CBF_TXT)) { const g = k.split('.')[0]; if (!CBF_FRAGE[g] || g === 'erh') continue; const T = CBF_TXT[k]; [...T.v, ...(T.o || [])].forEach(x => { const d = z++ % 7;
+        out.push({k:g, key:k, l, t:x[l].replace(/\\{(\\w+)\\}/g, (_, n) => n === 'datum' ? (l ? '1 October 2026' : '01.10.2026') : n === 'vor' ? (l ? 'two weeks earlier' : 'vor zwei Wochen') : /^(wt|tag|Tag)/.test(n) ? (l ? 'on ' + WE[d] : 'am ' + W[d]) : /^[eE]inheit/.test(n) && n !== 'einheitX' ? '„Long Ride“' : P[n] || '12')}); }); } return out; })()`);
+    ok(L.length > 80, 'alle Sätze'); for (const b of L) { n++; a.$(`S.lang = '${b.l ? 'en' : 'de'}'; __b = {...${JSON.stringify(b)}, ohneKi:/^(puls|entk|vo2|hf|anteil|gefuehl)$/.test('${b.k}') || '${b.key}' === 'vgl.locker' ? 1 : 0}; coWuSt = {st:'leer', txt:'', open:false}`); const f = a.$('cbfFrage(__b)'); if (!/\?$/.test(f) || f.length > 300 || /\d{2}\.\d{2}\.\d{4}/.test(f)) bad.push('Form ' + b.key + ': ' + f); log.length = 0; await a.$(`cbfErkl('${b.key}')`); if (!log.some(q => /coach-wunsch/.test(q.u))) bad.push(`v${v}/${mit} ${b.key}/${b.l} → ${a.$('coWuSt.st')}: ${f}`); } }
+  eq(bad.slice(0, 6), [], `${bad.length} von ${n} nicht durchgekommen`);
+  /* selbst getippt gelten die lokalen Antworten weiter; auch nach dem Ändern des Satzes. Gesundheitswörter bleiben im Gerät */
+  const {a, log} = await cbKiApp(); a.$("S.coach.fitOk = {v:2, d:iso(0)}; save()"); const wu = () => log.filter(q => /coach-wunsch/.test(q.u)).length, sende = async (t, bf) => { log.length = 0; a.$(`coWuSt = {st:'leer', txt:${JSON.stringify(t)}, bf:${JSON.stringify(bf)}, open:true}`); await a.$('coWuSend()'); return wu(); };
+  const T = 'Wie war meine Fahrt am Dienstag?'; eq([await sende(T), await sende(T, 'anderer Satz'), await sende(T, T)], [0, 0, 1], 'nur für genau den Satz aus dem Befund'); const G = 'Ich habe Fieber, soll ich fahren?'; eq(await sende(G, G), 0, 'Gesundheitsprüfung gilt weiter');
   eq(a.$("cbfFrage({k:'puls', t:'Puls 130 bei 180 W.', ohneKi:1})").includes('130'), false, 'Puls ohne Zahl');
 });
 
@@ -196,4 +203,55 @@ test('F87: Englisch: jeder Text vorhanden, ohne deutsche Reste; Karte auf Englis
 test('F87: Hinweis und Neuigkeiten führen zum ersten Befund und klappen ihn auf, auch aus der verkleinerten Karte', async () => {
   const a = await cbApp(); a.$(CB_FAHRTEN); a.$("S.coach.min = 1; save(); navGo('more')"); a.$('DYK_FN.dykCbf()'); await a.tick(250); const d = a.$("document.querySelector('#fx-cbf details')"); ok(d && d.open, 'aufgeklappt'); eq(a.$('document.activeElement.tagName'), 'SUMMARY', 'Fokus auf dem Satz');
   ok(a.$("DYK.some(x => x[0] === 'cbf')") && a.$("WN_DATA['293'].some(x => x.go === 'fn:dykCbf')")); a.noErrors();
+});
+
+/* ---------- Korrekturrunde 2 ---------- */
+test('F87: Intervalle schwächer als beim letzten Mal: „Beides passt zum Ziel“ nur, wenn auch die ältere Einheit im Ziel lag; geschätzte FTP: kein Befund', async () => {
+  const lauf = async (w, wA, est) => { const a = await cbApp(); a.$(CB_FTP + ` cbExe(2, cbS, cbIv('in', ${w})); cbExe(16, cbS, cbIv('in', ${wA})); ${est ? "S.p.ftpHk = 'geschaetzt';" : ''} save()`); const t = a.$("(() => { const {D, L} = cbfAlle(), b = L.find(q => q.key === 'vgl.iv'); return b ? cbfText(b, null, D.U, false).t : ''; })()"); a.noErrors(); return t; };
+  ok(/Beides passt zum Ziel/.test(await lauf(204, 214)), 'beide im Ziel'); const t = await lauf(210, 230); ok(/Diesmal lagst du im Zielbereich, genau so ist es gedacht\.$/.test(t), t); eq(await lauf(204, 214, 1), '', 'geschätzte FTP');
+});
+
+test('F87: ohne Wattmesser kein Lob bei zu hohem Puls oder Müdigkeit; „alle locker“ erst ab 85 % ruhiger Zeit', async () => {
+  const a = await cbApp({d:{noPwr:true}}); a.$("S.p.noPwr = S.d.noPwr = true; window.H = v => hrHist({pts:Array.from({length:4500}, (_, i) => ({t:i, h:v, p:null}))}, 600)");
+  const lauf = (flag, muede) => { a.$(`(() => { const o = (h, f) => ({hasP:false, np:0, ah:{hrW:H(h), tAvg:15}, hrc:{flag:f, ceil:141}}); cbExe(2, cbB, o(120, ${JSON.stringify(flag)})); cbExe(16, cbB, o(135, '')); S.p.exe['cb-2'].feel = ${muede ? "'low'" : 'null'}; save(); })()`); return cbKeys(a).includes('vgl.locker'); };
+  eq([lauf('', 0), lauf('high', 0), lauf('', 1)], [true, false, false]);
+  const b = await cbApp({d:{noPwr:true}}); b.$("S.p.noPwr = S.d.noPwr = true; window.M = (n) => hrHist({pts:Array.from({length:5000}, (_, i) => ({t:i, h:i % 100 < n ? 150 : 130, p:null}))}, 600)");
+  const gut = n => { b.$(`[2, 5, 9, 12, 15].forEach(k => cbExe(k, cbB, {hasP:false, np:0, ah:{hrW:M(${n}), tAvg:15}, hrc:{flag:'', ceil:141}})); save()`); return cbKeys(b).includes('locker.gut'); }; eq([gut(10), gut(20)], [true, false], '90 % und 80 % unter der Grenze'); a.noErrors(); b.noErrors();
+});
+
+test('F87: Gefühl: Schlaf und Essen nur über dem üblichen Bereich der Einheit, sonst „normal“', async () => {
+  const a = await cbApp(), t = (r, rA) => { a.$(`cbExe(2, cbS, {...cbIv('in', 210), rpe:${r}}); cbExe(16, cbS, {...cbIv('in', 210), rpe:${rA}}); save()`); return a.$("(() => { const {D, L} = cbfAlle(), b = L.find(q => q.k === 'gefuehl'); return b ? cbfText(b, null, D.U, false).t : ''; })()"); };
+  ok(/auf Schlaf und Essen/.test(t(9, 6))); ok(/Für diese Einheit ist das normal\.$/.test(t(7, 5))); ok(/leichter an, die Vorgabe bleibt\.$/.test(t(5, 7))); eq(t(6, 6), ''); a.noErrors();
+});
+
+test('F87: heute schon gefahren (auch am Ruhetag): Ausblick ab morgen, keine Warnung zur Erholung mehr', async () => {
+  const a = await cbApp(); a.$("S.hgOk = {at:1, v:1}; S.hg = {v:1, last:Date.now(), d:{}}; for (let i = 0; i < 38; i++) S.hg.d[iso(-i)] = {sl:470, hv:60, rh:i < 1 ? 60 : 50 + i % 2}; hgRein = null; save()");
+  const l = () => cbJ(a, "(() => { const {D, L} = cbfAlle(); return {k0:D.O.some(o => o.k === 0), erh:L.some(b => b.key === 'erh.auf')}; })()"); eq(l(), {k0:true, erh:true}, 'vor der Fahrt'); a.$("S.man = [...(S.man || []), {id:'frei1', n:'Freie Fahrt', day:iso(0), ts:iso(0) + 'T05:00:00.000Z', sec:3600, km:30, np:150, tss:50}]; save()"); eq(l(), {k0:false, erh:false}, 'nach der Fahrt'); a.noErrors();
+});
+
+test('F87: „geplant“ in der Vergangenheit nur aus gespeicherten Plänen: mehr Stunden in den Einstellungen ergeben keinen Rückstand', async () => {
+  const a = await cbApp({now:at(2027, 2, 18, 7, 0), start:at(2026, 11, 2)}); a.$("S.prevPlan = null; [2, 9, 16, 23].forEach(k => cbExe(k, {...cbL, m:120}, {pm:120})); S.p.hours = S.d.hours = 16; save()"); const P = () => a.$('(() => { const {D} = cbfAlle(); return cbfLangPlan(D).P; })()'), g = a.$("Math.max(...[1, 2, 3, 4].flatMap(k => genWeek(S.p, S.wk - k)).filter(x => x.t === 'long').map(x => x.m))"); ok(g > 170, 'heutige Einstellungen ergäben ' + g); ok(P() <= 170, 'gespeichert: ' + P()); ok(!cbKeys(a).includes('lang.rueck'));
+  a.$("S.p.exe['cb-23'].x.m = 240; save()"); eq(P(), 240, 'gespeicherte Planlänge zählt'); ok(cbKeys(a).includes('lang.rueck') || !a.$('!!cbfAlle().D.U.G')); 
+  /* ältere Wochen mit Lücke: Schlüsseleinheiten nicht behaupten */
+  a.$("S.p.wh = {}; for (let w = 1; w < S.wk; w++) S.p.wh[w] = {n:4, nd:w === S.wk - 3 ? 3 : 4, pm:400, dm:400, ak:{n:4, nd:4, pm:400, dm:400}}; coPosWocheVoll = () => true; impBal = () => null; save()"); eq(a.$('cbfKonstWo()'), 2, 'endet an der Woche mit Lücke'); a.noErrors();
+});
+
+test('F87: Morgentipp weicht einer Fahrt vom selben Tag; t01 nicht an lockeren Tagen; Zwischenspeicher folgt jeder Änderung', async () => {
+  const a = await cbApp(); a.$("S.p.ftpH = [{d:iso(-20), v:S.p.ftp}]; [3, 5, 8, 11].forEach(k => cbExe(k, cbB, {})); cbExe(16, cbS, cbIv('in', 206)); S.coach.bef = {d:iso(0), k:['tipp.e01'], l:{}}; save()"); const m = cbJ(a, "(() => { const w = cbfWahl({fahrt:null}); return [w.tipp && w.tipp.id, w.grund, w.regel, w.L.map(b => b.key)]; })()"); eq(m[0], 'e01', 'Tipp steht ' + JSON.stringify(m));
+  const o1 = a.$('cbfAlle()'), o2 = a.$('cbfAlle()'); ok(o1 === o2, 'unverändert: nicht neu gerechnet');
+  a.$("cbExe(0, cbS, cbIv('in', 214)); save()"); ok(a.$('cbfAlle()') !== o1, 'neue Fahrt: neu gerechnet'); const w = cbWahl(a, "{fahrt:{e:{rid:'cb0'}}}"); eq([w.k, w.tipp], [['vgl.iv'], null], 'Vergleich statt Tipp');
+  for (const [t, da] of [['base', false], ['sst', null]]) { a.$(`S.plan[todayIdx()] = ${t === 'base' ? 'cbB' : 'cbS'}; S.tips = {seen:{}}; TIPS.forEach(x => { if (x[0] !== 't01') S.tips.seen[x[0]] = iso(-3); }); save()`); const id = a.$("(() => { const {D} = cbfAlle(), q = cbfTipp(D, cbfLage(D), []); return q ? q.id : ''; })()"); if (da === false) ok(id !== 't01', 'lockerer Tag ohne t01'); } a.noErrors();
+});
+
+test('F87, Karte: Warnung ohne Folgesatz, wenn „Gesundheitsdaten“ auf Heute steht; Fahrttag fragt „Wie geht es dir?“ in Kernsatz-Größe; Minuten geschützt', async () => {
+  const a = await cbApp(); a.$("S.hgOk = {at:1, v:1}; S.hg = {v:1, last:Date.now(), d:{}}; for (let i = 0; i < 38; i++) S.hg.d[iso(-i)] = {sl:470, hv:60, rh:i < 1 ? 60 : 50 + i % 2}; hgRein = null; delete S.coach.bef; save(); render()");
+  const t = () => a.$("(cbfWahl().L.find(b => b.key === 'erh.auf') || {}).t || ''"); ok(a.w.document.getElementById('fx-hgk'), 'Karte sichtbar'); ok(/üblich sind etwa \d+\.$/.test(t()), t()); a.$("S.hs = {...hsSt(), aus:['einsch']}; save(); render()"); eq(a.w.document.getElementById('fx-hgk'), null, 'ausgeblendet'); ok(/(locker|ruhiger an|Ruhetag ist)\.$/.test(t()), t()); a.noErrors();
+  const b = await cbApp(); b.$(CB_FTP + " cbExe(1, cbS, cbIv('in', 214)); cbExe(15, cbS, cbIv('in', 206)); delete S.coach.bef; save(); render()"); const q = b.w.document.getElementById('fx-coawf'); ok(b.w.document.querySelector('#fx-cbf details') && q, 'Befund und Frage'); eq(q.textContent, 'Wie geht es dir?'); ok(q.classList.contains('cokern'), 'Größe wie der Kernsatz'); b.noErrors();
+  eq(b.$("coKernH('Heute „A<b“, 45 Minuten.')"), 'Heute „A&lt;b“, <span style="white-space:nowrap">45 Minuten</span>.');
+});
+
+test('F87: Hinweis-Knopf ohne Befund führt zur Coach-Karte, bei ausgeblendeter Karte zu „Startseite anpassen“, bei Coach aus zu den Einstellungen', async () => {
+  const a = await cbApp(); a.$("cbfAlle = (f => (...x) => ({...f(...x), L:[]}))(cbfAlle); render(); DYK_FN.dykCbf()"); await a.tick(200); ok(a.w.document.querySelector('#fx-cocard.dyk-hit'), 'Coach-Karte');
+  a.$("S.hs = {...hsSt(), aus:['coach']}; save(); render()"); eq(a.w.document.getElementById('fx-cocard'), null, 'ausgeblendet'); a.$('DYK_FN.dykCbf()'); await a.tick(200); ok(a.w.document.querySelector('#fx-hs.dyk-hit'), 'Startseite anpassen');
+  a.$("S.coach.on = false; save(); render(); DYK_FN.dykCbf()"); await a.tick(200); eq(a.$('pg'), 'set-coach', 'Coach aus'); a.noErrors();
 });

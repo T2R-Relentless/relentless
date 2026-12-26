@@ -26,6 +26,8 @@ function coCommit(pk, r, rep){
 function coBtn(kn, main, r){ return coKaBtn(`coTake('${ja(kn)}')`, esc(kn === 'plus' ? coFitPlusLbl(r) : CO_KN[kn]), main); }
 /* F61: zw = 1, wenn die Karte auf „Heute“ ausgeblendet ist: dann nur an Tagen mit Sicherheitsregel eine schmale Zeile oben (coMinZeile mit zw),
    ohne KI-Spruch und ohne „Fälle“ (die Karte öffnet sich nicht von selbst) */
+/* Kernsatz als HTML: „45 Minuten“ bleibt zusammen in einer Zeile. Ohne Umbruch statt geschütztem Leerzeichen, so bleibt der Text beim Kopieren und Vorlesen gleich */
+const coKernH = t => esc(t).replace(/\d+ (?:Minuten|Min\.|minutes|min)(?![a-zäöü])/g, m => `<span style="white-space:nowrap">${m}</span>`);
 function coCard(zw){
   if (!coOn() || !coMemo || !coMemo.r) return '';
   const {pk, r, rep} = coMemo; if (!rep) return '';
@@ -84,7 +86,7 @@ function coCard(zw){
   const mehr = (rep.calm ? (mehrCalm ? p(mI) + p(oK(rep.mehrE)) : '') : ers ? p(mI) : p(mI) + p(mE) + p(dfI.spr ? '' : rep.spruch, 'font-style:italic;color:var(--mute)')) + hrE; /* F60: mit Schlusssatz der Auswertung kein zweiter Spruch */
   /* Korrekturrunde 1: Mit Auswertung entfällt die Begrüßung „Heute …, Wie geht es dir?“ (R5a), damit die Einheit des Tages im ersten Bildschirm beginnt */
   const grussAus = !!dfH && !dfI.zu && r.id === 'R5a'; /* steht die Auswertung unter „Mehr“, bleibt die Begrüßung */
-  let kernH = grussAus ? '' : kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(kern)}</p>` : p(mI) + p(rep.einheit);
+  let kernH = grussAus ? '' : kern ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${coKernH(kern)}</p>` : p(mI) + p(rep.einheit);
   const zus = r.hs ? coHrInfo(!!kern || (aeK + aeT).includes('aeWhy')) : ''; coW5HrKarte = !!zus; /* F54 C4: Pflichtsatz nicht doppelt */
   const knH = aeT && !ers ? aeT : illQ && !ers ? illQ : btns.length && !ers ? coKa(btns.map(q => coBtn(q.kn, q.main, r))) : '';
   /* Teil 5, 5.7: nach „Noch krank“ steht, was geändert ist, und der Weg zurück */
@@ -111,16 +113,16 @@ function coCard(zw){
   /* Bildstand-Korrektur 3: eine positive Zeile unter dem Kernsatz (Antwort auf „Bin bereit“ oder Positives des Tages, coPosUi) */
   let posH = ''; try { posH = kern && !(cbW && cbW.L.length) ? coPosUi(pk, r, fr || (dfH ? fr0 || {} : null)) : ''; } catch (e) { elog(e); }
   /* Zusatzfahrt bei noch offener Einheit (fr.offen): Die Antworten bleiben, darunter der Weg zur Fahrt-Bewertung */
-  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, grussAus || (!cbFr && !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH))) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
+  let awH = ''; try { awH = fr && !fr.offen ? coFahrtUi(pk, r, fr, eigen) : illQ ? '' : coAwUi(pk, r, null, eigen, (grussAus || (!cbFr && !/\?\s*$/.test(kern) && (r.id !== 'R5a' || !!posH))) && (cbH && (grussAus || cbW.L.length) ? 2 : true)) + (fr ? coFahrtUi(pk, r, fr, true) : ''); } catch (e) { elog(e); }
   /* F63 (AU-13 bis AU-16): höchstens eine Auffälligkeit (nur in der offenen Karte). Ruhepuls und Notiz: ein kurzer Satz über der Frage
      „Wie geht es dir?“, die Gründe unter „Mehr“; verpasst und FTP: unter den Antworten, mit offenem Planvorschlag ohne Knopf */
   const kFrage = !!kern && !grussAus && /\?\s*$/.test(kern), awFrage = /id="fx-coawz"/.test(awH);
   let au = {vor:'', nach:'', mehr:''}; try { au = coDaAuTeile(pk, r, !vorW && !eigen, kFrage || awFrage); } catch (e) { elog(e); }
   if (au.vor && !cbH) { const sz = kFrage ? coKiSz(kern) : []; /* die Frage (letzter Satz) bleibt unter dem Satz der Auffälligkeit */
-    kernH = sz.length > 1 ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(sz.slice(0, -1).join(' '))}</p></div>${au.vor}<div data-noi18n lang="${esc(L)}"><p class="cokern mt-2 font-semibold">${esc(sz[sz.length - 1])}</p>`
+    kernH = sz.length > 1 ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${coKernH(sz.slice(0, -1).join(' '))}</p></div>${au.vor}<div data-noi18n lang="${esc(L)}"><p class="cokern mt-2 font-semibold">${esc(sz[sz.length - 1])}</p>`
       : kFrage ? `</div>${au.vor}<div data-noi18n lang="${esc(L)}">${kernH}` : `${kernH}</div>${au.vor}<div data-noi18n lang="${esc(L)}">`; }
   /* F87: mit Befund oder Tipp zuerst Kernsatz, Sicherheitssätze, Hinweise und Knöpfe der Regel, dann die Befunde, zuletzt die Frage vor den Antworten */
-  const cbK = cbFr && cbSz.length < 2 ? '' : cbFr ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${esc(cbSz.slice(0, -1).join(' '))}</p>` : kernH;
+  const cbK = cbFr && cbSz.length < 2 ? '' : cbFr ? `<p class="cokern mt-2 font-semibold" id="fx-cokern" aria-live="polite">${coKernH(cbSz.slice(0, -1).join(' '))}</p>` : kernH;
   const cbOben = !cbH ? '' : `<div data-noi18n lang="${esc(L)}">${cbK}${ers ? frZ : sicher + frZ}</div>${illK}${knH}${aeT && ers ? aeT : ''}${zus}${au.vor}${posH ? `<div data-noi18n lang="${esc(L)}">${posH}</div>` : ''}`;
   const cbUnten = cbFr ? `<div data-noi18n lang="${esc(L)}"><p class="cokern mt-2 font-semibold" id="fx-cofrage">${esc(cbSz[cbSz.length - 1])}</p></div>` : '';
   const auH = au.nach, auMehr = au.mehr || '';

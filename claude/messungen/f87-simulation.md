@@ -6,12 +6,12 @@ Erzeugt mit `python3 tools/test.py --skript=tests/coach-befund-simulation.js`. E
 
 ### Person A
 
-- Befunde: 17 an 16 von 28 Tagen (1 Befund: 15, 2: 1, 3: 0 Tage)
+- Befunde: 17 an 17 von 28 Tagen (1 Befund: 17, 2: 0, 3: 0 Tage)
 - Konkret: 11 · Bestätigungen: 6 · Vergleich mit dem letzten Mal: 4 · davon neben „Deine Fahrt“: 4
-- Längste Zeit ohne Bestätigung: 7 Tage
-- Nur Tipp: 10 Tage · nur „Deine Fahrt“: 2 Tage · nichts: 0 Tage
+- Längste Zeit ohne Bestätigung: 8 Tage
+- Nur Tipp: 9 Tage · nur „Deine Fahrt“: 2 Tage · nichts: 0 Tage
 - Wiederholt nach mindestens 7 Tagen (Warnung ausgenommen): 7
-- Arten: ziel.kurs 4, konst.gut 2, best.neu 2, vgl.locker 2, vgl.iv 2, ftp.neu 1, erh.wieder 1, vo2.hoch 1, entk.stabil 1, locker.gut 1
+- Arten: ziel.kurs 4, konst.gut 2, best.neu 2, vgl.locker 2, vgl.iv 2, erh.wieder 1, vo2.hoch 1, ftp.neu 1, entk.stabil 1, locker.gut 1
 - Verstöße: keine
 - Laufzeitfehler: keine
 
@@ -33,7 +33,7 @@ Erzeugt mit `python3 tools/test.py --skript=tests/coach-befund-simulation.js`. E
 - Längste Zeit ohne Bestätigung: 7 Tage
 - Nur Tipp: 4 Tage · nur „Deine Fahrt“: 6 Tage · nichts: 0 Tage
 - Wiederholt nach mindestens 7 Tagen (Warnung ausgenommen): 11
-- Arten: locker.hart 4, ziel.kurs 3, lang.stand 3, iv.gut 3, erh.auf 3, konst.gut 1, lang.neu 1, erh.wieder 1
+- Arten: locker.hart 4, lang.stand 3, iv.gut 3, ziel.kurs 3, erh.auf 3, konst.gut 1, lang.neu 1, erh.wieder 1
 - Verstöße: keine
 - Laufzeitfehler: keine
 
@@ -83,7 +83,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Abends gefahren, Urteil der App: ok, neue FTP übernommen</sub>
 
 **Mi 13.01.** · Plan: Grundlage mit Fahrtechnik, 120 Min. · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Dein Fitness-Check ergab 260 W statt 240 W vom 17.11.2026. „Grundlage mit Fahrtechnik“ heute läuft jetzt mit 146 bis 195 W. `ftp.neu`
+- Nach deinem Fitness-Check steigt die Prognose zum Event von 255 auf 276 W Schwellenleistung (FTP). Für 5:10 Std. reichen etwa 245 W. `ziel.kurs` (Bestätigung)
   <br><sub>Daten trugen: ftp.neu, best.neu, vgl.locker, ziel.kurs, konst.gut · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -93,7 +93,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Fr 15.01.** · Plan: Ruhetag · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Nach deinem Fitness-Check steigt die Prognose zum Event von 255 auf 276 W Schwellenleistung (FTP). Für 5:10 Std. reichen etwa 245 W. `ziel.kurs` (Bestätigung)
+- (kein Befund, kein Tipp: die Fahrt steht oben)
   <br><sub>Daten trugen: erh.auf, ftp.neu, best.neu, ziel.kurs, konst.gut · Coach-Regel RT</sub>
 
 **Sa 16.01.** · Plan: Ruhetag
@@ -110,7 +110,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Daten trugen: ftp.neu, erh.wieder, vo2.hoch, ziel.kurs · Coach-Regel RT</sub>
 
 **Di 19.01.** · Plan: Sweet Spot 3×12 Kraftausdauer, 71 Min.
-- *Tipp für die Vorbereitung:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
+- Dein Fitness-Check ergab 260 W statt 240 W vom 17.11.2026. Deine Wattziele sind angepasst. `ftp.neu`
   <br><sub>Daten trugen: ftp.neu, erh.wieder, ziel.kurs · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -120,13 +120,12 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Do 21.01.** · Plan: Grundlage Z2, 90 Min. · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- (kein Befund, kein Tipp: die Fahrt steht oben)
+- Weiter auf Kurs für 5:10 Std.: 276 W Schwellenleistung (FTP) erwartet, etwa 245 W nötig. Noch 38 Wochen, als Nächstes: Fitness-Check in der Woche ab 08.03. `ziel.kurs` (Bestätigung)
   <br><sub>Daten trugen: erh.wieder, vgl.iv, entk.stabil, ziel.kurs · Coach-Regel R5a</sub>
   <br><sub>Einheit ausgefallen</sub>
 
 **Fr 22.01.** · Plan: Ruhetag
 - 2:00 Std. und der Puls lief dir nicht davon: 1 % nach 5 % auf der langen Fahrt davor. Dieses Tempo passt für lange Tage. `entk.stabil`
-- Weiter auf Kurs für 5:10 Std.: 276 W Schwellenleistung (FTP) erwartet, etwa 245 W nötig. Noch 37 Wochen, als Nächstes: Fitness-Check in der Woche ab 08.03. `ziel.kurs` (Bestätigung)
   <br><sub>Daten trugen: vgl.iv, entk.stabil, ziel.kurs · Coach-Regel RT</sub>
 
 **Sa 23.01.** · Plan: Ruhetag
@@ -143,7 +142,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Daten trugen: ziel.kurs · Coach-Regel RT</sub>
 
 **Di 26.01.** · Plan: Sweet Spot 3×12 Trittwechsel, 71 Min.
-- *Tipp für die Vorbereitung:* Bildschirm aus, Zimmer kühl und dunkel: Die letzte Stunde vor dem Schlafen entscheidet viel über die Erholung. `e05`
+- *Tipp für die Vorbereitung:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
   <br><sub>Daten trugen: ziel.kurs · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -153,7 +152,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Do 28.01.** · Plan: Grundlage, ruhiger Einstieg, 90 Min. · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- „Grundlage mit Fahrtechnik“: 169 W bei Puls 139, vor einer Woche 171 W bei 136. Dein Grundtempo ist stabil, heute darf es genauso ruhig bleiben. `vgl.locker`
+- „Grundlage mit Fahrtechnik“: 169 W bei Puls 139, vor einer Woche 171 W bei 136. Das ist praktisch gleich, heute darf es genauso ruhig bleiben. `vgl.locker`
   <br><sub>Daten trugen: vgl.iv, vgl.locker, iv.gut, ziel.kurs · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -213,7 +212,7 @@ Ohne Leistungsdaten, ohne Garmin-Schlafwerte, etwa jede siebte Einheit fällt au
 
 **Di 12.01.** · Plan: Sweet Spot 3×15 Kraftausdauer, 80 Min.
 - 74 % deiner lockeren Zeit lagen unter Puls 139, davor 84 %. Nimm morgen früher Tempo raus. `anteil.ruhig`
-- 12 von 12 Einheiten in vier Wochen, darunter alle Intervalle und langen Fahrten (vor einer Woche 11 von 12). Als Nächstes: „Sweet Spot 3×15 Kraftausdauer“ heute. `konst.gut` (Bestätigung)
+- 12 von 12 Einheiten in vier Wochen, vor einer Woche 11 von 12. Bleib dabei und häng nichts zusätzlich an. `konst.gut` (Bestätigung)
   <br><sub>Daten trugen: anteil.ruhig, konst.gut · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -241,7 +240,7 @@ Ohne Leistungsdaten, ohne Garmin-Schlafwerte, etwa jede siebte Einheit fällt au
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Mo 18.01.** · Plan: Ruhetag · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- „Long Ride, negativer Split“: Puls 137 im Schnitt, vor einer Woche 148 bei ähnlicher Dauer. Du bist ruhiger gefahren, genau so ist locker gemeint. `vgl.locker`
+- „Long Ride, negativer Split“: Puls 137 im Schnitt, vor einer Woche 148 bei ähnlicher Dauer. Der Puls blieb diesmal niedriger und im lockeren Bereich, genau so ist es gedacht. `vgl.locker`
   <br><sub>Daten trugen: vgl.locker, anteil.ruhig · Coach-Regel RT</sub>
 
 **Di 19.01.** · Plan: Sweet Spot 3×15 Trittwechsel, 80 Min.
@@ -264,7 +263,7 @@ Ohne Leistungsdaten, ohne Garmin-Schlafwerte, etwa jede siebte Einheit fällt au
   <br><sub>Daten trugen: gefuehl.gleich · Coach-Regel RT</sub>
 
 **Sa 23.01.** · Plan: Ruhetag
-- „VO2max 5×3“ war diesmal 8 von 10, vor 8 Wochen 6. Achte vor „VO2max Auffrischung 3×3“ am Dienstag auf Schlaf und Essen. `gefuehl.gleich`
+- „VO2max 5×3“ war diesmal 8 von 10, vor 8 Wochen 6. Für diese Einheit ist das normal. `gefuehl.gleich`
   <br><sub>Daten trugen: gefuehl.gleich · Coach-Regel RT</sub>
 
 **So 24.01.** · Plan: Long Ride, wellig, 120 Min.
@@ -273,7 +272,7 @@ Ohne Leistungsdaten, ohne Garmin-Schlafwerte, etwa jede siebte Einheit fällt au
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Mo 25.01.** · Plan: Ruhetag · Erholungswoche · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- „Long Ride, wellig“: Puls 125 im Schnitt, vor einer Woche 137 bei ähnlicher Dauer. Du bist ruhiger gefahren, genau so ist locker gemeint. `vgl.locker`
+- „Long Ride, wellig“: Puls 125 im Schnitt, vor einer Woche 137 bei ähnlicher Dauer. Der Puls blieb diesmal niedriger und im lockeren Bereich, genau so ist es gedacht. `vgl.locker`
   <br><sub>Daten trugen: vgl.locker, locker.gut · Coach-Regel RT</sub>
 
 **Di 26.01.** · Plan: VO2max Auffrischung 3×3, 42 Min. · Erholungswoche
@@ -309,7 +308,7 @@ Ohne Leistungsdaten, ohne Garmin-Schlafwerte, etwa jede siebte Einheit fällt au
 Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 16 Wochen Plan und 10 Wochen freie Fahrten.
 
 **Mo 04.01.** · Plan: Ruhetag · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Deine Prognose zum Event ist etwas gesunken: vor drei Wochen 298 W Schwellenleistung (FTP), jetzt 295 W. Für 5:55 Std. reicht das weiter (nötig etwa 283 W), die Reserve ist aber kleiner. `ziel.kurs` (Bestätigung)
+- Deine längste Fahrt der letzten acht Wochen dauerte 3:45 Std., das Event geschätzt 5:55 Std. Dein Plan steigert dich noch bis 4:30 Std. `lang.stand` (Bestätigung)
   <br><sub>Daten trugen: locker.hart, ziel.kurs, lang.stand, konst.gut · Coach-Regel RT</sub>
 
 **Di 05.01.** · Plan: VO2max 5×4, 61 Min.
@@ -318,7 +317,7 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Mi 06.01.** · Plan: Grundlage mit Fahrtechnik, 45 Min. · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Deine längste Fahrt der letzten acht Wochen dauerte 3:45 Std., das Event geschätzt 5:55 Std. Dein Plan steigert dich noch bis 4:30 Std. `lang.stand` (Bestätigung)
+- 12 von 12 Einheiten in vier Wochen, darunter alle Intervalle und langen Fahrten (vor einer Woche 13 von 13). Als Nächstes: „Schwelle 2×20 Bergtempo“ morgen. `konst.gut` (Bestätigung)
   <br><sub>Daten trugen: locker.hart, iv.gut, ziel.kurs, lang.stand, konst.gut · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: over</sub>
 
@@ -336,7 +335,7 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Daten trugen: locker.hart, ziel.kurs, lang.stand, konst.gut · Coach-Regel RT</sub>
 
 **So 10.01.** · Plan: Eventsimulation, 255 Min.
-- 13 von 14 Einheiten in vier Wochen, vor einer Woche 14 von 14. Bleib dabei und häng nichts zusätzlich an. `konst.gut` (Bestätigung)
+- Weiter auf Kurs für 5:55 Std.: 295 W Schwellenleistung (FTP) erwartet, etwa 283 W nötig. Noch sechs Wochen, als Nächstes: längste Fahrt mit 4:30 Std. am 17.01. `ziel.kurs` (Bestätigung)
   <br><sub>Daten trugen: ziel.kurs, lang.stand, konst.gut · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -350,12 +349,12 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Mi 13.01.** · Plan: Grundlage, neue Strecke, 45 Min. · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Dein Ruhepuls lag heute Nacht bei 58, üblich sind etwa 50. Bleib heute wirklich locker. `erh.auf`
+- Dein Ruhepuls lag heute Nacht bei 58, üblich sind etwa 50. `erh.auf`
   <br><sub>Daten trugen: erh.auf, lang.neu, locker.hart, iv.gut, ziel.kurs, lang.stand, konst.gut · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
 **Do 14.01.** · Plan: Schwelle 2×20, 85 Min. · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Dein Ruhepuls lag heute Nacht bei 59, üblich sind etwa 50. Heute geht Erholung vor, „Schwelle 2×20“ kann warten. `erh.auf`
+- Dein Ruhepuls lag heute Nacht bei 59, üblich sind etwa 50. `erh.auf`
   <br><sub>Daten trugen: erh.auf, locker.hart, iv.gut, ziel.kurs, lang.stand, konst.gut · Coach-Regel R5a</sub>
   <br><sub>Einheit ausgefallen</sub>
 
@@ -364,12 +363,12 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Daten trugen: locker.hart, iv.gut, ziel.kurs, lang.stand · Coach-Regel R10b</sub>
 
 **Sa 16.01.** · Plan: Ruhetag
-- Deine Herzfrequenzvariabilität (HFV) liegt im Wochenschnitt bei 54 ms, üblich sind etwa 60 ms. Gut, dass heute Ruhetag ist. `erh.auf`
+- Deine Herzfrequenzvariabilität (HFV) liegt im Wochenschnitt bei 54 ms, üblich sind etwa 60 ms. `erh.auf`
 - Locker gerät dir oft zu schnell: 3 von 6 Fahrten lagen über dem Ziel. Nimm bei der nächsten früher Tempo raus, auch bergauf. `locker.hart`
   <br><sub>Daten trugen: erh.auf, locker.hart, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **So 17.01.** · Plan: Eventsimulation, 270 Min.
-- Deine Prognose zum Event ist etwas gesunken: vor vier Wochen 297 W Schwellenleistung (FTP), jetzt 294 W. Für 5:55 Std. reicht das weiter (nötig etwa 283 W), die Reserve ist aber kleiner. `ziel.kurs` (Bestätigung)
+- Weiter auf Kurs für 5:55 Std.: 294 W Schwellenleistung (FTP) erwartet, etwa 283 W nötig. Noch fünf Wochen, als Nächstes: Fitness-Check in der Woche ab 01.02. `ziel.kurs` (Bestätigung)
   <br><sub>Daten trugen: ziel.kurs, lang.stand · Coach-Regel R5a</sub>
   <br><sub>Einheit ausgefallen</sub>
 
@@ -406,11 +405,11 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Abends gefahren, Urteil der App: over</sub>
 
 **Mo 25.01.** · Plan: Ruhetag · Erholungswoche · „Deine Fahrt“ steht oben (höchstens 1 Befund)
-- Deine Prognose zum Event ist etwas gesunken: vor vier Wochen 296 W Schwellenleistung (FTP), jetzt 292 W. Für 5:55 Std. reicht das weiter (nötig etwa 283 W), die Reserve ist aber kleiner. `ziel.kurs` (Bestätigung)
+- Weiter auf Kurs für 5:55 Std.: 292 W Schwellenleistung (FTP) erwartet, etwa 283 W nötig. Noch vier Wochen, als Nächstes: längste Fahrt mit 4:30 Std. am 14.02. `ziel.kurs` (Bestätigung)
   <br><sub>Daten trugen: best.neu, locker.hart, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **Di 26.01.** · Plan: VO2max Auffrischung 4×2, 45 Min. · Erholungswoche
-- *Tipp für die Erholungswoche:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
+- *Tipp für die Erholungswoche:* Ein schlechter Trainingstag sagt wenig über deine Form. Entscheidend ist der Trend über Wochen. `p07`
   <br><sub>Daten trugen: best.neu, locker.hart, ziel.kurs, lang.stand · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -424,7 +423,7 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Daten trugen: locker.hart, iv.gut, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **Fr 29.01.** · Plan: Ruhetag · Erholungswoche
-- *Tipp für die Erholungswoche:* Stress im Alltag zählt mit. In anstrengenden Wochen lieber eine Einheit lockerer fahren als die Erholung zu verlieren. `e11`
+- *Tipp für die Erholungswoche:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
   <br><sub>Daten trugen: locker.hart, iv.gut, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **Sa 30.01.** · Plan: Ruhetag · Erholungswoche

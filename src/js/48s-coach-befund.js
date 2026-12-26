@@ -26,7 +26,7 @@ const CBF_KEY = ['long', 'sst', 'thr', 'vo2'];
    {tagnX} „Samstag“, {einheitX}, {loX}, {hiX} mit X = '' (nächste), H (harte), L (lockere), G (lange), S (Schlüsseleinheit). */
 const CBF_TXT = {
   'iv.gut':{v:[['Du triffst deine Vorgaben: {x} von {n} Intervallen im Ziel. Für {einheitH} {tagH} gelten {loH} bis {hiH} W, mehr braucht es nicht.', 'You’re hitting your targets: {x} of {n} intervals in range. For {einheitH} {tagH} the range is {loH} to {hiH} W, no need for more.'],
-      ['{x} von {n} Intervallen im Ziel, zuletzt {w} W bei {einheitX}. {TagH} gilt derselbe Bereich: {loH} bis {hiH} W.', '{x} of {n} intervals in range, most recently {w} W in {einheitX}. {TagH} has the same range: {loH} to {hiH} W.']],
+      ['{x} von {n} Intervallen im Ziel, zuletzt {w} W bei {einheitX}. {TagH} gilt derselbe Bereich: {loH} bis {hiH} W.', '{x} of {n} intervals in range, most recently {w} W in {einheitX}. The range stays the same {tagH}: {loH} to {hiH} W.']],
     o:[['{x} von {n} Intervallen deiner letzten drei harten Einheiten lagen im Zielbereich. Genau so weiter.', '{x} of {n} intervals in your last three hard sessions were in the target range. Keep it just like that.']]},
   'iv.unter':{v:[['In {k} deiner letzten drei Intervall-Einheiten lagst du unter dem Ziel, zuletzt bei {w} statt {lo} W. Beginne {einheitH} {tagH} ganz unten im Zielbereich.', 'You were below target in {k} of your last three interval sessions, most recently {w} instead of {lo} W. Start {einheitH} {tagH} right at the bottom of the range.'],
       ['{K5} deiner letzten fünf Intervall-Einheiten lagen unter dem Ziel. Vielleicht passt deine Schwellenleistung (FTP) nicht mehr, ein Fitness-Check klärt das.', '{K5} of your last five interval sessions were below target. Your threshold power (FTP) may no longer fit, a fitness check will tell.'],
@@ -44,16 +44,18 @@ const CBF_TXT = {
       ['{einheitX}: wieder rund {w} W, der Puls lag aber bei {h} statt {hA} {vor}. Ein gutes Zeichen, die Ziele bleiben gleich.', '{einheitX}: around {w} W again, but your heart rate was {h} instead of {hA} {vor}. A good sign, the targets stay the same.'],
       ['{einheitX}: {w} W, {vor} {wA} W. Das lag über deinem Ziel von {loX} bis {hiX} W, im Zielbereich bleibt mehr Kraft für die Folgetage.', '{einheitX}: {w} W, {wA} W {vor}. That was above your target of {loX} to {hiX} W, staying in range leaves more energy for the days after.'],
       ['{einheitX}: {w} W, {vor} {wA} W. Beides passt zum Ziel, solche Unterschiede sind normal, {tagH} kommt {einheitH}.', '{einheitX}: {w} W, {wA} W {vor}. Both fit the target, differences like this are normal, and {einheitH} is up {tagH}.', ['{einheitX}: {w} W, {vor} {wA} W. Beides passt zum Ziel, solche Unterschiede sind normal.', '{einheitX}: {w} W, {wA} W {vor}. Both fit the target, differences like this are normal.']],
-      ['{einheitX}: {w} W, {vor} {wA} W, Ziel waren {loX} bis {hiX} W. Beginn beim nächsten Mal ganz unten im Zielbereich.', '{einheitX}: {w} W, {wA} W {vor}, the target was {loX} to {hiX} W. Next time, start right at the bottom of the range.']]},
-  'vgl.locker':{v:[['{einheitX}: {w} W bei Puls {h}, {vor} {wA} W bei {hA}. Dein Grundtempo ist stabil, {tagL} darf es genauso ruhig bleiben.', '{einheitX}: {w} W at a heart rate of {h}, {wA} W at {hA} {vor}. Your easy pace is steady, keep it just as relaxed {tagL}.', ['{einheitX}: {w} W bei Puls {h}, {vor} {wA} W bei {hA}. Dein Grundtempo ist stabil.', '{einheitX}: {w} W at a heart rate of {h}, {wA} W at {hA} {vor}. Your easy pace is steady.']],
+      ['{einheitX}: {w} W, {vor} {wA} W, Ziel waren {loX} bis {hiX} W. Beginn beim nächsten Mal ganz unten im Zielbereich.', '{einheitX}: {w} W, {wA} W {vor}, the target was {loX} to {hiX} W. Next time, start right at the bottom of the range.'],
+      ['{einheitX}: {w} W, {vor} {wA} W. Diesmal lagst du im Zielbereich, genau so ist es gedacht.', '{einheitX}: {w} W, {wA} W {vor}. This time you stayed in the target range, exactly as intended.']]},
+  'vgl.locker':{v:[['{einheitX}: {w} W bei Puls {h}, {vor} {wA} W bei {hA}. Das ist praktisch gleich, {tagL} darf es genauso ruhig bleiben.', '{einheitX}: {w} W at a heart rate of {h}, {wA} W at {hA} {vor}. That is practically the same, keep it just as relaxed {tagL}.', ['{einheitX}: {w} W bei Puls {h}, {vor} {wA} W bei {hA}. Das ist praktisch gleich.', '{einheitX}: {w} W at a heart rate of {h}, {wA} W at {hA} {vor}. That is practically the same.']],
       ['{einheitX}: Puls {h} bei {w} W, {vor} {hA} bei {wA} W. Das ist normale Tagesschwankung, fahr weiter nach Watt.', '{einheitX}: heart rate {h} at {w} W, {hA} at {wA} W {vor}. That is normal day-to-day variation, keep riding by power.'],
       ['{einheitX}: Puls {h} bei {w} W, {vor} waren es {hA}. Eine Fahrt beweist noch nichts, bestätigt sich das, melde ich mich.', '{einheitX}: heart rate {h} at {w} W, it was {hA} {vor}. One ride proves nothing yet, if it holds I’ll let you know.'],
       ['{einheitX}: Puls {h} bei {w} W, {vor} waren es {hA}. Wärme, wenig Schlaf oder Müdigkeit können das erklären, bleib {tagL} im unteren Bereich.', '{einheitX}: heart rate {h} at {w} W, it was {hA} {vor}. Heat, short sleep or fatigue can explain that, so stay in the lower range {tagL}.', ['{einheitX}: Puls {h} bei {w} W, {vor} waren es {hA}. Wärme, wenig Schlaf oder Müdigkeit können das erklären.', '{einheitX}: heart rate {h} at {w} W, it was {hA} {vor}. Heat, short sleep or fatigue can explain that.']],
-      ['{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Du bist ruhiger gefahren, genau so ist locker gemeint.', '{einheitX}: average heart rate {h}, {hA} {vor} over a similar time. You rode more calmly, that is exactly what easy means.'],
+      ['{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Der Puls blieb diesmal niedriger und im lockeren Bereich, genau so ist es gedacht.', '{einheitX}: average heart rate {h}, {hA} {vor} over a similar time. Your heart rate stayed lower this time and in the easy range, exactly as intended.'],
       ['{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Bleib {tagL} unter {grenze}, auch bergauf.', '{einheitX}: average heart rate {h}, {hA} {vor} over a similar time. Stay below {grenze} {tagL}, on climbs too.', ['{einheitX}: Puls {h} im Schnitt, {vor} {hA} bei ähnlicher Dauer. Bleib beim nächsten Mal unter {grenze}, auch bergauf.', '{einheitX}: average heart rate {h}, {hA} {vor} over a similar time. Stay below {grenze} next time, on climbs too.']],
       ['{einheitX}: Puls {h}, {vor} {hA}. Du triffst dein lockeres Tempo zuverlässig.', '{einheitX}: heart rate {h}, {hA} {vor}. You hit your easy pace reliably.']]},
-  'gefuehl.gleich':{v:[['{einheitX} fühlte sich diesmal wie {r} von 10 an, {vor} wie {rA}. Dieselbe Einheit fällt dir leichter, die Vorgabe bleibt.', '{einheitX} felt like {r} out of 10 this time, {rA} {vor}. The same session feels easier, the targets stay the same.'],
-      ['{einheitX} war diesmal {r} von 10, {vor} {rA}. Achte vor {einheitH} {tagH} auf Schlaf und Essen.', '{einheitX} was {r} out of 10 this time, {rA} {vor}. Take care of sleep and food before {einheitH} {tagH}.', ['{einheitX} war diesmal {r} von 10, {vor} {rA}. Achte vor der nächsten harten Einheit auf Schlaf und Essen.', '{einheitX} was {r} out of 10 this time, {rA} {vor}. Take care of sleep and food before the next hard session.']]]},
+  'gefuehl.gleich':{v:[['{einheitX} war diesmal {r} von 10, {vor} {rA}. Die Einheit fühlte sich leichter an, die Vorgabe bleibt.', '{einheitX} was {r} out of 10 this time, {rA} {vor}. The session felt easier, the targets stay the same.'],
+      ['{einheitX} war diesmal {r} von 10, {vor} {rA}. Achte vor {einheitH} {tagH} auf Schlaf und Essen.', '{einheitX} was {r} out of 10 this time, {rA} {vor}. Take care of sleep and food before {einheitH} {tagH}.', ['{einheitX} war diesmal {r} von 10, {vor} {rA}. Achte vor der nächsten harten Einheit auf Schlaf und Essen.', '{einheitX} was {r} out of 10 this time, {rA} {vor}. Take care of sleep and food before the next hard session.']],
+      ['{einheitX} war diesmal {r} von 10, {vor} {rA}. Für diese Einheit ist das normal.', '{einheitX} was {r} out of 10 this time, {rA} {vor}. That is normal for this session.']]},
   'anteil.ruhig':{v:[['{a} % deiner lockeren Zeit lagen unter Puls {grenze}, in den vier Wochen davor {aA} %. So bleibt Kraft für {einheitH} {tagH}.', '{a}% of your easy riding time was below a heart rate of {grenze}, up from {aA}% in the four weeks before. That leaves energy for {einheitH} {tagH}.', ['{a} % deiner lockeren Zeit lagen unter Puls {grenze}, in den vier Wochen davor {aA} %. So bleibt Kraft für die harten Tage.', '{a}% of your easy riding time was below a heart rate of {grenze}, up from {aA}% in the four weeks before. That leaves energy for the hard days.']],
       ['{a} % deiner lockeren Zeit lagen unter Puls {grenze}, davor {aA} %. Nimm {tagL} früher Tempo raus.', '{a}% of your easy riding time was below a heart rate of {grenze}, down from {aA}%. Ease off earlier {tagL}.', ['{a} % deiner lockeren Zeit lagen unter Puls {grenze}, davor {aA} %. Nimm beim nächsten Mal früher Tempo raus.', '{a}% of your easy riding time was below a heart rate of {grenze}, down from {aA}%. Ease off earlier next time.']]]},
   'hf.neu':{v:[['Dein Fitness-Check ergab {neu} Schläge Schwellenpuls statt {alt}. Für lockere Fahrten gilt jetzt höchstens {grenze}.', 'Your fitness check showed a threshold heart rate of {neu} instead of {alt}. For easy rides the limit is now {grenze}.']]},
@@ -76,11 +78,9 @@ const CBF_TXT = {
     o:[['Auf deinen letzten drei langen Fahrten stieg der Puls im Verhältnis zur Leistung um rund {d} %. Fahr beim nächsten Mal die erste Stunde bewusst ruhig.', 'On your last three long rides your heart rate rose by around {d}% relative to your power. Take the first hour calmly on purpose next time.']]},
   'ziel.kurs':{v:[['Dein Plan führt dich bis zum Event auf geschätzt {mid} W Schwellenleistung (FTP), für {ziel} Std. brauchst du etwa {need} W. Bleib beim Plan, mehr ist nicht nötig.', 'Your plan takes you to an estimated {mid} W threshold power (FTP) by your event, for {ziel} h you need about {need} W. Stick to the plan, no need for more.'],
       ['Für dein Ziel {ziel} Std. sieht es gut aus: nötig sind etwa {need} W Schwellenleistung (FTP), erwartet {mid} W. Das gilt, wenn du weiter so regelmäßig fährst.', 'Your goal of {ziel} h looks good: you need about {need} W threshold power (FTP), {mid} W is expected. That holds if you keep riding this regularly.'],
-      ['Deine Prognose zum Event steigt: {vor} {midA} W Schwellenleistung (FTP), jetzt {mid} W. Für {ziel} Std. brauchst du etwa {need} W, bleib beim Plan.', 'Your forecast for the event is rising: {midA} W threshold power (FTP) {vor}, now {mid} W. For {ziel} h you need about {need} W, stick to the plan.'],
+      ['Mit deiner neuen Schwellenleistung (FTP) liegt die Prognose zum Event bei {mid} statt {midA} W. Für {ziel} Std. brauchst du etwa {need} W, bleib beim Plan.', 'With your new threshold power (FTP), the forecast for your event is {mid} instead of {midA} W. For {ziel} h you need about {need} W, stick to the plan.'],
       ['Nach deinem Fitness-Check steigt die Prognose zum Event von {midA} auf {mid} W Schwellenleistung (FTP). Für {ziel} Std. reichen etwa {need} W.', 'After your fitness check, the forecast for the event rises from {midA} to {mid} W threshold power (FTP). For {ziel} h about {need} W is enough.'],
-      ['Deine Prognose zum Event ist etwas gesunken: {vor} {midA} W Schwellenleistung (FTP), jetzt {mid} W. Für {ziel} Std. reicht das weiter (nötig etwa {need} W), die Reserve ist aber kleiner.', 'Your forecast for the event has dropped a little: {midA} W threshold power (FTP) {vor}, now {mid} W. That is still enough for {ziel} h (about {need} W needed), but your margin is smaller.'],
-      ['Weiter auf Kurs für {ziel} Std.: {mid} W Schwellenleistung (FTP) erwartet, etwa {need} W nötig. Noch {wo} Wochen, als Nächstes: {meilenstein}.', 'Still on track for {ziel} h: {mid} W threshold power (FTP) expected, about {need} W needed. {Wo} weeks to go, next up: {meilenstein}.', ['Weiter auf Kurs für {ziel} Std.: {mid} W Schwellenleistung (FTP) erwartet, etwa {need} W nötig. Noch {wo} Wochen bis zum Event.', 'Still on track for {ziel} h: {mid} W threshold power (FTP) expected, about {need} W needed. {Wo} weeks to go until your event.']],
-      ['Deine Prognose zum Event ist etwas gesunken: {vor} {midA} W Schwellenleistung (FTP), jetzt {mid} W. Für {ziel} Std. brauchst du etwa {need} W, bleib beim Plan.', 'Your forecast for the event has dropped a little: {midA} W threshold power (FTP) {vor}, now {mid} W. For {ziel} h you need about {need} W, stick to the plan.']]},
+      ['Weiter auf Kurs für {ziel} Std.: {mid} W Schwellenleistung (FTP) erwartet, etwa {need} W nötig. Noch {wo} Wochen, als Nächstes: {meilenstein}.', 'Still on track for {ziel} h: {mid} W threshold power (FTP) expected, about {need} W needed. {Wo} weeks to go, next up: {meilenstein}.', ['Weiter auf Kurs für {ziel} Std.: {mid} W Schwellenleistung (FTP) erwartet, etwa {need} W nötig. Noch {wo} Wochen bis zum Event.', 'Still on track for {ziel} h: {mid} W threshold power (FTP) expected, about {need} W needed. {Wo} weeks to go until your event.']]]},
   'ziel.fehlt':{v:[['Für {ziel} Std. brauchst du geschätzt {need} W Schwellenleistung (FTP), dein Plan führt auf etwa {mid} W. Im Plan-Check siehst du, welche Zielzeit dazu passt.', 'For {ziel} h you need an estimated {need} W threshold power (FTP), your plan leads to about {mid} W. The plan check shows which target time fits.'],
       ['Zwischen Ziel und Prognose liegen noch etwa {diff} W. Fahr weiter nach Plan und schau dir im Plan-Check eine passende Zielzeit an.', 'There are still about {diff} W between your goal and the forecast. Keep to the plan and look for a fitting target time in the plan check.']]},
   'konst.gut':{v:[['{d} von {n} Einheiten in vier Wochen, darunter alle Intervalle und langen Fahrten{verl}. Als Nächstes: {einheitS} {tagS}.', '{d} of {n} sessions in four weeks, including every interval session and long ride{verl}. Next up: {einheitS} {tagS}.', ['{d} von {n} Einheiten in vier Wochen, darunter alle Intervalle und langen Fahrten{verl}.', '{d} of {n} sessions in four weeks, including every interval session and long ride{verl}.']],
@@ -94,7 +94,7 @@ const CBF_TXT = {
     o:[['{k} von {n} Schlüsseleinheiten der letzten {tg} Tage sind ausgefallen, zuletzt {alt}. Nachholen musst du nichts, der Plan läuft normal weiter.', '{k} of {n} key sessions of the last {tg} days were missed, most recently {alt}. No need to catch up, the plan carries on as normal.']]},
   'lang.neu':{v:[['{L} Std. {wt}: deine längste Fahrt seit acht Wochen. Dein Event dauert geschätzt {T} Std., dein Plan steigert dich noch bis {M} Std.', '{L} h {wt}: your longest ride in eight weeks. Your event takes an estimated {T} h, your plan still builds you up to {M} h.'],
       ['{L} Std. {wt}: deine längste Fahrt seit acht Wochen. Dein Event dauert geschätzt {T} Std., länger musst du vorher nicht fahren.', '{L} h {wt}: your longest ride in eight weeks. Your event takes an estimated {T} h, you don’t need to ride longer before it.']]},
-  'lang.stand':{v:[['Deine längste Fahrt der letzten acht Wochen dauerte {L} Std., das Event geschätzt {T} Std. {TagG} stehen {mG} Std. im Plan.', 'Your longest ride of the last eight weeks took {L} h, your event an estimated {T} h. {TagG} has {mG} h in the plan.'],
+  'lang.stand':{v:[['Deine längste Fahrt der letzten acht Wochen dauerte {L} Std., das Event geschätzt {T} Std. {TagG} stehen {mG} Std. im Plan.', 'Your longest ride of the last eight weeks took {L} h, your event an estimated {T} h. The plan has {mG} h {tagG}.'],
       ['Mit {L} Std. hast du die längste geplante Fahrt schon erreicht, das Event dauert geschätzt {T} Std. Länger musst du vorher nicht fahren.', 'With {L} h you have already reached the longest planned ride, your event takes an estimated {T} h. You don’t need to ride longer before it.'],
       ['Deine längste Fahrt wächst: {vor} {LA} Std., jetzt {L} Std. Das Event dauert geschätzt {T} Std., {tagG} stehen {mG} Std. im Plan.', 'Your longest ride is growing: {LA} h {vor}, now {L} h. Your event takes an estimated {T} h, and {tagG} the plan has {mG} h.', ['Deine längste Fahrt wächst: {vor} {LA} Std., jetzt {L} Std. Das Event dauert geschätzt {T} Std.', 'Your longest ride is growing: {LA} h {vor}, now {L} h. Your event takes an estimated {T} h.']],
       ['Deine längste Fahrt bleibt bei {L} Std. Bis zum Event {kommen} noch {k}.', 'Your longest ride stays at {L} h. {k}.']],
@@ -110,7 +110,7 @@ const CBF_TXT = {
   'erh.wieder':{v:[['Dein Ruhepuls ist wieder bei {v}, in den Tagen davor waren es bis zu {max}, üblich sind etwa {m}. Fahr {einheit} {tag} wie geplant und nach Gefühl.', 'Your resting heart rate is back at {v}, it was up to {max} in the days before, about {m} is usual. Ride {einheit} {tag} as planned and by feel.']],
     o:[['Dein Ruhepuls ist wieder bei {v}, in den Tagen davor waren es bis zu {max}, üblich sind etwa {m}. Fahr weiter nach Plan und nach Gefühl.', 'Your resting heart rate is back at {v}, it was up to {max} in the days before, about {m} is usual. Keep to the plan and go by feel.']]},
   'best.neu':{v:[['Neuer Bestwert über {t} Min.: {w} W {wt}, {dw} W mehr als in deinen {n} Fahrten davor. Die Ziele für {einheit} {tag} bleiben gleich.', 'New best over {t} min: {w} W {wt}, {dw} W more than in your {n} rides before. The targets for {einheit} {tag} stay the same.'],
-      ['{w} W über {t} Min. bist du in der App noch nie gefahren, bisher waren es {alt} W. {Tag} darf es dafür locker sein.', 'You have never ridden {w} W over {t} min in the app before, your best so far was {alt} W. {Tag} can be easy in return.']],
+      ['{w} W über {t} Min. bist du in der App noch nie gefahren, bisher waren es {alt} W. {Tag} darf es dafür locker sein.', 'You have never ridden {w} W over {t} min in the app before, your best so far was {alt} W. You can take it easy {tag} in return.']],
     o:[['Neuer Bestwert über {t} Min.: {w} W {wt}, {dw} W mehr als in deinen {n} Fahrten davor. Deine Wattziele bleiben gleich.', 'New best over {t} min: {w} W {wt}, {dw} W more than in your {n} rides before. Your power targets stay the same.']]},
   'ftp.alt':{v:[['Deine Schwellenleistung (FTP) von {v} W ist {wo} Wochen alt, und deine Wattziele hängen daran. Der nächste Fitness-Check steht in Woche {w}.', 'Your threshold power (FTP) of {v} W is {wo} weeks old, and your power targets depend on it. The next fitness check is in week {w}.'],
       ['Deine Schwellenleistung (FTP) von {v} W ist {wo} Wochen alt. Ein Fitness-Check nach zwei lockeren Tagen zeigt, ob deine Wattziele noch passen.', 'Your threshold power (FTP) of {v} W is {wo} weeks old. A fitness check after two easy days shows whether your power targets still fit.']]},
@@ -200,9 +200,9 @@ function cbfMerk(w){
 
 /* ---------- Gemeinsame Daten eines Aufbaus ---------- */
 /* offene Einheiten von heute bis in 13 Tagen: [{k, x}], ohne Ruhetag, gesperrte Tage, Urlaub und Erledigtes */
-function cbfOffen(pk){
+function cbfOffen(pk, hf){
   const p = S.p, t = todayIdx(), out = [], ph = phases(p), tot = ph[ph.length - 1].to, W = {[S.wk]:S.plan};
-  for (let k = 0; k <= 13; k++) {
+  for (let k = hf ? 1 : 0; k <= 13; k++) { /* hf: heute schon gefahren (auch frei): Der Ausblick beginnt morgen */
     const w = S.wk + Math.floor((t + k) / 7), i = (t + k) % 7; if (w > tot) break; if (!W[w]) W[w] = cbfRuhe(() => genWeek(p, w));
     const x = (W[w] || [])[i]; if (!x || !(x.m > 0) || x.t === 'rest' || x.blocked || vacOn(p, iso(k))) continue;
     if (w === S.wk && ((S.blocked || {})[i] || (S.done || {})[i] || (S.actual || {})[i] || (k === 0 && pk._i.done))) continue;
@@ -210,8 +210,9 @@ function cbfOffen(pk){
   }
   return out;
 }
+const cbfHeuteGef = () => rideAll().some(q => (q.day || (q.ts || '').slice(0, 10)) === iso(0));
 function cbfDaten(pk, r){
-  const p = S.p, O = cbfOffen(pk), f = (max, g) => O.find(o => o.k <= max && g(o)) || null;
+  const p = S.p, hf = cbfHeuteGef(), O = cbfOffen(pk, hf), f = (max, g) => O.find(o => o.k <= max && g(o)) || null;
   /* A3: Krank-, Erkältungs- und Schmerztage samt 7 Tagen danach. Ältere Wochen nennt nur der Wochenrückblick, dort gilt die ganze Woche. */
   const K = []; try { [...vo2rSickDays(), ...sickReps().map(q => q.d)].forEach(d => K.push([d, addD(d, 7)])); const i = S.coach && S.coach.inj && S.coach.inj.last; if (i) K.push([i, addD(i, 7)]); } catch (e) { elog(e); }
   Object.entries(p.wh || {}).forEach(([w, h]) => { if (h && h.sick > 0 && +w <= S.wk - 2) { const a = wkStart(p, +w); K.push([a, addD(a, 13)]); } });
@@ -220,7 +221,7 @@ function cbfDaten(pk, r){
   const E = Object.values(p.exe || {}).filter(e => e && e.x && e.verdict && !['nodata', 'wrong'].includes(e.verdict) && !e.partial && !e.teilAus && !e.tg && e.dr >= .5 && !['test', 'race'].includes(e.x.t))
     .map(e => ({e, d:dfxTag(e)})).filter(q => q.d && q.d <= iso(0) && !krank(q.d, q.e.rid)).sort((a, b) => a.d.localeCompare(b.d));
   return {pk, r, p, O, E, krank, kr:K.map(q => q[0]), np:noPwr(), est:hkEst(p), med:!!vo2rOpt().med, ftpAlt:psFtpAlt(p),
-    U:{'':f(4, () => true), H:f(7, o => o.h), L:f(7, o => ['rec', 'base', 'com'].includes(o.x.t)), G:f(7, o => o.x.t === 'long'), S:f(7, o => CBF_KEY.includes(o.x.t))}};
+    hf, U:{'':f(4, () => true), H:f(7, o => o.h), L:f(7, o => ['rec', 'base', 'com'].includes(o.x.t)), G:f(7, o => o.x.t === 'long'), S:f(7, o => CBF_KEY.includes(o.x.t))}};
 }
 const cbfAev = p => [...(p.goal === 'event' && p.eventDate ? [{date:p.eventDate, prio:'A'}] : []), ...(p.subs || []).filter(s => s && s.date && (s.prio === 'A' || s.prio === 'B'))];
 /* Ein Befund: k Kennung, ri Richtung, o {v:Werte, w:gemerkter Wert, nur:erlaubte Varianten, e:Erklärung, id:Fahrt, ohneKi} */
@@ -247,6 +248,8 @@ function cbfIv(D){
   if (l4 && frisch(l4) && faellt(l4)) { const k = S4.filter(faellt).length, [w1, wn] = ab(l4); if (k >= 3) out.push(cbfB('iv', 'abfall', {v:{k:cbfZw(k), w1, wn, einheitX:ti(l4)}, w:wn, nur:gl(l4) ? [0, 1] : [1]})); }
   return out;
 }
+/* Anteil der Zeit unter der jeweiligen Pulsgrenze über alle Fahrten aus L (0 bis 1); ohne Pulsverteilung zählt eine Fahrt nicht mit */
+function cbfRuhigAnteil(L){ let n = 0, u = 0; L.forEach(q => { const h = (q.e.ah && q.e.ah.hrW) || q.e.hr, s = h ? hrStat(h) : null; if (!s || !s.n) return; n += s.n; u += s.n * (1 - hrAbove(h, q.e.hrc.ceil)); }); return n ? u / n : 0; }
 /* 2: Lockere Fahrten; mit Watt nach dem Urteil, sonst (ohne Wattmesser oder mit geschätzter FTP) nach dem Puls */
 function cbfLocker(D, st){
   const out = [], A = D.E.filter(q => cbfAlter(q.d) <= 28 && EXST.includes(q.e.x.t) && hbList(q.e.ah || {}).length < 3), puls = D.np || D.est || A.filter(q => q.e.hasP).length < 4;
@@ -261,12 +264,13 @@ function cbfLocker(D, st){
   }
   const h = st.l['locker.hart'], g = st.l['locker.gut'], seit = h && cbfAlter(h.d) <= 42 && !(g && g.d > h.d && g.d !== iso(0)) ? L.filter(q => q.d > h.d) : [], l3 = seit.slice(-3);
   if (l3.length === 3 && !l3.some(over) && Array.isArray(h.w)) out.push(cbfB('locker', 'gut', {v:{k0:h.w[0], n0:h.w[1], n:L.length}, w:L.length, nur:[1], ohneKi:puls}));
-  else if (L.length >= 5 && !L.some(over)) out.push(cbfB('locker', 'gut', {v:{n:L.length}, w:L.length, nur:[0], ohneKi:puls}));
+  else if (L.length >= 5 && !L.some(over) && (!puls || cbfRuhigAnteil(L) >= .85)) out.push(cbfB('locker', 'gut', {v:{n:L.length}, w:L.length, nur:[0], ohneKi:puls}));
   return out;
 }
 /* Gemeinsame Ausschlüsse von 3 und 14: ein niedriger Puls kommt auch bei Überlastung vor */
-function cbfPulsAus(D, erh){
-  const I = D.pk._i, f = D.pk.form; if (D.med || D.np || erh || I.hs || I.ovl.length || (f && f.frische != null && f.frische < -20)) return true;
+const cbfPulsAus = (D, erh) => !!(D.med || D.np || cbfMuede(D, erh));
+function cbfMuede(D, erh){
+  const I = D.pk._i, f = D.pk.form; if (erh || I.hs || I.ovl.length || (f && f.frische != null && f.frische < -20)) return true;
   for (let k = 0; k <= 7; k++) { const a = coAt(iso(-k)); if (a && a.x && !a.x.coSrc && ['tired', 'heavy'].includes(a.x.feel)) return true; }
   return Object.values(D.p.exe || {}).some(e => e && ['low', 'mid'].includes(e.feel) && dfxTag(e) >= iso(-7));
 }
@@ -299,19 +303,16 @@ function cbfMeilen(D, alt){
   const g = cbfLangPlan(D); if (g.M > 0) L.push({k:'lang', d:g.dM, t:cbfDe(`längste Fahrt mit ${cbfStd(g.M)} Std. am `, `longest ride of ${cbfStd(g.M)} h on `) + kurz(g.dM)});
   return L.filter(q => q.d > iso(0)).sort((a, b) => a.d.localeCompare(b.d)).find(q => q.k !== alt) || null;
 }
-/* Geplante lange Fahrten: M längste noch offene (dM ihr Tag), n offene, P längste der letzten 8 Wochen */
+/* Geplante lange Fahrten: M längste noch offene (dM ihr Tag), n offene, P längste gespeicherte Planlänge der letzten 8 Wochen */
 function cbfLangPlan(D){
   if (D.lp) return D.lp; const p = D.p, ab = iso(-56), ph = phases(p), tp = (ph.filter(z => z.key === 'taper').pop() || {from:ph[ph.length - 1].to + 1}).from, o = {M:0, dM:'', n:0, P:0};
   const lg = x => x && x.t === 'long' && !/^(Eventtag|Aktivierung|Deine Zieltour)/.test(x.n || '') ? x.m : 0;
-  cbfRuhe(() => { for (let w = Math.max(1, S.wk - 8); w < tp; w++) { const d0 = wkStart(p, w), W = w === S.wk ? S.plan : genWeek(p, w, w < S.wk); W.forEach((x, i) => { const d = addD(d0, i);
-    if (d >= ab && d < iso(0) && !(p.startDate && d < p.startDate)) o.P = Math.max(o.P, lg(w === S.wk ? pOrig(S.plan, i) : x)); else if (d > iso(0) || (d === iso(0) && !D.pk._i.done)) { const m = lg(x); if (m) o.n++; if (m > o.M) { o.M = m; o.dM = d; } } }); } });
+  /* Vergangenes nur aus gespeicherten Plänen: die laufende und die vorige Woche (coAt) und der Plan an gewerteten Fahrten. genWeek kennt nur die heutigen Einstellungen. */
+  for (let k = 1; k <= 14; k++) { const d = iso(-k), a = coAt(d); if (a && a.o && !(p.startDate && d < p.startDate)) o.P = Math.max(o.P, lg(a.o)); }
+  Object.values(p.exe || {}).forEach(e => { if (!e || !e.x) return; const d = dfxTag(e); if (d >= ab && d < iso(0)) o.P = Math.max(o.P, lg(e.x)); });
+  cbfRuhe(() => { for (let w = S.wk; w < tp; w++) { const d0 = wkStart(p, w), W = w === S.wk ? S.plan : genWeek(p, w); W.forEach((x, i) => { const d = addD(d0, i);
+    if (d > iso(0) || (d === iso(0) && !D.pk._i.done && !D.hf)) { const m = lg(x); if (m) o.n++; if (m > o.M) { o.M = m; o.dM = d; } } }); } });
   return D.lp = o;
-}
-/* Gezeigte Prognosen der letzten 4 Wochen vor heute zum selben Ziel [[Tag, W]], älteste zuerst */
-const CBF_SINKT = 3;
-function cbfZielH(st, z, e){
-  const a = st.l['ziel.kurs'], q = !a ? null : a.d === iso(0) ? a.p : a, w = q && q.w; if (!w || typeof w !== 'object' || w.z !== z || w.e !== e) return [];
-  return (Array.isArray(w.h) ? w.h : [[q.d, w.mid]]).filter(x => Array.isArray(x) && /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && x[1] > 0 && x[0] < iso(0) && cbfAlter(x[0]) <= 28);
 }
 /* 5: Prognose gegen Ziel. planCheck läuft auf einer Kopie des Plans: So schreibt es p.pcV nicht, rechnet aber mit demselben letzten Urteil. */
 function cbfZiel(D, st){
@@ -322,11 +323,10 @@ function cbfZiel(D, st){
   const z = Math.round(pcTgt(p)), e = [p.eventDate, p.dist, p.hm].join('|'), v = {mid, need, ziel:hm2(z), diff:Math.abs(need - mid)}, w = {mid, need, z, e}; if (ri === 'fehlt') return [cbfB('ziel', ri, {v, w, neu})];
   /* Entwicklung seit der letzten Anzeige; anderes Ziel: Ersttext */
   const a = neu ? null : cbfStand(st, ['ziel.kurs']), o = a && a.w.mid > 0 && a.w.z === z && a.w.e === e ? a : null; let nur = need > mid ? [0] : [0, 1];
-  if (o) { const d = mid - o.w.mid; v.vor = cbfVor(cbfAlter(o.d)); v.midA = o.w.mid; v.wo = cbfZw(Math.round(tg / 7)); v.Wo = cbfGr(v.wo);
-    const m = cbfMeilen(D, o.w.m); v.meilenstein = m ? m.t : null; if (!(d >= 3 && d >= .01 * o.w.mid)) { nur = [5]; if (m) w.m = m.k; } else if (mid >= need) nur = [Object.values(p.res || {}).some(q => q && q.adopted && q.date > o.d) ? 3 : 2]; if (!w.m && o.w.m) w.m = o.w.m; }
-  /* Langsam sinkende Prognose: Vergleich mit der ersten Nennung der letzten 4 Wochen (w.h), sonst fiele 1 W je Woche nie auf */
-  const H = neu ? [] : cbfZielH(st, z, e), h0 = H[0]; if (h0 && h0[1] - mid >= CBF_SINKT && !(nur[0] === 2 || nur[0] === 3)) { v.vor = cbfVor(cbfAlter(h0[0])); v.midA = h0[1]; nur = [mid >= need ? 4 : 6]; delete w.m; if (o && o.w.m) w.m = o.w.m; }
-  w.h = [...H, [iso(0), mid]].slice(-8);
+  /* Eine andere Prognose nennt Caden nur mit neuer FTP und ab 3 % Abstand: Von Woche zu Woche schwankt sie auch ohne neue Daten. „Gesunken“ (w.s Tag) höchstens alle 28 Tage */
+  w.ftp = Math.round(p.ftp); const v0 = st.l['ziel.kurs'], vh = v0 && (v0.d === iso(0) ? v0.p : v0), s = vh && vh.w && typeof vh.w.s === 'string' && cbfAlter(vh.w.s) < 28 ? vh.w.s : ''; if (s) w.s = s;
+  if (o) { const d = mid - o.w.mid, ftpNeu = o.w.ftp > 0 && o.w.ftp !== w.ftp && Math.abs(d) >= .03 * o.w.mid; v.midA = o.w.mid; v.wo = cbfZw(Math.round(tg / 7)); v.Wo = cbfGr(v.wo);
+    const m = cbfMeilen(D, o.w.m); v.meilenstein = m ? m.t : null; if (ftpNeu && d > 0) nur = [mid >= need && Object.values(p.res || {}).some(q => q && q.adopted && q.date > o.d) ? 3 : 2]; else if (ftpNeu && !s) { nur = [2]; w.s = iso(0); } else { nur = [4]; if (m) w.m = m.k; } if (!w.m && o.w.m) w.m = o.w.m; }
   return [cbfB('ziel', ri, {v, w, neu, nur})];
 }
 /* Krank oder Urlaub in den Planwochen von a bis b? */
@@ -344,9 +344,15 @@ function cbfErf(D){
   const q = cbfErfZahl(D); if (!q || q.d / q.n >= .6 || cbfLueckeWo(D.p, S.wk - 3, S.wk)) return []; if ((q.d + cbfRatN(wkStart(D.p, S.wk - 3), iso(-1))) / q.n >= .6) return [];
   return [cbfB('erf', 'schwach', {v:q, w:q.d + '/' + q.n})];
 }
+/* Wie coPosKonst: Wochen in Folge mit allen Schlüsseleinheiten. Der Plan ist nur für die vorige Woche gespeichert; ältere Wochen zählen nur, wenn laut Wochenrückblick jede Einheit gefahren ist */
+function cbfKonstWo(){
+  const p = S.p, B = impBal(); if (B && B.lost > 0) return 0; let c = 0;
+  for (let w = S.wk - 1; w >= Math.max(1, S.wk - CO_POS_FEN); w--) { const h = (p.wh || {})[w], da = S.prevPlan && S.prevPlan.w === w, v = coPosWocheVoll(w); if (v === false || (!da && !(h && h.nd >= h.n))) break; if (v) c++; }
+  return c >= 2 ? Math.min(c, CO_POS_FEN) : 0;
+}
 /* Regelmäßigkeit (9.2, B3): Planerfüllung ab 90 % und lückenlose Schlüsseleinheiten als eine Bestätigung */
 function cbfKonst(D, st){
-  const p = D.p, q = cbfErfZahl(D), e = q && q.d / q.n >= .9 ? q : null, K = cbfRuhe(() => coPosKonst()), wo = K ? K.v.wo : 0; if (!e && !wo) return [];
+  const p = D.p, q = cbfErfZahl(D), e = q && q.d / q.n >= .9 ? q : null, wo = cbfRuhe(() => cbfKonstWo()); if (!e && !wo) return [];
   const h = (p.wh || {})[S.wk - 1], ist = h ? +(h.ak ? h.ak.dm : h.dm) || 0 : 0, std = h && h.pm > 0 && ist > 0 && ist <= h.pm ? cbfDe(`, letzte Woche ${cbfH(ist)} von ${cbfH(h.pm)} Std`, `, last week ${cbfH(ist)} of ${cbfH(h.pm)} h`) : ''; /* mehr als geplant ist kein Erfolg */
   const a = cbfStand(st, ['konst.gut']), o = e && a && a.w.d > 0 ? a : null, gleich = o && o.w.d === e.d && o.w.n === e.n, vor = o ? cbfVor(cbfAlter(o.d)) : '';
   const v = {...(e || {}), wo:wo ? cbfZw(wo) : null, std:cbfRueck() ? '' : std, verl:o && !gleich ? cbfDe(` (${vor} ${o.w.d} von ${o.w.n})`, ` (${vor} it was ${o.w.d} of ${o.w.n})`) : '', vgl:o ? cbfDe(`, ${vor} ${o.w.d} von ${o.w.n}`, `, ${vor} it was ${o.w.d} of ${o.w.n}`) : ''};
@@ -372,7 +378,7 @@ function cbfLang(D, st){
   if (cbfAlter(l.d) <= 3 && vor.filter(r => r.m >= 90).length >= 3 && l.m >= 1.1 * vm && l.m >= vm + 15 && ex && ex.pm > 0 && l.m <= 1.3 * ex.pm && !D.krank(l.d, l.id)) out.push(cbfB('lang', 'neu', {v, w, id:l.id, d:l.d, nur:[M > L5 ? 0 : 1]}));
   if (P > 0 && l.m < .8 * P && P - l.m >= 30) { if (G) out.push(cbfB('lang', 'rueck', {v, w, nur:[M > l.m + 30 && G.x.m > 1.3 * l.m ? 1 : 0]})); }
   else { const o = cbfStand(st, ['lang.stand', 'lang.neu']); let nur = [M > L5 ? 0 : 1];
-    if (o && o.w.L > 0) { const d = L5 - o.w.L; if (d >= 10) { nur = [2]; Object.assign(v, {vor:cbfVor(cbfAlter(o.d)), LA:cbfStd(o.w.L)}); } else if (Math.abs(d) < 10 && kL > 0) { nur = [3]; Object.assign(v, {kommen:kL === 1 ? 'kommt' : 'kommen', k:kL === 1 ? cbfDe(`eine lange Fahrt mit ${cbfStd(M)} Std`, `One more long ride of ${cbfStd(M)} h comes`) : cbfDe(`${cbfZw(kL)} lange Fahrten, die längste mit ${cbfStd(M)} Std`, `${cbfGr(cbfZw(kL))} more long rides come`), Mz:cbfStd(M)}); } }
+    if (o && o.w.L > 0) { const d = L5 - o.w.L; if (d >= 10) { nur = [2]; Object.assign(v, {vor:cbfVor(cbfAlter(o.d)), LA:cbfStd(o.w.L)}); } else if (Math.abs(d) < 10 && kL > 0) { nur = [3]; Object.assign(v, {kommen:kL === 1 ? 'kommt' : 'kommen', k:kL === 1 ? cbfDe(`eine lange Fahrt mit ${cbfStd(M)} Std`, `One more long ride of ${cbfStd(M)} h before your event`) : cbfDe(`${cbfZw(kL)} lange Fahrten, die längste mit ${cbfStd(M)} Std`, `${cbfGr(cbfZw(kL))} more long rides before your event, the longest ${cbfStd(M)} h`), Mz:cbfStd(M)}); } }
     out.push(cbfB('lang', 'stand', {v, w, nur})); }
   return out;
 }
@@ -386,15 +392,16 @@ function cbfUmf(D){
 }
 /* 10: Erholung (nur im Gerät). hgHeute hält die Einschätzung in S.hg.fz fest, hier bleibt der Stand unverändert. */
 function cbfHg(){ const h = S.hg, da = h && typeof h === 'object' && 'fz' in h, z = da ? h.fz : null; const r = hgHeute(); if (h && typeof h === 'object') { if (da) h.fz = z; else delete h.fz; } return r; }
+const cbfHgKarte = () => { try { return !hsAusL().includes('einsch') && hgOk() && hgHat2(hgSt().d, iso(0)); } catch (e) { elog(e); return false; } };
 function cbfErh(D){
   const pk = D.pk, t = todayIdx(), x = S.plan[t], frei = !x || !(x.m > 0) || x.t === 'rest', art = frei ? 'frei' : ['rec', 'base', 'com'].includes(x.t) ? 'locker' : 'hart', h = cbfHg();
   const folge = s => cbfS(CBF_FOLGE_T[s][art]).replace('{einheit}', cbfTi(x && x.n)), taper = !!pk._i.taper;
   if (h && h.ausw) {
-    if (h.kf) return [];
+    if (h.kf) return []; const karte = cbfHgKarte(); /* Die Karte „Gesundheitsdaten“ rät schon dasselbe: hier nur der Wert */
     if (['ruhig', 'erholung'].includes(h.st) && [4, 5, 7].includes(h.z)) {
-      const a = ['rh', 'sl', 'hv'].filter(k => h.auf.includes(k) && !(D.med && k !== 'sl') && !(taper && k === 'hv')), k = a[0]; if (!k || (!frei && pk._i.done)) return []; /* Einheit gefahren: Der Rat für heute käme zu spät */
+      const a = ['rh', 'sl', 'hv'].filter(k => h.auf.includes(k) && !(D.med && k !== 'sl') && !(taper && k === 'hv')), k = a[0]; if (!k || D.hf || (!frei && pk._i.done)) return []; /* Einheit gefahren: Der Rat für heute käme zu spät */
       const w = h.w[k], v = k === 'rh' ? {v:w.v, m:w.m, nacht:cbfDe('heute Nacht', 'last night')} : k === 'sl' ? {v:cbfStd(w.v), m:cbfStd(w.u)} : {v:w.s, m:w.m}; if (w.v == null) return [];
-      return [cbfB('erh', 'auf', {v:{...v, folge:folge(h.st)}, w:v.v, nur:[['rh', 'sl', 'hv'].indexOf(k)], st:h.st, ohneKi:2, mehr:a.length})];
+      return [cbfB('erh', 'auf', {v:{...v, folge:karte ? '' : folge(h.st)}, w:v.v, nur:[['rh', 'sl', 'hv'].indexOf(k)], st:h.st, ohneKi:2, mehr:a.length})];
     }
     if (h.st === 'bereit' && !D.med && h.w.rh.lv === 0) {
       const d = hgSt().d, q = i => hgStufe(d, iso(-i)).w.rh; if (q(1).lv !== 0 || hgStufe(d, iso(-1)).st !== 'bereit') return []; const A = [2, 3, 4, 5, 6, 7, 8].map(q).filter(r => r.lv === 2);
@@ -402,7 +409,7 @@ function cbfErh(D){
     }
     return [];
   }
-  const m = morStat(); if (D.med || !m.today || (!frei && pk._i.done) || pk._i.ill.lv) return [];
+  const m = morStat(); if (D.med || !m.today || D.hf || (!frei && pk._i.done) || pk._i.ill.lv) return [];
   const hr = m.hrBase && m.today.hr >= m.hrBase + 5, hv = m.hrvLow && m.today.hrv > 0 && !taper && m.hrv7 < m.hrvBase; if (!hr && !hv) return [];
   return [cbfB('erh', 'auf', {v:{...(hr ? {v:m.today.hr, m:m.hrBase, nacht:cbfDe('heute Morgen', 'this morning')} : {v:m.hrv7, m:m.hrvBase}), folge:folge('ruhig')}, w:hr ? m.today.hr : m.hrv7, nur:[hr ? 0 : 2], hand:1, e:'erhHand', ohneKi:2, mehr:hr && hv ? 2 : 1})];
 }
@@ -464,7 +471,7 @@ function cbfVglIv(D, st, pa){
     const ue = w > 1.03 * hi, un = w < .97 * lo, v = {einheitX:cbfTi(e.x.n), w, wA, vor:cbfVor(ddiff(a.d, q.d)), loX:lo, hiX:hi}; let i = -1, ki = 0;
     if (ue || un) { if (!D.est && !jung(ue ? 'iv.ueber' : 'iv.unter')) i = ue ? 4 : 6; }
     else if (anders && d > 0) i = F >= 1.01 * FA ? (w >= lo ? 1 : -1) : D.est || w < lo ? -1 : 0;
-    else if (anders) i = 5;
+    else if (anders) i = D.est ? -1 : wA > 1.03 * FA * a.e.x.iv.hi / 100 ? 7 : wA < .97 * FA * a.e.x.iv.lo / 100 ? -1 : 5; /* „Beides passt zum Ziel“ nur, wenn auch die ältere Einheit im Ziel lag */
     else { i = 2; if (!D.med && !pa && e.x.iv.work >= 8 && Math.abs(d) <= .03 * wA && cbfKuehl(e, a.e) && !/Kraftausdauer|Bergtempo/.test(e.x.n + a.e.x.n)) { const h = cbfIvPuls(e), hA = cbfIvPuls(a.e); if (h && hA && hA - h >= CBF_VGL.puls) { i = 3; Object.assign(v, {h, hA}); ki = 1; } } }
     if (i >= 0) return [cbfB('vgl', 'iv', {v, w, nur:[i], id:e.rid, d:q.d, ohneKi:ki})];
   }
@@ -477,7 +484,7 @@ function cbfVglLocker(D, erh, pa){
     const e = q.e, a = A.find(z => { const f = z.e; if ((e.x.t === 'long') !== (f.x.t === 'long') || Math.abs(f.sec / e.sec - 1) > .2) return false;
       if (!D.np && Math.abs(wt(f) - wt(e)) > Math.min(8, .04 * wt(e))) return false; const x = I[e.rid], y = I[f.rid]; if (x == null || x !== y) return false; return cbfKuehl(e, f) || (x === 1 && cbfTemp(e) == null && cbfTemp(f) == null); }); if (!a) continue;
     const h = Math.round(ps(e)), hA = Math.round(ps(a.e)), d = h - hA, k = Math.abs(d), c = e.hrc && e.hrc.ceil, v = {einheitX:cbfTi(e.x.n), h, hA, w:Math.round(wt(e)), wA:Math.round(wt(a.e)), vor:cbfVor(ddiff(a.d, q.d)), grenze:c || null}; let i = -1;
-    if (D.np) i = !c ? -1 : k <= CBF_VGL.gleich ? (h <= c ? 6 : -1) : k < CBF_VGL.puls ? -1 : d < 0 ? (h <= c ? 4 : -1) : h > c ? 5 : -1;
+    if (D.np) { i = !c ? -1 : k <= CBF_VGL.gleich ? (h <= c ? 6 : -1) : k < CBF_VGL.puls ? -1 : d < 0 ? (h <= c ? 4 : -1) : h > c ? 5 : -1; if ((i === 4 || i === 6) && (e.hrc.flag || cbfMuede(D, erh))) i = -1; } /* kein Lob bei zu hohem Puls oder Müdigkeit: Dann ist ein niedriger Puls kein gutes Zeichen */
     else if (d >= CBF_VGL.puls) i = erh ? -1 : 3; else if (e.verdict === 'over' || (e.hrc && e.hrc.flag)) i = -1; /* zu zügig oder mit zu hohem Puls gefahren: kein „genauso ruhig“, die Auswertung sagt „etwas ruhiger“ */
     else i = k <= CBF_VGL.gleich ? 0 : k < CBF_VGL.puls ? 1 : pa ? -1 : 2;
     if (i >= 0) return [cbfB('vgl', 'locker', {v, w:h, nur:[i], id:e.rid, d:q.d, ohneKi:1})];
@@ -487,7 +494,7 @@ function cbfVglLocker(D, erh, pa){
 /* Gleiche Einheit, anderes Empfinden (nur eingetragene Werte) */
 function cbfGefuehl(D){
   for (const [q, A] of cbfPaare(D, e => e.verdict === 'ok' && e.rpe > 0 && e.x.iv)) { const a = A.find(z => cbfIvGleich(q.e.x, z.e.x)); if (!a) continue; const r = q.e.rpe, rA = a.e.rpe;
-    return Math.abs(r - rA) >= 2 ? [cbfB('gefuehl', 'gleich', {v:{einheitX:cbfTi(q.e.x.n), r, rA, vor:cbfVor(ddiff(a.d, q.d))}, w:r, id:q.e.rid, nur:[r < rA ? 0 : 1], ohneKi:1})] : []; }
+    return Math.abs(r - rA) >= 2 ? [cbfB('gefuehl', 'gleich', {v:{einheitX:cbfTi(q.e.x.n), r, rA, vor:cbfVor(ddiff(a.d, q.d))}, w:r, id:q.e.rid, nur:[r < rA ? 0 : r > (RPEX[q.e.x.t] || [3, 6])[1] ? 1 : 2], ohneKi:1})] : []; }
   return [];
 }
 /* Ohne Wattmesser: Anteil der lockeren Zeit unter der Pulsgrenze, 28 Tage gegen die 28 davor */
@@ -504,15 +511,18 @@ function cbfHf(D){
 }
 /* Alle Befunde, die die Daten heute hergeben, je Aufbau (Paket pk) einmal gerechnet. Jeder: {k, ri, key, kl (Klasse), th, v, w, …} */
 const cbfMemo = new WeakMap();
+/* Zwischenspeicher über mehrere Aufbauten: gilt nur, solange der ganze Zustand S, der Tag, die Sprache, Paket und Regel wortgleich sind (Vergleich unter 1 ms, Rechnung rund 10 ms) */
+let cbfLetzt = {sg:'', o:null};
+function cbfSig(pk, r){ try { return [iso(0), lang(), JSON.stringify(r), JSON.stringify(pk), JSON.stringify(S)].join('\n'); } catch (e) { elog(e); return ''; } }
 function cbfAlle(pk, r){
   if (!pk) { if (coMemo && coMemo.pk) { pk = coMemo.pk; r = coMemo.r; } else { pk = coPack(); r = pk ? coRule(pk) : null; } } if (!pk || !S.p || !S.plan) return {D:null, L:[]};
-  const m = cbfMemo.get(pk); if (m) return m;
+  const m = cbfMemo.get(pk); if (m) return m; const sg = cbfSig(pk, r); if (sg && cbfLetzt.sg === sg) { cbfMemo.set(pk, cbfLetzt.o); return cbfLetzt.o; }
   const D = cbfDaten(pk, r), st = cbfSt(), L = [], F = f => { try { const q = f(); L.push(...q); return q; } catch (e) { elog(e); return []; } };
   const erh = F(() => cbfErh(D)).some(b => b.ri === 'auf');
   [() => cbfIv(D), () => cbfLocker(D, st), () => cbfPuls(D, erh), () => cbfEntk(D), () => cbfZiel(D, st), () => cbfErf(D), () => cbfSchl(D), () => cbfKonst(D, st), () => cbfLang(D, st), () => cbfUmf(D), () => cbfBest(D), () => cbfFtp(D), () => cbfVo2(D, erh), () => cbfVglIv(D, st, cbfPulsAus(D, erh)), () => cbfVglLocker(D, erh, !D.np && cbfPulsAus(D, erh)), () => cbfGefuehl(D), () => cbfAnteil(D, st), () => cbfHf(D)].forEach(F);
   L.forEach(b => { b.kl = b.k === 'ziel' && b.neu ? 'E' : Object.keys(CBF_RANG).find(k => CBF_RANG[k].includes(b.key)); b.pos = b.pos || CBF_POS.includes(b.key); });
   const rg = b => Object.keys(CBF_RANG).indexOf(b.kl) * 100 + CBF_RANG[b.kl].indexOf(b.kl === 'E' && b.k === 'ziel' ? 'ziel' : b.key); L.sort((a, b) => rg(a) - rg(b));
-  const o = {D, L}; cbfMemo.set(pk, o); return o;
+  const o = {D, L}; cbfMemo.set(pk, o); cbfLetzt = {sg, o}; return o;
 }
 
 /* ---------- Dopplungen mit anderen Karten auf „Heute“ ---------- */
@@ -577,7 +587,7 @@ function cbfFuell(t, b, U){
     const T = cbfTag(u.k), q = u.x.iv && u.x.iv.lo ? u.x.iv : u.x, w = k => { if (noPwr() || !(q[k] > 0)) { ok = false; return ''; } return String(watt(q[k])); };
     return m[1] === 'tag' ? T.a : m[1] === 'Tag' ? cbfGr(T.a) : m[1] === 'tagn' ? T.n : m[1] === 'tagd' ? T.d : /^E?e?inheit$/.test(m[1]) ? cbfTi(u.x.n) : w(m[1]);
   });
-  const x = s.replace(/\.\.(?=\s|$)/g, '.'); /* „ab 08.03..“ */
+  const x = s.replace(/\.\.(?=\s|$)/g, '.').trim(); /* „ab 08.03..“ */
   if (ok && CBF_BAN.test(s.replace(/„[^“]*“|“[^”]*”/g, ''))) ok = false;
   return ok ? {t:x, hart} : null;
 }
@@ -610,7 +620,7 @@ function cbfWahl(o){
     const wahl = A => { const W = []; for (const b of A) { if (W.length >= max) break; const nH = W.filter(x => x.kl === 'H').length; if (W.some(x => cbfStoert(x, b)) || (b.kl === 'H' && nH >= 2) || (nH >= 2 && !b.pos) || (b.kl === 'F' && W.filter(x => x.kl === 'F').length >= 2) || (b.kl === 'B' && !best(b, W))) continue; W.push(b); } return W; };
     /* Am Tag stabil: Was heute schon stand und noch gilt, bleibt. Neu gewählt wird erst, wenn davon nichts übrig ist oder eine Warnung dazukommt. */
     const alt = heute.map(k => K.find(b => b.key === k)).filter(Boolean), warn = !!K.length && K[0].kl === 'W', zu = !f && !!dfxAkt(); /* zu: Die Fahrt ist unter „Mehr“ gerutscht, der eine Befund wird auf bis zu drei ergänzt */
-    const tippFest = /^tipp\./.test(heute[0] || '') && !warn, W = tippFest ? [] : !alt.length || (warn && alt[0].kl !== 'W') ? wahl(K) : wahl(zu ? [...alt, ...K.filter(b => !alt.includes(b))] : alt);
+    const tippFest = /^tipp\./.test(heute[0] || '') && !warn && !f && !D.hf, /* eine Fahrt von heute hebt den Tipp vom Morgen auf */ W = tippFest ? [] : !alt.length || (warn && alt[0].kl !== 'W') ? wahl(K) : wahl(zu ? [...alt, ...K.filter(b => !alt.includes(b))] : alt);
     if (W.length) return {L:W, tipp:null, grund:'', regel};
     if (f || la.wen) return {...leer, grund:f ? 'fahrt' : 'weniger'};
     const tp = cbfTipp(D, la, heute); return {L:[], tipp:tp, grund:tp ? 'tipp' : 'leer', regel};
@@ -627,7 +637,7 @@ function cbfTipp(D, la, heute){
   const p = D.p, t = iso(0), P = phases(p).find(z => S.wk >= z.from && S.wk <= z.to) || {}, ev = cbfAev(p).some(s => s.date > t && ddiff(t, s.date) <= 7), ph = P.keep ? 'keep' : P.prep ? 'prep' : P.key || 'base';
   const lage = la.nachEv || P.name === 'Regeneration' ? 'post' : ev ? 'ev' : P.key === 'taper' && !P.keep ? 'taper' : D.pk._i.rec ? 'rec' : ph, liste = CBF_TIPPS[{ev:'taper', keep:'peak', prep:'base'}[lage] || lage].split(' '), c = tipCtx(t), ts = S.tips && typeof S.tips === 'object' ? S.tips : {}, seen = ts.seen || {}, off = ts.off || [];
   const aus = x => ({id:x[0], t:tipText(x, cbfL() === 1), l:cbfS(CBF_TIPP_T[lage])}), h = /^tipp\./.test(heute[0] || '') ? TIPS.find(x => 'tipp.' + x[0] === heute[0]) : null; if (h) return aus(h);
-  const lang = (D.O.find(o => o.k === 0) || {x:{}}).x.t === 'long', d = x => tipTags(x).d || [], alter = id => seen[id] ? ddiff(seen[id], t) : 999, A = TIPS.filter(x => liste.includes(x[0]) && !off.includes(x[0]) && !(ts.day === t && ts.id === x[0]) && !(lage === 'rec' && ((d(x).length === 1 && d(x)[0] === 'int') || (x[0] === 'e17' && !lang))) && !(x[0] === 't18' && lang) && tipFit(x, c) >= 0);
+  const lang = (D.O.find(o => o.k === 0) || {x:{}}).x.t === 'long', d = x => tipTags(x).d || [], alter = id => seen[id] ? ddiff(seen[id], t) : 999, A = TIPS.filter(x => liste.includes(x[0]) && !off.includes(x[0]) && !(ts.day === t && ts.id === x[0]) && !(lage === 'rec' && ((d(x).length === 1 && d(x)[0] === 'int') || (x[0] === 'e17' && !lang))) && !(x[0] === 't18' && lang) && !(x[0] === 't01' && ['rec', 'base', 'com'].includes(((S.plan || [])[todayIdx()] || {}).t)) && tipFit(x, c) >= 0);
   const neu = A.filter(x => alter(x[0]) >= 60).sort((a, b) => (tipTags(b).d ? 1 : 0) - (tipTags(a).d ? 1 : 0) || tipFit(b, c) - tipFit(a, c) || tipHash(a[0] + t) - tipHash(b[0] + t));
   const x = neu[0] || A.filter(q => alter(q[0]) >= 14).sort((a, b) => alter(b[0]) - alter(a[0]))[0]; return x ? aus(x) : null;
 }
@@ -638,7 +648,7 @@ let cbfAuf = {}; /* aufgeklappte Befunde, nur im Speicher: render() baut die Kar
 const cbfKi = b => { try { return b.ohneKi !== 2 && b.k !== 'erh' && !!CBF_FRAGE[b.k] && coWuOn() && coWuKi() && coFitOk(); } catch (e) { elog(e); return false; } };
 /* Der Satz an die KI: mit Zustimmung zum Steckbrief erst der Befund (ohne Datum), dann die Frage; sie endet immer mit „?“ */
 function cbfFrage(b){ const f = cbfS(CBF_FRAGE[b.k]), t = String(b.t || '').replace(/ (?:vom \d{2}\.\d{2}\.\d{4}|from \d{1,2} \w+ \d{4})/, ''), m = coFitOk() && !b.ohneKi ? t + ' ' + f : f; return m.length <= CO_WU_TXT ? m : f; }
-function cbfErkl(key){ if (coWuSt.st === 'sendet' || coWuSt.busy) return; const b = cbfWahl().L.find(q => q.key === key); if (!b || !cbfKi(b)) return; coWuSt = {st:'leer', txt:cbfFrage(b), open:true}; return coWuSend(); }
+function cbfErkl(key){ if (coWuSt.st === 'sendet' || coWuSt.busy) return; const b = cbfWahl().L.find(q => q.key === key); if (!b || !cbfKi(b)) return; const txt = cbfFrage(b); coWuSt = {st:'leer', txt, bf:txt, open:true}; return coWuSend(); } /* bf: siehe coWuSend, nur für genau diesen Satz */
 /* Befunde oder Tipp für die Coach-Karte: Antippen klappt die Erklärung auf. w: Ergebnis von cbfWahl */
 function cbfHtml(w){
   w = w || cbfWahl(); const L = `data-noi18n lang="${cbfL() ? 'en' : 'de'}"`;
@@ -648,7 +658,8 @@ function cbfHtml(w){
 }
 /* „Wusstest du schon?“ und Neuigkeiten: Karte öffnen, ersten Befund aufklappen und ansteuern; an Tagen ohne Befund zum Tipp bzw. zur Karte */
 function dykCbf(){
-  try { if (coMinAn()) { S.coach.min = 0; save(); } } catch (e) { elog(e); } navGo(null);
+  try { if (coMinAn()) coMinSet(false); } catch (e) { elog(e); } navGo(null);
+  if (!document.getElementById('fx-cocard')) return coOn() ? hsDyk() : dykSet('settings', 'coach'); /* Karte ausgeblendet oder Coach aus: dorthin, wo man sie einschaltet */
   try { const d = document.querySelector('#fx-cbf details'); if (d) { cbfAuf[d.dataset.cbf] = true; d.open = true; } } catch (e) { elog(e); }
   dykFocus('fx-cocard', ['#fx-cbf summary', '#fx-cocard button']);
 }
