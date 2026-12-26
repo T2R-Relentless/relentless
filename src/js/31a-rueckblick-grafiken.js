@@ -88,7 +88,7 @@ function rgWochen(y, to){
   /* Klammer genau unter der längsten Serie, Beschriftung darunter */
   if (ser) { const x0 = X(D.a), x1 = X(D.a + D.best - 1) + bw, t = rgL(`längste Serie: ${D.best} Wochen`, `longest streak: ${D.best} weeks`), tw = t.length * 4.4;
     o += `<path class="rg-e rg-kl" d="M${rgR(x0)} ${B + 20}v4H${rgR(x1)}v-4"/><text class="rg-tg" x="${rgR(rgKlemm((x0 + x1) / 2, tw / 2, 320 - tw / 2))}" y="${B + 35}" font-size="8.5" text-anchor="middle">${t}</text>`; }
-  const hat = k => L.some(w => w.st === k), leg = [hat('ok') ? ['rg-lz-ok', 'Plan erfüllt'] : null, hat('low') ? ['rg-lz-ol', 'weniger als geplant'] : null, hat('sick') ? ['rg-lz-kr', 'krank'] : null, hat('none') || hat('live') ? ['rg-lz-on', hat('live') ? (hat('none') ? 'ohne Plan oder laufende Woche' : 'laufende Woche') : 'ohne Plan'] : null].filter(Boolean);
+  const hat = k => L.some((w, i) => w.st === k && hh[i] > 0), leg = [hat('ok') ? ['rg-lz-ok', 'Plan erfüllt'] : null, hat('low') ? ['rg-lz-ol', 'weniger als geplant'] : null, hat('sick') ? ['rg-lz-kr', 'krank'] : null, hat('none') || hat('live') ? ['rg-lz-on', hat('live') ? (hat('none') ? 'ohne Plan oder laufende Woche' : 'laufende Woche') : 'ohne Plan'] : null].filter(Boolean);
   return rgAbs('Dein Jahr Woche für Woche', (D.plan ? rgGross(rgT(D.okN, D.okN), `von ${D.plan} Wochen im Plan`) : rgGross(rgT(D.mit, D.mit), `von ${D.bis} Wochen gefahren`))
     + `<div class="mt-4">${rgSvg(B + (ser ? 40 : 16), o, rgL('Stunden je Woche', 'Hours per week'))}</div>${rgLeg(leg)}` + rgSatz('Jeder Strich ist eine Woche, die Höhe sind deine Stunden.'));
 }
@@ -128,7 +128,7 @@ function rgBerge(hm, klein){
       : `<polygon class="rg-e rg-od" points="${rgR(x0)},60 ${rgR(xm)},${yt} ${rgR(x1)},60"/><polygon class="rg-y rg-ft rg-o7" points="${rgR(x0)},60 ${rgR(x1)},60 ${rgR(x1 - (x1 - xm) * fr)},${rgR(60 - hh * fr)} ${rgR(x0 + (xm - x0) * fr)},${rgR(60 - hh * fr)}"/>`; }
   const sj = Math.floor(hm / RG_STILFS), mal = rgN(q, 1), hoehe = rgN(b[0]);
   const satz = rgT(`Das ist ${mal}-mal die Höhe ${b[2]} (${hoehe} m über dem Meer)${sj >= 2 ? `, oder ${rgN(sj)}-mal das Stilfser Joch von Prad aus` : ''}.`, `That is ${mal} times the height of ${b[3]} (${hoehe} m above sea level)${sj >= 2 ? `, or ${rgN(sj)} times the Stelvio Pass from Prato` : ''}.`);
-  const kopf = klein ? rgZahl(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`, `${rgT(rgN(hm), rgN(hm))} Höhenmeter`) : rgGross(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`) + `<p class="mt-1 text-sm rg-mu">${rgT(rgN(hm), rgN(hm))} Höhenmeter</p>`;
+  const kopf = klein ? rgZahl(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`, rgT(`${rgN(hm)} Höhenmeter`, `${rgN(hm)} m of climbing`)) : rgGross(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`) + `<p class="mt-1 text-sm rg-mu">${rgT(`${rgN(hm)} Höhenmeter`, `${rgN(hm)} m of climbing`)}</p>`;
   return rgAbs('So hoch bist du geklettert', kopf + `<div class="mt-3">${rgSvg(62, o, rgL('Höhenmeter als Berge', 'Climbing as mountains'), tot <= 3 ? vb : 0)}</div>` + rgSatz(satz));
 }
 
@@ -141,7 +141,8 @@ function rgCtlReihe(from, to){
 }
 /* o.bis: Ende der Zeitachse; o.jahr: Monatsachse und Marken für Rennen, Krankheitspause, Bestleistungen (Quadrate auf der Kurve) */
 function rgFormSvg(from, to, o){
-  const R = rgCtlReihe(from, to); if (!R || R.L.length < 7 || !(Math.max(...R.L.map(p => p.c)) >= 1)) return null;
+  /* braucht genug Fahrten im Zeitraum (Jahr 5, Monat 3) und mindestens eine Woche Verlauf, sonst sagt die Kurve nichts */
+  const R = rcRides(from, to).length >= (o.jahr ? 5 : 3) ? rgCtlReihe(from, to) : null; if (!R || R.L.length < 7 || !(Math.max(...R.L.map(p => p.c)) >= 1)) return null;
   const h = o.jahr ? 132 : 112, top = 30, base = h - 14, n = rgDiff(from, o.bis), X = d => 4 + 312 * rgDiff(from, d) / Math.max(1, n), cs = R.L.map(p => p.c), mn = Math.max(0, Math.min(...cs) - 4), mx = Math.max(...cs) + 4, Y = v => base - (base - top) * (v - mn) / (mx - mn);
   const mitF = new Set((S.arch || []).map(a => mondayOf(a.d))), ein = addD(R.d0, 42), art = p => p.d < ein ? 'ein' : mitF.has(mondayOf(p.d)) ? 'ok' : 'leer', pt = p => rgR(X(p.d)) + ' ' + rgR(Y(p.c));
   /* Abschnitte gleicher Art: gezählte Wochen türkis, Wochen ohne Fahrt grau, die ersten sechs Wochen ab der ersten Fahrt gestrichelt */

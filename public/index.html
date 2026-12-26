@@ -1324,7 +1324,7 @@ svg.rg-g text{fill:var(--mute);font-size:8px}svg.rg-g text.rg-ti{fill:var(--ink)
 .rg-lt-h{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;text-align:center;font-size:.62rem;opacity:.7;margin-top:14px}.rg-lt{margin-top:14px}.rg-lt-k{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rg-lt-k>span:first-child{font-size:.8rem;opacity:.8}.rg-lt-k b{font-size:1.15rem}.rg-lt-k i{font-style:normal;font-size:.75rem;opacity:.75}
 .rg-lt-s{position:relative;margin-top:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.rg-lt-s i{display:block;height:3px;background:var(--rgIce)}.rg-s-{opacity:.2}.rg-s0{opacity:.5}.rg-s1{opacity:.62}.rg-s2{opacity:.74}.rg-s3{opacity:.86}.rg-s4{opacity:.98}
 .rg-lt-s i.rg-lt-m{position:absolute;top:-7px;width:2px;height:17px;background:#fff}.rg-lt-n{font-size:.72rem;margin-top:5px;opacity:.9}
-.rg-rn{margin-top:6px;font-size:.78rem}.rg-rn>div{display:grid;grid-template-columns:104px minmax(0,1fr) 62px;align-items:center;gap:8px;margin-top:8px}.rg-rn span{opacity:.78;line-height:1.2}.rg-rn b{text-align:right;font-weight:600;white-space:nowrap}.rg-rn-b{height:2px;background:rgba(255,255,255,.14)}.rg-rn-b i{display:block;height:100%;background:var(--rgIce)}
+.rg-rn{margin-top:14px;font-size:.78rem;display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:8px}.rg-rn>div{display:contents}.rg-rn span{opacity:.78;line-height:1.2}.rg-rn b{text-align:right;font-weight:600;white-space:nowrap}.rg-rn-b{height:2px;background:rgba(255,255,255,.14)}.rg-rn-b i{display:block;height:100%;background:var(--rgIce)}
 .rg-rn-i span{opacity:1;font-weight:600}.rg-rn-i .rg-rn-b{height:5px}.rg-rn-i .rg-rn-b i{background:#fff}
 .rg-mo{display:grid;grid-template-columns:30px minmax(0,1fr);row-gap:5px;align-items:center;font-size:.72rem}.rg-mo>div{display:flex;align-items:center;gap:6px;min-width:0}.rg-mo i{display:block;height:4px;flex:none}.rg-bt{background:var(--rgT);opacity:.8}.rg-bg{background:var(--rgG)}.rg-mo span{white-space:nowrap}
 .rg-mk{padding-left:4px;border-left:1px solid var(--rgG);color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis}.rg-mk-r{border-left-color:var(--rgR)}.rg-mk-b{border-left-color:var(--rgB)}
@@ -8718,7 +8718,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', psk:'FTP-Kurve im Plan-Check', pss:'Saison als Zeitstrahl', nvk:'Tage der Woche direkt öffnen', nvw:'Mit einem Wisch zurück', kl:'Kohlenhydrate mitzählen',
-  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen', rgjahr:'Jahresrückblick'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
@@ -11091,8 +11091,8 @@ function privSettings(){
    gesetzt (Datum in der Zukunft); alle folgenden IDs müssen darüber liegen, sonst sähen Geräte mit dieser ID keine Updates.
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
-const APP_BUILD = '20261225230908';
-const APP_BUILT = '20261225230908';
+const APP_BUILD = '20261226072609';
+const APP_BUILT = '20261226072609';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
 const updWeb = () => { try { return /^https?:$/.test(location.protocol) && !(window.claude && window.claude.use) && !/claude|anthropic/.test(location.hostname); } catch (e) { elog(e); return false; } };
@@ -15025,7 +15025,7 @@ function rgWochen(y, to){
   /* Klammer genau unter der längsten Serie, Beschriftung darunter */
   if (ser) { const x0 = X(D.a), x1 = X(D.a + D.best - 1) + bw, t = rgL(`längste Serie: ${D.best} Wochen`, `longest streak: ${D.best} weeks`), tw = t.length * 4.4;
     o += `<path class="rg-e rg-kl" d="M${rgR(x0)} ${B + 20}v4H${rgR(x1)}v-4"/><text class="rg-tg" x="${rgR(rgKlemm((x0 + x1) / 2, tw / 2, 320 - tw / 2))}" y="${B + 35}" font-size="8.5" text-anchor="middle">${t}</text>`; }
-  const hat = k => L.some(w => w.st === k), leg = [hat('ok') ? ['rg-lz-ok', 'Plan erfüllt'] : null, hat('low') ? ['rg-lz-ol', 'weniger als geplant'] : null, hat('sick') ? ['rg-lz-kr', 'krank'] : null, hat('none') || hat('live') ? ['rg-lz-on', hat('live') ? (hat('none') ? 'ohne Plan oder laufende Woche' : 'laufende Woche') : 'ohne Plan'] : null].filter(Boolean);
+  const hat = k => L.some((w, i) => w.st === k && hh[i] > 0), leg = [hat('ok') ? ['rg-lz-ok', 'Plan erfüllt'] : null, hat('low') ? ['rg-lz-ol', 'weniger als geplant'] : null, hat('sick') ? ['rg-lz-kr', 'krank'] : null, hat('none') || hat('live') ? ['rg-lz-on', hat('live') ? (hat('none') ? 'ohne Plan oder laufende Woche' : 'laufende Woche') : 'ohne Plan'] : null].filter(Boolean);
   return rgAbs('Dein Jahr Woche für Woche', (D.plan ? rgGross(rgT(D.okN, D.okN), `von ${D.plan} Wochen im Plan`) : rgGross(rgT(D.mit, D.mit), `von ${D.bis} Wochen gefahren`))
     + `<div class="mt-4">${rgSvg(B + (ser ? 40 : 16), o, rgL('Stunden je Woche', 'Hours per week'))}</div>${rgLeg(leg)}` + rgSatz('Jeder Strich ist eine Woche, die Höhe sind deine Stunden.'));
 }
@@ -15065,7 +15065,7 @@ function rgBerge(hm, klein){
       : `<polygon class="rg-e rg-od" points="${rgR(x0)},60 ${rgR(xm)},${yt} ${rgR(x1)},60"/><polygon class="rg-y rg-ft rg-o7" points="${rgR(x0)},60 ${rgR(x1)},60 ${rgR(x1 - (x1 - xm) * fr)},${rgR(60 - hh * fr)} ${rgR(x0 + (xm - x0) * fr)},${rgR(60 - hh * fr)}"/>`; }
   const sj = Math.floor(hm / RG_STILFS), mal = rgN(q, 1), hoehe = rgN(b[0]);
   const satz = rgT(`Das ist ${mal}-mal die Höhe ${b[2]} (${hoehe} m über dem Meer)${sj >= 2 ? `, oder ${rgN(sj)}-mal das Stilfser Joch von Prad aus` : ''}.`, `That is ${mal} times the height of ${b[3]} (${hoehe} m above sea level)${sj >= 2 ? `, or ${rgN(sj)} times the Stelvio Pass from Prato` : ''}.`);
-  const kopf = klein ? rgZahl(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`, `${rgT(rgN(hm), rgN(hm))} Höhenmeter`) : rgGross(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`) + `<p class="mt-1 text-sm rg-mu">${rgT(rgN(hm), rgN(hm))} Höhenmeter</p>`;
+  const kopf = klein ? rgZahl(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`, rgT(`${rgN(hm)} Höhenmeter`, `${rgN(hm)} m of climbing`)) : rgGross(rgT(mal + ' ×', mal + ' ×'), `<span data-noi18n>${b[1]}</span>`) + `<p class="mt-1 text-sm rg-mu">${rgT(`${rgN(hm)} Höhenmeter`, `${rgN(hm)} m of climbing`)}</p>`;
   return rgAbs('So hoch bist du geklettert', kopf + `<div class="mt-3">${rgSvg(62, o, rgL('Höhenmeter als Berge', 'Climbing as mountains'), tot <= 3 ? vb : 0)}</div>` + rgSatz(satz));
 }
 
@@ -15078,7 +15078,8 @@ function rgCtlReihe(from, to){
 }
 /* o.bis: Ende der Zeitachse; o.jahr: Monatsachse und Marken für Rennen, Krankheitspause, Bestleistungen (Quadrate auf der Kurve) */
 function rgFormSvg(from, to, o){
-  const R = rgCtlReihe(from, to); if (!R || R.L.length < 7 || !(Math.max(...R.L.map(p => p.c)) >= 1)) return null;
+  /* braucht genug Fahrten im Zeitraum (Jahr 5, Monat 3) und mindestens eine Woche Verlauf, sonst sagt die Kurve nichts */
+  const R = rcRides(from, to).length >= (o.jahr ? 5 : 3) ? rgCtlReihe(from, to) : null; if (!R || R.L.length < 7 || !(Math.max(...R.L.map(p => p.c)) >= 1)) return null;
   const h = o.jahr ? 132 : 112, top = 30, base = h - 14, n = rgDiff(from, o.bis), X = d => 4 + 312 * rgDiff(from, d) / Math.max(1, n), cs = R.L.map(p => p.c), mn = Math.max(0, Math.min(...cs) - 4), mx = Math.max(...cs) + 4, Y = v => base - (base - top) * (v - mn) / (mx - mn);
   const mitF = new Set((S.arch || []).map(a => mondayOf(a.d))), ein = addD(R.d0, 42), art = p => p.d < ein ? 'ein' : mitF.has(mondayOf(p.d)) ? 'ok' : 'leer', pt = p => rgR(X(p.d)) + ' ' + rgR(Y(p.c));
   /* Abschnitte gleicher Art: gezählte Wochen türkis, Wochen ohne Fahrt grau, die ersten sechs Wochen ab der ersten Fahrt gestrichelt */
@@ -20073,7 +20074,7 @@ function dykTss(){ lbCh.met = 'tss'; navGo('logbook'); nvSpaeter(() => { try { c
 /* ---------- F14: Versionsstand in der App ablesbar ----------
    Eine Quelle: APP_BUILD (aus build/BUILD_ID), APP_VERSION (aus build/APP_VERSION) und APP_SW (aus der Cache-Version
    in relentless/public/sw.js) setzt der Build ein; version.json enthält dieselben Werte, build.sh --check prüft das. */
-const APP_VERSION = 291, APP_SW = 'relentless-v128';
+const APP_VERSION = 292, APP_SW = 'relentless-v129';
 let viOpen = false, viMsg = '', updVer = 0;
 /* 20261107180000 → „07.11.2026, 18:00“ bzw. „07 Nov 2026, 18:00“ */
 function viDate(id){ const m = String(id || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/); if (!m) return String(id || '');
