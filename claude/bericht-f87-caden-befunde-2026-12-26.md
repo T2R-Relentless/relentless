@@ -6,3 +6,4 @@
 - **Prüfungen:** Code freigabefähig, Fachabnahme nach letzter Korrektur (Satz „Alle … Fahrten“) nicht erneut eingeholt, Design ohne blockierende Punkte.
 - **Nicht geprüft:** iPhone, echte Trainingsdaten, echte KI-Frage über „Erklär mir das“.
 - **Aufgefallen, nicht geändert:** `S.man = [null]` wirft (auch auf main); Prognose „Auf Kurs“ kann allein durch Zeitablauf kippen (`planCheck`); längste geplante Fahrt teils rund neun Tage vor dem Event (Plangenerator); `48d` `/^R0|^R1/` trifft auch R10a/R10b.
+- **Auslieferung:** stilles Update auf Wunsch des Nutzers: kein Eintrag in WN_DATA, Build-ID unverändert (kein Fenster, kein Update-Hinweis). Der Hinweis in „Wusstest du schon?“ bleibt.

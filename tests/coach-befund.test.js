@@ -200,9 +200,9 @@ test('F87: Englisch: jeder Text vorhanden, ohne deutsche Reste; Karte auf Englis
   const all = cbJ(a, "(() => { const {D, L} = cbfAlle(); return L.flatMap(b => { const q = cbfText(b, null, D.U, false); return q ? [q.t, cbfErklaer(b)] : []; }); })()"); all.forEach(s => ok(!/[äöüß„]|\b(und|der|die|nicht|Std|heute|morgen|Woche)\b/.test(s), s)); a.noErrors();
 });
 
-test('F87: Hinweis und Neuigkeiten führen zum ersten Befund und klappen ihn auf, auch aus der verkleinerten Karte', async () => {
+test('F87: Hinweis führt zum ersten Befund und klappt ihn auf, auch aus der verkleinerten Karte', async () => {
   const a = await cbApp(); a.$(CB_FAHRTEN); a.$("S.coach.min = 1; save(); navGo('more')"); a.$('DYK_FN.dykCbf()'); await a.tick(250); const d = a.$("document.querySelector('#fx-cbf details')"); ok(d && d.open, 'aufgeklappt'); eq(a.$('document.activeElement.tagName'), 'SUMMARY', 'Fokus auf dem Satz');
-  ok(a.$("DYK.some(x => x[0] === 'cbf')") && a.$("WN_DATA['293'].some(x => x.go === 'fn:dykCbf')")); a.noErrors();
+  ok(a.$("DYK.some(x => x[0] === 'cbf')") && a.$("WN_DATA['293'] === undefined"), 'Hinweis da, stilles Update ohne Neuigkeiten-Fenster'); a.noErrors();
 });
 
 /* ---------- Korrekturrunde 2 ---------- */

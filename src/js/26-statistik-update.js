@@ -57,7 +57,7 @@ function privSettings(){
    gesetzt (Datum in der Zukunft); alle folgenden IDs müssen darüber liegen, sonst sähen Geräte mit dieser ID keine Updates.
    APP_BUILT ist das echte Datum des Hochzählens (tools/version.py setzt es bei fix und neu aus der aktuellen Uhrzeit) und
    wird angezeigt. */
-const APP_BUILD = '20261226093844';
+const APP_BUILD = '20261225230908';
 const APP_BUILT = '20261226093744';
 const updNewer = (remote, local) => /^\d{8,20}$/.test(String(remote || '')) && String(remote) > String(local);
 let updNew = false, updAt = 0;
