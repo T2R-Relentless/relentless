@@ -10,7 +10,9 @@ function rcPage(){
 }
 function rcWeekPage(){
   const r = rcWeeks().find(q => q.w === rcSel.w) || rcWeeks().filter(q => !q.live).pop(); if (!r) return stEmpty('Noch keine abgeschlossene Woche.');
-  return `<section class="panel p-4"><p class="eyebrow">Woche ${r.w} · ${fmt(r.from)} bis ${fmt(r.to)}</p>${whBody(r, true)}</section>`;
+  /* F86: Cadens Feedback steht unter dem Kopf; mit Karte entfallen die doppelten Ratschläge im Kopf (whBody, dritter Parameter) */
+  const c = typeof rccKarte === 'function' ? rccKarte(r) : '';
+  return `<section class="panel p-4"><p class="eyebrow">Woche ${r.w} · ${fmt(r.from)} bis ${fmt(r.to)}</p>${whBody(r, true, !!c)}</section>${c}`;
 }
 function rcHome(){
   try {

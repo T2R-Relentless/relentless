@@ -125,31 +125,44 @@ function mmPr(id){
 function mmPrE(e){ try { const id = e && (e.rid || (e.a && e.a.id)); if (!id) return null; const L = mmPr(id); return L.length ? L.map(p => ({k:'mm' + p.t, l:mmLbl(p.t), w:p.w, was:p.was})) : null; } catch (er) { elog(er); return null; } }
 
 /* ---------- Referenzwerte und Stufen ----------
-   Schwelle (FTP in W/kg): Grenzen der Kategorien aus CMP_REF.cat (F21, Leistungsprofil-Tabelle nach Allen und Coggan,
-   „Training and Racing with a Power Meter“), getrennt nach Männern und Frauen. Gemeinsame Quelle, nicht doppelt gepflegt.
-   Andere Dauern: Grenze der FTP-Kategorie × Verhältnis (W/kg der Dauer ÷ W/kg FTP). Die Verhältnisse für 5 s, 1 min und
-   5 min sind Näherungen aus den Eckzeilen (untrainiert, Weltklasse) der Coggan-Tabelle; sie werden nach der Lage der FTP
-   zwischen „untrainiert“ (bot) und „Weltklasse“ (top) linear, zwischen den Dauern logarithmisch interpoliert. Sicherheit: niedrig bis mittel. Die Tabelle selbst ließ sich als
-   Text nicht prüfen (nur als Bild veröffentlicht); Werte in MM_REF bei Bedarf gegen das Buch abgleichen.
-   20 und 60 min: FTP ≈ 95 % des 20-min-Werts bzw. ≈ 60-min-Wert (Allen und Coggan). Ausdauer über 2 h: eigene Einteilung
-   der App (Anteil der FTP, die du über 2 h hältst), keine belegte Tabelle. */
+   Schwelle (FTP in W/kg): Grenzen der Kategorien aus CMP_REF.cat (F21, Leistungsprofil-Tabelle nach Allen, Coggan und McGregor,
+   „Training and Racing with a Power Meter“, 3. Aufl. 2019), getrennt nach Männern und Frauen. Gemeinsame Quelle, nicht doppelt gepflegt.
+   F85: Andere Dauern stehen als Eckzeilen derselben Tabelle in MM_REF.tab: je Dauer die Untergrenzen der Kategorien 1, 3, 5 und 7
+   („Einsteiger“, „gut trainiert“, „Amateur-Elite“, „Weltklasse“) und das Skalenende. Die Kategorien dazwischen liegen linear zwischen
+   diesen Stützstellen, in demselben Verhältnis wie bei der Schwelle. Eine gemeinsame Rechnung für Leistungsprofil und Rückblick
+   (rgStufe in 31a). Vorher wurde die Schwellen-Grenze mit einem Verhältnis multipliziert; das lag bei 5 s und 1 min bis 17 % über der Tabelle.
+   Dauern zwischen den Eckzeilen: linear zwischen den beiden Nachbarzeilen, auf der logarithmischen Zeitachse der Kurve (wie bisher).
+   Sicherheit: mittel (Erfahrungstabelle aus der Trainingspraxis, keine repräsentative Bevölkerungsstudie).
+   60 min entspricht der Schwelle. Ausdauer über 60 min: eigene Einteilung der App (Anteil der FTP, die du über 2 h hältst,
+   MM_REF.ratio), keine belegte Tabelle. */
 const MM_REF = {
-  top:{m:6.4, f:5.69}, bot:{m:1.86, f:1.5},
-  ratio:{m:{5:[5.47, 3.93], 60:[3.03, 1.80], 300:[1.25, 1.19], 1200:[1.053, 1.053], 3600:[1, 1], 7200:[.88, .9]},
-         f:{5:[5.47, 3.41], 60:[3.03, 1.63], 300:[1.25, 1.16], 1200:[1.053, 1.053], 3600:[1, 1], 7200:[.88, .9]}},
+  top:{m:6.4, f:5.7}, bot:{m:1.86, f:1.5},
+  tab:{m:{5:[12.6, 15.9, 19.5, 23.2, 25.2], 60:[6.6, 7.9, 9.3, 10.7, 11.5], 300:[3.2, 4.4, 5.6, 6.9, 7.6], 1200:[2.7, 3.8, 4.9, 6.1, 6.7]},
+       f:{5:[9.8, 12.5, 15.2, 18.1, 19.4], 60:[5.2, 6.4, 7.5, 8.7, 9.3], 300:[2.6, 3.7, 4.8, 6.1, 6.6], 1200:[2.2, 3.3, 4.3, 5.5, 6.0]}},
+  ratio:{3600:[1, 1], 7200:[.88, .9]},
   dur:[0, .65, .72, .78, .83, .88],
-  src:'Allen H, Coggan A: Training and Racing with a Power Meter (Power Profile); Verhältnisse 5 s, 1 min, 5 min genähert; Sicherheit niedrig bis mittel'
+  src:'Allen H, Coggan A, McGregor S: Training and Racing with a Power Meter, 3. Aufl. 2019 (Power Profile); Sicherheit mittel'
 };
 const mmG = () => { try { return cmpGroup(S.p || S.d || {}); } catch (e) { elog(e); return ''; } };
-function mmRatio(t, u, g){
-  const R = MM_REF.ratio[g === 'f' ? 'f' : 'm'], ks = Object.keys(R).map(Number).sort((a, b) => a - b), at = k => R[k][0] + (R[k][1] - R[k][0]) * u;
-  if (t <= ks[0]) return at(ks[0]); if (t >= ks[ks.length - 1]) return at(ks[ks.length - 1]);
-  for (let j = 0; j < ks.length - 1; j++) if (t >= ks[j] && t <= ks[j + 1]) { const f = Math.log(t / ks[j]) / Math.log(ks[j + 1] / ks[j]); return at(ks[j]) + (at(ks[j + 1]) - at(ks[j])) * f; }
-  return 1;
+/* Über 60 min: Anteil der Schwellen-Grenze, abhängig von der Lage u zwischen „untrainiert“ (0) und „Weltklasse“ (1) */
+function mmRatio(t, u){
+  const R = MM_REF.ratio, at = k => R[k][0] + (R[k][1] - R[k][0]) * u;
+  if (t <= 3600) return 1; if (t >= 7200) return at(7200);
+  return at(3600) + (at(7200) - at(3600)) * Math.log(t / 3600) / Math.log(2);
+}
+/* Stützstellen einer Dauer bis 60 min: [Kategorie 1, 3, 5, 7, Skalenende] in W/kg. Die Zeile der Schwelle kommt aus CMP_REF.cat */
+function mmRow(t, gg){
+  const C = CMP_REF.cat[gg], T = {...MM_REF.tab[gg], 3600:[C[1][0], C[3][0], C[5][0], C[7][0], MM_REF.top[gg]]}, ks = Object.keys(T).map(Number).sort((a, b) => a - b);
+  if (t <= ks[0]) return T[ks[0]]; if (t >= 3600) return T[3600];
+  for (let j = 0; j < ks.length - 1; j++) if (t >= ks[j] && t <= ks[j + 1]) { const f = Math.log(t / ks[j]) / Math.log(ks[j + 1] / ks[j]); return T[ks[j]].map((v, k) => v + (T[ks[j + 1]][k] - v) * f); }
+  return T[3600];
 }
 /* Kategoriegrenzen (8 Stück wie in CMP_REF.cat) und Obergrenze für eine Dauer in W/kg */
 function mmBounds(t, g){
-  const one = gg => { const B = CMP_REF.cat[gg].map(x => x[0]), lo = MM_REF.bot[gg], hi = MM_REF.top[gg], u = v => Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return {b:B.map(v => v * mmRatio(t, u(v), gg)), top:hi * mmRatio(t, 1, gg)}; };
+  const one = gg => { const B = CMP_REF.cat[gg].map(x => x[0]), lo = MM_REF.bot[gg], hi = MM_REF.top[gg], X = mmRow(3600, gg), Y = mmRow(t, gg);
+    if (t > 3600) { const u = v => Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return {b:B.map(v => v * mmRatio(t, u(v))), top:hi * mmRatio(t, 1)}; }
+    const lin = v => { if (v <= 0) return 0; let j = 0; while (j < X.length - 2 && v > X[j + 1]) j++; return Y[j] + (Y[j + 1] - Y[j]) * (v - X[j]) / (X[j + 1] - X[j]); };
+    return {b:B.map(lin), top:Y[4]}; };
   if (g === 'm' || g === 'f') return one(g);
   const a = one('m'), b = one('f'); return {b:a.b.map((v, k) => (v + b.b[k]) / 2), top:(a.top + b.top) / 2};
 }

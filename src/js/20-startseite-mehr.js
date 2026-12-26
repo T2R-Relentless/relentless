@@ -127,12 +127,14 @@ function whMsg(r){
   if (pc > 0) return 'Diese Woche kam weniger zusammen als geplant. Das passiert jedem. Nachholen musst du nichts, starte einfach frisch in die neue Woche.';
   return 'In dieser Woche wurde keine Einheit erledigt. Warst du krank oder unterwegs? Unter Einstellungen kannst du den Planstart verschieben.';
 }
-function whBody(r0, full){
+/* caden (F86): Auf der Detailseite steht Cadens Karte darunter; dann nennt der Kopf nur Zahlen (rcWeekLines), und es entfallen der Tipp-Satz,
+   der Satz zu Schlaf und Essen und der Rückfalltext „Planstart verschieben“. Ein leerer Absatz wird nicht ausgegeben. Ohne den Parameter bleibt alles wie bisher (Startkarte, Liste, Coach ausgeschaltet). */
+function whBody(r0, full, caden){
   const r = {...wdAnz(r0), nd:rcNdAnz(r0)}; /* F52: Fahrt am Kranktag ist keine erledigte Plan-Einheit */
   const tile = (v, l) => `<div class="rvt"><b>${v}</b><span>${l}</span></div>`;
   const hh = m => m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(m / 60);
   return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '<span aria-hidden="true">–</span><span class="sr-only">keine Bewertung</span>', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
-    <p class="mt-3 text-sm">${(() => { try { const rr = r.from ? r : {...r, from:addD(S.p.start, (r.w - 1) * 7), to:addD(S.p.start, (r.w - 1) * 7 + 6)}; rcArchSync(); const L = rcWeekLines(rr); return L.length ? L.map(x => `<span>${x}</span>`).join(' ') : whMsg(r); } catch (e) { elog(e); return whMsg(r); } })()}${r.hard >= 2 ? ' Mehrere Einheiten fühlten sich härter an als vorgesehen. Achte diese Woche besonders auf Schlaf und Essen.' : ''}</p>${full ? '' : (n => n ? `<p class="mt-2 text-sm" style="color:var(--mute)">${n}</p>` : '')(rcNext())}`;
+    ${(t => t ? `<p class="mt-3 text-sm">${t}</p>` : '')((() => { try { const rr = r.from ? r : {...r, from:addD(S.p.start, (r.w - 1) * 7), to:addD(S.p.start, (r.w - 1) * 7 + 6)}; rcArchSync(); const L = rcWeekLines(rr, caden); return L.length ? L.map(x => `<span>${x}</span>`).join(' ') : caden ? '' : whMsg(r); } catch (e) { elog(e); return caden ? '' : whMsg(r); } })() + (r.hard >= 2 && !caden ? ' Mehrere Einheiten fühlten sich härter an als vorgesehen. Achte diese Woche besonders auf Schlaf und Essen.' : ''))}${full ? '' : (n => n ? `<p class="mt-2 text-sm" style="color:var(--mute)">${n}</p>` : '')(rcNext())}`;
 }
 function reviewCard(){
   const p = S.p, w = p.whNew, r = w && p.wh ? p.wh[w] : null;
