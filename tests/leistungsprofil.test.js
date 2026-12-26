@@ -159,3 +159,24 @@ test('Hinweise und Neuigkeiten zu F26', async () => {
   lpPut(a, 'n', '2026-11-09', {...LP_U, 300:380}); ok(a.$("mmDyk()").some(f => f.id === 'cmp-mmpr' && /5 min: 380 W/.test(f.de)), 'neuer Bestwert in „Wusstest du schon?“');
   a.noErrors();
 });
+
+/* F85: Korrektur der Stufen. Vorher wurde die Grenze der Schwelle mit einem Verhältnis multipliziert und lag bei 5 s und 1 min bis 17 % über der
+   Tabelle (Männer, 1 min, „gut trainiert“ ab 9,21 statt 7,9 W/kg). Soll: die Tabelle der Fachregeln (Allen, Coggan, McGregor 2019), linear dazwischen. */
+const LP_TAB = {m:{5:[12.6, 15.9, 19.5, 23.2, 25.2], 60:[6.6, 7.9, 9.3, 10.7, 11.5], 300:[3.2, 4.4, 5.6, 6.9, 7.6], 1200:[2.7, 3.8, 4.9, 6.1, 6.7], 3600:[2.6, 3.6, 4.7, 5.8, 6.4]},
+  f:{5:[9.8, 12.5, 15.2, 18.1, 19.4], 60:[5.2, 6.4, 7.5, 8.7, 9.3], 300:[2.6, 3.7, 4.8, 6.1, 6.6], 1200:[2.2, 3.3, 4.3, 5.5, 6.0], 3600:[2.1, 3.1, 4.1, 5.2, 5.7]}};
+test('F85: mmBounds trifft die Tabelle der Fachregeln (Männer, Frauen; 5 s, 1 min, 5 min, 20 min, Schwelle), ohne Geschlecht das Mittel', async () => {
+  const a = await boot(); makePlan(a, lpDat()); const B = (t, g) => { const b = a.$('mmBounds')(t, g); return [b.b[1], b.b[3], b.b[5], b.b[7], b.top]; };
+  for (const g of ['m', 'f']) for (const t of [5, 60, 300, 1200, 3600]) B(t, g).forEach((v, i) => near(v, LP_TAB[g][t][i], 1e-9, `${g}, ${t} s, Spalte ${i + 1}`));
+  for (const t of [5, 60, 300, 1200, 3600]) B(t, '').forEach((v, i) => near(v, (LP_TAB.m[t][i] + LP_TAB.f[t][i]) / 2, 1e-9, `ohne Geschlecht, ${t} s, Spalte ${i + 1}`));
+  for (const g of [undefined, null, 'x']) eq(a.$('mmBounds')(60, g), a.$('mmBounds')(60, ''), 'unbekannte Angabe wie keine');
+  near(a.$('mmBounds')(60, 'm').b[3], 7.9, 1e-9, 'Männer, 1 min, „gut trainiert“ ab 7,9 W/kg (vorher 9,21)');
+  /* alle Dauern der Kurve: acht Grenzen steigen an, Skalenende darüber; kürzere Dauer hat nie die niedrigere Grenze */
+  const D = a.$('MM_D').filter(t => t <= 3600);
+  for (const g of ['m', 'f', '']) { let vor = null; for (const t of D) { const b = a.$('mmBounds')(t, g); eq(b.b.length, 8); ok(b.b[0] === 0 && b.b.every((v, i) => !i || v > b.b[i - 1]) && b.top > b.b[7], `${g || 'ohne'}, ${t} s: Grenzen steigen`);
+    ok(b.b.every(v => isFinite(v)) && isFinite(b.top), 'Zahlen'); if (vor) ok(b.b.every((v, i) => v <= vor.b[i] + 1e-9) && b.top <= vor.top + 1e-9, `${g || 'ohne'}, ${t} s: nicht über der kürzeren Dauer`); vor = b; } }
+  /* zwischen den Eckzeilen linear auf der logarithmischen Zeitachse: 30 s liegt zwischen 5 s und 1 min, bei log(30/5) / log(60/5) = 72,1 % des Wegs */
+  const f = Math.log(30 / 5) / Math.log(60 / 5); B(30, 'm').forEach((v, i) => near(v, LP_TAB.m[5][i] + (LP_TAB.m[60][i] - LP_TAB.m[5][i]) * f, 1e-9, '30 s, Spalte ' + (i + 1)));
+  /* Kategorie des Leistungsprofils an der Grenze */
+  eq(a.$('mmScore')(7.9, 60, 'm').k, 3, 'genau 7,9 W/kg: „gut trainiert“'); eq(a.$('mmScore')(7.89, 60, 'm').k, 2); eq(a.$('mmScore')(9.21, 60, 'm').k, 4, '9,21 W/kg ist inzwischen „sehr gut trainiert“');
+  eq(a.$('mmScore')(2.59, 3600, 'm').lv, 1, 'unter 2,6 W/kg an der Schwelle: Einstieg'); eq(a.$('MM_LV')[0], ['Einstieg', 'Entry']); a.noErrors();
+});
