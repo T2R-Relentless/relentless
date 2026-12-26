@@ -255,3 +255,22 @@ test('F87: Hinweis-Knopf ohne Befund führt zur Coach-Karte, bei ausgeblendeter 
   a.$("S.hs = {...hsSt(), aus:['coach']}; save(); render()"); eq(a.w.document.getElementById('fx-cocard'), null, 'ausgeblendet'); a.$('DYK_FN.dykCbf()'); await a.tick(200); ok(a.w.document.querySelector('#fx-hs.dyk-hit'), 'Startseite anpassen');
   a.$("S.coach.on = false; save(); render(); DYK_FN.dykCbf()"); await a.tick(200); eq(a.$('pg'), 'set-coach', 'Coach aus'); a.noErrors();
 });
+
+/* ---------- Letzte Korrekturen ---------- */
+test('F87: „seit der letzten Rüge locker“ behauptet nie „Alle … Fahrten“, auch nicht bei der Wiederholung', async () => {
+  const a = await cbApp(); a.$(CB_FTP + " cbExe(20, cbB, {verdict:'over'}); [10, 6, 2].forEach(k => cbExe(k, cbB, {})); S.coach.bef = {d:iso(-14), k:[], l:{'locker.hart':{d:iso(-14), v:0, w:[3, 5], n:1}}}; save()");
+  const T = cbJ(a, "(() => { const {D, L} = cbfAlle(), b = L.find(q => q.key === 'locker.gut'); return b ? [null, 0, 1].map(v => { const q = cbfText(b, v == null ? null : {d:iso(-8), v, w:3, n:1}, D.U, false); return q ? q.t : ''; }) : null; })()");
+  ok(T && T[0], 'Befund da: ' + JSON.stringify(T)); T.forEach(t => ok(!/^Alle /.test(t), t)); a.noErrors();
+});
+
+test('F87: Ein Fitness-Check wird nur einmal gemeldet', async () => {
+  const a = await cbApp(), da = "cbfWahl({fahrt:null}).L.some(b => b.key === 'ftp.neu')"; a.$("cbfAlle = (f => (...x) => ({...f(...x), L:[{k:'ftp', ri:'neu', key:'ftp.neu', kl:'E', th:'staerken', v:{}, w:250}]}))(cbfAlle); cbfText = () => ({t:'x', i:0}); cbfLage = () => ({aus:false, wen:false, frei:() => true})"); /* nur die Wiederholungsregel, ohne die Sperren des Tages */
+  a.$("S.coach.bef = {d:iso(-8), k:[], l:{}}; save()"); eq(a.$(da), true, 'neu'); a.$("S.coach.bef = {d:iso(-8), k:[], l:{'ftp.neu':{d:iso(-8), v:0, w:250, n:1}}}; save()"); eq(a.$(da), false, 'schon gemeldet');
+  a.$("S.coach.bef.l['ftp.neu'].w = 240; save()"); eq(a.$(da), true, 'neuer Wert'); a.noErrors();
+});
+
+test('F87: „Erklär mir das“ geht nach einem Netzfehler beim zweiten Senden wieder an Caden', async () => {
+  const {a, log} = await cbKiApp(); a.$("S.coach.fitOk = {v:2, d:iso(0)}; save()"); const gut = a.w.fetch; a.w.fetch = async () => { throw new Error('netz'); };
+  const t = 'Am Sonntag war deine längste Fahrt seit acht Wochen. Was heißt das für mich?'; a.$(`coWuSt = {st:'leer', txt:${JSON.stringify(t)}, bf:${JSON.stringify(t)}, open:true}`); await a.$('coWuSend()'); eq(a.$('coWuSt.st'), 'fehler');
+  a.w.fetch = gut; log.length = 0; await a.$('coWuSend()'); eq(log.filter(q => /coach-wunsch/.test(q.u)).length, 1, 'gesendet');
+});

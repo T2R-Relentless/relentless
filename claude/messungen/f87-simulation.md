@@ -6,12 +6,12 @@ Erzeugt mit `python3 tools/test.py --skript=tests/coach-befund-simulation.js`. E
 
 ### Person A
 
-- Befunde: 17 an 17 von 28 Tagen (1 Befund: 17, 2: 0, 3: 0 Tage)
-- Konkret: 11 · Bestätigungen: 6 · Vergleich mit dem letzten Mal: 4 · davon neben „Deine Fahrt“: 4
+- Befunde: 16 an 16 von 28 Tagen (1 Befund: 16, 2: 0, 3: 0 Tage)
+- Konkret: 10 · Bestätigungen: 6 · Vergleich mit dem letzten Mal: 4 · davon neben „Deine Fahrt“: 4
 - Längste Zeit ohne Bestätigung: 8 Tage
-- Nur Tipp: 9 Tage · nur „Deine Fahrt“: 2 Tage · nichts: 0 Tage
+- Nur Tipp: 10 Tage · nur „Deine Fahrt“: 2 Tage · nichts: 0 Tage
 - Wiederholt nach mindestens 7 Tagen (Warnung ausgenommen): 7
-- Arten: ziel.kurs 4, konst.gut 2, best.neu 2, vgl.locker 2, vgl.iv 2, erh.wieder 1, vo2.hoch 1, ftp.neu 1, entk.stabil 1, locker.gut 1
+- Arten: ziel.kurs 4, konst.gut 2, best.neu 2, vgl.locker 2, vgl.iv 2, erh.wieder 1, vo2.hoch 1, entk.stabil 1, locker.gut 1
 - Verstöße: keine
 - Laufzeitfehler: keine
 
@@ -110,7 +110,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Daten trugen: ftp.neu, erh.wieder, vo2.hoch, ziel.kurs · Coach-Regel RT</sub>
 
 **Di 19.01.** · Plan: Sweet Spot 3×12 Kraftausdauer, 71 Min.
-- Dein Fitness-Check ergab 260 W statt 240 W vom 17.11.2026. Deine Wattziele sind angepasst. `ftp.neu`
+- *Tipp für die Vorbereitung:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
   <br><sub>Daten trugen: ftp.neu, erh.wieder, ziel.kurs · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -142,7 +142,7 @@ Garmin-Schlafwerte, eine Schlüsseleinheit im Fenster verpasst, eine Erholungswo
   <br><sub>Daten trugen: ziel.kurs · Coach-Regel RT</sub>
 
 **Di 26.01.** · Plan: Sweet Spot 3×12 Trittwechsel, 71 Min.
-- *Tipp für die Vorbereitung:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
+- *Tipp für die Vorbereitung:* Bildschirm aus, Zimmer kühl und dunkel: Die letzte Stunde vor dem Schlafen entscheidet viel über die Erholung. `e05`
   <br><sub>Daten trugen: ziel.kurs · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -276,7 +276,7 @@ Ohne Leistungsdaten, ohne Garmin-Schlafwerte, etwa jede siebte Einheit fällt au
   <br><sub>Daten trugen: vgl.locker, locker.gut · Coach-Regel RT</sub>
 
 **Di 26.01.** · Plan: VO2max Auffrischung 3×3, 42 Min. · Erholungswoche
-- Alle 8 lockeren Fahrten der letzten vier Wochen blieben im lockeren Bereich. Genau so weiter. `locker.gut`
+- Deine letzten drei lockeren Fahrten blieben im Ziel, davor waren 3 von 6 zu schnell. Genau so weiter. `locker.gut`
   <br><sub>Daten trugen: vgl.locker, locker.gut · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -409,7 +409,7 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Daten trugen: best.neu, locker.hart, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **Di 26.01.** · Plan: VO2max Auffrischung 4×2, 45 Min. · Erholungswoche
-- *Tipp für die Erholungswoche:* Ein schlechter Trainingstag sagt wenig über deine Form. Entscheidend ist der Trend über Wochen. `p07`
+- *Tipp für die Erholungswoche:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
   <br><sub>Daten trugen: best.neu, locker.hart, ziel.kurs, lang.stand · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: ok</sub>
 
@@ -423,7 +423,7 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
   <br><sub>Daten trugen: locker.hart, iv.gut, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **Fr 29.01.** · Plan: Ruhetag · Erholungswoche
-- *Tipp für die Erholungswoche:* Erwachsene brauchen 7 bis 9 Stunden Schlaf. Bei viel Training eher am oberen Ende. `e02`
+- *Tipp für die Erholungswoche:* Stress im Alltag zählt mit. In anstrengenden Wochen lieber eine Einheit lockerer fahren als die Erholung zu verlieren. `e11`
   <br><sub>Daten trugen: locker.hart, iv.gut, ziel.kurs, lang.stand · Coach-Regel RT</sub>
 
 **Sa 30.01.** · Plan: Ruhetag · Erholungswoche
@@ -434,4 +434,3 @@ Garmin-Schlafwerte, etwa zwei von drei lockeren Fahrten über dem Ziel. Vorlauf 
 - *Tipp für die Erholungswoche:* Bergab: tief im Unterlenker, Pedale waagerecht, Blick weit voraus. Mehr Kontrolle, weniger Luftwiderstand. `k12`
   <br><sub>Daten trugen: ziel.kurs, lang.stand · Coach-Regel R5a</sub>
   <br><sub>Abends gefahren, Urteil der App: over</sub>
-

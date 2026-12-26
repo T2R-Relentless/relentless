@@ -263,7 +263,7 @@ function cbfLocker(D, st){
     out.push(cbfB('locker', 'hart', {v:{k, n, np:np > hi ? np : null, hi, grenze:puls ? q.e.hrc.ceil : null, ...(g ? {} : {einheitH:null})}, w:[k, n], nur:puls ? [2] : [D.U.L && Math.abs(watt(D.U.L.x.hi) - hi) <= 1 ? 0 : 3, 1], ohneKi:puls}));
   }
   const h = st.l['locker.hart'], g = st.l['locker.gut'], seit = h && cbfAlter(h.d) <= 42 && !(g && g.d > h.d && g.d !== iso(0)) ? L.filter(q => q.d > h.d) : [], l3 = seit.slice(-3);
-  if (l3.length === 3 && !l3.some(over) && Array.isArray(h.w)) out.push(cbfB('locker', 'gut', {v:{k0:h.w[0], n0:h.w[1], n:L.length}, w:L.length, nur:[1], ohneKi:puls}));
+  if (l3.length === 3 && !l3.some(over) && Array.isArray(h.w)) out.push(cbfB('locker', 'gut', {v:{k0:h.w[0], n0:h.w[1], n:null /* nicht „Alle {n} …“: geprüft sind nur die letzten drei */}, w:L.length, nur:[1], ohneKi:puls}));
   else if (L.length >= 5 && !L.some(over) && (!puls || cbfRuhigAnteil(L) >= .85)) out.push(cbfB('locker', 'gut', {v:{n:L.length}, w:L.length, nur:[0], ohneKi:puls}));
   return out;
 }
@@ -513,7 +513,7 @@ function cbfHf(D){
 const cbfMemo = new WeakMap();
 /* Zwischenspeicher über mehrere Aufbauten: gilt nur, solange der ganze Zustand S, der Tag, die Sprache, Paket und Regel wortgleich sind (Vergleich unter 1 ms, Rechnung rund 10 ms) */
 let cbfLetzt = {sg:'', o:null};
-function cbfSig(pk, r){ try { return [iso(0), lang(), JSON.stringify(r), JSON.stringify(pk), JSON.stringify(S)].join('\n'); } catch (e) { elog(e); return ''; } }
+function cbfSig(pk, r){ try { return [iso(0), lang(), Object.values(trkC).filter(q => q && q !== 'busy').length, JSON.stringify(r), JSON.stringify(pk), JSON.stringify(S)].join('\n'); } catch (e) { elog(e); return ''; } }
 function cbfAlle(pk, r){
   if (!pk) { if (coMemo && coMemo.pk) { pk = coMemo.pk; r = coMemo.r; } else { pk = coPack(); r = pk ? coRule(pk) : null; } } if (!pk || !S.p || !S.plan) return {D:null, L:[]};
   const m = cbfMemo.get(pk); if (m) return m; const sg = cbfSig(pk, r); if (sg && cbfLetzt.sg === sg) { cbfMemo.set(pk, cbfLetzt.o); return cbfLetzt.o; }
@@ -610,7 +610,7 @@ function cbfWahl(o){
     /* W1, W4: Abstand zur letzten Anzeige; was heute schon stand, darf bleiben */
     const darf = b => { if (b.key === 'lang.stand' && st.l['lang.neu'] && st.l['lang.neu'].d < t && cbfAlter(st.l['lang.neu'].d) < CBF_ABST) return false; /* sagte schon dasselbe */
       const jung = k => st.l[k] && st.l[k].d < t && cbfAlter(st.l[k].d) < CBF_ABST; if ((b.k === 'anteil' && !b.pos && jung('locker.gut')) || (b.key === 'locker.gut' && jung('anteil.ruhig') && st.l['anteil.ruhig'].v === 1)) return false; /* Lob und Rüge zum selben Thema in einer Woche */
-      const a = st.l[b.key]; if (!a || a.d === t) return true; const n = cbfAlter(a.d); return n >= CBF_ABST || (b.key === 'erh.auf' && !b.hand && (a.n < CBF_FOLGE || (b.st === 'erholung' && a.s === 'ruhig'))); }; /* 9.5: einmal trotz Sperre, wenn die Stufe steigt */
+      const a = st.l[b.key]; if (!a || a.d === t) return true; if ((b.key === 'ftp.neu' || b.key === 'hf.neu') && a.w === b.w) return false; /* je Fitness-Check einmal */ const n = cbfAlter(a.d); return n >= CBF_ABST || (b.key === 'erh.auf' && !b.hand && (a.n < CBF_FOLGE || (b.st === 'erholung' && a.s === 'ruhig'))); }; /* 9.5: einmal trotz Sperre, wenn die Stufe steigt */
     const rb = cbfRueck(), Q = L.filter(b => la.frei(b) && darf(b) && !cbfDoppelt(b, rb) && !(f && ((b.th === 'fahrten' && !(CBF_VGL_FAHRT && b.k === 'vgl')) || (b.id && b.id === fid && (b.k !== 'vgl' || cbfVglDoppelt(b)))))), mild = la.wen || Q.some(b => b.key === 'erh.auf'); /* neben „heute geht Erholung vor“ kein Satz, der eine harte Einheit fordert */
     let K = Q.map(b => { const q = cbfText(b, st.l[b.key], D.U, mild); return q ? {k:b.k, ri:b.ri, key:b.key, kl:b.kl, th:b.th, pos:b.pos, werte:b.v, w:b.w, st:b.st, t:q.t, v:q.i, e:cbfErklaer(b), ohneKi:b.ohneKi || 0} : null; }).filter(Boolean);
     if (K.some(b => b.key === 'ftp.alt')) K = K.filter(b => b.k !== 'ziel'); /* „FTP alt“ hat Vorrang vor der Prognose, die darauf beruht */

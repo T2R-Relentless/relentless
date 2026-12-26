@@ -1119,7 +1119,7 @@ async function coWuSend(nf){
   if (s === 400 && j && j.error === 'input' && paket.wis) { cwAlt(paket); await ruf(); } /* neue App, noch alter Server */
   siProt('Coach', s, j, t0);
   const T2 = coWuTag(), weg = !!nf && coWuSt.busy !== tok; /* Faden inzwischen beendet: Anfrage zählt, die Anzeige bleibt */
-  const zeig = x => { if (!weg) coWuSt = x; };
+  const zeig = x => { if (!weg) coWuSt = st.bf === txt && x.st === 'fehler' ? {...x, bf:txt} : x; }; /* F87: erneutes Senden bleibt „Erklär mir das“ */
   T2.r++; /* F44: jede Anfrage zählt für CO_WU_R, nur verwertbare Antworten für CO_WU_N */
   if (s === 0) { zeig(nf ? {...st, nfErr:'netz', txt, open:true} : {st:'fehler', code:'netz', txt, open:true}); coKiErr('wu-netz'); }
   else if (s === 200) {
