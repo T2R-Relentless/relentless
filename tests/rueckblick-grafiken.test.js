@@ -403,7 +403,7 @@ test('F88 Hinweise: kurze Bestwerte nur mit Zeile 5 s oder 1 min, Gewichtshinwei
   const l = await rgApp({ftp:296, weight:87}, {ohneMm:true, ftpH:[{d:'2026-01-05', v:296}]}); let h = rgBw(l), t = rgTxt(h); ok(/Schwelle \(FTP\) 296 W 3,4 W\/kg Stufe Hobby/.test(t) && !/Minute|Sekunden/.test(t), 'Voraussetzung: nur die Schwelle: ' + t);
   ok(!RG_KURZ.test(t) && !/Fahrdaten/.test(t), 'ohne kurze Zeile: ' + t); ok(/Coggan und McGregor\. Watt pro Kilogramm/.test(t), 'Quelle ohne Zusatz, dann Gewicht: ' + t); eq(rgFn(h), 2); l.noErrors();
   /* aus 5 und 20 min abgeleitete Zeile für 1 Minute zählt als kurze Zeile */
-  const ab = await rgF88({}, lang); t = rgTxt(rgBw(ab)); ok(/1 Minute 374 W/.test(t) && RG_KURZ.test(t) && RG_ZUS.test(t), 'abgeleitete Minute: ' + t); ab.noErrors();
+  const ab = await rgF88({}, lang); t = rgTxt(rgBw(ab)); ok(!/1 Minute/.test(t) && /5 Minuten 374 W/.test(t) && !RG_KURZ.test(t) && !RG_ZUS.test(t), 'abgeleitete Minute bekommt keine Zeile und keine Stufe: ' + t); ab.noErrors();
   /* nur 5 s zählt auch als kurze Zeile */
   const s5 = await rgF88({weight:75}, {5:1100, 300:374, 1200:331}); t = rgTxt(rgBw(s5)); ok(RG_KURZ.test(t) && RG_ZUS.test(t) && !RG_KG.test(t), 'nur 5 s: ' + t); s5.noErrors();
   /* alles zusammen: 87 kg, 40 Jahre, FTP womöglich veraltet (0,95 × 331 = 314 W liegt über 1,03 × 296 = 305 W, Wert vom 10.10.) → drei Fußnoten, Gewichtshinweis entfällt, Alter steht in der Quellenzeile */
@@ -419,8 +419,8 @@ test('F88 Hinweise: kurze Bestwerte nur mit Zeile 5 s oder 1 min, Gewichtshinwei
   ok(/Watts per kilogram matter uphill\. On the flat and in sprints, the watts themselves matter more\./.test(e) && /Level Trained/.test(e) && /1 minute 557 W 6\.4 W\/kg Level Recreational/.test(e), 'EN Nutzer: ' + e); ok(!/[äöüß]|Stufe|Watt pro|Ebene/.test(e), e); m.noErrors();
   const f = await rgF88({sex:'f', weight:60}); t = rgTxt(rgBw(f)); ok(/Stufen für Frauen nach der Erfahrungstabelle von Allen, Coggan und McGregor; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst\./.test(t), t);
   const o = await rgF88({sex:''}); t = rgTxt(rgBw(o)); ok(/Stufen für Erwachsene allgemein nach der Erfahrungstabelle von Allen, Coggan und McGregor; Sprint und 1 Minute an Fahrdaten/.test(t), t); f.noErrors(); o.noErrors();
-  /* ohne Gewicht: keine Stufen, kein Gewichtshinweis; der Hinweis auf kurze Bestwerte bleibt */
-  const g = await rgF88({}, null, {ohneGewicht:true}); h = rgBw(g); t = rgTxt(h); ok(/Mit deinem Gewicht ordnet die App/.test(t) && RG_KURZ.test(t) && !RG_KG.test(t) && !/Erfahrungstabelle/.test(t), 'ohne Gewicht: ' + t); eq(rgFn(h), 2); g.noErrors();
+  /* ohne Gewicht: keine Stufen, kein Gewichtshinweis, kein Hinweis auf kurze Bestwerte (ohne Stufen sagt er nichts) */
+  const g = await rgF88({}, null, {ohneGewicht:true}); h = rgBw(g); t = rgTxt(h); ok(/Mit deinem Gewicht ordnet die App/.test(t) && !RG_KURZ.test(t) && !RG_KG.test(t) && !/Erfahrungstabelle/.test(t), 'ohne Gewicht: ' + t); eq(rgFn(h), 1); g.noErrors();
 });
 
 test('F88 Bestwerte-Block bei 375 pt: alle Fußnoten ohne Überlauf, hell, dunkel und Englisch', async () => {

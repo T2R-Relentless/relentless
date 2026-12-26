@@ -15198,8 +15198,8 @@ const rgFtpDa = ds => { const p = S.p || {}; return (p.ftpH || []).some(h => h.d
 /* Zeilen des Jahres: 5 s nur als echter Wert aus dem Leistungsprofil (nie abgeleitet), 1, 5 und 20 min, Schwelle = eingestellte FTP */
 function rgBestD(y, from, to){
   const p = S.p || {}, kgOk = p.weight > 0, B = mmBest(from, to), V = mmBest((y - 1) + '-01-01', (y - 1) + '-12-31'), vj = rcRides((y - 1) + '-01-01', (y - 1) + '-12-31').length > 0;
-  const R = [[5, 'Sekunden (Sprint)'], [60, 'Minute'], [300, 'Minuten'], [1200, 'Minuten']].map(([t, l]) => { const b = B[mmIx(t)], v = V[mmIx(t)]; if (!b || !(b.w > 0) || (t === 5 && b.der)) return null;
-    return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, kg:kgOk ? mmKgAt(b.d) : 0, vor:v && v.w > 0 && !(t === 5 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
+  const R = [[5, 'Sekunden (Sprint)'], [60, 'Minute'], [300, 'Minuten'], [1200, 'Minuten']].map(([t, l]) => { const b = B[mmIx(t)], v = V[mmIx(t)]; if (!b || !(b.w > 0) || (t <= 60 && b.der)) return null;
+    return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, kg:kgOk ? mmKgAt(b.d) : 0, vor:v && v.w > 0 && !(t <= 60 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
   const ftp = !p.noPwr && p.ftp > 0 && rgFtpDa(to) ? rcFtpAt(to) : 0, ftpV = ftp && vj && rgFtpDa((y - 1) + '-12-31') ? rcFtpAt((y - 1) + '-12-31') : 0, b20 = R.find(r => r.t === 1200);
   if (ftp > 0) R.push({t:3600, lab:'Schwelle (FTP)', kurz:rgL('an der Schwelle', 'at threshold'), w:ftp, kg:kgOk ? mmKgAt(to) : 0, vor:ftpV, vj:y - 1, ftp:1});
   return {R, ftp, ftpV, /* f0: Schwelle zu Jahresbeginn nur, wenn sie da schon bekannt war (sonst kein „seit Jahresbeginn“) */
@@ -15221,7 +15221,7 @@ function rgBestwerte(y, from, to){
   const kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
   const hin = [D.kgOk ? rgT(`Stufen für ${wer[0]} nach der Erfahrungstabelle von Allen, Coggan und McGregor${kurz ? '; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst' : ''}.`, `Levels for ${wer[1]} from the experience-based table by Allen, Coggan and McGregor${kurz ? '; sprint and 1 minute adjusted to ride data from riders with power meters' : ''}.`)
       + (D.alter >= 40 ? ' Die Skala kennt kein Alter. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt.' : '') : 'Mit deinem Gewicht ordnet die App deine Werte in Stufen ein (Einstellungen → Gewicht und FTP).',
-    kurz ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
+    kurz && D.kgOk ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
     D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean);
   if (schwer && hin.length < 3) hin.push('Watt pro Kilogramm zählt am Berg. In der Ebene und im Sprint zählen eher die Watt selbst.');
   return rgDk('Deine Bestwerte im Vergleich', kopf + (D.kgOk ? rgStufenKopf() : '') + R.map(r => rgLeiter(r, g)).join('') + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + hin.map(t => `<p class="rg-fn2">${t}</p>`).join(''));
