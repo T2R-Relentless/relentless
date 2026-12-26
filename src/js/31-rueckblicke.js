@@ -7,7 +7,6 @@ const RC_MON0 = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', '
 const RC_WD0 = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const RC_MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], RC_WD_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const RC_MON = new Proxy(RC_MON0, {get:(t, k) => (typeof lang === 'function' && lang() === 'en' && /^\d+$/.test(String(k))) ? `<span data-noi18n>${RC_MON_EN[k]}</span>` : /^\d+$/.test(String(k)) ? `<span data-noi18n>${t[k]}</span>` : t[k]});
-const RC_WD = new Proxy(RC_WD0, {get:(t, k) => (typeof lang === 'function' && lang() === 'en' && /^\d+$/.test(String(k))) ? RC_WD_EN[k] : t[k]});
 const rcN = n => `<span data-noi18n>${esc(n)}</span>`;
 let rcSel = {w:null, m:null, y:null};
 /* Fahrtenarchiv: kompakte Zusammenfassung jeder Fahrt, dauerhaft */
@@ -94,7 +93,6 @@ function rcCtl(ds){ let c = 0, prev = null; const A = S.arch || []; if (!A.lengt
   let d = A[0].d; while (d <= ds) { c += ((byD[d] || 0) - c) / 42; d = addD(d, 1); } return Math.round(c); }
 function rcFtpAt(ds){ const p = S.p; if (!p) return null; const H = (p.ftpH || []).filter(h => h.d <= ds); return H.length ? H[H.length - 1].v : (p.ftpStart || p.ftp); }
 function rcSick(from, to){ let n = 0; rcWeeks().forEach(r => { if (r.to >= from && r.from <= to && r.sick) n += r.sick; }); return n; }
-function rcLogs(from, to){ const p = S.p || {}; let n = 0, tired = 0; rcWeeks().forEach(r => { if (r.to < from || r.from > to) return; const h = (p.logH || []).find(x => x.w === r.w), items = r.live ? (S.log || []) : (h ? h.items : []); n += items.length; tired += items.filter(l => /müde|platt|angeschlagen|Ausgelaugt|Check-in/i.test((l.title || '') + ' ' + (l.text || ''))).length; }); return {n, tired}; }
 function rcEvents(from, to){ const p = S.p || {}, L = (p.subs || []).map(s => ({date:s.date, name:s.name, prio:s.prio || 'C'})); if (p.goal === 'event' && p.eventDate) L.push({date:p.eventDate, name:p.eventName || 'Hauptevent', prio:'A', main:1}); return L.filter(e => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date)); }
 function rcStreak(){ const W = rcWeeks().filter(r => !r.live && r.n); let best = 0, cur = 0; W.forEach(r => { if (r.nd / r.n >= .8) { cur++; best = Math.max(best, cur); } else cur = 0; }); return {best, cur}; }
 const rcSec = (t, body) => `<section class="panel p-4"><p class="eyebrow mb-2">${t}</p>${body}</section>`;
@@ -134,7 +132,7 @@ function rcMonth(mk){
   const sick = rcSick(from, to), z = rcZones(from, to), days = new Set(rides.map(a => a.d)).size;
   const bestEv = rcEvals().filter(e => e.day >= from && e.day <= to && rcEvGefahren(e)).sort((a, b) => b.score - a.score)[0];
   const c0 = rcCtl(addD(from, -1)), c1 = rcCtl(to), pc = n ? nd / n : null, low = (pc != null && pc < .6) || sick >= 3;
-  const head = !s.n ? 'Ein ruhiger Monat' : best && allM.length ? 'Dein bisher stärkster Monat' : low ? 'Ein Monat mit Gegenwind' : pc != null && pc >= .9 ? 'Ein Monat voller Konsequenz' : c1 > c0 + 3 ? 'Ein Monat, der dich fitter gemacht hat' : 'Dein Monat im Überblick';
+  const head = !s.n ? 'Ein ruhiger Monat' : best && allM.length ? 'Dein bisher stärkster Monat' : low ? 'Ein Monat mit Gegenwind' : pc != null && pc >= .9 ? 'Ein Monat voller Konsequenz' : c1 > c0 + 3 && !rgEinschwing(from) ? 'Ein Monat, der dich fitter gemacht hat' : 'Dein Monat im Überblick';
   const out = rcSec('Ausblick', `<p class="text-sm">${rcGoalLine(to)}</p><p class="mt-2 text-sm">${low ? 'Dein Fokus für den nächsten Monat: Regelmäßigkeit vor Umfang.' : z && z.mid > 25 ? 'Dein Fokus für den nächsten Monat: lockere Einheiten wirklich locker fahren, damit die harten richtig gut werden.' : pc != null && pc >= .9 ? 'Dein Fokus für den nächsten Monat: so weitermachen und auf Erholung achten.' : 'Dein Fokus für den nächsten Monat: die geplanten Intervalle sauber treffen und die Long Rides mit Verpflegung üben.'}</p>`);
   if (!s.n) return `<section class="panel p-5" id="fx-rgk"><p class="eyebrow"><span data-noi18n>${rcMonName(mk)}</span></p><p class="hd mt-1 text-2xl font-semibold">${head}</p><p class="mt-2 text-sm">In diesem Monat sind keine Fahrten gespeichert. Lade Fahrten hoch oder verbinde Garmin, dann wird der Rückblick persönlich.</p></section>` + out;
   /* ein Satz im Kopf: ermutigend, wenn der Monat schwer war, sonst der Vergleich mit dem Vormonat */
@@ -157,10 +155,20 @@ function rcYear(y){
   if (!s.n) return `<section class="panel p-5" id="fx-rgk"><p class="eyebrow">${fmt(from)} bis ${fmt(to)}</p><p class="hd mt-1 text-2xl font-semibold">${head}</p><p class="mt-2 text-sm">Für dieses Jahr sind noch kaum Fahrten gespeichert. Ab jetzt sammelt die App alles, im nächsten Jahresrückblick steht hier deine ganze Saison.</p></section>`;
   const vj = rgVorjahrD(y, to), schnitt = rcH(s.sec / wks), teil = vj && !vj.ganz, ap = vj && vj.pct != null ? Math.abs(vj.pct) : 0;
   const sub = ap ? rgT(`Im Schnitt ${schnitt} Std. pro Woche, ${ap} % ${vj.pct > 0 ? 'mehr' : 'weniger'} Kilometer als ${y - 1}${teil ? ' bis zu diesem Tag' : ''}.`, `On average ${schnitt} h per week, ${ap}% ${vj.pct > 0 ? 'more' : 'fewer'} kilometres than ${y - 1}${teil ? ' up to this day' : ''}.`) : rgT(`Im Schnitt ${schnitt} Std. pro Woche.`, `On average ${schnitt} h per week.`);
-  const K = rgWochenD(y, to), krank = K.K.map(k => addD(K.L[k[0]].m, 3) < from ? from : addD(K.L[k[0]].m, 3)), krankT = K.L.filter(w => w.st === 'sick').flatMap(w => Array.from({length:7}, (_, i) => addD(w.m, i)));
+  const K = rgWochenD(y, to), krank = K.K.map(k => addD(K.L[k[0]].m, 3) < from ? from : addD(K.L[k[0]].m, 3)), 
+    /* Krankheitspause in „Monat für Monat“: nur der Monat, in dem die Mitte der Woche liegt */
+    krankT = K.L.filter(w => w.st === 'sick').map(w => addD(w.m, 3)).filter(d => d >= from && d <= to);
   const pe = S.p && S.p.goal === 'event' && S.p.eventDate && S.p.eventDate > to ? S.p : null, gain = f0 && f1v ? Math.round(100 * (f1v - f0) / f0) : 0;
   /* „beeindruckend konsequent“ nur bei belegter Planerfüllung (mindestens 85 % der geplanten Einheiten) */
-  const one = [gain >= 3 ? `Du bist ${gain} % stärker geworden` : gain <= -3 ? 'Deine Leistung hat etwas nachgegeben' : 'Du hast deine Leistung gehalten', pc != null ? (pc >= .85 ? 'und warst dabei beeindruckend konsequent' : pc >= .65 ? 'und bist meistens drangeblieben' : 'auch wenn nicht jede Woche lief') : '', ].filter(Boolean).join(' ') + (evs.length ? `, mit ${evs.length === 1 ? 'einem Rennen' : evs.length + ' Rennen'} als Höhepunkt${evs.length === 1 ? '' : 'en'}` : '') + '.';
+  /* Ein Satz aus Bausteinen, in beiden Sprachen gebaut (F85-Korrektur: en.json kannte nur einzelne Kombinationen).
+     Der Leistungsteil nur, wenn die Schwelle zu Jahresbeginn und zum Stichtag bekannt ist (rgFtpDa) und ein Wattmesser da ist. */
+  const mitF = f0 && f1v && !S.p.noPwr && rgFtpDa(to), nE = evs.length;
+  const oneA = !mitF ? null : gain >= 3 ? [`Du bist ${gain} % stärker geworden`, `You got ${gain}% stronger`] : gain <= -3 ? ['Deine Leistung hat etwas nachgegeben', 'Your performance dropped slightly'] : ['Du hast deine Leistung gehalten', 'You held your performance'];
+  const oneB = pc == null ? null : pc >= .85 ? [[' und warst dabei beeindruckend konsequent', ' and were impressively consistent'], ['Du warst beeindruckend konsequent', 'You were impressively consistent']]
+    : pc >= .65 ? [[' und bist meistens drangeblieben', ' and mostly stuck with it'], ['Du bist meistens drangeblieben', 'You mostly stuck with it']] : [mitF && gain <= -3 ? [' und nicht jede Woche lief nach Plan', ' and not every week went to plan'] : [', auch wenn nicht jede Woche lief', ', even if not every week went to plan'], ['Nicht jede Woche lief nach Plan', 'Not every week went to plan']];
+  const oneC = !nE ? null : nE === 1 ? ['mit einem Rennen als Höhepunkt', 'with one race as the highlight'] : [`mit ${nE} Rennen als Höhepunkten`, `with ${nE} races as highlights`];
+  const oneK = [oneA, oneB ? oneB[oneA ? 0 : 1] : null].filter(Boolean), oneS = i => { const k = oneK.map(x => x[i]).join(''), c = oneC ? oneC[i] : ''; return k ? k + (c ? ', ' + c : '') + '.' : c ? (i ? 'A year ' : 'Ein Jahr ') + c + '.' : ''; };
+  const one = oneK.length || oneC ? rgT(oneS(0), oneS(1)) : rgT(`${rgN(s.km)} km und ${rcH(s.sec)} Std. im Sattel.`, `${rgN(s.km)} km and ${rcH(s.sec)} h in the saddle.`);
   const nextY = `<p class="text-sm"><b>Dein Jahr in einem Satz:</b> ${one}</p>${pe ? `<p class="mt-2 text-sm">Am ${fmt(pe.eventDate)} steht dein nächstes großes Ziel an: <b>${rcN(pe.eventName || 'dein Event')}</b>.</p>` : ''}<button class="btn mt-3 !w-auto" onclick="newPlan()">Nächste Saison planen</button>`;
   return rgKopf(`${fmt(from)} bis ${fmt(to)}`, head, rgT(rgN(s.km), rgN(s.km)), 'km', [[rcH(s.sec), 'Stunden'], [rgN(s.hm), 'Höhenmeter'], [rgN(s.n), s.n === 1 ? 'Fahrt' : 'Fahrten']], sub)
     + rgWochen(y, to) + rgRoute(s.km) + rgBerge(s.hm) + rgForm(y, to, krank) + rgVorjahr(y, to) + rgBestwerte(y, from, to) + rgBergzeit(y, to) + rgMonate(y, to, months, krankT) + rgAlltag(rides, s)
