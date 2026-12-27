@@ -80,11 +80,11 @@ test('Jeder Fakt einzeln: Wert eingesetzt, keine Klammer sichtbar, Quelle da; un
     const r = cisPruef(a, cisAnt('ernaehrung', 'Regular meals help.', 'This is [gibt-es-nicht]. Sleep well. Try [Taper]. And [ taper ] too.')); eq([r.quelle, r.grund, r.mehr], ['ki', 'Regular meals help.', ['Sleep well.']], 'nur die Sätze mit falscher Marke fallen weg'); a.noErrors(); }
 });
 
-test('Nachfragen: Wissen w4 fünf, w5 sechs, Planfragen ohne erweiterte Zustimmung weiter zwei', async () => {
-  for (const [w5, th, max] of [[false, 'wissen', 5], [false, 'ernaehrung', 5], [true, 'wissen', 6], [false, 'plan', 2]]) {
+test('Nachfragen: keine Grenze; im Paket höchstens fünf Runden (w4) bzw. sechs (w5)', async () => {
+  for (const [w5, th, max] of [[false, 'wissen', 5], [false, 'ernaehrung', 5], [true, 'wissen', 6], [false, 'plan', 5]]) {
     const a = await cisApp('normal', {w5}), log = cigNetz(a, cisAnt(th, 'Bleib locker.')); await cisFrag(a, 'Wie trinke ich bei Hitze?');
-    for (let i = 0; i < max; i++) { eq(a.$('coWuNfKann(coWuSt)'), true, `${th} w5=${w5}: Nachfrage ${i + 1}`); await cisFrag(a, 'Und warum?', true); }
-    eq(a.$('coWuNfKann(coWuSt)'), false, th + ': Schluss'); await cisFrag(a, 'Und warum?', true); eq(log.ki().length, max + 1, 'nicht mehr gesendet'); a.noErrors(); }
+    for (let i = 0; i < max + 2; i++) { eq(a.$('coWuNfKann(coWuSt)'), true, `${th} w5=${w5}: Nachfrage ${i + 1}`); await cisFrag(a, 'Und warum?', true); }
+    eq(a.$('coWuNfKann(coWuSt)'), true, th + ': weiter möglich'); eq(log.ki().length, max + 3, 'alle gesendet'); eq(log.ki().pop().b.verlauf.length, max, 'Runden im Paket'); a.noErrors(); }
 });
 
 test('Vorlesen: Kern und fester Hinweis, nie Umrechnung, langer Teil oder Quelle (Deutsch und Englisch, w4 und w5)', async () => {

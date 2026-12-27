@@ -16,8 +16,6 @@ const CO_VL_V = 2;
 const CO_W5_THEMEN = ['ernaehrung', 'material', 'technik', 'fahrt', 'verlauf'];
 const CO_W5_NF = 6, CO_W5_VL_MAX = 4096, CO_W5_G = 300, CO_W5_MAX = 10240; /* gleich KI_WU_VL_N5, KI_WU_VL_MAX5, KI_WU_VL_G5, KI_WU_V5_MAX */
 const coVlOk = () => { try { return coKiOn() && !!(S.coach && S.coach.fitOk && S.coach.fitOk.v === CO_VL_V); } catch (e) { elog(e); return false; } };
-/* Nachfragen je Faden: mit w5 sechs (Entscheidung Runde 2), sonst wie bisher zwei */
-const coWuNfMax = st => coVlOk() ? CO_W5_NF : cwFdWis(st || coWuSt) ? CW_NF : CO_WU_NF; /* F74: Wissensfragen auch ohne sie fünf */
 let coW5Auf = false; /* „Mehr“ der aktuellen Antwort aufgeklappt */
 const coW5X = new WeakMap(); /* Paket → lokaler Zusatz (Fahrt-Tag, Sicherheitssätze, Zahlen), verlässt das Gerät nie */
 const coW5L = () => lang() === 'en' ? 'en' : 'de';

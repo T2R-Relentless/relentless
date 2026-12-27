@@ -117,8 +117,8 @@ test('Anzeige: Kern, „Für dich“, Hinweis, „Mehr erfahren“, Quelle; Umre
   ok(/Sinnvoll sind 2 bis 3 mg pro kg Körpergewicht \(höchstens 200 mg\)/.test(t)); ok(/Für dich:\s*etwa 140 bis 200\u00a0mg Koffein\s*etwa 85 bis 145\u00a0g Eiweiß am Tag/.test(t), 'Umrechnung'); ok(/Nur für gesunde Erwachsene/.test(t)); ok(/Mehr erfahren/.test(t)); ok(/Quellen: ISSN 2021 · EFSA 2015/.test(t));
   ok(el('#fx-cowumehr summary').getBoundingClientRect().height >= 44 && !el('#fx-cowumehr').open, 'zugeklappt, 44 pt'); eq(el('#fx-cwfuer').closest('details'), null, 'Umrechnung außerhalb');
   const live = a.$('coWuLiveTxt(coWuSt)'); ok(!/140|85 bis/.test(live), 'nicht vorgelesen'); ok(/Nur für gesunde Erwachsene/.test(live), 'Hinweis wird vorgelesen'); ok(!/140|145/.test(a.$('JSON.stringify(coWuSt.res)')), 'nicht im Ergebnis');
-  ok(!/Bis zu \S+ Nachfragen/.test(t), 'kein Hinweis vor der ersten Nachfrage'); eq(a.$('coWuNfMax(coWuSt)'), 5, 'fünf Nachfragen'); await cisFrag(a, 'Und sind 145 g Eiweiß bei 72 kg genug?', true); const p = log[1]; eq(p.verlauf.length, 1); eq(p.verlauf[0].thema, 'ernaehrung'); ok(!/72|145|140/.test(JSON.stringify(p.verlauf) + p.wunsch), 'Verlauf und Frage ohne Gewicht: ' + p.wunsch);
-  for (let i = 0; i < 4; i++) await cisFrag(a, 'Und warum?', true); eq(log.length, 6); eq(a.$('coWuNfKann(coWuSt)'), false, 'nach sechs Fragen Schluss'); ok(/Sechs Fragen in diesem Faden/.test(a.text())); eq(log[5].verlauf.length, 5);
+  ok(!/Bis zu \S+ Nachfragen/.test(t), 'kein Hinweis vor der ersten Nachfrage'); await cisFrag(a, 'Und sind 145 g Eiweiß bei 72 kg genug?', true); const p = log[1]; eq(p.verlauf.length, 1); eq(p.verlauf[0].thema, 'ernaehrung'); ok(!/72|145|140/.test(JSON.stringify(p.verlauf) + p.wunsch), 'Verlauf und Frage ohne Gewicht: ' + p.wunsch);
+  for (let i = 0; i < 6; i++) await cisFrag(a, 'Und warum?', true); eq(log.length, 8); eq(a.$('coWuNfKann(coWuSt)'), true, 'keine Grenze'); eq(log[7].verlauf.length, 5, 'höchstens fünf Runden im Paket');
   a.noErrors();
 });
 
