@@ -1040,7 +1040,7 @@ test('F43 Nachfragen: Faden auf der Karte, Paket mit verlauf (Inhalt, Längen, o
   const f = cwFakeN(a, (b, k) => ({status:200, body:Q[k - 1] || cwQ('plan', 'x')})); a.page(null);
   await cwSend(a, 'Alex hier: vor dem Testrennen Nord morgen nur 45 Minuten'); eq(a.$('coWuSt.st'), 'vorschlag'); eq(a.$('coWuSt.fd'), a.$('iso(0)')); eq(a.$('coWuSt.faden.length'), 0);
   const d = a.w.document; ok(d.getElementById('coWuNf') && !d.getElementById('coWuIn'), 'Feld „Nachfragen“ unter dem Vorschlag statt des Felds oben');
-  ok(/Nachfragen/.test(a.text()) && /Bis zu zwei Nachfragen/.test(a.text()) && /Übernehmen/.test(a.text()), 'Vorschlag bleibt stehen: ' + a.text().slice(0, 400));
+  ok(/Nachfragen/.test(a.text()) && !/Bis zu \S+ Nachfragen/.test(a.text()) && /Übernehmen/.test(a.text()), 'Vorschlag bleibt stehen: ' + a.text().slice(0, 400));
   await cwNf(a, 'und dafür Samstag länger?'); eq(f.n(), 2);
   const b2 = f.log.filter(x => x.u === '/api/coach-wunsch')[1].b; eq(b2.v, 'w4'); eq(b2.wunsch, 'und dafür Samstag länger?'); eq(b2.verlauf.length, 1);
   const v = b2.verlauf[0]; eq(Object.keys(v), ['f', 'aktion', 'tag', 'nach', 'minuten', 'thema', 'g']); eq([v.aktion, v.tag, v.nach, v.minuten, v.thema], ['kuerzen', 'diese:Di', 'keiner', 45, 'plan']);
