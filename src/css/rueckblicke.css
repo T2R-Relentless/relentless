@@ -44,5 +44,8 @@ svg.rg-g text{fill:var(--mute);font-size:9px}svg.rg-g text.rg-t10{font-size:10px
 .rc-kf0{background:var(--rgT)}.rc-kf1{background:#2f7fd0}.rc-kf2{background:#6fb1ee}.rc-kf3{background:#00a39b}.rc-kf4{background:var(--teal)}
 :root[data-theme=dark] .rc-kf1{background:#fff}:root[data-theme=dark] .rc-kf3{background:var(--rgIce)}:root[data-theme=dark] .rc-kf4{background:#c5d3e2}
 @keyframes rcKfFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--r0,0deg)) rotateX(0deg)}8%{opacity:1}78%{opacity:1}100%{opacity:0;transform:translate3d(var(--x,0px),var(--y,100vh),0) rotate(calc(var(--r0,0deg) + var(--r,180deg))) rotateX(var(--k,540deg))}}
-@media (prefers-reduced-motion:reduce){.rc-kf{display:none}}
-@media print{.rc-kf{display:none}}
+/* Aufleuchten zum Konfetti (rcAufleuchten): zweimal weich, als Lage über der Fläche, damit nichts verrutscht */
+.rc-bl{position:relative}.rc-bl::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:rgba(60,199,192,.38);box-shadow:inset 0 0 0 2px var(--teal),0 0 26px 4px rgba(60,199,192,.75);animation:rcAufl 1.9s ease-in-out var(--rcb,400ms) both}
+@keyframes rcAufl{0%,50%,100%{opacity:0}25%,75%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.rc-kf{display:none}.rc-bl::after{display:none}}
+@media print{.rc-kf,.rc-bl::after{display:none}}
