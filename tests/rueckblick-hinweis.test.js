@@ -203,6 +203,18 @@ test('F89 Konfetti im Jahresrückblick: kurzer Auftakt bei jedem Öffnen, nicht 
   const b = await rhApp(RH_J); eq(rhKf(b).length, 1); rhHw(b).querySelector('.rc-hwb').click(); await b.tick(40); eq(b.$('pg'), 'rc-y'); eq(rhKf(b).length, 1, 'nie zwei Felder'); b.noErrors();
 });
 
+test('Aufleuchten zum Konfetti: Jahres-Hinweis und Kopf des Jahresrückblicks, zweimal weich, übersteht Neuzeichnen, endet von selbst; nicht ohne Konfetti, nicht bei „Bewegung reduzieren“', async () => {
+  const bl = x => [...x.w.document.querySelectorAll('.rc-bl')].map(e => e.id), a = await rhApp(RH_J, {still:true}), D = a.w.document; a.page(null); eq(bl(a), ['rc-hw'], 'Hinweis leuchtet');
+  const cs = () => a.w.getComputedStyle(rhHw(a), '::after'), h = rhHw(a).getBoundingClientRect().height; eq([cs().animationName, cs().animationIterationCount, cs().pointerEvents], ['rcAufl', '1', 'none']); ok(parseFloat(cs().animationDuration) >= 1.5, 'höchstens rund 1 Hz, kein Flackern');
+  await a.tick(600); a.$('render()'); eq(bl(a), ['rc-hw'], 'nach dem Neuzeichnen weiter'); ok(parseInt(rhHw(a).style.getPropertyValue('--rcb'), 10) <= -190, 'an derselben Stelle: ' + rhHw(a).style.getPropertyValue('--rcb'));
+  await a.wenn(() => !bl(a).length); eq(bl(a), [], 'endet von selbst'); eq(rhHw(a).getBoundingClientRect().height, h, 'nichts verrutscht'); a.$('render()'); eq(bl(a), [], 'kein zweites Mal');
+  await a.wenn(() => !rhKf(a).length); rhHw(a).querySelector('.rc-hwb').click(); await a.tick(40); eq(bl(a), ['fx-rgk'], 'Kopf des Jahresrückblicks'); await a.wenn(() => !bl(a).length); a.$('render()'); eq(bl(a), [], 'Neuzeichnen startet nichts'); a.noErrors();
+  /* gleich nach dem Hinweis geöffnet: Konfetti läuft noch, der Kopf leuchtet trotzdem */
+  const b = await rhApp(RH_J); rhHw(b).querySelector('.rc-hwb').click(); await b.tick(40); eq(bl(b), ['fx-rgk']); b.noErrors();
+  const r = await rhApp(RH_J, {still:true}); rhRuhig(r); r.page(null); eq(bl(r), [], 'Bewegung reduzieren'); rhHw(r).querySelector('.rc-hwb').click(); await r.tick(40); eq(bl(r), []); r.noErrors();
+  const m = await rhApp(RH_M); eq(bl(m), [], 'Monats-Hinweis leuchtet nicht'); m.noErrors();
+});
+
 /* Wochenkarte (reviewCard) auf der Startseite: Abschnitt mit dem Knopf „Rückblick schließen“ */
 const rhKarte = a => [...a.w.document.querySelectorAll('#app section')].find(e => e.querySelector('button[aria-label="Rückblick schließen"], button[aria-label="Close review"]')) || null;
 

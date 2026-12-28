@@ -50,6 +50,10 @@ function rcHinweisWeg(k){ const o = {...(S.rcWeg && typeof S.rcWeg === 'object' 
    Custom Properties. Das Feld entfernt sich nach ms selbst. leicht = kurzer Auftakt des Jahresrückblicks (weniger Schnipsel, rund 1,8 s),
    sonst rund 2,9 s über die ganze Seite. Nie zwei Felder zugleich, nichts bei „Bewegung reduzieren“. Rückgabe: true, wenn es gestartet ist. */
 let rcKonfAuf = false;
+/* Aufleuchten zum Konfetti: Der Jahres-Hinweis (#rc-hw) bzw. der Kopf des Jahresrückblicks (#fx-rgk) leuchtet zweimal weich in Türkis auf
+   (.rc-bl, reines CSS, rund 1 Hz, kein Flackern). Zeichnet die App währenddessen neu, geht es an derselben Stelle weiter. */
+const RC_BL_MS = 2300; let rcBlT = -1e9, rcBlId = '';
+function rcAufleuchten(id){ if (id) { rcBlId = id; rcBlT = performance.now(); } const v = performance.now() - rcBlT, e = v < RC_BL_MS ? document.getElementById(rcBlId) : null; if (!e || e.classList.contains('rc-bl')) return; e.style.setProperty('--rcb', (400 - Math.round(v)) + 'ms'); e.classList.add('rc-bl'); setTimeout(() => e.classList.remove('rc-bl'), RC_BL_MS - v); }
 function rcKonfetti(leicht){
   try {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -75,11 +79,12 @@ function rcKonfNach(){
     if (!S.p || S.step !== 0) { rcKonfAuf = false; return; }
     const jahr = pg === 'rc-y' && !!document.querySelector('#fx-rgk.rg-kopf');
     if (!jahr) rcKonfAuf = false;
+    rcAufleuchten();
     if (document.hidden || (typeof wnBusy === 'function' && wnBusy())) return;
-    if (jahr) { if (!rcKonfAuf) { rcKonfAuf = true; rcKonfetti(true); } return; }
+    if (jahr) { if (!rcKonfAuf) { rcKonfAuf = true; if (rcKonfetti(true) || document.getElementById('rc-kf')) rcAufleuchten('fx-rgk'); } return; }
     const el = document.getElementById('rc-hw'), k = el ? el.getAttribute('data-rck') || '' : '';
     if (!/^j\d{4}$/.test(k) || (S.rcKonf && S.rcKonf[k])) return;
-    if (rcKonfetti(false)) { const m = {...(S.rcKonf && typeof S.rcKonf === 'object' ? S.rcKonf : {}), [k]:1}, ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 10)).forEach(x => delete m[x]); S.rcKonf = m; save(); }
+    if (rcKonfetti(false)) { rcAufleuchten('rc-hw'); const m = {...(S.rcKonf && typeof S.rcKonf === 'object' ? S.rcKonf : {}), [k]:1}, ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 10)).forEach(x => delete m[x]); S.rcKonf = m; save(); }
   } catch (e) { elog(e); }
 }
 /* „Wusstest du schon?“ (rchinweis): steht gerade ein Hinweis oben, dorthin; sonst zur Liste aller Rückblicke unter Status */
