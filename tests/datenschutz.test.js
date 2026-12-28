@@ -138,7 +138,7 @@ test('Cloud-Sicherung: Abschnitt unter Datensicherung, Tippflächen 44 pt, Hinwe
 });
 
 test('Cloud-Sicherung: Teilen-Menü mit der vollständigen Datei, sonst Download wie bisher', async () => {
-  const a = await boot(); dsPlan(a); dsShare(a); a.page('backup'); a.w.document.getElementById('bkCloudB').click(); await a.tick(50);
+  const a = await boot(); dsPlan(a); dsShare(a); a.page('backup'); a.w.document.getElementById('bkCloudB').click(); await a.wenn(() => a.$('__shared.length && S.bkAt > 0'));
   const sh = a.$('__shared'); eq(sh.length, 1, 'eine Datei geteilt'); ok(/^relentless-sicherung-\d{4}-\d{2}-\d{2}\.json$/.test(sh[0].name), 'Dateiname');
   const o = JSON.parse(await sh[0].text()); eq(o.app, 'relentless'); ok(o.state && o.lib && o.plans.length === 1, 'vollständige Sicherung');
   ok(a.$('S.bkAt') > 0, 'als Sicherung gezählt'); eq(a.$('__downloads.length'), 0, 'kein zusätzlicher Download');
@@ -179,7 +179,7 @@ test('Cloud-Sicherung: 14-Tage-Erinnerung führt zur Cloud, Hinweis mit Anker, E
   const t = a.page(null); ok(/Deine letzte Sicherung ist 15 Tage alt/.test(t) && /Anderes Gerät/.test(t) && !/in deiner eigenen Cloud/.test(t), 'Erinnerung führt über „Anderes Gerät“ zur Cloud, ohne Zusatzsatz');
   const bs = [...a.w.document.querySelectorAll('#app section button')].filter(x => /^(Jetzt sichern|Später|Anderes Gerät)$/.test(x.textContent.trim()));
   eq(bs.length, 3, 'drei Knöpfe'); ok(bs.every(x => x.getBoundingClientRect().height >= 44), '44 pt');
-  bs[0].click(); await a.tick(50); eq(a.$('__shared.length'), 1, '„Jetzt sichern“ öffnet das Teilen-Menü');
+  bs[0].click(); await a.wenn(() => a.$('__shared.length')); eq(a.$('__shared.length'), 1, '„Jetzt sichern“ öffnet das Teilen-Menü');
   a.w.bkCloudGo(); await a.tick(150); eq(a.$('pg'), 'backup', 'zur Seite Datensicherung'); ok(a.w.document.getElementById('fx-bkcloud'), 'Abschnitt da');
   eq(a.w.document.activeElement && a.w.document.activeElement.id, 'bkCloudB', 'Fokus auf dem Knopf');
   const dy = a.$(`DYK.find(x => x[0] === 'bkcloud')`); ok(dy && dy[3] === 'bkCloudGo()' && dy[4](), 'Hinweis in „Wusstest du schon?“ mit Anker');

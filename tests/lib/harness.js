@@ -90,6 +90,10 @@ async function boot({now = NOW0, store = null} = {}){
     store:() => w.localStorage.dump(),
     setNow:t => w.__setNow(t),
     tick:(ms = 0) => new Promise(r => setTimeout(r, ms)),
+    /* Auf ein Ergebnis warten statt auf die Uhr (IndexedDB ist auf dem CI-Rechner manchmal langsam). false nach ms: Die Prüfung danach meldet dann den Fehler. */
+    async wenn(f, ms = 8000){ const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) return false; await app.tick(20); } return true; },
+    /* Alle angefragten Strecken sind aus IndexedDB geladen und gezeichnet */
+    spurDa:() => app.wenn(() => w.eval("!Object.values(trkC).includes('busy')")),
     /* F70: Wochenseite – Tageszeile antippen; danach steht dieser Tag in der Tageskarte (#fx-wkt) */
     tag(i){ w.document.querySelectorAll('#wt-l .wt-row')[i].click(); return app.text(); },
     /* F70: Details des Tages i samt „Einheit anpassen“ öffnen; liefert die Tageskarte (#fx-wkt) */

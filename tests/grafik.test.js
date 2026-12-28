@@ -149,7 +149,7 @@ test('F25: Logbuch-Detail mit Höhenprofil, Linie, Soll und Ist', async () => {
   const r = gRide({sec:5400, prof:km => 200 + (km > 10 && km < 18 ? (km - 10) * 30 : km >= 18 ? 240 : 0), noise:1.5});
   a.w.__r = r; const id = a.$("(() => { const x = summarize(__r, 'test.fit'); S.man = [x]; return x.id; })()"); await a.tick(150);
   ok(a.$(`!!trkC['${id}'] && trkC['${id}'].n > 0`), 'Spur beim Einlesen berechnet');
-  a.$(`delete trkC['${id}']`); a.$(`lbOpenRide('${id}')`); await a.tick(150); a.$('render()'); const t = a.text();
+  a.$(`delete trkC['${id}']`); a.$(`lbOpenRide('${id}')`); await a.spurDa(); a.$('render()'); const t = a.text();
   ok(/Höhenprofil/i.test(t) && /Längster Anstieg/.test(t) && /Streckenlinie/i.test(t), 'aus IndexedDB geladen und gezeigt');
   ok(!/ausblenden/.test(t), 'kein Schalter für Start und Ziel'); ok(/Leistung nach Zonen/.test(t), 'ungeplante Fahrt: Ist-Leistung nach Zonen'); ok(!/laut Gerät/.test(t), "ohne Gerätewert eigene geglättete Höhenmeter");
   /* Soll und Ist für eine geplante Einheit */
