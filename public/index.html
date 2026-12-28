@@ -17647,13 +17647,13 @@ const wfWkg = (ftp, kg) => ftp > 0 && kg > 0 ? ftp / kg : 0;
 /* F89: Ist das Gewicht des Profils nur der Standardwert? Liest nur (anders als hkKgEst, das die Herkunft über hkDerive am Profil festschreibt). */
 function wfKgGesch(p){ return !!p && (['eingegeben', 'geschaetzt'].includes(p.kgHk) ? p.kgHk : hkKgOf(p)) === 'geschaetzt'; }
 /* F89: Verlaufseintrag der Erstbefüllung, dessen Gewicht nur der Standardwert war (est). Einträge aus der Zeit vor dem Kennzeichen:
-   Erstbefüllung (ohne Zeitstempel, nicht nachgetragen, nicht aus dem Abgleich) mit genau dem Standard 75 kg. Solche Einträge sind
+   Erstbefüllung (ohne Zeitstempel, nicht nachgetragen, nicht aus dem Abgleich) mit genau dem Standard 75 kg. est: 0 heißt ausdrücklich eingegeben (auch genau 75 kg). Solche Einträge sind
    kein Gewicht für Bestwerte (mmKgInfo); Seite und Kurve „Gewicht und FTP“ zeigen sie unverändert. */
-function wfStdKg(h){ return !!h && (h.est ? true : !h.at && !h.back && !h.sy && Math.round(Number(h.kg) * 10) === 750); }
+function wfStdKg(h){ return !!h && (h.est != null ? !!h.est : !h.at && !h.back && !h.sy && Math.round(Number(h.kg) * 10) === 750); }
 /* Verlauf anlegen: beim ersten Aufruf aus dem bisherigen FTP-Verlauf des Plans und dem Gewicht übernehmen */
 function wfHist(){
   if (Array.isArray(S.wf)) return S.wf;
-  const c = wfCur(), p = S.p, L = [], e = c.kg > 0 && wfKgGesch(p || S.d) ? {est:1} : null;
+  const c = wfCur(), p = S.p, L = [], e = c.kg > 0 ? {est:wfKgGesch(p || S.d) ? 1 : 0} : null;
   if (p && Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) L.push({d:h.d, at:0, ftp:+h.v, kg:c.kg || 0, ...e}); });
   if (!L.length && (c.kg || c.ftp)) L.push({d:(p && p.start && p.start <= iso(0)) ? p.start : iso(0), at:0, ftp:c.ftp || 0, kg:c.kg || 0, ...e});
   S.wf = L; return L;
@@ -17677,8 +17677,8 @@ function wfSyncKg(){
   if (!Array.isArray(S.wf)) {
     if (!(alt >= 30 && alt <= 200) || alt === kg) return false;
     const A = [], f0 = Number(p.ftpStart || p.ftp) || 0;
-    if (Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) A.push({d:h.d, at:0, ftp:+h.v, kg:alt}); });
-    if (!A.length) A.push({d:p.start && p.start <= t ? p.start : t, at:0, ftp:f0, kg:alt});
+    if (Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) A.push({d:h.d, at:0, ftp:+h.v, kg:alt, est:0}); });
+    if (!A.length) A.push({d:p.start && p.start <= t ? p.start : t, at:0, ftp:f0, kg:alt, est:0});
     S.wf = A;
   }
   const H = S.wf, n = wfSyncKgIn(H, kg, t); if (n) { try { mmKgHeute(t); } catch (e) { elog(e); } }
