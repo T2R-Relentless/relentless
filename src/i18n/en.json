@@ -10945,5 +10945,17 @@
 "Ist ein Rückblick fertig, steht das jetzt ganz oben auf der Startseite. Der Hinweis bleibt, bis du ihn wegtippst. Alle Rückblicke findest du jederzeit unter Status.": "When a review is ready, you now see it at the very top of the home screen. The hint stays until you dismiss it. You can find all reviews under Status at any time.",
 "Rückblicke ansehen": "View reviews",
 "Hinweis auf deinen Rückblick": "Hint about your review",
-"Wie geht es dir?": "How are you feeling?"
+"Wie geht es dir?": "How are you feeling?",
+"Bitte Ruhepuls oder HFV eintragen.": "Please enter resting heart rate or HRV.",
+"Bis zu deinem Normalbereich fehlt noch {0} Tag.": "{0} more day until your normal range is ready.",
+"Bis zu deinem Normalbereich fehlen noch {0} Tage.": "{0} more days until your normal range is ready.",
+"Es zählen Einträge, die älter als eine Woche sind.": "Only entries older than one week count.",
+"Einzelne Tage schwanken stärker.": "Single days vary more.",
+"Graue Quadrate: einzelne Tage": "Grey squares: single days",
+"Gestrichelte Verbindung: Tage ohne Wert": "Dashed connection: days without a value",
+"Keine Einträge in diesem Zeitraum.": "No entries in this period.",
+"Verlauf ansehen": "View history",
+"Ruhepuls, HFV und Schlaf kannst du auch ohne Garmin eintragen.": "You can also enter resting heart rate, HRV and sleep without Garmin.",
+"Unter Fortschritt → Gesundheitsdaten → Morgenwerte siehst du den Verlauf über {0}, {1} oder {2} Tage.": "Under Progress → Health data → Morning values you see the history over {0}, {1} or {2} days.",
+"Morgenwerte ansehen": "View morning values"
 }
