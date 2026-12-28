@@ -207,7 +207,7 @@ const PP_ICO = {
   pmor:'<path d="M12 3v2M5.6 5.6l1.4 1.4M3 12h2M19 12h2M17 7l1.4-1.4"/><path d="M7 16a5 5 0 0 1 10 0"/><path d="M3 20h18"/>'
 };
 const PP_T = {pcp:'Leistungskurve und Schwelle', pef:'Effizienz und Entkopplung', pdu:'Ermüdungsresistenz', psw:'Belastung aus Empfinden', pmor:'Morgenwerte'};
-const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'sperf'};
+const PG_PAR = {pcp:'sperf', pef:'sperf', pdu:'sperf', psw:'sperf', pmor:'shg' /* seit V296 unter Gesundheitsdaten */};
 let ppMemo = {k:null, v:null};
 /* F75: Schlüssel direkt aus den Eingaben der Auswertungen: Sprache (Zahlformat), Gewicht, jede Bewertung, jede Fahrt mit Tag. Sonst bliebe die Seite nach einer Änderung stehen */
 function ppKey(){
@@ -227,14 +227,13 @@ function ppPage(){
     ${x.ftpSug || '<p class="mt-3 text-sm" style="color:var(--mute)">Noch keine Schätzung aus deinen Fahrten. Dafür braucht die App harte, gleichmäßige Abschnitte, z. B. Intervalle, Anstiege, Rennen oder einen Fitness-Check.</p>'}
     <div class="mt-3 flex flex-wrap gap-2"><button class="ghost !py-2 text-sm" onclick="goPg('ms')">Fitness-Checks</button></div>
     ${x.ao ? `<details class="mt-3 text-sm"><summary class="cursor-pointer" style="color:var(--teal)">Vollgas-Fahrten markieren</summary><div class="mt-2">${x.ao}</div></details>` : ''}</section>`;
-  const cp = x.cp, ef = x.ef, ek = x.ek, du = x.du, sw = x.sw, mo = (() => { try { return Object.keys(S.mo || {}).length; } catch (e) { elog(e); return 0; } })();
+  const cp = x.cp, ef = x.ef, ek = x.ek, du = x.du, sw = x.sw;
   const rows = [
     ppRow('pcp', cp && cp.ok ? `Critical Power ${cp.cp} W · ${f1(cp.cp / kg)} W/kg · W′ ${f1(cp.wp)} kJ` : 'Braucht harte Anstrengungen über etwa 3, 7 und 12 Minuten', x.conf.cp),
     ppRow('pef', ek.v == null && !ek.alt && ef.n < 4 ? `Braucht 2 gleichmäßige Fahrten ab 60 Min. mit Watt und Puls (bisher ${ek.n})`
       : `<span data-noi18n>${[ek.v != null ? `${wkL('Entkopplung', 'Decoupling')} ${ekZ(ek.v)} %` : ek.alt ? wkL('Letzte gleichmäßige Fahrt mehr als 28 Tage her', 'Last steady ride more than 28 days ago') : '', ef.n >= 4 ? `${ekP(ef.ch, 1)} ${wkL('Watt pro Herzschlag', 'watts per heartbeat')}` : ''].filter(Boolean).join(' · ')}</span>`, x.conf.ef),
     ppRow('pdu', duLage(du) === 'frisch' ? 'Frischer 5-Min.-Bestwert fehlt zum Vergleich' : du.best ? `<span data-noi18n>${((q, k, v) => wkL(`${q} % der 5-Min.-Leistung nach ${k} kJ${v ? ', evtl. nicht voll gefahren' : ''}`, `${q}% of 5-min power after ${k} kJ${v ? ', maybe not all out' : ''}`))(Math.round(du.ratio * 100), hgZahl(du.kj, 0), duLage(du) === 'voll')}</span>` : 'Braucht eine lange Fahrt mit hartem Abschnitt am Ende', x.conf.du),
-    ppRow('psw', sw.length >= 2 ? (z => z ? `Zuletzt ${hsZ1(z.v)} von 10 · ${sw.length} Wochen mit Angaben` : `${sw.length} Wochen mit Angaben zum Empfinden`)(hsAnEmW().z) : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw),
-    ppRow('pmor', mo ? `${mo} ${mo === 1 ? 'Eintrag' : 'Einträge'} · Ruhepuls und HRV` : 'Optional: Ruhepuls und HRV am Morgen', '')
+    ppRow('psw', sw.length >= 2 ? (z => z ? `Zuletzt ${hsZ1(z.v)} von 10 · ${sw.length} Wochen mit Angaben` : `${sw.length} Wochen mit Angaben zum Empfinden`)(hsAnEmW().z) : 'Braucht 2 Wochen mit bewerteten Einheiten und Empfinden', x.conf.sw)
   ].join('');
   return top + `<div><p class="eyebrow mb-2 mt-5">Analysen aus deinen Fahrten${fnMark()}</p><div class="mlist">${rows}</div>${fnStern('Aus allen hochgeladenen Fahrten der letzten Wochen, mit Watt, Puls und deinem Empfinden zusammen. Den Plan ändert die App nur auf deinen Wunsch und nie wegen einer einzelnen Fahrt.')}</div>`;
 }

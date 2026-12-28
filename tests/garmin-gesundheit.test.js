@@ -765,3 +765,16 @@ test('Body Battery nach Neustart: einmal sofort holen trotz Abstand, nicht noch 
   b.setNow(aeThu + b.$('HG_TAG_MS') - 60e3); eq(b.w.hgFaellig(), false, 'keine Schleife ohne Kurve'); b.setNow(aeThu + b.$('HG_TAG_MS')); eq(b.w.hgFaellig(), true, 'regulär im Tagesabstand');
   a.noErrors(); b.noErrors();
 });
+
+/* V296: Morgenwerte stehen unter Gesundheitsdaten, nicht mehr unter FTP und Leistung */
+test('Morgenwerte: Zeile unter Gesundheitsdaten mit und ohne Garmin, Eintragen, Zurück, Suche; nicht mehr unter FTP und Leistung', async () => {
+  const a = await aeApp({on:false}), Z = '#fx-hghand button', q = s => a.w.document.querySelector(s);
+  a.$("navGo('state'); goPg('sperf')"); ok(!/Morgenwerte/.test(a.text()), 'nicht unter FTP und Leistung');
+  a.$("navGo('state'); goPg('shg')"); ok(q(Z) && /Ruhepuls, HFV und Schlaf selbst eintragen/.test(q(Z).textContent), 'ohne Zustimmung'); ok(q(Z).getBoundingClientRect().height >= 44, 'Tippfläche');
+  q(Z).click(); eq(a.$('pg'), 'pmor'); q('#moHr').value = '51'; q('#moHrv').value = '62'; a.w.morSave(); eq(a.$('S.mo[iso(0)].hr'), 51); eq(a.$('S.mo[iso(0)].hrv'), 62);
+  a.$('NV.length = 0'); eq(a.$('nvZiel()'), 'shg', 'Zurück führt zu Gesundheitsdaten');
+  a.$("goPg('shg')"); ok(/Für heute eingetragen/.test(q(Z).textContent), 'Stand');
+  htSetz(a); a.$("navGo('state'); goPg('shg')"); ok(q('#fx-hgkern') && q(Z), 'auch mit Garmin-Werten');
+  for (const w of ['Morgenwerte', 'Ruhepuls', 'HFV', 'hrv', 'Ruhepuls eintragen']) ok(a.w.srFind(w).some(h => h.k === 'pmor'), 'Suche: ' + w);
+  a.$("navGo('more')"); a.w.srFind('Morgenwerte')[0].go(); eq(a.$('pg'), 'pmor', 'Treffer öffnet die Eingabe'); a.noErrors();
+});
