@@ -14,15 +14,72 @@ function rcWeekPage(){
   const c = typeof rccKarte === 'function' ? rccKarte(r) : '';
   return `<section class="panel p-4"><p class="eyebrow">Woche ${r.w} · ${fmt(r.from)} bis ${fmt(r.to)}</p>${whBody(r, true, !!c)}</section>${c}`;
 }
-function rcHome(){
-  try {
-    if (!S.p || S.step !== 0) return ''; rcArchSync(); const t = iso(0), d = Number(t.slice(8, 10)), seen = S.rcSeen || {};
-    const mon = Number(t.slice(5, 7)), y = Number(t.slice(0, 4));
-    if ((mon === 12 && d >= 26) || (mon === 1 && d <= 15)) { const yy = mon === 12 ? y : y - 1, q = rcSum(rcRides(yy + '-01-01', yy + '-12-31')); if (q.n >= 5 && !seen['y' + yy]) return `<section class="panel p-4" style="border-top:3px solid #f2b134"><div class="flex items-start gap-2"><div class="min-w-0 flex-1"><p class="eyebrow">Jahresrückblick</p><p class="mt-0.5 font-semibold">Dein ${yy}: ${rcKm(q.km)} km, ${rcKm(q.hm)} Höhenmeter</p><p class="mt-1 text-sm" style="color:var(--mute)">Rekorde, Kapitel deiner Saison und was du ${yy + 1} angehen kannst.</p></div><button class="text-xl leading-none" style="color:var(--mute)" onclick="rcDone('y${ja(yy)}')" aria-label="Schließen">×</button></div><button class="btn mt-3 !w-auto" onclick="rcSel.y=${ja(yy)};rcDone('y${ja(yy)}',1);goPg('rc-y')">Ansehen</button></section>`; }
-    if (d <= 7) { const pk = rcPrevMon(t.slice(0, 7)), q = rcSum(rcRides(rcMonFrom(pk), rcMonTo(pk))); if (q.n >= 2 && !seen['m' + pk]) return `<section class="panel p-4" style="border-top:3px solid var(--ice)"><div class="flex items-start gap-2"><div class="min-w-0 flex-1"><p class="eyebrow">Monatsrückblick</p><p class="mt-0.5 font-semibold">Dein ${RC_MON[Number(pk.slice(5)) - 1]}: ${q.n} Fahrten, ${rcH(q.sec)} Std.</p><p class="mt-1 text-sm" style="color:var(--mute)">Highlights, Fortschritte und dein Fokus für den neuen Monat.</p></div><button class="text-xl leading-none" style="color:var(--mute)" onclick="rcDone('m${ja(pk)}')" aria-label="Schließen">×</button></div><button class="btn mt-3 !w-auto" onclick="rcSel.m='${ja(pk)}';rcDone('m${ja(pk)}',1);goPg('rc-m')">Ansehen</button></section>`; }
-  } catch (e) { elog(e); }
-  return '';
+/* F89: Jahres- und Monatsrückblick meldet jetzt die Zeile ganz oben auf der Startseite (rcHinweis); die früheren Karten an dieser
+   Stelle entfallen, damit nichts doppelt steht. rcHome bleibt als Teil der Karte „rueckblick“ (HS_KARTEN, hsEditUi) bestehen. */
+function rcHome(){ return ''; }
+/* F89: Welcher Rückblick ist bereit? Höchstens einer: Jahr vor Monat vor Woche. Fenster: Jahr 26.12. bis 31.1., Monat Tag 1 bis 10 des
+   Folgemonats, Woche die Folgewoche (wie reviewCard). Bedingungen wie die früheren Karten (Jahr ab 5 Fahrten, Monat ab 2, Woche mit Bilanz).
+   Weggetippt steht in S.rcWeg ('j2026', 'm2026-12', 'w<Montag der Woche>'); das Öffnen allein blendet nichts aus (S.rcSeen, p.whSeen unberührt). */
+function rcHinweisAkt(){
+  if (!S.p || S.step !== 0) return null; rcArchSync();
+  const t = iso(0), d = Number(t.slice(8, 10)), mon = Number(t.slice(5, 7)), y = Number(t.slice(0, 4)), weg = S.rcWeg || {};
+  if ((mon === 12 && d >= 26) || mon === 1) { const yy = mon === 12 ? y : y - 1, k = 'j' + yy; if (!weg[k] && rcSum(rcRides(yy + '-01-01', yy + '-12-31')).n >= 5) return {k, txt:`Dein Jahresrückblick ${yy}`, on:`rcSel.y=${ja(yy)};goPg('rc-y')`}; }
+  if (d <= 10) { const pk = rcPrevMon(t.slice(0, 7)), k = 'm' + pk; if (!weg[k] && rcSum(rcRides(rcMonFrom(pk), rcMonTo(pk))).n >= 2) return {k, txt:`Dein Rückblick ${RC_MON0[Number(pk.slice(5)) - 1]}`, on:`rcSel.m='${ja(pk)}';goPg('rc-m')`}; }
+  const p = S.p, w = p.whNew, r = w && p.wh ? p.wh[w] : null;
+  if (r && w === S.wk - 1 && p.start) { const k = 'w' + wkStart(p, w); if (!weg[k]) return {k, txt:'Dein Wochenrückblick', on:`rcSel.w=${ja(w)};goPg('rc-w')`}; }
+  return null;
 }
+/* Schmale Zeile, erste Zeile der Startseite: ganze Zeile öffnet den Rückblick, daneben × zum Wegtippen. Blendet bei jedem Aufruf der
+   Startseite sanft ein (hsAnimAb wie die Werte-Reihe; ein erneutes Zeichnen setzt die Einblendung fort statt sie neu zu starten). */
+function rcHinweis(){
+  try {
+    const h = rcHinweisAkt(); if (!h) return '';
+    const an = typeof hsAnimAb === 'function' ? hsAnimAb('rc-hw') : -1;
+    return `<div class="rc-hw${an >= 0 ? ' rc-hwan' : ''}" id="rc-hw" data-rck="${esc(h.k)}"${an > 0 ? ` style="--rcv:-${Math.round(an)}ms"` : ''}><button class="rc-hwb" onclick="${h.on}"><svg class="rc-hwi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 17l3-3 2 2 3-4"/></svg><span class="rc-hwt">${h.txt}</span><span class="rc-hwp" aria-hidden="true">›</span></button><button class="rc-hwx" aria-label="Hinweis ausblenden" onclick="rcHinweisWeg('${ja(h.k)}')">${icX()}</button></div>`;
+  } catch (e) { elog(e); return ''; }
+}
+/* Wegtippen: nur die jüngsten 30 Schlüssel bleiben (Wochen kämen sonst jedes Jahr 52 dazu) */
+function rcHinweisWeg(k){ const o = {...(S.rcWeg && typeof S.rcWeg === 'object' ? S.rcWeg : {}), [k]:1}, ks = Object.keys(o); ks.slice(0, Math.max(0, ks.length - 30)).forEach(x => delete o[x]); S.rcWeg = o; save(); render(); }
+/* F89: Konfetti. Ein fest stehendes Feld über dem ganzen Bildschirm (nimmt keine Tipper an, verschiebt nichts, für Vorleseprogramme
+   unsichtbar), darin eckige Schnipsel (kleine Rechtecke und schmale Streifen) in Türkis, Blau, Navy und hellen Tönen, nie Gelb oder Rot.
+   Die Bewegung ist reines CSS (rcKfFall, nur transform und opacity); Lage, Drift, Drehung, Dauer und Verzögerung je Schnipsel setzt JS als
+   Custom Properties. Das Feld entfernt sich nach ms selbst. leicht = kurzer Auftakt des Jahresrückblicks (weniger Schnipsel, rund 1,8 s),
+   sonst rund 2,9 s über die ganze Seite. Nie zwei Felder zugleich, nichts bei „Bewegung reduzieren“. Rückgabe: true, wenn es gestartet ist. */
+let rcKonfAuf = false;
+function rcKonfetti(leicht){
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (document.getElementById('rc-kf')) return false;
+    const n = leicht ? 44 : 84, ms = leicht ? 1800 : 2900, vMax = leicht ? 350 : 800, H = Math.max(320, window.innerHeight || 0), z = (a, b) => a + Math.random() * (b - a);
+    const o = document.createElement('div'); o.id = 'rc-kf'; o.className = 'rc-kf'; o.setAttribute('aria-hidden', 'true');
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      /* gleichmäßig über die Breite verteilt (ein Streifen je Schnipsel, darin zufällig), damit keine Lücken und Haufen entstehen */
+      const x = ((i * 37 % n) + Math.random()) / n * 100, strich = i % 3 === 0, w = strich ? z(1.5, 2.5) : z(4, 6.5), ht = strich ? z(9, 14) : z(3, 5.5);
+      const d = z(0, vMax), t = Math.min(ms - d - 40, leicht ? z(1050, 1400) : z(1500, 2050)), y = leicht ? z(.45, .8) * H : H + 30;
+      h += `<i class="rc-kf${i % 5}" style="left:${x.toFixed(2)}%;width:${w.toFixed(1)}px;height:${ht.toFixed(1)}px;--y:${Math.round(y)}px;--x:${Math.round(z(-46, 46))}px;--r0:${Math.round(z(0, 180))}deg;--r:${Math.round(z(-340, 340))}deg;--k:${Math.round(z(360, 900))}deg;--d:${Math.round(d)}ms;--t:${Math.round(t)}ms"></i>`;
+    }
+    o.innerHTML = h; document.body.appendChild(o); setTimeout(() => { try { o.remove(); } catch (e) { elog(e); } }, ms);
+    return true;
+  } catch (e) { elog(e); return false; }
+}
+/* Nach jedem Zeichnen (render, 49): 1. Jahresrückblick offen: einmal je Öffnen der kurze Auftakt, nicht bei jedem Neuzeichnen der offenen
+   Seite. 2. Startseite mit Jahres-Hinweis (data-rck „j<Jahr>“): Konfetti genau einmal je Jahr, Merker S.rcKonf {j2026:1}, gesetzt sobald es
+   läuft. Liegt ein Fenster davor (wnBusy, z. B. „Neu in dieser Version“) oder ist die App im Hintergrund, wartet es auf das nächste Zeichnen. */
+function rcKonfNach(){
+  try {
+    if (!S.p || S.step !== 0) { rcKonfAuf = false; return; }
+    const jahr = pg === 'rc-y' && !!document.querySelector('#fx-rgk.rg-kopf');
+    if (!jahr) rcKonfAuf = false;
+    if (document.hidden || (typeof wnBusy === 'function' && wnBusy())) return;
+    if (jahr) { if (!rcKonfAuf) { rcKonfAuf = true; rcKonfetti(true); } return; }
+    const el = document.getElementById('rc-hw'), k = el ? el.getAttribute('data-rck') || '' : '';
+    if (!/^j\d{4}$/.test(k) || (S.rcKonf && S.rcKonf[k])) return;
+    if (rcKonfetti(false)) { const m = {...(S.rcKonf && typeof S.rcKonf === 'object' ? S.rcKonf : {}), [k]:1}, ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 10)).forEach(x => delete m[x]); S.rcKonf = m; save(); }
+  } catch (e) { elog(e); }
+}
+/* „Wusstest du schon?“ (rchinweis): steht gerade ein Hinweis oben, dorthin; sonst zur Liste aller Rückblicke unter Status */
+function rcHinweisDyk(){ let h = null; try { h = rcHinweisAkt(); } catch (e) { elog(e); } if (h) { navGo(); dykFocus('rc-hw'); } else { navGo('state'); goPg('rc'); } }
 function rcDone(k, keep){ S.rcSeen = {...(S.rcSeen || {}), [k]:1}; save(); if (!keep) render(); }
 const RC_PAGES = {rc:() => rcPage(), 'rc-w':() => rcWeekPage(), 'rc-m':() => { rcArchSync(); return rcMonth(rcSel.m || rcPrevMon(iso(0).slice(0, 7))); }, 'rc-y':() => { rcArchSync(); return rcYear(rcSel.y || Number(iso(0).slice(0, 4))); }};
 const RC_T = {rc:'Rückblicke', 'rc-w':'Wochenrückblick', 'rc-m':'Monatsrückblick', 'rc-y':'Jahresrückblick'};

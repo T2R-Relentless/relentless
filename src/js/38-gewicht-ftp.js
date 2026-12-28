@@ -96,6 +96,26 @@ function wfHist(){
   S.wf = L; return L;
 }
 const wfLast = () => { const H = wfHist(); return H.length ? H[H.length - 1] : null; };
+/* F89: Gewicht aus Onboarding, Plan-Bearbeitung oder Planwechsel in den Verlauf übernehmen. Läuft vor jedem Speichern (save).
+   Weicht das eingegebene Profilgewicht vom letzten Verlaufseintrag ab, kommt ein Eintrag mit heutigem Datum dazu (sy: aus dem Abgleich,
+   FTP wie im letzten Eintrag). Steht derselbe Wert schon als letzter im Verlauf, passiert nichts: weder beim ersten Laden noch nach dem
+   Einspielen einer Sicherung entsteht ein Scheineintrag. Ein geschätztes Gewicht (Standardwert) ist kein Beleg und wird nicht eingetragen.
+   Ein noch nicht angelegter Verlauf wird hier nicht angelegt. S.wfOk: Tag, ab dem der Abgleich läuft (siehe mmKgInfo).
+   Nur Funktionsdeklarationen und iso: save() kann vor dieser Stelle im Skript laufen. */
+function wfSyncKg(){
+  const p = S && S.p; if (!p || typeof p !== 'object') return false;
+  if (!S.wfOk) S.wfOk = iso(0);
+  if (!Array.isArray(S.wf)) return false;
+  const r1 = v => Math.round(Number(v) * 10) / 10, kg = r1(p.weight); if (!(kg >= 30 && kg <= 200) || hkDerive(p).kgHk === 'geschaetzt') return false;
+  const t = iso(0), H = S.wf; let L = null, V = null, ftp = 0;
+  H.forEach(h => { if (!h || typeof h !== 'object') return; if (h.ftp > 0 && h.d && h.d <= t) ftp = h.ftp; if (h.kg > 0 && h.d && (!L || h.d >= L.d)) { V = L; L = h; } });
+  if (L && r1(L.kg) === kg) return false;
+  /* Am selben Tag erneut geändert (z. B. Planwechsel hin und zurück): den Abgleich-Eintrag von heute anpassen statt einen zweiten anzulegen */
+  if (L && L.sy && L.d === t) { if (V && r1(V.kg) === kg) H.splice(H.indexOf(L), 1); else { L.kg = kg; L.at = Date.now(); } return true; }
+  H.push({d:t, at:Date.now(), ftp, kg, sy:1});
+  if (H.length > 400) S.wf = H.slice(-400);
+  return true;
+}
 /* Untertitel in den Einstellungen */
 function wfSub(){
   const c = wfCur(); if (!c.kg && !c.ftp) return 'Noch nicht eingetragen';
