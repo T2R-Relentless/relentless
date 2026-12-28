@@ -6,7 +6,7 @@
    er weg; der Ersatztext steht nur, wenn der kurze Teil durchfällt. Die Umrechnung auf das Gewicht („Für dich“) rechnet nur die App,
    erst bei der Anzeige: Sie steht nie in res.grund, wird nicht vorgelesen und geht nicht in den Verlauf.
    Vor dem Senden: Sperren in fester Reihenfolge (cwVorGes, cwVorab), und cwOhneGewicht nimmt jede Gewichtsangabe aus jedem Text. */
-const CW_NF = 5; /* Nachfragen je Faden bei Wissensfragen ohne die erweiterte Zustimmung (mit ihr CO_W5_NF) */
+const CW_NF = 5; /* frühere Runden im Paket bei Wissensfragen ohne die erweiterte Zustimmung (mit ihr CO_W5_NF) */
 const CW_TH = ['wissen', 'ernaehrung'];
 let cwFk = null;
 /* Fakten aus der Seite, einmal gelesen: Map Kennung → Eintrag */
@@ -360,8 +360,6 @@ function cwUiAlt(r, st){
 const cwLive = r => { const h = cwHin(r && r.cw, coW5L()); return h.length ? ' ' + h.join(' ') : ''; };
 /* Feste Gesundheitstexte (Absagen, Hinweise) gehen nie an den Stimmen-Dienst: dann liest die Gerätestimme alles */
 const cwNurSys = st => { const r = st && (st.st === 'antwort' || st.st === 'keine') && !st.nfErr ? st.res : null; return !!r && (!!r.cwK || r.quelle === 'absage' || (r.sicher || []).length > 0 || cwHin(r.cw, coW5L()).length > 0); };
-/* Gespräch mit einer Wissensantwort: bis zu CW_NF Nachfragen */
-const cwFdWis = st => !!st && [st.res, ...((st.faden || []).map(r => r && r.res))].some(r => r && r.typ === 'antwort' && CW_TH.includes(r.thema));
 const CW_ESS_NR = '0221 892031';
 /* Kasten für den Fall Essstörung (Fachregel 5, fester Text, wird bei Sprache vorgelesen) */
 const cwEssUi = () => { const T = CW_ESS_T[coW5L()]; return coWuBox(`<p class="text-sm" data-noi18n data-sige>${esc(T[0])}</p><p class="mt-2 text-sm font-semibold" data-noi18n data-sige>${esc(T[1]).replace(CW_ESS_NR, `<a href="tel:+49221892031" id="fx-cwtel" style="display:inline-block;box-sizing:border-box;min-height:44px;padding:12px 4px;margin:-12px -4px;line-height:20px;white-space:nowrap;color:var(--coach);text-decoration:underline">${CW_ESS_NR}</a>`)}</p><div class="mt-3 flex flex-wrap gap-2">${coWuB('coWuDrop()', 'Schließen', false)}</div>`, true); };

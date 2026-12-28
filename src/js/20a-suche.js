@@ -69,6 +69,7 @@ const SR_SYN = [
   [['logbook', 'lbf', 'lbfx', 'route'], 'logbuch logbook fahrten rides history verlauf filter sortieren sort'],
   [['set-priv'], 'datenschutz privacy statistik tracking'],
   [['wvor', 'wnach', 'fuel', 'w-calc', 'w-waehrend'], 'essen ernaehrung food nutrition kohlenhydrate carbs riegel gel trinken'],
+  [['pmor'], 'morgens morning ruhepuls puls resting heart rate hr hfv hrv schlaf sleep manuell eintragen eingeben von hand enter manually'],
   [['hg', 'hgab'], 'schlaf sleep hfv hrv ruhepuls body battery stress'],
   [['commute'], 'arbeitsweg commute arbeit'],
   [['hs', 'hsl', 'hswg'], 'startseite home heute karten widgets gross groesse darstellung verlauf balken bereitschaft'],
@@ -126,6 +127,7 @@ function srIndex(){
     testsOn(p) && testWeeks(p).length ? ['ms', 'Fitness-Checks', 'Messen deinen Stand, danach passt die App die Werte an.'] : null, cycOn(p) ? ['cycle', 'Zyklus', 'Training passend zu deinem Zyklus'] : null,
     ['exp-ics', 'Kalender', 'Einheiten in deinen Kalender übernehmen', 'export'], ['exp-zwo', 'Zwift', 'Workouts für Zwift als Datei', 'export'], ['exp-fit', 'Garmin-Gerät', 'Workouts aufs Garmin-Gerät laden', 'export']];
   pgs.filter(Boolean).forEach(([k, t, s, par]) => add(k, 'pg', t, s, () => { navGo('more'); if (par) goPg(par); goPg(k); }, par || k));
+  add('pmor', 'pg', 'Morgenwerte', 'Ruhepuls, HFV und Schlaf selbst eintragen', () => { navGo('state'); goPg('shg'); goPg('pmor'); }, 'hg');
   /* Wissen: Gruppe wählen, Abschnitt aufklappen und hervorheben */
   WGRP.forEach(g => g[2].forEach(id => { const w = SR_W[id]; if (w) add(id, 'w', w[0], id === 'w-supp' && kofJung(S.p) ? 'Worauf du achten solltest' : w[1], () => coFnWissen(id), 'science'); }));
   /* Übungen mit Grafik */
