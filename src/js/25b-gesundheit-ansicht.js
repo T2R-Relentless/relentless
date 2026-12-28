@@ -448,10 +448,15 @@ function hgWiderrufUi(){
   return `<div class="mt-3 p-3 text-sm" id="fx-hgwask" tabindex="-1" role="alertdialog" aria-label="Zustimmung widerrufen" style="border:1px solid #c0392b"><p class="text-sm font-semibold">Zustimmung widerrufen und Gesundheitswerte löschen?</p><p class="mt-1 text-sm">Die App löscht alle Gesundheitswerte aus Garmin auf diesem Gerät, auch in den automatischen Schnappschüssen, und holt keine neuen. An den KI-Coach geht dann nichts mehr dazu. Deine Fahrten und die Garmin-Verbindung bleiben. Früher gespeicherte Sicherungsdateien enthalten die Werte weiter.</p>
     <div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto" style="min-height:44px;background:#c0392b;border-color:#c0392b;color:#fff!important" onclick="hgWeg2()">Ja, löschen</button><button class="ghost" style="min-height:44px" onclick="hgWNein()">Abbrechen</button></div></div>`;
 }
+/* Zeile zu den von Hand eingetragenen Morgenwerten (Unterseite pmor); steht in jedem Zustand der Seite, auch ohne Garmin */
+function hgHandZeile(oben){
+  const x = (S.mo || {})[lstr(new Date())] || {}, da = !!(x.hr || x.hrv || x.sleep);
+  return `<div class="mlist ${oben ? 'mb-4' : 'mt-4'}" id="fx-hghand">${ppRow('pmor', da ? 'Für heute eingetragen' : 'Ruhepuls, HFV und Schlaf selbst eintragen', '')}</div>`;
+}
 function hgSeite(){
   const kopf = '<p class="text-sm" style="color:var(--mute)">Schlaf, Herzfrequenz-Variabilität (HFV) und Ruhepuls aus Garmin Connect, verglichen mit deinem eigenen Normalbereich. Daraus entsteht eine Einschätzung für heute: Bereit, Eher ruhig oder Erholung zuerst. Dazu zeigt die App weitere Werte von Garmin wie Schlafphasen, Body Battery, Stress und Intensitätsminuten, nur zur Ansicht.</p>';
-  if (gmInClaude()) return `<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-2 text-sm">Die Gesundheitsdaten gibt es nur in der Web-App. In der Claude-Desktop-App holt die Erweiterung nur Fahrten.</p></section>`;
-  if (!hgOk()) return `<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-3 font-semibold">Bevor du zustimmst</p>${hgHinweisBox()}
+  if (gmInClaude()) return `${hgHandZeile(true)}<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-2 text-sm">Die Gesundheitsdaten gibt es nur in der Web-App. In der Claude-Desktop-App holt die Erweiterung nur Fahrten.</p></section>`;
+  if (!hgOk()) return `${hgHandZeile(true)}<section class="panel p-4" id="fx-hg">${kopf}<p class="mt-3 font-semibold">Bevor du zustimmst</p>${hgHinweisBox()}
     <p class="mt-2 text-sm" style="color:var(--mute)">Die App liest nur, sie schreibt nichts in dein Garmin-Konto. Die Zustimmung kannst du hier jederzeit widerrufen, dann löscht die App die Werte.</p>
     <button id="hgJaB" class="btn mt-3 !w-auto" style="min-height:44px" onclick="hgJa()">Einverstanden, Werte holen</button>${gmMode() === 'web' ? '' : '<p class="mt-2 text-sm">Garmin ist noch nicht verbunden. Nach der Zustimmung verbindest du Garmin unter Mehr → Garmin Connect.</p>'}</section>${hgErkl()}`;
   const h = hgSt(), r = hgHeute(), hat = hgHat2(h.d, r.tag), gegen = hgGegen();
@@ -463,7 +468,7 @@ function hgSeite(){
   /* Verlauf der Kernwerte aufklappbar (zugeklappt), damit die Seite kürzer bleibt; id bleibt fx-hgverl */
   const verl = hatW ? `<details class="wsec panel mt-4" id="fx-hgverl"${hgAuf.v ? ' open' : ''} ontoggle="hgAuf['v']=this.open"><summary style="min-height:44px"><span class="font-semibold">Verlauf</span><span class="wchev" aria-hidden="true">${svgI('<path d="M6 9l6 6 6-6"/>', 18)}</span></summary><div class="px-4 pb-4">${hgRngUi()}${hgVerlaeufe(HG_KERN)}</div></details>` : '';
   const ds = `<section class="panel p-4 mt-4" id="fx-hgds"><p class="font-semibold">Deine Daten</p>${infoK('Was passiert mit meinen Werten?', hgHinweisBox())}${hgKiSchalter('fx-hgki')}${hgWiderrufUi()}</section>`;
-  return oben + hgNeuHinweis() + kern + verl + hgAbSchlaf() + hgAbBb() + hgAbAkt() + hgErkl() + ds;
+  return oben + hgHandZeile() + hgNeuHinweis() + kern + verl + hgAbSchlaf() + hgAbBb() + hgAbAkt() + hgErkl() + ds;
 }
 /* ---------- F57: weitere Werte in aufklappbaren Abschnitten (nur Ansicht, nie in Einschätzung, Plan oder Coach-Paket) ----------
    Fachregeln: claude/garmin-gesundheit-fachregeln.md, Abschnitt F57. Keine Ampelfarben, keine Ziele, keine Garmin-Texte.
@@ -573,5 +578,5 @@ function dykHgAb(){ navGo('state'); goPg('shg'); hgAuf.b = true; render(); const
 function dykHg(){ navGo('state'); goPg('shg'); dykFocus('fx-hg', '#hgJaB'); }
 /* Zeile unter Fortschritt */
 function hgSub(){
-  try { if (!hgOk()) return 'Schlaf, HFV und Ruhepuls aus Garmin'; const r = hgHeute(); if (!r || !hgHat2(hgSt().d, r.tag)) return 'Noch keine Werte'; return r.st ? hgTitel(r, hgGegen()) : r.g === 'event' ? 'Nur Werte am Eventtag' : 'Keine Einschätzung für heute'; } catch (e) { elog(e); return ''; }
+  try { if (!hgOk()) return 'Schlaf, HFV und Ruhepuls, aus Garmin oder von Hand'; const r = hgHeute(); if (!r || !hgHat2(hgSt().d, r.tag)) return 'Noch keine Werte'; return r.st ? hgTitel(r, hgGegen()) : r.g === 'event' ? 'Nur Werte am Eventtag' : 'Keine Einschätzung für heute'; } catch (e) { elog(e); return ''; }
 }
