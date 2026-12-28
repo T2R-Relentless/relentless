@@ -367,7 +367,10 @@ test('F85 Altdaten und Hinweis: alter Stand ohne neue Felder, „Wusstest du sch
 
 /* F88: Stufengrenzen für 5 s und 1 min neu geeicht, neue Hinweise unter dem Block (f88-stufengrenzen-fachregeln). mm: Bestwerte vom 15.7.2026
    (älter als 90 Tage, damit „FTP womöglich veraltet“ nur erscheint, wo es der Fall vorsieht) */
-const rgF88 = async (d, mm, o) => { const a = await rgApp({ftp:296, weight:87, ...(d || {})}, {ohneMm:true, ftpH:[{d:'2026-01-05', v:(d && d.ftp) || 296}], ...(o || {})}); rgMm(a, 'n26', '2026-07-15', mm || {5:1200, 60:557, 300:374, 1200:331}); return a; };
+/* F89: Das Gewicht steht seit dem 5.1.2026 mit Zeitstempel im Verlauf (Beleg), es ist am Tag der Bestwerte also bekannt. Ohne Beleg käme die
+   Fußnote „Gewicht zu älteren Bestwerten nicht bekannt“ dazu; die prüft gewicht-bestwert.test.js (auch zusammen mit den F88-Hinweisen). */
+const rgF88 = async (d, mm, o) => { const a = await rgApp({ftp:296, weight:87, ...(d || {})}, {ohneMm:true, ftpH:[{d:'2026-01-05', v:(d && d.ftp) || 296}], ...(o || {})});
+  a.$(`S.wf = [{d:'2026-01-05', at:${at(2026, 1, 5)}, ftp:S.p.ftp, kg:S.p.weight}]; save()`); rgMm(a, 'n26', '2026-07-15', mm || {5:1200, 60:557, 300:374, 1200:331}); return a; };
 const rgBw = a => rgAbschn(rgJahr(a, 2026), 'Deine Bestwerte im Vergleich'), rgFn = h => (String(h).match(/<p class="rg-fn2">/g) || []).length;
 const RG_KURZ = /Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen\. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher\./, RG_KG = /Watt pro Kilogramm zählt am Berg\. In der Ebene und im Sprint zählen eher die Watt selbst\./, RG_ZUS = /; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst\./;
 test('F88 Beispiel des Nutzers (Mann, 87 kg): 5 s Ambitioniert, 1 min Hobby, 5 min Hobby, 20 min Ambitioniert, Schwelle Hobby', async () => {

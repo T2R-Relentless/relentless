@@ -231,7 +231,7 @@ const rgFtpDa = ds => { const p = S.p || {}; return (p.ftpH || []).some(h => h.d
 function rgBestD(y, from, to){
   const p = S.p || {}, kgOk = p.weight > 0, B = mmBest(from, to), V = mmBest((y - 1) + '-01-01', (y - 1) + '-12-31'), vj = rcRides((y - 1) + '-01-01', (y - 1) + '-12-31').length > 0;
   const R = [[5, 'Sekunden (Sprint)'], [60, 'Minute'], [300, 'Minuten'], [1200, 'Minuten']].map(([t, l]) => { const b = B[mmIx(t)], v = V[mmIx(t)]; if (!b || !(b.w > 0) || (t <= 60 && b.der)) return null;
-    return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, kg:kgOk ? mmKgAt(b.d) : 0, vor:v && v.w > 0 && !(t <= 60 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
+    return {t, lab:(t < 60 ? t : t / 60) + ' ' + l, kurz:mmSayT(t), w:b.w, d:b.d, /* F89: Gewicht des Bestwerts (Stempel), wie im Leistungsprofil */ kg:kgOk ? mmKgVon(b) : 0, ke:kgOk && b.ke ? 1 : 0, vor:v && v.w > 0 && !(t <= 60 && v.der) ? v.w : 0, vj:y - 1}; }).filter(Boolean);
   const ftp = !p.noPwr && p.ftp > 0 && rgFtpDa(to) ? rcFtpAt(to) : 0, ftpV = ftp && vj && rgFtpDa((y - 1) + '-12-31') ? rcFtpAt((y - 1) + '-12-31') : 0, b20 = R.find(r => r.t === 1200);
   if (ftp > 0) R.push({t:3600, lab:'Schwelle (FTP)', kurz:rgL('an der Schwelle', 'at threshold'), w:ftp, kg:kgOk ? mmKgAt(to) : 0, vor:ftpV, vj:y - 1, ftp:1});
   return {R, ftp, ftpV, /* f0: Schwelle zu Jahresbeginn nur, wenn sie da schon bekannt war (sonst kein „seit Jahresbeginn“) */
@@ -248,13 +248,15 @@ function rgBestwerte(y, from, to){
   let bi = -1; S5.forEach((s, i) => { if (s && (bi < 0 || s.f > S5[bi].f)) bi = i; }); const mitV = R.filter(r => r.vor > 0), alle = mitV.length >= 2 && mitV.length === R.length && mitV.every(r => r.w > r.vor), vorn = S5.filter(Boolean).length >= 2 && bi >= 0;
   const wo = vorn ? (R[bi].ftp ? rgL('an der Schwelle', 'at threshold') : rgL('über ', 'over ') + R[bi].kurz) : '';
   const satz = vorn ? rgT(`Am weitesten vorn bist du ${wo}${alle ? `; alle Werte liegen über ${y - 1}` : ''}.`, `You are furthest ahead ${wo}${alle ? `; all values are above ${y - 1}` : ''}.`) : alle ? rgT(`Alle Werte liegen über ${y - 1}.`, `All values are above ${y - 1}.`) : '';
-  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), kurze Bestwerte, FTP womöglich veraltet.
-     F88: Der Gewichtshinweis hat die niedrigste Priorität und entfällt, wenn schon drei Absätze stehen */
-  const kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
+  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), geschätztes Gewicht (F89), kurze Bestwerte, FTP
+     womöglich veraltet. F89: Die Fußnote zum geschätzten Gewicht fällt nie weg (sonst stünde geschätztes W/kg ohne Kennzeichnung); stehen
+     sonst schon drei, weicht der Hinweis zu den kurzen Bestwerten (der Hinweis auf eine veraltete FTP ist der wichtigere). F88: Der allgemeine Gewichtshinweis hat die niedrigste Priorität. */
+  const kgFn = mmKgFn(R), kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
   const hin = [D.kgOk ? rgT(`Stufen für ${wer[0]} nach der Erfahrungstabelle von Allen, Coggan und McGregor${kurz ? '; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst' : ''}.`, `Levels for ${wer[1]} from the experience-based table by Allen, Coggan and McGregor${kurz ? '; sprint and 1 minute adjusted to ride data from riders with power meters' : ''}.`)
       + (D.alter >= 40 ? ' Die Skala kennt kein Alter. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt.' : '') : 'Mit deinem Gewicht ordnet die App deine Werte in Stufen ein (Einstellungen → Gewicht und FTP).',
-    kurz && D.kgOk ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
-    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean);
+    kgFn ? rgT(kgFn, kgFn) : '',
+    kurz && D.kgOk && !(kgFn && D.alt) ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
+    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean).slice(0, 3);
   if (schwer && hin.length < 3) hin.push('Watt pro Kilogramm zählt am Berg. In der Ebene und im Sprint zählen eher die Watt selbst.');
   return rgDk('Deine Bestwerte im Vergleich', kopf + (D.kgOk ? rgStufenKopf() : '') + R.map(r => rgLeiter(r, g)).join('') + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + hin.map(t => `<p class="rg-fn2">${t}</p>`).join(''));
 }
@@ -340,9 +342,9 @@ function rgWochenVgl(mk, to, rides, vorR){
 /* ---------- Monat: Bestwert mit Skala (nur wenn es im Monat eine neue Bestleistung gab) ---------- */
 function rgBestMonat(from, to){
   const P = rcPrs(from, to).filter(q => q.w > 0); if (!P.length) return ''; const q = P.reduce((a, b) => (b.was > 0 ? b.w / b.was : 1) > (a.was > 0 ? a.w / a.was : 1) ? b : a), m = /^m(m?)(\d+)$/.exec(String(q.k || '')); if (!m) return '';
-  const t = m[1] ? +m[2] : +m[2] * 60, p = S.p || {}, kg = p.weight > 0 ? mmKgAt(q.day) : 0, g = cmpGroup(p), st = kg ? rgStufe(q.w / kg, t, g) : null, zeit = mmSayT(t);
+  const t = m[1] ? +m[2] : +m[2] * 60, p = S.p || {}, kt = p.weight > 0 ? mmKgTag({kg:q.kg, ke:q.ke, day:q.day}) : {kg:0, ke:0} /* F89 */, kg = kt.kg, kgFn = mmKgFn([kt]), g = cmpGroup(p), st = kg ? rgStufe(q.w / kg, t, g) : null, zeit = mmSayT(t);
   return rgDk('Dein Bestwert des Monats', `<p class="rg-kl2">${rgT(`${zeit} am ${rgTag(q.day)}`, `${zeit} on ${rgTag(q.day)}`)}</p><div class="mt-2">${rgGross(rgT(rgN(q.w), rgN(q.w)), rgT('W', 'W'), 'rg-um')}</div>` + (st ? rgStufenKopf(st.i === 0) : '') + rgLeiter({lab:rgT(zeit, zeit), w:q.w, kg, t}, g)
-    + (q.was > 0 && q.w > q.was ? `<p class="mt-4 text-sm rg-sub">${rgT(`${rgN(q.w - q.was)} W mehr als dein alter Bestwert.`, `${rgN(q.w - q.was)} W more than your previous best.`)}</p>` : ''));
+    + (q.was > 0 && q.w > q.was ? `<p class="mt-4 text-sm rg-sub">${rgT(`${rgN(q.w - q.was)} W mehr als dein alter Bestwert.`, `${rgN(q.w - q.was)} W more than your previous best.`)}</p>` : '') + (kgFn ? `<p class="rg-fn2">${rgT(kgFn, kgFn)}</p>` : ''));
 }
 /* „Wusstest du schon?“ und Neuigkeiten: zum Jahresrückblick, Fokus auf dem Kopf */
 function rgDyk(){ rcArchSync(); const J = [...new Set((S.arch || []).map(a => +a.d.slice(0, 4)))].sort(), y = +iso(0).slice(0, 4); rcSel.y = J.includes(y) || !J.length ? y : J[J.length - 1]; navGo('state'); goPg('rc'); goPg('rc-y'); dykFocus('fx-rgk'); }

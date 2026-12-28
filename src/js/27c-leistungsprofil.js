@@ -55,19 +55,84 @@ function mmCalc(r){
   if (d5 && m1 && d5 > 2.2 * m1 && d15 && d5 > 1.5 * d15) rec.q = 'r';
   return rec;
 }
-/* Gewicht am Tag der Fahrt aus dem Verlauf Gewicht und FTP (F7), sonst das aktuelle Gewicht */
-function mmKgAt(day){
-  let H = []; try { H = (typeof wfHist === 'function' ? wfHist() : []).filter(h => h && h.kg > 0 && h.d).sort((a, b) => a.d.localeCompare(b.d)); } catch (e) { elog(e); }
-  let kg = 0; H.forEach(h => { if (h.d <= day) kg = h.kg; });
+/* Gewicht am Tag der Fahrt aus dem Verlauf Gewicht und FTP (F7), sonst das aktuelle Gewicht.
+   F89: {kg, ke}. Beleg ist nur ein echter Eintrag (at > 0, nicht nachgetragen: back). Reihenfolge: letzter Beleg bis zum Tag; sonst wie
+   bisher der letzte Eintrag bis zum Tag, der früheste Eintrag, das aktuelle Gewicht. ke = 1 (geschätzt), wenn kein Beleg bis zum Tag
+   vorliegt. Ausnahme: Ab S.wfOk hält wfSyncKg den Verlauf mit dem Profilgewicht gleich, ein eingegebenes Gewicht gilt dann als bekannt.
+   Liest nur: Ohne Verlauf gilt das aktuelle Gewicht (die Erstbefüllung in wfHist trüge dasselbe Gewicht auf alle Tage).
+   Einträge der Erstbefüllung mit dem nie eingegebenen Standardgewicht (wfStdKg) zählen nicht, weder als Beleg noch als Rückfall. */
+function mmKgInfo(day){
+  let H = []; try { H = (Array.isArray(S.wf) ? S.wf : []).filter(h => h && h.kg > 0 && h.d && !wfStdKg(h)).sort((a, b) => a.d.localeCompare(b.d)); } catch (e) { elog(e); }
+  let bel = 0, kg = 0; H.forEach(h => { if (h.d <= day) { kg = h.kg; if (h.at > 0 && !h.back) bel = h.kg; } });
+  if (bel) return {kg:bel, ke:0};
   if (!kg && H.length) kg = H[0].kg;
-  return kg || kgOf(S.p || S.d || {});
+  const q = S.p || S.d || {}; let est = true; try { est = !(q.weight > 0) || hkKgEst(q); } catch (e) { elog(e); }
+  return {kg:kg || kgOf(q), ke:!est && day >= (S.wfOk || iso(0)) ? 0 : 1};
+}
+function mmKgAt(day){ return mmKgInfo(day).kg; }
+/* F89: Gewicht zu einem Bestwert (S.mm, S.pb, e.pr, Zeile aus mmBest): eigener Stempel, sonst Stempel der Fahrt (id) bzw. einer Fahrt
+   desselben Tages, sonst das Gewicht am Tag. Alle Anzeigen von W/kg aus Bestwerten rechnen hiermit.
+   Eingefroren ist nur ein belegter Stempel. Ein geschätzter (ke) wird bei jedem Lesen über mmKgInfo neu aufgelöst: Es gilt das beste
+   heute bekannte Gewicht für den Tag, ein nie eingegebenes Standardgewicht gewinnt nicht gegen ein später bekanntes. */
+function mmKgTag(e){
+  const r1 = v => Math.round(v * 10) / 10; if (!e) return {kg:0, ke:0};
+  const day = e.d || e.day, live = s => { if (day) { const i = mmKgInfo(day); if (i.kg > 0) return {kg:r1(i.kg), ke:i.ke ? 1 : 0}; } return {kg:s.kg, ke:1}; };
+  if (e.kg > 0) return e.ke ? live(e) : {kg:e.kg, ke:0};
+  const M = S.mm || {}, st = r => r && typeof r === 'object' && r.kg > 0 && (!day || r.d === day);
+  let r = e.id && st(M[e.id]) ? M[e.id] : null; if (!r && day && !e.v) r = Object.values(M).find(st) || null;
+  if (r) return r.ke ? live(r) : {kg:r.kg, ke:0};
+  if (!day) return {kg:0, ke:0}; const i = mmKgInfo(day); return {kg:r1(i.kg), ke:i.ke};
+}
+/* F89: Gewicht am heutigen Tag eingetragen oder berichtigt (wfSave, wfSyncKg): Bestwerte von Fahrten dieses Tages rechnen mit dem neuen
+   Wert, auch wenn die Fahrt vor dem Eintrag eingelesen wurde (Tippfehler, Wiegen nach der Fahrt). Stempel anderer Tage bleiben. */
+function mmKgHeute(t){
+  let n = 0;
+  try {
+    t = t || iso(0); const i = mmKgInfo(t), kg = Math.round(i.kg * 10) / 10; if (!(kg > 0)) return 0;
+    const neu = (o, tag) => { if (!o || typeof o !== 'object' || tag !== t || !(o.kg > 0) || (o.kg === kg && !o.ke === !i.ke)) return; o.kg = kg; if (i.ke) o.ke = 1; else delete o.ke; n++; };
+    Object.values(S.mm && typeof S.mm === 'object' ? S.mm : {}).forEach(r => neu(r, r && r.d));
+    Object.values(S.pb && typeof S.pb === 'object' ? S.pb : {}).forEach(s => neu(s, s && s.day));
+    const pr = (e, tag) => { if (e && Array.isArray(e.pr)) e.pr.forEach(r => neu(r, tag)); };
+    const p = S.p || {}; Object.values(p.exe && typeof p.exe === 'object' ? p.exe : {}).forEach(e => pr(e, e && e.a && e.a.day));
+    Object.values(p.exeP && typeof p.exeP === 'object' ? p.exeP : {}).forEach(L => (Array.isArray(L) ? L : []).forEach(e => pr(e, e && e.a && e.a.day)));
+    Object.values(p.extra && typeof p.extra === 'object' ? p.extra : {}).forEach(e => pr(e, e && e.day));
+  } catch (e) { elog(e); }
+  return n;
+}
+function mmKgVon(e){ return mmKgTag(e).kg; }
+/* F89: Fußnote, wenn mindestens ein gezeigter Bestwert mit geschätztem Gewicht gerechnet ist (L: Einträge mit kg und ke). Geschützte Leerzeichen
+   (als Zeichen, kein HTML), damit „kg.“ nicht allein in die nächste Zeile rutscht. */
+function mmKgFn(L){
+  const K = [...new Set((L || []).filter(b => b && b.ke && b.kg > 0).map(b => b.kg))].sort((a, b) => a - b); if (!K.length) return '';
+  const z = v => mmNum(v, v % 1 ? 1 : 0), x = K.length > 1 ? z(K[0]) + wkL('\u00a0bis\u00a0', '\u00a0to\u00a0') + z(K[K.length - 1]) : z(K[0]);
+  return wkL(`Gewicht zu einzelnen Bestwerten nicht bekannt, gerechnet mit\u00a0${x}\u00a0kg.`, `Weight for some bests unknown, calculated with\u00a0${x}\u00a0kg.`);
+}
+/* F89: Stempel nachtragen, beim Laden und nach dem Einspielen einer Sicherung (je Zustand einmal). Nichts wird gelöscht oder
+   überschrieben: fehlende kg an S.mm und S.pb kommen aus dem Gewicht am Tag; vorhandene Stempel aus der Zeit vor F89 bekommen einmalig
+   (S.mmKe) das Kennzeichen ke, wenn es zu ihrem Tag keinen Beleg gibt. Ein zweiter Lauf ändert nichts. */
+let mmMigRef = null;
+function mmMig(){
+  if (mmMigRef === S) return 0; mmMigRef = S; let n = 0;
+  try {
+    const memo = {}, inf = d => memo[d] || (memo[d] = mmKgInfo(d)), alt = !S.mmKe;
+    Object.values(S.mm && typeof S.mm === 'object' ? S.mm : {}).forEach(r => { if (!r || typeof r !== 'object' || !r.d) return;
+      if (!(r.kg > 0)) { const i = inf(r.d); if (i.kg > 0) { r.kg = Math.round(i.kg * 10) / 10; if (i.ke) r.ke = 1; n++; } }
+      else if (alt && !r.ke && inf(r.d).ke) { r.ke = 1; n++; } });
+    Object.values(S.pb && typeof S.pb === 'object' ? S.pb : {}).forEach(s => { if (!s || typeof s !== 'object' || !(s.w > 0) || s.kg > 0 || !s.day) return;
+      const i = mmKgTag(s); if (i.kg > 0) { s.kg = i.kg; if (i.ke) s.ke = 1; n++; } });
+    if (alt) { S.mmKe = 1; if (S.mm && Object.keys(S.mm).length) n++; }
+  } catch (e) { elog(e); }
+  return n;
 }
 function mmPrune(){ const ks = Object.keys(S.mm || {}); if (ks.length <= MM_MAX) return; ks.sort((a, b) => String(S.mm[a].d).localeCompare(String(S.mm[b].d))).slice(0, ks.length - MM_MAX).forEach(k => { delete S.mm[k]; }); }
 function mmPut(id, rec, meta){
   if (!id || !rec) return null; S.mm = S.mm && typeof S.mm === 'object' ? S.mm : {};
   const old = S.mm[id] || {}, day = (meta && (meta.day || meta.d)) || old.d || iso(0);
-  const o = {d:day, n:String((meta && meta.n) || old.n || 'Radfahrt').slice(0, 50), kg:Math.round(mmKgAt(day) * 10) / 10, v:rec.v, o:rec.o || null, s:rec.s || 'f'};
-  if (rec.q) o.q = rec.q; if (old.x) o.x = 1; if (old.ok) o.ok = 1;
+  /* F89: Wird derselbe Bestwert (gleiche Fahrt, gleicher Tag) nur neu berechnet, bleibt ein belegtes Gewicht stehen; ein geschätztes
+     wird neu aufgelöst (bestes heute bekanntes Gewicht für den Tag, siehe mmKgTag) */
+  const ki = old.kg > 0 && old.d === day && !old.ke ? {kg:old.kg, ke:0} : mmKgInfo(day);
+  const o = {d:day, n:String((meta && meta.n) || old.n || 'Radfahrt').slice(0, 50), kg:Math.round(ki.kg * 10) / 10, v:rec.v, o:rec.o || null, s:rec.s || 'f'};
+  if (ki.ke) o.ke = 1; if (rec.q) o.q = rec.q; if (old.x) o.x = 1; if (old.ok) o.ok = 1;
   S.mm[id] = o; mmPrune(); return o;
 }
 /* Beim Einlesen einer Fahrt (summarize) und beim Nachladen von Garmin */
@@ -85,7 +150,7 @@ function mmSeed(){
   return add;
 }
 let mmSeeded = false;
-function mmAll(){ if (!mmSeeded) { mmSeeded = true; if (mmSeed()) setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0); } return S.mm || {}; }
+function mmAll(){ let n = 0; if (!mmSeeded) { mmSeeded = true; n = mmSeed(); } if (mmMigRef !== S) n += mmMig(); if (n) setTimeout(() => { try { save(); } catch (e) { elog(e); } }, 0); return S.mm || {}; }
 
 /* ---------- Zeiträume und Bestwerte ---------- */
 let mmPer = '8w', mmUnit = 'w', mmView = 'net', mmSel = null, mmCf = '', mmCt = '';
@@ -100,9 +165,9 @@ const mmPerL = k => ({'8w':wkL('Letzte 8 Wochen', 'Last 8 weeks'), season:wkL('D
 /* Zählt der Wert an Stelle i dieser Fahrt? Ausgeschlossen: ganze Fahrt (x), markierte kurze Werte (q:'r' ohne Bestätigung) */
 const mmCounts = (rec, i) => !!rec && !rec.x && rec.v && rec.v[i] > 0 && !(rec.q === 'r' && !rec.ok && MM_D[i] < 30);
 function mmBest(from, to, opt){
-  const all = mmAll(), out = MM_D.map(() => null), skip = opt && opt.skip;
+  const all = mmAll(), out = MM_D.map(() => null), skip = opt && opt.skip, kgM = {};
   Object.entries(all).forEach(([id, r]) => { if (!r || !r.d || r.d < from || r.d > to || id === skip) return;
-    MM_D.forEach((t, i) => { if (!mmCounts(r, i)) return; const w = r.v[i]; if (!out[i] || w > out[i].w) out[i] = {w, id, d:r.d, n:r.n, kg:r.kg || mmKgAt(r.d), o:r.o ? r.o[i] : null, s:r.s}; }); });
+    MM_D.forEach((t, i) => { if (!mmCounts(r, i)) return; const w = r.v[i]; if (!out[i] || w > out[i].w) { const k = kgM[id] || (kgM[id] = mmKgTag(r)); out[i] = {w, id, d:r.d, n:r.n, kg:k.kg, ke:k.ke, o:r.o ? r.o[i] : null, s:r.s}; } }); });
   /* Keine unmöglichen Kurven: Wer über D' eine Leistung gehalten hat, hat sie über jede Dauer D, die D' ganzzahlig teilt,
      mindestens ebenso gehalten (D' in k Stücke der Länge D zerlegen, eines davon liegt mindestens beim Mittel). Gilt nur für
      Vielfache. Nötig, solange Fahrten nur Teilwerte haben (1, 5, 20, 60 min aus der Zusammenfassung). Markiert als „abgeleitet“. */
@@ -220,6 +285,8 @@ function mmCats(B, g){
 }
 /* Fahrertyp aus den vier Kategorien mit Tabellen (Sprint, Angriff, VO2max, Schwelle) und dem Gewicht */
 function mmType(C, kg){
+  /* F89: Grenze Kletterer/Zeitfahrer mit dem Gewicht des Schwellen-Bestwerts (wie dessen W/kg), sonst mit dem übergebenen Gewicht */
+  try { const kb = C && C.thr && C.thr.b ? mmKgVon(C.thr.b) : 0; if (kb > 0) kg = kb; } catch (e) { elog(e); }
   const ks = ['spr', 'att', 'vo2', 'thr'].filter(k => C[k] && C[k].sc != null); if (ks.length < 3) return null;
   const sc = k => C[k].sc, top = ks.reduce((a, b) => sc(b) > sc(a) ? b : a), low = ks.reduce((a, b) => sc(b) < sc(a) ? b : a), spread = sc(top) - sc(low);
   const R = {spr:wkL('5 bis 15 Sekunden', '5 to 15 seconds'), att:wkL('30 Sekunden bis 1 Minute', '30 seconds to 1 minute'), vo2:wkL('3 bis 5 Minuten', '3 to 5 minutes'), thr:wkL('20 bis 60 Minuten', '20 to 60 minutes')};
@@ -367,7 +434,7 @@ function mmPage(){
   const head = `<section class="panel p-4" id="fx-mm" data-noi18n>${T ? `<p class="hd text-lg font-semibold">${esc(T.name)}</p><p class="mt-1 text-sm">${esc(T.txt.replace(/^[^:]+:\s*/, ''))}</p>` : `<p class="text-sm" style="color:var(--mute)">${wkL('Für den Fahrertyp braucht die App Bestwerte über kurze und lange Dauern.', 'For your rider type the app needs best efforts over short and long durations.')}</p>`}
     <div class="mt-3">${tabs}${cust}</div>${sw}${partT}${chart}${naT}
     <p class="sr-only">${esc(say)}</p></section>`;
-  return head + mmCatsUi(C) + mmFtpUi() + mmFillUi() + mmInfo();
+  return head + mmCatsUi(C, B) + mmFtpUi() + mmFillUi() + mmInfo();
 }
 /* Antippen einer Achse: Wert, W/kg, Datum, Fahrt, Veränderung gegenüber vor 8 Wochen */
 function mmDetail(B, prev){
@@ -380,7 +447,7 @@ function mmDetail(B, prev){
   const derT = b.der ? `${fnStern(`${wkL(`Abgeleitet: Über ${mmLbl(b.der)} bist du ${b.w} W gefahren, über ${mmLbl(t)} also mindestens so viel. Der genaue Wert fehlt, weil die Fahrt nur Teilwerte hat.`, `Derived: you rode ${b.w} W for ${mmLbl(b.der)}, so at least as much for ${mmLbl(t)}. The exact value is missing because the ride only has partial values.`)}`)}` : '';
   return `<div class="mm-box mt-2 p-3 text-sm"><p><b>${mmLbl(t)}: ${b.w} W</b>${b.der ? fnMark() : ''} · ${mmNum(b.w / (b.kg || 75), 2)} W/kg</p><p class="mt-1">${mmDay(b.d)}${at}, <button class="underline" style="color:var(--teal);background:none;border:0;padding:0;min-height:32px" onclick="lbOpenRide('${ja(b.id)}')">${esc(b.n)}</button></p>${derT}<p class="mt-1" style="color:var(--mute)">${chT}</p></div>`;
 }
-function mmCatsUi(C){
+function mmCatsUi(C, B){
   const rows = MM_CAT.map(c => { const x = C[c.k], nm = wkL(c.l[0], c.l[1]);
     if (!x) return `<div class="mm-cat"><div class="flex items-baseline gap-2"><span class="font-semibold">${nm}</span><span class="text-xs" style="color:var(--mute)">${c.r[0]}</span></div><p class="mt-1 text-xs" style="color:var(--mute)">${c.k === 'end' ? wkL('Braucht eine Fahrt über 90 Minuten mit Leistungsdaten.', 'Needs a ride over 90 minutes with power data.') : wkL('Noch kein Wert.', 'No value yet.')}</p></div>`;
     const lv = MM_LV[x.lv - 1], val = c.k === 'end' ? `${Math.round(x.rr * 100)} % FTP` : `${x.w} W · ${mmNum(x.wkg, 1)} W/kg`;
@@ -388,7 +455,7 @@ function mmCatsUi(C){
       <div class="mt-1 flex items-center gap-2">${mmSeg(x.lv)}<span class="text-xs" aria-label="${esc(wkL('Stufe', 'Level') + ' ' + x.lv + ' ' + wkL('von 6', 'of 6'))}">${wkL('Stufe', 'Level')} ${x.lv}/6 · ${esc(wkL(lv[0], lv[1]))}</span></div>
       ${x.note ? `<p class="text-xs" style="color:var(--mute)">${esc(x.note)}</p>` : ''}<p class="mt-1 text-xs">${esc(wkL(MM_TIP[c.k][0], MM_TIP[c.k][1]))}</p></div>`; }).join('');
   const g = mmG(), gT = g === 'm' ? wkL('Männer', 'men') : g === 'f' ? wkL('Frauen', 'women') : wkL('Erwachsene allgemein (Mittel aus Männern und Frauen)', 'adults in general (average of men and women)');
-  return `<section class="panel mt-3 p-4" id="fx-mmcat" data-noi18n><p class="hd text-lg font-semibold">${wkL('Stärken und Trainingshinweise', 'Strengths and training tips')}</p>${infoK(wkL('Wie werden die Stufen bestimmt?', 'How are the levels determined?'), `${wkL('Stufen 1–6 nach W/kg im gewählten Zeitraum, Vergleichsgruppe: ', 'Levels 1–6 by W/kg in the selected period, comparison group: ')}${gT}. ${wkL('Ausdauer: Anteil deiner FTP, den du über 2 Stunden hältst.', 'Endurance: share of your FTP you hold over 2 hours.')}`)}<div class="mt-2">${rows}</div></section>`;
+  return `<section class="panel mt-3 p-4" id="fx-mmcat" data-noi18n><p class="hd text-lg font-semibold">${wkL('Stärken und Trainingshinweise', 'Strengths and training tips')}</p>${infoK(wkL('Wie werden die Stufen bestimmt?', 'How are the levels determined?'), `${wkL('Stufen 1–6 nach W/kg im gewählten Zeitraum, Vergleichsgruppe: ', 'Levels 1–6 by W/kg in the selected period, comparison group: ')}${gT}. ${wkL('Ausdauer: Anteil deiner FTP, den du über 2 Stunden hältst.', 'Endurance: share of your FTP you hold over 2 hours.')}`)}<div class="mt-2">${rows}</div>${fnKlein(mmKgFn([...(B || []), ...Object.values(C).map(x => x && x.b)]))}</section>`;
 }
 function mmFtpUi(){
   const B = mmBest(...mmRange('8w')), est = mmFtpEst(B), cur = S.p && S.p.ftp; if (!est) return '';

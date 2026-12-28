@@ -43,8 +43,10 @@ function vzKeep(e, a){
     /* F30: Bestwerte nur je Einzelfahrt, nie über die Pause einer zusammengeführten Gruppe hinweg */
     if (sec && e.hasP && !(a.brk && a.brk.length)) {
       const prev = vzPrev(a), pr = [], cur = {}; VZ_PB.forEach(([k, W, l]) => { const v = vzBest(sec.p, W); if (!v) return; cur[k] = v; if (prev[k] && v > prev[k]) pr.push({k, l, w:v, was:prev[k]}); });
-      if (pr.length) e.pr = pr;
-      S.pb = {...(S.pb || {})}; VZ_PB.forEach(([k]) => { const v = cur[k]; if (v && (!S.pb[k] || v > S.pb[k].w) && (!prev[k] || v >= prev[k])) S.pb[k] = {w:v, day:a.day, n:a.n, id:a.id}; });
+      /* F89: Gewicht am Tag der Fahrt (Stempel der Fahrt im Leistungsprofil, sonst Verlauf), nicht das heutige */
+      let kt = {kg:0, ke:0}; try { kt = mmKgTag({id:a.id, day:a.day}); } catch (er) { elog(er); } const kgF = kt.kg > 0 ? {kg:kt.kg, ...(kt.ke ? {ke:1} : {})} : {};
+      if (pr.length) e.pr = pr.map(r => ({...r, ...kgF}));
+      S.pb = {...(S.pb || {})}; VZ_PB.forEach(([k]) => { const v = cur[k]; if (v && (!S.pb[k] || v > S.pb[k].w) && (!prev[k] || v >= prev[k])) S.pb[k] = {w:v, day:a.day, n:a.n, id:a.id, ...kgF}; });
       if (pr.length) { try { track('bestwert'); } catch (er) { elog(er); } }
     }
     /* Speicher begrenzen: Zeitreihen nur für die 40 neuesten Bewertungen */
@@ -145,11 +147,13 @@ function vzPrBadge(e){
   return `<div class="vz-pr mt-3 flex items-start gap-2 p-2.5 text-sm">${VZ_TROPHY}<span><b>${e.pr.length === 1 ? 'Neue Bestleistung' : e.pr.length + ' neue Bestleistungen'}:</b> ${top.map(r => `${r.l} <b>${r.w} W</b> <span style="opacity:.75">(vorher ${r.was} W)</span>`).join(' · ')}${more > 0 ? ` <span style="opacity:.75">(+${more} weitere)</span>` : ''}</span></div>`;
 }
 function vzPbCard(){
-  const pb = S.pb || {}, prev = vzPrev({id:null}), rows = VZ_PB.map(([k, , l]) => { const s = pb[k], v = Math.max(s ? s.w : 0, prev[k] || 0); return v ? {l, v, day:s && s.w === v ? s.day : null, id:s && s.w === v && lbHat(s.id) ? s.id : null} : null; }).filter(Boolean);
+  const pb = S.pb || {}, prev = vzPrev({id:null}), rows = VZ_PB.map(([k, , l]) => { const s = pb[k], v = Math.max(s ? s.w : 0, prev[k] || 0); return v ? {k, l, v, day:s && s.w === v ? s.day : null, id:s && s.w === v && lbHat(s.id) ? s.id : null, s:s && s.w === v ? s : null} : null; }).filter(Boolean);
   if (!rows.length) return '';
-  const kg = S.p && typeof kgOf === 'function' ? kgOf(S.p) : 0;
+  /* F89: W/kg mit dem Gewicht des Bestwerts (mmKgVon), wie Leistungsprofil und Rückblick. Bestwert aus einer Fahrt des Einstiegs: Gewicht ihres Tages */
+  const kgP = S.p && typeof kgOf === 'function' ? kgOf(S.p) : 0; try { if (typeof mmMig === 'function') mmMig(); } catch (e) { elog(e); }
+  rows.forEach(r => { r.kg = kgP; if (!kgP) return; try { const m = r.s || (r.k === 'd5' ? null : [...(S.hist || []), ...(S.man || [])].find(q => q && q[r.k] === r.v)), g = m ? mmKgTag(r.s ? r.s : {id:m.id, day:m.day || m.d}) : null; if (g && g.kg > 0) { r.kg = g.kg; r.ke = g.ke; } } catch (e) { elog(e); } });
   return `<section class="panel p-4"><div class="flex items-center gap-2"><span style="color:#b7791f">${VZ_TROPHY}</span><p class="hd text-xl font-semibold">Deine Bestwerte</p></div>
-    <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => { const g = r.id ? 'button' : 'div'; return `<${g} class="${r.id ? 'nv-k nv-o ' : ''}p-2.5" style="border:1px solid var(--line)"${r.id ? ` title="Fahrt öffnen" onclick="lbOpenRide('${ja(r.id)}')"` : ''}><span class="${r.id ? 'nv-p ' : ''}block text-xs" style="color:var(--mute)">${r.l}</span><span class="hd block text-xl font-semibold">${r.v} W</span><span class="block text-xs" style="color:var(--mute)">${kg ? f1(r.v / kg) + ' W/kg' : ''}${r.day ? (kg ? ' · ' : '') + fmt(r.day) : ''}</span></${g}>`; }).join('')}</div></section>`;
+    <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => { const g = r.id ? 'button' : 'div'; return `<${g} class="${r.id ? 'nv-k nv-o ' : ''}p-2.5" style="border:1px solid var(--line)"${r.id ? ` title="Fahrt öffnen" onclick="lbOpenRide('${ja(r.id)}')"` : ''}><span class="${r.id ? 'nv-p ' : ''}block text-xs" style="color:var(--mute)">${r.l}</span><span class="hd block text-xl font-semibold">${r.v} W</span><span class="block text-xs" style="color:var(--mute)">${r.kg ? f1(r.v / r.kg) + ' W/kg' : ''}${r.day ? (r.kg ? ' · ' : '') + fmt(r.day) : ''}</span></${g}>`; }).join('')}</div>${(t => t ? `<p class="mt-2 text-xs" style="color:var(--mute)"><span data-noi18n>${t}</span></p>` : '')(kgP && typeof mmKgFn === 'function' ? mmKgFn(rows) : '')}</section>`;
 }
 
 /* ---------- Formkurve bis zum Event (Fitness, Ermüdung, Form) ---------- */

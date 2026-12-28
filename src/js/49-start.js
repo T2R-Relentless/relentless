@@ -22,6 +22,7 @@ function render(){
   flashIdx = null; wtMerk(); fkAfter(_fk, _fs);
   try { nvhSoon(); } catch (e) { elog(e); } /* F83: Browser-Verlauf an die Tiefe der Seite angleichen (18) */
   try { egLeiste(); } catch (e) { elog(e); } /* F80: haftende Summe beim Kohlenhydrat-Laden (32b) */
+  try { rcKonfNach(); } catch (e) { elog(e); } /* F89: Konfetti zum Jahresrückblick, erst nach dem Zeichnen (32) */
   try { copuSoon(); } catch (e) { elog(e); } /* 18d: Push-Sätze nach Start und Planänderung abgleichen (gebündelt) */
 }
 (function(){ try { const lib = readLib(), ids = Object.keys(lib.plans);
