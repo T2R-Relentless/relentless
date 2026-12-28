@@ -59,9 +59,10 @@ function mmCalc(r){
    F89: {kg, ke}. Beleg ist nur ein echter Eintrag (at > 0, nicht nachgetragen: back). Reihenfolge: letzter Beleg bis zum Tag; sonst wie
    bisher der letzte Eintrag bis zum Tag, der früheste Eintrag, das aktuelle Gewicht. ke = 1 (geschätzt), wenn kein Beleg bis zum Tag
    vorliegt. Ausnahme: Ab S.wfOk hält wfSyncKg den Verlauf mit dem Profilgewicht gleich, ein eingegebenes Gewicht gilt dann als bekannt.
-   Liest nur: Ohne Verlauf gilt das aktuelle Gewicht (die Erstbefüllung in wfHist trüge dasselbe Gewicht auf alle Tage). */
+   Liest nur: Ohne Verlauf gilt das aktuelle Gewicht (die Erstbefüllung in wfHist trüge dasselbe Gewicht auf alle Tage).
+   Einträge der Erstbefüllung mit dem nie eingegebenen Standardgewicht (wfStdKg) zählen nicht, weder als Beleg noch als Rückfall. */
 function mmKgInfo(day){
-  let H = []; try { H = (Array.isArray(S.wf) ? S.wf : []).filter(h => h && h.kg > 0 && h.d).sort((a, b) => a.d.localeCompare(b.d)); } catch (e) { elog(e); }
+  let H = []; try { H = (Array.isArray(S.wf) ? S.wf : []).filter(h => h && h.kg > 0 && h.d && !wfStdKg(h)).sort((a, b) => a.d.localeCompare(b.d)); } catch (e) { elog(e); }
   let bel = 0, kg = 0; H.forEach(h => { if (h.d <= day) { kg = h.kg; if (h.at > 0 && !h.back) bel = h.kg; } });
   if (bel) return {kg:bel, ke:0};
   if (!kg && H.length) kg = H[0].kg;
@@ -70,21 +71,41 @@ function mmKgInfo(day){
 }
 function mmKgAt(day){ return mmKgInfo(day).kg; }
 /* F89: Gewicht zu einem Bestwert (S.mm, S.pb, e.pr, Zeile aus mmBest): eigener Stempel, sonst Stempel der Fahrt (id) bzw. einer Fahrt
-   desselben Tages, sonst das Gewicht am Tag. Alle Anzeigen von W/kg aus Bestwerten rechnen hiermit. */
+   desselben Tages, sonst das Gewicht am Tag. Alle Anzeigen von W/kg aus Bestwerten rechnen hiermit.
+   Eingefroren ist nur ein belegter Stempel. Ein geschätzter (ke) wird bei jedem Lesen über mmKgInfo neu aufgelöst: Es gilt das beste
+   heute bekannte Gewicht für den Tag, ein nie eingegebenes Standardgewicht gewinnt nicht gegen ein später bekanntes. */
 function mmKgTag(e){
   const r1 = v => Math.round(v * 10) / 10; if (!e) return {kg:0, ke:0};
-  if (e.kg > 0) return {kg:e.kg, ke:e.ke ? 1 : 0};
-  const day = e.d || e.day, M = S.mm || {}, st = r => r && typeof r === 'object' && r.kg > 0 && (!day || r.d === day);
+  const day = e.d || e.day, live = s => { if (day) { const i = mmKgInfo(day); if (i.kg > 0) return {kg:r1(i.kg), ke:i.ke ? 1 : 0}; } return {kg:s.kg, ke:1}; };
+  if (e.kg > 0) return e.ke ? live(e) : {kg:e.kg, ke:0};
+  const M = S.mm || {}, st = r => r && typeof r === 'object' && r.kg > 0 && (!day || r.d === day);
   let r = e.id && st(M[e.id]) ? M[e.id] : null; if (!r && day && !e.v) r = Object.values(M).find(st) || null;
-  if (r) return {kg:r.kg, ke:r.ke ? 1 : 0};
+  if (r) return r.ke ? live(r) : {kg:r.kg, ke:0};
   if (!day) return {kg:0, ke:0}; const i = mmKgInfo(day); return {kg:r1(i.kg), ke:i.ke};
 }
+/* F89: Gewicht am heutigen Tag eingetragen oder berichtigt (wfSave, wfSyncKg): Bestwerte von Fahrten dieses Tages rechnen mit dem neuen
+   Wert, auch wenn die Fahrt vor dem Eintrag eingelesen wurde (Tippfehler, Wiegen nach der Fahrt). Stempel anderer Tage bleiben. */
+function mmKgHeute(t){
+  let n = 0;
+  try {
+    t = t || iso(0); const i = mmKgInfo(t), kg = Math.round(i.kg * 10) / 10; if (!(kg > 0)) return 0;
+    const neu = (o, tag) => { if (!o || typeof o !== 'object' || tag !== t || !(o.kg > 0) || (o.kg === kg && !o.ke === !i.ke)) return; o.kg = kg; if (i.ke) o.ke = 1; else delete o.ke; n++; };
+    Object.values(S.mm && typeof S.mm === 'object' ? S.mm : {}).forEach(r => neu(r, r && r.d));
+    Object.values(S.pb && typeof S.pb === 'object' ? S.pb : {}).forEach(s => neu(s, s && s.day));
+    const pr = (e, tag) => { if (e && Array.isArray(e.pr)) e.pr.forEach(r => neu(r, tag)); };
+    const p = S.p || {}; Object.values(p.exe && typeof p.exe === 'object' ? p.exe : {}).forEach(e => pr(e, e && e.a && e.a.day));
+    Object.values(p.exeP && typeof p.exeP === 'object' ? p.exeP : {}).forEach(L => (Array.isArray(L) ? L : []).forEach(e => pr(e, e && e.a && e.a.day)));
+    Object.values(p.extra && typeof p.extra === 'object' ? p.extra : {}).forEach(e => pr(e, e && e.day));
+  } catch (e) { elog(e); }
+  return n;
+}
 function mmKgVon(e){ return mmKgTag(e).kg; }
-/* F89: Fußnote, wenn mindestens ein gezeigter Bestwert mit geschätztem Gewicht gerechnet ist (L: Einträge mit kg und ke) */
+/* F89: Fußnote, wenn mindestens ein gezeigter Bestwert mit geschätztem Gewicht gerechnet ist (L: Einträge mit kg und ke). Geschützte Leerzeichen
+   (als Zeichen, kein HTML), damit „kg.“ nicht allein in die nächste Zeile rutscht. */
 function mmKgFn(L){
   const K = [...new Set((L || []).filter(b => b && b.ke && b.kg > 0).map(b => b.kg))].sort((a, b) => a - b); if (!K.length) return '';
-  const z = v => mmNum(v, v % 1 ? 1 : 0), x = K.length > 1 ? z(K[0]) + wkL(' bis ', ' to ') + z(K[K.length - 1]) : z(K[0]);
-  return wkL(`Gewicht zu älteren Bestwerten nicht bekannt, gerechnet mit ${x} kg.`, `Weight for older bests unknown, calculated with ${x} kg.`);
+  const z = v => mmNum(v, v % 1 ? 1 : 0), x = K.length > 1 ? z(K[0]) + wkL('\u00a0bis\u00a0', '\u00a0to\u00a0') + z(K[K.length - 1]) : z(K[0]);
+  return wkL(`Gewicht zu einzelnen Bestwerten nicht bekannt, gerechnet mit\u00a0${x}\u00a0kg.`, `Weight for some bests unknown, calculated with\u00a0${x}\u00a0kg.`);
 }
 /* F89: Stempel nachtragen, beim Laden und nach dem Einspielen einer Sicherung (je Zustand einmal). Nichts wird gelöscht oder
    überschrieben: fehlende kg an S.mm und S.pb kommen aus dem Gewicht am Tag; vorhandene Stempel aus der Zeit vor F89 bekommen einmalig
@@ -107,8 +128,9 @@ function mmPrune(){ const ks = Object.keys(S.mm || {}); if (ks.length <= MM_MAX)
 function mmPut(id, rec, meta){
   if (!id || !rec) return null; S.mm = S.mm && typeof S.mm === 'object' ? S.mm : {};
   const old = S.mm[id] || {}, day = (meta && (meta.day || meta.d)) || old.d || iso(0);
-  /* F89: Wird derselbe Bestwert (gleiche Fahrt, gleicher Tag) nur neu berechnet, bleibt sein Gewicht samt Kennzeichen „geschätzt“ */
-  const ki = old.kg > 0 && old.d === day ? {kg:old.kg, ke:old.ke} : mmKgInfo(day);
+  /* F89: Wird derselbe Bestwert (gleiche Fahrt, gleicher Tag) nur neu berechnet, bleibt ein belegtes Gewicht stehen; ein geschätztes
+     wird neu aufgelöst (bestes heute bekanntes Gewicht für den Tag, siehe mmKgTag) */
+  const ki = old.kg > 0 && old.d === day && !old.ke ? {kg:old.kg, ke:0} : mmKgInfo(day);
   const o = {d:day, n:String((meta && meta.n) || old.n || 'Radfahrt').slice(0, 50), kg:Math.round(ki.kg * 10) / 10, v:rec.v, o:rec.o || null, s:rec.s || 'f'};
   if (ki.ke) o.ke = 1; if (rec.q) o.q = rec.q; if (old.x) o.x = 1; if (old.ok) o.ok = 1;
   S.mm[id] = o; mmPrune(); return o;
@@ -143,9 +165,9 @@ const mmPerL = k => ({'8w':wkL('Letzte 8 Wochen', 'Last 8 weeks'), season:wkL('D
 /* Zählt der Wert an Stelle i dieser Fahrt? Ausgeschlossen: ganze Fahrt (x), markierte kurze Werte (q:'r' ohne Bestätigung) */
 const mmCounts = (rec, i) => !!rec && !rec.x && rec.v && rec.v[i] > 0 && !(rec.q === 'r' && !rec.ok && MM_D[i] < 30);
 function mmBest(from, to, opt){
-  const all = mmAll(), out = MM_D.map(() => null), skip = opt && opt.skip;
+  const all = mmAll(), out = MM_D.map(() => null), skip = opt && opt.skip, kgM = {};
   Object.entries(all).forEach(([id, r]) => { if (!r || !r.d || r.d < from || r.d > to || id === skip) return;
-    MM_D.forEach((t, i) => { if (!mmCounts(r, i)) return; const w = r.v[i]; if (!out[i] || w > out[i].w) { const k = mmKgTag(r); out[i] = {w, id, d:r.d, n:r.n, kg:k.kg, ke:k.ke, o:r.o ? r.o[i] : null, s:r.s}; } }); });
+    MM_D.forEach((t, i) => { if (!mmCounts(r, i)) return; const w = r.v[i]; if (!out[i] || w > out[i].w) { const k = kgM[id] || (kgM[id] = mmKgTag(r)); out[i] = {w, id, d:r.d, n:r.n, kg:k.kg, ke:k.ke, o:r.o ? r.o[i] : null, s:r.s}; } }); });
   /* Keine unmöglichen Kurven: Wer über D' eine Leistung gehalten hat, hat sie über jede Dauer D, die D' ganzzahlig teilt,
      mindestens ebenso gehalten (D' in k Stücke der Länge D zerlegen, eines davon liegt mindestens beim Mittel). Gilt nur für
      Vielfache. Nötig, solange Fahrten nur Teilwerte haben (1, 5, 20, 60 min aus der Zusammenfassung). Markiert als „abgeleitet“. */
@@ -263,6 +285,8 @@ function mmCats(B, g){
 }
 /* Fahrertyp aus den vier Kategorien mit Tabellen (Sprint, Angriff, VO2max, Schwelle) und dem Gewicht */
 function mmType(C, kg){
+  /* F89: Grenze Kletterer/Zeitfahrer mit dem Gewicht des Schwellen-Bestwerts (wie dessen W/kg), sonst mit dem übergebenen Gewicht */
+  try { const kb = C && C.thr && C.thr.b ? mmKgVon(C.thr.b) : 0; if (kb > 0) kg = kb; } catch (e) { elog(e); }
   const ks = ['spr', 'att', 'vo2', 'thr'].filter(k => C[k] && C[k].sc != null); if (ks.length < 3) return null;
   const sc = k => C[k].sc, top = ks.reduce((a, b) => sc(b) > sc(a) ? b : a), low = ks.reduce((a, b) => sc(b) < sc(a) ? b : a), spread = sc(top) - sc(low);
   const R = {spr:wkL('5 bis 15 Sekunden', '5 to 15 seconds'), att:wkL('30 Sekunden bis 1 Minute', '30 seconds to 1 minute'), vo2:wkL('3 bis 5 Minuten', '3 to 5 minutes'), thr:wkL('20 bis 60 Minuten', '20 to 60 minutes')};

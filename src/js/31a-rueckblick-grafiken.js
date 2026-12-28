@@ -248,15 +248,15 @@ function rgBestwerte(y, from, to){
   let bi = -1; S5.forEach((s, i) => { if (s && (bi < 0 || s.f > S5[bi].f)) bi = i; }); const mitV = R.filter(r => r.vor > 0), alle = mitV.length >= 2 && mitV.length === R.length && mitV.every(r => r.w > r.vor), vorn = S5.filter(Boolean).length >= 2 && bi >= 0;
   const wo = vorn ? (R[bi].ftp ? rgL('an der Schwelle', 'at threshold') : rgL('über ', 'over ') + R[bi].kurz) : '';
   const satz = vorn ? rgT(`Am weitesten vorn bist du ${wo}${alle ? `; alle Werte liegen über ${y - 1}` : ''}.`, `You are furthest ahead ${wo}${alle ? `; all values are above ${y - 1}` : ''}.`) : alle ? rgT(`Alle Werte liegen über ${y - 1}.`, `All values are above ${y - 1}.`) : '';
-  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), kurze Bestwerte, FTP womöglich veraltet.
-     F88: Der Gewichtshinweis hat die niedrigste Priorität und entfällt, wenn schon drei Absätze stehen */
-  const kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
+  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), geschätztes Gewicht (F89), kurze Bestwerte, FTP
+     womöglich veraltet. F89: Die Fußnote zum geschätzten Gewicht fällt nie weg (sonst stünde geschätztes W/kg ohne Kennzeichnung); stehen
+     sonst schon drei, weicht der Hinweis zu den kurzen Bestwerten (der Hinweis auf eine veraltete FTP ist der wichtigere). F88: Der allgemeine Gewichtshinweis hat die niedrigste Priorität. */
+  const kgFn = mmKgFn(R), kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
   const hin = [D.kgOk ? rgT(`Stufen für ${wer[0]} nach der Erfahrungstabelle von Allen, Coggan und McGregor${kurz ? '; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst' : ''}.`, `Levels for ${wer[1]} from the experience-based table by Allen, Coggan and McGregor${kurz ? '; sprint and 1 minute adjusted to ride data from riders with power meters' : ''}.`)
       + (D.alter >= 40 ? ' Die Skala kennt kein Alter. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt.' : '') : 'Mit deinem Gewicht ordnet die App deine Werte in Stufen ein (Einstellungen → Gewicht und FTP).',
-    kurz && D.kgOk ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
-    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean);
-  /* F89: geschätztes Gewicht älterer Bestwerte, mit Vorrang vor dem allgemeinen Gewichtshinweis */
-  const kgFn = mmKgFn(R); if (kgFn && hin.length < 3) hin.push(rgT(kgFn, kgFn));
+    kgFn ? rgT(kgFn, kgFn) : '',
+    kurz && D.kgOk && !(kgFn && D.alt) ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
+    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean).slice(0, 3);
   if (schwer && hin.length < 3) hin.push('Watt pro Kilogramm zählt am Berg. In der Ebene und im Sprint zählen eher die Watt selbst.');
   return rgDk('Deine Bestwerte im Vergleich', kopf + (D.kgOk ? rgStufenKopf() : '') + R.map(r => rgLeiter(r, g)).join('') + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + hin.map(t => `<p class="rg-fn2">${t}</p>`).join(''));
 }

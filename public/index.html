@@ -1321,7 +1321,7 @@ svg.rg-g text{fill:var(--mute);font-size:9px}svg.rg-g text.rg-t10{font-size:10px
 .rg-kopf{padding:22px 20px 96px;position:relative;overflow:hidden}.rg-deko{position:absolute;right:0;bottom:0;width:100%;height:112px}.rg-d1{fill:#00bcb3;opacity:.55}.rg-d2{fill:#27459c;opacity:.7}.rg-d3{fill:#00bcb3;opacity:.6}.rg-rel{position:relative}
 .rg-kw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rg-kw div{border-top:1px solid var(--rgIce);padding-top:6px}.rg-kw b{display:block;font-size:1.25rem;line-height:1.1}.rg-kw div>span{font-size:.72rem;opacity:.7}
 .rg-um .rg-n,span.rg-um{color:transparent;-webkit-text-stroke:1px var(--rgIce)}
-.rg-bw{line-height:1;font-weight:600}.rg-bw .rg-um{font-size:3rem}.rg-bw-t{font-size:.95rem;font-weight:400;opacity:.75}.rg-kl2{font-size:.8rem;opacity:.75}.rg-fn2{font-size:.66rem;opacity:.7;margin-top:4px;line-height:1.3}.rg-sub+.rg-fn2,.rg-lt+.rg-fn2,.rg-rn+.rg-fn2{margin-top:12px}
+.rg-bw{line-height:1;font-weight:600}.rg-bw .rg-um{font-size:3rem}.rg-bw-t{font-size:.95rem;font-weight:400;opacity:.75}.rg-kl2{font-size:.8rem;opacity:.75}.rg-fn2{font-size:.6875rem;opacity:.7;margin-top:4px;line-height:1.3}.rg-sub+.rg-fn2,.rg-lt+.rg-fn2,.rg-rn+.rg-fn2{margin-top:12px}
 .rg-lt-h{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;text-align:center;font-size:9px;letter-spacing:-.01em;opacity:.7;margin-top:14px}.rg-lt{margin-top:14px}.rg-lt-k{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rg-lt-k>span:first-child{font-size:.8rem;opacity:.8}.rg-lt-k b{font-size:1.15rem}.rg-lt-k i{font-style:normal;font-size:.75rem;opacity:.75}
 .rg-lt-s{position:relative;margin-top:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.rg-lt-s i{display:block;height:3px;background:var(--rgIce)}.rg-s-{opacity:.2}.rg-s0{opacity:.5}.rg-s1{opacity:.62}.rg-s2{opacity:.74}.rg-s3{opacity:.86}.rg-s4{opacity:.98}
 .rg-lt-s i.rg-lt-m{position:absolute;top:-7px;width:2px;height:17px;background:#fff}.rg-lt-n{font-size:.72rem;margin-top:5px;opacity:.9}
@@ -1343,10 +1343,10 @@ svg.rg-g text{fill:var(--mute);font-size:9px}svg.rg-g text.rg-t10{font-size:10px
 .rc-hwb:focus-visible,.rc-hwx:focus-visible{outline:2px solid var(--rgIce,#7fe3dd);outline-offset:-2px}
 @media (prefers-reduced-motion:no-preference){.rc-hw.rc-hwan{animation:hsIn .6s ease-out both;animation-delay:var(--rcv,0ms)}}
 /* F89: Konfetti zum Jahresrückblick (rcKonfetti). Festes Feld über dem ganzen Bildschirm, nimmt keine Tipper an und erzeugt keine Scrollleiste.
-   Eckige Schnipsel ohne Rundung, nur T2R-Farben: hell Navy, Blau und Türkis (kein Weiß auf Weiß), dunkel Weiß, Eis und Türkis. Kein Gelb, kein Rot. */
+   Eckige Schnipsel ohne Rundung, nur T2R-Farben: hell Blau und Türkis (kein Navy: vor dem Navy-Kopf unsichtbar; kein Weiß auf Weiß), dunkel Weiß, Eis und Türkis. Kein Gelb, kein Rot. */
 .rc-kf{position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:none;contain:strict}
-.rc-kf i{position:absolute;top:-16px;display:block;border-radius:0;opacity:0;will-change:transform,opacity;animation:rcKfFall var(--t,1800ms) cubic-bezier(.3,.05,.6,1) var(--d,0ms) both}
-.rc-kf0{background:var(--rgT)}.rc-kf1{background:var(--rgG)}.rc-kf2{background:var(--rgB)}.rc-kf3{background:var(--navy)}.rc-kf4{background:var(--teal)}
+.rc-kf i{position:absolute;top:-24px;display:block;border-radius:0;opacity:0;will-change:transform,opacity;animation:rcKfFall var(--t,1800ms) cubic-bezier(.3,.05,.6,1) var(--d,0ms) both}
+.rc-kf0{background:var(--rgT)}.rc-kf1{background:#2f7fd0}.rc-kf2{background:#6fb1ee}.rc-kf3{background:#00a39b}.rc-kf4{background:var(--teal)}
 :root[data-theme=dark] .rc-kf1{background:#fff}:root[data-theme=dark] .rc-kf3{background:var(--rgIce)}:root[data-theme=dark] .rc-kf4{background:#c5d3e2}
 @keyframes rcKfFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--r0,0deg)) rotateX(0deg)}8%{opacity:1}78%{opacity:1}100%{opacity:0;transform:translate3d(var(--x,0px),var(--y,100vh),0) rotate(calc(var(--r0,0deg) + var(--r,180deg))) rotateX(var(--k,540deg))}}
 @media (prefers-reduced-motion:reduce){.rc-kf{display:none}}
@@ -11390,9 +11390,9 @@ function vzPbCard(){
   if (!rows.length) return '';
   /* F89: W/kg mit dem Gewicht des Bestwerts (mmKgVon), wie Leistungsprofil und Rückblick. Bestwert aus einer Fahrt des Einstiegs: Gewicht ihres Tages */
   const kgP = S.p && typeof kgOf === 'function' ? kgOf(S.p) : 0; try { if (typeof mmMig === 'function') mmMig(); } catch (e) { elog(e); }
-  rows.forEach(r => { r.kg = kgP; if (!kgP) return; try { const m = r.s || (r.k === 'd5' ? null : [...(S.hist || []), ...(S.man || [])].find(q => q && q[r.k] === r.v)), g = m ? mmKgVon(r.s ? r.s : {id:m.id, day:m.day || m.d}) : 0; if (g > 0) r.kg = g; } catch (e) { elog(e); } });
+  rows.forEach(r => { r.kg = kgP; if (!kgP) return; try { const m = r.s || (r.k === 'd5' ? null : [...(S.hist || []), ...(S.man || [])].find(q => q && q[r.k] === r.v)), g = m ? mmKgTag(r.s ? r.s : {id:m.id, day:m.day || m.d}) : null; if (g && g.kg > 0) { r.kg = g.kg; r.ke = g.ke; } } catch (e) { elog(e); } });
   return `<section class="panel p-4"><div class="flex items-center gap-2"><span style="color:#b7791f">${VZ_TROPHY}</span><p class="hd text-xl font-semibold">Deine Bestwerte</p></div>
-    <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => { const g = r.id ? 'button' : 'div'; return `<${g} class="${r.id ? 'nv-k nv-o ' : ''}p-2.5" style="border:1px solid var(--line)"${r.id ? ` title="Fahrt öffnen" onclick="lbOpenRide('${ja(r.id)}')"` : ''}><span class="${r.id ? 'nv-p ' : ''}block text-xs" style="color:var(--mute)">${r.l}</span><span class="hd block text-xl font-semibold">${r.v} W</span><span class="block text-xs" style="color:var(--mute)">${r.kg ? f1(r.v / r.kg) + ' W/kg' : ''}${r.day ? (r.kg ? ' · ' : '') + fmt(r.day) : ''}</span></${g}>`; }).join('')}</div></section>`;
+    <div class="mt-3 grid grid-cols-3 gap-2">${rows.map(r => { const g = r.id ? 'button' : 'div'; return `<${g} class="${r.id ? 'nv-k nv-o ' : ''}p-2.5" style="border:1px solid var(--line)"${r.id ? ` title="Fahrt öffnen" onclick="lbOpenRide('${ja(r.id)}')"` : ''}><span class="${r.id ? 'nv-p ' : ''}block text-xs" style="color:var(--mute)">${r.l}</span><span class="hd block text-xl font-semibold">${r.v} W</span><span class="block text-xs" style="color:var(--mute)">${r.kg ? f1(r.v / r.kg) + ' W/kg' : ''}${r.day ? (r.kg ? ' · ' : '') + fmt(r.day) : ''}</span></${g}>`; }).join('')}</div>${(t => t ? `<p class="mt-2 text-xs" style="color:var(--mute)"><span data-noi18n>${t}</span></p>` : '')(kgP && typeof mmKgFn === 'function' ? mmKgFn(rows) : '')}</section>`;
 }
 
 /* ---------- Formkurve bis zum Event (Fitness, Ermüdung, Form) ---------- */
@@ -12212,9 +12212,10 @@ function mmCalc(r){
    F89: {kg, ke}. Beleg ist nur ein echter Eintrag (at > 0, nicht nachgetragen: back). Reihenfolge: letzter Beleg bis zum Tag; sonst wie
    bisher der letzte Eintrag bis zum Tag, der früheste Eintrag, das aktuelle Gewicht. ke = 1 (geschätzt), wenn kein Beleg bis zum Tag
    vorliegt. Ausnahme: Ab S.wfOk hält wfSyncKg den Verlauf mit dem Profilgewicht gleich, ein eingegebenes Gewicht gilt dann als bekannt.
-   Liest nur: Ohne Verlauf gilt das aktuelle Gewicht (die Erstbefüllung in wfHist trüge dasselbe Gewicht auf alle Tage). */
+   Liest nur: Ohne Verlauf gilt das aktuelle Gewicht (die Erstbefüllung in wfHist trüge dasselbe Gewicht auf alle Tage).
+   Einträge der Erstbefüllung mit dem nie eingegebenen Standardgewicht (wfStdKg) zählen nicht, weder als Beleg noch als Rückfall. */
 function mmKgInfo(day){
-  let H = []; try { H = (Array.isArray(S.wf) ? S.wf : []).filter(h => h && h.kg > 0 && h.d).sort((a, b) => a.d.localeCompare(b.d)); } catch (e) { elog(e); }
+  let H = []; try { H = (Array.isArray(S.wf) ? S.wf : []).filter(h => h && h.kg > 0 && h.d && !wfStdKg(h)).sort((a, b) => a.d.localeCompare(b.d)); } catch (e) { elog(e); }
   let bel = 0, kg = 0; H.forEach(h => { if (h.d <= day) { kg = h.kg; if (h.at > 0 && !h.back) bel = h.kg; } });
   if (bel) return {kg:bel, ke:0};
   if (!kg && H.length) kg = H[0].kg;
@@ -12223,21 +12224,41 @@ function mmKgInfo(day){
 }
 function mmKgAt(day){ return mmKgInfo(day).kg; }
 /* F89: Gewicht zu einem Bestwert (S.mm, S.pb, e.pr, Zeile aus mmBest): eigener Stempel, sonst Stempel der Fahrt (id) bzw. einer Fahrt
-   desselben Tages, sonst das Gewicht am Tag. Alle Anzeigen von W/kg aus Bestwerten rechnen hiermit. */
+   desselben Tages, sonst das Gewicht am Tag. Alle Anzeigen von W/kg aus Bestwerten rechnen hiermit.
+   Eingefroren ist nur ein belegter Stempel. Ein geschätzter (ke) wird bei jedem Lesen über mmKgInfo neu aufgelöst: Es gilt das beste
+   heute bekannte Gewicht für den Tag, ein nie eingegebenes Standardgewicht gewinnt nicht gegen ein später bekanntes. */
 function mmKgTag(e){
   const r1 = v => Math.round(v * 10) / 10; if (!e) return {kg:0, ke:0};
-  if (e.kg > 0) return {kg:e.kg, ke:e.ke ? 1 : 0};
-  const day = e.d || e.day, M = S.mm || {}, st = r => r && typeof r === 'object' && r.kg > 0 && (!day || r.d === day);
+  const day = e.d || e.day, live = s => { if (day) { const i = mmKgInfo(day); if (i.kg > 0) return {kg:r1(i.kg), ke:i.ke ? 1 : 0}; } return {kg:s.kg, ke:1}; };
+  if (e.kg > 0) return e.ke ? live(e) : {kg:e.kg, ke:0};
+  const M = S.mm || {}, st = r => r && typeof r === 'object' && r.kg > 0 && (!day || r.d === day);
   let r = e.id && st(M[e.id]) ? M[e.id] : null; if (!r && day && !e.v) r = Object.values(M).find(st) || null;
-  if (r) return {kg:r.kg, ke:r.ke ? 1 : 0};
+  if (r) return r.ke ? live(r) : {kg:r.kg, ke:0};
   if (!day) return {kg:0, ke:0}; const i = mmKgInfo(day); return {kg:r1(i.kg), ke:i.ke};
 }
+/* F89: Gewicht am heutigen Tag eingetragen oder berichtigt (wfSave, wfSyncKg): Bestwerte von Fahrten dieses Tages rechnen mit dem neuen
+   Wert, auch wenn die Fahrt vor dem Eintrag eingelesen wurde (Tippfehler, Wiegen nach der Fahrt). Stempel anderer Tage bleiben. */
+function mmKgHeute(t){
+  let n = 0;
+  try {
+    t = t || iso(0); const i = mmKgInfo(t), kg = Math.round(i.kg * 10) / 10; if (!(kg > 0)) return 0;
+    const neu = (o, tag) => { if (!o || typeof o !== 'object' || tag !== t || !(o.kg > 0) || (o.kg === kg && !o.ke === !i.ke)) return; o.kg = kg; if (i.ke) o.ke = 1; else delete o.ke; n++; };
+    Object.values(S.mm && typeof S.mm === 'object' ? S.mm : {}).forEach(r => neu(r, r && r.d));
+    Object.values(S.pb && typeof S.pb === 'object' ? S.pb : {}).forEach(s => neu(s, s && s.day));
+    const pr = (e, tag) => { if (e && Array.isArray(e.pr)) e.pr.forEach(r => neu(r, tag)); };
+    const p = S.p || {}; Object.values(p.exe && typeof p.exe === 'object' ? p.exe : {}).forEach(e => pr(e, e && e.a && e.a.day));
+    Object.values(p.exeP && typeof p.exeP === 'object' ? p.exeP : {}).forEach(L => (Array.isArray(L) ? L : []).forEach(e => pr(e, e && e.a && e.a.day)));
+    Object.values(p.extra && typeof p.extra === 'object' ? p.extra : {}).forEach(e => pr(e, e && e.day));
+  } catch (e) { elog(e); }
+  return n;
+}
 function mmKgVon(e){ return mmKgTag(e).kg; }
-/* F89: Fußnote, wenn mindestens ein gezeigter Bestwert mit geschätztem Gewicht gerechnet ist (L: Einträge mit kg und ke) */
+/* F89: Fußnote, wenn mindestens ein gezeigter Bestwert mit geschätztem Gewicht gerechnet ist (L: Einträge mit kg und ke). Geschützte Leerzeichen
+   (als Zeichen, kein HTML), damit „kg.“ nicht allein in die nächste Zeile rutscht. */
 function mmKgFn(L){
   const K = [...new Set((L || []).filter(b => b && b.ke && b.kg > 0).map(b => b.kg))].sort((a, b) => a - b); if (!K.length) return '';
-  const z = v => mmNum(v, v % 1 ? 1 : 0), x = K.length > 1 ? z(K[0]) + wkL(' bis ', ' to ') + z(K[K.length - 1]) : z(K[0]);
-  return wkL(`Gewicht zu älteren Bestwerten nicht bekannt, gerechnet mit ${x} kg.`, `Weight for older bests unknown, calculated with ${x} kg.`);
+  const z = v => mmNum(v, v % 1 ? 1 : 0), x = K.length > 1 ? z(K[0]) + wkL('\u00a0bis\u00a0', '\u00a0to\u00a0') + z(K[K.length - 1]) : z(K[0]);
+  return wkL(`Gewicht zu einzelnen Bestwerten nicht bekannt, gerechnet mit\u00a0${x}\u00a0kg.`, `Weight for some bests unknown, calculated with\u00a0${x}\u00a0kg.`);
 }
 /* F89: Stempel nachtragen, beim Laden und nach dem Einspielen einer Sicherung (je Zustand einmal). Nichts wird gelöscht oder
    überschrieben: fehlende kg an S.mm und S.pb kommen aus dem Gewicht am Tag; vorhandene Stempel aus der Zeit vor F89 bekommen einmalig
@@ -12260,8 +12281,9 @@ function mmPrune(){ const ks = Object.keys(S.mm || {}); if (ks.length <= MM_MAX)
 function mmPut(id, rec, meta){
   if (!id || !rec) return null; S.mm = S.mm && typeof S.mm === 'object' ? S.mm : {};
   const old = S.mm[id] || {}, day = (meta && (meta.day || meta.d)) || old.d || iso(0);
-  /* F89: Wird derselbe Bestwert (gleiche Fahrt, gleicher Tag) nur neu berechnet, bleibt sein Gewicht samt Kennzeichen „geschätzt“ */
-  const ki = old.kg > 0 && old.d === day ? {kg:old.kg, ke:old.ke} : mmKgInfo(day);
+  /* F89: Wird derselbe Bestwert (gleiche Fahrt, gleicher Tag) nur neu berechnet, bleibt ein belegtes Gewicht stehen; ein geschätztes
+     wird neu aufgelöst (bestes heute bekanntes Gewicht für den Tag, siehe mmKgTag) */
+  const ki = old.kg > 0 && old.d === day && !old.ke ? {kg:old.kg, ke:0} : mmKgInfo(day);
   const o = {d:day, n:String((meta && meta.n) || old.n || 'Radfahrt').slice(0, 50), kg:Math.round(ki.kg * 10) / 10, v:rec.v, o:rec.o || null, s:rec.s || 'f'};
   if (ki.ke) o.ke = 1; if (rec.q) o.q = rec.q; if (old.x) o.x = 1; if (old.ok) o.ok = 1;
   S.mm[id] = o; mmPrune(); return o;
@@ -12296,9 +12318,9 @@ const mmPerL = k => ({'8w':wkL('Letzte 8 Wochen', 'Last 8 weeks'), season:wkL('D
 /* Zählt der Wert an Stelle i dieser Fahrt? Ausgeschlossen: ganze Fahrt (x), markierte kurze Werte (q:'r' ohne Bestätigung) */
 const mmCounts = (rec, i) => !!rec && !rec.x && rec.v && rec.v[i] > 0 && !(rec.q === 'r' && !rec.ok && MM_D[i] < 30);
 function mmBest(from, to, opt){
-  const all = mmAll(), out = MM_D.map(() => null), skip = opt && opt.skip;
+  const all = mmAll(), out = MM_D.map(() => null), skip = opt && opt.skip, kgM = {};
   Object.entries(all).forEach(([id, r]) => { if (!r || !r.d || r.d < from || r.d > to || id === skip) return;
-    MM_D.forEach((t, i) => { if (!mmCounts(r, i)) return; const w = r.v[i]; if (!out[i] || w > out[i].w) { const k = mmKgTag(r); out[i] = {w, id, d:r.d, n:r.n, kg:k.kg, ke:k.ke, o:r.o ? r.o[i] : null, s:r.s}; } }); });
+    MM_D.forEach((t, i) => { if (!mmCounts(r, i)) return; const w = r.v[i]; if (!out[i] || w > out[i].w) { const k = kgM[id] || (kgM[id] = mmKgTag(r)); out[i] = {w, id, d:r.d, n:r.n, kg:k.kg, ke:k.ke, o:r.o ? r.o[i] : null, s:r.s}; } }); });
   /* Keine unmöglichen Kurven: Wer über D' eine Leistung gehalten hat, hat sie über jede Dauer D, die D' ganzzahlig teilt,
      mindestens ebenso gehalten (D' in k Stücke der Länge D zerlegen, eines davon liegt mindestens beim Mittel). Gilt nur für
      Vielfache. Nötig, solange Fahrten nur Teilwerte haben (1, 5, 20, 60 min aus der Zusammenfassung). Markiert als „abgeleitet“. */
@@ -12416,6 +12438,8 @@ function mmCats(B, g){
 }
 /* Fahrertyp aus den vier Kategorien mit Tabellen (Sprint, Angriff, VO2max, Schwelle) und dem Gewicht */
 function mmType(C, kg){
+  /* F89: Grenze Kletterer/Zeitfahrer mit dem Gewicht des Schwellen-Bestwerts (wie dessen W/kg), sonst mit dem übergebenen Gewicht */
+  try { const kb = C && C.thr && C.thr.b ? mmKgVon(C.thr.b) : 0; if (kb > 0) kg = kb; } catch (e) { elog(e); }
   const ks = ['spr', 'att', 'vo2', 'thr'].filter(k => C[k] && C[k].sc != null); if (ks.length < 3) return null;
   const sc = k => C[k].sc, top = ks.reduce((a, b) => sc(b) > sc(a) ? b : a), low = ks.reduce((a, b) => sc(b) < sc(a) ? b : a), spread = sc(top) - sc(low);
   const R = {spr:wkL('5 bis 15 Sekunden', '5 to 15 seconds'), att:wkL('30 Sekunden bis 1 Minute', '30 seconds to 1 minute'), vo2:wkL('3 bis 5 Minuten', '3 to 5 minutes'), thr:wkL('20 bis 60 Minuten', '20 to 60 minutes')};
@@ -15284,15 +15308,15 @@ function rgBestwerte(y, from, to){
   let bi = -1; S5.forEach((s, i) => { if (s && (bi < 0 || s.f > S5[bi].f)) bi = i; }); const mitV = R.filter(r => r.vor > 0), alle = mitV.length >= 2 && mitV.length === R.length && mitV.every(r => r.w > r.vor), vorn = S5.filter(Boolean).length >= 2 && bi >= 0;
   const wo = vorn ? (R[bi].ftp ? rgL('an der Schwelle', 'at threshold') : rgL('über ', 'over ') + R[bi].kurz) : '';
   const satz = vorn ? rgT(`Am weitesten vorn bist du ${wo}${alle ? `; alle Werte liegen über ${y - 1}` : ''}.`, `You are furthest ahead ${wo}${alle ? `; all values are above ${y - 1}` : ''}.`) : alle ? rgT(`Alle Werte liegen über ${y - 1}.`, `All values are above ${y - 1}.`) : '';
-  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), kurze Bestwerte, FTP womöglich veraltet.
-     F88: Der Gewichtshinweis hat die niedrigste Priorität und entfällt, wenn schon drei Absätze stehen */
-  const kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
+  /* Fußnoten, höchstens drei Absätze: Quelle (mit Altershinweis in derselben Zeile), geschätztes Gewicht (F89), kurze Bestwerte, FTP
+     womöglich veraltet. F89: Die Fußnote zum geschätzten Gewicht fällt nie weg (sonst stünde geschätztes W/kg ohne Kennzeichnung); stehen
+     sonst schon drei, weicht der Hinweis zu den kurzen Bestwerten (der Hinweis auf eine veraltete FTP ist der wichtigere). F88: Der allgemeine Gewichtshinweis hat die niedrigste Priorität. */
+  const kgFn = mmKgFn(R), kurz = R.some(r => r.t <= 60), wer = g === 'm' ? ['Männer', 'men'] : g === 'f' ? ['Frauen', 'women'] : ['Erwachsene allgemein', 'adults in general'], schwer = D.kgOk && R.some(r => r.kg > 0) && D.kg >= (RG_SCHWER[g] || RG_SCHWER.m);
   const hin = [D.kgOk ? rgT(`Stufen für ${wer[0]} nach der Erfahrungstabelle von Allen, Coggan und McGregor${kurz ? '; Sprint und 1 Minute an Fahrdaten von Fahrern mit Wattmesser angepasst' : ''}.`, `Levels for ${wer[1]} from the experience-based table by Allen, Coggan and McGregor${kurz ? '; sprint and 1 minute adjusted to ride data from riders with power meters' : ''}.`)
       + (D.alter >= 40 ? ' Die Skala kennt kein Alter. Spitzenwerte sinken auch bei Trainierten um etwa 5 bis 10 % pro Jahrzehnt.' : '') : 'Mit deinem Gewicht ordnet die App deine Werte in Stufen ein (Einstellungen → Gewicht und FTP).',
-    kurz && D.kgOk ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
-    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean);
-  /* F89: geschätztes Gewicht älterer Bestwerte, mit Vorrang vor dem allgemeinen Gewichtshinweis */
-  const kgFn = mmKgFn(R); if (kgFn && hin.length < 3) hin.push(rgT(kgFn, kgFn));
+    kgFn ? rgT(kgFn, kgFn) : '',
+    kurz && D.kgOk && !(kgFn && D.alt) ? 'Kurze Bestwerte stammen meist nicht aus Vollgas-Versuchen. Mit einem gezielten Sprint oder einer Minute am Limit liegst du oft höher.' : '',
+    D.alt ? 'FTP womöglich veraltet: Dein bester 20-Minuten-Wert spricht für eine höhere Schwelle.' : ''].filter(Boolean).slice(0, 3);
   if (schwer && hin.length < 3) hin.push('Watt pro Kilogramm zählt am Berg. In der Ebene und im Sprint zählen eher die Watt selbst.');
   return rgDk('Deine Bestwerte im Vergleich', kopf + (D.kgOk ? rgStufenKopf() : '') + R.map(r => rgLeiter(r, g)).join('') + (satz ? `<p class="mt-4 text-sm rg-sub">${satz}</p>` : '') + hin.map(t => `<p class="rg-fn2">${t}</p>`).join(''));
 }
@@ -15771,14 +15795,18 @@ function rcWeekPage(){
 function rcHome(){ return ''; }
 /* F89: Welcher Rückblick ist bereit? Höchstens einer: Jahr vor Monat vor Woche. Fenster: Jahr 26.12. bis 31.1., Monat Tag 1 bis 10 des
    Folgemonats, Woche die Folgewoche (wie reviewCard). Bedingungen wie die früheren Karten (Jahr ab 5 Fahrten, Monat ab 2, Woche mit Bilanz).
-   Weggetippt steht in S.rcWeg ('j2026', 'm2026-12', 'w<Montag der Woche>'); das Öffnen allein blendet nichts aus (S.rcSeen, p.whSeen unberührt). */
+   Weggetippt steht in S.rcWeg ('j2026', 'm2026-12', 'w<Montag der Woche>'); das Öffnen allein blendet nichts aus (S.rcSeen, p.whSeen unberührt).
+   Woche: Die Zeile erscheint nur, wenn die Wochenkarte (reviewCard) gerade nicht auf der Startseite steht, also die Karte „Wochenrückblick“
+   ausgeblendet oder die Karte dieser Woche schon geschlossen ist (p.whSeen); sonst stünde derselbe Rückblick doppelt.
+   Dezember: Der Jahres-Hinweis hat bis 31.1. Vorrang; nach dem Wegtippen erscheint vom 1. bis 10.1. der Monats-Hinweis für Dezember. */
 function rcHinweisAkt(){
   if (!S.p || S.step !== 0) return null; rcArchSync();
   const t = iso(0), d = Number(t.slice(8, 10)), mon = Number(t.slice(5, 7)), y = Number(t.slice(0, 4)), weg = S.rcWeg || {};
-  if ((mon === 12 && d >= 26) || mon === 1) { const yy = mon === 12 ? y : y - 1, k = 'j' + yy; if (!weg[k] && rcSum(rcRides(yy + '-01-01', yy + '-12-31')).n >= 5) return {k, txt:`Dein Jahresrückblick ${yy}`, on:`rcSel.y=${ja(yy)};goPg('rc-y')`}; }
+  if ((mon === 12 && d >= 26) || mon === 1) { const yy = mon === 12 ? y : y - 1, k = 'j' + yy; if (!weg[k] && rcSum(rcRides(yy + '-01-01', yy + '-12-31')).n >= 5) return {k, pokal:1, txt:`Dein Jahresrückblick ${yy}`, on:`rcSel.y=${ja(yy)};goPg('rc-y')`}; }
   if (d <= 10) { const pk = rcPrevMon(t.slice(0, 7)), k = 'm' + pk; if (!weg[k] && rcSum(rcRides(rcMonFrom(pk), rcMonTo(pk))).n >= 2) return {k, txt:`Dein Rückblick ${RC_MON0[Number(pk.slice(5)) - 1]}`, on:`rcSel.m='${ja(pk)}';goPg('rc-m')`}; }
   const p = S.p, w = p.whNew, r = w && p.wh ? p.wh[w] : null;
-  if (r && w === S.wk - 1 && p.start) { const k = 'w' + wkStart(p, w); if (!weg[k]) return {k, txt:'Dein Wochenrückblick', on:`rcSel.w=${ja(w)};goPg('rc-w')`}; }
+  let karte = false; try { karte = !(p.whSeen || {})[w] && !hsAusL().includes('rueckblick'); } catch (e) { elog(e); }
+  if (r && w === S.wk - 1 && p.start && !karte) { const k = 'w' + wkStart(p, w); if (!weg[k]) return {k, txt:'Dein Wochenrückblick', on:`rcSel.w=${ja(w)};goPg('rc-w')`}; }
   return null;
 }
 /* Schmale Zeile, erste Zeile der Startseite: ganze Zeile öffnet den Rückblick, daneben × zum Wegtippen. Blendet bei jedem Aufruf der
@@ -15787,13 +15815,13 @@ function rcHinweis(){
   try {
     const h = rcHinweisAkt(); if (!h) return '';
     const an = typeof hsAnimAb === 'function' ? hsAnimAb('rc-hw') : -1;
-    return `<div class="rc-hw${an >= 0 ? ' rc-hwan' : ''}" id="rc-hw" data-rck="${esc(h.k)}"${an > 0 ? ` style="--rcv:-${Math.round(an)}ms"` : ''}><button class="rc-hwb" onclick="${h.on}"><svg class="rc-hwi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 17l3-3 2 2 3-4"/></svg><span class="rc-hwt">${h.txt}</span><span class="rc-hwp" aria-hidden="true">›</span></button><button class="rc-hwx" aria-label="Hinweis ausblenden" onclick="rcHinweisWeg('${ja(h.k)}')">${icX()}</button></div>`;
+    return `<div class="rc-hw${an >= 0 ? ' rc-hwan' : ''}" id="rc-hw" data-rck="${esc(h.k)}"${an > 0 ? ` style="--rcv:-${Math.round(an)}ms"` : ''}><button class="rc-hwb" onclick="${h.on}"><svg class="rc-hwi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${h.pokal ? '<path d="M7 3.5h10v6l-3 4h-4l-3-4z"/><path d="M7 5.5H4v3l3 2.5M17 5.5h3v3l-3 2.5"/><path d="M12 13.5V17M8.5 17h7v3.5h-7z"/>' : '<path d="M4 5h16v15H4z"/><path d="M4 9h16M9 3v4M15 3v4"/><path d="M8 17l3-3 2 2 3-4"/>'}</svg><span class="rc-hwt">${h.txt}</span><svg class="rc-hwp" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="rc-hwx" aria-label="Hinweis ausblenden" onclick="rcHinweisWeg('${ja(h.k)}')">${icX()}</button></div>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Wegtippen: nur die jüngsten 30 Schlüssel bleiben (Wochen kämen sonst jedes Jahr 52 dazu) */
 function rcHinweisWeg(k){ const o = {...(S.rcWeg && typeof S.rcWeg === 'object' ? S.rcWeg : {}), [k]:1}, ks = Object.keys(o); ks.slice(0, Math.max(0, ks.length - 30)).forEach(x => delete o[x]); S.rcWeg = o; save(); render(); }
 /* F89: Konfetti. Ein fest stehendes Feld über dem ganzen Bildschirm (nimmt keine Tipper an, verschiebt nichts, für Vorleseprogramme
-   unsichtbar), darin eckige Schnipsel (kleine Rechtecke und schmale Streifen) in Türkis, Blau, Navy und hellen Tönen, nie Gelb oder Rot.
+   unsichtbar), darin eckige Schnipsel (kleine Rechtecke und schmale Streifen) in Türkis, Blau und hellen Tönen (hell ohne Navy, dunkel ohne dunkle Töne), nie Gelb oder Rot.
    Die Bewegung ist reines CSS (rcKfFall, nur transform und opacity); Lage, Drift, Drehung, Dauer und Verzögerung je Schnipsel setzt JS als
    Custom Properties. Das Feld entfernt sich nach ms selbst. leicht = kurzer Auftakt des Jahresrückblicks (weniger Schnipsel, rund 1,8 s),
    sonst rund 2,9 s über die ganze Seite. Nie zwei Felder zugleich, nichts bei „Bewegung reduzieren“. Rückgabe: true, wenn es gestartet ist. */
@@ -15807,7 +15835,7 @@ function rcKonfetti(leicht){
     let h = '';
     for (let i = 0; i < n; i++) {
       /* gleichmäßig über die Breite verteilt (ein Streifen je Schnipsel, darin zufällig), damit keine Lücken und Haufen entstehen */
-      const x = ((i * 37 % n) + Math.random()) / n * 100, strich = i % 3 === 0, w = strich ? z(1.5, 2.5) : z(4, 6.5), ht = strich ? z(9, 14) : z(3, 5.5);
+      const x = ((i * 37 % n) + Math.random()) / n * 100, strich = i % 3 === 0, w = strich ? 2 : z(6, 10), ht = strich ? z(14, 20) : z(6, 10);
       const d = z(0, vMax), t = Math.min(ms - d - 40, leicht ? z(1050, 1400) : z(1500, 2050)), y = leicht ? z(.45, .8) * H : H + 30;
       h += `<i class="rc-kf${i % 5}" style="left:${x.toFixed(2)}%;width:${w.toFixed(1)}px;height:${ht.toFixed(1)}px;--y:${Math.round(y)}px;--x:${Math.round(z(-46, 46))}px;--r0:${Math.round(z(0, 180))}deg;--r:${Math.round(z(-340, 340))}deg;--k:${Math.round(z(360, 900))}deg;--d:${Math.round(d)}ms;--t:${Math.round(t)}ms"></i>`;
     }
@@ -15832,6 +15860,7 @@ function rcKonfNach(){
 }
 /* „Wusstest du schon?“ (rchinweis): steht gerade ein Hinweis oben, dorthin; sonst zur Liste aller Rückblicke unter Status */
 function rcHinweisDyk(){ let h = null; try { h = rcHinweisAkt(); } catch (e) { elog(e); } if (h) { navGo(); dykFocus('rc-hw'); } else { navGo('state'); goPg('rc'); } }
+/* seit F89 ohne Aufrufer (die Karten mit „Gesehen“ sind entfallen, S.rcSeen wird nirgends mehr gelesen); bleibt für Altdaten stehen */
 function rcDone(k, keep){ S.rcSeen = {...(S.rcSeen || {}), [k]:1}; save(); if (!keep) render(); }
 const RC_PAGES = {rc:() => rcPage(), 'rc-w':() => rcWeekPage(), 'rc-m':() => { rcArchSync(); return rcMonth(rcSel.m || rcPrevMon(iso(0).slice(0, 7))); }, 'rc-y':() => { rcArchSync(); return rcYear(rcSel.y || Number(iso(0).slice(0, 4))); }};
 const RC_T = {rc:'Rückblicke', 'rc-w':'Wochenrückblick', 'rc-m':'Monatsrückblick', 'rc-y':'Jahresrückblick'};
@@ -17609,12 +17638,18 @@ const wfNum = v =>{ const n = Number(String(v == null ? '' : v).replace(',', '.'
 const wfFmt = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
 function wfCur(){ const p = S.p || {}, d = S.d || {}; return {kg:wfNum(p.weight || d.weight), ftp:wfNum(p.ftp || d.ftp)}; }
 const wfWkg = (ftp, kg) => ftp > 0 && kg > 0 ? ftp / kg : 0;
+/* F89: Ist das Gewicht des Profils nur der Standardwert? Liest nur (anders als hkKgEst, das die Herkunft über hkDerive am Profil festschreibt). */
+function wfKgGesch(p){ return !!p && (['eingegeben', 'geschaetzt'].includes(p.kgHk) ? p.kgHk : hkKgOf(p)) === 'geschaetzt'; }
+/* F89: Verlaufseintrag der Erstbefüllung, dessen Gewicht nur der Standardwert war (est). Einträge aus der Zeit vor dem Kennzeichen:
+   Erstbefüllung (ohne Zeitstempel, nicht nachgetragen, nicht aus dem Abgleich) mit genau dem Standard 75 kg. Solche Einträge sind
+   kein Gewicht für Bestwerte (mmKgInfo); Seite und Kurve „Gewicht und FTP“ zeigen sie unverändert. */
+function wfStdKg(h){ return !!h && (h.est ? true : !h.at && !h.back && !h.sy && Math.round(Number(h.kg) * 10) === 750); }
 /* Verlauf anlegen: beim ersten Aufruf aus dem bisherigen FTP-Verlauf des Plans und dem Gewicht übernehmen */
 function wfHist(){
   if (Array.isArray(S.wf)) return S.wf;
-  const c = wfCur(), p = S.p, L = [];
-  if (p && Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) L.push({d:h.d, at:0, ftp:+h.v, kg:c.kg || 0}); });
-  if (!L.length && (c.kg || c.ftp)) L.push({d:(p && p.start && p.start <= iso(0)) ? p.start : iso(0), at:0, ftp:c.ftp || 0, kg:c.kg || 0});
+  const c = wfCur(), p = S.p, L = [], e = c.kg > 0 && wfKgGesch(p || S.d) ? {est:1} : null;
+  if (p && Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) L.push({d:h.d, at:0, ftp:+h.v, kg:c.kg || 0, ...e}); });
+  if (!L.length && (c.kg || c.ftp)) L.push({d:(p && p.start && p.start <= iso(0)) ? p.start : iso(0), at:0, ftp:c.ftp || 0, kg:c.kg || 0, ...e});
   S.wf = L; return L;
 }
 const wfLast = () => { const H = wfHist(); return H.length ? H[H.length - 1] : null; };
@@ -17622,14 +17657,29 @@ const wfLast = () => { const H = wfHist(); return H.length ? H[H.length - 1] : n
    Weicht das eingegebene Profilgewicht vom letzten Verlaufseintrag ab, kommt ein Eintrag mit heutigem Datum dazu (sy: aus dem Abgleich,
    FTP wie im letzten Eintrag). Steht derselbe Wert schon als letzter im Verlauf, passiert nichts: weder beim ersten Laden noch nach dem
    Einspielen einer Sicherung entsteht ein Scheineintrag. Ein geschätztes Gewicht (Standardwert) ist kein Beleg und wird nicht eingetragen.
-   Ein noch nicht angelegter Verlauf wird hier nicht angelegt. S.wfOk: Tag, ab dem der Abgleich läuft (siehe mmKgInfo).
+   S.wfOk: Tag, ab dem der Abgleich läuft (siehe mmKgInfo). S.wfKg: zuletzt gesehenes eingegebenes Profilgewicht. War „Gewicht und FTP“
+   nie offen (S.wf fehlt), bleibt es dabei, solange sich nichts ändert: kein Scheineintrag beim ersten Laden oder Wiederherstellen.
+   Erst bei einer Änderung wird der Verlauf angelegt, und zwar wie in wfHist, aber mit dem alten Gewicht (S.wfKg), damit es als Stand
+   vor der Änderung erhalten bleibt; danach kommt der neue Eintrag von heute dazu.
+   Ändert der Abgleich etwas, bekommen Bestwerte von Fahrten des heutigen Tages das neue Gewicht (mmKgHeute).
    Nur Funktionsdeklarationen und iso: save() kann vor dieser Stelle im Skript laufen. */
 function wfSyncKg(){
   const p = S && S.p; if (!p || typeof p !== 'object') return false;
   if (!S.wfOk) S.wfOk = iso(0);
-  if (!Array.isArray(S.wf)) return false;
-  const r1 = v => Math.round(Number(v) * 10) / 10, kg = r1(p.weight); if (!(kg >= 30 && kg <= 200) || hkDerive(p).kgHk === 'geschaetzt') return false;
-  const t = iso(0), H = S.wf; let L = null, V = null, ftp = 0;
+  const r1 = v => Math.round(Number(v) * 10) / 10, kg = r1(p.weight); if (!(kg >= 30 && kg <= 200) || wfKgGesch(p)) return false;
+  const alt = r1(S.wfKg), t = iso(0); S.wfKg = kg;
+  if (!Array.isArray(S.wf)) {
+    if (!(alt >= 30 && alt <= 200) || alt === kg) return false;
+    const A = [], f0 = Number(p.ftpStart || p.ftp) || 0;
+    if (Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) A.push({d:h.d, at:0, ftp:+h.v, kg:alt}); });
+    if (!A.length) A.push({d:p.start && p.start <= t ? p.start : t, at:0, ftp:f0, kg:alt});
+    S.wf = A;
+  }
+  const H = S.wf, n = wfSyncKgIn(H, kg, t); if (n) { try { mmKgHeute(t); } catch (e) { elog(e); } }
+  return n;
+}
+function wfSyncKgIn(H, kg, t){
+  const r1 = v => Math.round(Number(v) * 10) / 10; let L = null, V = null, ftp = 0;
   H.forEach(h => { if (!h || typeof h !== 'object') return; if (h.ftp > 0 && h.d && h.d <= t) ftp = h.ftp; if (h.kg > 0 && h.d && (!L || h.d >= L.d)) { V = L; L = h; } });
   if (L && r1(L.kg) === kg) return false;
   /* Am selben Tag erneut geändert (z. B. Planwechsel hin und zurück): den Abgleich-Eintrag von heute anpassen statt einen zweiten anzulegen */
@@ -17663,6 +17713,7 @@ function wfSave(){
   S.d.weight = kg; if (S.p) S.p.weight = kg; if (dK) hkSet('kgHk', 'eingegeben');
   S.wf.push({d:iso(0), at:Date.now(), ftp, kg});
   if (S.wf.length > 400) S.wf = S.wf.slice(-400);
+  if (dK) { try { mmKgHeute(iso(0)); } catch (e) { elog(e); } } /* F89: Bestwerte von Fahrten des heutigen Tages rechnen mit dem neuen Gewicht */
   wfMsg = dF ? `Gespeichert. Die Wattbereiche aller kommenden Einheiten rechnen jetzt mit ${ftp} W, vergangene Fahrten behalten ihren damaligen Wert.` : 'Gespeichert.';
   if (S.p && dF) return setFtpNow(ftp);
   if (dF) S.d.ftp = ftp;
