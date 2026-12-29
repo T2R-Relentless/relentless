@@ -69,7 +69,7 @@ const TIPS = [
   ['t20', 'trn', 'lv:new', 'Am Anfang zählt vor allem regelmäßiges Fahren. Schon drei lockere Einheiten pro Woche bringen spürbare Fortschritte.', 'At the start, regular riding matters most. Even three easy sessions a week bring noticeable progress.', '', 'w-train'],
   ['t21', 'trn', 'lv:amb', 'Prüfe alle 6 bis 8 Wochen deine Zonen mit einem Fitness-Check. Veraltete Zonen machen Intervalle zu leicht oder zu hart.', 'Check your zones with a fitness test every 6 to 8 weeks. Outdated zones make intervals too easy or too hard.', 'coggan', 'w-zonen'],
   ['t22', 'trn', 'd:base', 'Auch Grundlage darf mal hügelig sein. Fahr die Anstiege dann im oberen Grundlagenbereich, nicht im roten Bereich.', 'Endurance rides can be hilly. Ride the climbs at the upper end of endurance, not in the red.', '', 'w-zonen'],
-  ['t23', 'trn', 'd:int', 'Wärm dich vor harten Intervallen 10 bis 15 Minuten locker auf, mit ein, zwei kurzen Steigerungen.', 'Warm up for 10 to 15 minutes before hard intervals, with one or two short efforts.', 'warmup', 'w-train'],
+  ['t23', 'trn', 'd:ivh', 'Wärm dich vor harten Intervallen 10 bis 15 Minuten locker auf, mit ein, zwei kurzen Steigerungen.', 'Warm up for 10 to 15 minutes before hard intervals, with one or two short build-ups.', 'warmup', 'w-train'],
   ['t24', 'trn', '', 'Halte die Pulswerte und dein Gefühl im Blick. Wenn beides nicht zur Leistung passt, ist der Körper oft noch müde.', 'Keep an eye on heart rate and how you feel. If neither matches the power, your body is often still tired.', '', 'w-erh'],
   ['t25', 'trn', 'd:long', 'Ab drei Stunden sinkt die Leistung, die du halten kannst. Fahr die langen Einheiten deshalb mit Plan für Essen und Pausen.', 'After three hours, the power you can sustain declines. Ride long sessions with a plan for food and breaks.', '', 'w-waehrend'],
   /* ---- Erholung und Schlaf ---- */
@@ -223,7 +223,7 @@ const tipTags = t => { const o = {}; String(t[2] || '').split(/\s+/).filter(Bool
 /* Tageskontext: Tagesart, Phase, Jahreszeit, Wetter, Erfahrung */
 function tipCtx(day){
   const p = S.p, i = todayIdx(), x = (S.plan || [])[i] || {}, d = [];
-  if (!x.m) d.push('rest'); else if (x.t === 'rec' || x.t === 'com') d.push('rec'); else if (x.t === 'base') d.push('base'); else if (HARD.includes(x.t) || x.t === 'test') d.push('int'); else if (x.t === 'long') d.push('long'); else if (x.t === 'race') d.push('race');
+  if (!x.m) d.push('rest'); else if (x.t === 'rec' || x.t === 'com') d.push('rec'); else if (x.t === 'base') d.push('base'); else if (HARD.includes(x.t) || x.t === 'test') { d.push('int'); if (x.t === 'test' ? !x.ramp : wkBlocks(x).some(b => b.k === 'stg')) d.push('ivh'); /* Das Einfahren enthält Steigerungen */ } else if (x.t === 'long') d.push('long'); else if (x.t === 'race') d.push('race');
   try { if (strMap && strMap[i]) d.push('str'); } catch (e) { elog(e); }
   try { const ev = efList(p).map(q => q.date); const dd = ev.map(e => Math.round((dOnly(e) - dOnly(day)) / 864e5));
     if (dd.some(n => n === 0)) d.push('race'); if (dd.some(n => n >= 1 && n <= 7)) d.push('ev7'); if (dd.some(n => n >= 10 && n <= 21)) d.push('ev21'); if (dd.some(n => n === -1)) d.push('post'); } catch (e) { elog(e); }

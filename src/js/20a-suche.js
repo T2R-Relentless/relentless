@@ -25,7 +25,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', rgjahr:'Jahresrückblick', rchinweis:'Hinweis auf deinen Rückblick', rccwoche:'Cadens Feedback zur Woche', cbf:'Cadens tägliche Analyse', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', psk:'FTP-Kurve im Plan-Check', pss:'Saison als Zeitstrahl', nvk:'Tage der Woche direkt öffnen', nvw:'Mit einem Wisch zurück', kl:'Kohlenhydrate mitzählen',
-  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', ivstopp:'Intervalle draußen'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', wkstg:'Steigerungen beim Einfahren', ivstopp:'Intervalle draußen'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
@@ -96,6 +96,7 @@ const SR_SYN = [
 ];
 /* Hinweise, die bewusst nicht in der Suche stehen (Test suche.test.js: jeder Hinweis mit Knopf ist im Katalog, in SR_T oder hier) */
 const SR_OHNE = {
+  mover:'Die Seite „Morgenwerte“ steht schon als eigener Eintrag in der Suche',
   pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
   team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
   cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cowis:'Variante von „Frag den Coach“ (cowu)', cowuwo:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',

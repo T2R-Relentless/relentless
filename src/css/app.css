@@ -1189,6 +1189,11 @@ textarea.sita{resize:none;min-height:44px;line-height:1.4;overflow-y:auto;displa
 @media print{.ek-an .ek-az,.ek-an .ek-ae,.ek-an .ek-ax{animation:none}}
 /* F79: Fixpunkte für den Aufbau aller übrigen Grafiken (27f); die Klassen gibt es nur während des Aufbaus */
 .ga-y,.ga-u,.ga-x{transform-box:fill-box}.ga-y{transform-origin:50% 100%}.ga-u{transform-origin:50% 0}.ga-x{transform-origin:0 50%}.ga-m{transform-box:view-box;transform-origin:50% 50%}
+/* Morgenwerte (19, morChart): eckig wie F77. Gerade feine Linie, zarte Fläche, Quadrat am letzten Wert, Zahl ohne Schild */
+.mo-v .hg-neu .hg-ln,.mo-v .hg-neu.hg-dicht .hg-ln{stroke-width:2.2;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:3}.mo-v .hg-neu .hg-gap{stroke-width:1.4;stroke-dasharray:3 3;stroke-linecap:butt;opacity:.8}
+.mo-v .hg-neu .hg-band,:root[data-theme=dark] .mo-v .hg-neu .hg-band{fill:var(--mute);opacity:.14;stroke:none}.mo-v .hg-neu .mo-fl.hg-band,:root[data-theme=dark] .mo-v .hg-neu .mo-fl.hg-band{fill:var(--hgm);opacity:.12}
+.mo-v .hg-bar{fill:var(--hgm)}.mo-v .mo-alt{opacity:.5}.mo-v .hg-neu .hg-dot{stroke:none}.mo-v .hg-lz .hg-pale{stroke:none}
+.mo-v .hg-end{fill:var(--hgm);stroke:var(--panel);stroke-width:2}.mo-w{font-size:14px;font-weight:800;fill:var(--ink);stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
 /* F78: Gesamtplan als Zeitstrahl (46b). Alles eckig. --c: Phasenfarbe, --gzk: feine Kontur für helle Phasenfarben auf Weiß, --gzb: Schleier für „blasser“ (die Kontur bleibt) */
 #fx-gz{--gzk:rgba(11,28,73,.5);--gzb:rgba(255,255,255,.62);--gza:rgba(255,255,255,.74);--gzl:var(--gzk)}:root[data-theme=dark] #fx-gz{--gzk:transparent;--gzb:rgba(12,21,39,.35);--gza:rgba(17,29,51,.68);--gzl:rgba(147,165,187,.7)}
 .gz-kopf{padding:14px}.gz-kz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.gz-gr{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.05}.gz-fs{flex:1 1 110px}

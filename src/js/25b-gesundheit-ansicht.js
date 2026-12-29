@@ -287,7 +287,7 @@ function hgLinienGlatt(Q, X, Y, f, luecke, st, fort, cls){
    Linienstücke (seg: [{x, y}, {x, y}]) noch Balken (bars: {x, y, w, h}, 3 Rand) und liegt ganz in der Zeichenfläche (xl–xr, yt–yb).
    Ohne freie Stelle: '' (der Aufrufer nennt den Wert dann in der Überschriftzeile, der Endpunkt bleibt hervorgehoben). */
 const HG_SCH_R = 48;
-function hgSchild(x, y, tx, pts, xl, xr, yt, yb, seg, bars, er){
+function hgSchild(x, y, tx, pts, xl, xr, yt, yb, seg, bars, er, frei0){ /* frei0: nur die Zahl, ohne Fläche (19, morChart) */
   const w = 12 + tx.length * 7, h = 20, f = q => q.toFixed(1), y0 = Math.max(0, yt - 8), y1 = Math.max(y0, yb - h), eR = (er == null ? 5.5 : er) + 4;
   const inR = (px, py, bx, by, m) => px > bx - m && px < bx + w + m && py > by - m && py < by + h + m;
   /* kürzester Abstand vom Endpunkt zum Schild */
@@ -299,7 +299,7 @@ function hgSchild(x, y, tx, pts, xl, xr, yt, yb, seg, bars, er){
   let c = null; const X0 = Math.max(xl, x - w - HG_SCH_R), X1 = Math.min(xr - w, x + HG_SCH_R), Y0 = Math.max(y0, y - h - HG_SCH_R), Y1 = Math.min(y1, y + HG_SCH_R);
   const K = []; for (let by = Y0; by <= Y1 + 1e-9; by += 2) for (let bx = X0; bx <= X1 + 1e-9; bx += 2) { const d = ab(bx, by); if (d <= HG_SCH_R && d > eR) K.push([bx, by, d]); }
   K.sort((p, q) => p[2] - q[2] || p[1] - q[1]); c = K.find(q => frei(q[0], q[1])) || null;
-  return c ? `<rect class="hg-chip" x="${f(c[0])}" y="${f(c[1])}" width="${w}" height="${h}"/><text class="hg-chipt" x="${f(c[0] + w / 2)}" y="${f(c[1] + 14.5)}" text-anchor="middle">${tx}</text>` : '';
+  return !c ? '' : (frei0 ? '' : `<rect class="hg-chip" x="${f(c[0])}" y="${f(c[1])}" width="${w}" height="${h}"/>`) + `<text class="${frei0 ? 'mo-w' : 'hg-chipt'}" x="${f(c[0] + w / 2)}" y="${f(c[1] + 14.5)}" text-anchor="middle">${tx}</text>`;
 }
 /* Letzter Wert in der Überschriftzeile, wenn kein Schild in die Grafik passt */
 const hgZul = (k, tx) => `<span class="hg-zul text-xs hg-k-${HG_FARBE[k] || k}"><span>zuletzt</span> <b data-noi18n>${tx}</b></span>`;
@@ -316,6 +316,13 @@ const hgEinh = k => (lang() === 'en' ? {sl:'h', it:'min'}[k] : null) || HG_EINH[
    Ruhepuls: Ein Wert zählt wie in der Einschätzung nur mit gültigem Schlaf und nie als Tagesminimum (hgWert); alle anderen sind
    hohle Punkte (Ring), solange es daneben zählende gibt. Die Achse folgt den zählenden Werten, Werte außerhalb stehen als Dreieck
    am Rand, die Legende nennt ihre Spanne. Ergebnis {n, html, wenig, vor}; html null: zu wenige Werte. */
+function hgWoche(M, n){
+  let MW = M, stM = 1;
+  if (n > 31 && M.length) { const W7 = new Set(); for (let z = n - 1; z >= 0; z -= 7) { let bq = null; M.forEach(q => { const dd = Math.abs(q.i - z); if (dd <= 3 && (!bq || dd < Math.abs(bq.i - z))) bq = q; }); if (bq) W7.add(bq); }
+    W7.add(M[M.length - 1]); MW = M.filter(q => W7.has(q));
+    stM = (p, q) => M.filter(m => m.i >= p.i && m.i <= q.i).every((m, j, A) => !j || m.i - A[j - 1].i <= 7); }
+  return {MW, stM};
+}
 function hgChart(k, n){
   const d = hgSt().d, t = iso(0), W = 310, H = 214, R = 9, T = 12, B = 30, P = []; let L = 30;
   for (let i = n - 1; i >= 0; i--) { if (k === 'it' && !i) continue; const day = addD(t, -i), x = d[day], v = x ? hgWk(x, k) : null; if (v != null) P.push({i:n - 1 - i, day, v, rm:k === 'rh' && hgWert(d, day, 'rh') == null}); }
@@ -326,10 +333,7 @@ function hgChart(k, n){
   const M = []; if (k === 'hv') for (let i = n - 1; i >= 0; i--) { const day = addD(t, -i); if (hgWert(d, day, 'hv') == null) continue; const l = []; for (let q = 0; q <= 6; q++) { const x = hgWert(d, addD(day, -q), 'hv'); if (x != null) l.push(Math.log(x)); } if (l.length >= 4) M.push({i:n - 1 - i, v:Math.exp(hgMean(l))}); }
   /* 90 Tage: je 7-Tage-Fenster (ab heute rückwärts) der vorhandene Schnitt, der der Fenstermitte am nächsten liegt, und immer der jüngste;
      so fällt die Linie bei einzelnen fehlenden Nächten nicht auseinander. Unterbrochen wird sie nur, wenn der Schnitt über mehr als 7 Tage fehlt. */
-  let MW = M, stM = 1;
-  if (n > 31 && M.length) { const W7 = new Set(); for (let z = n - 1; z >= 0; z -= 7) { let bq = null; M.forEach(q => { const dd = Math.abs(q.i - z); if (dd <= 3 && (!bq || dd < Math.abs(bq.i - z))) bq = q; }); if (bq) W7.add(bq); }
-    W7.add(M[M.length - 1]); MW = M.filter(q => W7.has(q));
-    stM = (p, q) => M.filter(m => m.i >= p.i && m.i <= q.i).every((m, j, A) => !j || m.i - A[j - 1].i <= 7); }
+  const {MW, stM} = hgWoche(M, n);
   /* Z: zählende Werte (bestimmen Achse und Linie). Zählt keiner, tragen die hohlen Punkte das Diagramm. */
   const zz = P.filter(q => !q.rm), nurHohl = !zz.length && P.some(q => q.rm), Z = zz.length ? zz : P;
   /* Zählt kein Wert (z. B. Uhr nur bei Fahrten getragen), bestimmen einzelne Ausreißer die Achse nicht: nur für die Darstellung
@@ -387,7 +391,7 @@ const HG_FARBE = {sl:'sl', ss:'sl', hv:'hv', rh:'rh', re:'rh', ox:'rh', kg:'rh',
 function hgLegKurz(k, I, LG, b){
   if (!I.length) return '';
   const Z0 = (cls, d) => `<svg class="hg-lz" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">${d.replace('@', `class="${cls}"`)}</svg>`, ln = cls => Z0(cls, '<line @ x1="1" x2="15" y1="6" y2="6"/>');
-  const T0 = {band:[Z0('hg-band hg-bandz', '<rect @ x="1" y="2" width="14" height="8"/>'), 'Normalbereich'], ln7:[ln('hg-ln hg-ln7'), 'Ø 7 Tage'], nacht:[Z0('hg-pale', '<circle @ cx="8" cy="6" r="3"/>'), 'Nacht'],
+  const T0 = {band:[Z0('hg-band hg-bandz', '<rect @ x="1" y="2" width="14" height="8"/>'), 'Normalbereich'], ln7:[ln('hg-ln hg-ln7'), 'Ø 7 Tage'], nacht:[Z0('hg-pale', '<circle @ cx="8" cy="6" r="3"/>'), 'Nacht'], tag:[Z0('hg-pale', '<rect @ x="5" y="3" width="6" height="6"/>'), 'Tag'],
     ref:[ln('hg-ref'), `üblich ${b && b.u != null ? hgH(b.u) : ''}`], gap:[ln('hg-gap'), 'Lücke'], ring:[Z0('hg-rm', '<circle @ cx="8" cy="6" r="3"/>'), 'zählt nicht'], kap:[Z0('hg-dot', '<path @ d="M4 9L12 9L8 3Z"/>'), 'außerhalb']};
   return `<p class="hg-lg hg-lgk text-xs hg-neu hg-k-${HG_FARBE[k] || k}">${I.map(x => T0[x]).map(x => `<span class="hg-le">${x[0]}<span>${x[1]}</span></span>`).join('')}</p>${LG.length ? infoK('So liest du die Grafik', `<ul class="hg-lgi">${LG.map(x => `<li>${x}</li>`).join('')}</ul>`) : ''}`;
 }

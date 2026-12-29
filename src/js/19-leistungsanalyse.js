@@ -202,31 +202,107 @@ function morStat(){
   if (out.today && out.today.sleep === 'bad') out.flags.push('schlecht geschlafen');
   return out;
 }
-let moMsg = '';
-function morSave(){
-  const g = id => { const el = document.getElementById(id); return el ? Math.round(Number(el.value)) || 0 : 0; }, hr = g('moHr'), hrv = g('moHrv'), td = lstr(new Date());
-  if (hr && (hr < 30 || hr > 120)) { moMsg = 'Bitte einen Ruhepuls zwischen 30 und 120 eintragen.'; return render(); }
-  if (hrv && (hrv < 5 || hrv > 250)) { moMsg = 'Bitte eine HFV zwischen 5 und 250 ms eintragen.'; return render(); }
-  S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), ...(hr ? {hr} : {}), ...(hrv ? {hrv} : {})}; moMsg = ''; save(); render(); aeAfter(); /* F42 */
+let moMsg = '', morOkAt = 0; /* morOkAt: zuletzt gespeichert (ms), nur für die Rückmeldung */
+const morHr = v => hgV('rh', v), morHv = v => hgV('hv', v);
+/* Rückmeldung nach dem Speichern: nur, wenn der Eintrag wirklich im Speicher steht (volle Ablage oder anderer Tab: keine Bestätigung) */
+function morFertig(){
+  const x = (S.mo || {})[lstr(new Date())]; morOkAt = x && !storeErr && !syncMsg ? Date.now() : 0; render(); aeAfter(); /* F42 */
+  if (morOkAt) setTimeout(() => { const b = document.getElementById('moSave'); if (b && Date.now() - morOkAt >= 2400) b.innerHTML = morKnopf(); }, 2500);
 }
-function morSleep(v){ const td = lstr(new Date()); S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), sleep:v}; save(); render(); aeAfter(); }
+const morKnopf = () => `<span data-noi18n>${morOkAt && Date.now() - morOkAt < 2400 ? wkL('Gespeichert', 'Saved') : wkL('Speichern', 'Save')}</span>`;
+/* „Für heute gespeichert: Ruhepuls 39 · HFV 70 ms · gut geschlafen“; leer ohne Eintrag oder wenn das Speichern scheitert */
+function morStand(){
+  const x = (S.mo || {})[lstr(new Date())] || {}, h = morHr(x.hr), v = morHv(x.hrv), q = {good:wkL('gut geschlafen', 'slept well'), ok:wkL('Schlaf ging so', 'slept so-so'), bad:wkL('schlecht geschlafen', 'slept badly')}[x.sleep];
+  const l = [h != null ? `${wkL('Ruhepuls', 'resting HR')} ${h}` : '', v != null ? `${wkL('HFV', 'HRV')} ${v}\u00a0ms` : '', q].filter(Boolean);
+  return l.length && !storeErr ? hgOkZeile(`<span id="mo-stand" data-noi18n>${wkL('Für heute gespeichert:', 'Saved for today:')} ${l.join(' · ')}</span>`) : '';
+}
+/* Felder lesen und prüfen: {hr, hrv} oder null (moMsg nennt den Fehler) */
+function morFelder(){
+  const g = id => { const el = document.getElementById(id); return el ? Math.round(Number(el.value)) || 0 : 0; }, hr = g('moHr'), hrv = g('moHrv');
+  if (hr && (hr < 30 || hr > 120)) { moMsg = 'Bitte einen Ruhepuls zwischen 30 und 120 eintragen.'; return null; }
+  if (hrv && (hrv < 5 || hrv > 250)) { moMsg = 'Bitte eine HFV zwischen 5 und 250 ms eintragen.'; return null; }
+  moMsg = ''; return {...(hr ? {hr} : {}), ...(hrv ? {hrv} : {})};
+}
+function morPut(o){ const td = lstr(new Date()); S.mo = S.mo || {}; S.mo[td] = {...(S.mo[td] || {}), ...o}; save(); morFertig(); }
+function morSave(){
+  const o = morFelder(); if (o && !Object.keys(o).length) moMsg = 'Bitte Ruhepuls oder HFV eintragen.';
+  if (moMsg) { morOkAt = 0; return render(); } morPut(o);
+}
+/* Schon getippte, noch nicht gespeicherte Werte gehen beim Tippen auf den Schlaf mit, sonst wären sie nach dem Neuzeichnen weg */
+function morSleep(v){ const o = morFelder(); morPut({...(o || {}), sleep:v}); }
 function morToggle(){ S.moOn = !S.moOn; save(); render(); }
 function morSkipToday(){ S.moHide = lstr(new Date()); save(); render(); }
 function morCard(compact){
   const st = morStat(), t = st.today || {}, SL = [['good', 'Gut geschlafen'], ['ok', 'Geht so'], ['bad', 'Schlecht']];
-  const inp = `<div class="flex flex-wrap items-end gap-2"><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">Ruhepuls</span><input id="moHr" type="number" inputmode="numeric" class="inp !py-2" style="width:84px" placeholder="52" value="${esc(t.hr || '')}"></label><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">HFV (ms, optional)</span><input id="moHrv" type="number" inputmode="numeric" class="inp !py-2" style="width:84px" placeholder="65" value="${esc(t.hrv || '')}"></label><button class="ghost !py-2 text-sm" onclick="morSave()">Speichern</button></div>
-    <div class="mt-2 flex flex-wrap gap-1.5">${SL.map(([k, l]) => `<button class="text-sm" style="padding:6px 10px;min-height:44px;border:1px solid ${esc(t.sleep === k ? 'var(--ice)' : 'var(--line)')};background:${esc(t.sleep === k ? '#e6f7f6' : '#fff')}" onclick="morSleep('${ja(k)}')">${l}</button>`).join('')}</div>${moMsg ? `<p class="mt-1 text-sm" style="color:#c0392b">${icWarn()}${esc(moMsg)}</p>` : ''}`;
+  const inp = `<div class="flex flex-wrap items-end gap-2"><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">Ruhepuls</span><input id="moHr" type="number" inputmode="numeric" class="inp !py-2" style="width:84px" placeholder="52" value="${esc(t.hr || '')}"></label><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">HFV (ms, optional)</span><input id="moHrv" type="number" inputmode="numeric" class="inp !py-2" style="width:84px" placeholder="65" value="${esc(t.hrv || '')}"></label><button id="moSave" class="ghost !py-2 text-sm" style="padding-left:10px;padding-right:10px;min-width:106px" onclick="morSave()">${morKnopf()}</button></div>
+    <div class="mt-2 flex flex-wrap gap-1.5">${SL.map(([k, l]) => `<button class="text-sm" style="padding:6px 10px;min-height:44px;border:1px solid ${esc(t.sleep === k ? 'var(--ice)' : 'var(--line)')};background:${esc(t.sleep === k ? '#e6f7f6' : '#fff')}" onclick="morSleep('${ja(k)}')">${l}</button>`).join('')}</div>${moMsg ? `<p class="mt-1 text-sm" style="color:#c0392b">${icWarn()}${esc(moMsg)}</p>` : ''}${morStand()}`;
   if (compact) return `<div class="panel p-4"><div class="flex items-center gap-2"><p class="flex-1 font-semibold">Morgenwerte</p><button class="text-sm" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);background:none;border:0;padding:0 2px" aria-label="Für heute ausblenden" onclick="morSkipToday()">${icX()}</button></div>${infoK('So misst du richtig', 'Am besten direkt nach dem Aufwachen, liegend, jeden Tag gleich.')}${inp}<button class="mt-3 text-xs underline" style="color:var(--mute);background:none;border:0;padding:0" onclick="morToggle()">Nicht mehr auf der Startseite anzeigen</button></div>`;
-  const n = Object.keys(S.mo || {}).length;
+  const nB = 7 - Math.max(morBand('hr').n, morBand('hv').n); /* Tage bis zum Normalbereich */
   return `<div><div>${inp}</div>
-    <p class="mt-3 text-sm">${st.flags.length ? `<b style="color:#9a6a00">Auffällig:</b> ${st.flags.map(f => `<span>${f}</span>`).join(', ')}. Ein einzelner Wert ist kein Beweis, aber zusammen mit deinem Befinden ein guter Hinweis, es heute ruhiger angehen zu lassen.` : st.nBase >= 7 ? 'Deine Werte liegen im Normalbereich.' : `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}. Für den Normalbereich braucht die App mindestens 7 Tage aus den Wochen davor.`}</p>
+    <p class="mt-3 text-sm">${st.flags.length ? `<b style="color:#9a6a00">Auffällig:</b> ${st.flags.map(f => `<span>${f}</span>`).join(', ')}. Ein einzelner Wert ist kein Beweis, aber zusammen mit deinem Befinden ein guter Hinweis, es heute ruhiger angehen zu lassen.` : nB <= 0 ? 'Deine Werte liegen im Normalbereich.' : `${nB === 1 ? 'Bis zu deinem Normalbereich fehlt noch 1 Tag.' : `Bis zu deinem Normalbereich fehlen noch ${nB} Tage.`} Es zählen Einträge, die älter als eine Woche sind.`}</p>
     <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" ${S.moOn ? 'checked' : ''} onchange="morToggle()"> Eingabe auf der Startseite anzeigen</label>
     ${infoK('Wie funktioniert das?', `<p>Trag morgens Ruhepuls und, falls deine Uhr oder dein Brustgurt sie misst, die HFV (rMSSD) ein, dazu wie du geschlafen hast. Nach etwa zwei Wochen kennt die App deinen Normalbereich und erkennt Abweichungen.</p><p>Grundlage: HFV-gesteuertes Training und das Erkennen von Überlastung sind gut beschrieben (${pLink('Int J Sports Med 2023', 'hrv')}). Die App vergleicht den 7-Tage-Schnitt der HFV mit deinem Normalbereich (Mittelwert ± halbe Standardabweichung) und den Ruhepuls mit deinem Mittel (Hinweis ab +5 Schläge). Nur sinnvoll bei täglich gleicher Messung.</p>`)}</div>`;
 }
+/* ---------- Verlauf der eigenen Morgenwerte (Seite pmor), Bauteile und Stil der Gesundheitsgrafiken (25b) ----------
+   Aufbau, Maße, Reihenfolge und Markierung wie hgChart: Schlaf (hier drei Stufen) und Ruhepuls als Linie, hervorgehoben der letzte Eintrag;
+   HFV als Tagespunkte mit 7-Tage-Schnitt, hervorgehoben der Schnitt (reicht es heute für keinen: der Eintrag). Bänder und Schnitt rechnen wie morStat. */
+/* Normalbereich aus den Tagen 8 bis 37 davor: {n, m, lo, hi, ok}; ok ab 7 Werten */
+function morBand(k){
+  const L = Object.keys(S.mo || {}).filter(d => daysAgo(d) >= 8 && daysAgo(d) <= 37).map(d => morWert(k, S.mo[d])).filter(v => v != null), n = L.length;
+  if (n < 7) return {n, ok:false}; const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
+  if (k === 'hr') { const m = Math.round(mean(L)); return {n, ok:true, m, lo:m - 5, hi:m + 4}; }
+  const G = L.map(Math.log), m = mean(G), sd = Math.sqrt(G.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1));
+  return {n, ok:true, m:Math.round(Math.exp(m)), lo:Math.round(Math.exp(m - .5 * sd)), hi:Math.round(Math.exp(m + .5 * sd))};
+}
+const morWert = (k, x) => !x ? null : k === 'hr' ? morHr(x.hr) : k === 'hv' ? morHv(x.hrv) : {bad:0, ok:1, good:2}[x.sleep] ?? null;
+/* Eckig wie Ermüdungsresistenz (19b), Fortschritt (30a) und Rückblicke (31a): gerade Linie mit zarter Fläche (nicht zusammen mit dem Normalbereich), Quadrat am letzten Wert, Zahl frei daneben;
+   Schlaf (drei Stufen) als Balken. Klassen hg-ln, hg-bar, hg-pt, hg-end: Aufbau-Effekt (GA_REG, 27f); Aussehen unter .mo-v */
+function morChart(k, n){
+  const mo = S.mo || {}, t = iso(0), sl = k === 'sl', W = 310, H = sl ? 150 : 190, R = 9, T = 14, B = 30, P = [];
+  for (let i = n - 1; i >= 0; i--) { const v = morWert(k, mo[addD(t, -i)]); if (v != null) P.push({i:n - 1 - i, v}); }
+  if (!P.length) return '';
+  const b = sl ? {ok:false} : morBand(k), M = [], f = x => x.toFixed(1), SL = [wkL('Schlecht', 'Badly'), wkL('Geht so', 'So-so'), wkL('Gut', 'Well')];
+  if (k === 'hv') P.forEach(q => { const l = []; for (let j = 0; j < 7; j++) { const v = morWert('hv', mo[addD(t, q.i - n + 1 - j)]); if (v != null) l.push(Math.log(v)); } if (l.length >= 3) M.push({i:q.i, v:Math.exp(l.reduce((a, c) => a + c, 0) / l.length)}); });
+  const vs = P.map(q => q.v).concat(b.ok ? [b.lo, b.hi] : []); let a0 = Math.min(...vs), b0 = Math.max(...vs); if (b0 - a0 < 4) { const m = (a0 + b0) / 2; a0 = m - 2; b0 = m + 2; }
+  const tk = sl ? {lo:-1, hi:2, v:[0, 1, 2]} : hgTicks(a0, b0, {dz:0}), L = sl ? 56 : 30, y0 = H - B, bw = sl ? Math.max(1.5, Math.min(16, (W - L - R) / n * .62)) : 0;
+  const X = i => L + bw / 2 + i / (n - 1) * (W - L - R - bw), Y = v => T + (y0 - T) * (1 - (v - tk.lo) / (tk.hi - tk.lo)), last = P[P.length - 1], end = M.length > 1 && M[M.length - 1].i === last.i ? M[M.length - 1] : last;
+  const qu = (c, q, g) => `<rect class="${c}" x="${f(X(q.i) - g / 2)}" y="${f(Y(q.v) - g / 2)}" width="${g}" height="${g}"/>`;
+  let luecke = false, s = b.ok ? `<rect class="hg-band" x="${L}" y="${f(Y(b.hi))}" width="${W - L - R}" height="${f(Math.max(1, Y(b.lo) - Y(b.hi)))}"/>` : '';
+  s += tk.v.map(v => `<line class="hg-gl" x1="${L}" x2="${W - R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tx hg-tx2" x="${L - 5}" y="${f(Y(v) + 4)}" text-anchor="end">${sl ? SL[v] : v}</text>`).join('') + `<line class="hg-ax" x1="${L}" x2="${W - R}" y1="${y0}" y2="${y0}"/>`;
+  const {MW, stM} = hgWoche(M, n), Q = sl ? [] : k === 'hv' ? MW : P, tx = sl ? '' : `${Math.round(end.v)} ${k === 'hv' ? 'ms' : '/min'}`; let sch = '';
+  if (sl) s += P.map(q => `<rect class="hg-bar${q === last ? '' : ' mo-alt'}" x="${f(X(q.i) - bw / 2)}" y="${f(Y(q.v))}" width="${f(bw)}" height="${f(y0 - Y(q.v))}"/>`).join('');
+  else {
+    /* Läufe ohne Lücke; dazwischen gestrichelt. Ein einzelner Wert zwischen zwei Lücken bleibt als kleines Quadrat sichtbar */
+    const nah = (p, q) => k === 'hv' && typeof stM === 'function' ? stM(p, q) : q.i - p.i <= 1, G = [], pt = q => `${f(X(q.i))} ${f(Y(q.v))}`; let gp = '';
+    Q.forEach((q, j) => { if (j && nah(Q[j - 1], q)) return G[G.length - 1].push(q); if (j) { gp += `M${pt(Q[j - 1])}L${pt(q)}`; luecke = true; } G.push([q]); });
+    G.filter(g => g.length > 1).forEach(g => { const d = g.map((q, j) => (j ? 'L' : 'M') + pt(q)).join(''); s += (b.ok ? '' : `<path class="mo-fl hg-band" d="${d}V${y0}H${f(X(g[0].i))}Z"/>`) + `<path class="hg-ln" pathLength="1" d="${d}"/>`; });
+    if (gp) s += `<path class="hg-gap" d="${gp}"/>`;
+    s += k === 'hv' ? P.map(q => qu('hg-pale hg-pt', q, n <= 31 ? 4 : 3)).join('') : G.filter(g => g.length === 1).map(g => qu('hg-dot hg-pt', g[0], 5)).join('');
+    /* Zahl am letzten Eintrag; ohne freie Stelle steht der Wert in der Überschrift */
+    const xy = q => ({x:X(q.i), y:Y(q.v)}); sch = hgSchild(X(end.i), Y(end.v), tx, P.concat(Q).filter(q => q !== end && !(q.i === end.i && q.v === end.v)).map(xy), L, W - R, T, y0, Q.slice(1).map((q, j) => [xy(Q[j]), xy(q)]), [], 4, true);
+    s += qu('hg-end', end, 8) + sch;
+  }
+  s += hgXMarks(n, t, X, y0, W - R, f);
+  const LG = [], I = [], nm = k === 'hr' ? 'Ruhepuls' : k === 'hv' ? 'HFV' : 'Schlaf', eh = k === 'hr' ? 'Schläge/Min.' : k === 'hv' ? 'ms' : '';
+  if (b.ok) { I.push('band'); LG.push(k === 'hr' ? `Band: dein Normalbereich, ${b.lo} bis ${b.hi}. Ab ${b.m + 5} gilt der Ruhepuls als auffällig.` : `Band: Normalbereich für deinen 7-Tage-Schnitt, ${b.lo} bis ${b.hi} ms. Einzelne Tage schwanken stärker.`); }
+  if (k === 'hv') { if (Q.length > 1) { I.push('ln7'); LG.push(n > 31 ? 'Linie: 7-Tage-Schnitt, im Zeitraum 90 Tage wöchentlich' : 'Linie: 7-Tage-Schnitt'); } I.push('tag'); LG.push('Graue Quadrate: einzelne Tage'); }
+  if (luecke) { I.push('gap'); LG.push('Gestrichelte Verbindung: Tage ohne Wert'); }
+  const A = P.map(q => q.v), sr = sl ? `${wkL('Gut', 'Well')}: ${A.filter(v => v === 2).length}, ${wkL('Geht so', 'So-so')}: ${A.filter(v => v === 1).length}, ${wkL('Schlecht', 'Badly')}: ${A.filter(v => !v).length}. ${wkL('Zuletzt', 'Latest')}: ${SL[last.v]}.`
+    : `${wkL('Kleinster Wert', 'Lowest value')}: ${Math.min(...A)}. ${wkL('Größter Wert', 'Highest value')}: ${Math.max(...A)}. ${wkL('Zuletzt', 'Latest')}: ${last.v}.`;
+  return `<div class="mo-v mt-3" id="mo-c-${k}"><p class="hg-vt text-sm"><span class="font-semibold">${nm}${eh ? ` <span class="font-normal" style="color:var(--mute)">(${eh})</span>` : ''}</span>${tx && !sch ? hgZul(k === 'hr' ? 'rh' : 'hv', tx) : ''}</p>
+    <svg class="hg-ch hg-neu hg-k-${k === 'hr' ? 'rh' : k}${n > 31 ? ' hg-dicht' : ''}" data-noi18n viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="mo-cl-${k}">${s}</svg><p class="sr-only" id="mo-cl-${k}" data-noi18n>${{hr:wkL('Ruhepuls', 'Resting HR'), hv:wkL('HFV', 'HRV'), sl:wkL('Schlaf', 'Sleep')}[k]}, ${wkL(`${n} Tage, Werte an ${P.length} Tagen`, `${n} days, values on ${P.length} days`)}. ${sr}</p>${hgLegKurz(k === 'hr' ? 'rh' : k, I, LG, b)}</div>`;
+}
+function morVerlauf(){
+  const mo = S.mo || {}, K0 = ['sl', 'hv', 'hr'].filter(k => Object.keys(mo).some(d => morWert(k, mo[d]) != null)); if (!K0.length) return '';
+  const h = K0.map(k => morChart(k, hgRng)).join('');
+  return `<section class="panel p-4 mt-4" id="fx-moverl"><p class="mb-2 font-semibold">Verlauf</p>${hgRngUi()}${h || '<p class="mt-3 text-sm" style="color:var(--mute)">Keine Einträge in diesem Zeitraum.</p>'}</section>`;
+}
+function dykMor(){ navGo('state'); goPg('shg'); goPg('pmor'); const da = !!document.getElementById('fx-moverl'); dykFocus(da ? 'fx-moverl' : null, da ? null : '#moHr'); }
 /* Startseite: Hinweis bei auffälligen Morgenwerten und harter Einheit */
 function morHint(){
   if (!S.p || !hasStarted(S.p) || !S.plan) return ''; const st = morStat(), t = todayIdx(), x = S.plan[t];
-  const ask = S.moOn && !hgNachtDa() && S.moHide !== lstr(new Date()) && !(st.today && (st.today.hr || st.today.hrv || st.today.sleep)) ? morCard(true) : ''; /* F55: Garmin ersetzt die Eingabe, solange die Nacht da ist */
+  const ask = S.moOn && !hgNachtDa() && S.moHide !== lstr(new Date()) && !(st.today && (st.today.hr || st.today.hrv || st.today.sleep)) ? morCard(true)
+    : S.moOn && Date.now() - morOkAt < 6e4 && morStand() ? `<div class="panel p-4" id="mo-ok">${morStand()}<button class="ghost mt-2 !w-auto text-sm" style="min-height:44px" onclick="goPg('pmor')">Verlauf ansehen</button></div>` : ''; /* F55: Garmin ersetzt die Eingabe, solange die Nacht da ist */
   if (hgErsetzt()) return ask;
   if (!st.flags.length || !x || !HARD.includes(x.t) || S.done[t] || x.adapted || S.moSkip === lstr(new Date()) || coHide('R4')) return ask;
   return ask + `<div class="panel p-4" style="border-left:4px solid #d9a400"><p class="font-semibold">Erholung vielleicht noch nicht komplett</p><p class="mt-1 text-sm">${st.flags.map(f => `<span>${f}</span>`).join(', ')}. Ein einzelner Morgenwert ist kein Beweis. Fühlst du dich auch schlapp, ist heute locker die bessere Wahl.</p>

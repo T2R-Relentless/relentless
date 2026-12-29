@@ -243,7 +243,7 @@ const PP_PAGES = {
   pef:() => ekSeite() /* F76: direkt, nicht über ppParts: Aufklappen und Ladezustand dürfen nicht im Merker stehen bleiben */,
   pdu:() => erSeite() /* F77: ebenso direkt */,
   psw:() => { const x = ppParts(); return ppSec(x.swB, x.conf.sw); },
-  pmor:() => ppSec(morCard(false), '')
+  pmor:() => ppSec(morCard(false), '') + morVerlauf()
 };
 
 /* ---------- Klarere Struktur: Einstellungen, Export und Übungen mit Untermenüs, Fahrten-Seite entschlackt ----------
