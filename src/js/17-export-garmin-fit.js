@@ -14,9 +14,8 @@ function fitSteps(p, x, part){
     : {name:b.k === 'rest' ? 'Pause' : wkTfKurz(b.cad), dur:0, dv:b.d * 1000, tt:4, tv:0, lo:pw(b.lo), hi:pw(b.hi), it:b.k === 'rest' ? 1 : 0})); return st; }
   const iv = part ? part.iv : x.iv, wn = no => wkTfName(x, 'work', no, 'Intervall');
   if (iv && iv.reps) {
-    const total = part ? part.m : x.m, core = ivCore(iv), rem = Math.max(10, total - core - (iv.pad || 0));
-    const w0 = iv.wu || 15, c0 = iv.cd || 10, wu = Math.max(5, Math.round(rem * w0 / (w0 + c0))), cd = Math.max(5, rem - wu) + (iv.pad || 0);
-    add('Einfahren', wu, 50, 65, 2);
+    const total = part ? part.m : x.m, {wu, cd} = wkWuCd(iv, total);
+    wkWuBl(wu, wkStgN(x, iv, total)).forEach(b => b.k === 'wu' ? add('Einfahren', b.d / 60, 50, 65, 2) : b.k === 'stg' ? add('Steigerung', b.d / 60, b.lo, b.hi, 0) : add('Locker', b.d / 60, b.lo, b.hi, 1));
     if (iv.seq) iv.seq.forEach((wk, q) => { add('Intervall', wk, iv.lo, iv.hi, 0); if (q < iv.seq.length - 1) add('Pause', iv.rest, 40, 55, 1); });
     /* Trittwechsel: jeder Block heißt anders, deshalb ohne Wiederholungsschleife */
     else if (iv.reps >= 2 && wn(1) !== wn(2)) for (let k = 1; k <= iv.reps; k++) { add(wn(k), iv.work, iv.lo, iv.hi, 0); if (k < iv.reps) add('Pause', iv.rest, iv.rlo || 40, iv.rhi || 55, 1); }
@@ -54,9 +53,8 @@ function zwoXml(p, x, part, name){
   if (x && x.vo2t && !part && typeof vo2Zwo === 'function') b.push(...vo2Zwo(p, x));
   else if (!part && wkAbl(x)) wkAblBl(x).forEach(q => b.push(q.max ? `<FreeRide Duration="${q.d}"/>` : `<SteadyState Duration="${q.d}" Power="${r2((q.lo + q.hi) / 2)}"/>`)); /* F71: Sprint ohne Wattziel */
   else if (iv && iv.reps) {
-    const total = part ? part.m : x.m, core = ivCore(iv), rem = Math.max(10, total - core - (iv.pad || 0));
-    const w0 = iv.wu || 15, c0 = iv.cd || 10, wu = Math.max(5, Math.round(rem * w0 / (w0 + c0))), cd = Math.max(5, rem - wu) + (iv.pad || 0), mid = (iv.lo + iv.hi) / 2;
-    b.push(`<Warmup Duration="${sec(wu)}" PowerLow="${r2(50)}" PowerHigh="${r2(65)}"/>`);
+    const total = part ? part.m : x.m, {wu, cd} = wkWuCd(iv, total), mid = (iv.lo + iv.hi) / 2;
+    wkWuBl(wu, wkStgN(x, iv, total)).forEach(q => b.push(q.k === 'wu' ? `<Warmup Duration="${q.d}" PowerLow="${r2(50)}" PowerHigh="${r2(65)}"/>` : q.k === 'stg' ? `<Ramp Duration="${q.d}" PowerLow="${r2(q.lo)}" PowerHigh="${r2(q.hi)}"/>` : `<SteadyState Duration="${q.d}" Power="${r2(q.a)}"/>`));
     if (iv.seq) iv.seq.forEach((wk, q) => { b.push(`<SteadyState Duration="${sec(wk)}" Power="${r2(mid)}"/>`); if (q < iv.seq.length - 1) b.push(`<SteadyState Duration="${sec(iv.rest)}" Power="${r2(50)}"/>`); });
     else for (let s = 0; s < (iv.sets || 1); s++) {
       /* IntervalsT hängt an jede Wiederholung eine Pause an. Darum reps − 1 im Block und das letzte Intervall einzeln, so stimmt die Dauer mit dem Plan überein. */
@@ -166,11 +164,12 @@ function dayCard(x, i, cur = true){ try { /* npOver gilt nur während dieses Auf
   if (isOpen) {
     const tabs = [x.m || !extras ? ['ride', 'Rad'] : null, sm ? ['str', 'Kraft'] : null, mb ? ['mob', mb.n] : null].filter(Boolean);
     let tab = dtab[strWeek + '-' + i]; if (!tabs.some(q => q[0] === tab)) tab = tabs[0][0];
+    const stgP = q => { const t = wkStgTxt(x, q); return t ? `<p data-noi18n>${esc(t)}</p>` : ''; };
     const ride = `${rzDayUi(x, i, cur, dstrW(i))}${x.m ? `<div class="grid ${wpEvDay(x) ? '' : 'grid-cols-3 '}gap-2 text-center">
       ${intTiles(x, (v, l) => `<div class="rounded-lg p-2" style="background:var(--tint)"><div class="hd text-lg font-semibold">${v}</div><div class="text-xs" style="color:var(--mute)">${l}</div></div>`, nvPace(x, dstrW(i)))}
       ${wpEvDay(x) ? '' : `<div class="rounded-lg p-2" style="background:var(--tint)"><div class="hd text-lg font-semibold">${znLbl(x)}</div><div class="text-xs" style="color:var(--mute)">Zone, ${znOf(x).b}</div></div>`}</div>
       ${rzNoBike(x) ? '' : `<p><b>Trittfrequenz:</b> ${x.cad}</p>${cur && typeof npToggle === 'function' ? npToggle(i, false) : ''}`}` : ''}
-    ${cur && S.actual && S.actual[i] && !exeGet(exeWk(), i) ? `<p><b>Gefahren:</b> ${mm(Math.round(S.actual[i].sec / 60))}, TSS ${S.actual[i].tss}</p>` : ''}${exeBlock(x, i, cur)}${x.m ? `<div data-noi18n>${wkSum(x, wkBlocks(x))}</div>` : ''}${x.parts ? x.parts.map(q => `<p><b>${q.lbl} (${mm(q.m)}):</b> ${q.st}</p>`).join('') : vo2StHtml(x.st)}${x.est ? `<p style="color:#9a6a00">${x.est}</p>` : ''}${x.t === 'test' ? testBox(typeof strWeek === 'number' ? strWeek : S.wk, i, cur) : ''}<p style="color:var(--mute)">Tipp: ${x.tip}</p>${cloDetails(x, i, cur)}<details class="evfuel"><summary>Verpflegung für diesen Tag</summary><div class="mt-2">${fuelTip(x, i, S.p)}</div></details>
+    ${cur && S.actual && S.actual[i] && !exeGet(exeWk(), i) ? `<p><b>Gefahren:</b> ${mm(Math.round(S.actual[i].sec / 60))}, TSS ${S.actual[i].tss}</p>` : ''}${exeBlock(x, i, cur)}${x.m ? `<div data-noi18n>${wkSum(x, wkBlocks(x))}</div>` : ''}${x.parts ? x.parts.map(q => `<p><b>${q.lbl} (${mm(q.m)}):</b> ${q.st}</p>${stgP(q)}`).join('') : vo2StHtml(x.st) + stgP()}${x.est ? `<p style="color:#9a6a00">${x.est}</p>` : ''}${x.t === 'test' ? testBox(typeof strWeek === 'number' ? strWeek : S.wk, i, cur) : ''}<p style="color:var(--mute)">Tipp: ${x.tip}</p>${cloDetails(x, i, cur)}<details class="evfuel"><summary>Verpflegung für diesen Tag</summary><div class="mt-2">${fuelTip(x, i, S.p)}</div></details>
     ${dayActs(x, i, cur, dn)}${x.m && !rzNoBike(x) ? `<div class="-mx-4 border-t px-4 pt-3" style="border-color:var(--line)"><p class="eyebrow mb-2">Downloads</p><div class="ddl">${exportBtns(x, i)}</div></div>` : ''}${exMsg && exMsg.i === i && cur === (vw === null) ? `<p class="text-sm" style="color:var(--ok)">${exMsg.err ? icWarn() + 'Download nicht möglich.' : '✓ ' + esc(exMsg.f) + ' gespeichert. ' + (/zwo/.test(exMsg.f) ? 'Lege die .zwo-Datei in Dokumente/Zwift/Workouts.' : 'Kopiere die .fit-Datei per USB nach GARMIN/NewFiles.')}</p>` : ''}`;
     const order = tabs.length > 1 ? `<p class="text-xs" style="color:var(--mute)"><b style="color:var(--ink)">Tagesablauf:</b> ${[x.m ? 'zuerst Rad' : '', sm ? (x.m ? (['sst','thr','vo2','long','race'].includes(x.t) ? 'Kraft mit einigen Stunden Abstand, zum Beispiel abends' : 'danach Kraft') : 'Kraft') : '', mb ? (mb.n === 'Mobilität' ? 'Mobilität zum Schluss oder abends' : 'Stabilität im Anschluss oder abends') : ''].filter(Boolean).join(', ')}.</p>` : '';
     const tmin = k => k === 'ride' ? x.m : k === 'str' ? sm.m : mb.m;

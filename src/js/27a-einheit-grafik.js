@@ -13,10 +13,34 @@ const wkZi = pc => { const k = WK_Z.findIndex(z => pc < z[1]); return k < 0 ? 5 
 const wkL = (de, en) => (typeof lang === 'function' && lang() === 'en' ? en : de);
 /* Abschnitt: d = Dauer in Sekunden, a/b = % FTP am Anfang/Ende (gleich bei festen Blöcken), lo/hi = Zielbereich, k = Art */
 const wkB = (d, a, b, lo, hi, k, extra) => ({d:Math.round(d), a, b, lo, hi, k, ...(extra || {})});
-function wkIv(iv, total, out, cad){
+/* ---------- Steigerungen im Einfahren ----------
+   Vor Schwellen- und VO2max-Intervallen (auch Sprints) steigt die Leistung am Ende des Einfahrens ein- oder zweimal je 1 Min. gleichmäßig von 70 auf
+   100 % FTP, dazwischen 2 Min., vor dem ersten Intervall 3 Min. locker. Ab 13 Min. Einfahren zwei, ab 10 Min. eine, darunter keine. Nicht vor Tempo
+   und Sweet Spot, dort wärmt der erste Block weiter auf. Nur für Anzeige und Export: x.iv, x.m, x.st und die TSS bleiben unberührt. */
+const WK_STG = {ab1:10, ab2:13, sek:60, zw:120, vor:180, lo:70, hi:100};
+/* Ein- und Ausfahren für den Export: Rest der Zeit nach den Intervallen, im Verhältnis des Plans */
+function wkWuCd(iv, total){ const rem = Math.max(10, total - ivCore(iv) - (iv.pad || 0)), w0 = iv.wu || 15, c0 = iv.cd || 10, wu = Math.max(5, Math.round(rem * w0 / (w0 + c0))); return {wu, cd:Math.max(5, rem - wu) + (iv.pad || 0)}; }
+/* Anzahl der Steigerungen für die Intervalle iv (Einheit oder Teil eines Pendeltags). Das kürzere Einfahren aus Plan und Export zählt, so stimmen beide überein */
+function wkStgN(x, iv, total){
+  if (!x || !iv || !iv.reps || (x.t !== 'thr' && x.t !== 'vo2') || x.vo2t || x.test || wkNb(x)) return 0;
+  const w = Math.min(iv.wu || 0, wkWuCd(iv, total).wu); return w >= WK_STG.ab2 ? 2 : w >= WK_STG.ab1 ? 1 : 0;
+}
+/* Einfahren über wu Minuten mit n Steigerungen; ein = gehört zum Einfahren */
+function wkWuBl(wu, n){
+  const G = WK_STG, L = [wkB(wu * 60 - n * G.sek - (n > 1 ? G.zw : 0) - (n ? G.vor : 0), 45, 70, 45, 70, 'wu')];
+  for (let k = 1; k <= n; k++) L.push(wkB(G.sek, G.lo, G.hi, G.lo, G.hi, 'stg', {no:k, of:n, ein:1}), wkB(k < n ? G.zw : G.vor, 50, 50, 45, 55, 'rest', {ein:1}));
+  return L;
+}
+/* Satz für Details und Kalender; q = Teil eines Pendeltags, de = immer deutsch */
+function wkStgTxt(x, q, de){
+  const n = q ? wkStgN(x, q.iv, q.m) : x && !x.parts ? wkStgN(x, x.iv, x.m) : 0; if (!n) return '';
+  const d = n > 1 ? 'Beim Einfahren: 2 kurze Steigerungen (je 1 Min., von locker bis zügig), danach 3 Min. locker.' : 'Beim Einfahren: 1 kurze Steigerung (1 Min., von locker bis zügig), danach 3 Min. locker.';
+  return de ? d : wkL(d, n > 1 ? 'During the warm-up: 2 short build-ups (1 min each, from easy to brisk), then 3 min easy.' : 'During the warm-up: 1 short build-up (1 min, from easy to brisk), then 3 min easy.');
+}
+function wkIv(iv, total, out, cad, stg){
   const w = (iv.lo + iv.hi) / 2, rlo = iv.rlo || 40, rhi = iv.rhi || 55, r = iv.rlo ? (iv.rlo + iv.rhi) / 2 : 50, sets = iv.sets || 1; let used = 0;
   const add = (m, b) => { if (m > 0) { out.push(b); used += m; } };
-  if (iv.wu) add(iv.wu, wkB(iv.wu * 60, 45, 70, 45, 70, 'wu'));
+  if (iv.wu) { out.push(...wkWuBl(iv.wu, stg || 0)); used += iv.wu; }
   if (iv.seq) iv.seq.forEach((m, q) => { add(m, wkB(m * 60, w, w, iv.lo, iv.hi, 'work', {no:q + 1, of:iv.seq.length, cad})); if (q < iv.seq.length - 1) add(iv.rest || 0, wkB((iv.rest || 0) * 60, r, r, rlo, rhi, iv.rlo ? 'under' : 'rest')); });
   else for (let s = 0; s < sets; s++) {
     for (let k = 0; k < iv.reps; k++) {
@@ -85,14 +109,15 @@ function wkIvTf(x, bl){
 /* Trittfrequenz eines Intervallblocks als Schrittname für Garmin („TF 60-70“), sonst der übliche Name */
 function wkTfName(x, k, no, sonst){ const b = wkIvTf(x, [{k, no}])[0]; return b.cad ? wkTfKurz(b.cad) : sonst; }
 const wkTfKurz = c => 'TF ' + c.replace(' U/min', '').replace('–', '-');
-/* glatt = 1: Abschnitte aus wkAbl weglassen (Zuordnung von Fahrten, mfZoneSim: lockeres Durchfahren ist keine Abweichung) */
+/* glatt = 1: Abschnitte aus wkAbl und Steigerungen weglassen (Zuordnung von Fahrten, mfZoneSim: lockeres Durchfahren ist keine Abweichung);
+   glatt = 2: nur die Steigerungen weglassen (Logbuch: frühere Fahrten bekommen kein nachträgliches Soll) */
 function wkBlocks(x, glatt){
   const out = []; if (!x || !(x.m > 0) || x.t === 'rest') return out;
   const steady = (m, lo, hi, k, extra) => { lo = lo || 56; hi = hi || 72; const mid = (lo + hi) / 2; out.push(wkB(m * 60, mid, mid, lo, hi, k || 'steady', {cad:x.cad, ...(extra || {})})); };
-  if (x.parts) x.parts.forEach((q, j) => { const n0 = out.length; if (q.iv) wkIv(q.iv, q.m, out, x.cad); else steady(q.m, q.lo || x.lo, q.hi || x.hi); if (out[n0]) out[n0].part = q.lbl || (j ? 'Rückweg' : 'Hinweg'); });
+  if (x.parts) x.parts.forEach((q, j) => { const n0 = out.length; if (q.iv) wkIv(q.iv, q.m, out, x.cad, glatt ? 0 : wkStgN(x, q.iv, q.m)); else steady(q.m, q.lo || x.lo, q.hi || x.hi); if (out[n0]) out[n0].part = q.lbl || (j ? 'Rückweg' : 'Hinweg'); });
   else if (x.vo2t && typeof vo2Blocks === 'function') vo2Blocks(x, out);
   else if (x.t === 'test' && x.ramp) { out.push(wkB(10 * 60, 50, 60, 45, 65, 'wu')); out.push(wkB(20 * 60, 50, 130, 50, 130, 'test', {cad:x.cad})); out.push(wkB(10 * 60, 55, 45, 45, 60, 'cd')); if (x.m > 40.5) out.push(wkB((x.m - 40) * 60, 55, 55, 50, 60, 'easy')); }
-  else if (x.iv) wkIv(x.iv, x.m, out, x.cad);
+  else if (x.iv) wkIv(x.iv, x.m, out, x.cad, glatt ? 0 : wkStgN(x, x.iv, x.m));
   else if (x.t === 'test') wkTest(x, out);
   else if (x.t === 'race' || /^Eventtag/.test(x.n || '')) { const f = Math.max(.6, Math.min(1.02, ifEv(x.m))) * (x.subPrio === 'C' ? 93 : 100); out.push(wkB(x.m * 60, f, f, Math.round(f - 5), Math.round(f + 5), 'race')); }
   else if (x.t === 'long' && x.fin) { const f = x.fin, t = f.reps * f.work + (f.reps - 1) * f.rest, w = (f.lo + f.hi) / 2; steady(x.m - t, 56, 75);
@@ -100,7 +125,7 @@ function wkBlocks(x, glatt){
   else if (x.t === 'long' && x.hi >= 82) { const t = Math.min(60, x.m * .25), a = Math.round((x.m - t) * .6); steady(a, 56, 75); out.push(wkB(t * 60, 83, 83, 76, 88, 'tempo', {cad:x.cad})); steady(x.m - t - a, 56, 75); }
   else if (WK_SPLIT[x.n]) { const v = WK_SPLIT[x.n], h = Math.round(x.m / 2);
     steady(h, v[0], v[1], 'steady', {cad:v[4], part:wkL('1. Hälfte', '1st half')}); steady(x.m - h, v[2], v[3], 'steady', {cad:v[5], part:wkL('2. Hälfte', '2nd half')}); }
-  else if (!glatt && wkAbl(x)) out.push(...wkAblBl(x));
+  else if (glatt !== 1 && wkAbl(x)) out.push(...wkAblBl(x));
   else steady(x.m, x.lo, x.hi);
   return wkIvTf(x, out).filter(b => b.d > 0);
 }
@@ -111,7 +136,7 @@ function wkZoneSec(bl){ const z = WK_Z.map(() => 0); bl.forEach(b => { z[wkZi(wk
 /* ---------- Texte ---------- */
 const wkMin = s => { const m = s / 60; return m < 1 ? wkL(Math.round(s) + ' Sek.', Math.round(s) + ' sec') : m % 1 ? wkL(f1(m) + ' Min.', (Math.round(m * 10) / 10) + ' min') : wkL(m + ' Min.', m + ' min'); };
 const wkMinSay = s => { const m = Math.round(s / 60 * 10) / 10; return s < 60 ? wkL(Math.round(s) + ' Sekunden', Math.round(s) + ' seconds') : wkL(String(m).replace('.', ',') + (m === 1 ? ' Minute' : ' Minuten'), m + (m === 1 ? ' minute' : ' minutes')); };
-const WK_KN = {wu:['einfahren', 'warm-up'], cd:['ausfahren', 'cool-down'], work:['Intervall', 'interval'], rest:['locker', 'easy'], under:['knapp unter der Schwelle', 'just below threshold'], sr:['Serienpause', 'set break'], easy:['locker', 'easy'], steady:['gleichmäßig', 'steady'], tempo:['Tempo', 'tempo'], race:['Renntempo', 'race pace'], test:['Testabschnitt', 'test effort'], spr:['Sprint', 'sprint'], tf:['schnell treten', 'fast pedalling']};
+const WK_KN = {wu:['einfahren', 'warm-up'], cd:['ausfahren', 'cool-down'], work:['Intervall', 'interval'], rest:['locker', 'easy'], under:['knapp unter der Schwelle', 'just below threshold'], sr:['Serienpause', 'set break'], easy:['locker', 'easy'], steady:['gleichmäßig', 'steady'], tempo:['Tempo', 'tempo'], race:['Renntempo', 'race pace'], test:['Testabschnitt', 'test effort'], spr:['Sprint', 'sprint'], tf:['schnell treten', 'fast pedalling'], stg:['Steigerung', 'build-up']};
 const wkKn = k => { const v = WK_KN[k] || WK_KN.steady; return wkL(v[0], v[1]); };
 /* Zielangabe: Watt (aus FTP), sonst Puls (ohne Wattmesser), sonst Empfinden */
 /* Lauf und Laufband (Reisemodus): Grafik, Beschreibung und Kennzahlen ohne FTP-Anteil, dafür Puls oder Empfinden */
@@ -120,6 +145,7 @@ const wkPace = () => wkL('siehe Pacing-Plan', 'see pacing plan'); /* F82: Eventt
 function wkTgt(b, ftp, x){
   if (b.k === 'race') return wkPace();
   if (b.max) return typeof noPwr === 'function' && noPwr() ? wkL('maximal, nach Gefühl', 'all-out, by feel') : wkL('maximal, ohne Wattziel', 'all-out, no power target');
+  if (b.k === 'stg' && typeof noPwr === 'function' && noPwr()) return wkL('von locker bis zügig, am Ende etwa 7 von 10', 'from easy to brisk, about 7 out of 10 at the end'); /* 1 Min. ist für den Puls zu kurz */
   if (wkNb(x)) { const a = Math.min(b.lo, b.hi), c = Math.max(b.lo, b.hi), h = typeof hrRng === 'function' ? hrRng(a, c) : null; return h ? wkL('Puls ', 'HR ') + hrTxt(h) : b.k === 'work' || b.k === 'steady' ? wkL('Empfinden ', 'RPE ') + rpeTxt(x) : wkL('locker', 'easy'); }
   const np = typeof noPwr === 'function' && noPwr(), lo = Math.min(b.lo, b.hi), hi = Math.max(b.lo, b.hi), pc = `${Math.round(lo)}–${Math.round(hi)} % FTP`;
   if (np && b.k === 'tf') return wkTgt({...b, k:'steady'}, ftp, x) + wkL(' · Puls darf etwas steigen, das Gefühl bleibt locker', ' · heart rate may rise a little, it should still feel easy');
@@ -144,6 +170,8 @@ function wkSay(x, bl){
       out.push(b.k === 'spr' ? wkL(`${b.sets} Serien mit je ${b.of} Sprints über ${wkMinSay(b.d)}, ${wkTgt(b)}`, `${b.sets} sets of ${b.of} sprints of ${wkMinSay(b.d)}, ${wkTgt(b)}`) + ',' + wkRpm(b.cad) + wkL(`, zwischen den Sprints ${wkMinSay(rs.d)} ganz locker, zwischen den Serien ${wkMinSay(zw.d)} in Zone 2`, `, ${wkMinSay(rs.d)} very easy between sprints, ${wkMinSay(zw.d)} in zone 2 between sets`)
         : wkL(`${b.of} mal ${wkMinSay(b.d)} schnell treten`, `${b.of} times ${wkMinSay(b.d)} fast pedalling`) + wkRpm(b.cad) + ' ' + pct(b) + wkL(`, dazwischen ${wkMinSay(zw.d)}`, `, ${wkMinSay(zw.d)} in between`) + wkRpm(zw.cad));
       i = j; continue; }
+    if (b.k === 'wu' && bl[i + 1] && bl[i + 1].ein) { let j = i + 1; while (j < bl.length && bl[j].ein) j++; const g = bl.slice(i, j), n = bl[i + 1].of, d = wkMinSay(bl[i + 1].d);
+      out.push(`${wkMinSay(g.reduce((s, q) => s + q.d, 0))} ${wkKn('wu')}, ` + (n > 1 ? wkL(`darin ${n} Steigerungen über je ${d}`, `including ${n} build-ups of ${d} each`) : wkL(`darin eine Steigerung über ${d}`, `including one build-up of ${d}`))); i = j; continue; }
     if (b.k === 'work') { let j = i, n = 0, rest = null; while (j < bl.length && (bl[j].k === 'work' || bl[j].k === 'rest' || bl[j].k === 'under' || bl[j].k === 'sr') && (bl[j].k !== 'work' || (bl[j].d === b.d && bl[j].lo === b.lo))) { if (bl[j].k === 'work') n++; else if (!rest && bl[j].k !== 'sr') rest = bl[j]; j++; }
       while (j > i + 1 && bl[j - 1].k !== 'work') j--;
       const sets = b.sets > 1 ? b.sets : 0, reps = sets ? n / sets : n;
@@ -237,8 +265,8 @@ function wkTip(ev, id){
     const mi = k => (g.xs[k] + g.xs[k + 1]) / 2, sp = g.bl.map((b, k) => k).filter(k => g.bl[k].k === 'spr' && Math.abs(mi(k) - p0) <= Math.max((g.xs[k + 1] - g.xs[k]) / 2, Math.min(5, .3 * (g.xs[k + 2] - g.xs[k + 1])))).sort((a, b) => Math.abs(mi(a) - p0) - Math.abs(mi(b) - p0))[0], px = sp != null ? mi(sp) : p0;
     let i = g.xs.findIndex((v, k) => k < g.bl.length && px >= v && px < g.xs[k + 1]); if (i < 0) i = px < g.xs[0] ? 0 : g.bl.length - 1;
     const b = g.bl[i], cur = svg.querySelector('.wk-cur'); if (cur) { cur.setAttribute('x1', px.toFixed(1)); cur.setAttribute('x2', px.toFixed(1)); cur.style.display = ''; }
-    const at = Math.round(g.ts[i] / 60), name = b.k === 'work' ? (b.opener ? wkL('Kurz zügig', 'Short opener') : wkL('Intervall', 'Interval')) + ` ${b.no}/${b.of}` + (b.set ? wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : '') : b.k === 'spr' ? `Sprint ${b.no}/${b.of}` + wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : b.k === 'tf' ? wkL('Schnell treten', 'Fast pedalling') + ` ${b.no}/${b.of}` : b.part && b.k === 'steady' ? b.part : wkKn(b.k).replace(/^./, c => c.toUpperCase());
-    const ramp = b.a !== b.b ? wkL(` · steigt von ${Math.round(b.a)} auf ${Math.round(b.b)} %`, ` · from ${Math.round(b.a)} to ${Math.round(b.b)} %`).replace(/steigt von (\d+) auf (\d+)/, (m, a, c) => +a > +c ? `sinkt von ${a} auf ${c}` : m) : '';
+    const at = Math.round(g.ts[i] / 60), name = b.k === 'work' ? (b.opener ? wkL('Kurz zügig', 'Short opener') : wkL('Intervall', 'Interval')) + ` ${b.no}/${b.of}` + (b.set ? wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : '') : b.k === 'spr' ? `Sprint ${b.no}/${b.of}` + wkL(` · Serie ${b.set}/${b.sets}`, ` · set ${b.set}/${b.sets}`) : b.k === 'tf' || b.k === 'stg' ? wkKn(b.k).replace(/^./, c => c.toUpperCase()) + (b.of > 1 ? ` ${b.no}/${b.of}` : '') : b.part && b.k === 'steady' ? b.part : wkKn(b.k).replace(/^./, c => c.toUpperCase());
+    const ramp = b.a !== b.b && !(b.k === 'stg' && typeof noPwr === 'function' && noPwr()) ? wkL(` · steigt von ${Math.round(b.a)} auf ${Math.round(b.b)} %`, ` · from ${Math.round(b.a)} to ${Math.round(b.b)} %`).replace(/steigt von (\d+) auf (\d+)/, (m, a, c) => +a > +c ? `sinkt von ${a} auf ${c}` : m) : '';
     let ist = '';
     if (g.act) { const f = (px - g.xs[0]) / (g.xs[g.bl.length] - g.xs[0]), sec = g.ts[i] + Math.max(0, Math.min(1, (px - g.xs[i]) / Math.max(.01, g.xs[i + 1] - g.xs[i]))) * b.d, k = Math.floor(sec / g.act.b), v = g.act.p[k]; if (v != null && isFinite(f)) ist = wkL(` · gefahren ${Math.round(v)} W`, ` · ridden ${Math.round(v)} W`); }
     const t = `${name} · ${wkL('ab Min.', 'from min')} ${at} · ${wkMin(b.d)} · ${wkTgt(b, g.ftp, g.x)}${ramp}${b.cad && b.k !== 'rest' && b.k !== 'sr' ? wkL(' · Trittfrequenz ', ' · cadence ') + b.cad.replace(' U/min', wkL(' U/min', ' rpm')) : ''}${ist}${g.wide.has(i) ? wkL(' · Block zur besseren Sichtbarkeit breiter gezeichnet', ' · drawn wider so it stays visible') : ''}`;

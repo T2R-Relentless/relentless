@@ -246,7 +246,7 @@ test('wkSvg ohne top und minW: Ausgabe wie Version 271 (Vergleichsstand aus Vers
 function wtSvgAlt(a){
   const o = {}, id = s => s.replace(/wk\d+(?=['"-])/g, 'wkN'), h = s => { let v = 5381; for (let i = 0; i < s.length; i++) v = (v * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + ':' + v; };
   const U = {...WT_U, P:{t:'com', n:'Pendeln', m:60, lo:56, hi:70, parts:[{lbl:'Hinweg', m:30, lo:56, hi:70}, {lbl:'Rückweg', m:30, iv:{reps:2, work:8, rest:4, lo:88, hi:94, wu:5, cd:5}}]}, E:{t:'race', n:'Eventtag', m:300}};
-  for (const [k, x] of Object.entries(U)) for (const [n, q] of [['voll', {}], ['mini', {mode:'mini'}], ['klein', {mode:'mini', h:20, T:18000}], ['ohne', {noSum:true, T:14400}], ['ist', {act:{b:60, p:Array.from({length:50}, (_, i) => 150 + i)}}]]) { const s = id(a.w.wkSvg(x, q)); o[k + '-' + n] = s ? h(s) : ''; }
+  for (const [k, x] of Object.entries(U)) for (const [n, q] of [['voll', {}], ['mini', {mode:'mini'}], ['klein', {mode:'mini', h:20, T:18000}], ['ohne', {noSum:true, T:14400}], ['ist', {act:{b:60, p:Array.from({length:50}, (_, i) => 150 + i)}}]]) { const s = id(a.w.wkSvg(x, {blocks:a.w.wkBlocks(x, 2), ...q})); /* ohne Steigerungen im Einfahren (Version 300) */ o[k + '-' + n] = s ? h(s) : ''; }
   return o;
 }
 

@@ -162,6 +162,7 @@ const DYK = [
   ['ivstopp', 'Intervalle draußen: Kurze Stopps an der Ampel rechnet die App heraus, etwas verkürzte Intervalle zählen anteilig. Die Grenzen für die Leistung bleiben gleich.', 'Letzte Bewertung ansehen', "dykRides()", () => !!S.p],
   /* F71: Knopf führt zum ersten Tag mit solchen Abschnitten, Fokus auf der Grafik; nur wenn es so einen Tag gibt */
   ['wkabl', 'Sprints und schnelles oder langsames Treten siehst du in der Grafik der Einheit: Rote Striche sind Sprints, Streifen zeigen die vorgegebene Trittfrequenz. Beim Export für Garmin und Zwift sind dieselben Abschnitte dabei.', 'Grafik ansehen', "wtDykAbl()", () => { try { return !!wtAblTag(); } catch (e) { elog(e); return false; } }],
+  ['wkstg', 'Vor Schwellen- und VO2max-Intervallen enthält das Einfahren kurze Steigerungen. Du siehst sie in der Grafik der Einheit, sie sind auch in den Dateien für Garmin und Zwift.', 'Grafik ansehen', "wtDykAbl('stg')", () => { try { return !!wtAblTag(1); } catch (e) { elog(e); return false; } }],
   /* F82: „Zurück“ und antippbare Karten; der Knopf führt zu den Tagen in „Diese Woche“. Die Karte gibt es erst ab dem Planstart */
   ['nvk', 'Der Zurück-Knopf ‹ führt dich jetzt den Weg zurück, den du gegangen bist. Viele Karten öffnen direkt die passende Seite: Tippe zum Beispiel unter Fortschritt in der Wochenkarte auf einen Tag.', 'Zu den Tagen', "nvDyk()", () => !!S.p && !!S.plan && hasStarted(S.p)],
   /* F83: Wischen vom linken Rand, nur auf iPhone und iPad (installierte App oder Safari); der Knopf öffnet „Leistung“, Fokus auf dem Zurück-Knopf */

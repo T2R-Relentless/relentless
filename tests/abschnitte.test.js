@@ -160,7 +160,7 @@ test('Pendeln: Hin- und Rückweg ohne Sprints, nach dem Ausschalten sind sie zur
 function abFit(b){
   const o = [], u32 = i => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0; let i = 14; const L = {};
   while (i < b.length - 2) { const h = b[i++]; if (h & 0x40) { const n = b[i + 4], f = []; for (let k = 0; k < n; k++) f.push([b[i + 5 + 3 * k], b[i + 6 + 3 * k]]); L[h & 15] = {num:b[i + 2] | b[i + 3] << 8, f}; i += 5 + 3 * n; }
-    else { const d = L[h & 15], v = {}; d.f.forEach(([id, sz]) => { v[id] = sz === 16 ? String.fromCharCode(...b.slice(i, i + 16)).replace(/\0.*$/, '') : sz === 4 ? u32(i) : sz === 2 ? b[i] | b[i + 1] << 8 : b[i]; i += sz; }); if (d.num === 27) o.push({name:v[0], dur:v[1], dv:v[2], tt:v[3], lo:v[5], hi:v[6], it:v[7]}); } }
+    else { const d = L[h & 15], v = {}; d.f.forEach(([id, sz]) => { v[id] = sz === 16 ? String.fromCharCode(...b.slice(i, i + 16)).replace(/\0.*$/, '') : sz === 4 ? u32(i) : sz === 2 ? b[i] | b[i + 1] << 8 : b[i]; i += sz; }); if (d.num === 27) o.push({name:v[0], dur:v[1], dv:v[2], tt:v[3], lo:v[5], hi:v[6], it:v[7], n:v[4]}); } }
   return o;
 }
 test('Export .fit: Schritte wie in der Grafik, Sprint 10 Sek. mit offenem Ziel, Trittfrequenz im Namen, Summe = Dauer, Prüfsumme; auch im Wochenpaket', async () => {
