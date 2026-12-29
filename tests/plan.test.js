@@ -164,7 +164,7 @@ test('Long Ride und Pendeln: ohne Anhebung wird die Woche nicht länger (4 Std.,
   a.noErrors();
 });
 
-/* ---------- V292: Planung – Zielzeit ohne Strecke, Bedienbarkeit, Kontrast ---------- */
+/* ---------- V300: Planung – Zielzeit ohne Strecke, Bedienbarkeit, Kontrast ---------- */
 async function obApp(d, step){ const a = await boot(); a.f.style.width = '375px'; a.$(`S = load(true); S.d = Object.assign(S.d, ${JSON.stringify({goal:'event', mode:'full', eventName:'Mein Rennen', eventDate:'2027-07-10', ...d})}); S.step = ${step}; render()`); return a; }
 const obStep = (a, n) => { a.$(`S.step = ${n}; render()`); return a; };
 const obH = e => { const r = e.getBoundingClientRect(); return {w:r.width, h:r.height}; };
@@ -173,7 +173,7 @@ const OB_TRAG = /Trag in Schritt 4 Distanz und Höhenmeter ein, dann schlägt di
 const obLum = s => { const c = s.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const obCon = (x, y) => { const p = obLum(x), q = obLum(y); return (Math.max(p, q) + .05) / (Math.min(p, q) + .05); };
 
-test('V292 Zielzeit ohne Strecke: ein Satz und Knopf zu Schritt 4, Eingaben bleiben (auch ohne Leistungsmesser)', async () => {
+test('V300 Zielzeit ohne Strecke: ein Satz und Knopf zu Schritt 4, Eingaben bleiben (auch ohne Leistungsmesser)', async () => {
   for (const ex of [{dist:'', hm:1200}, {dist:0, hm:''}, {dist:'', hm:1200, noPwr:true}]) {
     const a = await obApp(ex, 5), t = a.text(); ok(OB_TRAG.test(t), 'Aufforderung'); ok(!OB_STAND.test(t), 'kein Versprechen ohne Strecke'); ok(!/Dein Event\./.test(t), 'kein Vorspann'); eq((t.match(/Trag in Schritt 4/g) || []).length, 1);
     const b = [...a.w.document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Strecke eintragen'); ok(b && obH(b).h >= 44, 'Knopf ab 44 pt'); ok(!b.closest('p'), 'Knopf steht nicht im Absatz');
@@ -181,13 +181,13 @@ test('V292 Zielzeit ohne Strecke: ein Satz und Knopf zu Schritt 4, Eingaben blei
   }
 });
 
-test('V292 Zielzeit mit Strecke: unverändert mit Name, Distanz und Satz zum Stand, kein Knopf; Englisch ohne Strecke', async () => {
+test('V300 Zielzeit mit Strecke: unverändert mit Name, Distanz und Satz zum Stand, kein Knopf; Englisch ohne Strecke', async () => {
   const a = await obApp({dist:100, hm:1200}, 5), t = a.text(); ok(/Mein Rennen, 100 km, 1\.200 hm\. Mit deinem Stand/.test(t), t.slice(0, 260)); ok(!OB_TRAG.test(t) && !/Strecke eintragen/.test(t), 'keine Aufforderung');
   a.$('S.d.dist = 0.5; render()'); ok(OB_STAND.test(a.text()), 'jede Distanz über 0 zählt');
   a.$("S.d.dist = ''; render()"); await a.en(); await a.tick(50); a.$('render()'); const e = a.text(); ok(!/Trag in|Strecke eintragen|Zielzeit/.test(e), 'Englisch: ' + e.slice(0, 260)); a.noErrors();
 });
 
-test('V292 Vorlesehilfe: Zielkarten und Auswahlchips melden ihren Zustand, genau eine Wahl je Einfachauswahl', async () => {
+test('V300 Vorlesehilfe: Zielkarten und Auswahlchips melden ihren Zustand, genau eine Wahl je Einfachauswahl', async () => {
   const a = await obApp({}, 1), G = () => [...a.w.document.querySelectorAll('button[onclick^="pick("]')].map(b => b.getAttribute('aria-pressed'));
   eq(G(), ['true', 'false', 'false'], 'Event-Ziel'); a.$("S.d.goal = 'ftp'; render()"); eq(G(), ['false', 'true', 'false'], 'Leistungs-Ziel'); a.$("S.d.goal = 'event'");
   let n = 0; for (const s of [2, 3, 4, 5, 6]) { obStep(a, s); a.w.document.querySelectorAll('button.rounded-xl[style*="min-height:44px"]').forEach(b => { if (!/px-3\.5/.test(b.className)) return; n++; eq(b.getAttribute('aria-pressed'), String(/background:\s*var\(--ice\)/.test(b.getAttribute('style'))), `Schritt ${s}, ${b.textContent}`); }); }
@@ -196,14 +196,14 @@ test('V292 Vorlesehilfe: Zielkarten und Auswahlchips melden ihren Zustand, genau
   a.noErrors();
 });
 
-test('V292 Tippflächen ab 44 pt bei 375 pt: Datumszeilen (Planung, Planstart, Start verschieben) und „Ändern“', async () => {
+test('V300 Tippflächen ab 44 pt bei 375 pt: Datumszeilen (Planung, Planstart, Start verschieben) und „Ändern“', async () => {
   const a = await obApp({dist:100, hm:1000}, 4), H = (x, txt) => { const s = obSum(x, txt), h = obH(s).h; ok(h >= 44, `${txt}: ${h}`); ok(x.w.getComputedStyle(s).display === 'list-item', txt + ': Aufklappdreieck bleibt'); };
   H(a, 'Genaues Datum wählen'); H(obStep(a, 6), 'Anderes Startdatum'); a.$("S.d.mode = 'light'"); H(obStep(a, 1), 'Genaues Datum wählen'); obStep(a, 4); H(a, 'Anderes Startdatum');
   const B = [...a.w.document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Ändern'); eq(B.length, 3); B.forEach(b => { const r = obH(b); ok(r.w >= 44 && r.h >= 44, `Ändern: ${r.w} × ${r.h}`); }); ok(a.w.document.documentElement.scrollWidth <= 375, 'kein Querscrollen');
   const c = await boot(); c.f.style.width = '375px'; makePlan(c, SCEN[4].d); c.page(null); H(c, 'Anderes Datum'); H(c, 'Start verschieben'); a.noErrors(); c.noErrors();
 });
 
-test('V292 Kontrast: Platzhalter und --ok ab 4,5:1 auf Weiß, Seite und Tönung, hell und dunkel; Dunkelwert unverändert', async () => {
+test('V300 Kontrast: Platzhalter und --ok ab 4,5:1 auf Weiß, Seite und Tönung, hell und dunkel; Dunkelwert unverändert', async () => {
   const a = await obApp({}, 4); let okD = '';
   for (const th of ['light', 'dark']) {
     a.$(`S.theme = '${th}'; render()`); const g = (e, p) => a.w.getComputedStyle(e, p), I = [...a.w.document.querySelectorAll('.inp[placeholder]')]; ok(I.length, 'Feld mit Platzhalter');
@@ -213,7 +213,7 @@ test('V292 Kontrast: Platzhalter und --ok ab 4,5:1 auf Weiß, Seite und Tönung,
   eq(okD, 'rgb(52, 199, 154)', 'dunkel wie bisher (#34c79a)'); a.noErrors();
 });
 
-test('V292 Schritt 5 auf Englisch: Untertitel mit Distanz ohne Namen („Your event, …“) und Überschrift „Goal“; Deutsch wie bisher', async () => {
+test('V300 Schritt 5 auf Englisch: Untertitel mit Distanz ohne Namen („Your event, …“) und Überschrift „Goal“; Deutsch wie bisher', async () => {
   const eb = a => [...a.w.document.querySelectorAll('.eyebrow')].map(x => x.textContent.trim()), sub = a => a.w.document.querySelector('#app h2.hd + p').textContent.trim();
   for (const [ex, de, en] of [[{dist:100, hm:1200}, 'Dein Event, 100 km, 1.200 hm. Mit deinem Stand', /^Your event, 100 km, 1[.,]?200 m climbing\. /], [{dist:100, hm:''}, 'Dein Event, 100 km. Mit deinem Stand', /^Your event, 100 km\. /]]) {
     const a = await obApp({eventName:'', ...ex}, 5); ok(sub(a).startsWith(de), 'Deutsch: ' + sub(a)); ok(eb(a).includes('Ziel'), 'Überschrift deutsch');
@@ -221,7 +221,7 @@ test('V292 Schritt 5 auf Englisch: Untertitel mit Distanz ohne Namen („Your ev
   const b = await obApp({eventName:'Mein Rennen', dist:100, hm:1200}, 5); await b.en(); await b.tick(50); b.$('render()'); ok(/^Mein Rennen, 100 km, /.test(sub(b)) && !/ hm|deine/.test(sub(b)), 'eigener Name bleibt: ' + sub(b)); b.noErrors();
 });
 
-test('V292 Platzhalter Maximalpuls: „z. B. 185“ bzw. „e.g. 185“ als Beispiel erkennbar und ganz im Feld, kein Wert gespeichert', async () => {
+test('V300 Platzhalter Maximalpuls: „z. B. 185“ bzw. „e.g. 185“ als Beispiel erkennbar und ganz im Feld, kein Wert gespeichert', async () => {
   const a = await boot(); a.f.style.width = '375px'; makePlan(a, {...SCEN[0].d, hrMax:''}); const F = () => [...a.w.document.querySelectorAll('input[onchange^="exeHrSet("]')];
   const chk = t => { a.page('rides'); const L = F(); ok(L.length, 'Feld auf „Fahrten“'); L.forEach(e => { eq(e.placeholder, t); eq(e.value, '', 'kein Wert'); const g = a.w.getComputedStyle(e), c = a.w.document.createElement('canvas').getContext('2d'); c.font = g.font; const b = e.getBoundingClientRect().width - ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((q, k) => q + parseFloat(g[k]), 0), w = c.measureText(t).width; ok(w <= b, `${t}: ${w.toFixed(1)} px in ${b.toFixed(1)} px`); }); };
   chk('z. B. 185'); ok(!a.$('S.p.hrMax'), 'Beispiel wird nicht übernommen'); await a.en(); chk('e.g. 185'); a.noErrors();
