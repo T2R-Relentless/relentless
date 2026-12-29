@@ -132,15 +132,14 @@ test('Unter 18 (LF3): keine Mengen je kg; Ernährung nur als Grundsatz', async (
   eq(a.$('coWuSt.res.quelle'), 'ki', 'Grundsatz ohne Menge erlaubt'); a.noErrors();
 });
 
-test('Gespräch: 6 Nachfragen je Faden (w5), Wochengrenze bleibt; ohne w5 weiter 2', async () => {
+test('Gespräch: beliebig viele Nachfragen, im Paket höchstens die letzten 6 Runden (ohne w5 5), Wochengrenze bleibt', async () => {
   const a = await cvApp(), f = cvFake(a, (b, n) => ({status:200, body:cvAnt('plan', 'Der Mittwoch ist locker.')})); a.page(null);
-  await cvSend(a, 'Warum ist Mittwoch locker?'); for (let k = 1; k <= 6; k++) { ok(a.$('coWuNfKann(coWuSt)'), 'Nachfrage ' + k + ' möglich'); await cvSend(a, 'Und warum ' + k + '?', true); }
-  eq(f.n(), 7, 'erste Frage und 6 Nachfragen'); ok(!a.$('coWuNfKann(coWuSt)'), 'danach Schluss'); ok(/Sieben Fragen in diesem Faden/.test(a.text()));
-  ok(f.last().verlauf.length === 6, 'Verlauf mit 6 Runden'); eq(a.$('coWuTag().n'), 7);
-  await cvSend(a, 'Und noch was?', true); eq(f.n(), 7, 'keine 8. Frage im Faden');
-  a.w.coWuDrop(1); a.$('coWuTag().n = CO_WU_N - 1'); await cvSend(a, 'Neue Frage'); eq(f.n(), 8); a.w.coWuDrop(1); await cvSend(a, 'Noch eine'); eq(f.n(), 8, 'Wochengrenze bleibt'); ok(/Diese Woche sind keine Fragen mehr frei/.test(a.text()));
+  await cvSend(a, 'Warum ist Mittwoch locker?'); for (let k = 1; k <= 9; k++) { ok(a.$('coWuNfKann(coWuSt)'), 'Nachfrage ' + k + ' möglich'); await cvSend(a, 'Und warum ' + k + '?', true); }
+  eq(f.n(), 10, 'erste Frage und 9 Nachfragen'); ok(a.$('coWuNfKann(coWuSt)') && a.w.document.getElementById('coWuNf'), 'weiter möglich'); ok(!/in diesem Faden|Bis zu \S+ Nachfragen/.test(a.text()), 'keine Restanzeige');
+  ok(f.last().verlauf.length === 6, 'Verlauf mit 6 Runden'); eq(f.last().verlauf.map(v => v.f), [3, 4, 5, 6, 7, 8].map(k => 'Und warum ' + k + '?'), 'die letzten Runden'); eq(a.$('coWuTag().n'), 10);
+  a.w.coWuDrop(1); a.$('coWuTag().n = CO_WU_N - 1'); await cvSend(a, 'Neue Frage'); eq(f.n(), 11); a.w.coWuDrop(1); await cvSend(a, 'Noch eine'); eq(f.n(), 11, 'Wochengrenze bleibt'); ok(/Diese Woche sind keine Fragen mehr frei/.test(a.text()));
   const b = await cvApp({fitOk:{at:1, v:1}, vlNo:{at:1}}), g = cvFake(b, () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Der Mittwoch ist locker.', funktion:'keine', optionen:[]}})); b.page(null);
-  await cvSend(b, 'Warum ist Mittwoch locker?'); await cvSend(b, 'Und warum?', true); await cvSend(b, 'Und dann?', true); ok(!b.$('coWuNfKann(coWuSt)'), 'w4: höchstens 2 Nachfragen'); ok(/Drei Fragen in diesem Faden/.test(b.text()));
+  await cvSend(b, 'Warum ist Mittwoch locker?'); await cvSend(b, 'Und warum?', true); await cvSend(b, 'Und dann?', true); for (let k = 0; k < 5; k++) await cvSend(b, 'Und weiter?', true); eq(g.n(), 8, 'w4: ebenfalls ohne Grenze'); eq(g.last().verlauf.length, 5, 'w4: fünf Runden im Paket'); ok(b.$('coWuNfKann(coWuSt)'));
   a.noErrors(); b.noErrors();
 });
 

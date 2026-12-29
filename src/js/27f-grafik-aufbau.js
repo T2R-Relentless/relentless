@@ -54,8 +54,8 @@ const GA_REG = [
   /* Gesamtplan: Wochen in aufgeklappten Phasen (46b); die offene Phase hat ihren eigenen Aufbau */
   ['details.gz-ka .gz-ws', {y:'.gz-ba i'}],
   /* Rückblicke (31), Events (05, 32), Reisen (43b), zwei Fahrten am Tag (43d), Streckenprofil der Planung (10) */
-  ['.rcbar', {y:'rect'}, {k:() => [rcSel.y, rcSel.m]}],
-  ['.rcz', {n:':scope>i'}, {k:() => [rcSel.y, rcSel.m]}],
+  /* F85: alle Grafiken in Jahres- und Monatsrückblick (31a); die Teile tragen ihre Art als Klasse */
+  ['.rg-g', {b:'.rg-b', y:'.rg-y', x:'.rg-x', z:'.rg-z', k:'.rg-k', e:'.rg-e'}, {k:() => [rcSel.y, rcSel.m]}],
   ['.ga-ep', {y:':scope>span'}],
   ['.ga-pkt', {s:':scope>span[style*=teal]'}, {s:40}],
   ['.rzbar', {x:':scope>span'}],
@@ -87,6 +87,7 @@ const GA_AUS = [
   ['[role=progressbar]', 'Fortschritt eines laufenden Imports: zeigt echte Arbeit'],
   ['#sqRing', 'Uhr der Übungssequenz, läuft mit der Zeit'],
   ['.ga-note', 'fester Ring um die Note, stellt keinen Wert dar'],
+  ['.rg-deko', 'Dreiecke im Kopf der Rückblicke: Schmuck, stellt keinen Wert dar'],
   ['.exf svg,.exmedia,video', 'Übungsbilder und -videos'],
   ['.hg-lz,.wk-leg svg,.v2-lgk svg,.v2-chip svg', 'Zeichen in Legenden und Knöpfen'],
   ['svg[viewBox="0 0 24 24"],svg[viewBox="0 0 28 28"],svg[viewBox="0 0 38 24"]', 'Symbole']

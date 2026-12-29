@@ -342,7 +342,7 @@ function vo2Row(e){
 /* Hinweis bei vermutlich falscher HFmax (verfälscht Garmins Schätzung und die Pulsprüfung) */
 function vo2HrWarn(){
   const hm = hrMaxOf(); let pk = 0; [...(S.man || []), ...(S.hist || [])].forEach(a => { if (a && a.hrMax > pk) pk = a.hrMax; });
-  return hm && pk > hm + 2 ? `<p class="mt-2 p-2.5 text-sm" role="note" style="border:1px solid var(--line);border-left:3px solid #d9a400">${wkL(`In deinen Fahrten lag der Puls schon bei ${pk}, eingestellt ist eine HFmax von ${hm}. Ist die HFmax auch in Garmin zu niedrig, schätzt Garmin die VO2max falsch, und die App hält Tests eher für ausbelastet. HFmax prüfen unter Einstellungen → Training.`, `Your rides already reached a heart rate of ${pk}, but your max HR is set to ${hm}. If Garmin also has it too low, Garmin's VO2max estimate is off, and the app is more likely to treat tests as maximal. Check your max HR under Settings → Training.`)}</p>` : '';
+  return hm && pk > hm + 2 ? `<p class="mt-2 p-2.5 text-sm" role="note" style="border:1px solid var(--line);border-left:3px solid #d9a400">${wkL(`In deinen Fahrten lag der Puls schon bei ${pk}, eingestellt ist eine HFmax von ${hm}. Ist die HFmax auch in Garmin zu niedrig, schätzt Garmin die VO2max falsch, und die App hält Tests eher für ausbelastet. HFmax prüfen unter Einstellungen → Puls und Wattmesser.`, `Your rides already reached a heart rate of ${pk}, but your max HR is set to ${hm}. If Garmin also has it too low, Garmin's VO2max estimate is off, and the app is more likely to treat tests as maximal. Check your max HR under Settings → Heart rate and power meter.`)}</p>` : '';
 }
 function vo2Page(){
   const L = vo2List(), pk = vo2Pick(L), p = S.p || {}, sex = vo2Sex(), age = typeof ageAt === 'function' ? ageAt(p, iso(0)) : 0;

@@ -43,7 +43,7 @@ function tbApply(p, w){
   if (!av.some(Boolean)) return p;
   return {...p, hours:tbHours(p, w), avail:av, commute:(p.commute || []).map((c, i) => c && av[i]), longDay:av[p.longDay] ? p.longDay : [6, 5, 0, 4, 3, 2, 1].find(i => av[i])};
 }
-/* ---- Einstellungen → Alltag und Planstart: Bearbeiten (Entwurf), Speichern, Vorschlag für die laufende Woche ---- */
+/* ---- Einstellungen → Trainingstage und Zeit: Bearbeiten (Entwurf), Speichern, Vorschlag für die laufende Woche ---- */
 let tbD = null, tbMsg = '', tbProp = null;
 /* B6: In der Planung (S.step > 0) gilt das Budget für den Entwurf S.d und wird direkt übernommen (es läuft noch kein Plan).
    Im laufenden Plan wird ein Entwurf bearbeitet und erst mit „Speichern“ übernommen (mit Vorschlag für die laufende Woche). */

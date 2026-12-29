@@ -752,8 +752,9 @@ function coAwUi(pk, r, fahrt, eigen, frage){
   const ks = set.k; if (!ks.length) return un ? coKa([un], {id:'fx-coawu'}) : unZ;
   const L = pk.sprache === 'en' ? 1 : 0, x = (S.plan || [])[pk._i.t] || {}, gew = !!coAwFitArt() || (!pk.einheit && !!x.feel);
   /* nur verneinende Kacheln (z. B. nach „Bin müde“): „Passt etwas nicht?“ statt „Passt das heute für dich?“ */
-  const f = !frage || gew ? null : !pk.einheit ? CO_ILLQ_F : ks.some(k => CO_AW_FIT.includes(k)) ? ['Passt das heute für dich?', 'Does that work for you today?'] : ['Passt etwas nicht?', 'Is something not right?'];
-  return (f ? `<p class="mt-3 text-sm font-semibold" id="fx-coawf" data-noi18n lang="${L ? 'en' : 'de'}">${f[L]}</p>` : '') + coKa([...ks.map(k => coAwBtn(k, false, set)), un], {id:'fx-coawz', aria:f ? f[0] : 'Antworten', eng:!!f}) + unZ + coAwPanel(pk, set);
+  /* F87, frage 2: Die Frage steht unter einem Befund. „Passt das …?“ bezöge sich auf ihn, deshalb „Wie geht es dir?“ in der Größe des Kernsatzes */
+  const f = !frage || gew ? null : frage === 2 && pk.einheit && ks.some(k => CO_AW_FIT.includes(k)) ? ['Wie geht es dir?', 'How are you feeling?'] : !pk.einheit ? CO_ILLQ_F : ks.some(k => CO_AW_FIT.includes(k)) ? ['Passt das heute für dich?', 'Does that work for you today?'] : ['Passt etwas nicht?', 'Is something not right?'];
+  return (f ? `<p class="${frage === 2 ? 'cokern mt-2' : 'mt-3 text-sm'} font-semibold" id="fx-coawf" data-noi18n lang="${L ? 'en' : 'de'}">${f[L]}</p>` : '') + coKa([...ks.map(k => coAwBtn(k, false, set)), un], {id:'fx-coawz', aria:f ? f[0] : 'Antworten', eng:!!f}) + unZ + coAwPanel(pk, set);
 }
 /* ---------- Nach Krankheit (R0k ab Tag +1) und bei Erkältung (R0e): eine Frage, drei gleich große Kacheln ----------
    „Wieder gesund“ ist die Gesundmeldung aus F50 1.2 (coWellSet, die lockeren Tage bleiben, R0g), „Noch angeschlagen“ quittiert

@@ -451,7 +451,7 @@ test('F38 Korrektur: Drift nur im ausgewerteten Teil, Texte, Hinweis Rollenfahrt
   ok(/Im Trend stecken Rollenfahrten/.test(t), 'sichtbare Zeile'); const b = a.w.document.querySelector('#fx-v2rin button'); ok(b && b.getBoundingClientRect().height >= 44, 'Knopf mindestens 44 pt');
   a.w.vo2rInGo(); await a.tick(150); ok(a.$("document.getElementById('fx-v2ropt').open"), 'Einstellungen aufgeklappt'); eq(a.$('document.activeElement && document.activeElement.id'), 'v2rOpt-noIn', 'Schalter fokussiert');
   a.w.vo2rOptTog('noIn'); await a.tick(20); ok(!/Im Trend stecken Rollenfahrten/.test(a.text()), 'ohne Rollenfahrten kein Hinweis'); a.w.vo2rOptTog('noIn');
-  a.$('S.p.hrMax = 0; if (S.d) S.d.hrMax = 0; render()'); await a.tick(20); ok(/Einstellungen → Herzfrequenz und Leistungsmesser/.test(a.voll()), 'richtiger Seitenname');
+  a.$('S.p.hrMax = 0; if (S.d) S.d.hrMax = 0; render()'); await a.tick(20); ok(/Einstellungen → Puls und Wattmesser/.test(a.voll()), 'richtiger Seitenname');
   a.$('S.p.hrMax = 185; render()'); await a.en(); a.$("navGo('state'); goPg('svo2')"); await a.tick(30); t = a.text();
   ok(/counts towards the trend/.test(t) && /The trend includes indoor rides/.test(t) && /Set indoor rides/.test(t) && /tends to be too high/.test(t), 'Englisch');
   a.noErrors();

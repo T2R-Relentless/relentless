@@ -1,5 +1,5 @@
 /* ---------- Backlog 07.11.2026, Punkt 4 (F7): Gewicht und FTP in den Einstellungen ----------
-   Eine Seite unter Einstellungen → Training. Gewicht (kg) und FTP (W) direkt bearbeiten, W/kg wird berechnet.
+   Eine Seite unter Einstellungen → Gewicht und FTP. Gewicht (kg) und FTP (W) direkt bearbeiten, W/kg wird berechnet.
    Jede Änderung landet mit Datum im Verlauf S.wf (gehört zum normalen Speicher und damit zu Spiegel, Schnappschüssen
    und Sicherungsdatei). Eine neue FTP läuft über setFtpNow: kommende Einheiten rechnen ihre Wattbereiche aus der
    aktuellen FTP, gespeicherte Bewertungen behalten ihren damaligen Wert (Feld ftp der Bewertung). */
@@ -87,15 +87,56 @@ const wfNum = v =>{ const n = Number(String(v == null ? '' : v).replace(',', '.'
 const wfFmt = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
 function wfCur(){ const p = S.p || {}, d = S.d || {}; return {kg:wfNum(p.weight || d.weight), ftp:wfNum(p.ftp || d.ftp)}; }
 const wfWkg = (ftp, kg) => ftp > 0 && kg > 0 ? ftp / kg : 0;
+/* F89: Ist das Gewicht des Profils nur der Standardwert? Liest nur (anders als hkKgEst, das die Herkunft über hkDerive am Profil festschreibt). */
+function wfKgGesch(p){ return !!p && (['eingegeben', 'geschaetzt'].includes(p.kgHk) ? p.kgHk : hkKgOf(p)) === 'geschaetzt'; }
+/* F89: Verlaufseintrag der Erstbefüllung, dessen Gewicht nur der Standardwert war (est). Einträge aus der Zeit vor dem Kennzeichen:
+   Erstbefüllung (ohne Zeitstempel, nicht nachgetragen, nicht aus dem Abgleich) mit genau dem Standard 75 kg. est: 0 heißt ausdrücklich eingegeben (auch genau 75 kg). Solche Einträge sind
+   kein Gewicht für Bestwerte (mmKgInfo); Seite und Kurve „Gewicht und FTP“ zeigen sie unverändert. */
+function wfStdKg(h){ return !!h && (h.est != null ? !!h.est : !h.at && !h.back && !h.sy && Math.round(Number(h.kg) * 10) === 750); }
 /* Verlauf anlegen: beim ersten Aufruf aus dem bisherigen FTP-Verlauf des Plans und dem Gewicht übernehmen */
 function wfHist(){
   if (Array.isArray(S.wf)) return S.wf;
-  const c = wfCur(), p = S.p, L = [];
-  if (p && Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) L.push({d:h.d, at:0, ftp:+h.v, kg:c.kg || 0}); });
-  if (!L.length && (c.kg || c.ftp)) L.push({d:(p && p.start && p.start <= iso(0)) ? p.start : iso(0), at:0, ftp:c.ftp || 0, kg:c.kg || 0});
+  const c = wfCur(), p = S.p, L = [], e = c.kg > 0 ? {est:wfKgGesch(p || S.d) ? 1 : 0} : null;
+  if (p && Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) L.push({d:h.d, at:0, ftp:+h.v, kg:c.kg || 0, ...e}); });
+  if (!L.length && (c.kg || c.ftp)) L.push({d:(p && p.start && p.start <= iso(0)) ? p.start : iso(0), at:0, ftp:c.ftp || 0, kg:c.kg || 0, ...e});
   S.wf = L; return L;
 }
 const wfLast = () => { const H = wfHist(); return H.length ? H[H.length - 1] : null; };
+/* F89: Gewicht aus Onboarding, Plan-Bearbeitung oder Planwechsel in den Verlauf übernehmen. Läuft vor jedem Speichern (save).
+   Weicht das eingegebene Profilgewicht vom letzten Verlaufseintrag ab, kommt ein Eintrag mit heutigem Datum dazu (sy: aus dem Abgleich,
+   FTP wie im letzten Eintrag). Steht derselbe Wert schon als letzter im Verlauf, passiert nichts: weder beim ersten Laden noch nach dem
+   Einspielen einer Sicherung entsteht ein Scheineintrag. Ein geschätztes Gewicht (Standardwert) ist kein Beleg und wird nicht eingetragen.
+   S.wfOk: Tag, ab dem der Abgleich läuft (siehe mmKgInfo). S.wfKg: zuletzt gesehenes eingegebenes Profilgewicht. War „Gewicht und FTP“
+   nie offen (S.wf fehlt), bleibt es dabei, solange sich nichts ändert: kein Scheineintrag beim ersten Laden oder Wiederherstellen.
+   Erst bei einer Änderung wird der Verlauf angelegt, und zwar wie in wfHist, aber mit dem alten Gewicht (S.wfKg), damit es als Stand
+   vor der Änderung erhalten bleibt; danach kommt der neue Eintrag von heute dazu.
+   Ändert der Abgleich etwas, bekommen Bestwerte von Fahrten des heutigen Tages das neue Gewicht (mmKgHeute).
+   Nur Funktionsdeklarationen und iso: save() kann vor dieser Stelle im Skript laufen. */
+function wfSyncKg(){
+  const p = S && S.p; if (!p || typeof p !== 'object') return false;
+  if (!S.wfOk) S.wfOk = iso(0);
+  const r1 = v => Math.round(Number(v) * 10) / 10, kg = r1(p.weight); if (!(kg >= 30 && kg <= 200) || wfKgGesch(p)) return false;
+  const alt = r1(S.wfKg), t = iso(0); S.wfKg = kg;
+  if (!Array.isArray(S.wf)) {
+    if (!(alt >= 30 && alt <= 200) || alt === kg) return false;
+    const A = [], f0 = Number(p.ftpStart || p.ftp) || 0;
+    if (Array.isArray(p.ftpH)) p.ftpH.forEach(h => { if (h && h.d && h.v > 0) A.push({d:h.d, at:0, ftp:+h.v, kg:alt, est:0}); });
+    if (!A.length) A.push({d:p.start && p.start <= t ? p.start : t, at:0, ftp:f0, kg:alt, est:0});
+    S.wf = A;
+  }
+  const H = S.wf, n = wfSyncKgIn(H, kg, t); if (n) { try { mmKgHeute(t); } catch (e) { elog(e); } }
+  return n;
+}
+function wfSyncKgIn(H, kg, t){
+  const r1 = v => Math.round(Number(v) * 10) / 10; let L = null, V = null, ftp = 0;
+  H.forEach(h => { if (!h || typeof h !== 'object') return; if (h.ftp > 0 && h.d && h.d <= t) ftp = h.ftp; if (h.kg > 0 && h.d && (!L || h.d >= L.d)) { V = L; L = h; } });
+  if (L && r1(L.kg) === kg) return false;
+  /* Am selben Tag erneut geändert (z. B. Planwechsel hin und zurück): den Abgleich-Eintrag von heute anpassen statt einen zweiten anzulegen */
+  if (L && L.sy && L.d === t) { if (V && r1(V.kg) === kg) H.splice(H.indexOf(L), 1); else { L.kg = kg; L.at = Date.now(); } return true; }
+  H.push({d:t, at:Date.now(), ftp, kg, sy:1});
+  if (H.length > 400) S.wf = H.slice(-400);
+  return true;
+}
 /* Untertitel in den Einstellungen */
 function wfSub(){
   const c = wfCur(); if (!c.kg && !c.ftp) return 'Noch nicht eingetragen';
@@ -121,6 +162,7 @@ function wfSave(){
   S.d.weight = kg; if (S.p) S.p.weight = kg; if (dK) hkSet('kgHk', 'eingegeben');
   S.wf.push({d:iso(0), at:Date.now(), ftp, kg});
   if (S.wf.length > 400) S.wf = S.wf.slice(-400);
+  if (dK) { try { mmKgHeute(iso(0)); } catch (e) { elog(e); } } /* F89: Bestwerte von Fahrten des heutigen Tages rechnen mit dem neuen Gewicht */
   wfMsg = dF ? `Gespeichert. Die Wattbereiche aller kommenden Einheiten rechnen jetzt mit ${ftp} W, vergangene Fahrten behalten ihren damaligen Wert.` : 'Gespeichert.';
   if (S.p && dF) return setFtpNow(ftp);
   if (dF) S.d.ftp = ftp;

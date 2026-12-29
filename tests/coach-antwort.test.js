@@ -297,10 +297,12 @@ test('4.1, 3.3: Sicherheitssätze stehen bei zugeklapptem „Mehr“ sichtbar in
 test('4.2: „Mehr“ enthält den bisherigen Bericht (Begründung, Einheit, Spruch), ist zugeklappt und bleibt nach dem Aufklappen offen', async () => {
   const a = await caApp(); const rep = caJ(a, '(() => { const pk = coPack(); return coReport(pk, coRule(pk)); })()');
   ok(rep.insight && rep.einheit && rep.spruch, 'Bericht vorhanden'); const d = () => a.w.document.getElementById('fx-comehr');
-  ok(d() && !d().open, 'zugeklappt'); ok(!caCard(a).includes(rep.insight) && !caCard(a).includes(rep.spruch), 'Bericht steht nicht offen in der Karte');
-  for (const s of [rep.insight, rep.einheit, rep.spruch]) ok(d().textContent.includes(s), 'unter „Mehr“: ' + s);
+  ok(d() && !d().open, 'zugeklappt'); ok(rep.mehrI && !caCard(a).includes(rep.mehrI) && !caCard(a).includes(rep.spruch), 'Bericht steht nicht offen in der Karte');
+  /* F87: ohne Trend- und Formsatz (rep.mehrI), rep.insight bleibt für Steckbrief und KI-Spruch vollständig */
+  ok(rep.insight.length > rep.mehrI.length && !d().textContent.includes(rep.insight), 'Formsatz fehlt in der Karte');
+  for (const s of [rep.mehrI, rep.einheit, rep.spruch]) ok(d().textContent.includes(s), 'unter „Mehr“: ' + s);
   eq(a.$("document.querySelector('#fx-comehr summary').innerText.trim()"), 'Mehr'); ok(a.$("document.querySelector('#fx-comehr summary').getBoundingClientRect().height") >= 44, 'Tippfläche');
-  d().open = true; d().dispatchEvent(new a.w.Event('toggle')); await a.tick(30); a.w.render(); ok(d().open, 'bleibt nach dem Neuaufbau offen'); ok(caCard(a).includes(rep.insight), 'aufgeklappt lesbar');
+  d().open = true; d().dispatchEvent(new a.w.Event('toggle')); await a.tick(30); a.w.render(); ok(d().open, 'bleibt nach dem Neuaufbau offen'); ok(caCard(a).includes(rep.mehrI), 'aufgeklappt lesbar');
   /* der Kernsatz steht nur einmal und nicht im „Mehr“ */
   eq(a.$("document.querySelectorAll('#fx-cokern').length"), 1); await a.en(); eq(a.$("document.querySelector('#fx-comehr summary').innerText.trim()"), 'More'); a.noErrors();
   /* ruhiger Modus: kein Spruch, auch nicht unter „Mehr“ */

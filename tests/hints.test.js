@@ -42,7 +42,7 @@ test('„Zeigen“ in „Was ist neu“ führt zu einer vorhandenen Ansicht', as
   for (let k = 0; k < n; k++) {
     const a = await boot(); makePlan(a, SCEN[2].d); a.$('wnShow = {from:0, auto:false}'); const it = a.$(`wnItems(0, APP_VERSION, null, 99).items[${k}]`);
     if (!it.go) continue; a.w.wnJump(k); await a.tick(50);
-    if (a.errs().length || a.$('elogRead()').length) bad.push(`${it.go}: Fehler`); else if (!landed(a) || (a.$('pg') == null && !/^(nav:(home|week)|fn:coFitDyk|fn:coAwDyk|fn:dykCoMin|fn:hsDyk|fn:hsDykWz|fn:hsDykDar|fn:hsDykAna)$/.test(it.go))) bad.push(`${it.go}: Ziel ${a.$('pg')}`); /* F50: fn:coFitDyk führt zum Befinden auf Heute, F51: fn:coAwDyk zu den Antwort-Kacheln der Coach-Karte, F62: fn:hsDykWz zur Werte-Reihe auf Heute, F60: fn:dykCoMin zum Knopf „Minimieren“, F61: fn:hsDyk zum Knopf „Startseite anpassen“, F66: fn:hsDykDar zur Auswahl „Darstellung“ in „Startseite anpassen“, F75: fn:hsDykAna zur Auswahl „Wert“ dort */
+    if (a.errs().length || a.$('elogRead()').length) bad.push(`${it.go}: Fehler`); else if (!landed(a) || (a.$('pg') == null && !/^(nav:(home|week)|fn:coFitDyk|fn:coAwDyk|fn:dykCoMin|fn:dykCbf|fn:hsDyk|fn:hsDykWz|fn:hsDykDar|fn:hsDykAna)$/.test(it.go))) bad.push(`${it.go}: Ziel ${a.$('pg')}`); /* F50: fn:coFitDyk führt zum Befinden auf Heute, F51: fn:coAwDyk zu den Antwort-Kacheln der Coach-Karte, F62: fn:hsDykWz zur Werte-Reihe auf Heute, F60: fn:dykCoMin zum Knopf „Minimieren“, F61: fn:hsDyk zum Knopf „Startseite anpassen“, F66: fn:hsDykDar zur Auswahl „Darstellung“ in „Startseite anpassen“, F75: fn:hsDykAna zur Auswahl „Wert“ dort */
   }
   eq(bad, []);
 });

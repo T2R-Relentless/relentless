@@ -52,6 +52,7 @@ test('Im Browser (nicht installiert) bleibt alles wie bisher', async () => {
 test('Fenster: scrollt selbst, kleiner als der Bildschirm, Seite dahinter steht still', async () => {
   const a = await seasonWithRides(), H = a.w.document.documentElement;
   ok(!H.classList.contains('modal-open'), 'ohne Fenster keine Sperre');
+  a.f.style.height = '667px'; await a.tick(30); /* kleines iPhone: Der Inhalt ist hier unabhängig von der Länge der neuesten Einträge länger als das Fenster */
   a.$('wnShow = {from:170, auto:false}; render();'); const box = a.w.document.querySelector('.exov .exbox'), cs = a.w.getComputedStyle(box);
   ok(H.classList.contains('modal-open'), 'offenes Fenster sperrt die Seite dahinter'); eq(cs.overflowY, 'auto'); eq(cs.overscrollBehaviorY, 'contain', 'Wischen wird nicht an die Seite weitergegeben');
   ok(box.getBoundingClientRect().height <= a.w.innerHeight - 56 + 1, 'Fenster lässt oben und unten Rand (' + Math.round(box.getBoundingClientRect().height) + ' von ' + a.w.innerHeight + ')'); ok(box.scrollHeight > box.clientHeight, 'langer Inhalt scrollt im Fenster');

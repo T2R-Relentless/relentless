@@ -147,6 +147,7 @@ function save(){
     const st = +(localStorage.getItem(REVK) || 0);
     if (st > (+S.rev || 0)) { storeConflict(); bkMirrorSoon(); return; }
     S.rev = st + 1;
+    try { wfSyncKg(); } catch (e) { elog(e); } /* F89: Profilgewicht im Verlauf Gewicht und FTP nachführen */
     localStorage.setItem(K, JSON.stringify(S)); localStorage.setItem(REVK, String(S.rev)); writeLib(); storeErr = false; storeWhy = '';
   } catch(e){ storeErr = true; storeWhy = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014) ? 'quota' : e && e.name === 'SecurityError' ? 'blocked' : 'other'; }
   bkMirrorSoon(); /* Spiegel in IndexedDB, gebündelt (Datensicherung) */

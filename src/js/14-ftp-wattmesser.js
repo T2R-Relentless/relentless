@@ -274,5 +274,5 @@ function cancelReset(){ askReset = false; render(); }
    Hintergrund und fängt alle Fehler ab: offline blockiert das Zurücksetzen nicht, der Eintrag läuft dann nach 30 Tagen ab.
    Ohne Push wird nur die zufällige Geräte-Kennung entfernt. */
 function coResetAb(){ try { if (S.coach && S.coach.push && S.coach.push.on) Promise.resolve(copuAb(true)).catch(e => elog(e)); else copuDevSet(null); } catch (e) { elog(e); } }
-function doReset(){ try { hgWeg(); save(); } catch (e) { elog(e); } /* F55: Gesundheitswerte auch aus den Schnappschüssen, Rückgängig bringt sie nicht zurück */ bkPre('Vor dem Zurücksetzen'); coResetAb(); try { localStorage.removeItem(LIBK); } catch (e) { elog(e); } try { gmKeySet(''); gmKeyIn = ''; } catch (e) { elog(e); } /* F36: auch den Garmin-Schlüssel */ S = load(true); save(); open = null; vw = null; askReset = false; render(); bkMirrorSoon(); }
+function doReset(){ try { hgWeg(); save(); } catch (e) { elog(e); } /* F55: Gesundheitswerte auch aus den Schnappschüssen, Rückgängig bringt sie nicht zurück */ bkPre('Vor dem Zurücksetzen'); coResetAb(); try { localStorage.removeItem(LIBK); } catch (e) { elog(e); } try { gmKeySet(''); gmKeyIn = ''; } catch (e) { elog(e); } /* F36: auch den Garmin-Schlüssel */ S = load(true); save(); open = null; vw = null; askReset = false; impMsg = ''; render(); bkMirrorSoon(); }
 

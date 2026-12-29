@@ -247,7 +247,9 @@ function tipChoose(c, day, st, skip){
   const seen = (st && st.seen) || {}, off = new Set((st && st.off) || []), age = id => seen[id] ? Math.round((dOnly(day) - dOnly(seen[id])) / 864e5) : Infinity;
   const L = TIPS.map(t => ({t, f:tipFit(t, c)})).filter(o => o.f >= 0 && !off.has(o.t[0]) && !(skip || []).includes(o.t[0]));
   const fresh = L.filter(o => !seen[o.t[0]]), old = L.filter(o => seen[o.t[0]] && age(o.t[0]) >= 60);
-  const pool = fresh.length ? fresh : old.sort((a, b) => age(b.t[0]) - age(a.t[0])).slice(0, 8);
+  const alt = q => q.sort((a, b) => age(b.t[0]) - age(a.t[0])).slice(0, 8);
+  /* F87: Cadens Tipps teilen dieses Gedächtnis. Ist dadurch alles in 60 Tagen gezeigt, der am längsten nicht gezeigte ab 30 Tagen statt gar keiner */
+  const pool = fresh.length ? fresh : old.length ? alt(old) : alt(L.filter(o => age(o.t[0]) >= 30)).slice(0, 1);
   if (!pool.length) return null;
   pool.sort((a, b) => b.f - a.f || tipHash(a.t[0] + day) - tipHash(b.t[0] + day));
   return pool[0].t;

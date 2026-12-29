@@ -397,7 +397,7 @@ function exeHrApply(e, A){
   if (e.verdict !== 'ok') { e.hm = []; return e; }
   if (!e.hm) { const k = e.msgs.findIndex(m => m.startsWith('Die Intensität passt')); if (k >= 0) e.msgs = e.msgs.slice(0, k + 1); }
   const hm = hc ? [...hc.msgs] : [];
-  if (hs && !hc.ceil && x.t !== 'rec') hm.push('Trag in den Einstellungen unter „Herzfrequenz“ deine maximale Herzfrequenz oder deinen Schwellenpuls ein, dann prüft die App auch, ob dein Puls zur Einheit passt.');
+  if (hs && !hc.ceil && x.t !== 'rec') hm.push('Trag in den Einstellungen unter „Puls und Wattmesser“ deine maximale Herzfrequenz oder deinen Schwellenpuls ein, dann prüft die App auch, ob dein Puls zur Einheit passt.');
   if (!hs && x.t !== 'rec' && e.sec >= 2700) hm.push('Die Datei enthält keine Pulsdaten. Mit Brustgurt prüft die App zusätzlich, wie dein Körper auf die Leistung reagiert, etwa bei Hitze oder Müdigkeit.');
   e.hm = hm;
   const dr = e.dr, sD = dr >= .9 && dr <= 1.3 ? 1 : dr >= .75 ? .8 : dr > 1.3 ? .9 : dr >= .5 ? .5 : .2, sInt = hc ? Math.max(.5, 1 - hc.pen) : 1;

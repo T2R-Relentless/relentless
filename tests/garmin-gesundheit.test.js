@@ -561,7 +561,7 @@ test('Garmins Bedingungen: ohne Bestätigung kein Verbinden und kein Abruf, scho
 test('Trennen nennt die Gesundheitswerte, Sichern weist auf sie hin, Datenschutztext und Hinweis sind da; auf Englisch vollständig', async () => {
   const a = await htNetz(HT_OK); htSetz(a); a.$("gmWipeAsk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); let t = a.w.document.querySelector('[role=alertdialog]').textContent;
   ok(/Gelöscht werden auch deine Gesundheitswerte aus Garmin/.test(t) && /Sie enthalten auch die Gesundheitswerte weiter/.test(t), 'Rückfrage nennt die Werte'); a.$('delete S.hg; delete S.hgOk; render()'); ok(!/Gesundheitswerte/.test(a.w.document.querySelector('[role=alertdialog]').textContent), 'ohne Werte wie bisher');
-  htSetz(a); a.$("gmWipeAsk = false; S.fold = {...(S.fold || {}), plans:true}; goPg('plans')"); ok(a.w.document.getElementById('bkHgNote') && /enthält deine Gesundheitswerte aus Garmin/.test(a.w.document.getElementById('bkHgNote').textContent), 'Hinweis beim Sichern');
+  htSetz(a); a.$("gmWipeAsk = false; goPg('backup')"); ok(a.w.document.getElementById('bkHgNote') && /enthält deine Gesundheitswerte aus Garmin/.test(a.w.document.getElementById('bkHgNote').textContent), 'Hinweis beim Sichern');
   a.$('bkSave = async () => {}'); await a.w.exportPlans(); ok(/Die Datei enthält deine Gesundheitswerte aus Garmin\./.test(a.$('impMsg')), 'Meldung nach dem Sichern: ' + a.$('impMsg'));
   a.$('S.hg.d = {}; render()'); eq(a.w.document.getElementById('bkHgNote'), null, 'ohne Werte kein Hinweis'); await a.w.exportPlans(); ok(!/Gesundheitswerte/.test(a.$('impMsg')));
   const L = a.w.lglDs().replace(/<[^>]+>/g, ''); ok(/6a\. Gesundheitsdaten aus Garmin, nur mit Zustimmung/.test(L) && /Er speichert die Werte nicht/.test(L) && /stehen in jeder Sicherungsdatei/.test(L) && /Einschätzung aus Gesundheitsdaten an den KI-Coach geben/.test(L) && !/Nachtwert/.test(L)
@@ -569,7 +569,7 @@ test('Trennen nennt die Gesundheitswerte, Sichern weist auf sie hin, Datenschutz
   eq((L.match(/\[Platzhalter: Garmin-Gesellschaft und Sitz\]/g) || []).length, 1, 'vorhandener Platzhalter unverändert');
   const dk = a.$("DYK.find(x => x[0] === 'hg')"); ok(dk && dk[3] === 'dykHg()', 'Hinweis in „Wusstest du schon?“'); a.$('delete S.hgOk; delete S.hg'); a.w.dykHg(); await a.tick(120); eq(a.$('pg'), 'shg'); ok(a.w.document.getElementById('hgJaB'), 'führt direkt zur Zustimmung');
   ok(a.$("Object.values(WN_DATA).some(L => L.some(x => x.go === 'fn:dykHg' && x.de && x.en))"), 'Eintrag in den Neuigkeiten'); ok(a.$('!!WN_IC.hg'));
-  a.w.__iMiss = new Map(); await a.en(); htSetz(a); a.$("gmWipeAsk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); a.$("gmWipeAsk = false; goPg('plans')"); a.$('delete S.gmBed; navGo(null)'); a.w.trText(dk[1]); a.w.trText(dk[2]);
+  a.w.__iMiss = new Map(); await a.en(); htSetz(a); a.$("gmWipeAsk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); a.$("gmWipeAsk = false; goPg('backup')"); a.$('delete S.gmBed; navGo(null)'); a.w.trText(dk[1]); a.w.trText(dk[2]);
   a.$('S.gmBed = {at:1, v:1}; gmWipe()'); a.$("gmWebOk = true; navGo('more')"); a.$("goPg('settings')"); a.$("goPg('set-gm')"); a.$("gmMsg = {ok:false, code:'bed', t:'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'}; render()"); a.$("(() => { const d = document.createElement('div'); d.innerHTML = lglDs(); document.body.appendChild(d); i18nDom(d); d.remove(); })()"); eq([...a.w.__iMiss.keys()], [], 'Englisch vollständig'); a.noErrors();
 });
 
@@ -764,4 +764,17 @@ test('Body Battery nach Neustart: einmal sofort holen trotz Abstand, nicht noch 
   const b = await htNetz(HT_OK); htSetz(b); b.$(`S.hg.last = Date.now(); S.hg.tryAt = Date.now() - 60e3; hgKurve = null; __antw = () => ${antw(false)}; save()`); ok(b.w.hgFaellig()); await b.w.hgSync(); eq(b.$('hgKurve'), null);
   b.setNow(aeThu + b.$('HG_TAG_MS') - 60e3); eq(b.w.hgFaellig(), false, 'keine Schleife ohne Kurve'); b.setNow(aeThu + b.$('HG_TAG_MS')); eq(b.w.hgFaellig(), true, 'regulär im Tagesabstand');
   a.noErrors(); b.noErrors();
+});
+
+/* V296: Morgenwerte stehen unter Gesundheitsdaten, nicht mehr unter FTP und Leistung */
+test('Morgenwerte: Zeile unter Gesundheitsdaten mit und ohne Garmin, Eintragen, Zurück, Suche; nicht mehr unter FTP und Leistung', async () => {
+  const a = await aeApp({on:false}), Z = '#fx-hghand button', q = s => a.w.document.querySelector(s);
+  a.$("navGo('state'); goPg('sperf')"); ok(!/Morgenwerte/.test(a.text()), 'nicht unter FTP und Leistung');
+  a.$("navGo('state'); goPg('shg')"); ok(q(Z) && /Ruhepuls, HFV und Schlaf selbst eintragen/.test(q(Z).textContent), 'ohne Zustimmung'); ok(q(Z).getBoundingClientRect().height >= 44, 'Tippfläche');
+  q(Z).click(); eq(a.$('pg'), 'pmor'); q('#moHr').value = '51'; q('#moHrv').value = '62'; a.w.morSave(); eq(a.$('S.mo[iso(0)].hr'), 51); eq(a.$('S.mo[iso(0)].hrv'), 62);
+  a.$('NV.length = 0'); eq(a.$('nvZiel()'), 'shg', 'Zurück führt zu Gesundheitsdaten');
+  a.$("goPg('shg')"); ok(/Für heute eingetragen/.test(q(Z).textContent), 'Stand');
+  htSetz(a); a.$("navGo('state'); goPg('shg')"); ok(q('#fx-hgkern') && q(Z), 'auch mit Garmin-Werten');
+  for (const w of ['Morgenwerte', 'Ruhepuls', 'HFV', 'hrv', 'Ruhepuls eintragen']) ok(a.w.srFind(w).some(h => h.k === 'pmor'), 'Suche: ' + w);
+  a.$("navGo('more')"); a.w.srFind('Morgenwerte')[0].go(); eq(a.$('pg'), 'pmor', 'Treffer öffnet die Eingabe'); a.noErrors();
 });
