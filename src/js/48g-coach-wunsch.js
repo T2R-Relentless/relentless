@@ -1093,6 +1093,8 @@ async function coWuSend(nf){
   const w5 = coWuKi() && coVlOk();
   /* F87: „Erklär mir das“ (bf = genau dieser Satz): Wochentage und Zielzeit darin sind keine Frage nach einer Fahrt oder zum Verlauf, also ohne diese lokalen Antworten */
   if (st.bf !== txt) { let z = null; try { z = w5 ? coW5Vorab(txt, nf, st) : coWuKi() && !nf ? coVlFragen(txt) : null; } catch (e) { elog(e); } if (z) { coW5Auf = false; coWuSt = z; render(); return coWuNachSend(); } }
+  /* F90: Zweck und Form einer Einheit („Warum heute 30/15?“) beantwortet die App selbst mit festen Texten (39a): nichts gesendet, zählt nicht, auch offline */
+  if (!nf && st.bf !== txt && coWuKi()) { let z = null; try { z = ezSend(txt); } catch (e) { elog(e); } if (z) { coW5Auf = false; coWuSt = z; render(); return coWuNachSend(); } }
   /* F53 (V7): Reifendruck, Kleidung, Sicherung, Export erkennt die App selbst: nichts gesendet, zählt nicht, auch offline.
      F54: mit w5 beantwortet die KI Essen vor und nach dem Training selbst (Thema ernaehrung, Mengen aus Tabelle ER) */
   if (!nf) { let fl = null; try { fl = coFnLokal(txt, coWuKi()); } /* F74: auch ohne die erweiterte Zustimmung beantwortet die KI Essen vor und nach dem Training selbst */ catch (e) { elog(e); } if (fl) { coWuSt = {st:'funktion', fn:fl, frage:txt, txt:'', open:true}; render(); return coWuNachSend(); } }

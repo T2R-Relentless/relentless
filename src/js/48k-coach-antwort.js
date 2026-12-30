@@ -1010,7 +1010,7 @@ const CO_BEREIT = {
     ['Heute geht es um lange, gleichmäßige Belastung. Bleib im Zielbereich, nicht darüber.', 'Today is about long, even efforts. Stay in the target range, not above it.']],
   thr:[['An der Schwelle zählt Gleichmäßigkeit. Beginne das erste Intervall bewusst ruhig.', 'At threshold, evenness counts. Start the first interval deliberately calm.'],
     ['Heute wird es hart, aber gleichmäßig. Nutz die Pausen ganz zum Erholen.', 'Hard but even today. Use the breaks fully to recover.']],
-  vo2:[['Kurze, harte Intervalle für deine maximale Sauerstoffaufnahme. Fahr dich gut ein und roll die Pausen ganz locker.', 'Short, hard intervals for your maximal oxygen uptake. Warm up well and spin the breaks really easy.'],
+  vo2:[['Harte Intervalle für deine maximale Sauerstoffaufnahme. Fahr dich gut ein und roll die Pausen ganz locker.', 'Hard intervals for your maximal oxygen uptake. Warm up well and spin the breaks really easy.'],
     ['Heute wird es kurz und intensiv. Teil dir die Kraft so ein, dass auch das letzte Intervall sauber bleibt.', 'Short and intense today. Pace yourself so the last interval stays clean too.']],
   /* Fitness-Check nach Testart des Plans: 20-Minuten-Test (test) oder Rampentest (ramp, Verlauf ist vorgegeben) */
   test:[['Fitness-Check: gut einfahren und die ersten fünf Minuten nicht überziehen. Dann gleichmäßig bis zum Ende.', 'Fitness check: warm up well and do not overcook the first five minutes. Then steady to the end.'],

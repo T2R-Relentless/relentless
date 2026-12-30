@@ -134,12 +134,12 @@ test('Unter 18 (LF3): keine Mengen je kg; Ernährung nur als Grundsatz', async (
 
 test('Gespräch: beliebig viele Nachfragen, im Paket höchstens die letzten 6 Runden (ohne w5 5), Wochengrenze bleibt', async () => {
   const a = await cvApp(), f = cvFake(a, (b, n) => ({status:200, body:cvAnt('plan', 'Der Mittwoch ist locker.')})); a.page(null);
-  await cvSend(a, 'Warum ist Mittwoch locker?'); for (let k = 1; k <= 9; k++) { ok(a.$('coWuNfKann(coWuSt)'), 'Nachfrage ' + k + ' möglich'); await cvSend(a, 'Und warum ' + k + '?', true); }
+  await cvSend(a, 'Wie locker soll ich am Mittwoch fahren?'); for (let k = 1; k <= 9; k++) { ok(a.$('coWuNfKann(coWuSt)'), 'Nachfrage ' + k + ' möglich'); await cvSend(a, 'Und warum ' + k + '?', true); }
   eq(f.n(), 10, 'erste Frage und 9 Nachfragen'); ok(a.$('coWuNfKann(coWuSt)') && a.w.document.getElementById('coWuNf'), 'weiter möglich'); ok(!/in diesem Faden|Bis zu \S+ Nachfragen/.test(a.text()), 'keine Restanzeige');
   ok(f.last().verlauf.length === 6, 'Verlauf mit 6 Runden'); eq(f.last().verlauf.map(v => v.f), [3, 4, 5, 6, 7, 8].map(k => 'Und warum ' + k + '?'), 'die letzten Runden'); eq(a.$('coWuTag().n'), 10);
   a.w.coWuDrop(1); a.$('coWuTag().n = CO_WU_N - 1'); await cvSend(a, 'Neue Frage'); eq(f.n(), 11); a.w.coWuDrop(1); await cvSend(a, 'Noch eine'); eq(f.n(), 11, 'Wochengrenze bleibt'); ok(/Diese Woche sind keine Fragen mehr frei/.test(a.text()));
   const b = await cvApp({fitOk:{at:1, v:1}, vlNo:{at:1}}), g = cvFake(b, () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Der Mittwoch ist locker.', funktion:'keine', optionen:[]}})); b.page(null);
-  await cvSend(b, 'Warum ist Mittwoch locker?'); await cvSend(b, 'Und warum?', true); await cvSend(b, 'Und dann?', true); for (let k = 0; k < 5; k++) await cvSend(b, 'Und weiter?', true); eq(g.n(), 8, 'w4: ebenfalls ohne Grenze'); eq(g.last().verlauf.length, 5, 'w4: fünf Runden im Paket'); ok(b.$('coWuNfKann(coWuSt)'));
+  await cvSend(b, 'Wie locker soll ich am Mittwoch fahren?'); await cvSend(b, 'Und warum?', true); await cvSend(b, 'Und dann?', true); for (let k = 0; k < 5; k++) await cvSend(b, 'Und weiter?', true); eq(g.n(), 8, 'w4: ebenfalls ohne Grenze'); eq(g.last().verlauf.length, 5, 'w4: fünf Runden im Paket'); ok(b.$('coWuNfKann(coWuSt)'));
   a.noErrors(); b.noErrors();
 });
 
@@ -164,7 +164,7 @@ test('Gedächtnis: je Gespräch ein Eintrag, frueher höchstens 3 passende, 90 T
   b.page('set-coach'); b.w.document.getElementById('coGdAll').click(); await b.tick(10); eq(b.$('S.coach.gd'), undefined, 'ganz gelöscht'); ok(/Noch nichts gespeichert/.test(b.text()));
   /* alte Sicherung ohne gd lädt; ohne w5 kein Gedächtnis */
   const c = await cvApp({fitOk:{at:1, v:1}, vlNo:{at:1}}), h = cvFake(c, () => ({status:200, body:{aktion:'antwort', tag:'keiner', nach:'keiner', minuten:0, thema:'wissen', grund:'Kurz erklärt.', funktion:'keine', optionen:[]}})); c.page(null);
-  await cvSend(c, 'Was bringt Sweet Spot?'); eq(c.$('S.coach.gd'), undefined, 'ohne erweiterte Zustimmung kein Gedächtnis'); eq(c.$('coGd().length'), 0);
+  await cvSend(c, 'Wie fühlt sich Sweet Spot an?'); eq(c.$('S.coach.gd'), undefined, 'ohne erweiterte Zustimmung kein Gedächtnis'); eq(c.$('coGd().length'), 0);
   a.noErrors(); b.noErrors(); c.noErrors();
 });
 
