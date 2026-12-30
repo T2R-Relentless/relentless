@@ -186,7 +186,7 @@ function evProfCard(p, compact, anf){
       <li>Spitzenphase: ${peak}, dazu eine Eventsimulation.</li>
       <li>Long Ride: wächst bis etwa ${mm(r.lbP)} (abgeleitet aus der erwarteten Eventdauer), Inhalt: ${mx.long}.</li>
       <li>Tapering: Umfang runter, kurze intensive Reize bleiben.</li></ul>
-      ${infoK('Worauf das beruht', 'Grundlage ist das Prinzip der Spezifität: Je näher das Event rückt, desto mehr ähnelt das Training dessen Belastung. Kurze 30/15-Intervalle verbesserten bei trainierten Radfahrern die Leistung stärker als lange Intervalle gleicher Belastung (Rønnestad et al. 2020). Die Zuordnung der Intervalle zum Streckentyp ist eine Praxisregel, keine für jedes Event geprüfte Vorgabe.')}`}`;
+      ${infoK('Worauf das beruht', 'Grundlage ist das Prinzip der Spezifität: Je näher das Event rückt, desto mehr ähnelt das Training dessen Belastung. Kurze Intervalle (30/15) steigerten in kleinen Studien mit sehr gut trainierten Radfahrern die Leistung stärker als lange Intervalle bei gleich empfundener Anstrengung (Rønnestad et al. 2015, 2020). Eine Übersicht über viele Gruppen, meist keine Radsportler, sieht bei der VO2max lange Intervalle vorn (Wen et al. 2019). Bei der Zeit nahe der maximalen Sauerstoffaufnahme ist keine Form klar überlegen (Held et al. 2026). Beide Formen wirken. Die Zuordnung der Intervalle zum Streckentyp ist eine Praxisregel, keine für jedes Event geprüfte Vorgabe.')}`}`;
   return compact ? `<div class="panel p-4"><p class="eyebrow mb-2">Anforderungsprofil des Events</p>${inner}</div>` : fold('evp', 'Anforderungsprofil des Events', inner, true, t[0]);
 }
 

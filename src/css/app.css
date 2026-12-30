@@ -189,6 +189,8 @@
 
   .evstep{border-left:3px solid var(--ice);padding:6px 0 6px 12px}
   .evfuel summary{cursor:pointer;color:var(--teal);font-weight:600}
+  .evfuel summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .ez-in{border-left:2px solid var(--line);padding-left:12px}
 
   .fblk{background:var(--tint);border-left:3px solid var(--ice);padding:8px 10px}
   .fblk .fl{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:2px}

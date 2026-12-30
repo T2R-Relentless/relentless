@@ -292,7 +292,7 @@ test('Frage auf der Karte: ruhige Box mit „Neue Frage“, kein Vorschlag, zäh
   eq([a.$('S.coach.wu.n'), a.$('S.coach.wu.r')], [2, 3], 'F44: Ersatztext zählt nicht'); a.$('S.coach.wu.n = CO_WU_N'); await cwSend(a, 'Noch eine Frage'); eq(f.n(), 3, 'Woche voll: Anfrage geht nicht raus'); ok(/keine Fragen mehr frei/.test(a.text()));
   /* nach einer Antwort lässt sich am selben Tag ein Vorschlag übernehmen (W11 unberührt) */
   const b = await cwApp(); cwFake(b, (x, k) => ({status:200, body:k === 1 ? cwQ('wissen', 'Sweet Spot ist lang, gleichmäßig und knapp unter der Schwelle. Sweet Spot wird hier 90 % FTP.') : cwA('tauschen', 'diese:Di', 'diese:Do', 0, 'Tausch.')})); b.page(null);
-  await cwSend(b, 'Was bringt Sweet Spot?'); ok(/Da bin ich mir nicht sicher/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
+  await cwSend(b, 'Wie fühlt sich Sweet Spot an?'); ok(/Da bin ich mir nicht sicher/.test(b.text()), 'Ersatztext'); ok(b.$('S.coach.kiErr["wu-antwort"]') >= 1, 'durchgefallene Antwort protokolliert');
   await cwSend(b, 'Dienstag und Donnerstag tauschen'); eq(b.$('coWuSt.st'), 'vorschlag'); b.w.coWuTake(0); eq(b.$('S.plan[1].n'), 'Sweet Spot 3×12', 'Vorschlag übernommen');
   a.noErrors(); b.noErrors();
 });
@@ -1639,7 +1639,7 @@ test('F53 Essen: verworfene KI-Antwort mit gültiger funktion → Katalog-Satz s
   const fall = async (ant, frage) => { const b = await cwApp(); cwFake(b, () => ({status:200, body:ant})); b.page(null); await cwSend(b, frage); const r = {st:b.$('coWuSt.st'), fn:b.$('coWuSt.res && coWuSt.res.fn || null'), q:b.$('coWuSt.res && coWuSt.res.quelle'), t:b.$("(document.getElementById('fx-cowu') || {}).innerText || ''")}; b.noErrors(); return r; };
   let r = await fall(cwFnAnt(cwQ('wissen', 'Danach 0,3 g Eiweiß pro kg essen.'), 'wnach'), 'Was bringt Eiweiß hinterher?');
   eq([r.q, r.fn], ['ersatz', 'wnach']); ok(/steht unter Wissen – mit Mengen pro Kilogramm Körpergewicht/.test(r.t) && !/Da bin ich mir nicht sicher/.test(r.t) && !/0,3 g/.test(r.t), 'Katalog-Satz statt Ersatz: ' + r.t.slice(0, 200));
-  r = await fall(cwQ('wissen', 'Sweet Spot liegt bei 90 % FTP.'), 'Was bringt Sweet Spot?'); eq(r.fn, null);
+  r = await fall(cwQ('wissen', 'Sweet Spot liegt bei 90 % FTP.'), 'Wie fühlt sich Sweet Spot an?'); eq(r.fn, null);
   ok(/Da bin ich mir nicht sicher\. Frag mich gern zu deinem Plan, deinen Einheiten oder deiner Fitness\./.test(r.t) && !/Tipp auf eine Einheit/.test(r.t), r.t.slice(0, 200));
   /* Nachfrage (geht nicht durch die lokale Erkennung): KI ordnet als verpflegung ein */
   const c = await cwApp(); cwFake(c, (b, n) => ({status:200, body:n === 1 ? cwQ('wissen', 'Der Long Ride baut deine Ausdauer auf.') : cwQ('verpflegung', 'Dazu zeigt dir die App die Regel.')})); c.page(null);
