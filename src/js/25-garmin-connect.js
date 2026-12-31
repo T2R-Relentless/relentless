@@ -98,6 +98,7 @@ function gmInFix(list){
 }
 async function gmSync(target, quiet){
   if (gmBusy || !gmMode()) return;
+  if (typeof trkAutoHolt === 'function' && trkAutoHolt()) { await trkAutoWarte(); if (gmBusy || !gmMode()) return; } /* nie zwei Garmin-Abrufe zugleich: den einen laufenden Hintergrundabruf (27b) abwarten */
   /* F55: ohne bestätigten Hinweis zu Garmins Bedingungen kein Abruf (25c) */
   if (!gmBedOk()) { if (!quiet) { gmMsg = {ok:false, code:'bed', t:'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'}; render(); } return; } gmBusy = true; gmMsg = null; gmProg = 'Verbinde mit Garmin …'; if (!quiet) render();
   const days = target === 'hist' ? 90 : 42, to = iso(0), from = iso(-days), seen = new Set((S.gm.ids || []));

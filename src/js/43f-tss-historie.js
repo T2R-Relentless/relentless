@@ -173,11 +173,12 @@ function impMmList(){ try { impVo2Pre(); } catch (e) { elog(e); } return typeof 
 /* VO2max aus einer nachgeladenen Fahrt: dieselbe Prüfung wie beim Einlesen (5-min-Test nach Sitko et al. 2022), still übernommen */
 function impVo2(a, r){ S.vo2h = S.vo2h && typeof S.vo2h === 'object' ? S.vo2h : {}; let e = null; try { e = vo2FromRide({id:a.id, day:a.d, n:a.n}, r); } catch (er) { elog(er); } S.vo2h[a.id] = 1; return e; }
 async function impMmRun(){
-  if (impMm || !gmMode() || (typeof vo2rBlock === 'function' && vo2rBlock())) return; const L = impMmList(); if (!L.length) return; impMm = {i:0, n:L.length, stop:false, err:'', v:0}; render();
+  if (impMm || !gmMode() || (typeof vo2rBlock === 'function' && vo2rBlock())) return; if (typeof trkAutoHolt === 'function' && trkAutoHolt()) { await trkAutoWarte(); if (impMm || !gmMode() || (typeof vo2rBlock === 'function' && vo2rBlock())) return; } /* nie zwei Garmin-Abrufe zugleich: den einen laufenden Hintergrundabruf (27b) abwarten */
+  const L = impMmList(); if (!L.length) return; impMm = {i:0, n:L.length, stop:false, err:'', v:0}; render();
   let tries = 0;
   for (let k = 0; k < L.length && !impMm.stop; k++) {
     const a = L[k];
-    try { const {r} = await gmRide({id:a.gid, n:a.n}); if (!(S.mm && S.mm[a.id] && S.mm[a.id].s === 'f')) { const rec = mmCalc(r); if (rec) mmPut(a.id, rec, {d:a.d, n:a.n}); else S.mm[a.id] = {...(S.mm[a.id] || {d:a.d, n:String(a.n || '').slice(0, 50), v:MM_D.map(() => 0), o:null, s:'a'}), nf:1}; } if (impVo2(a, r)) impMm.v++; try { if (typeof vo2rKeep === 'function' && !vo2rHas(a.id)) vo2rKeep(a, r); } catch (er) { elog(er); } tries = 0; }
+    try { const {r} = await gmRide({id:a.gid, n:a.n}); try { if (typeof trkNach === 'function') trkNach(a.id, r, a.in); } catch (er) { elog(er); } /* Strecke gleich mit ablegen, kein zweiter Abruf */ if (!(S.mm && S.mm[a.id] && S.mm[a.id].s === 'f')) { const rec = mmCalc(r); if (rec) mmPut(a.id, rec, {d:a.d, n:a.n}); else S.mm[a.id] = {...(S.mm[a.id] || {d:a.d, n:String(a.n || '').slice(0, 50), v:MM_D.map(() => 0), o:null, s:'a'}), nf:1}; } if (impVo2(a, r)) impMm.v++; try { if (typeof vo2rKeep === 'function' && !vo2rHas(a.id)) vo2rKeep(a, r); } catch (er) { elog(er); } tries = 0; }
     catch (e) { if (e && e.code === 'rate' && tries < IMP_WAIT.length) { await impSleep(IMP_WAIT[tries++]); k--; continue; } if (e instanceof GmErr && e.code !== 'tool') { impMm.err = e.message; break; } }
     impMm.i = k + 1; if (k % 5 === 4) save(); render(); await impSleep(2000);
   }

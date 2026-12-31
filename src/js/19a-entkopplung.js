@@ -100,7 +100,7 @@ function ekFahrt(r, h){
 /* Was hilft, wenn die Hälften fehlen? Nur sagen, was wirklich geht: Dieselbe Datei erneut hochladen ergänzt eh (ekNach; über 42 Tage alte Fahrten nur, wenn sie in S.hist stehen).
    Garmin: Bekannte Fahrten holt der Abgleich nicht noch einmal, aber das Logbuch lädt eine fehlende Strecke nach (trkBlock), daraus wird die Näherung */
 function ekWegArt(r, st, lb){
-  if (r.gid || r.src === 'garmin') return st === 'ohne' && lb && !r.in && r.gid && gmMode() && gmBedOk() && !trkTried[r.id] ? 'garmin' : '';
+  if (r.gid || r.src === 'garmin') return st === 'ohne' && lb && !r.in && r.gid && gmMode() && gmBedOk() && !trkTried[r.id] && !(trkC[r.id] && trkC[r.id].x === 1) ? 'garmin' : '';
   return r.src === 'file' && (daysAgo(r.day) < 42 || (S.hist || []).some(q => q && q.id === r.id)) ? 'datei' : '';
 }
 const ekWegZu = (r, h, lb) => (a => a === 'garmin' ? 'Öffnest du die Fahrt im Logbuch, lädt die App die Strecke von Garmin nach. Reicht sie aus, stehen danach hier beide Hälften.' : a === 'datei' ? 'Lade die Datei noch einmal hoch, dann zeigt die App beide Hälften.' : '')(ekWegArt(r, h.st, lb));

@@ -82,7 +82,7 @@ function trkStats(d){
 /* ---------- Ablage in IndexedDB ---------- */
 const trkC = {}; let trkDbP = null;
 function trkDb(){ if (!trkDbP) trkDbP = new Promise((res, rej) => { try { const r = indexedDB.open('relentless-tracks', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('trk'); } catch (e) { elog(e); } }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); trkDbP.catch(() => { trkDbP = null; }); return trkDbP; }
-async function trkTx(mode, fn){ const db = await trkDb(); return new Promise((res, rej) => { const t = db.transaction('trk', mode), st = t.objectStore('trk'); let out; try { out = fn(st); } catch (e) { rej(e); } t.oncomplete = () => res(out && 'result' in out ? out.result : out); t.onerror = () => rej(t.error); }); }
+async function trkTx(mode, fn){ const db = await trkDb(); return new Promise((res, rej) => { const t = db.transaction('trk', mode), st = t.objectStore('trk'); let out; try { out = fn(st); } catch (e) { rej(e); } t.oncomplete = () => res(out && 'result' in out ? out.result : out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort')); /* voller Speicher bricht ab: sonst löste das Promise nie auf */ }); }
 const trkPut = (id, rec) => trkTx('readwrite', st => st.put({...rec, at:rec.at || Date.now()}, id));
 const trkGetDb = id => trkTx('readonly', st => st.get(id));
 async function trkAll(){ const db = await trkDb(); return new Promise((res, rej) => { const out = {}, t = db.transaction('trk', 'readonly'), c = t.objectStore('trk').openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); }
@@ -94,20 +94,136 @@ function trkKeep(a, r){
 /* Aus dem Zwischenspeicher, sonst im Hintergrund laden und danach neu zeichnen. undefined = wird geladen, null = keine Spur */
 function trkGet(id){
   if (id in trkC) return trkC[id] === 'busy' ? undefined : trkC[id];
-  trkC[id] = 'busy'; trkGetDb(id).then(v => { trkC[id] = v || null; try { render(); } catch (e) { elog(e); } }).catch(e => { elog(e); trkC[id] = null; try { render(); } catch (er) { elog(er); } /* F76: sonst bliebe „wird geladen“ stehen */ });
+  trkC[id] = 'busy'; trkGetDb(id).then(v => { if (trkC[id] === 'busy') trkC[id] = v || null; /* inzwischen abgelegt (trkNach, trkLade): der neue Satz bleibt */ try { render(); } catch (e) { elog(e); } }).catch(e => { elog(e); if (trkC[id] === 'busy') trkC[id] = null; try { render(); } catch (er) { elog(er); } /* F76: sonst bliebe „wird geladen“ stehen */ });
   return undefined;
 }
 
-/* ---------- Nachladen von Garmin (Fahrten, die vor F25 eingelesen wurden) ---------- */
+/* ---------- Nachladen von Garmin (Fahrten ohne Strecke: vor F25 eingelesen oder aus dem Import älterer Fahrten) ----------
+   Drei Wege: trkNach legt die Strecke aus einer Datei ab, die eine Rückrechnung ohnehin geholt hat (Bestwerte, VO2max); trkFetch holt
+   sie beim Öffnen einer Fahrt bzw. auf Knopfdruck; trkAuto holt die Fahrten der letzten 12 Monate still im Hintergrund nach.
+   Merker ohne Strecke (n 0, x): x 1 = Datei geholt, sie enthält weder Höhe noch GPS (nicht noch einmal holen);
+   x 2 = der Hintergrundlauf konnte die Datei nicht laden oder lesen: Er lässt sie 30 Tage aus (TRKA.neu), beim Öffnen der Fahrt gibt es wie
+   bisher einen Versuch. Der Merker x 2 gilt nur für dieses Gerät und steht in keiner Sicherungsdatei (29-datensicherung.js). */
 const trkTried = {}; let trkBusy = null, trkErr = {};
 const trkGid = id => { const all = [...(S.man || []), ...(S.hist || []), ...(S.arch || [])]; const a = all.find(q => q && q.id === id && q.gid); return a ? a.gid : null; };
+const trkLeer = x => ({v:TRK_V, n:0, x});
+const trkAusDatei = r => { const neu = trkMake(r), rec = neu ? (neu.n ? neu : {...neu, x:1}) : trkLeer(1); rec.at = Date.now(); return rec; };
+const trkKeys = () => trkTx('readonly', st => st.getAllKeys());
+/* Strecke aus einer schon geholten Datei ablegen, ohne eigenen Abruf. Eine vorhandene Strecke bleibt; ein Satz ohne Strecke wird nur
+   durch einen besseren ersetzt (Strecke, Leistungslinie oder statt des Merkers x 2). rolle: Rollenfahrt, für sie gibt es keinen leeren
+   Merker (der Hintergrundlauf holt sie ohnehin nie), wohl aber die Leistungslinie wie beim Hochladen. Wirft nie. */
+function trkNach(id, r, rolle){
+  try {
+    if (!id || !r) return Promise.resolve(false); const rec = trkAusDatei(r); if (rolle && !rec.n && !rec.pw) return Promise.resolve(false);
+    return trkGetDb(id).then(alt => { if (alt && (alt.n || (!rec.n && alt.x !== 2 && (alt.pw || !rec.pw)))) return false; return trkPut(id, rec).then(() => { if (id in trkC) trkC[id] = rec; if (Math.random() < .1) trkPrune(); return true; }); }).catch(e => { elog(e); return false; });
+  } catch (e) { elog(e); return Promise.resolve(false); }
+}
+/* Datei einer Fahrt von Garmin holen und die Strecke ablegen. Bedient Bestwerte und VO2max mit, damit spätere Rückrechnungen dieselbe
+   Datei nicht noch einmal holen. still: aus dem Hintergrund, der Zwischenspeicher wird nur gefüllt, wenn die Fahrt schon gefragt war. Wirft bei Fehlern. */
+async function trkLade(id, still){
+  const gid = trkGid(id); if (!gid) return null;
+  const {r} = await gmRide({id:gid, n:''});
+  try { const ar = (S.arch || []).find(q => q.id === id); if (ar && typeof impVo2 === 'function' && !impVo2Done(id) && +ar.np > 0) impVo2(ar, r); if (ar && typeof vo2rKeep === 'function' && !vo2rHas(id) && +ar.np > 0) vo2rKeep(ar, r); } catch (e) { elog(e); }
+  try { const o = S.mm && S.mm[id]; if (typeof mmCalc === 'function' && (!o || o.s === 'a')) { const mr = mmCalc(r); if (mr) { mmPut(id, mr, o ? {d:o.d, n:o.n} : (S.arch || []).find(q => q.id === id) || {}); if (!still) save(); /* der Hintergrundlauf speichert selbst (trkAutoSichern) */ } } } catch (e) { elog(e); }
+  const rec = trkAusDatei(r); if (!still || id in trkC) trkC[id] = rec; await trkPut(id, rec); return rec;
+}
 async function trkFetch(id){
-  const gid = trkGid(id); if (!gid || trkBusy || typeof gmRide !== 'function' || !gmMode()) return;
+  const gid = trkGid(id); if (!gid || trkBusy || trkAutoId === id || typeof gmRide !== 'function' || !gmMode()) return;
   trkBusy = id; trkTried[id] = 1; delete trkErr[id]; try { render(); } catch (e) { elog(e); }
-  try { const {r} = await gmRide({id:gid, n:''}); try { const ar = (S.arch || []).find(q => q.id === id); if (ar && typeof impVo2 === 'function' && !impVo2Done(id) && +ar.np > 0) impVo2(ar, r); if (ar && typeof vo2rKeep === 'function' && !vo2rHas(id) && +ar.np > 0) vo2rKeep(ar, r); } catch (e) { elog(e); } try { const o = S.mm && S.mm[id]; if (typeof mmCalc === 'function' && (!o || o.s === 'a')) { const mr = mmCalc(r); if (mr) { mmPut(id, mr, o ? {d:o.d, n:o.n} : (S.arch || []).find(q => q.id === id) || {}); save(); } } } catch (e) { elog(e); } const rec = trkMake(r); if (rec) { rec.at = Date.now(); trkC[id] = rec; await trkPut(id, rec); } else { trkC[id] = null; trkErr[id] = wkL('Diese Fahrt enthält keine Höhen- oder GPS-Daten.', 'This ride has no altitude or GPS data.'); } }
+  try { if (trkAutoHolt()) await trkAutoWarte(); /* nie zwei Garmin-Abrufe zugleich: den einen laufenden Hintergrundabruf abwarten */ await trkLade(id); }
   catch (e) { elog(e); trkErr[id] = (e && e.message) || wkL('Laden nicht möglich.', 'Could not load.'); }
   trkBusy = null; try { render(); } catch (e) { elog(e); }
 }
+
+/* ---------- Strecken still im Hintergrund nachladen ----------
+   Beim Start und wenn die App wieder sichtbar wird: Fahrten der letzten 12 Monate mit Garmin-Kennung, draußen, ohne Eintrag in IndexedDB,
+   neueste zuerst. Eine Fahrt nach der anderen mit Pause, höchstens TRKA.proTag Abrufe je Kalendertag (Zähler in localStorage, eigener
+   Schlüssel, nicht in der Sicherung). Nur verbunden, mit bestätigtem Hinweis zu Garmins Bedingungen, mit Netz, sichtbar und nicht im
+   Datensparmodus des Browsers. Nie zwei Garmin-Abrufe zugleich, in beide Richtungen: Läuft ein anderer Garmin-Lauf (Abgleich, Import,
+   Rückrechnungen, Laden einer geöffneten Fahrt), wartet dieser Lauf; startet einer, während hier ein Abruf unterwegs ist, wartet er
+   genau diesen einen Abruf ab (trkAutoHolt, trkAutoWarte) und hat danach Vorrang. Bei jedem Fehler endet der Lauf still und ruht eine
+   Stunde (TRKA.ruhe): keine Wartestufen, keine Meldung. Kein render, außer genau diese Fahrt ist gerade geöffnet.
+   Tests verkleinern TRKA.start, TRKA.pause, TRKA.takt und TRKA.proTag. */
+const TRKA = {tage:365, start:5000, pause:3000, takt:500, proTag:30, ruhe:3600000, warte:60000, neu:30 * 864e5}, TRKA_K = 'relentless.trk.auto';
+let trkAutoLauf = null, trkAutoAus = false, trkAutoId = null, trkAutoMerk = null;
+/* Nach einem Fehler ruht der Hintergrundlauf eine Stunde (TRKA.ruhe), nicht bis zum nächsten App-Start: Auf dem iPhone bleibt die App oft tagelang offen */
+let trkAutoAusAt = 0;
+function trkAutoStopp(){ trkAutoAus = true; trkAutoAusAt = Date.now(); } /* die Ruhe zählt ab dem Fehler */
+const trkAutoZu = () => { if (!trkAutoAus) { trkAutoAusAt = 0; return false; } if (!trkAutoAusAt) trkAutoAusAt = Date.now(); if (Date.now() - trkAutoAusAt >= TRKA.ruhe) { trkAutoAus = false; trkAutoAusAt = 0; return false; } return true; };
+const trkAutoSpar = () => { try { return !!(navigator.connection && navigator.connection.saveData); } catch (e) { return false; } };
+const trkAutoOk = () => { try { return !trkAutoZu() && typeof gmRide === 'function' && typeof gmMode === 'function' && !!gmMode() && gmBedOk() && !!(S.gm && S.gm.ok) && navigator.onLine !== false && document.visibilityState === 'visible' && !trkAutoSpar(); } catch (e) { elog(e); return false; } };
+/* Ein Hintergrundabruf ist gerade unterwegs (trkAutoP), bzw. ein Lauf des Nutzers wartet auf dessen Ende oder hat eben begonnen (trkAutoVor) */
+let trkAutoP = null, trkAutoVor = 0;
+const trkAutoHolt = () => !!trkAutoP;
+/* Für Läufe, die der Nutzer startet: den einen laufenden Hintergrundabruf abwarten. Bis der Aufrufer danach seine eigene Sperre gesetzt
+   hat, hält trkAutoVor den Hintergrundlauf an (Rücknahme erst im nächsten Zeittakt). Wirft nie. */
+async function trkAutoWarte(){ if (!trkAutoP) return; trkAutoVor++; try { await Promise.race([trkAutoP, new Promise(r => setTimeout(r, TRKA.warte))]); /* Obergrenze: ein hängender Hintergrundabruf sperrt keinen Knopf */ } catch (e) { elog(e); } finally { setTimeout(() => { trkAutoVor = Math.max(0, trkAutoVor - 1); }, 0); } }
+const trkAutoFremd = () => { try { return !!(trkAutoVor || trkBusy || gmBusy || (typeof vo2rGmBusy === 'function' && vo2rGmBusy()) || (typeof vo2rRun === 'function' && vo2rRun())); } catch (e) { elog(e); return true; } };
+/* Abrufe heute; plus zählt weiter. Lässt sich localStorage nicht schreiben, gilt der Zähler im Speicher */
+function trkAutoTag(plus){
+  const d = lstr(new Date()); let o = null; try { o = JSON.parse(localStorage.getItem(TRKA_K) || 'null'); } catch (e) { elog(e); }
+  const n = Math.max(o && o.d === d && +o.n > 0 ? +o.n : 0, trkAutoMerk && trkAutoMerk.d === d ? trkAutoMerk.n : 0) + (plus || 0);
+  if (plus) { trkAutoMerk = {d, n}; try { localStorage.setItem(TRKA_K, JSON.stringify({d, n})); } catch (e) { elog(e); } }
+  return n;
+}
+/* Pause in Stücken: endet sofort (false), wenn die App in den Hintergrund geht, das Netz fehlt oder Garmin getrennt wird */
+async function trkAutoNap(ms){ let left = ms; while (left > 0) { if (!trkAutoOk()) return false; const d = Math.min(Math.max(1, TRKA.takt), left); await new Promise(res => setTimeout(res, d)); left -= d; } return trkAutoOk(); }
+/* Warten, solange ein anderer Garmin-Lauf arbeitet, danach eine Pause Abstand */
+async function trkAutoFrei(){ let gewartet = false; for (;;) { if (!trkAutoOk()) return false; if (!trkAutoFremd()) { if (!gewartet) return true; gewartet = false; if (!(await trkAutoNap(TRKA.pause))) return false; continue; } gewartet = true; if (!(await trkAutoNap(TRKA.takt * 2))) return false; } }
+/* Hat ein anderes Fenster inzwischen gespeichert (Revisionsnummer, 03-mobilitaet-kraft.js)? Dann würde save() hier den Hinweis „Deine letzte
+   Änderung hier wurde nicht übernommen“ auslösen, ohne dass der Nutzer etwas getan hat: Der Hintergrundlauf speichert dann nicht und endet still. */
+const trkAutoKonflikt = () => { try { return +(localStorage.getItem(REVK) || 0) > (+S.rev || 0); } catch (e) { return true; } };
+function trkAutoSichern(){ try { if (trkAutoKonflikt()) return false; save(); return true; } catch (e) { elog(e); return false; } }
+/* Einmal je App-Sitzung: Merker x 2, die älter als TRKA.neu sind, entfernen. Danach sind diese Fahrten wieder gewöhnliche Kandidaten.
+   Nur dafür werden alle Sätze gelesen, die Auswahl selbst fragt nur die Schlüssel ab. */
+let trkAutoGefegt = false;
+async function trkAutoFege(){
+  if (trkAutoGefegt) return; const all = await trkAll(), jetzt = Date.now(), alt = Object.keys(all).filter(k => { const r = all[k]; return r && !r.n && r.x === 2 && jetzt - (+r.at || 0) >= TRKA.neu; });
+  if (alt.length) { await trkTx('readwrite', st => { alt.forEach(k => st.delete(k)); }); alt.forEach(k => { if (trkC[k] && trkC[k] !== 'busy' && !trkC[k].n) delete trkC[k]; }); }
+  trkAutoGefegt = true;
+}
+const trkAutoOffen = id => { try { return typeof pg !== 'undefined' && pg === 'lb-ride' && typeof lbSel !== 'undefined' && lbSel === id; } catch (e) { return false; } };
+async function trkAuto(){
+  if (trkAutoLauf || !trkAutoOk()) return 0;
+  const T = trkAutoLauf = {n:0}; let offen = 0; /* offen: geholte Fahrten seit dem letzten Speichern */
+  try {
+    if (!(await trkAutoNap(TRKA.start)) || !(await trkAutoFrei()) || trkAutoTag() >= TRKA.proTag || typeof rideAll !== 'function') return 0;
+    await trkAutoFege();
+    const da = new Set(await trkKeys()), ab = iso(-TRKA.tage);
+    const L = rideAll().filter(a => a && a.id && a.gid && !a.in && a.day && a.day >= ab && !da.has(a.id)).sort((a, b) => b.day.localeCompare(a.day));
+    let geholt = false;
+    for (const a of L) {
+      const id = a.id;
+      if (geholt && !(await trkAutoNap(TRKA.pause))) break;
+      geholt = false;
+      /* Frei von anderen Läufen und die Fahrt weder gelöscht noch inzwischen auf anderem Weg abgelegt. Nach jedem Warten neu prüfen:
+         Eine Rückrechnung kann die Strecke in der Zwischenzeit abgelegt haben (trkNach), und während der Abfrage kann ein Lauf begonnen haben */
+      let frei = false, weiter = false;
+      for (;;) { if (!(await trkAutoFrei())) break; if (!trkGid(id) || await trkGetDb(id)) { weiter = true; break; } if (!trkAutoFremd() && trkAutoOk()) { frei = true; break; } }
+      if (weiter) continue; if (!frei) break;
+      if (trkC[id] && trkC[id] !== 'busy') continue;
+      if (trkAutoTag() >= TRKA.proTag || trkAutoKonflikt()) break;
+      trkAutoTag(1); trkAutoId = id; geholt = true; let fehler = null;
+      const lauf = trkLade(id, true).then(() => null, e => e || new Error('trkAuto')); trkAutoP = lauf; /* löst immer auf: null oder der Fehler */
+      try { fehler = await lauf; } finally { trkAutoId = null; if (trkAutoP === lauf) trkAutoP = null; }
+      if (fehler) {
+        /* Jeder Fehler beendet den Lauf und lässt ihn eine Stunde ruhen. Liegt es an dieser einen Fahrt (bei Garmin nicht ladbar oder Datei nicht lesbar),
+           bekommt sie den Merker x 2, damit sie die Fahrten dahinter nicht bei jedem Lauf aufs Neue aufhält */
+        trkAutoStopp(); const gm = typeof GmErr === 'function' && fehler instanceof GmErr, eigen = !gm || fehler.code === 'tool'; if (!gm) elog(fehler); /* Garmin-Fehler (Netz, Drosselung) sind erwartbar und kommen nicht ins Fehlerprotokoll */
+        if (eigen) { try { if (!(await trkGetDb(id))) await trkPut(id, {...trkLeer(2), at:Date.now()}); } catch (e) { elog(e); } }
+        /* Genau diese Fahrt ist geöffnet und zeigt „wird geladen“: Ergebnis wie nach einem eigenen Versuch übernehmen (Meldung mit Knopf), kein zweiter Abruf von selbst */
+        if (trkAutoOffen(id)) { trkTried[id] = 1; trkErr[id] = (fehler && fehler.message) || wkL('Laden nicht möglich.', 'Could not load.'); try { render(); } catch (e) { elog(e); } }
+        break;
+      }
+      T.n++; offen++;
+      if (offen >= 5) { if (!trkAutoSichern()) { offen = 0; break; } offen = 0; }
+      try { if (trkAutoOffen(id)) render(); } catch (e) { elog(e); }
+    }
+  } catch (e) { elog(e); trkAutoStopp(); }
+  finally { trkAutoId = null; trkAutoLauf = null; if (offen) trkAutoSichern(); if (T.n && Math.random() < .1) trkPrune(); }
+  return T.n;
+}
+try { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') trkAuto(); else if (trkAutoLauf) trkAutoSichern(); /* iOS kann die App im Hintergrund beenden: mitberechnete Werte vorher sichern */ }); } catch (e) { elog(e); }
 
 /* ---------- Zeichnen ---------- */
 let trkOv = 'p', trkReg = {};
@@ -164,12 +280,13 @@ function trkBlock(id, ride){
     if (ride && ride.in && !(trkC[id] && trkC[id].n)) return '';
     const rec = trkGet(id);
     if (rec === undefined) return `<div class="mt-3" id="fx-trk"><p class="text-xs" style="color:var(--mute)">${wkL('Strecke wird geladen …', 'Loading route …')}</p></div>`;
-    const gid = trkGid(id), canGm = !!gid && typeof gmMode === 'function' && !!gmMode();
+    const gid = trkGid(id), verb = !!gid && typeof gmMode === 'function' && !!gmMode(), canGm = verb && gmBedOk(); /* ohne bestätigten Hinweis zu Garmins Bedingungen kein Abruf, also auch kein Knopf */
     if (!rec || !rec.n) {
       if (ride && ride.in) return '';
-      if (canGm && !trkTried[id] && !trkBusy) setTimeout(() => trkFetch(id), 0);
-      const msg = trkBusy === id ? wkL('Streckendaten werden von Garmin geladen …', 'Loading route data from Garmin …') : trkErr[id] ? trkErr[id] : canGm ? '' : wkL('Für diese Fahrt sind keine Streckendaten gespeichert. Fahrten, die du ab jetzt hochlädst oder von Garmin abrufst, bekommen Höhenprofil und Streckenlinie. Für ältere Fahrten: Datei noch einmal hochladen oder Garmin verbinden.', 'No route data is stored for this ride. Rides you upload or fetch from Garmin from now on get an elevation profile and route line. For older rides: upload the file again or connect Garmin.');
-      return msg || canGm ? `<div class="mt-3 p-3 text-sm" id="fx-trk" style="border:1px solid var(--line)" data-noi18n><p class="eyebrow">${wkL('Höhenprofil und Strecke', 'Elevation and route')}</p><p class="mt-1">${esc(msg)}</p>${canGm && trkBusy !== id ? `<button class="ghost mt-2 !py-2 text-sm" style="min-height:44px" onclick="trkTried['${ja(id)}']=0;trkFetch('${ja(id)}')">${wkL('Von Garmin laden', 'Load from Garmin')}</button>` : ''}</div>` : '';
+      const leer = !!(rec && rec.x === 1), auto = trkAutoId === id; /* leer: Datei schon geholt, ohne Höhe und GPS; auto: der Hintergrundlauf holt sie gerade */
+      if (canGm && !leer && !auto && !trkTried[id] && !trkBusy) setTimeout(() => trkFetch(id), 0);
+      const msg = trkBusy === id || auto ? wkL('Streckendaten werden von Garmin geladen …', 'Loading route data from Garmin …') : trkErr[id] ? trkErr[id] : leer ? wkL('Diese Fahrt enthält keine Höhen- oder GPS-Daten.', 'This ride has no altitude or GPS data.') : canGm ? '' : verb ? wkL('Für diese Fahrt sind keine Streckendaten gespeichert. Bestätige unter Mehr → Garmin Connect den Hinweis zu Garmins Bedingungen, dann lädt die App die Strecke von Garmin.', 'No route data is stored for this ride. Confirm the note on Garmin\'s terms under More → Garmin Connect, then the app loads the route from Garmin.') : wkL('Für diese Fahrt sind keine Streckendaten gespeichert. Fahrten, die du ab jetzt hochlädst oder von Garmin abrufst, bekommen Höhenprofil und Streckenlinie. Für ältere Fahrten: Datei noch einmal hochladen oder Garmin verbinden.', 'No route data is stored for this ride. Rides you upload or fetch from Garmin from now on get an elevation profile and route line. For older rides: upload the file again or connect Garmin.');
+      return msg || canGm ? `<div class="mt-3 p-3 text-sm" id="fx-trk" style="border:1px solid var(--line)" data-noi18n><p class="eyebrow">${wkL('Höhenprofil und Strecke', 'Elevation and route')}</p><p class="mt-1">${esc(msg)}</p>${canGm && trkBusy !== id && !auto ? `<button class="ghost mt-2 !py-2 text-sm" style="min-height:44px" onclick="trkTried['${ja(id)}']=0;trkFetch('${ja(id)}')">${wkL('Von Garmin laden', 'Load from Garmin')}</button>` : ''}</div>` : '';
     }
     const d = trkDec(rec), stt = trkStats(d), dev = ride && ride.hmDev && ride.hm && stt ? Math.round(ride.hm) : null;
     if (!d.alt && !d.line) return '';
