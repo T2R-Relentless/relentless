@@ -230,9 +230,9 @@ test('Rückrechnung beginnt in der Pause des Hintergrundlaufs: Er wartet und hol
 
 test('Rückrechnung oder geöffnete Fahrt startet, während ein Hintergrundabruf unterwegs ist: keine zwei Garmin-Abrufe gleichzeitig', async () => {
   for (const [was, start] of [['VO2-Rückrechnung', 'vo2rFillGo()'], ['Leistungsprofil', 'mmFillGo()'], ['Import-Bestwerte', 'impMmRun()'], ['andere Fahrt öffnen', "trkFetch('i302')"]]) {
-    const a = await snApp(); a.$("mmSeeded = true; VO2RF.pause = 0; VO2RF.waitF = .001; __dauer = 300; TRKA.pause = 20; TRKA.takt = 10; S.arch = [snF(301, 3), snF(302, 6)]; save()");
+    const a = await snApp(); a.$("mmSeeded = true; VO2RF.pause = 0; VO2RF.waitF = .001; __dauer = 2000; TRKA.pause = 20; TRKA.takt = 10; S.arch = [snF(301, 3), snF(302, 6)]; save()"); /* Abruf dauert 2 s: Das Fenster für die Überlappung reicht auch auf dem langsamen CI-Rechner (bei 300 ms war der Abruf dort schon fertig) */
     const p = a.w.trkAuto(); ok(await a.wenn(() => snGot(a).length === 1), 'Hintergrundabruf unterwegs'); await a.tick(50); const q = a.$(start); await a.tick(200);
-    eq(a.$('__lauf'), 1, was + ': während des Hintergrundabrufs kein zweiter Abruf'); await Promise.race([Promise.all([p, q]), a.tick(9000)]); eq(a.$('__maxLauf'), 1, was + ': nie zwei gleichzeitig');
+    eq(a.$('__lauf'), 1, was + ': während des Hintergrundabrufs kein zweiter Abruf'); await Promise.race([Promise.all([p, q]), a.tick(20000)]); eq(a.$('__maxLauf'), 1, was + ': nie zwei gleichzeitig');
     a.noErrors();
   }
 });
@@ -245,7 +245,7 @@ test('Offene Fahrtseite: Strecke und Karte erscheinen von selbst nach dem Hinter
   eq(a.$('[pg, lbSel]'), ['lb-ride', 'i101'], 'Seite unverändert offen'); ok(snTrk(a).querySelector('svg.trk') && snTrk(a).querySelector('svg.trk-l'), 'Höhenprofil und Linie ohne Zutun: ' + snTrk(a).innerText.slice(0, 120));
   ok(!/Zu viele Abrufe/.test(snTrk(a).innerText), 'Meldung weg'); ok(await a.wenn(() => !!kaBox(a)) && !a.w.document.getElementById('map-ask'), 'Karte ohne Nachfrage (standardmäßig an)'); eq(snGot(a), ['101', '101', '102']);
   /* Fahrt wird geöffnet, während der Hintergrundlauf sie gerade holt */
-  a.$('S.arch.push(snF(103, 9)); __dauer = 300'); const p = a.w.trkAuto(); ok(await a.wenn(() => snGot(a).includes('103')), 'Abruf läuft');
+  a.$('S.arch.push(snF(103, 9)); __dauer = 2000'); const p = a.w.trkAuto(); ok(await a.wenn(() => snGot(a).includes('103')), 'Abruf läuft');
   await snAuf(a, 'i103'); ok(/Streckendaten werden von Garmin geladen/.test(snTrk(a).innerText), 'während des Abrufs: ' + snTrk(a).innerText); ok(!snKnopf(a), 'kein Knopf während des Abrufs');
   eq(await p, 1); ok(await a.wenn(() => !!kaBox(a)), 'Karte erscheint von selbst'); ok(snTrk(a).querySelector('svg.trk'), 'Höhenprofil'); await a.tick(150);
   eq(snGot(a).filter(x => x === '103').length, 1, 'kein zweiter Abruf durch das Öffnen'); eq(kaNetz(a), [], 'keine Anfrage an den Kartendienst'); eq(kaFremd(a), [], 'kein fremdes Bild');
@@ -354,7 +354,7 @@ test('Sicherung: Merker und Strecken kommen mit, der Tageszähler nicht; Wiederh
 /* ---------- Korrekturrunde 1 ---------- */
 test('Fehler im Hintergrund, während genau diese Fahrt geöffnet ist: Meldung mit Knopf statt „wird geladen“, kein zweiter Abruf von selbst', async () => {
   for (const art of ['rate', 'tool']) {
-    const a = await snApp(); a.$(`__dauer = 250; S.arch = [snF(101, 3), snF(102, 6)]; save(); __modus['101'] = '${art}'`);
+    const a = await snApp(); a.$(`__dauer = 2000; S.arch = [snF(101, 3), snF(102, 6)]; save(); __modus['101'] = '${art}'`);
     const p = a.w.trkAuto(); ok(await a.wenn(() => snGot(a).length === 1), 'Hintergrundabruf unterwegs'); await snAuf(a, 'i101');
     ok(/Streckendaten werden von Garmin geladen/.test(snTrk(a).innerText) && !snKnopf(a), art + ': währenddessen „wird geladen“ ohne Knopf'); eq(await p, 0); await a.tick(300);
     eq(snGot(a), ['101'], art + ': kein zweiter Abruf von selbst'); ok(!/werden von Garmin geladen/.test(snTrk(a).innerText), art + ': „wird geladen“ bleibt nicht stehen: ' + snTrk(a).innerText);
@@ -362,7 +362,7 @@ test('Fehler im Hintergrund, während genau diese Fahrt geöffnet ist: Meldung m
     a.$("delete __modus['101']; __dauer = 0"); snKnopf(a).click(); ok(await a.wenn(() => !!(snTrk(a) && snTrk(a).querySelector('svg.trk'))), art + ': Knopf lädt die Strecke'); eq(snGot(a), ['101', '101']); a.noErrors();
   }
   /* Gegenprobe: andere Fahrt geöffnet, dort keine Meldung */
-  const b = await snApp(); b.$("__dauer = 250; S.arch = [snF(101, 3), snF(102, 6)]; save(); __modus['101'] = 'rate'"); await b.$("trkPut('i102', {...trkMake({pts:snPts()}), at:5})");
+  const b = await snApp(); b.$("__dauer = 2000; S.arch = [snF(101, 3), snF(102, 6)]; save(); __modus['101'] = 'rate'"); await b.$("trkPut('i102', {...trkMake({pts:snPts()}), at:5})");
   const p = b.w.trkAuto(); ok(await b.wenn(() => snGot(b).length === 1)); await snAuf(b, 'i102'); eq(await p, 0); await b.tick(100); ok(!/Zu viele Abrufe/.test(b.text()), 'keine Meldung auf einer anderen Fahrtseite'); eq(b.$('Object.keys(trkErr)'), []); b.noErrors();
 });
 
