@@ -104,7 +104,7 @@ async function main() {
     sleep(TIMEOUT_MS).then(() => { throw new Error(`Tests laufen länger als ${TIMEOUT_MIN} Minuten`); }),
   ]);
   if (r.result?.exceptionDetails) throw new Error('runAll() ist abgebrochen: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text));
-  const { passed, failed, results } = JSON.parse(r.result.result.value);
+  const { passed, failed, results, starts, kartendienst } = JSON.parse(r.result.result.value);
   const sec = ((Date.now() - t0) / 1000).toFixed(1);
 
   for (const x of results.filter(x => !x.ok)) {
@@ -113,6 +113,7 @@ async function main() {
   }
   if (failed && errors.length) console.log(`\nUnbehandelte Fehler in der Testseite (${errors.length}):\n  ` + [...new Set(errors)].slice(0, 5).join('\n  '));
   console.log(`\n${failed ? '✗' : '✓'} ${passed} bestanden, ${failed} fehlgeschlagen (${sec} s)${only ? ` – Filter „${only}“` : ''}${update ? ' – Vergleichsstände neu geschrieben' : ''}`);
+  if (kartendienst !== undefined) console.log(`  Karte: ${kartendienst} Anfragen an den Kartendienst in ${starts ?? '?'} App-Starts (Soll 0)`);
   if (results.length === 0) { console.log('Keine Tests gelaufen.'); return 1; }
   return failed ? 1 : 0;
 }

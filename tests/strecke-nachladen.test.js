@@ -2,7 +2,7 @@
    Soll: Fahrten der letzten 365 Tage mit Garmin-Kennung, draußen, ohne Eintrag in IndexedDB, neueste zuerst, eine nach der anderen
    mit Pause, höchstens TRKA.proTag Abrufe je Kalendertag. Nur verbunden, mit bestätigten Garmin-Bedingungen, mit Netz und sichtbar.
    Fehler beenden den Lauf still (eine Stunde Ruhe), kein render() außer auf der Seite genau dieser Fahrt.
-   WICHTIG: Kein Test ruft Garmin oder Kartenkacheln ab. snStub ersetzt gmRide, kaStub (karte.test.js) ersetzt mapUrl.
+   WICHTIG: Kein Test ruft Garmin oder Kartenkacheln ab. snStub ersetzt gmRide; mapUrl ersetzt die Testumgebung (lib/harness.js) und kaStub (karte.test.js).
    Nutzt Helfer aus karte.test.js (kaStub, kaBox, kaNetz, kaFremd). */
 R.file = 'strecke-nachladen';
 const SN_ZK = 'relentless.trk.auto', SN_HEUTE = '2026-11-11';
@@ -243,9 +243,9 @@ test('Offene Fahrtseite: Strecke und Karte erscheinen von selbst nach dem Hinter
   await snAuf(a, 'i101'); ok(await a.wenn(() => snGot(a).length === 1 && !a.$('trkBusy'))); await a.tick(60); ok(/Zu viele Abrufe/.test(snTrk(a).innerText) && !snTrk(a).querySelector('svg'), 'vorher: Meldung ohne Strecke');
   a.$("delete __modus['101']"); eq(await a.w.trkAuto(), 2); await a.tick(60);
   eq(a.$('[pg, lbSel]'), ['lb-ride', 'i101'], 'Seite unverändert offen'); ok(snTrk(a).querySelector('svg.trk') && snTrk(a).querySelector('svg.trk-l'), 'Höhenprofil und Linie ohne Zutun: ' + snTrk(a).innerText.slice(0, 120));
-  ok(!/Zu viele Abrufe/.test(snTrk(a).innerText), 'Meldung weg'); ok(a.w.document.getElementById('map-ask'), 'Frage nach der Karte (ohne Zustimmung keine Kacheln)'); eq(snGot(a), ['101', '101', '102']);
-  /* mit Zustimmung zur Karte; Fahrt wird geöffnet, während der Hintergrundlauf sie gerade holt */
-  a.w.mapSet(true); a.$('S.arch.push(snF(103, 9)); __dauer = 300'); const p = a.w.trkAuto(); ok(await a.wenn(() => snGot(a).includes('103')), 'Abruf läuft');
+  ok(!/Zu viele Abrufe/.test(snTrk(a).innerText), 'Meldung weg'); ok(await a.wenn(() => !!kaBox(a)) && !a.w.document.getElementById('map-ask'), 'Karte ohne Nachfrage (standardmäßig an)'); eq(snGot(a), ['101', '101', '102']);
+  /* Fahrt wird geöffnet, während der Hintergrundlauf sie gerade holt */
+  a.$('S.arch.push(snF(103, 9)); __dauer = 300'); const p = a.w.trkAuto(); ok(await a.wenn(() => snGot(a).includes('103')), 'Abruf läuft');
   await snAuf(a, 'i103'); ok(/Streckendaten werden von Garmin geladen/.test(snTrk(a).innerText), 'während des Abrufs: ' + snTrk(a).innerText); ok(!snKnopf(a), 'kein Knopf während des Abrufs');
   eq(await p, 1); ok(await a.wenn(() => !!kaBox(a)), 'Karte erscheint von selbst'); ok(snTrk(a).querySelector('svg.trk'), 'Höhenprofil'); await a.tick(150);
   eq(snGot(a).filter(x => x === '103').length, 1, 'kein zweiter Abruf durch das Öffnen'); eq(kaNetz(a), [], 'keine Anfrage an den Kartendienst'); eq(kaFremd(a), [], 'kein fremdes Bild');

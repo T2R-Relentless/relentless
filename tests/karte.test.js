@@ -1,8 +1,10 @@
-/* F90: Fahrten im Logbuch auf einer Karte (27g-karte.js). Kacheln von OpenStreetMap erst nach Zustimmung, Linie in Web-Mercator
-   darüber, Zoom und Verschieben, Rückfall auf die Linie bei Ladefehlern, Schalter in den Einstellungen, nichts in der Sicherung.
-   WICHTIG: Kein Test lädt echte Kacheln. kaStub ersetzt mapUrl vor jeder Zustimmung durch eine data:-Adresse und zählt die Aufrufe. */
+/* F90: Fahrten im Logbuch auf einer Karte (27g-karte.js). Kacheln von OpenStreetMap, standardmäßig an (Version 303), abschaltbar
+   unter Einstellungen → Datenschutz; Linie in Web-Mercator darüber, Zoom und Verschieben, Rückfall auf die Linie bei Ladefehlern,
+   nichts in der Sicherung.
+   WICHTIG: Kein Test lädt echte Kacheln. Dafür sorgt tests/lib/harness.js für alle Tests (Richtlinie des Rahmens, mapUrl ersetzt,
+   Gegenprobe nach jedem Test). kaStub ersetzt mapUrl hier zusätzlich durch eine eigene data:-Adresse und zählt die Aufrufe in __u. */
 R.file = 'karte';
-const KA_KEY = 'relentless.karte.ok';
+const KA_KEY = 'relentless.karte.ok', KA_AUS = {[KA_KEY]:'0'}; /* KA_AUS: Speicher eines Geräts, das die Karte abgeschaltet hat */
 const KA_GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const KA_KAPUTT = 'data:image/png;base64,AAAA';
 /* Erfundene Runde: Start bei 47,6° N / 9,6° O, nördlichster Punkt 47,65° N, östlichster 9,76° O. klein: wenige hundert Meter */
@@ -33,7 +35,8 @@ const kaKnopf = (a, k) => a.w.document.querySelector(`#map-box [data-b="${k}"]`)
 const kaZ = (a, id) => a.$(`mapV['${id}'].z`);
 /* Karte steht und alle Kacheln sind geladen (mapChk misst die Breite kurz nach dem Zeichnen neu) */
 async function kaDa(a){ await a.tick(80); await a.wenn(() => { const I = kaImgs(a); return I.length > 0 && I.every(i => i.complete && i.naturalWidth > 0); }); await a.tick(30); }
-async function kaLaden(a){ [...kaAsk(a).querySelectorAll('button')].find(b => /^(Karte laden|Load map)$/.test(b.textContent.trim())).click(); await kaDa(a); }
+/* Früher der Tipp auf „Karte laden“. Die Karte ist jetzt ohne Nachfrage da: nur noch warten, bis sie steht */
+async function kaLaden(a){ ok(!kaAsk(a) || !/Karte laden|Load map/.test(kaAsk(a).innerText), 'kein Kasten „Karte laden“ mehr'); await kaDa(a); }
 /* Bilder mit Adresse außerhalb der App (http/https, anderer Ursprung) */
 const kaFremd = a => [...a.w.document.querySelectorAll('img')].map(i => i.getAttribute('src') || '').filter(s => /^(https?:)?\/\//i.test(s) && new URL(s, a.w.document.baseURI).origin !== location.origin);
 /* Tatsächliche Anfragen des Rahmens an den Kartendienst (Browser-Protokoll, unabhängig von mapUrl) */
@@ -66,35 +69,38 @@ function kaDeckung(a, wo, tol = 2, min = 1){
 }
 const kaZeiger = (a, t, x, y, o = {}) => (o.ziel || kaBox(a)).dispatchEvent(new a.w.PointerEvent(t, {bubbles:true, cancelable:true, clientX:x, clientY:y, pointerId:7, isPrimary:true, pointerType:'touch', ...o.ev}));
 
-test('Vor der Zustimmung: keine Kachel-Adresse, kein fremdes Bild, bisherige Linie mit Knopf „Karte laden“', async () => {
-  const {a, id, D} = await kaApp(); eq(a.store()[KA_KEY], undefined, 'neue Nutzer: keine Zustimmung'); eq(a.$('mapOk()'), false);
+test('Standard an: neue Nutzer sehen die Karte ohne Nachfrage; abgeschaltet: keine Kachel-Adresse, kein fremdes Bild, nur die Linie ohne Kasten', async () => {
+  const n = await kaApp(); eq(n.a.store()[KA_KEY], undefined, 'neue Nutzer: kein Schlüssel'); eq(n.a.$('mapOk()'), true, 'ohne Schlüssel ist die Karte an');
+  await kaAuf(n.a, n.id); await kaDa(n.a); ok(kaBox(n.a) && kaImgs(n.a).length > 0, 'Karte ohne Tipp'); ok(!kaAsk(n.a), 'kein Kasten'); ok(!/Karte laden/.test(n.a.text()), 'kein Knopf „Karte laden“');
+  ok(n.a.$('__u.length') > 0, 'Kachel-Adressen über mapUrl'); eq(n.a.store()[KA_KEY], undefined, 'Ansehen schreibt keinen Schlüssel'); eq(kaNetz(n.a), [], 'im Test keine echte Kachel'); n.a.noErrors();
+  /* abgeschaltet */
+  const {a, id, D} = await kaApp({store:KA_AUS}); eq(a.$('mapOk()'), false, 'Wert 0: Karte aus');
   await kaAuf(a, id); a.page(null); await kaAuf(a, id); /* auch beim zweiten Öffnen nichts */
-  eq(a.$('__u'), [], 'mapUrl vor der Zustimmung nie aufgerufen'); eq(kaFremd(a), [], 'kein Bild mit fremder Adresse'); eq(kaNetz(a), [], 'keine Anfrage an den Kartendienst');
+  eq(a.$('__u'), [], 'mapUrl abgeschaltet nie aufgerufen'); eq(a.$('__kacheln'), [], 'auch nicht vor kaStub (Zähler der Testumgebung)'); eq(kaFremd(a), [], 'kein Bild mit fremder Adresse'); eq(kaNetz(a), [], 'keine Anfrage an den Kartendienst');
   ok(!kaBox(a) && !D.querySelector('.map-k'), 'keine Karte im DOM'); ok(!D.getElementById('app').innerHTML.includes('tile.openstreetmap.org'), 'Kachel-Adresse steht nirgends in der Seite');
-  const ln = D.querySelector('#fx-trk svg.trk-l'); ok(ln && !ln.classList.contains('map-svg') && ln.getBoundingClientRect().height > 50, 'bisherige Streckenlinie sichtbar');
+  const ln = D.querySelector('#fx-trk svg.trk-l'); ok(ln && !ln.classList.contains('map-svg') && ln.getBoundingClientRect().height > 50, 'Streckenlinie sichtbar');
   ok(ln.querySelector('.trk-ln') && ln.querySelector('.trk-s') && ln.querySelector('.trk-e'), 'Linie mit Start und Ziel');
-  const ask = kaAsk(a), b = ask && [...ask.querySelectorAll('button')].find(x => x.textContent.trim() === 'Karte laden'); ok(b, 'Knopf „Karte laden“');
-  ok(b.getBoundingClientRect().height >= 44, 'Knopf mindestens 44 pt hoch'); ok(!!(ln.compareDocumentPosition(ask) & 4), 'Knopf unter der Linie');
-  const t = ask.innerText; ok(/OpenStreetMap/.test(t) && /IP-Adresse/.test(t) && /Kartenausschnitt/.test(t), 'Hinweis nennt Anbieter und Daten: ' + t); eq(t.split('\n')[0].trim(), 'Karte von OpenStreetMap: Der Kartendienst erfährt deine IP-Adresse und den Kartenausschnitt.', 'ein Satz, ohne Abschalt-Satz (Korrekturrunde 1)');
+  ok(!kaAsk(a), 'abgeschaltet: kein Kasten'); const t = D.getElementById('fx-trk').innerText; ok(!/Karte laden|OpenStreetMap|IP-Adresse|Kartendienst|Erneut versuchen/.test(t), 'abgeschaltet: kein Knopf, kein Datenschutzsatz: ' + t.slice(-200));
   a.noErrors();
 });
 
 test('Kachel-Adresse: nur in mapUrl, OSM-Schema z/x/y.png über https, kein Vorabladen, kein no-referrer', async () => {
   const a = await boot(), src = await appSource();
-  eq(a.$('mapUrl(12, 2157, 1436)'), 'https://tile.openstreetmap.org/12/2157/1436.png', 'Adresse nach dem OSM-Schema');
+  eq(a.$('__mapUrlEcht(12, 2157, 1436)'), 'https://tile.openstreetmap.org/12/2157/1436.png', 'Adresse nach dem OSM-Schema (echte Funktion der App, von der Testumgebung beiseitegelegt)');
+  ok(/^data:image\//.test(a.$('mapUrl(12, 2157, 1436)')), 'Testumgebung: mapUrl liefert ab dem Start nur ein eingebettetes Bild');
   eq(src.split('tile.openstreetmap.org').length - 1, 1, 'Kachel-Host steht genau einmal in der App (mapUrl)');
   ok(!/<(img|link|script|iframe)[^>]+openstreetmap/i.test(src), 'kein festes Bild, kein Vorabladen, keine Fremdbibliothek von OpenStreetMap in der Seite');
   kaStub(a); const im = a.$("mapImg({k:'12/2157/1436', z:12, x:2157, y:1436, l:0, t:0}, 300)"); ok(/^<img /.test(im) && !/referrerpolicy|crossorigin|loading=/i.test(im), 'Kachelbild ohne referrerpolicy (OSM verlangt den Referer): ' + im.slice(0, 200));
   const m = a.w.document.querySelector('meta[name=referrer]'); ok(!m || !/no-referrer$/i.test(m.content.trim()), 'kein meta referrer no-referrer');
-  eq(a.$('MAP_OK_KEY'), KA_KEY, 'Schlüssel der Zustimmung'); ok(!a.$('BK_SIDE').includes(KA_KEY), 'Schlüssel nicht in BK_SIDE');
+  eq(a.$('MAP_OK_KEY'), KA_KEY, 'Schlüssel der Wahl'); ok(!a.$('BK_SIDE').includes(KA_KEY), 'Schlüssel nicht in BK_SIDE');
   const sw = await (await fetch('../public/sw.js', {cache:'no-store'})).text(); ok(!/openstreetmap/i.test(sw), 'Service Worker legt keine Kacheln ab');
   eq(kaNetz(a), [], 'keine Anfrage'); a.noErrors();
 });
 
-test('Nach dem Tipp: Schlüssel gesetzt, Kacheln im DOM (begrenzt), Quellenangabe sichtbar und frei, kein no-referrer', async () => {
+test('Karte ohne Nachfrage: kein Schlüssel nötig, Kacheln im DOM (begrenzt), Quellenangabe sichtbar und frei, kein no-referrer', async () => {
   const {a, id, D} = await kaApp({breite:375}); await kaAuf(a, id); await kaLaden(a);
-  eq(a.store()[KA_KEY], '1', 'Zustimmung gespeichert'); eq(a.$('mapOk()'), true);
-  const box = kaBox(a), I = kaImgs(a); ok(box && !kaAsk(a), 'Karte statt Knopf'); ok(I.length >= 1 && I.length <= 20, 'Kachelzahl 1 bis 20: ' + I.length); ok(I.length <= 8, 'höchstens 8 Kacheln je Ansicht (Zusage in 27g): ' + I.length);
+  eq(a.store()[KA_KEY], undefined, 'Standard: kein Schlüssel geschrieben'); eq(a.$('mapOk()'), true);
+  const box = kaBox(a), I = kaImgs(a); ok(box && !kaAsk(a), 'Karte ohne Kasten'); ok(I.length >= 1 && I.length <= 20, 'Kachelzahl 1 bis 20: ' + I.length); ok(I.length <= 8, 'höchstens 8 Kacheln je Ansicht (Zusage in 27g): ' + I.length);
   ok(a.$('__u.length') >= I.length, 'Adressen nur über mapUrl'); ok(I.every(i => i.getAttribute('src') === KA_GIF), 'jede Kachel hat die Adresse aus mapUrl');
   eq(new Set(I.map(i => i.dataset.k)).size, I.length, 'keine Kachel doppelt'); const z = kaZ(a, id); ok(I.every(i => +i.dataset.k.split('/')[0] === z), 'alle Kacheln in einer Zoomstufe');
   ok(I.every(i => !i.hasAttribute('referrerpolicy') && !i.hasAttribute('crossorigin') && i.getAttribute('alt') === ''), 'Bilder ohne referrerpolicy, mit leerem alt');
@@ -175,7 +181,7 @@ test('Zoom: Plus und Minus bis zu den Grenzen, Kachelzahl bleibt begrenzt, Linie
   kaKnopf(a, 'f').click(); await kaDa(a); eq(kaZ(a, id), z0, '„Ganze Strecke zeigen“: Stufe wie am Anfang');
   near(start()[0], s0[0], 1, 'Start wieder am alten Platz (x)'); near(start()[1], s0[1], 1, 'Start wieder am alten Platz (y)'); const e1 = kaMitte(kaBox(a).querySelector('.map-svg .trk-e')); near(e1[0], e0[0], 1, 'Ziel x'); near(e1[1], e0[1], 1, 'Ziel y');
   eq(kaDeckung(a, 'nach Zurückstellen'), 3); ok(!kaKnopf(a, 'p').disabled && !kaKnopf(a, 'm').disabled, 'beide Zoom-Knöpfe wieder frei');
-  eq(a.store()[KA_KEY], '1'); eq(kaNetz(a), [], 'keine echte Kachel'); a.noErrors();
+  eq(a.store()[KA_KEY], undefined); eq(kaNetz(a), [], 'keine echte Kachel'); a.noErrors();
 });
 
 test('Verschieben: Karte und Linie folgen dem Finger, Knöpfe und rechte Maustaste verschieben nicht, Stand bleibt beim Neuzeichnen', async () => {
@@ -206,14 +212,13 @@ test('Verschieben: Karte und Linie folgen dem Finger, Knöpfe und rechte Maustas
   a.noErrors();
 });
 
-test('Ladefehler: Rückfall auf die Linie mit Hinweis und „Erneut versuchen“, Zustimmung bleibt, danach wieder Karte', async () => {
+test('Ladefehler: Rückfall auf die Linie mit Hinweis und „Erneut versuchen“, Karte bleibt eingeschaltet, danach wieder Karte', async () => {
   const {a, id, D} = await kaApp({url:KA_KAPUTT}); await kaAuf(a, id);
-  [...kaAsk(a).querySelectorAll('button')].find(b => b.textContent.trim() === 'Karte laden').click();
-  ok(await a.wenn(() => !kaBox(a) && kaAsk(a)), 'Karte verschwindet, wenn keine Kachel lädt'); await a.tick(50);
+  ok(await a.wenn(() => !kaBox(a) && kaAsk(a)), 'Karte verschwindet, wenn keine Kachel lädt'); await a.tick(50); ok(a.$('__u.length') > 0, 'es wurde versucht');
   const ln = D.querySelector('#fx-trk svg.trk-l'); ok(ln && !ln.classList.contains('map-svg') && ln.querySelector('.trk-ln'), 'Linie wieder da');
   ok(/Die Karte ist gerade nicht erreichbar\./.test(kaAsk(a).innerText), 'Hinweis: ' + kaAsk(a).innerText);
   const rb = () => [...kaAsk(a).querySelectorAll('button')].find(b => b.textContent.trim() === 'Erneut versuchen'); ok(rb(), 'Knopf „Erneut versuchen“'); ok(rb().getBoundingClientRect().height >= 44, '44 pt');
-  ok(!/Karte laden/.test(kaAsk(a).innerText), 'nicht noch einmal nach der Zustimmung fragen'); eq(a.store()[KA_KEY], '1', 'Zustimmung bleibt bei Ladefehler'); eq(D.querySelectorAll('.map-k img').length, 0, 'keine Kachelreste');
+  ok(!/Karte laden|IP-Adresse/.test(kaAsk(a).innerText), 'kein Knopf „Karte laden“, kein Datenschutzsatz'); eq(a.$('mapOk()'), true, 'Karte bleibt bei Ladefehler eingeschaltet'); eq(a.store()[KA_KEY], undefined, 'Ladefehler schreibt keinen Schlüssel'); eq(D.querySelectorAll('.map-k img').length, 0, 'keine Kachelreste');
   /* Neuzeichnen allein versucht es nicht endlos erneut */
   const n0 = a.$('__u.length'); a.$('render()'); await a.tick(60); eq(a.$('__u.length'), n0, 'kein neuer Ladeversuch ohne Tipp'); ok(kaAsk(a) && !kaBox(a), 'Hinweis bleibt');
   /* Erneut versuchen, Dienst weiter gestört */
@@ -225,10 +230,9 @@ test('Ladefehler: Rückfall auf die Linie mit Hinweis und „Erneut versuchen“
 
 test('Ladefehler: nicht erreichbarer Dienst (Port ohne Dienst) und kein Netz – Linie statt Karte, keine Laufzeitfehler', async () => {
   const {a, id} = await kaApp({url:'http://127.0.0.1:1/x.png'}); await kaAuf(a, id);
-  [...kaAsk(a).querySelectorAll('button')].find(b => b.textContent.trim() === 'Karte laden').click();
   ok(await a.wenn(() => !kaBox(a) && kaAsk(a) && /nicht erreichbar/.test(kaAsk(a).innerText), 15000), 'Rückfall bei abgelehnter Verbindung'); a.noErrors();
   /* Ohne Netz gar nicht erst anfragen */
-  const b = await kaApp({store:{[KA_KEY]:'1'}}); b.a.$(`Object.defineProperty(navigator, 'onLine', {configurable:true, get:() => false})`); await kaAuf(b.a, b.id);
+  const b = await kaApp(); b.a.$(`Object.defineProperty(navigator, 'onLine', {configurable:true, get:() => false})`); await kaAuf(b.a, b.id);
   ok(!kaBox(b.a) && /nicht erreichbar/.test(kaAsk(b.a).innerText) && b.D.querySelector('#fx-trk svg.trk-l'), 'ohne Netz: Linie mit Hinweis'); eq(b.a.$('__u'), [], 'ohne Netz keine Kachel-Adresse');
   b.a.$(`Object.defineProperty(navigator, 'onLine', {configurable:true, get:() => true})`); [...kaAsk(b.a).querySelectorAll('button')].find(x => x.textContent.trim() === 'Erneut versuchen').click(); await kaDa(b.a);
   ok(kaBox(b.a) && kaImgs(b.a).length > 0, 'wieder im Netz: Karte'); b.a.noErrors();
@@ -236,14 +240,15 @@ test('Ladefehler: nicht erreichbarer Dienst (Port ohne Dienst) und kein Netz –
 
 test('Teilweise Ladefehler: geladene Kacheln bleiben, die Karte fällt nicht zurück', async () => {
   const {a, id} = await kaApp(); a.$(`window.__n = 0; mapUrl = (z, x, y) => { __u.push([z, x, y].join('/')); return __n++ % 2 ? ${JSON.stringify(KA_KAPUTT)} : ${JSON.stringify(KA_GIF)}; }`);
-  await kaAuf(a, id); [...kaAsk(a).querySelectorAll('button')].find(b => b.textContent.trim() === 'Karte laden').click(); await a.tick(400);
+  await kaAuf(a, id); await a.tick(400);
   ok(kaBox(a) && !kaAsk(a), 'Karte bleibt stehen'); ok(kaImgs(a).length >= 1 && kaImgs(a).every(i => i.naturalWidth > 0), 'nur geladene Kacheln im DOM (keine Bruchbilder)'); ok(kaBox(a).querySelector('a.map-at'), 'Quellenangabe bleibt'); a.noErrors();
 });
 
 /* Korrekturrunde 1: Sonst entstünde bei 403/429 eine Anfrage je Zeigerbewegung (mapLd entfernte die Kachel, mapPaint fügte sie wieder ein) */
 test('Fehlgeschlagene Kachel wird beim Verschieben, Zoomen und Neuzeichnen nicht erneut angefragt, erst nach „Erneut versuchen“', async () => {
-  const {a, id} = await kaApp(); a.$(`window.__bad = null; mapUrl = (z, x, y) => { const k = [z, x, y].join('/'); __u.push(k); if (__bad === null) __bad = k; return k === __bad ? ${JSON.stringify(KA_KAPUTT)} : ${JSON.stringify(KA_GIF)}; }`);
-  await kaAuf(a, id); [...kaAsk(a).querySelectorAll('button')].find(b => b.textContent.trim() === 'Karte laden').click(); await a.tick(400);
+  /* Abgeschaltet öffnen und dann einschalten: So entsteht die Karte in genau einem Zeichnen (wie früher nach dem Tipp), die Zahl der Anfragen ist eindeutig */
+  const {a, id} = await kaApp({store:KA_AUS}); a.$(`window.__bad = null; mapUrl = (z, x, y) => { const k = [z, x, y].join('/'); __u.push(k); if (__bad === null) __bad = k; return k === __bad ? ${JSON.stringify(KA_KAPUTT)} : ${JSON.stringify(KA_GIF)}; }`);
+  await kaAuf(a, id); eq(a.$('__u'), [], 'abgeschaltet: keine Anfrage'); a.w.mapSet(true); await a.tick(400);
   const n = () => a.$('__u.filter(k => k === __bad).length'), imBild = () => a.$(`mapTiles(mapV['${id}']).some(t => t.k === __bad)`);
   ok(kaBox(a) && !kaAsk(a), 'Karte steht (übrige Kacheln geladen)'); eq(n(), 1, 'einmal angefragt'); eq(a.$('Object.keys(mapBad)'), [a.$('__bad')], 'als fehlgeschlagen gemerkt');
   ok(!kaImgs(a).some(i => i.dataset.k === a.$('__bad')), 'kein Bruchbild im DOM');
@@ -257,54 +262,66 @@ test('Fehlgeschlagene Kachel wird beim Verschieben, Zoomen und Neuzeichnen nicht
   eq(kaNetz(a), [], 'keine echte Kachel'); a.noErrors();
 });
 
-test('Einstellungen → Datenschutz: Schalter setzt und löscht die Zustimmung, nach dem Abschalten wieder keine Kachel', async () => {
+test('Einstellungen → Datenschutz: Schalter ist ein Abschalter – Standard „Karte anzeigen“, „Keine Karte“ bleibt über den Neustart, danach keine Kachel', async () => {
   const {a, id, D} = await kaApp(); const t = a.page('set-priv');
   ok(/Karte im Logbuch/.test(t) && /OpenStreetMap/.test(t) && /IP-Adresse/.test(t), 'Abschnitt mit Erklärung'); ok(D.getElementById('fx-map'), 'Anker #fx-map');
-  const ch = () => [...D.querySelectorAll('#mapChips button')], an = () => ch().find(b => b.textContent.trim() === 'Karte anzeigen'), aus = () => ch().find(b => b.textContent.trim() === 'Keine Karte');
-  eq(ch().map(b => b.textContent.trim()), ['Karte anzeigen', 'Keine Karte'], 'zwei Wahlknöpfe'); ok(ch().every(b => b.getBoundingClientRect().height >= 44), 'Wahlknöpfe mindestens 44 pt');
-  const gew = b => /background:\s*var\(--ice\)/.test(b.getAttribute('style') || ''); /* gewählter Knopf wie überall in der App (chip): gefüllt */ ok(gew(aus()) && !gew(an()), 'ohne Zustimmung ist „Keine Karte“ gewählt');
-  eq(a.$('__u'), [], 'Einstellungen laden keine Kachel');
-  an().click(); eq(a.store()[KA_KEY], '1', 'Schalter setzt den Schlüssel'); ok(gew(an()) && !gew(aus()), '„Karte anzeigen“ gewählt'); eq(a.$('pg'), 'set-priv', 'bleibt auf der Seite'); eq(a.$('__u'), [], 'Einschalten allein lädt nichts');
-  await kaAuf(a, id); await kaDa(a); ok(kaBox(a) && kaImgs(a).length > 0 && !kaAsk(a), 'Fahrt zeigt die Karte ohne weiteren Tipp');
-  /* Rückgängig: abschalten */
-  a.page('set-priv'); aus().click(); eq(a.store()[KA_KEY], undefined, 'Schalter löscht den Schlüssel'); eq(a.$('mapOk()'), false); ok(gew(aus()), '„Keine Karte“ gewählt');
-  const n = a.$('__u.length'); await kaAuf(a, id); ok(!kaBox(a) && D.querySelectorAll('.map-k img').length === 0, 'keine Karte mehr'); ok(D.querySelector('#fx-trk svg.trk-l') && /Karte laden/.test(kaAsk(a).innerText), 'wieder Linie mit Knopf');
-  eq(a.$('__u.length'), n, 'nach dem Abschalten keine Kachel-Adresse mehr'); eq(kaFremd(a), [], 'kein fremdes Bild');
-  /* Die Wahl gilt auch nach einem Neustart der App (Speicher übernommen) */
-  const b = await kaApp({store:a.store()}); await kaAuf(b.a, b.id); ok(!kaBox(b.a) && kaAsk(b.a), 'Neustart nach Abschalten: keine Karte'); eq(b.a.$('__u'), []);
-  b.a.w.mapSet(true); const c = await kaApp({store:b.a.store()}); eq(c.a.$('mapOk()'), true, 'Zustimmung überlebt den Neustart'); await kaAuf(c.a, c.id); await kaDa(c.a); ok(kaBox(c.a), 'Neustart mit Zustimmung: Karte sofort');
+  eq(D.querySelector('#fx-map p.mt-1').innerText.replace(/\s+/g, ' ').trim(), 'Die Karte im Logbuch kommt von OpenStreetMap. Dabei erfährt der Kartendienst deine IP-Adresse und den Kartenausschnitt. Hier kannst du sie abschalten.', 'Wortlaut der Erklärung');
+  ok(!/Wenn du es erlaubst|Ohne Zustimmung/.test(D.getElementById('fx-map').innerText), 'kein Satz mehr über eine Zustimmung');
+  const ch = d => [...d.querySelectorAll('#mapChips button')], an = (d = D) => ch(d).find(b => b.textContent.trim() === 'Karte anzeigen'), aus = (d = D) => ch(d).find(b => b.textContent.trim() === 'Keine Karte');
+  eq(ch(D).map(b => b.textContent.trim()), ['Karte anzeigen', 'Keine Karte'], 'zwei Wahlknöpfe'); ok(ch(D).every(b => b.getBoundingClientRect().height >= 44), 'Wahlknöpfe mindestens 44 pt');
+  const gew = b => /background:\s*var\(--ice\)/.test(b.getAttribute('style') || ''); /* gewählter Knopf wie überall in der App (chip): gefüllt */ ok(gew(an()) && !gew(aus()), 'Standard: „Karte anzeigen“ gewählt');
+  eq(a.$('__u'), [], 'Einstellungen laden keine Kachel'); eq(a.store()[KA_KEY], undefined, 'Standard ohne Schlüssel');
+  /* abschalten */
+  aus().click(); eq(a.store()[KA_KEY], '0', 'Schalter schreibt „aus“'); eq(a.$('mapOk()'), false); ok(gew(aus()) && !gew(an()), '„Keine Karte“ gewählt'); eq(a.$('pg'), 'set-priv', 'bleibt auf der Seite');
+  await kaAuf(a, id); ok(!kaBox(a) && D.querySelectorAll('.map-k img').length === 0, 'keine Karte'); ok(D.querySelector('#fx-trk svg.trk-l') && !kaAsk(a), 'nur die Linie, ohne Kasten');
+  eq(a.$('__u'), [], 'abgeschaltet keine Kachel-Adresse'); eq(kaFremd(a), [], 'kein fremdes Bild');
+  /* Die Wahl „aus“ gilt auch nach einem Neustart der App (Speicher übernommen) */
+  const b = await kaApp({store:a.store()}); eq(b.a.$('mapOk()'), false, '„aus“ überlebt den Neustart'); await kaAuf(b.a, b.id); ok(!kaBox(b.a) && !kaAsk(b.a) && b.D.querySelector('#fx-trk svg.trk-l'), 'Neustart nach Abschalten: nur die Linie'); eq(b.a.$('__u'), []);
+  b.a.page('set-priv'); ok(gew(aus(b.D)) && !gew(an(b.D)), 'nach dem Neustart ist „Keine Karte“ gewählt');
+  /* wieder einschalten */
+  an(b.D).click(); eq(b.a.store()[KA_KEY], '1', 'Schalter schreibt „an“'); ok(gew(an(b.D)) && !gew(aus(b.D)), '„Karte anzeigen“ gewählt'); eq(b.a.$('__u'), [], 'Einschalten allein lädt nichts');
+  await kaAuf(b.a, b.id); await kaDa(b.a); ok(kaBox(b.a) && kaImgs(b.a).length > 0 && !kaAsk(b.a), 'Fahrt zeigt die Karte wieder');
+  /* Abschalten bei offener Karte: Kacheln verschwinden sofort */
+  b.a.w.mapSet(false); await b.a.tick(60); ok(!kaBox(b.a) && b.D.querySelectorAll('.map-k img').length === 0 && b.D.querySelector('#fx-trk svg.trk-l'), 'Abschalten räumt die Karte ab'); b.a.w.mapSet(true);
+  const c = await kaApp({store:b.a.store()}); eq(c.a.$('mapOk()'), true, '„an“ überlebt den Neustart'); await kaAuf(c.a, c.id); await kaDa(c.a); ok(kaBox(c.a), 'Neustart: Karte sofort');
   a.noErrors(); b.a.noErrors(); c.a.noErrors();
 });
 
-test('Zurücksetzen der App löscht die Zustimmung; nur der Wert „1“ gilt als Zustimmung', async () => {
-  const {a, id} = await kaApp(); await kaAuf(a, id); await kaLaden(a); eq(a.store()[KA_KEY], '1');
-  a.w.doReset(); eq(a.store()[KA_KEY], undefined, '„Alles zurücksetzen“ löscht den Schlüssel'); eq(a.$('mapOk()'), false, 'auch für die laufende Sitzung'); a.noErrors();
-  for (const v of ['0', 'ja', 'true', '']) { const b = await boot({store:{[KA_KEY]:v}}); eq(b.$('mapOk()'), false, 'Wert ' + JSON.stringify(v) + ' ist keine Zustimmung'); }
-  /* Speicher gesperrt (z. B. privater Modus): Zustimmung gilt für die Sitzung, kein Fehler */
-  const c = await kaApp(); c.a.$(`localStorage.setItem = () => { throw new Error('voll'); }`); await kaAuf(c.a, c.id); await kaLaden(c.a); ok(kaBox(c.a), 'Karte auch ohne speicherbare Zustimmung'); c.a.noErrors();
+test('Zurücksetzen der App stellt die Karte wieder an; nur der Wert „0“ schaltet ab', async () => {
+  const {a, id} = await kaApp({store:KA_AUS}); eq(a.$('mapOk()'), false);
+  a.w.doReset(); eq(a.store()[KA_KEY], undefined, '„Alles zurücksetzen“ löscht den Schlüssel'); eq(a.$('mapOk()'), true, 'Standard: an'); a.noErrors();
+  a.w.mapSet(false); eq(a.$('mapOk()'), false); a.w.doReset(); eq(a.$('mapOk()'), true, 'auch die Wahl der laufenden Sitzung ist zurückgesetzt'); eq(a.store()[KA_KEY], undefined); a.noErrors();
+  for (const v of ['1', 'ja', 'true', '']) { const b = await boot({store:{[KA_KEY]:v}}); eq(b.$('mapOk()'), true, 'Wert ' + JSON.stringify(v) + ' schaltet nicht ab'); }
+  { const b = await boot({store:KA_AUS}); eq(b.$('mapOk()'), false, 'Wert "0" schaltet ab'); }
+  /* Speicher gesperrt (z. B. privater Modus): Karte an; Abschalten gilt für die Sitzung, kein Fehler */
+  const c = await kaApp(); c.a.$(`localStorage.setItem = () => { throw new Error('voll'); }`); await kaAuf(c.a, c.id); await kaDa(c.a); ok(kaBox(c.a), 'Karte auch bei gesperrtem Speicher');
+  c.a.w.mapSet(false); await c.a.tick(60); eq(c.a.$('mapOk()'), false, 'Abschalten gilt für die Sitzung'); ok(!kaBox(c.a), 'Karte weg'); c.a.w.mapSet(true); await kaDa(c.a); ok(kaBox(c.a), 'und wieder an'); c.a.noErrors();
 });
 
-test('Sicherung: Zustimmung steht nicht in der Datei, fremde oder alte Sicherung ändert die Wahl des Geräts nicht', async () => {
-  const {a, id} = await kaApp(); await kaAuf(a, id); await kaLaden(a); await a.w.exportPlans();
+test('Sicherung: Wahl steht nicht in der Datei; fremde oder alte Sicherung schaltet die Karte weder ein noch ab', async () => {
+  const {a, id} = await kaApp(); await kaAuf(a, id); await kaDa(a); a.w.mapSet(false); eq(a.store()[KA_KEY], '0'); await a.w.exportPlans();
   const txt = await a.w.__downloads.find(x => /\.json$/.test(x.name)).blob.text(), o = JSON.parse(txt), sd = o.side;
   ok(!(KA_KEY in sd), 'Schlüssel nicht unter side'); ok(!txt.includes(KA_KEY) && !/karte\.ok/.test(txt), 'Schlüssel nirgends in der Sicherungsdatei'); ok(!/tile\.openstreetmap/.test(txt), 'keine Kachel-Adresse in der Datei');
   const raw = s => JSON.stringify({state:JSON.stringify(o.state), lib:JSON.stringify(o.lib), side:s});
-  /* Sicherung von einem anderen Gerät mit dem Schlüssel: setzt keine Zustimmung */
-  const b = await boot(); kaStub(b); b.$(`bkWriteRaw(${raw({...sd, [KA_KEY]:'1'})})`); eq(b.$('mapOk()'), false, 'keine Zustimmung aus fremder Sicherung'); eq(b.store()[KA_KEY], undefined, 'Schlüssel nicht geschrieben');
-  const b2 = await boot({store:b.store()}); eq(b2.$('mapOk()'), false, 'auch nach dem Neustart nicht');
-  /* Gerät mit Zustimmung, alte Sicherung ohne den Schlüssel: Wahl bleibt */
-  const c = await boot(); kaStub(c); c.w.mapSet(true); c.$(`bkWriteRaw(${raw({...sd})})`); eq(c.store()[KA_KEY], '1', 'Zustimmung bleibt beim Wiederherstellen einer alten Sicherung'); eq(c.$('mapOk()'), true);
-  /* Wiederherstellen über den Dialog samt Rückgängig */
-  const d = await kaApp(); d.a.$(`bkImp = {o:bkParse(${JSON.stringify(JSON.stringify({...o, side:{...sd, [KA_KEY]:'1'}}))}), name:'relentless-sicherung.json', full:true, n:1, date:''}`); d.a.w.render();
+  /* Gerät im Standard (an), fremde Sicherung mit „aus“: schaltet nicht ab */
+  const b = await boot(); kaStub(b); b.$(`bkWriteRaw(${raw({...sd, [KA_KEY]:'0'})})`); eq(b.$('mapOk()'), true, 'fremde Sicherung schaltet nicht ab'); eq(b.store()[KA_KEY], undefined, 'Schlüssel nicht geschrieben');
+  const b2 = await boot({store:b.store()}); eq(b2.$('mapOk()'), true, 'auch nach dem Neustart nicht');
+  /* Gerät mit „aus“, fremde Sicherung mit „an“ bzw. alte Sicherung ohne den Schlüssel: Wahl bleibt */
+  const c = await boot(); kaStub(c); c.w.mapSet(false); c.$(`bkWriteRaw(${raw({...sd, [KA_KEY]:'1'})})`); eq(c.store()[KA_KEY], '0', '„aus“ bleibt trotz fremder Sicherung mit „an“'); eq(c.$('mapOk()'), false);
+  const c1 = await boot({store:c.store()}); eq(c1.$('mapOk()'), false, '„aus“ auch nach dem Neustart');
+  const c2 = await boot(); kaStub(c2); c2.w.mapSet(false); c2.$(`bkWriteRaw(${raw({...sd})})`); eq(c2.store()[KA_KEY], '0', '„aus“ bleibt beim Wiederherstellen einer alten Sicherung'); eq(c2.$('mapOk()'), false);
+  /* Wiederherstellen über den Dialog. Die App lädt sich danach neu, der Rahmen beginnt dann wieder mit seinem Startspeicher:
+     Ob der Schlüssel geschrieben würde, prüft bkWriteRaw oben; hier zählt, dass dabei keine Kachel angefragt wird */
+  const d = await kaApp({store:KA_AUS}); d.a.$(`bkImp = {o:bkParse(${JSON.stringify(JSON.stringify({...o, side:{...sd, [KA_KEY]:'1'}}))}), name:'relentless-sicherung.json', full:true, n:1, date:''}`); d.a.w.render();
   const all = [...d.D.querySelectorAll('button')].find(x => /Alles wiederherstellen/.test(x.textContent)); ok(all, 'Knopf „Alles wiederherstellen“'); all.click(); await d.a.tick(100);
-  eq(d.a.$('mapOk()'), false, 'Wiederherstellen im Dialog setzt keine Zustimmung'); eq(d.a.store()[KA_KEY], undefined); eq(kaNetz(d.a), [], 'dabei keine Anfrage an den Kartendienst'); eq(kaFremd(d.a), [], 'kein fremdes Bild');
-  a.noErrors(); b.noErrors(); c.noErrors(); d.a.noErrors();
+  eq(d.a.$('mapOk()'), false, 'Wiederherstellen im Dialog schaltet die Karte nicht ein'); eq(d.a.store()[KA_KEY], '0'); eq(d.a.$('__kacheln'), [], 'dabei keine Kachel-Adresse (Zähler der Testumgebung, gilt auch nach dem Neuladen)'); eq(kaNetz(d.a), [], 'dabei keine Anfrage an den Kartendienst'); eq(kaFremd(d.a), [], 'kein fremdes Bild');
+  a.noErrors(); b.noErrors(); c.noErrors(); c2.noErrors(); d.a.noErrors();
 });
 
-test('Fahrt ohne GPS und Altdaten ohne Strecke: keine Karte, kein Knopf – auch mit Zustimmung', async () => {
-  for (const st of [null, {[KA_KEY]:'1'}]) {
+test('Fahrt ohne GPS und Altdaten ohne Strecke: keine Karte, kein Kasten – eingeschaltet wie abgeschaltet', async () => {
+  for (const st of [null, KA_AUS]) {
     const {a, id, D} = await kaApp({gps:false, store:st}); await kaAuf(a, id); await a.tick(100);
-    ok(!kaBox(a) && !kaAsk(a) && !D.querySelector('.map-k'), 'ohne GPS keine Karte und kein Knopf' + (st ? ' (mit Zustimmung)' : '')); ok(!/Karte laden|OpenStreetMap|Erneut versuchen/.test(a.text()), 'kein Kartentext auf der Fahrtseite');
+    ok(!kaBox(a) && !kaAsk(a) && !D.querySelector('.map-k'), 'ohne GPS keine Karte und kein Kasten' + (st ? ' (abgeschaltet)' : ' (Standard)')); ok(!/Karte laden|OpenStreetMap|Erneut versuchen/.test(a.text()), 'kein Kartentext auf der Fahrtseite');
     eq(a.$('__u'), [], 'keine Kachel-Adresse'); a.noErrors();
     /* Altdaten: Fahrt mit GPS, deren Strecke nie abgelegt wurde (vor F25 eingelesen) */
     const b = await kaApp({store:st}); b.a.$(`trkC['${b.id}'] = null`); await kaAuf(b.a, b.id); ok(!kaBox(b.a) && !kaAsk(b.a), 'Fahrt ohne abgelegte Strecke: keine Karte, kein Knopf'); eq(b.a.$('__u'), []); b.a.noErrors();
@@ -313,19 +330,18 @@ test('Fahrt ohne GPS und Altdaten ohne Strecke: keine Karte, kein Knopf – auch
 });
 
 test('Ohne Leistungsmesser und sehr kurze Strecke: Karte wie sonst, Zoom höchstens Stufe 16, keine Fehler', async () => {
-  const {a, id} = await kaApp({pw:false, plan:{ftp:''}}); await kaAuf(a, id); ok(/Karte laden/.test(kaAsk(a).innerText), 'ohne Wattwerte: Knopf da'); await kaLaden(a);
+  const {a, id} = await kaApp({pw:false, plan:{ftp:''}}); await kaAuf(a, id); await kaLaden(a);
   ok(kaBox(a) && kaImgs(a).length > 0 && kaImgs(a).length <= 8, 'ohne Wattwerte: Karte'); kaDeckung(a, 'ohne Leistungsmesser'); a.noErrors();
   /* 1 % der Runde: rund 500 m */
-  const k = await kaApp({klein:true, store:{[KA_KEY]:'1'}}); await kaAuf(k.a, k.id); await kaDa(k.a);
+  const k = await kaApp({klein:true}); await kaAuf(k.a, k.id); await kaDa(k.a);
   ok(kaBox(k.a), 'kurze Strecke: Karte'); ok(kaZ(k.a, k.id) <= 16, 'kurze Strecke: höchstens Stufe 16 beim Einpassen, erhalten ' + kaZ(k.a, k.id)); ok(kaZ(k.a, k.id) >= 14, 'kurze Strecke: nah herangezoomt'); ok(kaImgs(k.a).length <= 8, 'Kachelzahl begrenzt');
   const s = kaMitte(kaBox(k.a).querySelector('.map-svg .trk-s')), e = kaSoll(k.a, KA_LAT0, KA_LON0); ok(e, 'kurze Strecke: Start im Ausschnitt'); near(s[0], e[0], 2, 'kurze Strecke: Start x'); near(s[1], e[1], 2, 'kurze Strecke: Start y');
   const rb = kaBox(k.a).getBoundingClientRect(); ok(kaLinie(k.a).every(p => p[0] >= rb.left && p[0] <= rb.right && p[1] >= rb.top && p[1] <= rb.bottom), 'kurze Strecke ganz im Ausschnitt'); k.a.noErrors();
 });
 
-test('Englisch: Knopf, Hinweise, Knöpfe der Karte, Quellenangabe, Einstellungen und Datenschutztext übersetzt', async () => {
+test('Englisch: Hinweise, Knöpfe der Karte, Quellenangabe, Einstellungen und Datenschutztext übersetzt', async () => {
   const {a, id, D} = await kaApp({breite:375}); a.w.__iMiss = new Map(); await a.en();
-  await kaAuf(a, id); let t = kaAsk(a).innerText; ok(/Map from OpenStreetMap: the map service learns your IP address and the map section\./.test(t), 'Hinweis englisch: ' + t); ok(!/Karte|Kartendienst|Einstellungen|Datenschutz/.test(t), 'kein Deutsch im Hinweis');
-  [...kaAsk(a).querySelectorAll('button')].find(b => b.textContent.trim() === 'Load map').click(); await kaDa(a);
+  await kaAuf(a, id); await kaDa(a); let t = D.getElementById('fx-trk').innerText; ok(!kaAsk(a) && !/Load map|Karte laden|IP address/.test(t), 'englisch: Karte ohne Kasten und ohne Knopf');
   const box = kaBox(a); eq(box.querySelector('a.map-at').textContent.trim(), '© OpenStreetMap contributors'); eq(box.querySelector('a.map-at').getAttribute('href'), 'https://www.openstreetmap.org/copyright');
   eq([...box.querySelectorAll('.map-b')].map(b => b.getAttribute('aria-label')), ['Zoom in', 'Zoom out', 'Show whole route']); eq(box.querySelector('.map-svg').getAttribute('aria-label'), 'Route on the map, north up');
   t = D.getElementById('fx-trk').innerText; ok(/Finish/.test(t) && /North up/.test(t) && !/Ziel|Norden/.test(t), 'Legende englisch');
@@ -333,22 +349,25 @@ test('Englisch: Knopf, Hinweise, Knöpfe der Karte, Quellenangabe, Einstellungen
   /* Ladefehler */
   kaStub(a, KA_KAPUTT); a.$('mapRetry()'); ok(await a.wenn(() => kaAsk(a) && !kaBox(a)), 'Rückfall'); t = kaAsk(a).innerText; ok(/The map can't be reached right now\./.test(t) && /Try again/.test(t), 'Fehlertext englisch: ' + t);
   /* Einstellungen */
-  kaStub(a, KA_GIF); t = a.page('set-priv'); ok(/Map in the logbook/.test(t) && /If you allow it, the logbook shows your rides on a map from OpenStreetMap/.test(t.replace(/\s+/g, ' ')), 'Einstellungen englisch: ' + t.slice(0, 400));
+  kaStub(a, KA_GIF); t = a.page('set-priv'); ok(/Map in the logbook/.test(t) && /The map in the logbook comes from OpenStreetMap\. The map service learns your IP address and the map section in the process\. You can switch it off here\./.test(t.replace(/\s+/g, ' ')) && !/If you allow it|Without consent/.test(D.getElementById('fx-map').innerText), 'Einstellungen englisch: ' + D.getElementById('fx-map').innerText);
   eq([...D.querySelectorAll('#mapChips button')].map(b => b.textContent.trim()), ['Show map', 'No map']);
   eq([...a.w.__iMiss.keys()].filter(k => /Karte|OpenStreetMap|Strecke|Kachel|Norden|Erneut/.test(k)), [], 'keine fehlende Übersetzung');
-  const dy = a.$(`DYK.find(x => x[0] === 'karte')`); ok(a.w.trText(dy[1]) !== dy[1] && a.w.trText(dy[2]) === 'View map', 'Hinweis englisch'); ok(/Load map/.test(a.w.trText(dy[1])), 'Hinweis nennt den englischen Knopf');
+  const dy = a.$(`DYK.find(x => x[0] === 'karte')`); ok(a.w.trText(dy[1]) !== dy[1] && a.w.trText(dy[2]) === 'View map', 'Hinweis englisch'); eq(a.w.trText(dy[1]), 'In the logbook your rides are shown on a map from OpenStreetMap. You can switch it off under Settings → Privacy.', 'Hinweis englisch im Wortlaut');
+  { const ro = a.$(`DYK.find(x => x[0] === 'route')`); ok(/Only the map images come from OpenStreetMap\./.test(a.w.trText(ro[1])) && !/allow/.test(a.w.trText(ro[1])), 'Hinweis „route“ englisch: ' + a.w.trText(ro[1])); }
   /* Datenschutztext 5a: lglDs liefert Deutsch, übersetzt wird beim Anzeigen (trText je Absatz) */
   const ds = a.w.lglDs(), ab = ds.slice(ds.indexOf('5a.')), teil = ab.slice(0, ab.indexOf('<h4') > 0 ? ab.indexOf('<h4') : ab.length), abs = [...teil.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(m => m[1].split(/<[^>]+>/).map(x => a.w.trText(x)).join(''));
-  eq(a.w.trText('Karte im Logbuch (OpenStreetMap), nur mit Zustimmung'), 'Map in the logbook (OpenStreetMap), only with consent'); ok(abs.length >= 2, 'Abschnitt 5a mit Absätzen');
-  abs.forEach(e => { ok(!/Kartendienst|Kartenbilder|Zustimmung|Gerät|Einwilligung|widerrufen|Sicherungsdatei| die | und /.test(e), 'Datenschutzabsatz 5a übersetzt: ' + e.slice(0, 300)); });
+  eq(a.w.trText('Karte im Logbuch (OpenStreetMap), abschaltbar'), 'Map in the logbook (OpenStreetMap), can be switched off'); ok(teil.includes('Karte im Logbuch (OpenStreetMap), abschaltbar'), 'Überschrift 5a'); ok(abs.length >= 2, 'Abschnitt 5a mit Absätzen');
+  ok(/switched on by default/.test(abs[0]) && /You switch it off under Settings → Privacy\./.test(abs[0]) && !/consent/i.test(abs.join(' ')), 'Abschnitt 5a englisch: standardmäßig an, abschaltbar, keine Einwilligung: ' + abs[0].slice(-260));
+  abs.forEach(e => { ok(!/Kartendienst|Kartenbilder|Zustimmung|Gerät|Einwilligung|widerrufen|Sicherungsdatei|Rechtsgrundlage|Platzhalter| die | und /.test(e), 'Datenschutzabsatz 5a übersetzt: ' + e.slice(0, 300)); });
   a.noErrors();
 });
 
 test('375 pt und 320 pt: nichts läuft über, Karte in voller Breite des Abschnitts; breite Fenster: Karte höchstens 760 breit gerechnet', async () => {
   for (const w of [375, 320]) {
     const {a, id, D} = await kaApp({breite:w}); await kaAuf(a, id);
-    ok(D.documentElement.scrollWidth <= w + 1, w + ' pt vor der Zustimmung: Seite läuft nicht über (' + D.documentElement.scrollWidth + ')'); { const r = kaAsk(a).getBoundingClientRect(); ok(r.left >= 0 && r.right <= w + .5, w + ' pt: Hinweiskasten im Bild'); }
-    await kaLaden(a); const box = kaBox(a), rb = box.getBoundingClientRect(), sec = D.getElementById('fx-trk').getBoundingClientRect();
+    /* abgeschaltet: nur die Linie */
+    a.w.mapSet(false); await a.tick(60); ok(D.documentElement.scrollWidth <= w + 1, w + ' pt abgeschaltet: Seite läuft nicht über (' + D.documentElement.scrollWidth + ')'); { const r = D.querySelector('#fx-trk svg.trk-l').getBoundingClientRect(); ok(!kaBox(a) && r.left >= 0 && r.right <= w + .5, w + ' pt: Linie im Bild'); }
+    a.w.mapSet(true); await kaLaden(a); const box = kaBox(a), rb = box.getBoundingClientRect(), sec = D.getElementById('fx-trk').getBoundingClientRect();
     ok(D.documentElement.scrollWidth <= w + 1, w + ' pt mit Karte: Seite läuft nicht über (' + D.documentElement.scrollWidth + ')'); ok(rb.left >= 0 && rb.right <= w + .5, w + ' pt: Karte im Bild');
     near(rb.width, sec.width, 3, w + ' pt: Karte so breit wie der Abschnitt'); ok(rb.height >= 180, w + ' pt: Karte hoch genug (' + Math.round(rb.height) + ')'); eq(a.w.getComputedStyle(box).overflow, 'hidden', 'Kacheln ragen nicht aus der Karte');
     [...box.querySelectorAll('.map-b'), box.querySelector('a.map-at')].forEach(el => { const r = el.getBoundingClientRect(); ok(r.left >= rb.left - .5 && r.right <= rb.right + .5 && r.top >= rb.top - .5 && r.bottom <= rb.bottom + .5, w + ' pt: ' + (el.dataset.b || 'Quellenangabe') + ' in der Karte'); ok(r.height >= 44, w + ' pt: Tippfläche 44 pt'); });
@@ -395,25 +414,32 @@ test('CSP (netlify.toml): img-src bekommt genau den Kachel-Host dazu, connect-sr
   eq(dir['connect-src'], ["'self'", 'https://api.open-meteo.com', 'https://geocoding-api.open-meteo.com'], 'connect-src unverändert');
   eq(dir['default-src'], ["'self'"]); eq(dir['script-src'], ["'self'", "'unsafe-inline'"], 'script-src unverändert (kein fremdes Skript, kein unsafe-eval)'); eq(dir['style-src'], ["'self'", "'unsafe-inline'"]); eq(dir['font-src'], ["'self'", 'data:']);
   eq(csp.split('openstreetmap').length - 1, 1, 'OpenStreetMap nur in img-src'); ok(!/\*/.test(csp), 'keine Platzhalter-Quellen');
-  const a = await boot(); ok(dir['img-src'].includes(new URL(a.$('mapUrl(3, 1, 2)')).origin), 'Host aus mapUrl ist in img-src erlaubt');
+  const a = await boot(); ok(dir['img-src'].includes(new URL(a.$('__mapUrlEcht(3, 1, 2)')).origin), 'Host aus mapUrl ist in img-src erlaubt');
   const rp = (toml.match(/Referrer-Policy\s*=\s*"([^"]*)"/) || [])[1] || ''; ok(rp && !/^no-referrer$|same-origin$/.test(rp) || rp === 'strict-origin-when-cross-origin', 'Referrer-Policy lässt den Referer zum Kartendienst zu: ' + rp);
 });
 
-test('„Wusstest du schon?“ und Neuigkeiten: Knopf führt zum Knopf „Karte laden“ bzw. zur Karte, Hinweis verschwindet nach der Zustimmung', async () => {
-  const {a, D} = await kaApp(); const dy = a.$(`DYK.find(x => x[0] === 'karte')`); ok(dy, 'Hinweis „karte“ vorhanden'); eq(dy[3], 'mapDyk()'); ok(/OpenStreetMap/.test(dy[1]) && /Karte laden/.test(dy[1]), 'Text nennt Anbieter und Knopf'); eq(dy[4](), true, 'vor der Zustimmung angeboten');
+test('„Wusstest du schon?“ und Neuigkeiten: Knopf führt zur Karte, Text nennt das Abschalten; Hinweis nur mit Fahrt draußen und eingeschalteter Karte', async () => {
+  const {a, D} = await kaApp(); const dy = a.$(`DYK.find(x => x[0] === 'karte')`); ok(dy, 'Hinweis „karte“ vorhanden'); eq(dy[3], 'mapDyk()');
+  eq(dy[1], 'Im Logbuch liegen deine Fahrten auf einer Karte von OpenStreetMap. Abschalten kannst du sie unter Einstellungen → Datenschutz.', 'Wortlaut'); ok(!/Karte laden/.test(dy[1]), 'kein „Karte laden“ mehr'); eq(dy[4](), true, 'mit Fahrt draußen und Karte an angeboten');
   eq(a.$('DYK.filter(x => x[0] === "karte").length'), 1, 'Hinweis nur einmal'); ok(!/\p{Extended_Pictographic}/u.test(dy[1] + dy[2]), 'kein Emoji');
-  a.page(null); a.$(`dykGo(${JSON.stringify(dy[3])})`); ok(await a.wenn(() => kaAsk(a) && kaAsk(a).classList.contains('dyk-hit')), 'Knopf des Hinweises führt zum Kasten „Karte laden“ und hebt ihn hervor'); eq(a.$('pg'), 'lb-ride', 'auf der Fahrtseite');
-  eq(D.activeElement && D.activeElement.textContent.trim(), 'Karte laden', 'Fokus auf „Karte laden“'); eq(a.$('__u'), [], 'der Hinweis selbst lädt keine Karte (Zustimmung bleibt beim Nutzer)'); eq(a.store()[KA_KEY], undefined);
-  a.w.mapSet(true); eq(a.$(`DYK.find(x => x[0] === 'karte')[4]()`), false, 'nach der Zustimmung nicht mehr angeboten');
+  a.page(null); a.$(`dykGo(${JSON.stringify(dy[3])})`); ok(await a.wenn(() => kaBox(a) && kaBox(a).classList.contains('dyk-hit')), 'Knopf des Hinweises führt zur Karte und hebt sie hervor'); eq(a.$('pg'), 'lb-ride', 'auf der Fahrtseite'); ok(!kaAsk(a), 'kein Kasten');
+  eq(a.store()[KA_KEY], undefined, 'der Hinweis schreibt keine Wahl');
+  /* abgeschaltet: nicht mehr angeboten; der Knopf (z. B. aus den Neuigkeiten) führt zur Strecke, lädt aber nichts */
+  a.w.mapSet(false); eq(a.$(`DYK.find(x => x[0] === 'karte')[4]()`), false, 'abgeschaltet nicht angeboten'); const u0 = a.$('__u.length');
+  a.page(null); a.w.mapDyk(); await a.tick(400); eq(a.$('pg'), 'lb-ride', 'abgeschaltet: Fahrtseite'); ok(!kaBox(a) && !kaAsk(a) && D.querySelector('#fx-trk svg.trk-l'), 'abgeschaltet: Linie, keine Karte'); eq(a.$('__u.length'), u0, 'abgeschaltet lädt der Knopf nichts'); eq(a.store()[KA_KEY], '0', 'der Knopf schaltet die Karte nicht ein');
+  a.w.mapSet(true); eq(a.$(`DYK.find(x => x[0] === 'karte')[4]()`), true, 'wieder an: wieder angeboten');
   /* Neuigkeiten */
-  eq(a.$('APP_VERSION') >= 302, true); const wn = a.$(`WN_DATA['302']`); ok(wn && wn.length === 1 && wn[0].go === 'fn:mapDyk' && /OpenStreetMap/.test(wn[0].de) && /OpenStreetMap/.test(wn[0].en) && /Load map/.test(wn[0].en), 'Neuigkeiten-Eintrag 302 deutsch und englisch');
+  eq(a.$('APP_VERSION') >= 302, true); const wn = a.$(`WN_DATA['302']`); ok(wn && wn.length === 1 && wn[0].go === 'fn:mapDyk' && /OpenStreetMap/.test(wn[0].de) && /OpenStreetMap/.test(wn[0].en), 'Neuigkeiten-Eintrag 302 deutsch und englisch');
+  ok(/Einstellungen → Datenschutz/.test(wn[0].de) && /Settings → Privacy/.test(wn[0].en) && !/Karte laden|Load map/.test(wn[0].de + wn[0].en), 'Neuigkeiten nennen das Abschalten, nicht „Karte laden“');
   ok(a.$(`!!WN_IC[WN_DATA['302'][0].ic]`), 'Symbol als SVG vorhanden'); ok(!/\p{Extended_Pictographic}/u.test(wn[0].de + wn[0].en), 'kein Emoji');
   a.page(null); a.$('wnShow = {from:301, auto:false}'); const k = a.$(`wnItems(301, APP_VERSION, null, 99).items.findIndex(x => x.go === 'fn:mapDyk')`); ok(k >= 0, 'Eintrag im Fenster'); a.w.wnJump(k);
   ok(await a.wenn(() => kaBox(a) && kaBox(a).classList.contains('dyk-hit')), 'Neuigkeiten-Knopf führt zur Karte und hebt sie hervor'); eq(a.$('pg'), 'lb-ride');
-  /* Hinweis „route“ verspricht nicht mehr „ganz ohne Karte“ */
-  ok(!/ganz ohne Karte/.test(a.$(`DYK.find(x => x[0] === 'route')[1]`)), 'älterer Hinweis angepasst'); a.noErrors();
-  /* Ohne jede Fahrt: Knopf führt ins Logbuch, kein Fehler */
-  const b = await boot(); makePlan(b, {goal:'event', eventName:'Testrennen', eventDate:'2027-06-20'}); b.$('S.man = []; S.hist = []; S.arch = []'); b.w.mapDyk(); await b.tick(200); ok(b.$('pg') !== 'lb-ride', 'ohne Fahrten keine leere Fahrtseite'); b.noErrors();
+  /* Hinweis „route“ verspricht weder „ganz ohne Karte“ noch eine Zustimmung */
+  { const ro = a.$(`DYK.find(x => x[0] === 'route')[1]`); ok(!/ganz ohne Karte|erlaubst|Zustimmung/.test(ro) && /Nur die Kartenbilder kommen von OpenStreetMap\./.test(ro), 'älterer Hinweis angepasst: ' + ro); } a.noErrors();
+  /* Ohne jede Fahrt: Hinweis nicht angeboten, Knopf führt ins Logbuch, kein Fehler */
+  const b = await boot(); makePlan(b, {goal:'event', eventName:'Testrennen', eventDate:'2027-06-20'}); b.$('S.man = []; S.hist = []; S.arch = []'); eq(b.$(`DYK.find(x => x[0] === 'karte')[4]()`), false, 'ohne Fahrt nicht angeboten');
+  b.$(`S.arch = [{id:'r1', d:'2026-11-10', n:'Rolle', km:30, sec:3600, in:1}]`); eq(b.$(`DYK.find(x => x[0] === 'karte')[4]()`), false, 'nur Fahrten auf der Rolle: nicht angeboten'); b.$('S.arch = []');
+  b.w.mapDyk(); await b.tick(200); ok(b.$('pg') !== 'lb-ride', 'ohne Fahrten keine leere Fahrtseite'); b.noErrors();
 });
 
 test('Suche: „karte“ und „map“ führen zur Karte im Logbuch bzw. zum Schalter', async () => {

@@ -5,8 +5,9 @@
    - Leistung zusätzlich in 20-Sekunden-Schritten für die Ist-Linie in der Einheiten-Grafik (F24).
    Alles ganzzahlig und als Differenzen gespeichert (Höhe in dm, Zeit in s, Koordinaten in 1e-5 Grad). Ablage in IndexedDB
    (eigene Datenbank „relentless-tracks“), nicht in localStorage. Die Linie wird hier als SVG gezeichnet, ohne Anfrage nach außen.
-   F90: Eine Karte unter der Linie gibt es nur nach Zustimmung (27g-karte.js, mapBlock): Kartenkacheln verraten dem Kachelserver
-   IP-Adresse und Kartenausschnitt. Ohne Zustimmung, ohne Netz und bei Ladefehlern bleibt es bei der Linie aus trkLineSvg. */
+   F90: Unter der Linie liegt eine Karte (27g-karte.js, mapBlock), standardmäßig an: Kartenkacheln verraten dem Kachelserver
+   IP-Adresse und Kartenausschnitt. Abgeschaltet (Einstellungen → Datenschutz), ohne Netz und bei Ladefehlern bleibt es bei der
+   Linie aus trkLineSvg. */
 const TRK_V = 1, TRK_MAX = 1500;
 const TRK_GC = [[0, 'trg0'], [4, 'trg1'], [8, 'trg2'], [12, 'trg3']];
 const trkGcl = g => g < 0 ? 'trgd' : g < 4 ? 'trg0' : g < 8 ? 'trg1' : g < 12 ? 'trg2' : 'trg3';
@@ -298,7 +299,7 @@ function trkBlock(id, ride){
       return `<div class="wk-zb" aria-hidden="true">${stt.gd.map((v, k) => v ? `<i class="${C[k]}" style="width:${(v / tot * 100).toFixed(1)}%"></i>` : '').join('')}</div><div class="wk-zl">${stt.gd.map((v, k) => v ? `<span><i class="${C[k]}"></i>${L[k]} ${trkKm(v)} km</span>` : '').join('')}</div>`; })() : '';
     const sw = (k, on, t) => `<button class="${on ? 'btn' : 'ghost'} !w-auto !px-3 !py-1.5 text-xs" style="min-height:44px" aria-pressed="${on}" onclick="trkSet('${ja(k)}')">${t}</button>`;
     const ovBtns = d.alt && (d.p || d.h) ? `<div class="mt-2 flex flex-wrap gap-2">${d.p ? sw('p', trkOv === 'p', wkL('Leistung', 'Power')) : ''}${d.h ? sw('h', trkOv === 'h', wkL('Puls', 'Heart rate')) : ''}</div>` : '';
-    const line = d.line ? `<p class="mt-4 text-xs font-semibold" style="color:var(--mute)">${wkL('Strecke', 'Route')}</p>${typeof mapBlock === 'function' ? mapBlock(id, d) : trkLineSvg(id, d)}` : ''; /* F90: Karte nach Zustimmung, sonst die Linie */
+    const line = d.line ? `<p class="mt-4 text-xs font-semibold" style="color:var(--mute)">${wkL('Strecke', 'Route')}</p>${typeof mapBlock === 'function' ? mapBlock(id, d) : trkLineSvg(id, d)}` : ''; /* F90: Karte (abschaltbar), sonst die Linie */
     return `<div class="trk-wrap mt-4" id="fx-trk" data-id="${esc(id)}" data-noi18n><p class="eyebrow">${wkL('Höhenprofil', 'Elevation profile')}</p>${d.alt ? `${trkProfSvg(id, d)}<p class="wk-tip text-xs" id="trk-t-${esc(id)}" aria-live="polite">${esc(wkL('Wische über das Profil: km, Höhe, Steigung, Leistung, Puls und Tempo an dieser Stelle.', 'Swipe across the profile: km, elevation, gradient, power, heart rate and speed at that point.'))}</p>${ovBtns}<div class="mt-2 grid grid-cols-2 gap-2">${kpi}</div>${climb}<p class="mt-2 text-xs font-semibold" style="color:var(--mute)">${wkL('Steigungen', 'Gradients')}</p>${gd}` : `<p class="text-xs" style="color:var(--mute)">${wkL('Keine Höhendaten.', 'No altitude data.')}</p>`}${line}</div>`;
   } catch (e) { elog(e); return ''; }
 }

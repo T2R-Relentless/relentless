@@ -556,6 +556,8 @@ def lauf(args, proz, profil):
         print(f'\nUnbehandelte Fehler in der Testseite ({len(c.fehler)}):\n  ' + '\n  '.join(list(dict.fromkeys(c.fehler))[:5]))
     print(f"\n{'✗' if e['failed'] else '✓'} {e['passed']} bestanden, {e['failed']} fehlgeschlagen ({time.time() - t0:.1f} s)"
           + (f' – Filter „{nur}“' if nur else '') + (' – Vergleichsstände neu geschrieben' if neu else ''))
+    if 'kartendienst' in e:
+        print(f"  Karte: {e['kartendienst']} Anfragen an den Kartendienst in {e.get('starts', '?')} App-Starts (Soll 0)")
     if not e['results']:
         print('Keine Tests gelaufen.')
         return 1

@@ -16,7 +16,7 @@
 # Einschränkung: Die App nutzt ein großes Inline-Skript und Inline-Event-Handler (onclick="…").
 # Beides erfordert script-src 'unsafe-inline'. Die CSP schützt deshalb vor allem durch die engen Quellen:
 # Skripte nur von dieser Adresse, Verbindungen nur zur eigenen Funktion und zu Open-Meteo, Bilder zusätzlich nur vom
-# GoatCounter-Zählpixel und (F90, nur nach Zustimmung) von den Kartenkacheln von OpenStreetMap, keine Einbettung in fremde Seiten
+# GoatCounter-Zählpixel und (F90, standardmäßig an, abschaltbar) von den Kartenkacheln von OpenStreetMap, keine Einbettung in fremde Seiten
 # (Clickjacking), keine Formular-Ziele, keine Plugins.
 # F65: Mikrofon nur für diese Adresse (Spracheingabe). Die Antwortstimme spielt die App über den AudioContext ab
 # (fetch + decodeAudioData), deshalb braucht die CSP kein media-src blob:.
