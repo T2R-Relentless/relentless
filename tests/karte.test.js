@@ -313,7 +313,9 @@ test('Sicherung: Wahl steht nicht in der Datei; fremde oder alte Sicherung schal
   /* Wiederherstellen über den Dialog. Die App lädt sich danach neu, der Rahmen beginnt dann wieder mit seinem Startspeicher:
      Ob der Schlüssel geschrieben würde, prüft bkWriteRaw oben; hier zählt, dass dabei keine Kachel angefragt wird */
   const d = await kaApp({store:KA_AUS}); d.a.$(`bkImp = {o:bkParse(${JSON.stringify(JSON.stringify({...o, side:{...sd, [KA_KEY]:'1'}}))}), name:'relentless-sicherung.json', full:true, n:1, date:''}`); d.a.w.render();
-  const all = [...d.D.querySelectorAll('button')].find(x => /Alles wiederherstellen/.test(x.textContent)); ok(all, 'Knopf „Alles wiederherstellen“'); all.click(); await d.a.tick(100);
+  const all = [...d.D.querySelectorAll('button')].find(x => /Alles wiederherstellen/.test(x.textContent)); ok(all, 'Knopf „Alles wiederherstellen“'); d.a.w.__alt = 1; all.click();
+  /* Auf das Neuladen warten statt auf die Uhr: Auf dem CI-Rechner ist der Rahmen nach 100 ms noch mitten im Laden (mapOk fehlt dann) */
+  ok(await d.a.wenn(() => { try { return d.a.w.__alt === undefined && typeof d.a.w.mapOk === 'function' && Array.isArray(d.a.w.__kacheln); } catch (e) { return false; } }, 20000), 'App hat sich nach dem Wiederherstellen neu geladen'); await d.a.tick(100);
   eq(d.a.$('mapOk()'), false, 'Wiederherstellen im Dialog schaltet die Karte nicht ein'); eq(d.a.store()[KA_KEY], '0'); eq(d.a.$('__kacheln'), [], 'dabei keine Kachel-Adresse (Zähler der Testumgebung, gilt auch nach dem Neuladen)'); eq(kaNetz(d.a), [], 'dabei keine Anfrage an den Kartendienst'); eq(kaFremd(d.a), [], 'kein fremdes Bild');
   a.noErrors(); b.noErrors(); c.noErrors(); c2.noErrors(); d.a.noErrors();
 });
