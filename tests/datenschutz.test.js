@@ -49,8 +49,11 @@ test('Impressum und Datenschutz vorerst ausgeblendet (RL_LEGAL_ON): kein Zugang,
   const all = () => a.$(`document.getElementById('app').textContent`);
   ok(!/Impressum|Datenschutzerklärung/.test(all()), 'nichts auf dem Startbildschirm');
   a.w.lglOpen('imp'); eq(a.$('lglShow'), null, 'lglOpen tut nichts'); ok(!/Impressum/.test(all()), 'kein Fenster');
-  const ds = a.w.lglDs(); ['Netlify', 'GoatCounter', 'Open-Meteo', '/api/garmin', 'Art. 77', 'Speicherdauer', 'Widerspruch'].forEach(w => ok(ds.includes(w), 'Datenschutztext nennt weiter ' + w));
+  const ds = a.w.lglDs(); ['Netlify', 'GoatCounter', 'Open-Meteo', 'OpenStreetMap', '/api/garmin', 'Art. 77', 'Speicherdauer', 'Widerspruch'].forEach(w => ok(ds.includes(w), 'Datenschutztext nennt weiter ' + w));
   ok(/Teamrelentlessriders/.test(a.w.lglImp()), 'Impressumstext bleibt in der Datei');
+  /* F90: eigener Abschnitt für die Karte – Empfänger, übermittelte Daten, Einwilligung als Rechtsgrundlage, Widerruf */
+  const ka = ds.slice(ds.indexOf('5a.'), ds.indexOf('<h4', ds.indexOf('5a.'))); ok(ds.includes('5a.') && /OpenStreetMap Foundation/.test(ka) && /IP-Adresse/.test(ka) && /Kartenausschnitt/.test(ka), 'Abschnitt 5a nennt Empfänger und Daten');
+  ok(/Art\. 6 Abs\. 1 lit\. a/.test(ka) && /widerrufen/.test(ka) && /Einstellungen → Datenschutz/.test(ka) && /keiner Sicherungsdatei/.test(ka), 'Abschnitt 5a: Einwilligung, Widerruf, nur dieses Gerät');
   makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
   for (const k of ['more', 'settings', 'set-priv', null]) { a.page(k); ok(!/Impressum|Datenschutzerklärung/.test(all()), 'kein Verweis auf ' + (k || 'Heute')); }
   ok(!/Impressum|Datenschutzerklärung/.test(a.$(`trAskModal()`) + a.$(`DYK.map(t => t[1]).join(' ')`) + JSON.stringify(a.$('WN_DATA[String(APP_VERSION)]'))), 'Abfrage, Hinweise und Neuigkeiten ohne Verweis');
@@ -191,4 +194,21 @@ test('Cloud-Sicherung: 14-Tage-Erinnerung führt zur Cloud, Hinweis mit Anker, E
   for (const w of ['S.bkAt = Date.now() + 3600e3', 'S.bkAt = 0; S.bkChg = 2']) { a.$(w); a.$(`bkImp = {o:{exported:new Date(Date.now() - 864e5).toISOString(), plans:[]}, name:'x.json', full:true, n:1, date:''}`); a.w.render(); }
   eq([...a.w.__iMiss.keys()].filter(k => /Cloud|Gerät|Teilen|Datei|Sicherung|Server/.test(k)), [], 'alles übersetzt');
   ok(a.w.trText(dy[1]) !== dy[1] && a.w.trText(dy[2]) !== dy[2], 'Hinweis auf Englisch'); a.noErrors();
+});
+
+/* ---------- F90: Karte im Logbuch (Einzelheiten in karte.test.js) ---------- */
+test('Karte: Zustimmung gilt nur für das Gerät – nicht in der Sicherung, nicht aus fremder Sicherung, Schalter unter Datenschutz, Zurücksetzen löscht', async () => {
+  const KEY = 'relentless.karte.ok', a = await boot(); a.$("window.__u = []; mapUrl = () => { __u.push(1); return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }");
+  dsPlan(a); eq(a.$('mapOk()'), false, 'ohne Entscheidung keine Karte'); ok(!a.$('BK_SIDE').includes(KEY), 'nicht in BK_SIDE');
+  const t = a.page('set-priv'); ok(/Karte im Logbuch/.test(t) && /Ohne Zustimmung lädt die App keine Karte/.test(t), 'Schalter mit Erklärung unter Datenschutz'); ok(/Die Karte im Logbuch holt Kartenbilder bei OpenStreetMap, wenn du sie einschaltest\./.test(a.voll()), 'Info „Welche Funktionen schicken Daten weiter?“ nennt die Karte');
+  const ch = () => [...a.w.document.querySelectorAll('#mapChips button')]; eq(ch().length, 2, 'zwei gleichwertige Knöpfe'); eq(ch()[0].className, ch()[1].className, 'gleich gestaltet');
+  ch()[0].click(); eq(a.store()[KEY], '1', 'eingeschaltet'); await a.w.exportPlans();
+  const txt = await a.w.__downloads.find(x => /\.json$/.test(x.name)).blob.text(), o = JSON.parse(txt); ok(!txt.includes(KEY), 'Zustimmung nicht in der Sicherungsdatei');
+  /* Jedes boot() ersetzt den Rahmen: erst alles am ersten Gerät prüfen */
+  a.page('set-priv'); ch()[1].click(); eq(a.store()[KEY], undefined, 'abgeschaltet'); a.w.mapSet(true); a.w.doReset(); eq(a.store()[KEY], undefined, '„Alles zurücksetzen“ löscht die Zustimmung');
+  eq(a.$('__u.length'), 0, 'Einstellungen und Sicherung laden keine Kachel'); a.noErrors();
+  const raw = s => JSON.stringify({state:JSON.stringify(o.state), lib:JSON.stringify(o.lib), side:s});
+  const b = await boot(); b.$(`bkWriteRaw(${raw({...o.side, [KEY]:'1'})})`); eq(b.$('mapOk()'), false, 'keine Zustimmung aus fremder Sicherung'); eq(b.store()[KEY], undefined);
+  const c = await boot(); c.w.mapSet(true); c.$(`bkWriteRaw(${raw({...o.side})})`); eq(c.$('mapOk()'), true, 'eigene Zustimmung bleibt beim Wiederherstellen');
+  b.noErrors(); c.noErrors();
 });

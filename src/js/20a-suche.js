@@ -25,14 +25,14 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', rgjahr:'Jahresrückblick', rchinweis:'Hinweis auf deinen Rückblick', rccwoche:'Cadens Feedback zur Woche', cbf:'Cadens tägliche Analyse', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', psk:'FTP-Kurve im Plan-Check', pss:'Saison als Zeitstrahl', nvk:'Tage der Woche direkt öffnen', nvw:'Mit einem Wisch zurück', kl:'Kohlenhydrate mitzählen',
-  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', wkstg:'Steigerungen beim Einfahren', ezweck:'Wozu diese Einheit?', ivstopp:'Intervalle draußen'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', wkstg:'Steigerungen beim Einfahren', ezweck:'Wozu diese Einheit?', karte:'Karte im Logbuch', ivstopp:'Intervalle draußen'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
   'set-lang':['lang', 'Deutsch oder Englisch, hell oder dunkel, Hilfen und Fehlerprotokoll.'], 'set-ali':['ali', 'Trainingstage, Zeit pro Woche, Pendeln, Urlaub und Planstart.'],
   'set-hr':['hr', 'Maximale Herzfrequenz, Schwellenpuls und Wattmesser.'], 'set-wf':['wf', 'Körpergewicht und FTP, gemessen oder geschätzt.'], 'set-age':['age', 'Geburtsdatum für die Erholung nach Alter.'],
   'set-health':[null, 'Wichtiger Hinweis vor dem Training.'], 'set-sq':['sq', 'Töne, Ansagen und Übergänge der Übungen.'], 'set-wx':['wx', 'Ort für Wettervorhersage und Kleidungstipp.'],
-  'set-gm':['gmc', 'Fahrten und Gesundheitsdaten von Garmin holen.'], 'set-priv':['priv', 'Anonyme Statistik ein- oder ausschalten.'], 'set-rz':[null, 'Plan für Reisen mit oder ohne Rad.'],
+  'set-gm':['gmc', 'Fahrten und Gesundheitsdaten von Garmin holen.'], 'set-priv':['priv', 'Anonyme Statistik und Karte im Logbuch ein- oder ausschalten.'], 'set-rz':[null, 'Plan für Reisen mit oder ohne Rad.'],
   'set-coach':[null, 'Tägliche Nachricht, Frag Caden und Pro.']
 };
 /* Wissen: Abschnitt → [Titel, Untertitel] wie auf der Seite Wissen */
@@ -67,6 +67,7 @@ const SR_SYN = [
   [['vo2', 'v2r', 'vo2g'], 'vo2max sauerstoff oxygen'],
   [['up', 'rides', 'trace'], 'upload hochladen fit gpx tcx datei file'],
   [['logbook', 'lbf', 'lbfx', 'route'], 'logbuch logbook fahrten rides history verlauf filter sortieren sort'],
+  [['karte', 'route', 'set-priv'], 'karte map landkarte strecke route openstreetmap osm'],
   [['set-priv'], 'datenschutz privacy statistik tracking'],
   [['wvor', 'wnach', 'fuel', 'w-calc', 'w-waehrend'], 'essen ernaehrung food nutrition kohlenhydrate carbs riegel gel trinken'],
   [['pmor'], 'morgens morning ruhepuls puls resting heart rate hr hfv hrv schlaf sleep manuell eintragen eingeben von hand enter manually'],
