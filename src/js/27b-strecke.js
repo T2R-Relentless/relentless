@@ -4,9 +4,9 @@
    - Streckenlinie: Positionen am Ende jedes Abschnitts, mit Douglas-Peucker (Toleranz 6 m) ausgedünnt.
    - Leistung zusätzlich in 20-Sekunden-Schritten für die Ist-Linie in der Einheiten-Grafik (F24).
    Alles ganzzahlig und als Differenzen gespeichert (Höhe in dm, Zeit in s, Koordinaten in 1e-5 Grad). Ablage in IndexedDB
-   (eigene Datenbank „relentless-tracks“), nicht in localStorage. Keine Karte: Kartenkacheln würden dem Kachelserver Ort und IP
-   verraten, die OSM-Richtlinie erlaubt keine Nutzung in größerem Umfang, und ein Anbieter mit Schlüssel kostet ab einem Kontingent
-   (Bericht F19). Die Linie wird deshalb nur als SVG gezeichnet, ohne jede Anfrage nach außen. */
+   (eigene Datenbank „relentless-tracks“), nicht in localStorage. Die Linie wird hier als SVG gezeichnet, ohne Anfrage nach außen.
+   F90: Eine Karte unter der Linie gibt es nur nach Zustimmung (27g-karte.js, mapBlock): Kartenkacheln verraten dem Kachelserver
+   IP-Adresse und Kartenausschnitt. Ohne Zustimmung, ohne Netz und bei Ladefehlern bleibt es bei der Linie aus trkLineSvg. */
 const TRK_V = 1, TRK_MAX = 1500;
 const TRK_GC = [[0, 'trg0'], [4, 'trg1'], [8, 'trg2'], [12, 'trg3']];
 const trkGcl = g => g < 0 ? 'trgd' : g < 4 ? 'trg0' : g < 8 ? 'trg1' : g < 12 ? 'trg2' : 'trg3';
@@ -142,7 +142,7 @@ function trkLineSvg(id, d){
   const dd = Q.map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(''), a = Q[0], b = Q[Q.length - 1];
   trkReg[id + ':l'] = {ln, Q};
   return `<svg viewBox="0 0 ${W} ${H}" class="pchart trk-l" role="img" aria-label="${esc(wkL('Streckenlinie ohne Karte, Norden oben', 'Route line without map, north up'))}"><path d="${dd}" class="trk-ln0"/><path d="${dd}" class="trk-ln"/>
-    <circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="5" class="trk-s"/><rect x="${(b[0] - 4.5).toFixed(1)}" y="${(b[1] - 4.5).toFixed(1)}" width="9" height="9" class="trk-e"/><circle class="trk-dot" r="5.5" cx="0" cy="0" style="display:none"/></svg>
+    <rect x="${(b[0] - 6).toFixed(1)}" y="${(b[1] - 6).toFixed(1)}" width="12" height="12" class="trk-e"/><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" class="trk-s"/><circle class="trk-dot" r="5.5" cx="0" cy="0" style="display:none"/></svg>
     <div class="trk-lg text-xs"><span><i class="trk-s"></i>${wkL('Start', 'Start')}</span><span><i class="trk-e"></i>${wkL('Ziel', 'Finish')}</span><span>${wkL('Norden oben, ohne Kartenhintergrund', 'North up, no map background')}</span></div>`;
 }
 /* Wischen über das Profil: Werte an dieser Stelle, Punkt auf der Streckenlinie */
@@ -181,7 +181,7 @@ function trkBlock(id, ride){
       return `<div class="wk-zb" aria-hidden="true">${stt.gd.map((v, k) => v ? `<i class="${C[k]}" style="width:${(v / tot * 100).toFixed(1)}%"></i>` : '').join('')}</div><div class="wk-zl">${stt.gd.map((v, k) => v ? `<span><i class="${C[k]}"></i>${L[k]} ${trkKm(v)} km</span>` : '').join('')}</div>`; })() : '';
     const sw = (k, on, t) => `<button class="${on ? 'btn' : 'ghost'} !w-auto !px-3 !py-1.5 text-xs" style="min-height:44px" aria-pressed="${on}" onclick="trkSet('${ja(k)}')">${t}</button>`;
     const ovBtns = d.alt && (d.p || d.h) ? `<div class="mt-2 flex flex-wrap gap-2">${d.p ? sw('p', trkOv === 'p', wkL('Leistung', 'Power')) : ''}${d.h ? sw('h', trkOv === 'h', wkL('Puls', 'Heart rate')) : ''}</div>` : '';
-    const line = d.line ? `<p class="mt-4 text-xs font-semibold" style="color:var(--mute)">${wkL('Streckenlinie', 'Route line')}</p>${trkLineSvg(id, d)}` : '';
+    const line = d.line ? `<p class="mt-4 text-xs font-semibold" style="color:var(--mute)">${wkL('Strecke', 'Route')}</p>${typeof mapBlock === 'function' ? mapBlock(id, d) : trkLineSvg(id, d)}` : ''; /* F90: Karte nach Zustimmung, sonst die Linie */
     return `<div class="trk-wrap mt-4" id="fx-trk" data-id="${esc(id)}" data-noi18n><p class="eyebrow">${wkL('Höhenprofil', 'Elevation profile')}</p>${d.alt ? `${trkProfSvg(id, d)}<p class="wk-tip text-xs" id="trk-t-${esc(id)}" aria-live="polite">${esc(wkL('Wische über das Profil: km, Höhe, Steigung, Leistung, Puls und Tempo an dieser Stelle.', 'Swipe across the profile: km, elevation, gradient, power, heart rate and speed at that point.'))}</p>${ovBtns}<div class="mt-2 grid grid-cols-2 gap-2">${kpi}</div>${climb}<p class="mt-2 text-xs font-semibold" style="color:var(--mute)">${wkL('Steigungen', 'Gradients')}</p>${gd}` : `<p class="text-xs" style="color:var(--mute)">${wkL('Keine Höhendaten.', 'No altitude data.')}</p>`}${line}</div>`;
   } catch (e) { elog(e); return ''; }
 }

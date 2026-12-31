@@ -150,7 +150,7 @@ test('F25: Logbuch-Detail mit Höhenprofil, Linie, Soll und Ist', async () => {
   a.w.__r = r; const id = a.$("(() => { const x = summarize(__r, 'test.fit'); S.man = [x]; return x.id; })()"); await a.tick(150);
   ok(a.$(`!!trkC['${id}'] && trkC['${id}'].n > 0`), 'Spur beim Einlesen berechnet');
   a.$(`delete trkC['${id}']`); a.$(`lbOpenRide('${id}')`); await a.spurDa(); a.$('render()'); const t = a.text();
-  ok(/Höhenprofil/i.test(t) && /Längster Anstieg/.test(t) && /Streckenlinie/i.test(t), 'aus IndexedDB geladen und gezeigt');
+  ok(/Höhenprofil/i.test(t) && /Längster Anstieg/.test(t) && /Strecke\n/.test(t), 'aus IndexedDB geladen und gezeigt');
   ok(!/ausblenden/.test(t), 'kein Schalter für Start und Ziel'); ok(/Leistung nach Zonen/.test(t), 'ungeplante Fahrt: Ist-Leistung nach Zonen'); ok(!/laut Gerät/.test(t), "ohne Gerätewert eigene geglättete Höhenmeter");
   /* Soll und Ist für eine geplante Einheit */
   a.$(`S.lb = S.lb || {}; S.lb['${id}'] = {k:'p', day:'2026-11-16', n:'Sweet Spot', ftp:240, px:{t:'sst', m:71, lo:88, hi:94, iv:{reps:3, work:12, rest:5, lo:88, hi:94, wu:15, cd:10}}, msgs:[]}; render()`);

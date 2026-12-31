@@ -16,13 +16,14 @@
 # Einschränkung: Die App nutzt ein großes Inline-Skript und Inline-Event-Handler (onclick="…").
 # Beides erfordert script-src 'unsafe-inline'. Die CSP schützt deshalb vor allem durch die engen Quellen:
 # Skripte nur von dieser Adresse, Verbindungen nur zur eigenen Funktion und zu Open-Meteo, Bilder zusätzlich nur vom
-# GoatCounter-Zählpixel, keine Einbettung in fremde Seiten (Clickjacking), keine Formular-Ziele, keine Plugins.
+# GoatCounter-Zählpixel und (F90, nur nach Zustimmung) von den Kartenkacheln von OpenStreetMap, keine Einbettung in fremde Seiten
+# (Clickjacking), keine Formular-Ziele, keine Plugins.
 # F65: Mikrofon nur für diese Adresse (Spracheingabe). Die Antwortstimme spielt die App über den AudioContext ab
 # (fetch + decodeAudioData), deshalb braucht die CSP kein media-src blob:.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://teamrelentlessriders.goatcounter.com; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://teamrelentlessriders.goatcounter.com https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
