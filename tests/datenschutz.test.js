@@ -51,9 +51,11 @@ test('Impressum und Datenschutz vorerst ausgeblendet (RL_LEGAL_ON): kein Zugang,
   a.w.lglOpen('imp'); eq(a.$('lglShow'), null, 'lglOpen tut nichts'); ok(!/Impressum/.test(all()), 'kein Fenster');
   const ds = a.w.lglDs(); ['Netlify', 'GoatCounter', 'Open-Meteo', 'OpenStreetMap', '/api/garmin', 'Art. 77', 'Speicherdauer', 'Widerspruch'].forEach(w => ok(ds.includes(w), 'Datenschutztext nennt weiter ' + w));
   ok(/Teamrelentlessriders/.test(a.w.lglImp()), 'Impressumstext bleibt in der Datei');
-  /* F90: eigener Abschnitt für die Karte – Empfänger, übermittelte Daten, Einwilligung als Rechtsgrundlage, Widerruf */
+  /* F90: eigener Abschnitt für die Karte – Empfänger, übermittelte Daten, standardmäßig an und abschaltbar, keine Einwilligung als Rechtsgrundlage */
   const ka = ds.slice(ds.indexOf('5a.'), ds.indexOf('<h4', ds.indexOf('5a.'))); ok(ds.includes('5a.') && /OpenStreetMap Foundation/.test(ka) && /IP-Adresse/.test(ka) && /Kartenausschnitt/.test(ka), 'Abschnitt 5a nennt Empfänger und Daten');
-  ok(/Art\. 6 Abs\. 1 lit\. a/.test(ka) && /widerrufen/.test(ka) && /Einstellungen → Datenschutz/.test(ka) && /keiner Sicherungsdatei/.test(ka), 'Abschnitt 5a: Einwilligung, Widerruf, nur dieses Gerät');
+  ok(/standardmäßig eingeschaltet/.test(ka) && /Unter Einstellungen → Datenschutz schaltest du sie ab/.test(ka) && /keiner Sicherungsdatei/.test(ka), 'Abschnitt 5a: standardmäßig an, abschaltbar, nur dieses Gerät');
+  ok(/abschaltbar/.test(ka.slice(0, 80)) && !/Zustimmung|Einwilligung|widerrufen|lit\. a\b|Karte laden/.test(ka) && /Rechtsgrundlage ist <mark[^>]*>\[Platzhalter: Art\. 6 Abs\. 1 lit\. b bzw\. f DSGVO\]/.test(ka), 'Abschnitt 5a: keine Einwilligung mehr, Rechtsgrundlage als Platzhalter wie beim Wetter');
+  ok(/Ausnahme ist die Karte im Logbuch: Sie ist eingeschaltet, bis du sie abschaltest\./.test(ds.slice(0, ds.indexOf('3. Bereitstellung'))), 'Grundsatz (Abschnitt 2) nennt die Karte als Ausnahme');
   makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-03-20'});
   for (const k of ['more', 'settings', 'set-priv', null]) { a.page(k); ok(!/Impressum|Datenschutzerklärung/.test(all()), 'kein Verweis auf ' + (k || 'Heute')); }
   ok(!/Impressum|Datenschutzerklärung/.test(a.$(`trAskModal()`) + a.$(`DYK.map(t => t[1]).join(' ')`) + JSON.stringify(a.$('WN_DATA[String(APP_VERSION)]'))), 'Abfrage, Hinweise und Neuigkeiten ohne Verweis');
@@ -197,18 +199,18 @@ test('Cloud-Sicherung: 14-Tage-Erinnerung führt zur Cloud, Hinweis mit Anker, E
 });
 
 /* ---------- F90: Karte im Logbuch (Einzelheiten in karte.test.js) ---------- */
-test('Karte: Zustimmung gilt nur für das Gerät – nicht in der Sicherung, nicht aus fremder Sicherung, Schalter unter Datenschutz, Zurücksetzen löscht', async () => {
+test('Karte: standardmäßig an, Wahl gilt nur für das Gerät – nicht in der Sicherung, nicht aus fremder Sicherung, Abschalter unter Datenschutz, Zurücksetzen stellt wieder an', async () => {
   const KEY = 'relentless.karte.ok', a = await boot(); a.$("window.__u = []; mapUrl = () => { __u.push(1); return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }");
-  dsPlan(a); eq(a.$('mapOk()'), false, 'ohne Entscheidung keine Karte'); ok(!a.$('BK_SIDE').includes(KEY), 'nicht in BK_SIDE');
-  const t = a.page('set-priv'); ok(/Karte im Logbuch/.test(t) && /Ohne Zustimmung lädt die App keine Karte/.test(t), 'Schalter mit Erklärung unter Datenschutz'); ok(/Die Karte im Logbuch holt Kartenbilder bei OpenStreetMap, wenn du sie einschaltest\./.test(a.voll()), 'Info „Welche Funktionen schicken Daten weiter?“ nennt die Karte');
+  dsPlan(a); eq(a.$('mapOk()'), true, 'ohne Entscheidung: Karte an'); eq(a.store()[KEY], undefined, 'Standard ohne Schlüssel'); ok(!a.$('BK_SIDE').includes(KEY), 'nicht in BK_SIDE');
+  const t = a.page('set-priv'); ok(/Karte im Logbuch/.test(t) && /Hier kannst du sie abschalten\./.test(t) && !/Ohne Zustimmung|Wenn du es erlaubst/.test(a.w.document.getElementById('fx-map').innerText), 'Schalter mit Erklärung unter Datenschutz'); ok(/Die Karte im Logbuch holt Kartenbilder bei OpenStreetMap, solange du sie nicht abschaltest\./.test(a.voll()), 'Info „Welche Funktionen schicken Daten weiter?“ nennt die Karte');
   const ch = () => [...a.w.document.querySelectorAll('#mapChips button')]; eq(ch().length, 2, 'zwei gleichwertige Knöpfe'); eq(ch()[0].className, ch()[1].className, 'gleich gestaltet');
-  ch()[0].click(); eq(a.store()[KEY], '1', 'eingeschaltet'); await a.w.exportPlans();
-  const txt = await a.w.__downloads.find(x => /\.json$/.test(x.name)).blob.text(), o = JSON.parse(txt); ok(!txt.includes(KEY), 'Zustimmung nicht in der Sicherungsdatei');
+  ch()[1].click(); eq(a.store()[KEY], '0', 'abgeschaltet'); eq(a.$('mapOk()'), false); await a.w.exportPlans();
+  const txt = await a.w.__downloads.find(x => /\.json$/.test(x.name)).blob.text(), o = JSON.parse(txt); ok(!txt.includes(KEY), 'Wahl nicht in der Sicherungsdatei');
   /* Jedes boot() ersetzt den Rahmen: erst alles am ersten Gerät prüfen */
-  a.page('set-priv'); ch()[1].click(); eq(a.store()[KEY], undefined, 'abgeschaltet'); a.w.mapSet(true); a.w.doReset(); eq(a.store()[KEY], undefined, '„Alles zurücksetzen“ löscht die Zustimmung');
+  a.page('set-priv'); ch()[0].click(); eq(a.store()[KEY], '1', 'wieder eingeschaltet'); a.w.mapSet(false); a.w.doReset(); eq(a.store()[KEY], undefined, '„Alles zurücksetzen“ löscht die Wahl'); eq(a.$('mapOk()'), true, 'nach dem Zurücksetzen wieder an');
   eq(a.$('__u.length'), 0, 'Einstellungen und Sicherung laden keine Kachel'); a.noErrors();
   const raw = s => JSON.stringify({state:JSON.stringify(o.state), lib:JSON.stringify(o.lib), side:s});
-  const b = await boot(); b.$(`bkWriteRaw(${raw({...o.side, [KEY]:'1'})})`); eq(b.$('mapOk()'), false, 'keine Zustimmung aus fremder Sicherung'); eq(b.store()[KEY], undefined);
-  const c = await boot(); c.w.mapSet(true); c.$(`bkWriteRaw(${raw({...o.side})})`); eq(c.$('mapOk()'), true, 'eigene Zustimmung bleibt beim Wiederherstellen');
+  const b = await boot(); b.$(`bkWriteRaw(${raw({...o.side, [KEY]:'0'})})`); eq(b.$('mapOk()'), true, 'fremde Sicherung schaltet die Karte nicht ab'); eq(b.store()[KEY], undefined);
+  const c = await boot(); c.w.mapSet(false); c.$(`bkWriteRaw(${raw({...o.side, [KEY]:'1'})})`); eq(c.$('mapOk()'), false, 'eigene Wahl „aus“ bleibt beim Wiederherstellen, auch gegen eine fremde Sicherung mit „an“'); eq(c.store()[KEY], '0');
   b.noErrors(); c.noErrors();
 });

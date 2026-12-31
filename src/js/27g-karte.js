@@ -1,9 +1,11 @@
 /* ---------- F90: Fahrten im Logbuch auf einer Karte (Präfix map) ----------
    Eigene kleine Kartenanzeige ohne Fremdbibliothek: Kacheln von OpenStreetMap als <img>, darüber die Strecke als SVG in derselben
    Projektion (Web-Mercator), Zoom-Knöpfe und Verschieben mit Finger oder Maus.
-   - Zustimmung: Vor dem Tipp auf „Karte laden“ geht keine Anfrage an den Kartendienst, die Fahrtseite zeigt die Linie aus 27b.
-     Die Zustimmung liegt unter relentless.karte.ok und gilt nur für dieses Gerät: Sie steht nicht in BK_SIDE (29), kommt also in
-     keine Sicherung und wird aus keiner Sicherung übernommen. Abschalten unter Einstellungen → Datenschutz (mapSettings).
+   - Standard an (Entscheidung des Besitzers, Version 303): Die Karte lädt ohne Nachfrage, solange sie niemand abgeschaltet hat.
+     Abschalten unter Einstellungen → Datenschutz (mapSettings); dann geht keine Anfrage an den Kartendienst und die Fahrtseite
+     zeigt nur die Linie aus 27b. Die Wahl liegt unter relentless.karte.ok ('0' = aus; fehlt der Schlüssel oder steht dort etwas
+     anderes, ist die Karte an) und gilt nur für dieses Gerät: Sie steht nicht in BK_SIDE (29), kommt also in keine Sicherung
+     und wird aus keiner Sicherung übernommen. „Alles zurücksetzen“ (doReset, 14) löscht den Schlüssel: wieder Standard.
    - Kachel-Adresse: nur in mapUrl. Ein anderer Anbieter ist diese eine Zeile (plus img-src in netlify.toml und die Quellenangabe).
    - OSM-Richtlinie: sichtbare Quellenangabe mit Verweis, Referer geht mit (kein referrerpolicy an den Bildern), kein Vorabladen,
      keine eigene Ablage der Kacheln, höchstens 8 Kacheln je Ansicht (Breite höchstens 760, Höhe 240, Kachel 256).
@@ -13,12 +15,12 @@
 const MAP_OK_KEY = 'relentless.karte.ok', MAP_T = 256, MAP_H = 240, MAP_ZMIN = 3, MAP_ZMAX = 18, MAP_ZFIT = 16, MAP_RAND = 20;
 function mapUrl(z, x, y){ return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`; }
 const MAP_QUELLE = 'https://www.openstreetmap.org/copyright';
-let mapSes = false, mapFail = false, mapSt = {ok:0, err:0}, mapV = {}, mapGeo = {}, mapDrag = null, mapBad = {}, mapCur = null;
+let mapSes = null /* Wahl dieser Sitzung (true/false), falls der Speicher gesperrt ist; null = Speicher fragen */, mapFail = false, mapSt = {ok:0, err:0}, mapV = {}, mapGeo = {}, mapDrag = null, mapBad = {}, mapCur = null;
 const MAP_KNOPF = 60; /* Rand rechts beim Einpassen: Die Knopfspalte (8 + 44 px) soll die Strecke nicht verdecken */
-function mapOk(){ if (mapSes) return true; try { return localStorage.getItem(MAP_OK_KEY) === '1'; } catch (e) { elog(e); return false; } }
+function mapOk(){ if (mapSes !== null) return mapSes; try { return localStorage.getItem(MAP_OK_KEY) !== '0'; } catch (e) { elog(e); return true; } }
 function mapSet(on){
-  mapSes = !!on; mapFail = false; mapBad = {}; mapSt = {ok:0, err:0}; if (!on) mapV = {};
-  try { if (on) localStorage.setItem(MAP_OK_KEY, '1'); else localStorage.removeItem(MAP_OK_KEY); } catch (e) { elog(e); }
+  mapSes = null; mapFail = false; mapBad = {}; mapSt = {ok:0, err:0}; if (!on) mapV = {};
+  try { localStorage.setItem(MAP_OK_KEY, on ? '1' : '0'); } catch (e) { elog(e); mapSes = !!on; /* nicht speicherbar: Wahl gilt für diese Sitzung */ }
   render();
 }
 function mapRetry(){ mapFail = false; mapBad = {}; mapSt = {ok:0, err:0}; render(); }
@@ -46,7 +48,7 @@ const mapPos = (t, W) => `left:${(t.l / W * 100).toFixed(3)}%;top:${(t.t / MAP_H
 /* Ein Pixel Überlappung: keine feinen Fugen, wenn die Anzeige nicht genau W breit ist */
 const mapImg = (t, W) => `<img alt="" draggable="false" decoding="async" data-k="${t.k}" src="${esc(mapUrl(t.z, t.x, t.y))}" style="${mapPos(t, W)};width:calc(${(MAP_T / W * 100).toFixed(3)}% + 1px);height:calc(${(MAP_T / MAP_H * 100).toFixed(3)}% + 1px)" onload="mapLd(1)" onerror="mapLd(0,this)">`;
 /* Kachel geladen oder nicht. Eine fehlgeschlagene Kachel merkt sich mapBad: Sie wird beim Verschieben, Zoomen und Neuzeichnen nicht
-   noch einmal angefragt (sonst entstünde bei 403/429 eine Anfrage je Zeigerbewegung), erst nach „Erneut versuchen“, neuer Zustimmung
+   noch einmal angefragt (sonst entstünde bei 403/429 eine Anfrage je Zeigerbewegung), erst nach „Erneut versuchen“, erneutem Einschalten
    oder auf einer anderen Fahrtseite. Lädt keine Kachel der Ansicht und steht keine mehr aus, zeigt die Fahrtseite wieder die Linie */
 function mapLd(ok, el){
   if (ok) { mapSt.ok++; return; }
@@ -113,12 +115,12 @@ function mapChk(id){
     box.outerHTML = mapHtml(id);
   } catch (e) { elog(e); }
 }
-/* Abschnitt „Strecke“ der Fahrtseite (Aufruf aus trkBlock, 27b): Karte nach Zustimmung, sonst die Linie mit Knopf */
+/* Abschnitt „Strecke“ der Fahrtseite (Aufruf aus trkBlock, 27b): Karte; abgeschaltet nur die Linie; bei Ladefehler Linie mit „Erneut versuchen“ */
 function mapBlock(id, d){
   try {
     if (!d.line || d.line.length < 2) return '';
     const kasten = (txt, kn, fn) => `<div class="mt-2 p-3 text-sm" id="map-ask" style="border:1px solid var(--line)"><p>${esc(trTxt(txt))}</p><button type="button" class="ghost mt-2 !py-2 text-sm" style="min-height:44px" onclick="${fn}">${esc(trTxt(kn))}</button></div>`;
-    if (!mapOk()) return trkLineSvg(id, d) + kasten('Karte von OpenStreetMap: Der Kartendienst erfährt deine IP-Adresse und den Kartenausschnitt.', 'Karte laden', 'mapSet(true)');
+    if (!mapOk()) return trkLineSvg(id, d);
     if (mapCur !== id) { mapCur = id; mapFail = false; mapBad = {}; } /* andere Fahrt: ein neuer Versuch */
     if (mapFail || mapOffline()) return trkLineSvg(id, d) + kasten('Die Karte ist gerade nicht erreichbar.', 'Erneut versuchen', 'mapRetry()');
     const rec = trkC[id]; /* trkDec baut d bei jedem Zeichnen neu: am gespeicherten Satz erkennen, ob es dieselbe Strecke ist */
@@ -134,16 +136,18 @@ function mapBlock(id, d){
 /* Einstellungen → Datenschutz: Schalter für die Karte (Aufruf aus privSettings, 26) */
 function mapSettings(){
   const on = mapOk();
-  return `<div id="fx-map"><p class="mt-4 text-sm font-semibold">Karte im Logbuch</p><p class="mt-1 text-sm">Wenn du es erlaubst, zeigt das Logbuch deine Fahrten auf einer Karte von <a class="underline" target="_blank" rel="noopener" href="https://www.openstreetmap.org">OpenStreetMap</a>. Dabei erfährt der Kartendienst deine IP-Adresse und den Kartenausschnitt. Ohne Zustimmung lädt die App keine Karte und zeigt nur die Streckenlinie.</p>
+  return `<div id="fx-map"><p class="mt-4 text-sm font-semibold">Karte im Logbuch</p><p class="mt-1 text-sm">Die Karte im Logbuch kommt von <a class="underline" target="_blank" rel="noopener" href="https://www.openstreetmap.org">OpenStreetMap</a>. Dabei erfährt der Kartendienst deine IP-Adresse und den Kartenausschnitt. Hier kannst du sie abschalten.</p>
     <div id="mapChips" class="mt-3 flex flex-wrap gap-2">${chip('Karte anzeigen', on, 'mapSet(true)')}${chip('Keine Karte', !on, 'mapSet(false)')}</div></div>`;
 }
-/* „Wusstest du schon?“, Neuigkeiten und Suche: zur Karte der letzten Fahrt mit Strecke (Knopf „Karte laden“ bzw. die Karte selbst).
-   Zuerst wie dykTrack zum Abschnitt der Strecke. Die Strecke kommt erst aus IndexedDB: Sobald Knopf oder Karte gezeichnet sind
-   und die Fahrtseite noch offen ist, dorthin blättern und hervorheben */
+/* „Wusstest du schon?“, Neuigkeiten und Suche: zur Karte der letzten Fahrt mit Strecke (die Karte selbst bzw. der Kasten
+   „Erneut versuchen“). Zuerst wie dykTrack zum Abschnitt der Strecke. Die Strecke kommt erst aus IndexedDB: Sobald Karte oder
+   Kasten gezeichnet sind und die Fahrtseite noch offen ist, dorthin blättern und hervorheben. Karte abgeschaltet: Es bleibt beim
+   Abschnitt der Strecke */
+const mapDykDa = () => [...(S.man || []), ...(S.arch || [])].some(q => q && !q.in); /* es gibt eine Fahrt draußen (ob ihre Strecke abgelegt ist, weiß erst IndexedDB) */
 function mapDyk(){
   const R = typeof lbRides === 'function' ? lbRides() : [], a = R.find(q => !q.in && trkC[q.id] && trkC[q.id] !== 'busy' && trkC[q.id].la) || R.find(q => !q.in) || R[0];
   if (!a) { navGo('logbook'); return; }
-  lbOpenRide(a.id); dykFocus('fx-trk'); let n = 0;
+  lbOpenRide(a.id); dykFocus('fx-trk'); if (!mapOk()) return; let n = 0;
   const go = () => { try {
     if (pg !== 'lb-ride' || lbSel !== a.id) return; const el = document.getElementById('map-ask') || document.getElementById('map-box'); if (!el) { if (n++ < 20) setTimeout(go, 100); return; }
     el.scrollIntoView({block:'center'}); const f = el.querySelector('button'); if (f && el.id === 'map-ask') f.focus({preventScroll:true});

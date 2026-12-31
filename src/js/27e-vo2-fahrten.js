@@ -276,6 +276,7 @@ function vo2rTodo(){
 const vo2rGmBusy = () => (typeof mmFill !== 'undefined' && mmFill && mmFill.run) || (typeof impMm !== 'undefined' && !!impMm) || (typeof impBusy !== 'undefined' && impBusy);
 async function vo2rFillGo(){
   if ((vo2rFill && vo2rFill.run) || typeof gmRide !== 'function' || !gmMode() || vo2rGmBusy()) return;
+  if (typeof trkAutoHolt === 'function' && trkAutoHolt()) { await trkAutoWarte(); if ((vo2rFill && vo2rFill.run) || typeof gmRide !== 'function' || !gmMode() || vo2rGmBusy()) return; } /* nie zwei Garmin-Abrufe zugleich: den einen laufenden Hintergrundabruf (27b) abwarten */
   const all = vo2rTodo(), L = all.slice(0, VO2RF.max); if (!L.length) return;
   const F = vo2rFill = {run:1, i:0, n:L.length, more:all.length - L.length, ok:0, v:0, fail:0, wait:0, err:'', stop:0}; render(); let tries = 0;
   try {
@@ -283,6 +284,7 @@ async function vo2rFillGo(){
       if (F.stop || !gmMode()) break; const a = L[k];
       try {
         const {r} = await gmRide({id:a.gid, n:a.n || ''}); tries = 0;
+        try { if (typeof trkNach === 'function') trkNach(a.id, r, a.in); } catch (er) { elog(er); } /* Strecke gleich mit ablegen, kein zweiter Abruf */
         if (!vo2rHas(a.id)) { const rec = vo2rKeep({id:a.id, day:a.day, in:a.in}, r); if (!rec) vo2rAll()[a.id] = {d:a.day, x:'nodata', ...(a.in ? {in:1} : {})}; else if (!rec.x && rec.s) F.v++; }
         F.ok++;
       } catch (e) {

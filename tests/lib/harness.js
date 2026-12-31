@@ -4,9 +4,10 @@
    - Die Uhr steht still (Standard: Mittwoch, 11.11.2026, 9:30 Ortszeit) und lässt sich gezielt vorstellen.
    - Zufall ist reproduzierbar, Aufrufe an fremde Adressen sind gesperrt, Downloads werden nur mitgeschrieben.
    - Die App läuft als "about:srcdoc": Update-Prüfung, Statistik, Service Worker und Garmin-Web sind dadurch aus.
+   - Die Karte im Logbuch (F90) ist in der App standardmäßig an. Echte Kacheln lädt trotzdem kein Test: siehe KARTE weiter unten.
    Vergleichsstände (Snapshots) liegen in tests/snapshots/<datei>.json und werden mit tests/serve.py geschrieben. */
 'use strict';
-const R = window.R = {tests:[], snaps:{}, fresh:{}, used:{}, update:false, file:'', results:[]};
+const R = window.R = {tests:[], snaps:{}, fresh:{}, used:{}, update:false, file:'', results:[], netz:[], netzN:0, starts:0};
 const NOW0 = new Date(2026, 10, 11, 9, 30, 0).getTime();
 const at = (y, m, d, h = 9, mi = 30) => new Date(y, m - 1, d, h, mi, 0).getTime();
 
@@ -46,6 +47,26 @@ async function snap(file, key, value){
   if (A !== B) throw new Fail(`Abweichung bei "${file} › ${key}" ${firstDiff(A, B)}`);
 }
 
+/* ---------- Karte (F90): nie echte Kacheln ----------
+   Die Karte ist standardmäßig an, jede Fahrtseite mit GPS würde also Kacheln bei tile.openstreetmap.org anfragen. Das verhindert
+   nur diese Stelle, für alle Tests, doppelt:
+   1. Richtlinie des Rahmens (KARTE_CSP, als <meta> vor der App): Bilder nur von der Testseite, eingebettet (data:, blob:) oder vom
+      eigenen Rechner. Jede andere Bildadresse lehnt der Browser ab, bevor eine Anfrage entsteht, auch wenn ein Test mapUrl
+      zurücksetzt. Abgelehnte Adressen stehen in __csp.
+   2. boot ersetzt mapUrl durch ein eingebettetes Bild und zählt die Aufrufe in __kacheln. Die echte Funktion bleibt als
+      __mapUrlEcht erreichbar, nur um die Adresse zu prüfen, nie als Bildquelle. Tests dürfen mapUrl weiter ersetzen (kaStub).
+      Das gilt nach jedem Laden des Rahmens, auch wenn sich die App im Test selbst neu lädt.
+   Gegenprobe nach jedem Test (runAll) und vor jedem neuen Rahmen (boot): kartenNetz liest das Browser-Protokoll des Rahmens und
+   __csp. Steht dort der Kartendienst, schlägt der Test fehl. Abschalten der Karte im Test: boot({store:{'relentless.karte.ok':'0'}}). */
+const KARTE_BILD = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const KARTE_CSP = `img-src 'self' ${location.origin} data: blob: http://127.0.0.1:* http://localhost:*`;
+function kartenNetz(){
+  try {
+    const f = document.getElementById('app-frame'), w = f && f.contentWindow; if (!w) return [];
+    return w.performance.getEntriesByType('resource').map(e => e.name).concat((w.__csp || []).map(u => 'abgelehnt: ' + u)).filter(n => /openstreetmap/i.test(n));
+  } catch (e) { return ['Protokoll nicht lesbar: ' + (e && e.message)]; }
+}
+
 /* ---------- App im Rahmen starten ---------- */
 let SRC = null, bootN = 0;
 /* Eindeutig je Laden der Testseite: IndexedDB-Namen früherer Läufe (z. B. Sicherungs-Spiegel) dürfen nie gefunden werden */
@@ -65,6 +86,7 @@ function PRELUDE(cfg){
   try { const op = w.indexedDB.open.bind(w.indexedDB); w.indexedDB.open = (n, v) => op('relentless-test-' + cfg.n + '-' + n, v); } catch (e) {}
   w.__errs = []; w.addEventListener('error', e => w.__errs.push(String(e.message || e)));
   w.addEventListener('unhandledrejection', e => w.__errs.push('Promise: ' + String(e.reason && e.reason.message || e.reason)));
+  w.__csp = []; w.document.addEventListener('securitypolicyviolation', e => w.__csp.push(String(e.blockedURI))); /* von KARTE_CSP abgelehnte Bilder */
   const of = w.fetch.bind(w); w.fetch = (u, o) => { let url; try { url = new URL(typeof u === 'string' ? u : u.url, document.baseURI); } catch (e) { return Promise.reject(e); }
     if (url.origin !== cfg.origin) return Promise.reject(new TypeError('Netz im Test gesperrt: ' + url.origin)); return of(u, o); };
   w.__downloads = []; const blobs = new Map(), cu = w.URL.createObjectURL.bind(w.URL);
@@ -74,11 +96,15 @@ function PRELUDE(cfg){
 }
 /* Startet eine frische App. store: Inhalt des Speichers (z. B. von einem früheren Lauf), now: Uhrzeit */
 async function boot({now = NOW0, store = null} = {}){
-  const html = await appSource(), n = ++bootN;
-  const pre = `<base href="${new URL('../public/', location.href).href}"><script>(${PRELUDE.toString()})(${JSON.stringify({now, store, n:RUN + '-' + n, origin:location.origin})});<\/script>`;
+  const html = await appSource(), n = ++bootN; R.starts++;
+  const pre = `<meta http-equiv="Content-Security-Policy" content="${KARTE_CSP}"><base href="${new URL('../public/', location.href).href}"><script>(${PRELUDE.toString()})(${JSON.stringify({now, store, n:RUN + '-' + n, origin:location.origin})});<\/script>`;
+  R.netz.push(...kartenNetz()); /* Rahmen des vorigen Starts prüfen, bevor er verschwindet */
   const old = document.getElementById('app-frame'); if (old) old.remove();
   const f = document.createElement('iframe'); f.id = 'app-frame'; f.title = 'App unter Test';
-  await new Promise((res, rej) => { f.onload = res; f.onerror = rej; f.srcdoc = html.replace('<head>', '<head>' + pre); document.getElementById('stage').appendChild(f); });
+  /* Karte: Nach jedem Laden des Rahmens liefert mapUrl nur noch das eingebettete Bild (siehe KARTE oben), auch wenn die App sich
+     im Test selbst neu lädt (z. B. nach „Alles wiederherstellen“). Fehlt mapUrl, bricht der Start laut ab */
+  const karteAus = () => f.contentWindow.eval(`window.__kacheln = []; window.__mapUrlEcht = mapUrl; mapUrl = (z, x, y) => { __kacheln.push(z + '/' + x + '/' + y); return ${JSON.stringify(KARTE_BILD)}; }`);
+  await new Promise((res, rej) => { f.addEventListener('load', () => { try { karteAus(); res(); } catch (e) { rej(e); } }); f.onerror = rej; f.srcdoc = html.replace('<head>', '<head>' + pre); document.getElementById('stage').appendChild(f); });
   const w = f.contentWindow;
   const app = {w, f,
     /* Ausdruck im globalen Bereich der App auswerten (sieht auch const/let wie S) */
@@ -131,8 +157,11 @@ async function runAll({update = false, only = null} = {}){
   for (const t of R.tests) {
     if (only && !only.test(t.file + ' ' + t.name)) continue;
     const li = document.createElement('li'); li.textContent = `${t.file} › ${t.name} …`; list.appendChild(li);
-    const s0 = performance.now(); let err = null;
+    const s0 = performance.now(); let err = null; R.netz = [];
     try { await t.fn(); } catch (e) { err = e; }
+    /* Karte: Ging in diesem Test etwas an den Kartendienst (oder wurde es erst vom Browser abgelehnt), ist der Test nicht bestanden */
+    R.netz.push(...kartenNetz()); R.netzN += R.netz.length;
+    if (R.netz.length && !err) err = new Fail('Kartendienst im Test angefragt (kein Test darf echte Kacheln laden): ' + R.netz.slice(0, 3).join(' | '));
     const ms = Math.round(performance.now() - s0), res = {file:t.file, name:t.name, ok:!err, ms, msg:err ? String(err instanceof Fail ? err.message : (err && err.stack) || err) : ''};
     R.results.push(res); li.className = res.ok ? 'ok' : 'bad';
     li.textContent = `${res.ok ? '✓' : '✗'} ${t.file} › ${t.name} (${ms} ms)`;
@@ -155,7 +184,7 @@ async function runAll({update = false, only = null} = {}){
   const bad = R.results.filter(r => !r.ok).length, n = R.results.length;
   sum.textContent = `${n - bad} von ${n} bestanden${bad ? `, ${bad} fehlgeschlagen` : ''}${update ? ' · Vergleichsstände neu geschrieben' : ''} · ${(Math.round(performance.now() - t0) / 1000).toFixed(1)} s`;
   sum.className = bad ? 'bad' : 'ok';
-  return {passed:n - bad, failed:bad, results:R.results};
+  return {passed:n - bad, failed:bad, results:R.results, starts:R.starts, kartendienst:R.netzN};
 }
 
 /* ---------- Bildschirmfotos für Berichte ----------

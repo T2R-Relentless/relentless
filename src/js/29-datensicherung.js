@@ -133,7 +133,7 @@ async function exportPlans(cloud){
   save(); const raw = bkRaw(!!S.bkKey); if (storeErr || !raw.state) raw.state = JSON.stringify(S); if (!bkPlansOf(raw.lib) && !S.p) return;
   const body = {app:'relentless', v:4, exported:new Date().toISOString(), active:(readLib().active || null), state:JSON.parse(raw.state || 'null'), lib:JSON.parse(raw.lib || 'null'), side:raw.side, plans:Object.values(readLib().plans)};
   /* F25 (v4): Streckendaten aus IndexedDB, abschaltbar (S.bkTrk === false). Ältere Sicherungen (v1–v3) haben kein trk und laden wie bisher. */
-  if (S.bkTrk !== false && typeof trkAll === 'function') { try { const t = await trkAll(); if (Object.keys(t).length) body.trk = t; } catch (e) { elog(e); } }
+  if (S.bkTrk !== false && typeof trkAll === 'function') { try { const t = await trkAll(); Object.keys(t).forEach(k => { if (t[k] && !t[k].n && t[k].x === 2) delete t[k]; }); /* Merker „hier nicht ladbar“ gilt nur für dieses Gerät */ if (Object.keys(t).length) body.trk = t; } catch (e) { elog(e); } }
   const data = new TextEncoder().encode(JSON.stringify(body));
   try { await bkSave('relentless-sicherung-' + iso(0) + '.json', data, cloud); track('sicherung-gespeichert'); impMsg = 'Sicherung gespeichert: Pläne, Einstellungen und Fahrten' + (S.bkKey ? ', mit Garmin-Schlüssel' : '') + '.' + (bkHgHat() ? ' Die Datei enthält deine Gesundheitswerte aus Garmin.' : '') + (S.nz && typeof S.nz === 'object' && Object.keys(S.nz).length ? ' Sie enthält auch deine Notizen aus dem Logbuch.' : ''); S.bkAt = Date.parse(body.exported) || Date.now(); /* gleich dem Zeitstempel der Datei, damit bkAgeNote sie nicht als älter einstuft */ S.bkChg = 0; S.bkEx = bkExeN(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { elog(e); } }
   catch (e) { impMsg = e && e.code === 'declined' ? '' : 'Sicherung nicht möglich.'; }
@@ -147,8 +147,9 @@ function importPlans(inp){
   } catch (e) { impMsg = (e && e.message) || 'Die Datei ist keine gültige Relentless-Sicherung.'; } inp.value = ''; render(); };
   r.readAsText(f);
 }
-/* F25: Streckendaten aus einer Sicherung (v4) ablegen, vorhandene Spuren bleiben */
-async function bkTrkIn(o){ if (!o || !o.trk || typeof trkPut !== 'function') return 0; let n = 0; for (const [id, r] of Object.entries(o.trk)) { if (r && typeof r === 'object' && r.v === 1) { try { await trkPut(id, r); trkC[id] = r; n++; } catch (e) { elog(e); } } } return n; }
+/* F25: Streckendaten aus einer Sicherung (v4) ablegen. Ein Satz ohne Strecke (n 0: Merker oder nur Leistungslinie) überschreibt keine
+   vorhandene Strecke; der Merker x 2 („auf jenem Gerät nicht ladbar“) wird nicht übernommen */
+async function bkTrkIn(o){ if (!o || !o.trk || typeof trkPut !== 'function') return 0; let n = 0; for (const [id, r] of Object.entries(o.trk)) { if (r && typeof r === 'object' && r.v === 1) { try { if (!r.n) { if (r.x === 2) continue; const alt = await trkGetDb(id); if (alt && alt.n) continue; } await trkPut(id, r); trkC[id] = r; n++; } catch (e) { elog(e); } } } return n; }
 function bkAddPlans(){
   const o = bkImp.o; bkImp = null; bkPre('Vor dem Laden einer Sicherung'); bkTrkIn(o).catch(e => elog(e));
   const lib = readLib(); let n = 0; o.plans.forEach(e => { if (e && e.snap && e.snap.p && e.snap.p.goal) { hkMigP(e.snap.p); const id = uid(); lib.plans[id] = {id, name:String(e.name || planName(e.snap.p)).slice(0, 60), created:e.created || Date.now(), updated:Date.now(), snap:e.snap}; n++; } });

@@ -34,6 +34,7 @@ try { if (aeRun()) render(); } catch (e) { elog(e); } /* F42: kleine Entlastunge
 try { dfxRun(); } catch (e) { elog(e); } /* F59: Auswertung der letzten Fahrt beim Öffnen */
 try { document.addEventListener('visibilitychange', () => { if (!document.hidden) aeAfter(); }); } catch (e) { elog(e); }
 gmAuto();
+try { trkAuto(); } catch (e) { elog(e); } /* fehlende Strecken still nachladen (27b) */
 hgAuto(); /* F55: Gesundheitswerte, nur mit Zustimmung */
 try { trInit(); } catch (e) { elog(e); }
 try { gtInit(); } catch (e) { elog(e); }
