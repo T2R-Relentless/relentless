@@ -353,7 +353,7 @@ function coDaAuNz(){
 /* Ereignistag oder Tag davor (AU-16) */
 function coDaAuEvent(pk){
   const p = S.p, t = iso(0), t1 = iso(1), ev = d => !!d && (d === t || d === t1);
-  return !!(pk._i.evDay || (p.goal === 'event' && ev(p.eventDate)) || (p.subs || []).some(s => s && ev(s.date)));
+  return !!(pk._i.evDay || (p.goal === 'event' && ev(p.eventDate)) || (zwrEvTag(p, t) && !(zwrAkt(p).some(s => s.date === t) && zwrRatHeute()) /* F91: kein Eventtag, solange die App vom Zwift-Rennen abrät */) || zwrEvTag(p, t1));
 }
 /* Auswahl des Tages (AU-13 bis AU-16). Ergebnis {k, …} oder null. Merkt nichts; coDaAuMerk hält die Anzeige fest. */
 function coDaAuWahl(pk, r){

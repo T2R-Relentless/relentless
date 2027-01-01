@@ -550,7 +550,7 @@ const cbfVglDoppelt = b => (b.key === 'vgl.iv' ? [4, 6] : [3, 5]).includes(b.nur
 function cbfPause(){ const T = [...new Set(rideAll().map(q => q.day || (q.ts || '').slice(0, 10)).filter(d => d && d <= iso(0)))].sort(); return T.some((d, i) => i > 0 && cbfAlter(d) <= 21 && ddiff(T[i - 1], d) > 7); }
 function cbfLage(D){
   const {pk, r, p} = D, I = pk._i, t = iso(0), Ev = cbfAev(p), o = {aus:false, wen:false, taper:false, nachEv:'', frei:() => true};
-  if (!r || r.calm || /^R[0-3]/.test(r.id) && !/^R10/.test(r.id) || ['VL4', 'R4p', 'EV'].includes(r.id) || I.evDay || I.ill.lv || I.ill.inj || (p.subs || []).some(s => s && s.date === t)) { o.aus = true; return o; }
+  if (!r || r.calm || /^R[0-3]/.test(r.id) && !/^R10/.test(r.id) || ['VL4', 'R4p', 'EV'].includes(r.id) || I.evDay || I.ill.lv || I.ill.inj || zwrEvTag(p, t)) { o.aus = true; return o; }
   o.wen = /^R(4[abc]|5|6|7|7p)$/.test(r.id) || !!aeHeute();
   o.taper = !!I.taper || Ev.some(s => s.prio === 'A' && s.date > t && ddiff(t, s.date) <= 14);
   o.nachEv = (Ev.filter(s => s.date < t && ddiff(s.date, t) <= 7).pop() || {}).date || '';

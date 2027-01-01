@@ -4,7 +4,7 @@
 
 /* Alle Zahlen der Seite an einer Stelle. R: formRows, je Seite genau einmal geholt */
 function psSaiD(p, R){
-  const heute = iso(0), E = (p.subs || []).filter(s => s.date && s.date < p.eventDate).map(s => ({name:s.name, date:s.date, prio:s.prio || 'C', dist:+s.dist || 0, hm:+s.hm || 0}))
+  const heute = iso(0), E = zwrOhne(p).filter(s => s.date && s.date < p.eventDate).map(s => ({name:s.name, date:s.date, prio:s.prio || 'C', dist:+s.dist || 0, hm:+s.hm || 0}))
     .concat([{name:p.eventName || '', date:p.eventDate, prio:'A', main:true, dist:+p.dist || 0, hm:+p.hm || 0}]).sort((a, b) => a.date.localeCompare(b.date)).map(e => ({...e, n:egTage(e.date)}));
   const ph = phases(p), bis = addD(p.start, ph[ph.length - 1].to * 7 - 1), voll = bis >= p.eventDate, ende = voll ? p.eventDate : bis; /* höchstens 52 Wochen geplant: danach weder Phasen noch Fitness */
   const rows = (R ? R.rows : []).filter(r => r.day >= p.start && r.day <= ende).map(r => r.day === p.eventDate ? {...r, ctl:r.ctl0} : r) /* letzter Punkt: Stand am Start, wie auf der Event-Karte */, wert = d => { const r = rows.find(x => x.day === d); return r ? Math.round(r.ctl) : null; };
@@ -58,9 +58,10 @@ function psNote(p){
 }
 /* Seite „Saison und Events“ */
 function psSaison(p){
+  if (p && p.start && p.goal !== 'event') return zwrSaisonUi(p).replace('panel mt-4 p-4', 'panel p-4'); /* F91: Pläne ohne Event-Ziel tragen hier nur Zwift-Rennen ein */
   if (!p || p.goal !== 'event' || !p.start || !p.eventDate) return egOhneStrecke('');
   let R = null; try { R = formRows(p); } catch (e) { elog(e); }
-  const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = psNote(p), hat = (p.subs || []).length > 0;
+  const D = psSaiD(p, R), nx = D.kom[0], T = n => n === 0 ? 'Heute' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`, P = t => `<p class="mt-2 text-xs" style="color:var(--mute)">${t}</p>`, note = psNote(p), hat = zwrOhne(p).length > 0;
   const kach = egKachel([nx && !nx.main ? ['Nächstes Event', T(nx.n)] : null, ['Hauptevent', D.main.n < 0 ? 'vorbei' : T(D.main.n)], ['Events geplant', D.kom.length]]);
   const fit = D.rows.length ? `${D.w0 != null || D.w1 != null ? `<p class="mt-2 text-sm" style="text-wrap:balance">${[D.w0 != null && D.main.n > 0 ? `<span>Fitness heute <b>${D.w0}</b></span>` : '', D.w1 != null ? `<span>am Start des Hauptevents <b>${D.w1}</b></span>` : ''].filter(Boolean).join(' · ')}</p>` : ''}${D.w1 != null ? `<p class="ps-xs" data-noi18n>${evFit0T()}</p>` : ''}
     ${P(D.src === 'rides' ? [D.ist.length > 1 ? 'Durchgezogen: aus deinen Fahrten.' : '', D.plan.length > 1 ? 'Gestrichelt: wenn du wie geplant trainierst.' : ''].filter(Boolean).join(' ') : 'Aus dem Plan geschätzt, noch nicht aus deinen Fahrten.')}${D.sinkt ? P('Vor dem Event sinkt die Fitness absichtlich: Du wirst frischer.') : ''}` : '';
@@ -74,7 +75,7 @@ function psSaison(p){
     ${D.alt.length ? `<details class="eg-dt"><summary>Vergangene Events (${D.alt.length})</summary><div class="ps-li">${D.alt.map(psEvZeile).join('')}</div></details>` : ''}
     ${note ? `<div class="mt-3">${note}</div>` : ''}
     ${infoK('Was bedeuten A, B und C?', 'A-Event: Tapering davor, eine Woche Regeneration danach. B-Rennen: 2 bis 3 Tage Mini-Tapering davor, 1 bis 2 Tage Erholung danach. C-Rennen: kein Tapering, du fährst es als hartes Training. In der Woche eines Rennens ersetzt es den Long Ride.')}
-    <button class="ghost mt-3" style="min-height:44px" onclick="editSubs()">${hat ? 'Events bearbeiten' : 'Events hinzufügen'}</button></section>`;
+    <button class="ghost mt-3" style="min-height:44px" onclick="editSubs()">${hat ? 'Events bearbeiten' : 'Events hinzufügen'}</button></section>${zwrSaisonUi(p)}`;
 }
 
 /* ---------- F81, Teil B: Plan-Check als Grafik ----------

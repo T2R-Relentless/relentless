@@ -111,7 +111,7 @@ function foMeilen(p, D){
   let tn = 0; try { tn = (testWeeks(p) || []).filter(w => w >= cw).sort((a, b) => a - b)[0] || 0; } catch (e) { elog(e); }
   let rn = 0; for (let w = cw + 1; w <= tot; w++) { const o = D.out[w - 1]; if (o && o.kurz && !o.tp) { rn = w; break; } }
   const lr = maxL ? (S.arch || []).filter(a => a.d >= (p.startDate || p.start) && a.sec >= .9 * maxL * 60).sort((a, b) => a.d.localeCompare(b.d))[0] : null;
-  const subs = ev ? (p.subs || []).filter(s => s.date && s.date < p.eventDate) : [], sp = subs.filter(s => s.date < today).sort((a, b) => b.date.localeCompare(a.date))[0], sn = subs.filter(s => s.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const subs = ev ? zwrOhne(p).filter(s => s.date && s.date < p.eventDate) : [], sp = subs.filter(s => s.date < today).sort((a, b) => b.date.localeCompare(a.date))[0], sn = subs.filter(s => s.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   const left = tot - cw + 1;
   M.push(['Erste Einheit erledigt', r1 && r1.w, 'Erste Einheit erledigen', left > 0 ? 'diese Woche' : null]);
   M.push(['Erste Woche mit mindestens 80 %', r2 && r2.w, 'Erste Woche mit mindestens 80 %', left > 0 ? 'diese Woche' : null]);

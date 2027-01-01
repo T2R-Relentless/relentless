@@ -51,6 +51,7 @@ const CO_KERN = {
   /* „Geht heute nicht“ übernommen: die Einheit liegt jetzt an einem anderen Tag */
   awVerl:[['Heute frei. {titelV} steht jetzt am {tagV}.', 'Day off today. {titelV} is now on {tagV}.'], ['Heute frei. Die Einheit steht jetzt am {tagV}.', 'Day off today. The session is now on {tagV}.']],
   ev:[['Heute ist dein Event. Fahr dein eigenes Tempo.', 'Today is your event. Ride your own pace.']],
+  evZw:[['Heute ist dein Zwift-Rennen.', 'Today is your Zwift race.']], /* F91 */
   evVor:[['Morgen ist dein Event. Heute nur kurz aktivieren.', 'Your event is tomorrow. Just a short activation today.']],
   /* Sicherheitsregeln: Der Kernsatz ist die Anweisung (4.1), fest und ohne Varianten (3.3) */
   R0k0:[['Du bist krank gemeldet. Heute ist Ruhetag.', "You logged that you're ill. Today is a rest day."]],
@@ -98,7 +99,7 @@ const CO_KERN = {
    weitere Einträge sind Ausweichsätze (zu lang, Wert fehlt) und zugleich die Abwechslung, wenn gestern derselbe Satz stand. */
 const CO_KERN_VAR = ['ok', 'r5a', 'rt', 'r10a', 'tp'];
 /* 3.3: Sicherheitstexte wiederholen sich wörtlich (krank, erkältet, Schmerzen, Pause, Überlastung, Gewitter, Hitze, Puls-Hinweis) */
-const coKernFest = lg => /^R0|^R4p/.test(lg) || ['R1', 'R2', 'R3', 'R8', 'VL4', 'ev', 'evVor'].includes(lg);
+const coKernFest = lg => /^R0|^R4p/.test(lg) || ['R1', 'R2', 'R3', 'R8', 'VL4', 'ev', 'evZw', 'evVor'].includes(lg);
 const CO_KERN_MAX = 15;
 const CO_KERN_WOCHE = /Alles im Plan|läuft nach Plan/, CO_KERN_NEUTRAL = /Der Plan läuft normal weiter\.$/;
 /* Tabelle und Werte für den Kernsatz der Regel */
@@ -119,7 +120,7 @@ function coKernLage(pk, r){
   if (I.act && I.act.aw && !(e && I.done)) return !e && I.act.j != null ? 'awVerl' : I.act.aw === 'frei' || !e ? 'awFrei' : 'awKurz'; /* abgehakt: „Erledigt für heute“ (weiter unten) */
   if (!e) return ['tired', 'heavy'].includes(pk.befinden) ? 'rtMuede' : pk.kraft ? 'rtKraft' : 'rt';
   if (I.done) return pk.naechste ? 'done' : 'doneR';
-  if (r.id === 'EV') return e.vortag ? 'evVor' : 'ev';
+  if (r.id === 'EV') return e.vortag ? 'evVor' : (S.plan && (S.plan[todayIdx()] || {}).zw) ? 'evZw' : 'ev'; /* F91: eigener Satz am Zwift-Renntag */
   if (r.id === 'TP') return 'tp';
   if (r.id === 'R10a') return 'r10a';
   /* 3.4: Bezug auf gestern, höchstens ein Halbsatz und nur aus Tatsachen der App */
@@ -443,7 +444,7 @@ function coAwSet(pk, r, fahrt){
   /* „Richtig Bock“: nicht im ruhigen Modus, nicht bei Puls-Hinweis, Morgenwerten, automatischer Entlastung, R6, R7, Wetterwarnung,
      Eventtag, nicht nach einer übernommenen Planänderung (2.14). In Erholungswoche, Tapering, am harten Tag und vor dem
      Fitness-Check nennt der Coach statt eines Angebots, warum heute der Plan reicht. */
-  out.bock = pos && coAwFitArt() === 'bock' ? true : pos && !r.calm && !r.hs && !r.auto && !I.hs && !I.evDay && !e.eventTag && !I.act && !I.xAd && ['OK', 'R5a', 'R5f', 'R10a', 'TP', 'R9'].includes(r.id);
+  out.bock = pos && coAwFitArt() === 'bock' ? true : pos && !r.calm && !r.hs && !r.auto && !I.hs && !I.evDay && !e.eventTag && !(x.zw && zwrRatHeute()) /* F91: kein „Richtig Bock“, solange die App vom Zwift-Rennen abrät */ && !I.act && !I.xAd && ['OK', 'R5a', 'R5f', 'R10a', 'TP', 'R9'].includes(r.id);
   out.k = pos ? ['bereit', out.bock ? 'bock' : null, 'anders'].filter(Boolean) : out.alle.length <= 3 ? out.alle.slice() : ['anders'];
   return out;
 }

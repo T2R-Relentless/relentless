@@ -81,7 +81,7 @@ function coPack(){
   const p = S.p; if (!p || !S.plan || !hasStarted(p)) return null;
   const L = lang(), t = todayIdx(), today = iso(0), x = S.plan[t] || REST, o = pOrig(S.plan, t) || x, c = S.coach || {};
   const ph = (() => { try { return phases(p); } catch (e) { elog(e); return []; } })(), P = ph.find(q => S.wk >= q.from && S.wk <= q.to) || ph[ph.length - 1] || {};
-  const ride = x.m > 0 && x.t !== 'rest', evDay = x.t === 'race' || /^(Eventtag|Aktivierung)/.test(x.n || ''), ev = p.goal === 'event' && p.eventDate;
+  const ride = x.m > 0 && x.t !== 'rest', evDay = (x.t === 'race' && !(x.zw && zwrRatHeute()) /* F91: kein Eventtag, solange die App vom Zwift-Rennen abrät */) || /^(Eventtag|Aktivierung)/.test(x.n || ''), ev = p.goal === 'event' && p.eventDate;
   const evTy = (() => { try { const r = evProfile(p); return r && r.race ? 'race' : null; } catch (e) { elog(e); return null; } })(); /* Rennen oder allgemein Event, nicht nach Gelände */
   /* Form und Fitness aus der Formkurve (vzRows), Zahlen bleiben im Paket */
   let form = null; try { const R = vzRows(); if (R) { const at = d => R.rows.find(r => r.day === d); const a = at(today), m = at(iso(1)), b28 = at(iso(-28)), b56 = at(iso(-56)), e = ev ? at(p.eventDate) : null;
@@ -100,7 +100,7 @@ function coPack(){
   let kraft = ''; try { const sw = typeof strWeek !== 'undefined' ? strWeek : null, {sm, mb} = sickMaps(p, S.wk, S.plan); /* F48 */ try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); } kraft = sm[t] ? 'str' : mb[t] ? (mb[t].n === 'Mobilität' ? 'mob' : 'stab') : ''; } catch (e) { elog(e); }
   const nx = (() => { try { const y = t < 6 ? S.plan[t + 1] : genWeek(p, Math.min(S.wk + 1, ph.length ? ph[ph.length - 1].to : S.wk + 1))[0]; return y && y.m > 0 && y.t !== 'rest' ? {titel:y.n, dauerMin:Math.round(y.m / 5) * 5, t:y.t, lo:y.lo, hi:y.hi} : null; } catch (e) { elog(e); return null; } })();
   const hard = ride && (HARD.includes(x.t) || x.t === 'test' || x.t === 'race'), long = ride && (x.t === 'long' || x.m >= 150);
-  const indoor = /indoor/.test(x.vk || '') || /Rolle/.test(x.n || '');
+  const indoor = /indoor/.test(x.vk || '') || /Rolle/.test(x.n || '') || !!x.zw; /* F91: ein Zwift-Rennen läuft auf der Rolle */
   const rec = (() => { try { return !!((p.recW || []).includes(S.wk) || recWk(p, S.wk) || P.rec); } catch (e) { elog(e); return false; } })();
   return {v:1, sprache:L, vorname:(c.name || '').trim() || null, ton:CO_TON.includes(c.ton) ? c.ton : 'kumpel', wochentag:CO_WD[t], tagesart:ride ? 'training' : 'ruhetag',
     krankOderVerletzt:!!(ill.lv || ill.inj || x.feel === 'inj'), datentage:dt,

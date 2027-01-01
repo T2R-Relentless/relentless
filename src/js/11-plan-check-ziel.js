@@ -13,11 +13,11 @@ function planStats(p){
   const ph = phases(p), tot = ph[ph.length - 1].to, tpS = (ph.find(x => x.key === 'taper') || {from:tot + 1}).from; let sum = 0, n = 0, maxL = 0, maxL10 = 0, wkT = 0, weT = 0, L2 = 0; const wm = []; /* F68: geplante Minuten je Woche für die Saison-Skyline (Fortschritt) */
   for (let w = 1; w <= tot; w++) {
     const pl = genWeek(p, w, true), k = (ph.find(x => w >= x.from && w <= x.to) || {}).key, ev = x => /^(Eventtag|Deine Zieltour)/.test(x.n || '');
-    wm[w] = pl.reduce((q, x) => q + (ev(x) || x.sub ? 0 : x.m || 0), 0); /* ohne Eventtag und Zwischenevent, die Fahne kennzeichnet das Event */
+    wm[w] = pl.reduce((q, x) => q + (ev(x) || (x.sub && !x.zw /* F91: ein Zwift-Rennen ist Training der Woche */) ? 0 : x.m || 0), 0); /* ohne Eventtag und Zwischenevent, die Fahne kennzeichnet das Event */
     if (k !== 'taper' && w > 1) { sum += pl.reduce((q, x) => q + (x.m || 0), 0); n++; }
     pl.forEach(x => { if (x.t === 'long' && !ev(x)) { maxL = Math.max(maxL, x.m); if (w < tpS && w >= tpS - 10) maxL10 = Math.max(maxL10, x.m); } });
     /* Paket C, Punkt 4: stärkste Woche und stärkstes Wochenende (Sa + So) vor dem Tapering */
-    if (k !== 'taper' && w < tpS) { const T = pl.map(x => ev(x) || x.sub ? 0 : tss(x)); wkT = Math.max(wkT, T.reduce((q, v) => q + v, 0)); weT = Math.max(weT, T[5] + T[6]); if (w >= tpS - 10) for (let j = 0; j < 6; j++) { const a = pl[j], b = pl[j + 1]; if (a && b && a.m >= 120 && b.m >= 120 && !ev(a) && !ev(b)) L2 = Math.max(L2, a.m + b.m); } }
+    if (k !== 'taper' && w < tpS) { const T = pl.map(x => ev(x) || (x.sub && !x.zw) ? 0 : tss(x)); wkT = Math.max(wkT, T.reduce((q, v) => q + v, 0)); weT = Math.max(weT, T[5] + T[6]); if (w >= tpS - 10) for (let j = 0; j < 6; j++) { const a = pl[j], b = pl[j + 1]; if (a && b && a.m >= 120 && b.m >= 120 && !ev(a) && !ev(b)) L2 = Math.max(L2, a.m + b.m); } }
   }
   const out = {tot, hAvg:n ? sum / n / 60 : p.hours, maxL, maxL10, wkT, weT, tpS, L2, wm}; if (_psC.size > 30) _psC.clear(); _psC.set(key, out); return out;
 }
@@ -99,7 +99,7 @@ function planCheck(p, live){
       act:capL < lRec ? ['longDay', lRec, `Zeit am ${DAYS[ld]} auf ${mm(lRec)} setzen`] : !p.longPri ? ['longPri', 1, 'Long Ride priorisieren'] : null, hint:p.longPri && capL >= lRec ? 'Der Long Ride ist schon priorisiert. Mehr Wochenstunden verlängern ihn weiter.' : ''});
   }
   if (p.goal === 'event' && tev > 300 && st.tot < 10) notes.push({lv:1, t:`Kurze Vorbereitung: ${st.tot} Wochen bis zum Event. Für mehr als 5 Std. Renndauer sind 12 bis 16 Wochen ideal. Der Plan holt das Beste aus der Zeit heraus, große Leistungssprünge sind aber nicht zu erwarten.`});
-  if (p.goal === 'event') (p.subs || []).forEach(s => { const dd = Math.round((new Date(p.eventDate) - new Date(s.date)) / 864e5); if (dd <= 0) notes.push({lv:1, t:`Zwischenevent „${esc(s.name)}“ liegt nicht vor dem Hauptevent (${fmt(s.date)}) und wird im Plan nicht berücksichtigt. Entferne es oder ändere das Datum.`, act:['subDel', s.id, 'Zwischenevent entfernen']}); else if (s.prio === 'B' && dd < 21) notes.push({lv:1, t:`Zwischenevent „${esc(s.name)}“ liegt nur ${dd} Tage vor dem Hauptevent. Fahre es besser als C-Rennen (kontrolliert, ohne volle Ausbelastung), damit du frisch ins Hauptevent gehst.`, act:['subC', s.id, 'Als C-Rennen einplanen']}); });
+  if (p.goal === 'event') zwrOhne(p).forEach(s => { const dd = Math.round((new Date(p.eventDate) - new Date(s.date)) / 864e5); if (dd <= 0) notes.push({lv:1, t:`Zwischenevent „${esc(s.name)}“ liegt nicht vor dem Hauptevent (${fmt(s.date)}) und wird im Plan nicht berücksichtigt. Entferne es oder ändere das Datum.`, act:['subDel', s.id, 'Zwischenevent entfernen']}); else if (s.prio === 'B' && dd < 21) notes.push({lv:1, t:`Zwischenevent „${esc(s.name)}“ liegt nur ${dd} Tage vor dem Hauptevent. Fahre es besser als C-Rennen (kontrolliert, ohne volle Ausbelastung), damit du frisch ins Hauptevent gehst.`, act:['subC', s.id, 'Als C-Rennen einplanen']}); });
   if (p.startH > 0 && hAv(p) > p.startH * 1.6) notes.push({lv:1, t:`Großer Sprung im Umfang: bisher ${hStd(p.startH)} Std., geplant ${hStd(hAv(p))} Std. pro Woche. Der Plan steigert schrittweise, achte trotzdem auf Schlaf und Erholung.`});
   const sc = [];
   let verdict = null, gap = null, relaxed = false, rg = null, lmt = null, gapC = null;
@@ -377,7 +377,8 @@ function tgtSugHtml(d){
 
 function finish(){
   const st0 = editState(), md0 = S.d && S.d.mode; /* Art der Änderung: für Sicherungs-Erinnerung und Statistik */
-  if (S.d && S.d.goal === 'event' && S.d.season === false && (S.d.subs || []).length) S.d.subs = [];
+  if (S.d && S.d.goal === 'event' && S.d.season === false && (S.d.subs || []).some(s => !zwrIs(s))) S.d.subs = S.d.subs.filter(zwrIs); /* F91: Zwift-Rennen gehören nicht zur Frage „ein einzelnes Event“ und bleiben */
+  try { zwrSerPutz(S.d); } catch (e) { elog(e); }
   goalMsg = ''; if (S.d.goal === 'event' && !String(S.d.eventName || '').trim()) S.d.eventName = 'Mein Event';
   { const es = editState(); if (es === 'new' || es === 'goal') { S.d.ftpStart = rngClamp('ftp', S.d.ftp, 0); delete S.d.res; delete S.d.xTests; delete S.d.recW; delete S.d.recMv; if (S.p) delete S.p.recMv; /* F54 Teil 2: verschobene Erholungswoche gehört zum alten Plan */ } else if (S.p && !S.d.ftpStart) S.d.ftpStart = S.p.ftpStart || S.p.ftp; try { hkFinish(S.d, es); } catch (e) { elog(e); } }
   const d = S.d, oldAuto = S.p ? planName(S.p) : null, keepP = editState() === 'adj' && S.p && hasStarted(S.p), oldPlan = keepP ? S.plan : null;

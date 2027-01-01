@@ -119,6 +119,10 @@ const EZ_TXT = {
     f:["Ein echtes Rennen lässt sich im Training schwer nachstellen. Darum fährst du ernsthaft, aber der Plan nimmt nur kurz Umfang raus. Dein Hauptevent geht vor.", "A real race is hard to recreate in training. So you ride it seriously, but the plan only reduces volume briefly. Your main event comes first."]},
   "race-c":{z:["Rennluft schnuppern: Gruppe, Tempowechsel und Abläufe üben.", "Get a taste of racing: practise group riding, changes of pace and routines."],
     f:["Es zählt als harte Trainingseinheit, darum gibt es keine extra Schonung davor. Fahr mit, lerne, und heb dir die ganz tiefe Erschöpfung für dein Hauptevent auf.", "It counts as a hard training session, so there is no extra rest before it. Join in, learn, and save the really deep exhaustion for your main event."]},
+  "zwr":{z:["Rennhärte auf der Rolle: hart und mit Tempowechseln.", "Race toughness on the trainer: hard and with changes of pace."],
+    f:["Das Rennen ersetzt eine harte Einheit der Woche, es kommt nichts dazu. Einfahren und Ausfahren gehören fest dazu.", "The race replaces one hard session of the week, nothing is added. Warm-up and cool-down are a fixed part of it."]},
+  "zwr0":{z:["Rennhärte auf der Rolle: hart und mit Tempowechseln.", "Race toughness on the trainer: hard and with changes of pace."],
+    f:["Einfahren und Ausfahren gehören fest dazu.", "Warm-up and cool-down are a fixed part of it."]},
   "reise-hart":{z:["Das hält deine Form unterwegs mit wenig Zeit.", "This keeps your form while travelling with little time."],
     f:["Kurz und hart reicht, um über ein paar Tage wenig zu verlieren. Fahr oder geh nach Gefühl, denn die Anzeige an Hotelgeräten ist oft ungenau.", "Short and hard is enough to lose little over a few days. Go by feel, because the display on hotel machines is often inaccurate."]},
   "reise-zug":{z:["Das hält dein Dauertempo unterwegs mit wenig Zeit.", "This keeps your sustained pace while travelling with little time."],
@@ -185,6 +189,7 @@ function ezArt(x){
   if (x.rzSeq || z === 'seq' || z === 'travel') return 'reise-ohne';
   if (/^VO2max-Check/.test(n)) return 'test-vo2';
   if (x.t === 'test') return x.ramp || /Rampentest/.test(n) ? 'test-ramp' : /Schwellenpuls/.test(n) ? 'test-puls' : 'test-20';
+  if (x.zw) return x.zw.ers && !x.zw.mehr ? 'zwr' : 'zwr0'; /* F91: ohne ersetzte harte Einheit oder mit einem harten Tag mehr kein „es kommt nichts dazu“ */
   if (x.t === 'race') return x.subPrio === 'C' || /\(C\)/.test(n) ? 'race-c' : 'race-b';
   if (/^Aktivierung/.test(n)) return 'akt';
   if (/^(Erholung nach|Locker nach|Ausrollen nach)/.test(n)) return 'nach-ev';

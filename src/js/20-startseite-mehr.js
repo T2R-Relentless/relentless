@@ -43,8 +43,8 @@ function homePage(){
   const warn = gv === 'high' || gv === 'mid' ? `<button class="panel flex w-full items-center gap-3 p-4 text-left" style="border-left:4px solid ${esc(gv === 'high' ? '#c2410c' : '#d9a400')}" onclick="openGoal('dash')"><span class="min-w-0 flex-1"><span class="block font-semibold">${gv === 'high' ? (p.goal === 'event' ? 'Dein Ziel ist gefährdet' : 'Dein Ziel braucht eine Anpassung') : (p.goal === 'event' ? 'Dein Ziel ist knapp' : 'Dein Ziel ist in Reichweite')}</span><span class="text-sm" style="color:var(--mute)">${gv === 'high' ? 'Es gibt gute Wege dorthin. Sieh dir die Optionen an, mit Empfehlung.' : 'Mit ein paar Stellschrauben wird es sicherer. Sieh dir die Optionen an.'}</span></span><span aria-hidden="true" class="text-xl">›</span></button>` : '';
   coPrep(); /* F39: Coach-Bericht einmal pro Aufbau, Karten mit derselben Regel blenden sich aus (coHide) */
   try {
-    if (hsEdit) return hsEditUi() + mvModal() + vaModal();
-    const top = `${rcHinweis()}${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${ppKarte()}${rzHome()}${egLadeHeute()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
+    if (hsEdit) return hsEditUi() + mvModal() + vaModal() + zwrModal();
+    const top = `${rcHinweis()}${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${zwrHeute()}${ovlCard()}${gapCard()}${ppKarte()}${rzHome()}${egLadeHeute()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
     const K = {}, aus = hsAusL(); let pflicht = '';
     HS_ORD0.forEach(id => {
       if (!aus.includes(id)) { try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } return; }
@@ -56,7 +56,7 @@ function homePage(){
     });
     /* Offene Krankheitsfrage: Die Einschätzung erscheint oben, auch wenn sie ausgeblendet ist */
     if (aus.includes('einsch')) { try { if (hgKfOffen(hgHeute())) pflicht += hgKarte(); } catch (e) { elog(e); } }
-    return `${top}${pflicht}${hsOrd().map(id => K[id] || '').join('')}${mvModal()}${vaModal()}${hsInfoModal()}${startCard()}${hsKnopf()}`;
+    return `${top}${pflicht}${hsOrd().map(id => K[id] || '').join('')}${mvModal()}${vaModal()}${zwrModal()}${hsInfoModal()}${startCard()}${hsKnopf()}`;
   } finally { coMemo = null; hsVzMemo = undefined; }
 }
 /* F37: Plan-Check und Gesamtplan direkt von Heute aus (früher unter Mehr) */

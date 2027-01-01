@@ -523,7 +523,11 @@ test('„Einheit anpassen“ und „Details zur Woche“ nennen im Untertitel nu
   const o = await boot(); makePlan(o, WT_D()); o.page('week'); eq(wtD(o).querySelector('details.wksum > summary span.text-xs').textContent, 'Umfang', 'unveränderter Plan ohne Pendeln'); o.noErrors();
   const a = await wtApp(['R', 'B60', 'B60', 'R', 'SST', 'R', 'L240']); await wtBreit(a);
   try {
-    const sub = i => a.det(i).querySelector('details.dadj > summary span.text-xs').textContent; eq(sub(4), 'Verschieben, Kürzen, Variante, Tag sperren, Befinden'); const hat = [...a.det(4).querySelectorAll('.dadj .dgrid button')].map(b => b.textContent); eq(hat.length, 5, 'genauso viele Knöpfe: ' + hat);
+    const sub = i => a.det(i).querySelector('details.dadj > summary span.text-xs').textContent; const kn = i => [...a.det(i).querySelectorAll('.dadj .dgrid button')].map(b => b.textContent.trim());
+    /* F91: harte Einheit (Sweet Spot) mit „Zwift-Rennen“, lockere Einheit ohne; der Untertitel nennt jeweils genau die Knöpfe */
+    eq(sub(4), 'Verschieben, Kürzen, Variante, Zwift-Rennen, Tag sperren, Befinden'); const hat = kn(4); eq(hat.length, 6, 'genauso viele Knöpfe: ' + hat); ok(hat.includes('Zwift-Rennen'), 'Knopf „Zwift-Rennen“ an der harten Einheit: ' + hat);
+    /* Grundlage von heute (Mittwoch); der Dienstag ist vorbei und hat kein „Einheit anpassen“ mehr */
+    eq(sub(2), 'Verschieben, Kürzen, Variante, Tag sperren, Befinden', 'Grundlage'); eq(kn(2).length, 5, 'Grundlage: ' + kn(2)); ok(!kn(2).includes('Zwift-Rennen'), 'kein „Zwift-Rennen“ an der lockeren Einheit');
     const ws = () => wtD(a).querySelector('details.wksum > summary span.text-xs').textContent; await a.zug(2, 3); if (a.$('mvAsk')) a.w.mvDo(false); ok(/^Umfang, Änderungen/.test(ws()), ws());
     a.tag(3); const b = wtD(a).querySelector('#fx-wkt .dbadges b'); eq(b.textContent, 'verschoben von Mi'); ok(b.scrollWidth <= b.clientWidth, 'nicht abgeschnitten');
     await a.en(); a.$('goWeek(2)'); const r = a.$('viewPlan.map((x, i) => x.m > 0 && wpZiele(i, 2).length ? i : -1).filter(i => i >= 0)'); await a.zug(r[0], r[1]); if (a.$('mvAsk')) a.w.mvDo(false); const k = [...wtD(a).querySelectorAll('.wksum button')].find(q => /wpOpDel/.test(q.getAttribute('onclick'))); eq(k.textContent, 'Remove'); ok(/^moved from \w{3}$/.test(wtD(a).querySelector('#fx-wkt .dbadges b').textContent), 'englisches Etikett');

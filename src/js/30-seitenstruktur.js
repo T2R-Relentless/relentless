@@ -350,7 +350,7 @@ let evFT = null, evFTon = false;
 const evPh = (when, title) => /^(Wochen davor|2 Tage vorher|Tag vorher|Vorabend)$/.test(String(when)) ? 0 : title === 'Danach' ? 2 : 1;
 const evRow = (k, ic, t, sub, col) => `<button class="mrow" onclick="goPg('${ja(k)}')"><span class="mi">${svgI(EV_ICO[ic])}</span><span class="min-w-0 flex-1"><span class="block font-semibold">${t}</span><span class="block text-xs" style="color:${esc(col || 'var(--mute)')}">${sub}</span></span><span aria-hidden="true" style="color:var(--mute)">›</span></button>`;
 function evPage(){
-  const p = S.p, r = (() => { try { return evProfile(p); } catch (e) { elog(e); return null; } })(), L = (p.subs || []).filter(s => s.date >= iso(0) && s.date < p.eventDate);
+  const p = S.p, r = (() => { try { return evProfile(p); } catch (e) { elog(e); return null; } })(), L = zwrOhne(p).filter(s => s.date >= iso(0) && s.date < p.eventDate);
   const prof = r ? `${EVTY[r.ty][0]}${p.dist ? ` · ${p.dist} km` : ''}${p.hm ? `, ${p.hm} hm` : ''}` : 'Strecke und Höhenmeter eintragen, dann zeigt die App, worauf es ankommt';
   const fuel = (() => { const n = efList(p).length; return n > 1 ? `Eigene Strategie für jedes deiner ${n} Events` : 'Vorbereitung, Renntag und danach, mit Mengen für dich'; })();
   const pace = !r ? 'Strecke eintragen' : noPwr() ? 'Wie du dir die Kraft einteilst' : (() => { try { const n = efList(p).length; if (n > 1) return `Eigene Krafteinteilung für jedes deiner ${n} Events`; const m = String(paceTxt(p, r)).match(/höchstens (\d+) %/); return m ? `Erste Stunde höchstens ${m[1]} % FTP, danach gleichmäßig` : 'Wie du dir die Kraft einteilst'; } catch (e) { elog(e); return 'Wie du dir die Kraft einteilst'; } })();
@@ -363,7 +363,7 @@ function evPage(){
     + evRow('ev-prof', 'prof', 'Anforderungsprofil', epSub(p) || prof)
     + (p.goal === 'event' ? evRow('ev-pace', 'pace', 'Pacing-Plan', pace) : '')
     + evRow('ev-fuel', 'fuel', 'Ernährungsstrategie', fuel)
-    + evRow('ev-subs', 'subs', 'Saison und Events', (() => { const si = seasonInfo(p); return L.length ? `${si.multi ? si.nA + ' Formhöhepunkte · ' : ''}${L.length} weitere${L.length === 1 ? 's Event' : ' Events'}, nächstes: <span data-noi18n>${esc(L[0].name)}</span> am ${fmt(L[0].date)}` : 'Noch keine weiteren Events'; })())
+    + evRow('ev-subs', 'subs', 'Saison und Events', (() => { const si = seasonInfo(p); return L.length ? `${si.multi ? si.nA + ' Formhöhepunkte · ' : ''}${L.length} weitere${L.length === 1 ? 's Event' : ' Events'}, nächstes: <span data-noi18n>${esc(L[0].name)}</span> am ${fmt(L[0].date)}` : (nz => nz ? `${nz} Zwift-Rennen geplant` : 'Noch keine weiteren Events')(zwrAkt(p).filter(s => s.date >= iso(0)).length) /* F91 */; })())
     + `</div>`
     + `<p class="eyebrow mb-2 mt-5">Pläne</p><div class="mlist">` + (n => evRow('plans', 'plans', 'Meine Pläne', `Plan anpassen, ${n} gespeichert`))((() => { try { return Object.keys(readLib().plans).length; } catch (e) { elog(e); return 0; } })()) + `</div>`;
 }
@@ -410,7 +410,7 @@ function xrWeekTss(i){
   return {planned, act};
 }
 function xrNextEvent(day){
-  const p = S.p, out = []; (p.subs || []).forEach(s => out.push({date:s.date, name:s.name, prio:s.prio || 'C'})); if (p.goal === 'event' && p.eventDate) out.push({date:p.eventDate, name:p.eventName || 'dein Event', prio:'A'});
+  const p = S.p, out = []; zwrOhne(p).forEach(s => out.push({date:s.date, name:s.name, prio:s.prio || 'C'})); if (p.goal === 'event' && p.eventDate) out.push({date:p.eventDate, name:p.eventName || 'dein Event', prio:'A'});
   return out.filter(x => x.date > day).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
 }
 function exeExtra(a, st, hr){

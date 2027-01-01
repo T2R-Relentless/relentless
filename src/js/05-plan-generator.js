@@ -67,7 +67,7 @@ function phases(p){
 }
 /* Übersicht für Event-Seite und Planung */
 function seasonInfo(p){
-  const A = seasonA(p), subs = (p.subs || []).filter(s => s.date < p.eventDate), cnt = k => subs.filter(s => (s.prio || 'C') === k).length;
+  const A = seasonA(p), subs = zwrOhne(p).filter(s => s.date < p.eventDate), cnt = k => subs.filter(s => (s.prio || 'C') === k).length;
   const gaps = []; for (let k = 1; k < A.length; k++) { const g = A[k].w - A[k - 1].w; gaps.push({a:A[k - 1], b:A[k], g, keep:g < SEASON_MIN}); }
   return {A, nA:A.length, nB:cnt('B'), nC:cnt('C'), gaps, multi:A.length > 1};
 }
@@ -408,7 +408,10 @@ function genWeekCore(p, w, base){
   /* M6: Urlaubstage kennzeichnen */
   res = res.map((x, j) => vacDay(p0, w, j) && !x.m ? {...REST, n:'Urlaub', st:'Keine Einheit geplant. Bewegung nach Lust und Laune, zum Beispiel Wandern oder Schwimmen.', tip:'Erholung gehört zum Training.', vac:1} : x);
   if (reE) res = res.map(x => x.m && (x.t === 'base' || x.t === 'long' || HARD.includes(x.t)) && !/^Eventtag|^Aktivierung/.test(x.n || '') ? {...x, tip:(x.tip || '') + (reE.src === 'vac' ? ' Wiedereinstieg nach dem Urlaub: weniger Umfang, damit du gut reinkommst.' : ' Wiedereinstieg nach der Pause: weniger Umfang, damit du gut reinkommst.')} : x);
-  return applyCyc(lrcWeek(blkWeek(snWeek(placeTest(applySubs(lrcBudget(res, p), p, w), p, w), p0, w), p, w, k, rec, prof, p0), p, lrc), p, w);
+  /* F91: Zwift-Rennen nach den Zwischenevents und vor dem Fitness-Check; am Ende die Wochenbelastung gegen dieselbe Woche ohne Rennen (zwrLast) */
+  const zw0 = applySubs(lrcBudget(res, p), p, w), ende = (z, q, q0) => applyCyc(lrcWeek(blkWeek(snWeek(placeTest(z, q, w, q0, base), q0, w), q, w, k, rec, prof, q0), q, lrc), q, w);
+  let zwO = null; const ohne = () => zwO || (zwO = ende(zw0, {...p, subs:zwrOhne(p)}, {...p0, subs:zwrOhne(p0)})), zw1 = zwrApply(zw0, p, w, p0, base, ohne);
+  return zw1 === zw0 ? ende(zw0, p, p0) : zwrLast(ende(zw1, p, p0), ohne(), p, w);
 }
 /* ---------- Long Ride und Pendeln (Fehlerkorrektur) ----------
    Pendeltage sind fest 2 × Arbeitsweg. Damit der Long Ride die längste Fahrt der Woche bleibt, wird er in Belastungswochen auf mindestens
@@ -418,7 +421,7 @@ function genWeekCore(p, w, base){
    Grundlagenfahrten (bis 45 Min., keine Fahrt entfällt), dann freie Zeit im Wochenziel, zuletzt höchstens 30 Min. über dem Wochenziel (R4, Variante C). */
 /* Pendeln mit Umweg auf dem Heimweg (x: Pendeltag ohne Umweg) */
 const lrcDetour = (x, add) => ({...x, m:x.m + add, n:'Pendeln mit Umweg', parts:[x.parts[0], {...x.parts[1], m:x.parts[1].m + add, st:`Locker nach Hause mit einem Umweg von etwa ${add} Min. in Zone 2 (Gespräch muss möglich sein).`}], st:`Hinweg locker, auf dem Heimweg ein Umweg von etwa ${add} Min. in Zone 2.`, tip:'So nutzt du die zusätzliche Zeit an diesem Tag ohne extra Fahrt.'});
-function lrcSubW(p, w){ if (!p || !p.start) return false; const a0 = (w - 1) * 7; return (p.subs || []).some(s => { if (!s.date || s.date >= (p.eventDate || '9999')) return false; const d = absDay(p, s.date) - a0; return d >= -6 && d <= 9; }); }
+function lrcSubW(p, w){ if (!p || !p.start) return false; const a0 = (w - 1) * 7; return (p.subs || []).some(s => { if (!s.date || zwrIs(s) /* F91: kein Einfluss auf den Long Ride */ || s.date >= (p.eventDate || '9999')) return false; const d = absDay(p, s.date) - a0; return d >= -6 && d <= 9; }); }
 function lrcRaise(out, p, p0, w, o){
   const li = p.longDay, L = li >= 0 ? out[li] : null, r = {up:0, g:L ? L.m : 0, ds:0};
   if (!L || L.t !== 'long' || L.parts || o.cm[li] || o.rec || o.k === 'taper' || o.reE || lrcSubW(p0, w)) return r;
@@ -472,7 +475,7 @@ function blkWeeks(p){
 function blkWorks(p){ try { const q = JSON.parse(JSON.stringify({...p, wkBlk:true})); q.wkBlkFrom = p.start && hasStarted(p) ? curWeek(p) + 1 : 1; /* eigene Kopie, nur kommende Wochen */ return blkWeeks(q).some(w => /^Wochenend-Block/.test((genWeek(q, w, true)[5] || {}).n || '')); } catch (e) { elog(e); return false; } }
 function blkWeek(res, p, w, k, rec, prof, p0){
   p0 = p0 || p; const L = blkWeeks(p0), n = L.indexOf(w); if (n < 0 || rec) return res;
-  if (res.some(x => x && (x.sub || x.t === 'test' || /^Eventtag|^Aktivierung/.test(x.n || '')))) return res;
+  if (res.some((x, j) => x && ((x.sub && !(x.zw && j <= 4) /* F91: ein Zwift-Rennen von Montag bis Freitag sperrt den Block nicht */) || x.t === 'test' || /^Eventtag|^Aktivierung/.test(x.n || '')))) return res;
   let l4 = 0; for (let q = Math.max(1, w - 4); q < w; q++) { try { genWeek(p0, q, true).forEach(x => { if (x && x.t === 'long' && !/^Wochenend-Block|^Eventtag/.test(x.n || '')) l4 = Math.max(l4, x.m); }); } catch (e) { elog(e); } }
   const m1 = Math.min(360, capOf(p, 5), Math.floor((l4 + 45 + 30 * n) / 15) * 15), m2 = Math.min(150, capOf(p, 6));
   if (m1 < 180 || m2 < 120) return res;
@@ -482,7 +485,7 @@ function blkWeek(res, p, w, k, rec, prof, p0){
   out[6] = D('base', 'Wochenend-Block: zweiter Tag', m2, 56, 75, '85–95 U/min', 'Mit müden Beinen ruhig in Zone 2, Gespräch muss möglich sein.', 'So gewöhnst du dich an lange Tage hintereinander.');
   const M = a => a.reduce((q, x) => q + (x && x.m || 0), 0), T = a => a.reduce((q, x) => q + (x && x.m ? tss(x) : 0), 0), M0 = M(res) * 1.25, T0 = T(res) * 1.25, over = () => M(out) > M0 || T(out) > T0;
   for (let j = 4; j >= 0 && over(); j--) { const x = out[j]; if (!x || x.t !== 'base' || x.parts) continue; while (over() && out[j].m - 15 >= 45) out[j] = {...out[j], m:out[j].m - 15, cut:1}; if (over()) out[j] = {...REST}; }
-  if (over()) { const h = [0, 1, 2, 3, 4].filter(j => out[j] && HARD.includes(out[j].t)); if (h.length >= 2) out[h[1]] = {...REST}; }
+  if (over()) { const h = [0, 1, 2, 3, 4].filter(j => out[j] && (HARD.includes(out[j].t) || out[j].zw)); if (h.length >= 2) { const s = out[h[1]].zw ? (out[h[0]].zw ? -1 : h[0]) : h[1]; if (s >= 0) out[s] = {...REST}; } } /* F91: ein Zwift-Rennen zählt als harte Einheit, gestrichen wird die andere, nie das Rennen */
   return over() ? res : out;
 }
 /* Wochenbudget: Die Summe der Einheiten darf die verfügbare Wochenzeit nicht überschreiten.

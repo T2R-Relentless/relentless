@@ -159,7 +159,7 @@ function segP(p, ev){
 }
 function seasonEvs(p){
   const A = [], main = {id:'main', name:p.eventName || 'Hauptevent', date:p.eventDate, prio:'A', main:true, pp:p};
-  (p.subs || []).filter(s => s.date < p.eventDate).forEach(s => { const pp = segP(p, {id:s.id, name:s.name, date:s.date}); A.push({id:s.id, name:s.name, date:s.date, prio:s.prio || 'C', pp}); });
+  zwrOhne(p).filter(s => s.date < p.eventDate).forEach(s => { const pp = segP(p, {id:s.id, name:s.name, date:s.date}); A.push({id:s.id, name:s.name, date:s.date, prio:s.prio || 'C', pp}); });
   return [...A, main].sort((a, b) => a.date.localeCompare(b.date)).map(x => ({...x, r:(() => { try { return evProfile(x.pp); } catch (e) { elog(e); return null; } })()}));
 }
 let epSel = 'main';

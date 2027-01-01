@@ -51,7 +51,7 @@ function coFitPlusWoche(){
 }
 /* Ereignis (A, B, C, Hauptevent) von heute bis Tag +2 */
 function coFitEvNah(){
-  const p = S.p || {}, d = S.d || {}, a = iso(0), b = iso(2), L = [p.goal === 'event' ? p.eventDate : null, ...[...(p.subs || []), ...(d.subs || [])].map(s => s && s.date)].filter(Boolean);
+  const p = S.p || {}, d = S.d || {}, a = iso(0), b = iso(2), L = [p.goal === 'event' ? p.eventDate : null, ...[...zwrOhne(p), ...zwrOhne(d)].map(s => s && s.date)].filter(Boolean);
   return L.some(x => x >= a && x <= b);
 }
 /* Variante für die Coach-Karte: {fv:'plus', kn:'plus', plus, y} | {fv:'hard'} | {fv:'rec'} | null (normale Regeln) */

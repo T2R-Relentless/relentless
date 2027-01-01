@@ -172,11 +172,13 @@ function exeEval(x, a, w, ftp, hr){
   const pm = x.m || 1, am = Math.round(a.sec / 60), steady = ['base', 'long', 'rec', 'com'].includes(x.t);
   const nP = w ? w.filter(q => q != null).length : 0, hasP = ftp > 0 && w && w.length > 120 && nP > .5 * w.length, v = hasP ? w.map(q => q || 0) : null;
   /* Rampentest: dauert kürzer als der geplante 20-Min-Test, die Dauer gilt deshalb als passend */
-  const rmpT = x.t === 'test' && exeRampOk(a, hasP), dr = rmpT ? Math.max(1, am / pm) : am / pm;
+  /* F91: Zwift-Rennen. Oft ist nur der Rennteil aufgezeichnet: Die Dauer passt ab 90 % des Rennteils bis 130 % der ganzen Einheit */
+  const zwD = !!(x.zw && x.zw.min > 0 && am >= .9 * x.zw.min && am <= 1.3 * pm);
+  const rmpT = x.t === 'test' && exeRampOk(a, hasP), dr = rmpT ? Math.max(1, am / pm) : zwD ? 1 : am / pm;
   const msgs = [], acts = []; let avOhne = 0, ivz = null, neu0 = null, sInt = null, verdict = 'ok', iv = null, ftpEst = null, hc = null, mis = false; const hs = hr ? hrStat(hr) : null, hrMax = S.p && S.p.hrMax > 0 ? S.p.hrMax : 0;
   const f = hasP ? exeFeat(x, v, ftp, a) : {};
   const sDur = dr >= .9 && dr <= 1.3 ? 1 : dr >= .75 ? .8 : dr > 1.3 ? (steady ? .9 : .8) : dr >= .5 ? .5 : .2;
-  msgs.push(rmpT && am / pm < 1 ? `Für einen Rampentest passt die Dauer (${mm(am)}).` : dr < .75 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt deutlich kürzer als geplant.` : dr < .9 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt etwas kürzer als geplant.` : dr > 1.3 ? `Mit ${mm(am)} statt ${mm(pm)} warst du deutlich länger unterwegs als geplant.` : `Die Dauer passt (${mm(am)} von geplanten ${mm(pm)}).`);
+  msgs.push(zwD ? 'Die Dauer passt. Ein- und Ausfahren zählen nur, wenn sie mit aufgezeichnet sind.' : rmpT && am / pm < 1 ? `Für einen Rampentest passt die Dauer (${mm(am)}).` : dr < .75 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt deutlich kürzer als geplant.` : dr < .9 ? `Mit ${mm(am)} statt ${mm(pm)} war die Fahrt etwas kürzer als geplant.` : dr > 1.3 ? `Mit ${mm(am)} statt ${mm(pm)} warst du deutlich länger unterwegs als geplant.` : `Die Dauer passt (${mm(am)} von geplanten ${mm(pm)}).`);
   if (hasP && x.iv && x.iv.work >= .5 && x.t !== 'test') {
     const q = x.iv, WL = exeIvW(q), N = WL.length, W = Math.round(q.work * 60), found = findIv(v, WL, N, Math.round(Math.min(q.rest * 60, W) * .5), a.brk);
     iv = found.map(f => { const pct = f.p / ftp * 100; return {w:Math.round(f.p), pct:Math.round(pct), st:pct < q.lo * .85 ? 'miss' : pct < q.lo * .97 ? 'under' : pct > q.hi * 1.03 ? 'over' : 'in', s:f.s, d:f.d}; });

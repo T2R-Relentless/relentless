@@ -169,8 +169,8 @@ function heroIcons(x){
 
 const fblk = (lbl, txt, ic) => `<div class="fblk">${ic ? `<span class="fic">${fic(ic)}</span>` : ''}<div><p class="fl">${lbl}</p><p>${txt}</p></div></div>`;
 function fuelTip(x, i, p){
-  const kg = kgOf(p), m = fuelLegM(x), hard = ['sst', 'thr', 'vo2'].includes(x.t), plan = S.plan || [], tm = plan[i + 1], out = [];
-  const big = tm && (tm.t === 'race' || /^Eventtag/.test(tm.n || '') || (tm.t === 'long' && tm.m >= 180));
+  const kg = kgOf(p), m = fuelLegM(x), hard = ['sst', 'thr', 'vo2'].includes(x.t) || !!x.zw /* F91 */, plan = S.plan || [], tm = plan[i + 1], out = [];
+  const big = tm && ((tm.t === 'race' && !tm.zw) || /^Eventtag/.test(tm.n || '') || (tm.t === 'long' && tm.m >= 180));
   const heavy = kg >= 80, brot = heavy ? 3 : 2;
   let head;
   if (/^Eventtag/.test(x.n || '')) {
@@ -188,7 +188,8 @@ function fuelTip(x, i, p){
     out.push(fblk('Zwischendurch', 'Joghurt oder Quark mit Obst, eine Handvoll Nüsse. Trinken nach Durst, ein Glas Wasser zu jeder Mahlzeit.', 'snack'));
   } else {
     const dur = mm(m), onT = m <= 60 ? 0 : m <= 90 ? (hard ? 30 : 0) : m <= 150 ? Math.round(m / 60 * 45 / 5) * 5 : Math.round(m / 60 * 70 / 10) * 10;
-    head = x.t === 'race' ? `Heute ist Rennen (${dur}): Fahr mit vollen Speichern los und iss ab Minute 20 regelmäßig, sonst fehlt dir hinten raus die Energie.`
+    head = x.zw ? `Zwift-Rennen, ${dur}: Iss 2 bis 3 Std. vorher eine Kohlenhydrat-Mahlzeit. Auf der Rolle Ventilator an und pro Stunde 500 bis 1000 ml trinken.`
+      : x.t === 'race' ? `Heute ist Rennen (${dur}): Fahr mit vollen Speichern los und iss ab Minute 20 regelmäßig, sonst fehlt dir hinten raus die Energie.`
       : x.schon && x.parts ? `Arbeitsweg locker, 2 × ${mm(m)}: Wasser reicht. Wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.`
       : x.t === 'com' ? `Pendeltag, insgesamt ${dur} locker. Wasser reicht, wichtig sind ein ordentliches Frühstück und Mittagessen, damit du auf dem Heimweg nicht leer bist.`
       : hard ? `${esc(x.n)}, ${dur}: Die Intervalle kosten viel Energie. Iss 2 bis 3 Std. vorher eine Kohlenhydrat-Mahlzeit, dann gelingen die harten Minuten${onT ? ', und nimm ein Sportgetränk mit' : ''}.`
@@ -200,7 +201,8 @@ function fuelTip(x, i, p){
     else out.push(fblk('Vorher', 'Normal essen, wie es in deinen Tag passt. Eine kurze, lockere Runde geht auch vor dem Frühstück.', 'clock'));
     const bott = Math.min(2, Math.max(1, Math.round(m / 60))), gels = m > 150 ? Math.round(m / 60) : m > 90 ? 1 : 0, bars = m > 150 ? Math.ceil(m / 60 / 2) : m > 90 ? 1 : 0;
     out.push(fblk('Einpacken', m < 60 ? '1 Flasche Wasser.' : m <= 90 ? `1 Flasche ${hard ? 'Sportgetränk (oder Wasser mit einem Schuss Saft und einer Prise Salz)' : 'Wasser oder Saftschorle'}.` : `${bott} Flasche${bott > 1 ? 'n' : ''} Sportgetränk${m > 120 ? ' (unterwegs nachfüllen)' : ''}${gels ? `, ${gels} Gel${gels > 1 ? 's' : ''}` : ''}${bars ? `, ${bars} Riegel oder Banane${bars > 1 ? 'n' : ''}` : ''}${m > 150 ? ', etwas Salziges (Brezel, Salztablette)' : ''}.`, 'bag'));
-    if (m > 90) out.push(fblk('Unterwegs', `Ab Minute 20 alle 15 bis 20 Min. ein paar große Schlucke, alle 40 Min. ein Gel, ein halber Riegel oder eine halbe Banane. Tipp: einen Erinnerungsalarm am Radcomputer stellen. Wer erst bei Hunger isst, ist zu spät. ${m > 150 ? 'Insgesamt etwa ' + Math.round(m / 60 * 70 / 10) * 10 + ' g Kohlenhydrate, das entspricht etwa ' + Math.round(m / 60 * 70 / 25) + ' Bananen.' : ''}`, 'bottle'));
+    if (x.zw) out.push(fblk('Unterwegs', x.zw.min >= 60 ? 'Pro Stunde 500 bis 1000 ml trinken, dazu ein Gel zur Halbzeit.' : 'Pro Stunde 500 bis 1000 ml trinken. Essen ist nicht nötig.', 'bottle'));
+    else if (m > 90) out.push(fblk('Unterwegs', `Ab Minute 20 alle 15 bis 20 Min. ein paar große Schlucke, alle 40 Min. ein Gel, ein halber Riegel oder eine halbe Banane. Tipp: einen Erinnerungsalarm am Radcomputer stellen. Wer erst bei Hunger isst, ist zu spät. ${m > 150 ? 'Insgesamt etwa ' + Math.round(m / 60 * 70 / 10) * 10 + ' g Kohlenhydrate, das entspricht etwa ' + Math.round(m / 60 * 70 / 25) + ' Bananen.' : ''}`, 'bottle'));
     else if (m >= 60) out.push(fblk('Unterwegs', 'Regelmäßig trinken, etwa eine Flasche pro Stunde. Essen ist nicht nötig.', 'bottle'));
     out.push(fblk('Danach', hard || m >= 90 ? `Innerhalb von 1 bis 2 Std. zum Beispiel 500 ml Kakao und ein Käsebrötchen oder ein Teller Nudeln mit Hähnchen, Tofu oder Ei. Das liefert etwa 25 g Eiweiß und füllt die Speicher.${tm && ['sst', 'thr', 'vo2', 'long', 'race'].includes(tm.t) ? ' Morgen wird es wieder fordernd: am Abend eine ordentliche Portion Kohlenhydrate (Reis, Kartoffeln, Nudeln) einplanen.' : ''}` : 'Eine normale Mahlzeit mit etwas Eiweiß, zum Beispiel Joghurt, Eier oder Hülsenfrüchte.', 'meal'));
   }
@@ -272,11 +274,11 @@ function dashboard(){
   const impH = impactCard(cur ? rdExtraUi(p, w, plan, cur) : ''); /* F47: Zusatzfahrt in der Wochenbilanz, sonst wie bisher im Kasten fx-rd */
   const wt = wtTag(w, cur, plan); /* F70: gewählter Tag (46a-woche-tage.js) */
   const weekSec = `<section><div class="mb-2 flex items-center gap-2"><button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w<=1?';opacity:.3':''}" onclick="goWeek(${ja(w-1)})" aria-label="Vorherige Woche" ${w<=1?'disabled':''}>‹</button>
-      <h2 class="min-w-0 flex-1"><button class="nv-k" style="text-align:center" title="Gesamtplan öffnen" onclick="goPg('overview')"><span class="hd block text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</span><span class="block text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).map(s => (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</span></button></h2>
+      <h2 class="min-w-0 flex-1"><button class="nv-k" style="text-align:center" title="Gesamtplan öffnen" onclick="goPg('overview')"><span class="hd block text-2xl font-semibold">${cur?'Diese Woche':!hasStarted(p)&&w===1?'Startwoche':w===cw+1?'Nächste Woche':'Woche '+w}</span><span class="block text-sm" style="color:var(--mute)">Woche ${w} von ${tot}, ${P.name}${rec?', Erholungswoche':''}${subsInWeek(p, w).filter(s => !s.aus).map(s => zwrIs(s) ? '<span style="white-space:nowrap"> · Zwift-Rennen</span>' : (s.prio === 'A' ? ' · A-Event: ' : ' · ' + (s.prio || 'C') + '-Rennen: ') + esc(s.name)).join('')}</span></button></h2>
       <button class="ghost !px-3.5 !py-1.5" style="min-width:44px${w>=tot?';opacity:.3':''}" onclick="goWeek(${ja(w+1)})" aria-label="Nächste Woche" ${w>=tot?'disabled':''}>›</button></div>
       ${wtHero(p, w, plan, cur, wt, tm, tt)}<div class="wt-card space-y-2.5 mb-3" id="fx-wkt">${dayCard(plan[wt], wt, cur)}${xrDayRows(w, wt)}</div>
-      ${impH}${cycWeek(p, w, plan)}
-      ${mvModal()}${wpModal()}${vaModal()}${woNote(plan, w)}${rdWeekNote(p, w, plan, cur, !!impH)}${blWeekSum(w)}${wkSumMore(p, w, plan, tm, cur, tt)}${fwLink(w)}</section>`;
+      ${zwrAbratenUi(p, w, plan, cur)}${impH}${cycWeek(p, w, plan)}
+      ${mvModal()}${wpModal()}${vaModal()}${zwrModal()}${woNote(plan, w)}${rdWeekNote(p, w, plan, cur, !!impH)}${blWeekSum(w)}${wkSumMore(p, w, plan, tm, cur, tt)}${fwLink(w)}</section>`;
   const T = {...ST_T, ...RC_T, ...PP_T, ...SET_T, ...EXP_T, ...EV_T, more:'Mehr', 'tool-tire':'Reifendruck', week:'Wochenplan', logbook:'Logbuch', 'lb-ride':'Fahrt', state:'Fortschritt', check:'Plan-Check', event:'Mein Event', overview:'Gesamtplan', rides:'Fahrten hochladen', ex:'Übungen', export:'Training übertragen', plans:'Meine Pläne', backup:'Datensicherung', settings:'Einstellungen', science:'Wissen', cycle:'Zyklus', ms:'Fitness-Checks'};
   foldFlat = page !== 'home';
   let body = '';
