@@ -474,14 +474,14 @@ test('Neustart und Sicherung: Export und Import erhalten kind, min, Rennform, se
 });
 
 /* ---------- 13. Hinweis, Neuigkeiten, Suche ---------- */
-test('„Wusstest du schon?“ (zwr, zwro) führt zum Feld Dauer; Neuigkeiten-Eintrag 304; Suche findet „Zwift-Rennen im Plan“ auf Deutsch und Englisch', async () => {
+test('„Wusstest du schon?“ (zwr, zwro) führt zum Feld Dauer; Neuigkeiten-Eintrag 305; Suche findet „Zwift-Rennen im Plan“ auf Deutsch und Englisch', async () => {
   const sicht = a => zrJ(a, "DYK.filter(d => d[0] === 'zwr' || d[0] === 'zwro').map(d => [d[0], !!d[4]()])"), D = a => zrJ(a, "DYK.filter(d => d[0] === 'zwr' || d[0] === 'zwro').map(d => [d[1], d[2], d[3]])");
   const a = await zrApp(ZR_D, {now:at(2026, 11, 18)}); eq(sicht(a), [['zwr', true], ['zwro', false]], 'Plan mit harten Einheiten');
   eq(D(a), [['Du fährst Zwift-Rennen? Trag sie unter „Saison und Events“ ein, einmalig oder als Serie. Jedes Rennen ersetzt eine harte Einheit der Woche.', 'Zwift-Rennen eintragen', 'dykZwr()'], ['Du fährst Zwift-Rennen? Trag sie unter „Saison und Events“ ein, einmalig oder als Serie. In den nächsten Wochen ist keine harte Einheit geplant. Ein Rennen kommt obendrauf.', 'Zwift-Rennen eintragen', 'dykZwr()']]);
   a.w.dykGo('dykZwr()'); ok(await a.wenn(() => a.$('document.activeElement && document.activeElement.id') === 'zwrMinI'), 'Cursor im Feld Dauer'); eq(a.$('pg'), 'ev-subs'); ok(a.w.document.querySelector(ZR_FORM), 'Fenster „Zwift-Rennen hinzufügen“ offen'); a.w.zwrZu();
   a.$("S.p.subs = zrP([{w:6, wd:1}]).subs"); eq(sicht(a), [['zwr', false], ['zwro', false]], 'mit eingetragenem Rennen kein Hinweis mehr');
-  const n = zrJ(a, "WN_DATA['304']"); eq(n.map(x => [x.go, x.de]), [['fn:dykZwr', 'Zwift-Rennen im Plan: einmalig oder als Serie unter „Saison und Events“. Jedes Rennen ersetzt eine harte Einheit.']], 'Neuigkeiten 304'); ok(/^Zwift races in your plan: /.test(n[0].en) && !/Rennen|Serie|Einheit/.test(n[0].en), n[0].en);
-  eq(a.$("Object.keys(WN_DATA).map(Number).sort((x, y) => y - x)[0]"), 304, 'neuester Eintrag'); eq(a.$('APP_VERSION'), 304); ok(a.$('APP_VERSION') >= 304 && a.$("typeof DYK_FN.dykZwr === 'function'"), 'Version und Sprungziel');
+  const n = zrJ(a, "WN_DATA['305']"); eq(n.map(x => [x.go, x.de]), [['fn:dykZwr', 'Zwift-Rennen im Plan: einmalig oder als Serie unter „Saison und Events“. Jedes Rennen ersetzt eine harte Einheit.']], 'Neuigkeiten 305'); ok(/^Zwift races in your plan: /.test(n[0].en) && !/Rennen|Serie|Einheit/.test(n[0].en), n[0].en);
+  eq(a.$("Object.keys(WN_DATA).map(Number).sort((x, y) => y - x)[0]"), 305, 'neuester Eintrag'); eq(a.$('APP_VERSION'), 305); ok(a.$('APP_VERSION') >= 305 && a.$("typeof DYK_FN.dykZwr === 'function'"), 'Version und Sprungziel');
   /* Suche */
   for (const q of ['zwift rennen', 'zwift', 'serie', 'race series', 'kriterium', 'zrl', 'wtrl']) ok(zrJ(a, `srFind(${JSON.stringify(q)}).map(h => h.k)`).includes('zwr'), 'Suche „' + q + '“'); eq(zrJ(a, "srFind('zwift rennen')[0].t"), 'Zwift-Rennen im Plan');
   a.w.navGo('more'); zrTipp(a, '#sr-q', 'zwift rennen'); const hit = [...a.w.document.querySelectorAll('.sr-list .mrow')].find(b => /Zwift-Rennen im Plan/.test(b.textContent)); ok(hit, 'Treffer in der Liste'); hit.click();

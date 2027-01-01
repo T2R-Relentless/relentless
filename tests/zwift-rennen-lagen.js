@@ -151,7 +151,7 @@ for (const [nm, th, en] of SPR) {
   { const a = await app2(dat, [5, 13], [2027, 3, 8], 'event'); a.w.goPg('ev-subs'); await a.tick(200);
     a.$(`zwrNeuOpen(); zwrNeuSet('zrep', 'week'); zwrNeuSet('zwd', 6); zwrNeuSet('zmin', '40'); zwrNeuSet('zto', '2027-04-30', 1); zwrNeuGo()`); if (en) await a.en(); await a.tick(200);
     out.push({bild:await teil(a, `zwift-vorschlag-longtag-${nm}`, 0, 760, true), text:a.$(`document.querySelector('.exov .exbox').innerText.replace(/\\n+/g, ' | ')`), ...pruef(a, '.exov'), fehler:feh(a)}); }
-  /* 23: „Neu in dieser Version“ (Eintrag 304) */
+  /* 23: „Neu in dieser Version“ (Eintrag 305) */
   { const a = await app2(dat, [5, 13], [2027, 2, 8], null); a.$(`wnShow = {from:303, auto:true}; render()`); if (en) await a.en(); await a.tick(200);
     out.push({bild:await teil(a, `zwift-neuigkeiten-${nm}`, 0, 760, true), text:a.$(`(document.querySelector('.exov .exbox') || document.querySelector('#wnGo').closest('div')).innerText.replace(/\\n+/g, ' | ').slice(0, 400)`), ...pruef(a, '.exov'), fehler:feh(a)}); }
 }
