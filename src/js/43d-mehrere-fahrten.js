@@ -312,7 +312,7 @@ function mfUndoGo(){
   const u = mfUndo; if (!u || !S.p || u.pid !== S.pid) { mfUndo = null; return render(); }
   MF_SK.forEach(k => { if (u.o.S[k] === null) delete S[k]; else S[k] = JSON.parse(u.o.S[k]); });
   MF_PK.forEach(k => { if (u.o.P[k] === null) delete S.p[k]; else S.p[k] = JSON.parse(u.o.P[k]); });
-  mfUndo = null; mfMenu = null; save(); render();
+  mfUndo = null; mfMenu = null; try { ppJaPruef(); } catch (e) { elog(e); } /* F90: zurückgenommene Entlastung gilt nicht weiter als übernommen (46c) */ save(); render();
 }
 function mfUndoBar(){
   if (!mfUndo || Date.now() - mfUndo.at > 10 * 60e3) return '';

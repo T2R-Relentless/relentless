@@ -41,6 +41,9 @@
             ppP (verlängert, +10 %), ppVon (Minuten vorher) und ppO (Einheit vorher): Für Wochenbilanz und „Auswirkungen“ sind sie das neue Soll (ppOhne).
        v  zusätzlich: fw  Folgewoche, wenn „mehrere Ausfälle“ erst die nächste Woche kürzt (P-14), ag  beim Annehmen entfernte Ausgleichs-Änderungen
             [{pw, k, o}] (P-26; „Zurücknehmen“ stellt sie wieder her)
+     Korrekturrunde 1: u.hl  1 = über 120 % Belastung in Tapering, Eventwoche, Regeneration (nur Text, P-30), u.pz  1 = nach angenommenem „+10 %“
+            Verweis auf „Zurücknehmen“; v.lk  1 = Entlastung „locker in Zone 2“ (über 135 % Belastung, nur sst/thr/vo2), v.gz  Grenze, die das Ziel der
+            Woche bestimmt ('u60' 60 % des Plans, 'mit' Deckel aus dem Mittel, '' Ist × 1,10), v.ist  Ist-Niveau in Minuten
    Schlüsselnamen meiden die Zahlen- und ID-Felder aus 33-sicherheit.js (id, hi, lo, min, rest, at nur als Zahl). ---------- */
 const PP_K = {
   /* P-2 Erledigt und Ausfall */
@@ -52,6 +55,8 @@ const PP_K = {
   passtVon:.85, passtBis:1.15,   /* 85–115 %: passt */
   beobVon:.70,                   /* 70–85 %: beobachten */
   lastHoch:1.20,                 /* über 120 % Belastung: Entlastungsvorschlag; 115–120 %: beobachten */
+  ueberAnt:.10, ueberPkt:30,     /* Mindestsoll für 115 % und 120 %: mindestens 120 fällige Sollminuten (faelligMin) und ein Überschuss von mindestens 10 % der geplanten Wochenbelastung und mindestens 30 Punkten */
+  lockerAb:1.35,                 /* Stärke der Entlastung: bis 135 % Belastung mild (weniger Intervalle bzw. ein Viertel kürzer), darüber locker in Zone 2 */
   fitAnst:7, fitAnstVorsicht:5,  /* Fitness-Anstieg über 7 Tage; +5 bei rdMinShould(p) === 2 */
   entlStd:48, entlTage:2,        /* nächste harte Einheit innerhalb 48 Stunden: heute, morgen, übermorgen */
   /* P-8 Rangfolge der Schlüsseleinheiten über die Wochengrenze */
@@ -77,7 +82,7 @@ const PP_K = {
   zWochen:4, zGueltig:3,
   z1Unten:.85, z1Oben:1.15,      /* Z1 Ist-Belastung ÷ Soll */
   z2Unten:.75,                   /* Z2 erledigte ÷ geplante Schlüsseleinheiten */
-  z3Min:3, z3Unter:2,            /* Z3 mindestens 3 bewertete harte Einheiten, ab 2 unter Ziel: hinter */
+  z3Min:3, z3Unter:2, z3Teil:3,  /* Z3 mindestens 3 bewertete harte Einheiten; hinter erst ab 2 und mindestens einem Drittel unter Ziel */
   z4Plus:3, z4Minus:-5,          /* Z4 FTP aus Fahrten in % */
   /* P-18 Nebenzeichen. Die Regeln nennen keine Schwellen; übernommen sind die vorhandenen Grenzen der App (19a: „kaum verändert“ unter 5 %, Hinweis ab 10 % Entkopplung) */
   z5:5, z6:10,
@@ -104,6 +109,19 @@ const PP_K = {
 const PP_ST = ['passt', 'beob', 'vor', 'aus', 'ausn', 'daten'], PP_ART = ['entl', 'ersatz', 'woche', 'block', 'ftp', 'plus'], PP_VST = ['offen', 'ja', 'nein', 'zurueck', 'alt'];
 const PP_AMP = ['plan', 'beob', 'ab'], PP_ERG = ['plan', 'hinter', 'voraus', 'beob', 'daten'];
 const ppObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+/* Schwelle aus PP_K als ganze Prozentzahl (1,15 × 100 ergäbe sonst 114,99999999999999: genau 115 % gälte als „darüber“) */
+const ppPz = f => Math.round(f * 100);
+/* Vorschlag mit allen Pflichtfeldern seiner Art? Beschädigte Vorschläge (Tag außerhalb 0–6, ohne Ablauf) werden verworfen und nie gezeigt. */
+function ppVOk(v){
+  if (!ppObj(v) || !PP_ART.includes(v.art) || !PP_VST.includes(v.st) || typeof v.d !== 'string' || typeof v.bis !== 'string') return false;
+  if (v.st !== 'offen' && v.st !== 'ja') return true; /* erledigte Vorschläge zeigen keinen Knopf mehr */
+  if (v.art === 'entl' || v.art === 'ersatz') { if (!(Number.isInteger(v.j) && v.j >= 0 && v.j <= 6) || typeof v.typ !== 'string') return false; }
+  if (v.art === 'ersatz' && v.st === 'offen' && !(ppObj(v.neu) && v.neu.m > 0)) return false;
+  if (v.art === 'woche' && !(v.von > 0 && v.auf > 0)) return false;
+  if (v.art === 'block' && !(Array.isArray(v.wl) && v.wl.length && v.wl.every(x => ppObj(x) && x.pw > 0))) return false;
+  if (v.art === 'plus' && !(Array.isArray(v.wl) ? v.wl.length && v.wl.every(x => ppObj(x) && x.pw > 0) : v.von > 0 && v.auf > 0)) return false;
+  return true;
+}
 /* Speicher lesen. Ohne Parameter wird nichts angelegt und nichts verändert (für render): null, wenn es keinen Stand gibt.
    ppSt(true) legt den Stand an, bringt alte Formen in Ordnung und begrenzt die Listen (nur beim Schreiben aufrufen). */
 function ppSt(neu){
@@ -113,7 +131,7 @@ function ppSt(neu){
   if (typeof q.sig !== 'string') q.sig = '';
   if (!(q.wk > 0)) q.wk = 0;
   if (!ppObj(q.u) || !PP_ST.includes(q.u.st)) q.u = null;
-  if (!ppObj(q.v) || !PP_ART.includes(q.v.art) || !PP_VST.includes(q.v.st)) q.v = null;
+  if (!ppVOk(q.v)) q.v = null;
   ['w', 'b'].forEach(k => {
     if (!ppObj(q[k])) q[k] = {};
     const max = k === 'w' ? PP_K.maxW : PP_K.maxB, ks = Object.keys(q[k]).filter(x => ppObj(q[k][x]) && +x > 0).sort((a, b) => a - b), out = {};
@@ -125,7 +143,7 @@ function ppSt(neu){
 }
 /* Gültiges Urteil, gültiger Vorschlag, Wochenstand, Blockbilanz aus dem Speicher (nur lesen) */
 function ppU(){ const q = ppSt(), u = q && q.u; return ppObj(u) && PP_ST.includes(u.st) ? u : null; }
-function ppV(){ const q = ppSt(), v = q && q.v; return ppObj(v) && PP_ART.includes(v.art) && PP_VST.includes(v.st) ? v : null; }
+function ppV(){ const q = ppSt(), v = q && q.v; return ppVOk(v) ? v : null; }
 function ppW(w){ const q = ppSt(), r = q && ppObj(q.w) ? q.w[w] : null; return ppObj(r) ? r : null; }
 function ppB(w){
   const q = ppSt(); if (!q || !ppObj(q.b)) return null;
@@ -210,8 +228,9 @@ function ppDatenTage(X){
 /* Kennzahlen der laufenden Woche (P-2 bis P-4). Fällig sind die Tage bis gestern, der heutige erst mit Fahrt oder Haken. */
 function ppKenn(X){
   const p = S.p, t = wkTag(), T = ppTage(S.plan, S.done, S.wk, X), bis = T[t].fahrt || T[t].dn ? t : t - 1, aus = [];
-  let dm = 0, pm = 0, dt = 0, pt = 0, se = 0, sf = 0, ti = null;
+  let dm = 0, pm = 0, dt = 0, pt = 0, wt = 0, se = 0, sf = 0, ti = null;
   T.forEach(d => {
+    if (d.m && !d.ausn) { try { wt += tss(d.x); } catch (e) { elog(e); } } /* geplante Belastung der ganzen Woche (Mindestsoll für 115 % und 120 %) */
     if (d.i <= t) { dm += d.gm; dt += d.ld; if (d.fahrt || (p.exe || {})[S.wk + '-' + d.i]) ti = d.i; }
     if (d.i > bis || d.ausn || !d.m) return;
     pm += d.m; try { pt += tss(d.x); } catch (e) { elog(e); }
@@ -219,47 +238,53 @@ function ppKenn(X){
     if (d.i < t && !d.erl) aus.push({i:d.i, typ:d.x.t, schl:d.schl});
   });
   const under = T.some(d => d.i <= t && d.x && HARD.includes(d.x.t) && ((p.exe || {})[S.wk + '-' + d.i] || {}).verdict === 'under');
-  return {t, T, dm, pm, dt, pt, zp:pm > 0 ? dm / pm * 100 : null, bp:pt > 0 ? dt / pt * 100 : null, sk:[se, sf], aus, under, ti, fa:ppFitDiff(X, 7), tage:ppDatenTage(X)};
+  return {t, T, dm, pm, dt, pt, wt, zp:pm > 0 ? dm / pm * 100 : null, bp:pt > 0 ? dt / pt * 100 : null, sk:[se, sf], aus, under, ti, fa:ppFitDiff(X, 7), tage:ppDatenTage(X)};
 }
 /* P-5 Nr. 3: nächste harte Einheit innerhalb 48 Stunden (heute, morgen, übermorgen; Long Ride zählt hier mit, Prüffall 2).
-   {j, typ, sb} | {f42:1} (F42 hat schon entlastet, P-25) | null (keine oder nicht entlastbar: nur beobachten) */
-function ppEntlKand(k, q){
+   {j, typ, sb, lk (1 = locker in Zone 2)} | {f42:1} (F42 hat schon entlastet, P-25) | null (keine oder nicht entlastbar: nur beobachten) */
+function ppEntlKand(k, q, lk){
   const t = k.t;
   try { const L = S.ae && Array.isArray(S.ae.L) ? S.ae.L : []; if (L.some(e => e && e.st === 'on' && e.w === S.wk && (e.pid || null) === (S.pid || null) && (e.i === t || e.i === t + 1) && e.d >= iso(-1))) return {f42:1}; } catch (e) { elog(e); }
   for (let j = t; j <= Math.min(6, t + PP_K.entlTage); j++) {
     const x = S.plan[j]; if (!x || !paHard(x) || x.t === 'race' || mvLocked(x) || S.done[j] || k.T[j].fahrt) continue;
     if (x.aeSrc) return {f42:1};
-    if (x.adapted || q.en === S.wk + '-' + j || !exeSoftOf(x)) return null;
-    return {j, typ:x.t, sb:aeSig(x)};
+    const lo = !!lk && HARD.includes(x.t); /* über 135 %: harte Einheit locker in Zone 2; der Long Ride wird immer nur kürzer */
+    if (x.adapted || q.en === S.wk + '-' + j || (!lo && !exeSoftOf(x))) return null;
+    return {j, typ:x.t, sb:aeSig(x), ...(lo ? {lk:1} : {})};
   }
   return null;
 }
-/* Urteil nach Fahrt oder Ausfall (P-5, erste zutreffende Zeile gewinnt). {u, kand} */
+/* Urteil nach Fahrt oder Ausfall (P-5, erste zutreffende Zeile gewinnt). {u, kand, wenig (zu wenig Daten, P-29)} */
 function ppUrteil(k, q, anlass){
   const p = S.p, K = PP_K, r0 = v => Math.round(v);
   const u = {d:iso(0), an:anlass === 'fahrt' && k.ti != null ? 'fahrt' : 'start', st:'passt', gr:'passt', pw:S.wk, ti:k.ti != null ? k.ti : k.t, dm:r0(k.dm), pm:r0(k.pm), sk:k.sk.slice()};
   if (k.zp != null) u.zp = r0(k.zp); if (k.bp != null) u.bp = r0(k.bp); if (k.fa != null) u.fa = Math.round(k.fa * 10) / 10;
   /* 1. Ausnahme: kein Urteil, eine erklärende Zeile */
-  const ausn = ppAusnJetzt(); if (ausn) { u.st = 'ausn'; u.gr = ausn; return {u}; }
+  /* Mindestsoll für 115 % und 120 %: mindestens 120 fällige Sollminuten und ein Überschuss von mindestens 10 % der geplanten Wochenbelastung und 30 Punkten.
+     Sonst ergäbe eine kurze Zusatzfahrt am Wochenanfang schon einen Entlastungsvorschlag. */
+  const ue = (k.dt || 0) - (k.pt || 0), ueOk = k.bp != null && k.pm >= K.faelligMin && ue >= K.ueberAnt * (k.wt || 0) && ue >= K.ueberPkt;
+  const last = ueOk && k.bp > ppPz(K.lastHoch);
+  /* P-30: in Tapering, Eventwoche und Regeneration bei über 120 % nur Text (hl), nie ein Vorschlag */
+  const ausn = ppAusnJetzt(); if (ausn) { u.st = 'ausn'; u.gr = ausn; if (last && ['taper', 'event', 'regen'].includes(ausn)) u.hl = 1; return {u}; }
   /* 2. zu wenig Daten (P-29); die Entlastung bei zu viel Belastung bleibt möglich, der Fitness-Anstieg braucht die 28 Tage */
   const wenig = k.tage < K.datenTage || S.wk < ppErstW(p), lim = rdMinShould(p) === 2 ? K.fitAnstVorsicht : K.fitAnst;
   /* 3. Belastung über 120 % oder Fitness-Anstieg über +7 (+5) */
-  const last = k.bp != null && k.bp > K.lastHoch * 100, fit = !wenig && k.fa != null && k.fa > lim;
+  const fit = !wenig && k.fa != null && k.fa > lim;
   if (last || fit) {
-    u.gr = last ? 'last' : 'fit'; const e = ppEntlKand(k, q);
-    if (e && e.f42) { u.st = 'beob'; u.gr = 'f42'; u.nk = 1; return {u}; }
+    u.gr = last ? 'last' : 'fit'; const e = ppEntlKand(k, q, last && k.bp > ppPz(K.lockerAb));
+    if (e && e.f42) { u.st = 'beob'; u.gr = 'f42'; u.nk = 1; return {u, wenig}; }
     u.st = e ? 'vor' : 'beob'; if (e) { u.typ = e.typ; u.j = e.j; }
-    return {u, kand:e ? {art:'entl', j:e.j, typ:e.typ, bis:wkDay(S.wk, e.j), pw:S.wk, sb:e.sb} : null};
+    return {u, wenig, kand:e ? {art:'entl', j:e.j, typ:e.typ, bis:wkDay(S.wk, e.j), pw:S.wk, sb:e.sb, ...(e.lk ? {lk:1} : {})} : null};
   }
-  if (wenig) { u.st = 'daten'; u.gr = 'daten'; return {u}; }
+  if (wenig) { u.st = 'daten'; u.gr = 'daten'; return {u, wenig}; }
   /* 4. Ausfall, der noch nicht gemeldet ist: lockere Einheit und Long Ride entfallen (P-6), sonst Schlüsseleinheit */
   const neu = k.aus.length ? k.aus[k.aus.length - 1] : null;
   if (neu && q.am !== S.wk + '-' + neu.i) { u.an = 'ausfall'; u.st = 'aus'; u.ti = neu.i; u.typ = neu.typ; u.gr = !neu.schl ? 'locker' : neu.typ === 'long' ? 'long' : 'schl'; u.am = S.wk + '-' + neu.i; return {u}; }
   /* 5. beobachten, 6. passt. Unter-Schwellen erst ab 120 fälligen Minuten oder am Wochenende (P-4) */
   const unterOk = k.pm >= K.faelligMin || k.t >= 5, z = k.zp, b = k.bp;
-  if (z != null && unterOk && z < K.beobVon * 100) { u.st = 'beob'; u.gr = 'zeit2'; }
-  else if (z != null && unterOk && z < K.passtVon * 100) { u.st = 'beob'; u.gr = 'zeit'; }
-  else if (b != null && b > K.passtBis * 100) { u.st = 'beob'; u.gr = 'mehr'; }
+  if (z != null && unterOk && z < ppPz(K.beobVon)) { u.st = 'beob'; u.gr = 'zeit2'; }
+  else if (z != null && unterOk && z < ppPz(K.passtVon)) { u.st = 'beob'; u.gr = 'zeit'; }
+  else if (ueOk && b > ppPz(K.passtBis)) { u.st = 'beob'; u.gr = 'mehr'; }
   else if (k.under) { u.st = 'beob'; u.gr = 'unter'; }
   else if (k.sk[0] < k.sk[1]) { u.st = 'beob'; u.gr = 'schl'; }
   return {u};
@@ -294,7 +319,8 @@ function ppErgebnis(z){
   const H = ['z1', 'z2', 'z3', 'z4'], A = [...H, 'z5', 'z6'], n = (L, r) => L.filter(k => z[k] && z[k].r === r).length;
   if (n(A, -1) >= PP_K.zGleich && n(H, -1) >= 1 && n(H, 1) === 0) return 'hinter';
   if (n(A, 1) >= PP_K.zGleich && n(H, 1) >= 1 && n(H, -1) === 0) return 'voraus';
-  return n(A, -1) + n(A, 1) > 0 ? 'beob' : 'plan';
+  /* P-18: Ein Nebenzeichen allein ist noch „im Plan“; beobachten erst mit einem Hauptzeichen oder zwei Zeichen */
+  return n(H, -1) + n(H, 1) > 0 || n(A, -1) + n(A, 1) >= PP_K.zGleich ? 'beob' : 'plan';
 }
 /* Zeichen Z1–Z6 über die letzten 4 vollen Planwochen bis Woche w (P-17, P-18, P-28). {von, bis, ng, z, erg} */
 function ppZeichenR(q, w, X){
@@ -302,15 +328,15 @@ function ppZeichenR(q, w, X){
   const out = {von:L.length ? L[0].pw : w, bis:w, ng:L.length, z:{}, erg:'daten'}; if (L.length < K.zGueltig) return out;
   const sm = f => L.reduce((a, r) => a + (+f(r) || 0), 0), z = out.z, W = new Set(L.map(r => String(r.pw))), np = noPwr(), hi = e => (RPEX[e.x.t] || [0, 10])[1];
   /* Z1 Belastung Ist ÷ Soll über dieselben Wochen (P-16: keine Fitness-Punkte vergleichen) */
-  const pt = sm(r => r.pt), dt = sm(r => r.dt); if (pt > 0) { const n = Math.round(dt / pt * 100); z.z1 = {n, a:Math.round(dt), b:Math.round(pt), r:n < K.z1Unten * 100 ? -1 : n > K.z1Oben * 100 ? 1 : 0}; }
+  const pt = sm(r => r.pt), dt = sm(r => r.dt); if (pt > 0) { const n = Math.round(dt / pt * 100); z.z1 = {n, a:Math.round(dt), b:Math.round(pt), r:n < ppPz(K.z1Unten) ? -1 : n > ppPz(K.z1Oben) ? 1 : 0}; }
   /* Z2 erledigte ÷ geplante Schlüsseleinheiten */
   const s1 = sm(r => r.sk && r.sk[1]), s0 = sm(r => r.sk && r.sk[0]); if (s1 > 0) z.z2 = {n:Math.round(s0 / s1 * 100), a:s0, b:s1, r:s0 / s1 < K.z2Unten ? -1 : 0};
   /* Z3 harte Einheiten: mit Leistungsmesser nach dem Urteil der Fahrtbewertung ('ok', 'over' im Ziel; 'under' darunter; 'wrong' und 'nodata' zählen nicht),
      ohne Leistungsmesser über das Empfinden (P-28): härter als für die Einheit vorgesehen (RPEX) */
   try {
     const E = Object.entries(p.exe || {}).filter(([k, e]) => e && e.x && HARD.includes(e.x.t) && W.has(String(k).split('-')[0])).map(([, e]) => e);
-    if (!np) { const B = E.filter(e => ['ok', 'under', 'over'].includes(e.verdict)), un = B.filter(e => e.verdict === 'under').length; if (B.length >= K.z3Min) z.z3 = {a:B.length - un, b:B.length, r:un >= K.z3Unter ? -1 : un === 0 && B.every(e => !(e.rpe > hi(e))) ? 1 : 0}; }
-    else { const B = E.filter(e => e.rpe > 0), ha = B.filter(e => e.rpe > hi(e)).length; if (B.length >= K.z3Min) z.z3 = {a:B.length - ha, b:B.length, r:ha >= K.z3Unter ? -1 : 0}; }
+    if (!np) { const B = E.filter(e => ['ok', 'under', 'over'].includes(e.verdict)), un = B.filter(e => e.verdict === 'under').length; if (B.length >= K.z3Min) z.z3 = {a:B.length - un, b:B.length, r:un >= K.z3Unter && un * K.z3Teil >= B.length ? -1 : un === 0 && B.every(e => !(e.rpe > hi(e))) ? 1 : 0}; }
+    else { const B = E.filter(e => e.rpe > 0), ha = B.filter(e => e.rpe > hi(e)).length; if (B.length >= K.z3Min) z.z3 = {a:B.length - ha, b:B.length, r:ha >= K.z3Unter && ha * K.z3Teil >= B.length ? -1 : 0}; }
   } catch (e) { elog(e); }
   if (!np) {
     /* Z4 FTP aus den Fahrten dieser Wochen (ftpCalc: v, conf 'gering' | 'mittel' | 'hoch') */
@@ -352,6 +378,8 @@ function ppFtpKand(q, b){
     const ds = (p.ftpH || []).filter(x => x && x.d && x.v > 0).map(x => x.d).concat(Object.values(p.res || {}).filter(r => r && r.adopted && r.date).map(r => r.date)).filter(x => x <= iso(0)).sort().pop() || p.startDate || p.start;
     if (ds > iso(-K.ftpAltWochen * 7)) return null;
     if (testWeeks(p).some(x => x >= S.wk && x < S.wk + K.checkFreiWochen)) return null;
+    /* retest legt den Check in die nächste Woche: nie in Tapering, Regeneration, Eventwoche oder Wiedereinstieg, nie in die laufende (letzte) Woche */
+    const tw = Math.min(ppPlanEnde(), S.wk + 1); if (tw <= S.wk || ppAusnWoche(tw, genWeek(p, tw))) return null;
     return {art:'ftp', bw:b.pw, pw:S.wk, bis:wkDay(S.wk, 6)};
   } catch (e) { elog(e); return null; }
 }
@@ -390,7 +418,8 @@ function ppWocheFest(w, P0){
    und nie unter 60 % des Plans; die Erholungswoche danach höchstens 65 % der letzten angepassten Woche. [{pw, von, auf, zm, P0, P, ch, rec}] oder null */
 function ppBlockPlan(q, b){
   const p = S.p, K = PP_K, tot = ppPlanEnde(), ev = ppEvTag(), L = [], out = [];
-  for (let k = b.von; k <= b.bis; k++) { const r = q.w[k]; if (ppObj(r) && r.gu && !ppRecW(p, k) && r.dm >= 0) L.push(+r.dm); }
+  const von = Math.max(1, Math.floor(+b.von) || 1), bis = Math.min(Math.floor(+b.bis) || 0, von + 2 * K.zWochen); /* Schleife begrenzt (beschädigte Sicherung) */
+  for (let k = von; k <= bis; k++) { const r = q.w[k]; if (ppObj(r) && r.gu && !ppRecW(p, k) && r.dm >= 0) L.push(+r.dm); }
   if (!L.length) return null;
   const ist = L.reduce((a, m) => a + m, 0) / L.length, f = rdMinShould(p) === 2 ? K.steigVorsicht : K.steig;
   let z = null, letzte = 0, n = 0;
@@ -454,7 +483,7 @@ function ppPlusPlan(){
 function ppPlusKand(q, b){
   try {
     const K = PP_K; if (!b || b.erg !== 'voraus' || b.hin || b.vg || b.pw !== S.wk - 1 || ppAusnJetzt()) return null;
-    const z = b.z || {}; if (!(z.z1 && z.z1.r === 1) || !(z.z2 && z.z2.b > 0 && z.z2.a / z.z2.b >= K.plusZ2)) return null;
+    const z = b.z || {}; if (!(z.z1 && z.z1.r === 1) || !(z.z2 && z.z2.b > 0 && z.z2.a * 100 >= z.z2.b * ppPz(K.plusZ2))) return null;
     if (ovlSignals().length) return null;
     if (!noPwr() && !(ppFtpTag() > iso(-K.ftpAltWochen * 7))) return null;
     const fa = ppFitDiff(ppCtx(), 7); if (fa == null || fa > K.plusFit) return null;
@@ -539,6 +568,7 @@ function ppErsatz(q, X){
     const H = S.plan.map((x, i) => ({x, i})).filter(o => o.x && o.x.m > 0 && HARD.includes(o.x.t)).sort((a1, b1) => ri(b1.x.t) - ri(a1.x.t) || b1.i - a1.i);
     if (!H.length) return null;
     const j = H[0].i, y = H[0].x;
+    if (!(ri(typ) < ri(y.t))) return null; /* P-9: nur, wenn die verpasste Einheit Vorrang vor der ersetzten hat; sonst bleibt es bei der Zeile zum Ausfall */
     if (j <= t) return null; /* P-11: verfällt mit Beginn des Tages der ersetzten Einheit */
     if (S.done[j] || y.adapted || y.orig || y.moved || y.parts || y.feel || y.ppK || mvLocked(y) || (S.blocked || {})[j]) return null;
     const neu = ppKappe(ppRein(a.x), y.m); if (!neu) return null;
@@ -560,17 +590,20 @@ function ppKuerze(L, Z, p, w, o){
   const need = () => ppSum(P) - Z; if (!(need() >= r15 / 2)) return null;
   const frei = i => i >= ab && !fest(i) && !!P[i] && P[i].m > 0 && !P[i].parts && P[i].t !== 'com' && P[i].t !== 'test' && !P[i].ppK && !mvLocked(P[i]) && !/^(Eventtag|Aktivierung|A-Event|Zwischenevent|Deine Zieltour|Pendeln)/.test(P[i].n || '');
   const grund = 'Die Woche richtet sich nach dem, was du zuletzt gefahren bist.', idx = [0, 1, 2, 3, 4, 5, 6];
-  const ruhe = x => ({...REST, st:`Diese Einheit entfällt. ${grund}`, ppK:1, ppVon:x.m, ppO:x}), kurz = (x, m) => ({...x, m, st:`${x.st ? x.st + ' ' : ''}Gekürzt: ${grund}`, ppK:1, ppVon:x.m, ppO:x});
+  /* kurz: eine schon zur Grundlage gewordene harte Einheit (conv) behält ihren Satz und die Einheit vorher (ppO) */
+  const ruhe = x => ({...REST, st:`Diese Einheit entfällt. ${grund}`, ppK:1, ppVon:x.m, ppO:x}), kurz = (x, m) => x.ppK ? {...x, m} : {...x, m, st:`${x.st ? x.st + ' ' : ''}Gekürzt: ${grund}`, ppK:1, ppVon:x.m, ppO:x};
+  const conv = new Set();
   /* Ziel unter 75 % des Plans: nur die vorrangige harte Einheit bleibt (eine schon gefahrene zählt zuerst), die andere wird Grundlage */
   if (Z < K.eineHart * von) {
     const rang = ppRang(w), ri = k => { const n = rang.indexOf(k); return n < 0 ? 9 : n; };
     const H = idx.filter(i => P[i] && P[i].m > 0 && HARD.includes(P[i].t)).sort((a, b) => (frei(a) ? 1 : 0) - (frei(b) ? 1 : 0) || ri(P[a].t) - ri(P[b].t) || a - b);
-    H.slice(1).forEach(i => { if (!frei(i)) return; const x = P[i]; P[i] = {...mvEasy(x), st:`Locker in Zone 2 statt „${x.n}“. ${grund}`, tip:'Eine harte Einheit in dieser Woche reicht.', ppK:1, ppVon:x.m, ppO:x}; });
+    H.slice(1).forEach(i => { if (!frei(i)) return; const x = P[i]; conv.add(i); P[i] = {...mvEasy(x), st:`Locker in Zone 2 statt „${x.n}“. ${grund}`, tip:'Eine harte Einheit in dieser Woche reicht.', ppK:1, ppVon:x.m, ppO:x}; });
   }
   /* 1. Rekom-Fahrten streichen */
   idx.forEach(i => { if (need() >= r15 / 2 && frei(i) && P[i].t === 'rec') P[i] = ruhe(P[i]); });
   /* 2. Grundlage anteilig, nicht unter 45 Min. */
-  const B = idx.filter(i => frei(i) && P[i].t === 'base'), sB = B.reduce((a, i) => a + P[i].m, 0);
+  const B = idx.filter(i => (frei(i) || conv.has(i)) && P[i].t === 'base'), G = idx.filter(i => frei(i) && P[i].t === 'long'), sB = B.reduce((a, i) => a + P[i].m, 0);
+  const lb = () => Math.max(0, ...P.filter(y => y && y.m > 0 && y.t === 'base').map(y => y.m)), lgMin = i => Math.max(K.longMin, Math.ceil(L[i].m * K.longAnt / r15) * r15, lb());
   if (need() > 0 && sB > 0) {
     const f = Math.max(0, (sB - need()) / sB), alt = {};
     B.forEach(i => { const x = P[i], m = Math.min(x.m, Math.max(K.baseMin, Math.floor(x.m * f / r15) * r15)); alt[i] = x; if (m < x.m) P[i] = kurz(x, m); });
@@ -578,10 +611,16 @@ function ppKuerze(L, Z, p, w, o){
     let g = 0; while (need() <= -r15 && g++ < 40) { const i = B.filter(k => P[k].m + r15 <= alt[k].m).sort((a, b) => (alt[b].m - P[b].m) - (alt[a].m - P[a].m))[0]; if (i == null) break; P[i] = P[i].m + r15 >= alt[i].m ? alt[i] : kurz(alt[i], P[i].m + r15); }
   }
   /* 3. Long Ride bis 90 Min. bzw. 60 % seiner Dauer, nie kürzer als die längste Grundlage */
-  idx.forEach(i => { if (!(need() >= r15 / 2) || !frei(i) || P[i].t !== 'long') return; const x = P[i], lb = Math.max(0, ...P.filter(y => y && y.m > 0 && y.t === 'base').map(y => y.m));
-    const m = Math.min(x.m, Math.max(K.longMin, Math.ceil(x.m * K.longAnt / r15) * r15, lb, Math.floor((x.m - need()) / r15) * r15)); if (m < x.m) P[i] = kurz(x, m); });
-  /* 4. reicht das nicht: Grundlage an der Untergrenze wird Ruhetag (von hinten), solange mehr als die halbe Einheit fehlt */
-  B.slice().reverse().forEach(i => { const x = P[i]; if (x.t === 'base' && x.m <= K.baseMin && need() >= x.m * 2 / 3) P[i] = ruhe(L[i]); });
+  G.forEach(i => { if (!(need() >= r15 / 2)) return; const x = P[i], m = Math.min(x.m, Math.max(lgMin(i), Math.floor((x.m - need()) / r15) * r15)); if (m < x.m) P[i] = kurz(x, m); });
+  /* 4. reicht das nicht: Grundlage an der Untergrenze wird Ruhetag (von hinten, zuerst echte Grundlage), solange mehr als die halbe Einheit fehlt */
+  B.slice().reverse().sort((a, b) => (conv.has(a) ? 1 : 0) - (conv.has(b) ? 1 : 0)).forEach(i => { const x = P[i]; if (x.t === 'base' && x.m <= K.baseMin && need() >= x.m * 2 / 3) P[i] = ruhe(L[i]); });
+  /* 5. nie über das Ziel runden, wenn eine Rasterstufe darunter möglich ist: noch einen Schritt von der längsten Grundlage, sonst vom Long Ride */
+  let g5 = 0; while (need() > 0 && g5++ < 40) {
+    const i = B.filter(k => P[k].t === 'base' && P[k].m - r15 >= K.baseMin).sort((a, b) => P[b].m - P[a].m || b - a)[0];
+    if (i != null) { P[i] = kurz(P[i].ppK ? P[i] : L[i], P[i].m - r15); continue; }
+    const j = G.find(k => P[k].t === 'long' && P[k].m - r15 >= lgMin(k)); if (j == null) break;
+    P[j] = kurz(P[j].ppK ? P[j] : L[j], P[j].m - r15);
+  }
   const ch = idx.filter(i => P[i] !== L[i]).map(i => ({i, von:L[i].m, auf:P[i].m || 0}));
   return ch.length ? {P, von, auf:ppSum(P), ch} : null;
 }
@@ -593,21 +632,23 @@ function ppMehr(q, X, k, jetzt){
     /* P-12: mindestens 2 ausgefallene Schlüsseleinheiten in 14 Tagen oder unter 70 % Zeit in beiden letzten vollen Wochen */
     const lim = addD(h, -K.mehrTage), R = [1, 2, 3].map(n => q.w[w - n]).filter(ppObj);
     let n = k.aus.filter(a => a.schl).length; R.forEach(r => (Array.isArray(r.ak) ? r.ak : []).forEach(a => { if (Array.isArray(a) && wkDay(r.pw, +a[0] || 0) >= lim) n++; }));
-    const unter = [q.w[w - 1], q.w[w - 2]].every(r => ppObj(r) && r.gu && r.pm > 0 && r.dm < r.pm * K.mehrZeit);
+    const unter = [q.w[w - 1], q.w[w - 2]].every(r => ppObj(r) && r.gu && r.pm > 0 && r.dm * 100 < r.pm * ppPz(K.mehrZeit));
     if (n < K.mehrAusf && !unter) return null;
     /* P-13: letzte volle Woche mit Fahrt und ohne Ausnahmetage, höchstens 3 Wochen zurück; sonst gilt der Wiedereinstieg */
     const ir = R.slice(0, K.istWochen).find(r => r.nf > 0 && !r.ad && !r.ausn && r.dm > 0); if (!ir) return null;
     /* P-14 */
     const plan = ppSum(S.plan), M = [1, 2, 3, 4].map(m => q.w[w - m]).filter(r => ppObj(r) && r.dm >= 0), mittel = M.length ? M.reduce((a, r) => a + r.dm, 0) / M.length : 0;
-    let zm = Math.min(plan, Math.max(ir.dm * K.istPlus, K.planUnten * plan)); if (mittel > 0) zm = Math.min(zm, K.mittelMax * mittel); zm = Math.round(zm);
+    /* gz: welche Grenze das Ziel bestimmt ('u60' die 60 % des Plans, 'mit' der Deckel aus dem Mittel; sonst Ist × 1,10) – für den Satz im Vorschlag */
+    const ziel = pl => { let z = Math.min(pl, Math.max(ir.dm * K.istPlus, K.planUnten * pl)); const u60 = K.planUnten * pl > ir.dm * K.istPlus && z < pl; let mit = false; if (mittel > 0 && K.mittelMax * mittel < z) { z = K.mittelMax * mittel; mit = z > ir.dm * K.istPlus + .5; } return {zm:Math.round(z), gz:mit ? 'mit' : u60 && z >= K.planUnten * pl ? 'u60' : ''}; };
+    const zz = ziel(plan), zm = zz.zm;
     const t = k.t, r = ppKuerze(S.plan, zm, p, w, {ab:t, fest:i => !!S.done[i] || k.T[i].fahrt || k.T[i].ausn !== ''});
-    if (r) return {art:'woche', pw:w, von:r.von, auf:r.auf, zm, ist:ir.dm, bis:wkDay(w, 6), P:r.P, ch:r.ch};
+    if (r) return {art:'woche', pw:w, von:r.von, auf:r.auf, zm, ist:ir.dm, gz:zz.gz, bis:wkDay(w, 6), P:r.P, ch:r.ch};
     /* Teil C: Der Auslöser liegt so spät in der Woche, dass hier nichts mehr zu kürzen ist → die Folgewoche (P-14), als Änderung der kommenden Woche */
     const w1 = w + 1; if (!(zm < plan - K.raster / 2) || w1 > ppPlanEnde() || ppRecW(p, w1)) return null;
     const P1 = genWeek(p, w1), plan1 = ppSum(P1); if (!ppWocheFrei(w1, P1, ppEvTag())) return null;
-    let z1 = Math.min(plan1, Math.max(ir.dm * K.istPlus, K.planUnten * plan1)); if (mittel > 0) z1 = Math.min(z1, K.mittelMax * mittel); z1 = Math.round(z1);
+    const zf = ziel(plan1), z1 = zf.zm;
     const r1 = ppKuerze(P1, z1, p, w1, {fest:ppWocheFest(w1, P1)}); if (!r1 || !(r1.auf < r1.von)) return null;
-    return {art:'woche', pw:w, fw:w1, von:r1.von, auf:r1.auf, zm:z1, ist:ir.dm, bis:wkDay(w, 6), P0:P1, P:r1.P, ch:r1.ch};
+    return {art:'woche', pw:w, fw:w1, von:r1.von, auf:r1.auf, zm:z1, ist:ir.dm, gz:zf.gz, bis:wkDay(w, 6), P0:P1, P:r1.P, ch:r1.ch};
   } catch (e) { elog(e); return null; }
 }
 /* P-26: Solange ein Senkungsvorschlag offen oder angenommen ist, gibt es keinen Ausgleich (impWkOk, 16-dashboard-woche.js) */
@@ -623,11 +664,34 @@ function ppSenkt(){
 function ppFrei(q, art){
   const v = q.v; if (!ppObj(v)) return true;
   if (v.d === iso(0)) return false;
-  /* Teil C: Solange eine angenommene Anpassung über mehrere Wochen wirkt, kommt kein weiterer Vorschlag: Es bleibt bei einem „Zurücknehmen“ für alles,
-     spätestens die nächste Blockbilanz entscheidet neu (P-21, P-22) */
-  if (v.st === 'ja' && ppMehrWo(v) && ppVLive(v) && ppAktiv()) return false;
-  if ((v.st === 'offen' || v.st === 'ja') && ppVLive(v)) return PP_K.rang.indexOf(art) < PP_K.rang.indexOf(v.art);
+  /* Ein angenommener, noch gültiger Vorschlag wird nie überschrieben, gleich welcher Art: Sonst verschwände sein „Zurücknehmen“. Der neue Vorschlag
+     wartet, bis der alte abgelaufen oder zurückgenommen ist. Über mehrere Wochen (Teil C) heißt das: spätestens die nächste Blockbilanz entscheidet neu (P-21, P-22) */
+  if (v.st === 'ja' && ppVLive(v) && ppJaGilt(v)) return false;
+  if (v.st === 'offen' && ppVLive(v)) return PP_K.rang.indexOf(art) < PP_K.rang.indexOf(v.art);
   return true;
+}
+/* Steht die angenommene Änderung noch im Plan (nur lesen, auch für die Anzeige)? Nach „Rückgängig“ über die Leiste, nach einem neu erzeugten
+   Plan oder einer von Hand geänderten Einheit gibt es nichts mehr, was sich zurücknehmen ließe. */
+function ppJaGilt(v){
+  try {
+    if (!ppObj(v) || v.st !== 'ja' || !Array.isArray(S.plan)) return false;
+    if (v.art === 'entl' || v.art === 'ersatz') { const x = S.plan[v.j]; return v.pw === S.wk && !!x && !!x.orig && typeof v.sn === 'number' && aeSig(x) === v.sn; }
+    if (ppMehrWo(v)) return ppAktiv();
+    if (v.art === 'woche') return v.pw === S.wk && S.plan.some(x => x && x.ppK);
+    if (v.art === 'ftp') return v.tw >= S.wk && ((S.p && S.p.xTests) || []).includes(v.tw);
+  } catch (e) { elog(e); }
+  return false;
+}
+/* Nach einer Änderung von außen (Rückgängig-Leiste aus 43d, neu erzeugte Woche): Ein angenommener Vorschlag, von dem nichts mehr im Plan steht,
+   gilt sofort als verfallen – die Karte zeigt dann nicht weiter „übernommen“. Ändert nur S.p.pp, gespeichert wird vom Aufrufer. */
+function ppJaPruef(){
+  try { const q = ppSt(), v = q && q.v; if (ppObj(v) && v.st === 'ja' && ppVLive(v) && !ppJaGilt(v)) { v.st = 'alt'; q.sig = ''; } } catch (e) { elog(e); }
+}
+/* C1: Wird die laufende Woche neu erzeugt, bleibt eine mit Zustimmung angepasste offene Einheit stehen. Ohne n (replanCyc: FTP übernommen,
+   Fitness-Checks, Zyklus, Ziel – der Plan selbst bleibt derselbe) immer, wie eine von Hand angepasste Einheit. Mit n (neu erzeugte Einheit des Tages;
+   „Plan anpassen“, Plan-Check übernommen – der Nutzer hat den Plan geändert) nur, solange am Tag noch die Einheit geplant ist, die angepasst wurde. */
+function ppBleibt(x, n){
+  try { return !!x && !!(x.ppK || x.ppP) && (n === undefined || (ppObj(x.ppO) && !!n && paSigEq(paSig(n), paSig(x.ppO)))); } catch (e) { elog(e); return false; }
 }
 /* P-11 und allgemein: Vorschlag verfällt mit Ablauf, in einer anderen Woche, bei geänderter Einheit oder wenn der Ausfall keiner mehr ist */
 function ppVerfall(q, X){
@@ -637,8 +701,7 @@ function ppVerfall(q, X){
     if ((typeof v.bis === 'string' && v.bis < iso(0)) || (v.pw > 0 && v.pw !== S.wk)) v.st = 'alt';
     else if (eine && (!x || S.done[v.j] || aeSig(x) !== v.sb || (typeof v.ps === 'string' && !paSigEq(paSig(x), v.ps)))) v.st = 'alt'; /* P-11: geänderte Signatur (paSig; aeSig erfasst zusätzlich Intervalle und Befinden) */
     else if (v.art === 'ersatz') { const pv = S.prevPlan; if (!pv || pv.w !== S.wk - 1 || !Array.isArray(pv.plan) || (ppTage(pv.plan, pv.done, pv.w, X)[v.ai] || {}).erl) v.st = 'alt'; }
-  } else if (v.st === 'ja' && eine && v.pw === S.wk && x && aeSig(x) !== v.sn) v.st = 'alt';
-  else if (v.st === 'ja' && ppMehrWo(v) && !ppAktiv()) v.st = 'alt'; /* nichts mehr da, was sich zurücknehmen ließe */
+  } else if (v.st === 'ja' && ppVLive(v) && !ppJaGilt(v)) v.st = 'alt'; /* nichts mehr da, was sich zurücknehmen ließe (geändert, über die Leiste rückgängig gemacht) */
 }
 /* Kennung des Datenstands (ohne Anführungszeichen, secTxt-fest): Tag, Woche, Plan, Haken, Fahrten und Bewertungen dieser und der letzten Woche */
 function ppSigNow(){
@@ -662,16 +725,18 @@ function ppRun(anlass){
     if (anlass !== 'fahrt' && anlass !== 'spaet' && ppGmKommt()) { ppSpaeter(); return false; }
     const sig = ppSigNow(), q0 = ppSt(); if (q0 && q0.sig === sig) return false;
     const q = ppSt(true), K = PP_K, X = ppCtx(), h = iso(0), sicht = () => JSON.stringify([q.u, q.v, q.w, q.b]), vor = sicht();
-    /* erster Lauf überhaupt: in dieser Woche keine Vorschläge aus der Vorwoche (kein Überfall nach dem Update) */
-    if (!(q.wk > 0)) { q.bw = S.wk; q.cw = S.wk; }
+    /* erster Lauf überhaupt (nach dem Update): nur den Stand anlegen, kein Vorschlag – auch keiner aus der Vorwoche oder ihrer Blockbilanz */
+    const erst = !(q.wk > 0); if (erst) { q.bw = S.wk; q.cw = S.wk; }
     q.wk = S.wk;
     ppVerfall(q, X);
     const k = ppKenn(X), r = ppUrteil(k, q, anlass); let u = r.u;
     if (u.am) { q.am = u.am; delete u.am; }
     ppWochen(q, X);
-    const frei = u.st !== 'ausn', voll = frei && u.st !== 'daten', kand = [];
+    /* P-29: mit zu wenig Daten nur Urteilzeile und Entlastung – auch dann, wenn das Urteil „über 120 %“ lautet */
+    const frei = u.st !== 'ausn' && !erst, voll = frei && !r.wenig && u.st !== 'daten', kand = [];
     /* Ausfall am Ende der Vorwoche (Prüffall 3): eine Zeile, nie ein Vorschlag aus einer lockeren Einheit oder dem Long Ride (P-6, P-8) */
     const pv = S.prevPlan && S.prevPlan.w === S.wk - 1 && Array.isArray(S.prevPlan.plan) && (!S.prevPlan.pid || S.prevPlan.pid === S.pid) ? S.prevPlan : null;
+    if (erst) { const b0 = q.b[S.wk - 1]; if (ppObj(b0)) b0.vg = 1; if (u.st === 'vor') u.st = 'beob'; }
     if (voll && pv && u.an !== 'ausfall' && u.st !== 'vor') {
       const A = ppTage(pv.plan, pv.done, pv.w, X).filter(d => d.m > 0 && !d.ausn && !d.erl), a = A.length ? A[A.length - 1] : null, key = a ? pv.w + '-' + a.i : '';
       if (a && q.amv !== key) { q.amv = key; u = {d:h, an:'ausfall', st:'aus', gr:!a.schl ? 'locker' : a.x.t === 'long' ? 'long' : 'schl', pw:pv.w, ti:a.i, typ:a.x.t}; }
@@ -695,6 +760,8 @@ function ppRun(anlass){
       if ((c.art === 'ftp' || c.art === 'block' || c.art === 'plus') && ppObj(q.b[c.bw])) q.b[c.bw].vg = 1;
       if (c.art !== 'entl') u = {...u, d:h, st:'vor', gr:c.art === 'woche' ? 'mehrf' : c.art === 'ersatz' ? 'schl' : 'block', ...(c.art === 'ersatz' ? {an:'ausfall', typ:c.typ, j:c.j} : {})};
     } else if (u.st === 'vor') u.st = 'beob'; /* Entlastung heute nicht frei: nur Text, morgen neu prüfen */
+    /* Nach angenommenem „+10 %“ und zu viel Belastung oder schnellem Fitness-Anstieg: Hinweis auf „Zurücknehmen“ (nur Text, kein zweiter Vorschlag) */
+    if ((u.gr === 'last' || u.gr === 'fit') && ppObj(q.v) && q.v.art === 'plus' && q.v.st === 'ja' && ppVLive(q.v) && ppJaGilt(q.v)) u.pz = 1;
     q.u = u; q.sig = sig; ppSt(true);
     const neu = sicht() !== vor; save(); return neu;
   } catch (e) { elog(e); return false; }
@@ -708,8 +775,13 @@ const ppLog = (title, j, text) => { S.log = S.log || []; S.log.unshift({title, d
 function ppTuJa(q, v){
   const p = S.p, j = v.j; if (v.pw > 0 && v.pw !== S.wk) return false;
   if (v.art === 'entl') {
-    const x = S.plan[j]; if (!x || S.done[j] || x.adapted || aeSig(x) !== v.sb || !exeSoftOf(x)) return false;
-    if (HARD.includes(x.t)) mfSoften(j); /* vorhandener Weg mit eigenem Schnappschuss, Logbuch und Rückgängig (43d) */
+    const x = S.plan[j], lo = !!v.lk && HARD.includes(x ? x.t : ''); if (!x || S.done[j] || x.adapted || aeSig(x) !== v.sb || (!lo && !exeSoftOf(x))) return false;
+    if (lo) { /* über 135 % Belastung: die harte Einheit wird zur lockeren Grundlage; „Zurücknehmen“ setzt die Einheit vorher (orig) exakt wieder ein */
+      try { bkPre(`Vor dem Entlasten am ${DAYS[j]}`); } catch (e) { elog(e); }
+      S.plan[j] = {...mvEasy(x), st:`Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:'Danach läuft der Plan normal weiter.', ppE:1}; flashIdx = j;
+      ppLog('Plan-Abgleich: Einheit locker', j, `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`);
+    }
+    else if (HARD.includes(x.t)) mfSoften(j); /* vorhandener Weg mit eigenem Schnappschuss, Logbuch und Rückgängig (43d) */
     else { mfSnap(mfL('Einheit gekürzt.', 'Session shortened.')); const old = exeSoften(j); if (!old) return false; ppLog('Plan-Abgleich: Einheit gekürzt', j, `„${old.n}“ am ${DAYS[j]} gekürzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`); }
     if (!S.plan[j] || !S.plan[j].adapted) return false;
     v.sn = aeSig(S.plan[j]); v.at = Date.now(); return true;
@@ -730,12 +802,12 @@ function ppTuJa(q, v){
     if (r.fw > 0) { /* Teil C: die Folgewoche, als Änderung der kommenden Woche */
       if (ag) r = ppMehr(q, ppCtx(), null, true); /* ohne den Ausgleich neu rechnen */
       if (!r || !(r.fw > 0) || !ppWocheTu(q, {pw:r.fw, von:r.von, auf:r.auf, P0:r.P0, P:r.P, ch:r.ch}, at, 'woche')) { ppAgHin(v); return false; }
-      v.fw = r.fw; v.von = r.von; v.auf = r.auf; v.zm = r.zm; v.at = at; v.bis = wkDay(r.fw, 6);
+      v.fw = r.fw; v.von = r.von; v.auf = r.auf; v.zm = r.zm; v.gz = r.gz; v.at = at; v.bis = wkDay(r.fw, 6);
       note(`Woche ${r.fw}: an das Gefahrene angepasst`, `Woche ${r.fw}: ${ppHm(r.auf)} statt ${ppHm(r.von)} Std., nach Zustimmung. Harte Einheiten bleiben, lockere werden kürzer oder entfallen.${ag ? ' Der eingeplante Ausgleich entfällt damit.' : ''}`, -1);
       return true;
     }
     r.ch.forEach(c => { q.aus.push({art:'woche', vat:at, pw:S.wk, i:c.i, vor:S.plan[c.i], sn:aeSig(r.P[c.i])}); S.plan[c.i] = r.P[c.i]; });
-    v.von = r.von; v.auf = r.auf; v.zm = r.zm; v.at = at;
+    v.von = r.von; v.auf = r.auf; v.zm = r.zm; v.gz = r.gz; v.at = at;
     note(`Woche ${S.wk}: an das Gefahrene angepasst`, `Diese Woche ${ppHm(r.auf)} statt ${ppHm(r.von)} Std., nach Zustimmung. Harte Einheiten bleiben, lockere werden kürzer oder entfallen.${ag ? ' Der eingeplante Ausgleich entfällt damit.' : ''}`, -1);
     return true;
   }

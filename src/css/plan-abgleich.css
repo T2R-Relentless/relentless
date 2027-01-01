@@ -10,6 +10,11 @@
 .pp-p{margin-top:10px;font-size:.875rem;line-height:1.45}
 .pp-s{margin-top:6px;font-size:.78rem;line-height:1.4;color:var(--mute)}
 .pp-h .pp-s{margin-top:1px}
+/* Einklappbare Blockbilanz im Plan-Check: der Kopf ist die Tippfläche (mindestens 44 pt) */
+.pp-fk{display:block;width:100%;min-height:44px;padding:0;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.pp-fk .pp-t,.pp-fk .pp-s,.pp-fk .min-w-0{display:block}
+.pp-fk>.pp-h{min-height:44px}
+.pp-hz{color:var(--ink)}
 .pp-v{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.875rem;line-height:1.45}
 .pp-kn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pp-kn button{border-radius:0}
@@ -21,7 +26,7 @@ svg.pp-g{display:block;margin-top:0;height:auto;overflow:visible;font-size:11px}
 .pp-soll{fill:none;stroke:var(--mute);stroke-width:1}
 .pp-ax{fill:none;stroke:var(--line);stroke-width:1}
 .pp-str{stroke-dasharray:3 2}
-.pp-ist.pp-dz{fill:var(--mute);fill-opacity:.45}
+.pp-ist.pp-dz{fill:var(--mute);fill-opacity:.65}
 .pp-soll.pp-dz{stroke:var(--mute);stroke-opacity:.6}
 .pp-rahm{fill:var(--ppT);fill-opacity:.08;stroke:var(--ppT);stroke-width:1}
 .pp-band{fill:var(--ppT);fill-opacity:.18;stroke:var(--ppT);stroke-width:1}
@@ -39,7 +44,7 @@ svg.pp-g{display:block;margin-top:0;height:auto;overflow:visible;font-size:11px}
 .pp-vv{margin-top:8px;font-size:.8rem}
 .pp-vv li{display:flex;align-items:baseline;gap:7px;padding:6px 0;border-top:1px solid var(--line)}
 .pp-vv .pp-lz{align-self:center}
-.pp-vl{flex:none;width:4.6em;color:var(--mute)}
+.pp-vl{flex:none;width:auto;min-width:4.6em;padding-right:8px;color:var(--mute)}
 .pp-vn{flex:1 1 auto;min-width:0;font-weight:600}
 .pp-vv b{flex:none;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Wochenampel und ruhige Zeile */
@@ -53,7 +58,8 @@ svg.pp-g{display:block;margin-top:0;height:auto;overflow:visible;font-size:11px}
 .pp-as{display:flex;flex-wrap:wrap;column-gap:10px}
 .pp-az{margin-top:0;background:var(--panel)}
 /* Fortschritt der Woche neben der Zeile nach der Fahrt */
-.pp-pz{display:flex;align-items:center;gap:12px}
+.pp-pz{display:flex;align-items:flex-start;gap:12px}
+.pp-pz .pp-zg{margin-top:4px}
 .pp-zg{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:72px;font-size:.72rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute)}
 /* Blockbilanz */
 .pp-bl{display:flex;align-items:flex-end;gap:16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}

@@ -101,18 +101,26 @@ test('Schwellen exakt: Zeit 85/70 %, Belastung 115/120 %, Fitness-Anstieg +7 (vo
   const a = await pptApp(6); pptTag(a, 6, 2);
   a.$(`S.plan = [tR(), tB(110), {...tU('vo2'), m:90}, tR(), tU('sst'), tB(60), tL(150)]; S.done = {1:true, 2:true}; S.man = []; tRide(1, 100); tRide(2, 90); save(); render()`);
   const U = o => pptUrteil(a, o);
+  /* Belastung bp % bei 300 fälligen Punkten und 400 Punkten Wochenplan: Der Überschuss erfüllt das Mindestsoll (mindestens 10 % der Woche und 30 Punkte) */
+  const B = bp => ({bp, pt:300, dt:3 * bp, wt:400});
   eq(U({}).slice(0, 2), ['passt', 'passt'], 'Ausgangslage passt');
   eq(U({zp:85})[0], 'passt', '85 %'); eq(U({zp:84.99}).slice(0, 2), ['beob', 'zeit'], 'knapp unter 85 %'); eq(U({zp:70}).slice(0, 2), ['beob', 'zeit'], '70 %'); eq(U({zp:69.99}).slice(0, 2), ['beob', 'zeit2'], 'knapp unter 70 %');
-  eq(U({bp:114.99})[0], 'passt', 'knapp unter 115 % Belastung (genau 115 %: eigener Test)'); eq(U({bp:115.01}), ['beob', 'mehr', null], 'knapp über 115 %'); eq(U({bp:120}), ['beob', 'mehr', null], '120 %: noch kein Vorschlag');
-  eq(U({bp:120.01}), ['vor', 'last', 'entl4'], 'über 120 %: nächste harte Einheit (Freitag, innerhalb 48 Stunden) entlasten');
+  eq(U(B(114.99))[0], 'passt', 'knapp unter 115 % Belastung (genau 115 %: eigener Test)'); eq(U(B(115.01)), ['beob', 'mehr', null], 'knapp über 115 %'); eq(U(B(120)), ['beob', 'mehr', null], '120 %: noch kein Vorschlag');
+  eq(U(B(120.01)), ['vor', 'last', 'entl4'], 'über 120 %: nächste harte Einheit (Freitag, innerhalb 48 Stunden) entlasten');
+  /* Mindestsoll (F1): 115 % und 120 % greifen erst ab 120 fälligen Sollminuten und einem Überschuss von mindestens 10 % der Wochenbelastung und 30 Punkten */
+  eq(U({...B(138), pm:119}).slice(0, 2), ['passt', 'passt'], '138 % bei 119 fälligen Minuten: kein Urteil über zu viel'); eq(U({...B(138), pm:120})[1], 'last', '138 % bei 120 fälligen Minuten');
+  eq(U({bp:138, pt:78, dt:107.6, wt:200}).slice(0, 2), ['passt', 'passt'], 'Überschuss 29,6 Punkte: unter 30'); eq(U({bp:138, pt:79, dt:109, wt:200})[1], 'last', 'Überschuss 30 Punkte');
+  eq(U({bp:125, pt:150, dt:187.5, wt:380}).slice(0, 2), ['passt', 'passt'], 'Überschuss 37,5 Punkte bei 380 Punkten Wochenplan: unter 10 %'); eq(U({bp:125, pt:150, dt:187.5, wt:375})[1], 'last', 'Überschuss genau 10 % der Woche');
+  /* Stärke der Entlastung (F15): bis 135 % mild, darüber locker in Zone 2 */
+  eq(a.$(`(() => { const k = ppKenn(ppCtx()), f = bp => ppUrteil({...k, bp, pt:300, dt:3 * bp, wt:400}, ppSt(true), 'fahrt').kand.lk || 0; return [f(135), f(135.01)]; })()`), [0, 1], 'bis 135 % mild, darüber locker');
   eq(U({fa:7})[0], 'passt', 'Fitness-Anstieg +7'); eq(U({fa:7.01}), ['vor', 'fit', 'entl4'], 'über +7');
   eq(a.$("(() => { const l = S.p.lvl; S.p.lvl = 'new'; const r = rdMinShould(S.p); S.p.lvl = l; return r; })()"), 2, 'Voraussetzung: vorsichtiges Profil');
   eq(a.$(`(() => { const l = S.p.lvl; S.p.lvl = 'new'; const k = ppKenn(ppCtx()), f = v => ppUrteil({...k, fa:v}, ppSt(true), 'fahrt').u.st; const r = [f(5), f(5.01)]; S.p.lvl = l; return r; })()`), ['passt', 'vor'], 'vorsichtig: Grenze +5');
   eq(U({under:true}).slice(0, 2), ['beob', 'unter'], 'harte Einheit unter Ziel: beobachten');
   /* ohne harte Einheit in 48 Stunden: nur beobachten */
-  a.$(`S.plan = [tR(), tB(110), {...tU('vo2'), m:90}, tR(), tB(60), {...tU('sst'), m:75}, tL(150)]; save()`); eq(U({bp:130}), ['beob', 'last', null], 'harte Einheit erst am Samstag: kein Vorschlag');
+  a.$(`S.plan = [tR(), tB(110), {...tU('vo2'), m:90}, tR(), tB(60), {...tU('sst'), m:75}, tL(150)]; save()`); eq(U(B(130)), ['beob', 'last', null], 'harte Einheit erst am Samstag: kein Vorschlag');
   /* Wirkliche Fahrten knapp unter und über 120 % */
-  a.$(`S.plan = [tR(), tB(110), {...tU('vo2'), m:90}, tR(), tU('sst'), tB(60), tL(150)]; save()`);
+  a.$(`S.plan = [tR(), tB(180), {...tU('vo2'), m:90}, tR(), tU('sst'), tR(), tR()]; tRide(1, 180); save()`); /* viel fällig, wenig Rest der Woche: Der Überschuss erfüllt das Mindestsoll (F1) */
   const echt = z => { a.$('S.p.pp.v = null; S.p.pp.en = ""'); const bp = a.$(`tBp(2, 90, ${z})`); a.$("tNeu(); save(); render()"); pptOhneTipp(a, "ppRun('fahrt')"); const u = a.$('S.p.pp.u'), v = a.$('S.p.pp.v'); near(bp, z, .6, 'Belastung'); return [u.st, u.gr, v ? v.art + v.j : null]; };
   eq(echt(119), ['beob', 'mehr', null], '119 %: beobachten'); eq(echt(121), ['vor', 'last', 'entl4'], '121 %: Vorschlag'); pptOk(a);
 });
@@ -120,7 +128,7 @@ test('Schwellen exakt: Zeit 85/70 %, Belastung 115/120 %, Fitness-Anstieg +7 (vo
 test('Grenze genau: 115 % Belastung gehört noch zu „passt“ (P-5: 85–115 %) und ist in der Blockbilanz noch nicht „voraus“ (P-17: über 115 %)', async () => {
   const a = await pptApp(6); pptTag(a, 6, 2);
   a.$(`S.plan = [tR(), tB(110), {...tU('vo2'), m:90}, tR(), tU('sst'), tB(60), tL(150)]; S.done = {1:true, 2:true}; S.man = []; tRide(1, 100); tRide(2, 90); save(); render()`);
-  eq(pptUrteil(a, {}).slice(0, 2), ['passt', 'passt'], 'Ausgangslage'); const u = pptUrteil(a, {bp:115}).slice(0, 2);
+  eq(pptUrteil(a, {}).slice(0, 2), ['passt', 'passt'], 'Ausgangslage'); const u = pptUrteil(a, {bp:115, pt:300, dt:345, wt:400}).slice(0, 2);
   /* Blockbilanz: vier Wochen mit Belastung 115 von 100 */
   const z1 = a.$("(() => { const q = {w:{}, b:{}}; [2, 3, 4, 5].forEach(k => { q.w[k] = tSt(k, 400, 400, 115, 100, [2, 2]); }); return ppZeichenR(q, 5, ppCtx()).z.z1; })()");
   eq([u, z1.n, z1.r], [['passt', 'passt'], 115, 0], 'genau 115 %: Urteil nach der Fahrt „passt“, Zeichen Belastung „im Plan“'); pptOk(a);
@@ -174,7 +182,10 @@ test('Prüffall 4: Aufbau, VO2max am Samstag ausgefallen, Folgewoche Sweet Spot 
   eq(a.$('[S.p.pp.u.st, S.p.pp.u.gr, S.p.pp.u.j]'), ['aus', 'wieder', 1]); eq(a.$('S.p.pp.v'), null, 'derselbe Typ: kein Vorschlag'); a.page(null); eq(a.$('tKn()'), []); ok(/Der Reiz kommt am Dienstag wieder/.test(a.$('tTx()')), a.$('tTx()'));
   /* P-11: verfällt mit Beginn des Tages der ersetzten Einheit */
   a.$(offen); a.$("ppNach('start')"); eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['ersatz', 'offen']); a.setNow(pptZeit(14, 1)); a.page(null); a.$("ppNach('tag')");
-  eq(a.$('S.p.pp.v.st'), 'alt', 'Dienstag: verfallen'); a.page(null); eq(a.w.document.querySelectorAll('[onclick^="ppJa"]').length, 0); eq(a.$('tPO()'), vor, 'Plan unverändert'); pptOk(a);
+  eq(a.$('S.p.pp.v.st'), 'alt', 'Dienstag: verfallen'); a.page(null); eq(a.w.document.querySelectorAll('[onclick^="ppJa"]').length, 0); eq(a.$('tPO()'), vor, 'Plan unverändert');
+  /* P-9 (F4): Ersatz nur, wenn die verpasste Einheit Vorrang vor der ersetzten hat. Aufbau: Sweet Spot verdrängt weder Schwelle noch VO2max → nur die Zeile */
+  a.setNow(pptZeit(14, 0)); a.page(null); a.$(`S.prevPlan.plan[1] = {...tU('vo2'), m:90}; S.prevPlan.plan[5] = {...tU('sst'), m:75}; S.plan = [tR(), {...tU('vo2'), m:75}, tR(), {...tU('thr'), m:75}, tR(), tB(60), tL(180)]; S.done = {}; S.ov = {}; delete S.p.pp.amv; S.p.pp.bw = 0; S.p.pp.v = null; tNeu(); save(); render()`);
+  pptOhneTipp(a, "ppNach('start')"); eq(a.$('S.p.pp.v'), null, 'Sweet Spot ausgefallen, Folgewoche Schwelle und VO2max: kein Tausch'); eq(a.$('[S.p.pp.u.st, S.p.pp.u.gr, S.p.pp.u.typ]'), ['aus', 'schl', 'sst'], 'nur die Zeile zum Ausfall'); pptOk(a);
 });
 
 /* ---------- Prüffall 5, P-12 bis P-15, P-24, P-26 ---------- */
@@ -183,6 +194,9 @@ test('Prüffall 4: Aufbau, VO2max am Samstag ausgefallen, Folgewoche Sweet Spot 
 const pptFall5 = (a, w1, w2, ak, extra) => a.$(`(() => { const w = S.wk, q = ppSt(true); S.prevPlan = null;
   q.w = {[w - 1]:{...tSt(w - 1, ${(w1 || [240, 370])[0]}, ${(w1 || [240, 370])[1]}, 200, 330, [2, 2]), ak:${JSON.stringify(ak || [])}}}; [1, 2, 3, 4].forEach(k => { q.w[k] = tSt(k, ${(w2 || [240, 400])[0]}, ${(w2 || [240, 400])[1]}, 200, 330, [2, 2]); }); q.b = {}; q.v = null; q.cw = 0; q.bw = w; q.en = '';
   S.man = []; S.done = {}; S.plan = [tR(), {...tU('sst'), m:60}, tB(60), {...tU('vo2'), m:60}, tR(), tB(90), tL(210)]; S.ov = {}; S.ae = {L:[], no:[], un:[]}; ${extra || ''}; tNeu(); save(); render(); })()`);
+/* Wie pptFall5, aber mit der wirklich erzeugten Woche (für das Neuerzeugen der laufenden Woche) */
+const pptFall5Echt = a => a.$(`(() => { const w = S.wk, q = ppSt(true); S.prevPlan = null; q.w = {}; [1, 2, 3, 4].filter(k => k < w).forEach(k => { q.w[k] = tSt(k, 200, 400, 200, 330, [2, 2]); }); q.b = {}; q.v = null; q.cw = 0; q.bw = w; q.en = '';
+  S.done = {0:true}; S.plan = genWeek(S.p, w, true); S.ov = {}; S.ae = {L:[], no:[], un:[]}; tNeu(); save(); render(); })()`);
 test('Prüffall 5: zwei Wochen mit 60 % und 65 %, Ist 240, Plan 480 Min. → Ziel 288 Min., eine harte Einheit, kein Ausgleich; Grenze 70 %; zwei ausgefallene Schlüsseleinheiten; Zurücknehmen exakt', async () => {
   const a = await pptApp(6); eq(a.$("(phases(S.p).find(z => 6 >= z.from && 6 <= z.to) || {}).key"), 'base', 'Voraussetzung: Basis (Rangfolge Sweet Spot vor VO2max)');
   /* Grenze: genau 70 % in der letzten Woche löst nicht aus */
@@ -200,7 +214,7 @@ test('Prüffall 5: zwei Wochen mit 60 % und 65 %, Ist 240, Plan 480 Min. → Zie
   /* der Prüffall */
   pptFall5(a); eq(a.$('ppSum(S.plan)'), 480, 'Plan 480 Min.'); const vor = a.$('tPO()'), bil0 = a.$('tBil()'); pptOhneTipp(a, "ppNach('start')");
   const v = a.$('S.p.pp.v'), u = a.$('S.p.pp.u'); eq([v.art, v.st, v.von, v.zm], ['woche', 'offen', 480, 288], 'Ziel = max(240 × 1,10; 0,6 × 480) = 288 Min.'); eq([u.st, u.gr], ['vor', 'mehrf']);
-  ok(v.auf <= 480 && Math.abs(v.auf - 288) <= 15, 'gekürzte Woche im 15-Minuten-Raster am Ziel: ' + v.auf);
+  eq(v.auf, 285, 'gekürzte Woche im 15-Minuten-Raster: nie über das Ziel gerundet, wenn eine Stufe darunter möglich ist (285 statt 300 Min.)');
   eq(a.$('impWkOk(S.p, S.wk + 1, phases(S.p))'), false, 'P-26: offener Senkungsvorschlag → kein Ausgleich');
   a.page(null); eq(a.$('tKn()'), ['Woche anpassen', 'Plan so lassen']); ok(/Diese Woche \d:\d\d statt 8:00 Std\./.test(a.$('tTx()')) && /Harte Einheiten bleiben, lockere werden kürzer oder entfallen\./.test(a.$('tTx()')), a.$('tTx()'));
   const p0 = JSON.parse(vor)[0]; pptKnopf(a, 'Woche anpassen'); const P = a.$('S.plan');
@@ -214,10 +228,36 @@ test('Prüffall 5: zwei Wochen mit 60 % und 65 %, Ist 240, Plan 480 Min. → Zie
   a.page(null); pptKnopf(a, 'Zurücknehmen'); eq(a.$('tPO()'), vor, '„Zurücknehmen“ stellt Plan und S.ov exakt wieder her'); eq(a.$('ppSum(S.plan)'), 480); pptOk(a);
 });
 
+test('C2: Ein angenommener, noch gültiger Vorschlag wird nie überschrieben: Nach „Woche anpassen“ wartet eine spätere Entlastung, „Zurücknehmen“ bleibt erreichbar', async () => {
+  const a = await pptApp(6); pptFall5(a); a.$("ppNach('start')"); const p0 = JSON.parse(a.$('tPO()'))[0]; a.page(null); pptKnopf(a, 'Woche anpassen'); eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['woche', 'ja']);
+  /* Freitag: Dienstag bis Donnerstag gefahren, Belastung weit über dem Plan, Long Ride am Sonntag → für sich allein ein Entlastungsvorschlag mit Vorrang */
+  pptTag(a, 6, 4); a.$(`S.done = {1:true, 2:true, 3:true}; S.man = []; S.ae = {L:[], no:[], un:[]}; tBp(3, 45, 200); tNeu(); save(); render()`);
+  const k = a.$("(() => { const r = ppUrteil(ppKenn(ppCtx()), ppSt(true), 'fahrt'); return [r.u.gr, r.kand && r.kand.art, r.kand && r.kand.j]; })()"); eq(k, ['last', 'entl', 6], 'Voraussetzung: die Lage ergäbe eine Entlastung am Sonntag');
+  pptOhneTipp(a, "ppNach('fahrt')"); eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['woche', 'ja'], 'der angenommene Vorschlag bleibt stehen'); eq(a.$('[S.p.pp.u.st, S.p.pp.u.gr]'), ['beob', 'last'], 'die Entlastung wartet: nur Text');
+  a.page(null); eq(a.$('tKn()'), ['Zurücknehmen'], '„Zurücknehmen“ bleibt erreichbar'); pptKnopf(a, 'Zurücknehmen'); eq(a.$('S.p.pp.v.st'), 'zurueck');
+  eq(a.$('JSON.stringify([S.plan[5], S.plan[6]])'), JSON.stringify([p0[5], p0[6]]), 'offene Tage exakt wie vor der Annahme'); eq(a.$('S.plan.slice(4).some(x => x && x.ppK)'), false, 'an den offenen Tagen bleibt keine gekürzte Einheit zurück'); pptOk(a);
+});
+
+test('C1: Wird die laufende Woche neu erzeugt (FTP, Fitness-Checks, Zyklus, Ziel, „Plan anpassen“), bleiben die mit Zustimmung angepassten Tage; ist nichts mehr davon da, zeigt die Karte nicht weiter „übernommen“', async () => {
+  const a = await pptApp(5); pptBlock(a, 300, 240, PPT_SK60); const vor = a.$('tPO()'); a.$("ppNach('start')"); a.page(null); pptKnopf(a, 'Folgewochen anpassen');
+  const nach = a.$('tPO()'), n = a.$('S.plan.filter(x => x && x.ppK).length'); ok(n >= 1, 'Voraussetzung: die laufende Woche ist direkt geändert (' + n + ' Tage)'); ok(nach !== vor);
+  /* Vergleich ohne die Marke „kept“, die das Neuerzeugen dem heutigen Tag gibt: Art, Dauer, Name und Kürzung je Tag, dazu die Änderungen kommender Wochen */
+  const kern = t => { const [P, ov] = JSON.parse(t); return JSON.stringify([P.map(x => [x.t, x.m || 0, x.n, x.ppK || 0, x.ppVon || 0]), ov]); };
+  const gleich = m => { eq(kern(a.$('tPO()')), kern(nach), m + ': laufende Woche und kommende Wochen bleiben angepasst'); eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['block', 'ja'], m + ': Vorschlag bleibt angenommen'); };
+  a.$('replanCyc(); save(); render()'); gleich('replanCyc');
+  a.$('setTests(S.p.tests); applyGoal("weight", S.p.weight); setCyc("cycAdapt", S.p.cycAdapt)'); gleich('setTests, applyGoal, setCyc');
+  a.$('S.plan = keepT(genWeek(S.p, S.wk)); ppJaPruef(); save(); render()'); gleich('Plan-Check übernommen (keepT)');
+  a.page(null); eq(a.$('tKn()'), ['Zurücknehmen'], 'Karte mit „Zurücknehmen“'); pptKnopf(a, 'Zurücknehmen'); eq(kern(a.$('tPO()')), kern(vor), '„Zurücknehmen“ stellt Plan und S.ov wieder her');
+  /* Der Nutzer ändert den Plan so, dass an den Tagen andere Einheiten stehen: die neue Woche gilt, nichts bleibt „übernommen“ */
+  pptFall5Echt(a); a.$("ppNach('start')"); eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['woche', 'offen'], 'Voraussetzung: „Woche anpassen“ für die echte Woche'); a.page(null); pptKnopf(a, 'Woche anpassen'); ok(a.$('S.plan.some(x => x && x.ppK)'));
+  a.$('S.plan.forEach(x => { if (x && x.ppK && x.ppO) x.ppO = {...x.ppO, m:(x.ppO.m || 0) + 5}; }); S.plan = keepT(genWeek(S.p, S.wk)); ppJaPruef(); save(); render()');
+  eq(a.$('S.plan.some(x => x && x.ppK)'), false, 'geänderter Plan: die neu erzeugten Einheiten gelten'); eq(a.$('S.p.pp.v.st'), 'alt', 'der Vorschlag gilt nicht weiter als übernommen'); a.page(null); eq(a.$('tKn()'), null, 'keine Karte mit „übernommen“'); pptOk(a);
+});
+
 test('Höchstens ein Vorschlag pro Tag: nach „Plan so lassen“ am selben Tag kein weiterer, am Folgetag neu geprüft; Entlastung geht vor „Woche anpassen“', async () => {
   const a = await pptApp(6); pptFall5(a); a.$("ppNach('start')"); a.page(null); pptKnopf(a, 'Plan so lassen'); eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['woche', 'nein']);
   /* derselbe Tag: auch ein anderer Anlass (Entlastung) führt zu keinem zweiten Vorschlag */
-  a.$(`S.p.pp.cw = 0; S.done = {0:true}; S.plan[0] = tB(60); tBp(0, 60, 200); tNeu(); save(); render()`); pptOhneTipp(a, "ppNach('fahrt')");
+  a.$(`S.p.pp.cw = 0; S.done = {0:true}; S.plan[0] = tB(120); tBp(0, 120, 200); tNeu(); save(); render()`); pptOhneTipp(a, "ppNach('fahrt')");
   eq(a.$('[S.p.pp.v.art, S.p.pp.v.st]'), ['woche', 'nein'], 'am selben Tag kein zweiter Vorschlag'); eq(a.$('S.p.pp.u.st'), 'beob', 'nur Text'); a.page(null); eq(a.w.document.querySelectorAll('[onclick^="ppJa"]').length, 0);
   /* Folgetag: neu geprüft, Entlastung (P-5) vor „mehrere Ausfälle“ (C) */
   a.setNow(pptZeit(6, 1)); a.page(null); a.$("S.p.pp.cw = 0; tNeu(); ppNach('tag')"); const v = a.$('S.p.pp.v'); eq([v.art, v.st, v.j, v.d], ['entl', 'offen', 1, '2026-12-15'], 'am Folgetag: Entlastung zuerst');
@@ -511,7 +551,7 @@ test('Ohne Stand sieht die App aus wie vorher; beschädigte oder fremde Stände 
   eq(a.$("ppAdj({adj:'Der Plan läuft wie vorgesehen weiter.'}, 5, 0)"), 'Der Plan läuft wie vorgesehen weiter.', 'Satz der Fahrtbewertung unverändert'); eq(a.$('S.p.pp'), undefined, 'Anzeige legt keinen Stand an');
   eq(a.$('[ppSenkt(), ppGesenkt(), ppAktiv(), impWkOk(S.p, 6, phases(S.p))]'), [false, false, false, true], 'ohne Stand kein Einfluss auf den Ausgleich');
   for (const bad of ["'text'", '[1, 2]', '{u:{st:"quatsch"}, v:{art:"x", st:"offen"}, w:"w", b:[1], aus:"x"}', '{u:{st:"vor"}, v:{art:"block", st:"offen", wl:"x", bw:4}, w:{4:{amp:"rot"}, x:{amp:"ab"}}, b:{4:{erg:"super"}, 0:{erg:"plan"}}}', '{v:{art:"entl", st:"offen", j:99}, b:{4:{erg:"hinter", z:{z1:"x", z2:{r:7}}, von:"a"}}, w:{4:{amp:"ab", az:"x"}}}']) {
-    a.$(`S.p.pp = ${bad}; save()`); for (const pg of [null, 'check']) a.page(pg); a.$('rcSel.w = 4'); a.page('rc'); a.$("goPg('rc-w')"); if (!/entl/.test(bad)) eq(a.w.document.querySelectorAll('[onclick^="ppJa"], [onclick^="ppZurueck"]').length, 0, 'kein Knopf bei ' + bad); const po = a.$('tPO()'); a.$('ppJa(); ppZurueck(); ppNein()'); eq(a.$('tPO()'), po, 'Tippen ändert den Plan nicht: ' + bad); pptOk(a, bad);
+    a.$(`S.p.pp = ${bad}; save()`); for (const pg of [null, 'check']) a.page(pg); a.$('rcSel.w = 4'); a.page('rc'); a.$("goPg('rc-w')"); eq(a.w.document.querySelectorAll('[onclick^="ppJa"], [onclick^="ppZurueck"]').length, 0, 'kein Knopf bei ' + bad); eq(a.$("document.getElementById('fx-ppk')"), null, 'keine Karte bei ' + bad); const po = a.$('tPO()'); a.$('ppJa(); ppZurueck(); ppNein()'); eq(a.$('tPO()'), po, 'Tippen ändert den Plan nicht: ' + bad); pptOk(a, bad);
     a.$("ppRun('start')"); pptOk(a, 'Lauf mit ' + bad); ok(a.$('S.p.pp && typeof S.p.pp === "object" && !Array.isArray(S.p.pp) && Array.isArray(S.p.pp.aus)'), 'Lauf bringt den Stand in Ordnung: ' + bad);
   }
   /* Speichergrenzen */
