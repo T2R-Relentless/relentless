@@ -169,6 +169,7 @@ const impKrankX = x => !!x && (!!x.sickC || x.feel === 'sick' || x.feel === 'nec
 /* A7: Woche, in der ein Ausgleich passt (keine Erholung, kein Taper, kein Event, Rennen, Fitness-Check, Wiedereinstieg, Krankheitsfolge) */
 function impWkOk(p, w, ph){
   try {
+    if (p === S.p && ppSenkt()) return false; /* F90, P-26: kein Ausgleich, solange eine Senkung offen oder angenommen ist (46c) */
     const P = ph.find(x => w >= x.from && w <= x.to) || {};
     if (P.key === 'taper' || P.rec || recWk(p, w) || (p.recW || []).includes(w) || subsInWeek(p, w).length || reentOf(p, w) || (p.sickNext && p.sickNext.w === w)) return false;
     return !genWeek(p, w).some(x => x && x.m > 0 && (x.t === 'race' || x.t === 'test' || /^(Eventtag|Aktivierung|A-Event|Zwischenevent|Deine Zieltour)/.test(x.n || '')));

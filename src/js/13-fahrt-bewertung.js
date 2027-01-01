@@ -283,7 +283,7 @@ async function exeUpload(inp, i, p){
     try { const m = mfSt(); m.r[a.id] = {role:'training', src:'user', sid:x && x.parts ? `${w}-${i}-${p}` : `${w}-${i}`}; mfResolve(dstr(i), {force:1, re:1}); } catch (er) { elog(er); }
     if (S.plan) analyze(); track('fahrt-bewertet');
   } catch (er) { exeErr = {i, t:(er && er.message) || 'Die Datei konnte nicht gelesen werden.'}; }
-  exeBusy = null; save(); render(); aeAfter(); /* F42 */
+  exeBusy = null; save(); render(); aeAfter(); /* F42 */ ppNach('fahrt'); /* F90 */
 }
 function exeStore(i, a, st, hr){
   const w = S.wk, x = S.plan[i], e = exeEval(x, a, st, S.p.ftp, hr); try { vzKeep(e, a); } catch (er) { elog(er); }

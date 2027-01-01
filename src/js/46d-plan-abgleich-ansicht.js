@@ -24,6 +24,7 @@ function ppGrund(u){
   const j = u.j, G = {
     passt:'Zeit und Schlüsseleinheiten liegen im Plan.',
     zeit:'Du liegst etwas unter dem geplanten Umfang. Die App schaut weiter hin, zu tun ist nichts.',
+    zeit2:'Du liegst deutlich unter dem geplanten Umfang. Die App schaut weiter hin, zu tun ist nichts.',
     mehr:'Du fährst etwas mehr als geplant. Die App schaut weiter hin, zu tun ist nichts.',
     unter:'Eine harte Einheit lag unter dem Ziel. Das kann ein einzelner Tag sein, die App schaut weiter hin.',
     last:'Deine Belastung liegt deutlich über dem Plan.',
@@ -41,6 +42,7 @@ function ppGrund(u){
     einstieg:'Im Wiedereinstieg wird der Plan nicht bewertet.',
     taper:'Im Tapering wird der Plan nicht bewertet. Jetzt zählt Erholung.',
     event:'In der Eventwoche wird der Plan nicht bewertet.',
+    regen:'In der Regeneration nach dem Event wird der Plan nicht bewertet.',
     daten:'Noch zu wenig Daten für ein Urteil. Ab 28 Tagen mit Fahrten prüft die App, ob der Plan noch passt.'
   };
   return G[u.gr] || (u.st === 'daten' ? G.daten : u.st === 'passt' ? G.passt : '');
@@ -58,16 +60,17 @@ const ppFaktenHtml = L => L.length ? `<ul class="pp-f">${L.map(([a, b]) => `<li>
 /* Vorschlag: Sätze, Zeilen je Woche und Beschriftung des einen Knopfs */
 function ppVorTxt(v){
   const T = PP_TYP, h = ppHm;
-  if (v.art === 'entl') return `Fahr die Einheit am ${ppTag(v.j)} locker. Danach läuft der Plan normal weiter.`;
+  if (v.art === 'entl') return v.typ === 'long' ? `Fahr den Long Ride am ${ppTag(v.j)} etwa ein Viertel kürzer. Danach läuft der Plan normal weiter.` : `Fahr die Einheit am ${ppTag(v.j)} mit weniger Intervallen. Danach läuft der Plan normal weiter.`;
   if (v.art === 'ersatz') return T[v.typ] && T[v.statt] ? `${T[v.typ]} statt ${T[v.statt]} am ${ppTag(v.j)}. Die Zahl der harten Einheiten bleibt gleich.` : '';
-  if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `Nächste Woche ${h(v.auf)} statt ${h(v.von)} Std. Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %.` : '';
+  if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `${v.pw > 0 && v.pw === S.wk ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std. Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %. Harte Einheiten bleiben, lockere werden kürzer oder entfallen.` : '';
   if (v.art === 'block') return (v.n > 1 ? `Die nächsten ${ppN(v.n, 2)} Wochen richten sich nach dem, was du zuletzt gefahren bist, und steigen dann Woche für Woche wieder an.` : 'Die nächste Woche richtet sich nach dem, was du zuletzt gefahren bist.') + (v.ziel ? ' Bis zum Rennen sind es weniger als 8 Wochen. Prüf im Plan-Check auch dein Ziel.' : '');
-  if (v.art === 'ftp') return 'Deine Leistung liegt über dem Plan. Prüf deinen FTP, damit die Vorgaben wieder stimmen.';
+  if (v.art === 'ftp') return v.st === 'ja' ? (v.tw > 0 ? `In Woche ${ppN(v.tw, 0)} ist ein Fitness-Check eingeplant. Danach stimmen die Vorgaben wieder.` : 'Ein Fitness-Check ist eingeplant. Danach stimmen die Vorgaben wieder.') : 'Deine Leistung liegt über dem Plan. Prüf deinen FTP, damit die Vorgaben wieder stimmen. Der Knopf plant für nächste Woche einen Fitness-Check ein.';
   if (v.art === 'plus') return v.von > 0 && v.auf > 0 ? `Nächste Woche ${h(v.auf)} statt ${h(v.von)} Std., nur mehr Grundlage. Es kommt keine harte Einheit dazu.` : '';
   return '';
 }
 const ppVorWl = v => Array.isArray(v.wl) ? v.wl.filter(x => ppObj(x) && x.pw > 0 && x.von > 0 && x.auf > 0).slice(0, 4).map(x => [`Woche ${ppN(x.pw, 0)}`, `${ppHm(x.auf)} statt ${ppHm(x.von)} Std.`]) : [];
-const PP_KN = {entl:'Einheit locker fahren', ersatz:'Einheit tauschen', woche:'Folgewoche anpassen', block:'Folgewochen anpassen', ftp:'FTP prüfen', plus:'Umfang erhöhen'};
+const PP_KN = {entl:'Einheit entlasten', ersatz:'Einheit tauschen', woche:'Folgewoche anpassen', block:'Folgewochen anpassen', ftp:'FTP prüfen', plus:'Umfang erhöhen'};
+const ppKnTxt = v => v.art === 'woche' && v.pw > 0 && v.pw === S.wk ? 'Woche anpassen' : PP_KN[v.art];
 const ppKnopf = (cls, fn, l) => `<button class="${cls} !w-auto !px-3" style="min-height:44px" onclick="${fn}()">${esc(l)}</button>`;
 /* Vorschlag mit genau einem Knopf und „Plan so lassen“; nach der Annahme „Zurücknehmen“. nurText: kein Knopf (P-25). */
 function ppVorHtml(v, nurText){
@@ -75,7 +78,7 @@ function ppVorHtml(v, nurText){
   const wl = ppFaktenHtml(ppVorWl(v));
   if (v.st === 'ja') return `<p class="pp-v"><b>Übernommen:</b> ${esc(t)}</p>${wl}<div class="pp-kn">${ppKnopf('ghost', 'ppZurueck', 'Zurücknehmen')}</div>`;
   if (v.st !== 'offen') return '';
-  return `<p class="pp-v"><b>Vorschlag:</b> ${esc(t)}</p>${wl}${nurText ? '<p class="pp-s">Dazu gibt es heute schon einen anderen Hinweis. Deshalb steht hier kein Knopf.</p>' : `<div class="pp-kn">${ppKnopf('btn', 'ppJa', PP_KN[v.art])}${ppKnopf('ghost', 'ppNein', 'Plan so lassen')}</div>`}`;
+  return `<p class="pp-v"><b>Vorschlag:</b> ${esc(t)}</p>${wl}${nurText ? '<p class="pp-s">Dazu gibt es heute schon einen anderen Hinweis. Deshalb steht hier kein Knopf.</p>' : `<div class="pp-kn">${ppKnopf('btn', 'ppJa', ppKnTxt(v))}${ppKnopf('ghost', 'ppNein', 'Plan so lassen')}</div>`}`;
 }
 const ppVLive = v => !!v && (typeof v.bis !== 'string' || v.bis >= iso(0));
 /* Abstimmung mit den anderen Hinweisen (P-25), alles von außen gelesen: 2 = ganz still, 1 = nur Text, 0 = frei */
@@ -83,7 +86,10 @@ function ppStill(){
   try {
     if (gapInfo()) return 2;
     if (S.pending) return 1;
-    if (typeof coMemo !== 'undefined' && coMemo && coMemo.r && coMemo.r.kn && !hsAusL().includes('coach')) return 1;
+    /* Coach (von außen gelesen, nur während des Aufbaus der Seite gefüllt): R1 ganz still; R2, R10a, R10b und jeder Knopf des Coachs: nur Text */
+    const cr = typeof coMemo !== 'undefined' && coMemo && coMemo.r && !hsAusL().includes('coach') ? coMemo.r : null;
+    if (cr && cr.id === 'R1') return 2;
+    if (cr && (cr.kn || ['R2', 'R10a', 'R10b'].includes(cr.id))) return 1;
     const today = iso(0); if (S.ae && Array.isArray(S.ae.L) && S.ae.L.some(e => e && e.d === today && e.st === 'on')) return 1;
     if (ovlCard()) return 1;
   } catch (e) { elog(e); }
@@ -164,12 +170,34 @@ function ppBlockHtml(w, o){
     const inner = `<p class="eyebrow">Blockbilanz${zr ? ` · ${zr}` : ''}</p><div class="pp-h">${ppIco(ico)}<p class="pp-t">${PP_ERGW[b.erg].charAt(0).toUpperCase() + PP_ERGW[b.erg].slice(1)}</p></div>
       ${Z.length ? `<ul class="pp-zl">${Z.map(z => `<li class="${z.haupt ? '' : 'pp-zn'}"><span class="pp-z1">${z.l}</span><span class="pp-z2">${esc(z.w)}</span><span class="pp-z3 pp-r${z.r < 0 ? 'm' : z.r > 0 ? 'p' : '0'}">${ppPfeil(z.r)}<span>${R[z.r]}</span></span></li>`).join('')}</ul>` : ''}
       ${TR[b.tr] ? `<p class="pp-s">Fitness in den letzten 28 Tagen: ${TR[b.tr]}.</p>` : ''}${neben ? '<p class="pp-s">Puls zu Leistung und Entkopplung zählen nur zusammen mit einem anderen Zeichen.</p>' : ''}
-      <p class="pp-g"><b>Ergebnis:</b> ${E[b.erg]}</p>${vor}`;
+      <p class="pp-g"><b>Ergebnis:</b> ${E[b.erg]}</p>${b.erg === 'voraus' && b.hin === 'ovl' ? '<p class="pp-s">Gleichzeitig zeigen mehrere Zeichen viel Belastung und wenig Erholung. Dazu steht ein Hinweis auf der Startseite, einen weiteren Vorschlag gibt es hier nicht.</p>' : b.erg === 'voraus' && b.hin === 'mued' ? '<p class="pp-s">Ein Zeichen spricht gerade für Müdigkeit. Die App schaut weiter hin, ein Vorschlag folgt daraus nicht.</p>' : ''}${vor}`;
     const id = o.id ? ` id="${esc(o.id)}"` : '';
     return o.karte ? `<section class="panel pp-k pp-b pp-${cl} mt-3 p-4"${id}>${inner}</section>` : `<div class="pp-b pp-bs pp-${cl}"${id}>${inner}</div>`;
   } catch (e) { elog(e); return ''; }
 }
-/* Knöpfe. Teil A: nur der Status des Vorschlags; die Planänderung mit Schnappschuss und Logbuch kommt in Teil B und C. */
-function ppJa(){ const v = ppV(); if (!v || v.st !== 'offen' || !ppVLive(v)) { render(); return; } v.st = 'ja'; v.at = Date.now(); save(); render(); }
-function ppNein(){ const v = ppV(); if (!v || v.st !== 'offen') { render(); return; } v.st = 'nein'; save(); render(); }
-function ppZurueck(){ const v = ppV(); if (!v || v.st !== 'ja') { render(); return; } v.st = 'zurueck'; v.zd = iso(0); save(); render(); }
+/* P-27: Der Kasten zum ausgefallenen Training im Plan-Check bleibt und verweist auf den Vorschlag */
+function ppVerweis(){
+  try { const v = ppV(); return v && v.st === 'offen' && ppVLive(v) && (v.art === 'woche' || v.art === 'block') ? '<p class="mt-2 text-sm">Zum ausgefallenen Training gibt es einen Vorschlag auf der Startseite.</p>' : ''; } catch (e) { elog(e); return ''; }
+}
+/* Knöpfe. Jede Planänderung geschieht nur hier, nach dem Tipp (ppTuJa, ppTuZurueck in 46c: Schnappschuss, Logbuch, Rückgängig). */
+function ppJa(){
+  try {
+    const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
+    if (!ppVLive(v) || !ppTuJa(q, v)) { v.st = 'alt'; save(); return render(); } /* nicht mehr aktuell: nichts ändern */
+    v.st = 'ja'; if (!v.at) v.at = Date.now(); save(); render();
+  } catch (e) { elog(e); render(); }
+}
+function ppNein(){
+  try {
+    const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
+    v.st = 'nein'; if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
+    save(); render();
+  } catch (e) { elog(e); render(); }
+}
+function ppZurueck(){
+  try {
+    const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'ja') return render();
+    if (!ppTuZurueck(q, v)) { v.st = 'alt'; save(); return render(); } /* seitdem geändert oder erledigt: bleibt, wie es ist */
+    v.st = 'zurueck'; v.zd = iso(0); save(); render();
+  } catch (e) { elog(e); render(); }
+}
