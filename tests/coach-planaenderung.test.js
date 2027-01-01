@@ -21,7 +21,8 @@ async function pzApp(extra, now){
 const pzA = (aktion, x) => ({aktion, tag:'keiner', nach:'keiner', minuten:0, thema:'plan', grund:'Kurz und klar.', funktion:'keine', optionen:[], schritte:[], event:'keins', datum:'', richtung:'keine', ...(x || {})});
 const pzS = (aktion, tag, nach, minuten) => ({aktion, tag:tag || 'keiner', nach:nach || 'keiner', minuten:minuten || 0});
 const pzP = (a, ant) => JSON.parse(a.$(`JSON.stringify(coWuPruef(${JSON.stringify(ant)}))`));
-const pzSt = a => stable(JSON.parse(a.$('JSON.stringify({plan:S.plan, p:S.p, ov:S.ov || null, blocked:S.blocked || null, done:S.done || null})')));
+/* F90: ohne den abgeleiteten Stand des Plan-Abgleichs (S.p.pp rechnet beim Start neu); Vorschlag und „Zurücknehmen“-Liste bleiben im Vergleich (caOhnePp, coach-antwort.test.js) */
+const pzSt = a => stable(caOhnePp(JSON.parse(a.$('JSON.stringify({plan:S.plan, p:S.p, ov:S.ov || null, blocked:S.blocked || null, done:S.done || null})'))));
 const pzWk = (a, w) => JSON.parse(a.$(`JSON.stringify(genWeek(S.p, ${w}).map(x => [x.t, x.m, x.n]))`));
 /* Vorschlag zeigen und übernehmen wie auf der Karte */
 async function pzTake(a, ant, conf){ a.$(`coWuSt = {st:'vorschlag', res:coWuPruef(${JSON.stringify(ant)}), frage:'x', txt:'', open:true, fd:iso(0), faden:[]}`); if (conf) a.$('coPuConf = true'); a.w.coWuTake(0); await a.tick(60); }

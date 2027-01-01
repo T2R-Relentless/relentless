@@ -1,6 +1,6 @@
 /* Tageswechsel bei geöffneter App: neu aufbauen, sobald ein neuer Tag beginnt oder die App wieder sichtbar wird */
 let _rDay = null;
-function dayTick(){ const d = lstr(new Date()); if (d === _rDay) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !document.hidden) return; render(); }
+function dayTick(){ const d = lstr(new Date()); if (d === _rDay) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !document.hidden) return; render(); ppNach('tag'); /* F90: nach dem Tageswechsel prüfen, ob der Plan noch passt (nie in render) */ }
 setInterval(dayTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTick(); }); window.addEventListener('focus', dayTick); window.addEventListener('pageshow', dayTick);
 function render(){
   const _fk = fkOf(document.activeElement), _fs = (() => { try { const a = document.activeElement; return a && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null; } catch (e) { elog(e); return null; } })();
@@ -32,7 +32,8 @@ function render(){
 render();
 try { if (aeRun()) render(); } catch (e) { elog(e); } /* F42: kleine Entlastungen beim Start, nie in render */
 try { dfxRun(); } catch (e) { elog(e); } /* F59: Auswertung der letzten Fahrt beim Öffnen */
-try { document.addEventListener('visibilitychange', () => { if (!document.hidden) aeAfter(); }); } catch (e) { elog(e); }
+ppNach('start'); /* F90: Plan-Abgleich beim Start (46c), nie in render */
+try { document.addEventListener('visibilitychange', () => { if (!document.hidden) { aeAfter(); ppNach('tag'); } }); } catch (e) { elog(e); }
 gmAuto();
 try { trkAuto(); } catch (e) { elog(e); } /* fehlende Strecken still nachladen (27b) */
 hgAuto(); /* F55: Gesundheitswerte, nur mit Zustimmung */

@@ -1,0 +1,82 @@
+/* F90 „Passt der Plan noch?“ (46d-plan-abgleich-ansicht.js): Karte von Caden auf Heute, Wochenampel, Blockbilanz, Grafiken.
+   Rahmen und Kopfzeile der Karten kommen von Cadens Karte (cocard, app.css). Eckig, 1-px-Linien; Stufen und Grafiken in Türkis (im Plan),
+   Blau (beobachten) und Navy (weicht ab, gefahren); kein Gelb, kein Rot. Die Bedeutung steht immer im Wort, Farbe und Strichsymbol kommen dazu. */
+:root{--ppT:#007a87;--ppB:#1b5fa8;--ppN:#071747}
+:root[data-theme=dark]{--ppT:#3cc7c0;--ppB:#86b6f2;--ppN:#c6d0f2}
+.pp-plan{--ppc:var(--ppT)}.pp-beob{--ppc:var(--ppB)}.pp-ab{--ppc:var(--ppN)}
+.pp-h{display:flex;align-items:center;gap:10px}
+.pp-i{flex:none;color:var(--ppc,var(--ppN))}
+.pp-t{font-weight:600;font-size:1.05rem;line-height:1.25;color:var(--ppc,var(--ink));min-width:0}
+.pp-p{margin-top:10px;font-size:.875rem;line-height:1.45}
+.pp-s{margin-top:6px;font-size:.78rem;line-height:1.4;color:var(--mute)}
+.pp-h .pp-s{margin-top:1px}
+/* Einklappbare Blockbilanz im Plan-Check: der Kopf ist die Tippfläche (mindestens 44 pt) */
+.pp-fk{display:block;width:100%;min-height:44px;padding:0;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.pp-fk .pp-t,.pp-fk .pp-s,.pp-fk .min-w-0{display:block}
+.pp-fk>.pp-h{min-height:44px}
+.pp-hz{color:var(--ink)}
+.pp-v{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.875rem;line-height:1.45}
+.pp-kn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pp-kn button{border-radius:0}
+/* Grafiken: gefahren bzw. neu gefüllt (Navy), Plan bzw. bisher als 1-px-Umriss, Planbereich in Türkis */
+svg.pp-g{display:block;margin-top:0;height:auto;overflow:visible;font-size:11px}
+.pp-g text{fill:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.pp-g text.pp-tb{fill:var(--ink);font-weight:600}
+.pp-ist{fill:var(--ppN)}
+.pp-soll{fill:none;stroke:var(--mute);stroke-width:1}
+.pp-ax{fill:none;stroke:var(--line);stroke-width:1}
+.pp-str{stroke-dasharray:3 2}
+.pp-ist.pp-dz{fill:var(--mute);fill-opacity:.65}
+.pp-soll.pp-dz{stroke:var(--mute);stroke-opacity:.6}
+.pp-rahm{fill:var(--ppT);fill-opacity:.08;stroke:var(--ppT);stroke-width:1}
+.pp-band{fill:var(--ppT);fill-opacity:.18;stroke:var(--ppT);stroke-width:1}
+.pp-mk{fill:var(--ppN)}
+.pp-gn .pp-mk{fill:var(--mute)}
+.pp-gw{margin-top:12px}
+.pp-lg{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px;margin-top:6px;font-size:.72rem;line-height:1.4;color:var(--mute)}
+.pp-lg span{display:inline-flex;align-items:center;gap:5px}
+.pp-lz{display:inline-block;flex:none;width:10px;height:10px;border:1px solid var(--mute)}
+.pp-lz-i{background:var(--ppN);border-color:var(--ppN)}
+.pp-lz-d{border-style:dashed}
+.pp-lz-b{background:color-mix(in srgb,var(--ppT) 18%,transparent);border-color:var(--ppT)}
+.pp-lz-m{width:3px;height:12px;border:0;background:var(--ppN)}
+/* Einheit vorher und nachher unter dem Wochenstreifen */
+.pp-vv{margin-top:8px;font-size:.8rem}
+.pp-vv li{display:flex;align-items:baseline;gap:7px;padding:6px 0;border-top:1px solid var(--line)}
+.pp-vv .pp-lz{align-self:center}
+.pp-vl{flex:none;width:auto;min-width:4.6em;padding-right:8px;color:var(--mute)}
+.pp-vn{flex:1 1 auto;min-width:0;font-weight:600}
+.pp-vv b{flex:none;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Wochenampel und ruhige Zeile */
+.pp-a{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px;border:1px solid var(--line);border-left:1px solid var(--ppc)}
+.pp-al{font-size:.875rem;line-height:1.3}
+.pp-al span{color:var(--mute)}
+.pp-al b{font-weight:600;color:var(--ppc)}
+.pp-a .pp-s{margin-top:2px}
+.pp-am{flex:none;width:52px}
+.pp-al b,.pp-as span{white-space:nowrap}
+.pp-as{display:flex;flex-wrap:wrap;column-gap:10px}
+.pp-az{margin-top:0;background:var(--panel)}
+/* Fortschritt der Woche neben der Zeile nach der Fahrt */
+.pp-pz{display:flex;align-items:flex-start;gap:12px}
+.pp-pz .pp-zg{margin-top:4px}
+.pp-zg{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:72px;font-size:.72rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute)}
+/* Blockbilanz */
+.pp-bl{display:flex;align-items:flex-end;gap:16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pp-blg{flex:1 1 0;min-width:0;max-width:210px}
+.pp-blz{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.pp-big{font-size:2.4rem;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
+.pp-big span{font-size:1.1rem;font-weight:500}
+.pp-blz .pp-s{margin:2px 0 8px}
+.pp-zl{margin-top:14px;border-top:1px solid var(--line);font-size:.875rem}
+.pp-zl li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.pp-z1{font-weight:600;min-width:0}
+.pp-z2{grid-column:1;grid-row:2;color:var(--mute);font-size:.8rem;font-variant-numeric:tabular-nums}
+.pp-z3{grid-column:2;grid-row:1 / span 2;align-self:center;display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:600;white-space:nowrap;padding:3px 7px;border:1px solid currentColor}
+.pp-z3 svg{flex:none}
+.pp-zg2{grid-column:1 / -1;grid-row:3;margin-top:7px}
+.pp-zg2:empty{display:none}
+.pp-rm,.pp-rp{color:var(--ppN)}.pp-r0{color:var(--ppT)}
+.pp-zn .pp-z1{font-weight:500}
+.pp-zn .pp-z3{border-style:dashed;font-weight:500}
+@media print{.pp-kn{display:none}}

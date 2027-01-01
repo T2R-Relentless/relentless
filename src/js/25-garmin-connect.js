@@ -126,7 +126,7 @@ async function gmSync(target, quiet){
   } catch (e) { gmMsg = {ok:false, code:e.code, t:e.message}; }
   if (target === 'hist') S.hist = (S.hist || []).sort((a, b) => b.ts.localeCompare(a.ts));
   else { S.man = (S.man || []).filter(a => Date.now() - new Date(a.ts) < 42 * 864e5).sort((a, b) => b.ts.localeCompare(a.ts)); if (S.p && S.plan) analyze(); }
-  gmBusy = false; gmProg = ''; save(); render(); aeAfter(); /* F42: nach dem Import prüfen */
+  gmBusy = false; gmProg = ''; save(); render(); aeAfter(); /* F42: nach dem Import prüfen */ ppNach('fahrt'); /* F90 */
 }
 async function gmConnect(target){
   if (!gmBedOk()) { gmMsg = {ok:false, code:'bed', t:'Bitte bestätige zuerst den Hinweis zu Garmins Bedingungen.'}; return render(); }

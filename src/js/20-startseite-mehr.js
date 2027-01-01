@@ -44,7 +44,7 @@ function homePage(){
   coPrep(); /* F39: Coach-Bericht einmal pro Aufbau, Karten mit derselben Regel blenden sich aus (coHide) */
   try {
     if (hsEdit) return hsEditUi() + mvModal() + vaModal();
-    const top = `${rcHinweis()}${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${rzHome()}${egLadeHeute()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
+    const top = `${rcHinweis()}${instBanner()}${hlthCard()}${gmBedKarte()}${heatCard()}${ovlCard()}${gapCard()}${ppKarte()}${rzHome()}${egLadeHeute()}${reentFtpCard()}${hkHomeCard()}${morHint()}${bkHint()}${typeof zxHomeNote === 'function' ? zxHomeNote() : ''}${pendingCard()}${xrHome()}${warn}${goalMsg && !pg ? `<p class="text-sm" style="color:var(--ok)">✓ ${esc(goalMsg)}</p>` : ''}`;
     const K = {}, aus = hsAusL(); let pflicht = '';
     HS_ORD0.forEach(id => {
       if (!aus.includes(id)) { try { K[id] = HS_KARTEN[id](p); } catch (e) { elog(e); K[id] = ''; } return; }
@@ -133,7 +133,7 @@ function whBody(r0, full, caden){
   const r = {...wdAnz(r0), nd:rcNdAnz(r0)}; /* F52: Fahrt am Kranktag ist keine erledigte Plan-Einheit */
   const tile = (v, l) => `<div class="rvt"><b>${v}</b><span>${l}</span></div>`;
   const hh = m => m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(m / 60);
-  return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '<span aria-hidden="true">–</span><span class="sr-only">keine Bewertung</span>', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>
+  return `<div class="rvg">${tile(r.nd + '/' + r.n, 'Einheiten')}${tile(hh(r.dm), 'Std. von ' + hh(r.pm))}${(() => { const q = rcWeekSc(r.w); return q.n ? tile(q.sc != null ? q.sc : '<span aria-hidden="true">–</span><span class="sr-only">keine Bewertung</span>', 'Ø Bewertung') : tile(r.dt, 'TSS'); })()}${r.s + r.mo ? tile((r.sd + r.md) + '/' + (r.s + r.mo), 'Kraft, Mobilität') : ''}</div>${ppAmpel(r.w)}
     ${(t => t ? `<p class="mt-3 text-sm">${t}</p>` : '')((() => { try { const rr = r.from ? r : {...r, from:addD(S.p.start, (r.w - 1) * 7), to:addD(S.p.start, (r.w - 1) * 7 + 6)}; rcArchSync(); const L = rcWeekLines(rr, caden); return L.length ? L.map(x => `<span>${x}</span>`).join(' ') : caden ? '' : whMsg(r); } catch (e) { elog(e); return caden ? '' : whMsg(r); } })() + (r.hard >= 2 && !caden ? ' Mehrere Einheiten fühlten sich härter an als vorgesehen. Achte diese Woche besonders auf Schlaf und Essen.' : ''))}${full ? '' : (n => n ? `<p class="mt-2 text-sm" style="color:var(--mute)">${n}</p>` : '')(rcNext())}`;
 }
 function reviewCard(){

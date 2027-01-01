@@ -56,6 +56,8 @@ const GA_REG = [
   /* Rückblicke (31), Events (05, 32), Reisen (43b), zwei Fahrten am Tag (43d), Streckenprofil der Planung (10) */
   /* F85: alle Grafiken in Jahres- und Monatsrückblick (31a); die Teile tragen ihre Art als Klasse */
   ['.rg-g', {b:'.rg-b', y:'.rg-y', x:'.rg-x', z:'.rg-z', k:'.rg-k', e:'.rg-e'}, {k:() => [rcSel.y, rcSel.m]}],
+  /* F90: Plan-Abgleich (46d): Wochenbalken, Balkenpaare, Wochenstreifen, Kästchen, Skalen */
+  ['.pp-g', {y:'.pp-y', x:'.pp-x', e:'.pp-e'}, {s:10}],
   ['.ga-ep', {y:':scope>span'}],
   ['.ga-pkt', {s:':scope>span[style*=teal]'}, {s:40}],
   ['.rzbar', {x:':scope>span'}],

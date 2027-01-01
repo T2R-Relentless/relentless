@@ -8,6 +8,8 @@ const gaSetz = (a, h) => a.$(`gaZ.clear(); document.getElementById('app').innerH
 const gaHtml = a => a.w.document.getElementById('app').innerHTML;
 const gaRuhig = (a, an) => { a.w.matchMedia = q => ({matches:an && /prefers-reduced-motion:\s*reduce/.test(q), media:q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}}); };
 
+/* F90: Stand des Plan-Abgleichs mit vier Wochenständen und einer Blockbilanz (nur Anzeige; gerechnet wird hier nichts) */
+const GA_PP = "S.p.pp = {sig:'x', wk:S.wk, u:null, v:null, aus:[], w:Object.fromEntries([1, 2, 3, 4].map(k => [k, {pw:k, pm:450, dm:300 + k * 20, pt:330, dt:230 + k * 15, sk:[1, 2], gu:1, ausn:'', amp:'ab', az:[1, 4], zp:80}])), b:{4:{pw:4, d:iso(0), von:1, bis:4, erg:'hinter', tr:'stabil', z:{z1:{n:80, a:987, b:1227, r:-1}, z2:{n:63, a:4, b:8, r:-1}, z3:{a:2, b:3, r:0}, z4:{n:4, a:260, b:250, r:1}, z5:{n:-6, r:-1}, z6:{n:12, r:-1}}}}}";
 /* [Selektor in GA_REG, Ausdruck, der die Grafik erzeugt] */
 const GA_BSP = [
   ['.wk.pchart,.wk.wk-mini', 'wkSvg(THRX, {h:118, act:{b:20, p:Array.from({length:225}, (_, i) => 150 + i % 50)}, ftp:250})'], ['.wk.pchart,.wk.wk-mini', "wkSvg(THRX, {mode:'mini'})"],
@@ -23,7 +25,11 @@ const GA_BSP = [
   ['.rg-g', 'rgBerge(20000)'], ['.rg-g', 'rgRoute(6840)'], ['.rg-g', "rgLeiter({lab:'x', w:300, kg:75, t:300}, 'm')"], ['.rg-g', "rgWochen(2026, iso(0))"], ['.rg-g', "rgKalender('2026-11', iso(0), rcRides('2026-11-01', iso(0)), '')"], ['.ga-ep', 'epBars({dur:3, lng:2, med:1, spr:0, tmp:2})'], ['.ga-pkt', 'evProfCard(S.p)'],
   ['.rzbar', 'rzSeason()'], ['.ga-mf', 'GAMINI()'], ['.ga-el', 'elevSvg(courseFromCP(EVS.find(e => e.cp)))'],
   ['.eg-sk', "egZiel({...S.p, tgtMan:true, targetTime:'3:20'})"], ['.eg-prof', "(() => { const p = {...S.p, course:courseFromCP(EVS.find(e => e.cp))}; return egPace({main:true, name:'x', prio:'A', pp:p, r:evProfile(p)}); })()"], ['.eg-rb', "egPace({main:true, name:'x', prio:'A', pp:S.p, r:evProfile(S.p)})"], ['.eg-kb', "egKlBalken([['f', 'Frühstück', 130]], egKlZiel(S.p), true, 'x')"], ['.eg-tb', '`<div class=eg-tb><i style=width:40%></i></div>`'], ['.eg-an', 'egAnf(evProfile(S.p), true)'], ['.eg-fu', "egFuelSvg(egFuelD(S.p, evProfile(S.p)), '09:00')"],
-  ['.ps-sai', 'psSaison(S.p)'], ['.ps-ftp', "checkCard(S.p, 'dash')"], ['.ps-sp', "checkCard(S.p, 'dash')"], ['.wstrip', 'weekStrip()'], ['.wstrip', 'weekPrev(S.d)'], ['.ga-zy', 'cycRing({len:28, day:10, ph:cycPh(10, 28), col:"#c00"}, 112)'], ['.cyc-w', 'cyclePage(CYP)']
+  ['.ps-sai', 'psSaison(S.p)'], ['.ps-ftp', "checkCard(S.p, 'dash')"], ['.ps-sp', "checkCard(S.p, 'dash')"], ['.wstrip', 'weekStrip()'], ['.wstrip', 'weekPrev(S.d)'], ['.ga-zy', 'cycRing({len:28, day:10, ph:cycPh(10, 28), col:"#c00"}, 112)'], ['.cyc-w', 'cyclePage(CYP)'],
+  /* F90 Plan-Abgleich: Balkenpaare, Kästchen, Skala, Wochenbalken (groß und klein), Wochenstreifen, Fortschritt nach der Fahrt */
+  ['.pp-g', "ppGPaare([{l:'Woche 5', von:480, auf:300}, {l:'Woche 6', von:470, auf:330}], ['Plan', 'Vorschlag'])"], ['.pp-g', "ppGKaest(5, 8, null, 'x')"], ['.pp-g', "ppGSkala(-10, 10, -5, 3, 4, v => v + ' %', 'x')"],
+  ['.pp-g', `(${GA_PP}, ppGWochen(1, 4))`], ['.pp-g', `(${GA_PP}, ppGWochen(1, 4, true))`], ['.pp-g', `(${GA_PP}, ppBlockHtml(4))`], ['.pp-g', `(${GA_PP}, ppAmpel(4))`],
+  ['.pp-g', `(${GA_PP}, ppGStreifen({art:'entl', st:'offen', j:1, pw:S.wk}))`], ['.pp-g', `(${GA_PP}, S.p.pp.u = {d:iso(0), an:'fahrt', st:'passt', gr:'passt', pw:1, ti:1, dm:180, pm:190, zp:95, sk:[1, 1]}, ppZeileG({}, 1, 1))`]
 ];
 async function gaApp(){
   const a = await boot(); makePlan(a, {goal:'event', eventName:'Testrennen', eventDate:'2027-06-20', dist:120, hm:1500, ftp:250, weight:75, hours:8, sex:'f', strength:true, strN:2, mobN:3});
@@ -104,7 +110,7 @@ async function gaVoll(){
   const v = (f, k) => a.$('MM_D').map(t => Math.round((f + 9000 / t ** .75) * k));
   for (let i = 0; i < 40; i++) { const vor = 2 + i * 3, id = 'gv' + i; a.$(`S.man.push({id:'${id}', n:'Fahrt ${i}', day:iso(${-vor}), ts:iso(${-vor}) + 'T07:00:00.000Z', sec:${5400 + i % 4 * 1800}, tss:${70 + i % 5 * 15}, km:${40 + i % 4 * 12}, hm:300, np:${190 + i % 6 * 5}, hrAvg:${135 + i % 5}, m1:${400 + i}, m5:${310 - i}, m20:${265 - i % 9}, m60:240, m5L:${270 - i}, ef:${1.4 + i % 7 / 50}, dec:${3 + i % 5}})`);
     if (i < 12) a.$('mmPut')(id, {v:v(230, 1 - i / 100), o:null, s:'f'}, {day:a.$(`iso(${-vor})`), n:'Fahrt ' + i}); }
-  a.$("S.hist = S.man.slice(1).map(r => ({...r, id:'h' + r.id})); S.wf = [{d:iso(-60), at:0, ftp:230, kg:76}, {d:iso(-5), at:0, ftp:250, kg:75}]; S.p.course = courseFromCP(EVS.find(e => e.cp)); wpOff(S.wk, 5); if (wpPend) wpGo(false); exeShow = null; save(); render()"); a.noErrors(); return a;
+  a.$("S.hist = S.man.slice(1).map(r => ({...r, id:'h' + r.id})); S.wf = [{d:iso(-60), at:0, ftp:230, kg:76}, {d:iso(-5), at:0, ftp:250, kg:75}]; S.p.course = courseFromCP(EVS.find(e => e.cp)); wpOff(S.wk, 5); if (wpPend) wpGo(false); exeShow = null; save(); render()"); a.$(GA_PP + '; S.fold = {...(S.fold || {}), ppb:true}; save(); render()'); /* F90: Blockbilanz im Plan-Check (dort einklappbar, hier aufgeklappt), damit .pp-g im Rundgang vorkommt */ a.noErrors(); return a;
 }
 const GA_SEITEN = ['week', 'logbook', 'state', 'more', 'sform', 'shist', 'sperf', 'sprof', 'svo2', 'shg', 'spb', 'slog', 'pcp', 'pef', 'pdu', 'psw', 'pmor', 'overview', 'ms', 'check', 'cycle', 'event', 'ev-goal', 'ev-prof', 'ev-pace', 'ev-fuel', 'ev-saison', 'ev-subs', 'rc', 'rc-w', 'rc-m', 'rc-y', 'rides', 'plans', 'backup', 'science', 'ex', 'export', 'exp-ics', 'exp-zwo', 'exp-fit', 'settings', 'set-lang', 'set-ali', 'set-hr', 'set-wf', 'set-age', 'set-health', 'tool-tire', 'set-sq', 'set-wx', 'set-gm', 'set-priv', 'set-rz', 'set-coach'];
 /* Alle Seiten samt aufgeklappten Bereichen, Fahrt im Logbuch, Tagen der Woche, Dialogen und Planungsschritten; f(Ort) nach jedem Aufbau */
