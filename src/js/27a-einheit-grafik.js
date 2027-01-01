@@ -119,6 +119,7 @@ function wkBlocks(x, glatt){
   else if (x.t === 'test' && x.ramp) { out.push(wkB(10 * 60, 50, 60, 45, 65, 'wu')); out.push(wkB(20 * 60, 50, 130, 50, 130, 'test', {cad:x.cad})); out.push(wkB(10 * 60, 55, 45, 45, 60, 'cd')); if (x.m > 40.5) out.push(wkB((x.m - 40) * 60, 55, 55, 50, 60, 'easy')); }
   else if (x.iv) wkIv(x.iv, x.m, out, x.cad, glatt ? 0 : wkStgN(x, x.iv, x.m));
   else if (x.t === 'test') wkTest(x, out);
+  else if (x.zw) zwrSegs(x).forEach(q => out.push(q[2] === 'race' ? wkB(q[0] * 60, q[1], q[1], Math.round(q[1] - 5), Math.round(q[1] + 5), 'race', {zw:1}) : wkB(q[0] * 60, q[1], q[1], q[1] - 5, q[1] + 5, q[2]))); /* F91 */
   else if (x.t === 'race' || /^Eventtag/.test(x.n || '')) { const f = Math.max(.6, Math.min(1.02, ifEv(x.m))) * (x.subPrio === 'C' ? 93 : 100); out.push(wkB(x.m * 60, f, f, Math.round(f - 5), Math.round(f + 5), 'race')); }
   else if (x.t === 'long' && x.fin) { const f = x.fin, t = f.reps * f.work + (f.reps - 1) * f.rest, w = (f.lo + f.hi) / 2; steady(x.m - t, 56, 75);
     for (let k = 0; k < f.reps; k++) { out.push(wkB(f.work * 60, w, w, f.lo, f.hi, 'work', {no:k + 1, of:f.reps, cad:x.cad})); if (k < f.reps - 1) out.push(wkB(f.rest * 60, 55, 55, 50, 60, 'rest')); } }
@@ -142,8 +143,9 @@ const wkKn = k => { const v = WK_KN[k] || WK_KN.steady; return wkL(v[0], v[1]); 
 /* Lauf und Laufband (Reisemodus): Grafik, Beschreibung und Kennzahlen ohne FTP-Anteil, dafür Puls oder Empfinden */
 const wkNb = x => !!(x && (x.nb || (typeof rzNoBike === 'function' && rzNoBike(x))));
 const wkPace = () => wkL('siehe Pacing-Plan', 'see pacing plan'); /* F82: Eventtag ohne eigenen Bereich */
+const wkPaceB = b => b && b.zw ? wkL('nach Gefühl', 'by feel') : wkPace(); /* F91: Zwift-Rennen hat keinen Pacing-Plan */
 function wkTgt(b, ftp, x){
-  if (b.k === 'race') return wkPace();
+  if (b.k === 'race') return wkPaceB(b);
   if (b.max) return typeof noPwr === 'function' && noPwr() ? wkL('maximal, nach Gefühl', 'all-out, by feel') : wkL('maximal, ohne Wattziel', 'all-out, no power target');
   if (b.k === 'stg' && typeof noPwr === 'function' && noPwr()) return wkL('von locker bis zügig, am Ende etwa 7 von 10', 'from easy to brisk, about 7 out of 10 at the end'); /* 1 Min. ist für den Puls zu kurz */
   if (wkNb(x)) { const a = Math.min(b.lo, b.hi), c = Math.max(b.lo, b.hi), h = typeof hrRng === 'function' ? hrRng(a, c) : null; return h ? wkL('Puls ', 'HR ') + hrTxt(h) : b.k === 'work' || b.k === 'steady' ? wkL('Empfinden ', 'RPE ') + rpeTxt(x) : wkL('locker', 'easy'); }
@@ -178,7 +180,7 @@ function wkSay(x, bl){
       out.push((sets ? wkL(`${sets} Serien mit je `, `${sets} sets of `) : '') + wkL(`${reps} mal ${wkMinSay(b.d)} ${pct(b)}`, `${reps} times ${wkMinSay(b.d)} ${pct(b)}`) + (rest ? wkL(` mit ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'knapp unter der Schwelle' : 'Pause'}`, ` with ${wkMinSay(rest.d)} ${rest.k === 'under' ? 'just below threshold' : 'recovery'}`) : '') + (b.tfx ? wkIvSay(bl.slice(i, j)) : ''));
       i = Math.max(j, i + 1); continue; }
     if (b.k === 'rest' || b.k === 'sr') { i++; continue; }
-    out.push(b.k === 'wu' || b.k === 'cd' ? `${wkMinSay(b.d)} ${wkKn(b.k)}` : `${wkMinSay(b.d)} ${wkKn(b.k)}${b.k === 'race' ? ', ' + wkPace() : ' ' + pct(b)}${b.tfx ? wkRpm(b.cad) : ''}`);
+    out.push(b.k === 'wu' || b.k === 'cd' ? `${wkMinSay(b.d)} ${wkKn(b.k)}` : `${wkMinSay(b.d)} ${wkKn(b.k)}${b.k === 'race' ? ', ' + wkPaceB(b) : ' ' + pct(b)}${b.tfx ? wkRpm(b.cad) : ''}`);
     i++;
   }
   return wkL(`Einheit ${wkMinSay(x.m * 60)}: `, `Workout ${wkMinSay(x.m * 60)}: `) + out.join(', ');

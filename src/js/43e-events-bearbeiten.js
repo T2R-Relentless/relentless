@@ -53,11 +53,11 @@ function evNewP(p0, id, f, o){
     if (f.kind !== undefined) p.kind = f.kind; [['start', 'evStart'], ['note', 'evNote'], ['link', 'evLink'], ['myT', 'evMyT'], ['lim', 'evLim']].forEach(([k, q]) => { if (f[k] !== undefined) { if (f[k]) p[q] = f[k]; else delete p[q]; } });
     delete p.evPend;
     /* Saisonhöhepunkt wird B/C: ein anderes Event übernimmt (newMain) */
-    if (f.prio && f.prio !== 'A' && f.newMain) { const s = p.subs.find(x => x.id === f.newMain); if (s) { const was = {name:p.eventName, date:p.eventDate, dist:p.dist, hm:p.hm, kind:p.kind}; p.subs = p.subs.filter(x => x.id !== s.id);
+    if (f.prio && f.prio !== 'A' && f.newMain) { const s = p.subs.find(x => x.id === f.newMain && !zwrIs(x) /* F91: nie ein Zwift-Rennen */); if (s) { const was = {name:p.eventName, date:p.eventDate, dist:p.dist, hm:p.hm, kind:p.kind}; p.subs = p.subs.filter(x => x.id !== s.id);
       p.evId = ''; p.eventName = s.name; p.eventDate = s.date; p.dist = +s.dist || 0; p.hm = +s.hm || 0; p.kind = s.kind; p.targetTime = ''; delete p.course; delete p.evDateEst; ['evStart', 'evNote', 'evLink', 'evMyT', 'evLim'].forEach(k => delete p[k]);
       /* Der Saisonhöhepunkt ist das Planende: das bisherige Hauptevent liegt danach und fällt aus dem Plan (Warnung im Vorschlag) */
       nid = 'main'; } }
-    if (p.eventDate) p.subs = p.subs.filter(s => s.date < p.eventDate || (s.pend && s.pend.add));
+    if (p.eventDate) p.subs = p.subs.filter(s => s.date < p.eventDate || (s.pend && s.pend.add)); zwrSerPutz(p);
   } else if (o.add) {
     const s = {id:uid()}; setSub(s, f); nid = s.id;
     if (s.date > p.eventDate) { /* liegt nach dem Saisonhöhepunkt: wird neuer Höhepunkt, der Plan wird verlängert */
@@ -102,9 +102,9 @@ function evSum(p, id){
 function evWeekDiff(p0, p1){
   const out = [], sw = typeof strWeek !== 'undefined' ? strWeek : null, t = todayIdx();
   try { const tot = Math.min(S.wk + 60, Math.max(phases(p0).slice(-1)[0].to, phases(p1).slice(-1)[0].to));
-    for (let w = S.wk; w <= tot; w++) { let a = [], b = []; try { a = w === S.wk && S.plan ? S.plan : genWeek(p0, w); } catch (e) { a = []; } try { b = genWeek(p1, w); } catch (e) { b = []; }
+    for (let w = S.wk; w <= tot; w++) { let a = [], b = []; try { a = w === S.wk && S.plan ? S.plan : genWeek(p0, w); } catch (e) { a = []; } try { b = w === S.wk ? zwrJetzt(() => genWeek(p1, w), p1) : genWeek(p1, w); } catch (e) { b = []; } /* F91: laufende Woche wie nach dem Annehmen (heute und Erledigtes stehen fest) */
       const ex = []; for (let i = 0; i < 7; i++) { if (w === S.wk && (i <= t || (S.done && S.done[i]))) continue; const x = a[i], y = b[i]; const k = z => z ? (z.n || '') + '|' + (z.m || 0) : '';
-        if (k(x) !== k(y) && ((x && x.m) || (y && y.m))) ex.push(`${evL(SD[i], I_WD[SD[i]] || SD[i])}: ${x && x.m ? `${trTxt(x.n)} (${mm(x.m)})` : evL('frei', 'rest')} → ${y && y.m ? `${trTxt(y.n)} (${mm(y.m)})` : evL('frei', 'rest')}`); }
+        if (k(x) !== k(y) && ((x && x.m) || (y && y.m))) ex.push(`${evL(SD[i], I_WD[SD[i]] || SD[i])}: ${x && x.m ? `${trTxt(x.n)} (${trTxt(mm(x.m))})` : evL('frei', 'rest')} → ${y && y.m ? `${trTxt(y.n)} (${trTxt(mm(y.m))})` : evL('frei', 'rest')}`); }
       if (ex.length) out.push({w, from:addD(p1.start, (w - 1) * 7), ex}); }
   } catch (e) { elog(e); }
   try { if (sw !== null) strWeek = sw; } catch (e) { elog(e); }
@@ -154,7 +154,7 @@ function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return '';
 /* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben */
 function evReplan(){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
-  const t = todayIdx(); let nw = null; try { nw = genWeek(S.p, S.wk); } catch (e) { elog(e); return; }
+  const t = todayIdx(); let nw = null; try { nw = zwrJetzt(() => genWeek(S.p, S.wk), S.p); } catch (e) { elog(e); return; } /* F91: ein Zwift-Rennen ersetzt nur eine kommende harte Einheit */
   S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] && !wkSperreBleibt(x, nw[i]) ? nw[i] : x);
 }
 function evMirror(){ try { const subs = JSON.parse(JSON.stringify(S.p.subs || [])); S.d = {...(S.d || {}), ...JSON.parse(JSON.stringify(S.p)), subs}; } catch (e) { elog(e); } }
@@ -239,7 +239,7 @@ const evBtn = (fn, l, main, aria) => `<button class="${main ? 'btn' : 'ghost'} !
 function evModal(){
   if (evProp) return evPropUi();
   if (evDelAsk) { const e = evGet(evDelAsk); if (!e) { evDelAsk = null; return ''; }
-    const others = (S.p.subs || []).filter(s => s.date >= iso(0) && !(s.pend && s.pend.del));
+    const others = zwrOhne(S.p).filter(s => s.date >= iso(0) && !(s.pend && s.pend.del));
     return `<div class="exov" data-noi18n onclick="if(event.target===this)evClose()" role="dialog" aria-modal="true" aria-label="${esc(evL('Event löschen', 'Delete event'))}"><div class="exbox" style="max-width:440px"><h3 class="hd text-2xl font-semibold">${esc(evL(`„${e.name}“ löschen?`, `Delete “${e.name}”?`))}</h3>
       ${e.main ? (others.length ? `<p class="mt-2 text-sm">${evL('Das ist dein Saisonhöhepunkt. Wähle zuerst, welches Event an seine Stelle tritt: Öffne „Bearbeiten“ und setz die Priorität auf B oder C.', 'This is your season goal. First choose which event takes its place: open “Edit” and set the priority to B or C.')}</p>` : `<p class="mt-2 text-sm">${evL('Das ist dein einziges Event und damit das Ziel deines Plans. Ein anderes Ziel wählst du unter „Plan anpassen“.', 'This is your only event and so the goal of your plan. You choose a different goal under “Adjust plan”.')}</p>`)
         + `<div class="mt-4 flex flex-wrap gap-2">${evBtn('evClose()', evL('Schließen', 'Close'), true)}</div>`
@@ -248,7 +248,7 @@ function evModal(){
   const f = evF, rzo = typeof rzOn === 'function' && rzOn(), inp = (k, type, extra) => `<input type="${type || 'text'}" class="inp" style="min-height:44px" value="${esc(f[k] == null ? '' : f[k])}" oninput="evFSet('${k}',this.value)"${extra || ''}>`;
   const prio = ['A', 'B', 'C'].map(k => `<button class="${f.prio === k ? 'btn' : 'ghost'} !w-auto !px-4 text-sm" style="min-height:44px" aria-pressed="${f.prio === k}" onclick="evFSet('prio','${k}')">${k}</button>`).join('');
   const kinds = Object.keys(EV_KIND).map(k => `<button class="${f.kind === k ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" aria-pressed="${f.kind === k}" onclick="evFSet('kind','${k}')">${evKindTxt(k)}</button>`).join('');
-  const subsAlt = f.main ? (S.p.subs || []).filter(s => s.date >= iso(0) && !(s.pend && s.pend.del)) : [];
+  const subsAlt = f.main ? zwrOhne(S.p).filter(s => s.date >= iso(0) && !(s.pend && s.pend.del)) : [];
   const mainAsk = f.main && f.prio !== 'A' ? `<div class="mt-2 p-2.5 text-sm" style="border:1px solid var(--line);border-left:3px solid #d9a400;background:var(--tint)"><p class="font-semibold">${evL('Welches Event wird dein Saisonhöhepunkt?', 'Which event becomes your season goal?')}</p><p class="mt-1 text-xs" style="color:var(--mute)">${evL('Der Plan baut auf einen Höhepunkt hin und endet dort. Wählst du ein früheres Event, endet der Plan an dessen Tag. Ohne anderes Event bleibt dieses der Höhepunkt (A).', 'The plan builds towards one peak and ends there. If you choose an earlier event, the plan ends on its day. Without another event this one stays the peak (A).')}</p><div class="mt-2 flex flex-wrap gap-2">${subsAlt.map(s => `<button class="${f.newMain === s.id ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" aria-pressed="${f.newMain === s.id}" onclick="evFSet('newMain','${ja(s.id)}')">${esc(s.name)} · ${fmt(s.date).slice(0, 6)}</button>`).join('')}<button class="${f.newMain === '' ? 'btn' : 'ghost'} !w-auto !px-3 text-sm" style="min-height:44px" aria-pressed="${f.newMain === ''}" onclick="evFSet('newMain','');evFSet('prio','A')">${evL('Keins – bleibt Höhepunkt', 'None – stays the peak')}</button></div></div>` : '';
   const tgt = (() => { const t = evTP(f.myT); if (!t || !f.id) return ''; let o = null; try { o = seasonForecast(S.p).find(x => x.id === f.id); } catch (e) { elog(e); } const need = o ? evNeedW(o, t) : null;
     return `<p class="mt-1 text-xs" style="color:var(--mute)">${evL(`Dein Ziel ${evTF(t)}${o && o.t ? ` · Prognose ${evTF(o.t)}` : ''}${need ? ` · dafür nötig etwa ${need} W FTP am Eventtag` : ''}`, `Your target ${evTF(t)}${o && o.t ? ` · forecast ${evTF(o.t)}` : ''}${need ? ` · needs about ${need} W FTP on race day` : ''}`)}</p>`; })();

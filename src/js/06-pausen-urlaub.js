@@ -74,7 +74,7 @@ function reentHard(hard, re, SST){ if (!re) return hard; if (re.lvl >= 2) return
 function sickCarry(P, p, w){
   const c = p && p.sickNext; if (!c || c.w !== w || !Array.isArray(P)) return P;
   const kind = c.lv === 'sick' || c.why === 'ill' ? 'ill' : 'tired';
-  return P.map((x, i) => { const k = c.d.indexOf(i); if (k < 0 || !x || !x.m || x.t === 'race' || /^Eventtag|^Aktivierung/.test(x.n || '')) return x; const hard = HARD.includes(x.t) || x.t === 'test' || x.t === 'long';
+  return P.map((x, i) => { const k = c.d.indexOf(i); if (k < 0 || !x || !x.m || (x.t === 'race' && (!x.zw || zwrOkAm(p, w, i))) /* F91: ein Zwift-Rennen wird locker, außer nach „Trotzdem fahren“ */ || /^Eventtag|^Aktivierung/.test(x.n || '')) return x; const hard = HARD.includes(x.t) || x.t === 'test' || x.t === 'long' || !!x.zw;
     if (!hard && x.t !== 'base' && !(x.t === 'com' && c.lv === 'sick' && k === 0)) return x; /* F49: erster Tag nach Fieber auch an einem reinen Pendeltag (wie feelDay) */
     const m = Math.min(c.lv === 'sick' && k === 0 ? 45 : 60, x.m);
     return schtgEase(p, x, i, m, c.lv === 'sick' && k === 0 ? 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2.' : 'Nach dem kranken oder sehr müden Tag noch locker in Zone 2.', kind, {sickC:1}); });

@@ -39,7 +39,7 @@ const coKiEvT = e => !!e && (e.t === 'race' || /^(Eventtag|A-Event|Zwischenevent
 /* Tage rund um ein Zwischenevent tragen dessen Namen im Titel („Aktivierung vor …“, „Locker vor/nach …“, „Mini-Tapering vor …“):
    ins Netz geht der Titel mit „dem Event“ statt des Namens */
 const CO_KI_NT = {'Aktivierung vor':'Activation before', 'Locker vor':'Easy before', 'Mini-Tapering vor':'Mini taper before', 'Locker nach':'Easy after', 'Ausrollen nach':'Cool-down after', 'Erholung nach':'Recovery after'};
-const coKiNamen = () => { const p = S.p || {}, d = S.d || {}; return [p.eventName, d.eventName, ...(p.subs || []).map(x => x && x.name), ...(d.subs || []).map(x => x && x.name)].map(x => String(x || '').trim()).filter(x => x.length >= 2).sort((x, y) => y.length - x.length); };
+const coKiNamen = () => { const p = S.p || {}, d = S.d || {}; return [p.eventName, d.eventName, ...zwrOhne(p).map(x => x && x.name), ...zwrOhne(d).map(x => x && x.name)].map(x => String(x || '').trim()).filter(x => x.length >= 2).sort((x, y) => y.length - x.length); };
 /* Jeder Teil eines (auch zusammengelegten, „a + b“) Titels einzeln; zuletzt alle bekannten Eventnamen überall ersetzen */
 const coKiNetT = (e, titel, L, evW) => {
   const en = L === 'en', wort = en ? 'the event' : 'dem Event', roh = String((e && e.titel) || '');

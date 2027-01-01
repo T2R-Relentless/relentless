@@ -93,7 +93,7 @@ function rcCtl(ds){ let c = 0, prev = null; const A = S.arch || []; if (!A.lengt
   let d = A[0].d; while (d <= ds) { c += ((byD[d] || 0) - c) / 42; d = addD(d, 1); } return Math.round(c); }
 function rcFtpAt(ds){ const p = S.p; if (!p) return null; const H = (p.ftpH || []).filter(h => h.d <= ds); return H.length ? H[H.length - 1].v : (p.ftpStart || p.ftp); }
 function rcSick(from, to){ let n = 0; rcWeeks().forEach(r => { if (r.to >= from && r.from <= to && r.sick) n += r.sick; }); return n; }
-function rcEvents(from, to){ const p = S.p || {}, L = (p.subs || []).map(s => ({date:s.date, name:s.name, prio:s.prio || 'C'})); if (p.goal === 'event' && p.eventDate) L.push({date:p.eventDate, name:p.eventName || 'Hauptevent', prio:'A', main:1}); return L.filter(e => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date)); }
+function rcEvents(from, to){ const p = S.p || {}, L = zwrOhne(p).map(s => ({date:s.date, name:s.name, prio:s.prio || 'C'})); if (p.goal === 'event' && p.eventDate) L.push({date:p.eventDate, name:p.eventName || 'Hauptevent', prio:'A', main:1}); return L.filter(e => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date)); }
 function rcStreak(){ const W = rcWeeks().filter(r => !r.live && r.n); let best = 0, cur = 0; W.forEach(r => { if (r.nd / r.n >= .8) { cur++; best = Math.max(best, cur); } else cur = 0; }); return {best, cur}; }
 const rcSec = (t, body) => `<section class="panel p-4"><p class="eyebrow mb-2">${t}</p>${body}</section>`;
 function rcGoalLine(ds){

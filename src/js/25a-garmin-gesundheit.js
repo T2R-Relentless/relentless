@@ -303,7 +303,7 @@ function hgLage(){
   const p = S.p, t = iso(0), l = {ill:null, event:false, taper:false, feel:null, kWar:false, fit:coFitHeute()}; if (!p || !S.plan) return l;
   try { const i = coIll(); l.ill = i.lv === 'sick' ? 'krank' : i.inj ? 'schmerzen' : i.lv === 'neck' ? 'erkaeltet' : null; l.kWar = !!(i.wellOk && ddiff(i.wellOk.last, t) <= 2); } catch (e) { elog(e); }
   const a = coAt(t), x = a && a.x; if (x && !x.coSrc && (x.feel === 'heavy' || x.feel === 'tired')) l.feel = x.feel;
-  l.event = !!(x && (x.t === 'race' || /^Eventtag/.test(x.n || ''))) || (p.goal === 'event' && p.eventDate === t) || (p.subs || []).some(s => s && s.date === t);
+  l.event = !!(x && (x.t === 'race' || /^Eventtag/.test(x.n || ''))) || (p.goal === 'event' && p.eventDate === t) || zwrEvTag(p, t);
   try { const P = hasStarted(p) && phases(p).find(z => S.wk >= z.from && S.wk <= z.to); l.taper = !!P && P.key === 'taper'; } catch (e) { elog(e); }
   return l;
 }

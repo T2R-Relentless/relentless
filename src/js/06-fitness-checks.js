@@ -115,21 +115,27 @@ function testFrei(ds, vor){
   } catch (e) { elog(e); }
   return true;
 }
-function placeTest(res, p, w){
+function placeTest(res, p, w, p0, base){
   const due = testOwed(p), wd0 = addD(p.start, (w - 1) * 7), dueW = !testWeeks(p).includes(w) && testDueWeek(p, w);
-  if ((!testWeeks(p).includes(w) && !dueW) || res.some(x => x.sub || /^Eventtag/.test(x.n || '') || x.t === 'test')) return res;
+  if ((!testWeeks(p).includes(w) && !dueW) || res.some(x => (x.sub && !x.zw /* F91: ein Zwift-Rennen verdrängt den Fitness-Check nicht */) || /^Eventtag/.test(x.n || '') || x.t === 'test')) return res;
   /* Abstand nach Krankheit nur für die laufende und kommende Wochen, solange der Check der Woche nicht gemacht ist */
   const heute = iso(0), frei = addD(wd0, 6) < heute || testDoneSince(p, w) ? () => true : j => testFrei(addD(wd0, j), S.prevPlan && S.prevPlan.plan === S.plan ? wd0 : '');
-  const so = w === 1 ? startOff(p) : 0, ok = j => j >= so && !res[j].parts && capOf(p, j) >= 55 && frei(j) && (!dueW || testWeeks(p).includes(w) || addD(wd0, j) >= due);
+  const zwN = {}, zwNah = j => j in zwN ? zwN[j] : (zwN[j] = zwrNah(p, w, j, res, p0, base)); /* F91: nur Rennen, die im Plan stehen */
+  const so = w === 1 ? startOff(p) : 0, ok = j => j >= so && !res[j].parts && !res[j].zw && !zwNah(j) /* F91: nicht am Renntag und nicht direkt daneben */ && capOf(p, j) >= 55 && frei(j) && (!dueW || testWeeks(p).includes(w) || addD(wd0, j) >= due);
   let i = p.sanft && w === t0W(p) && !dueW ? snTestDay(res, p, ok) : -1;
   if (i < 0) i = res.findIndex((x, j) => ok(j) && HARD.includes(x.t));
   if (i < 0) i = res.findIndex((x, j) => ok(j) && x.t === 'base' && !(res[j - 1] && res[j - 1].t === 'long'));
   if (i < 0) i = res.findIndex((x, j) => ok(j) && (x.t === 'base' || x.t === 'rec' || x.t === 'tempo'));
   /* Sind alle Trainingstage Pendeltage (geteilt), weicht der Test auf den Long-Ride-Tag oder einen freien verfügbaren Tag aus: nie im Stadtverkehr */
-  if (i < 0) i = res.findIndex((x, j) => ok(j) && x.t === 'long');
-  if (i < 0) i = res.findIndex((x, j) => ok(j) && p.avail[j] && !x.m);
+  /* F91: In einer Woche mit Zwift-Rennen weicht der Test nie auf den Long Ride aus und nimmt einen freien Tag nur, wenn genug Ruhetage bleiben; sonst wird er nachgeholt */
+  const zwW = res.some(x => x.zw);
+  if (i < 0 && !zwW) i = res.findIndex((x, j) => ok(j) && x.t === 'long');
+  if (i < 0 && (!zwW || res.filter(x => !x.m).length > Math.max(1, rdMinOf(p, w)))) i = res.findIndex((x, j) => ok(j) && p.avail[j] && !x.m);
   if (i < 0) return res;
-  const out = res.slice(); out[i] = TESTX(p); if (dueW && !testWeeks(p).includes(w)) out[i] = {...out[i], n:out[i].ramp ? 'Fitness-Check (nachgeholt): Rampentest' : 'Fitness-Check (nachgeholt): 20-Min-Test', st:out[i].st + ' Der Test wird nachgeholt, weil er zuletzt ausgefallen ist. Er ist wichtig, damit deine Trainingsbereiche stimmen.'}; return out;
+  const out = res.slice(); out[i] = TESTX(p);
+  /* F91: Nimmt der Test den Platz einer harten Einheit, weil das Rennen auf seinem Tag liegt, nennt das Rennen diese Einheit als ersetzt */
+  if (zwW && HARD.includes(res[i].t)) { const r = out.findIndex((x, j) => x.zw && x.zw.ers && x.zw.ers.d === j); if (r >= 0 && i > r /* nur wenn der Test sonst am Renntag gestanden hätte (erste harte Einheit der Woche) */) out[r] = {...out[r], zw:{...out[r].zw, ers:{st:res[i].t, d:i}}}; }
+  if (dueW && !testWeeks(p).includes(w)) out[i] = {...out[i], n:out[i].ramp ? 'Fitness-Check (nachgeholt): Rampentest' : 'Fitness-Check (nachgeholt): 20-Min-Test', st:out[i].st + ' Der Test wird nachgeholt, weil er zuletzt ausgefallen ist. Er ist wichtig, damit deine Trainingsbereiche stimmen.'}; return out;
 }
 /* ---------- Paket C, Punkt 2: sanfter Einstieg bei geschätztem FTP (Fachregeln 2.2 bis 2.7, Entscheidungen 4 B und 5 B) ----------
    Gilt nur für Pläne mit p.sanft (neu angelegt mit geschätztem FTP), ältere Pläne bleiben unverändert.

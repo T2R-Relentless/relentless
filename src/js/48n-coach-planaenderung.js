@@ -58,7 +58,7 @@ function coPuEvs(){
   const p = S.p; if (!p || p.goal !== 'event') return [];
   const t = iso(0), out = [];
   if (p.eventDate && p.eventDate >= t) out.push({id:'haupt', ev:'main', prio:'A', date:p.eventDate});
-  (p.subs || []).filter(s => s && s.id && s.date && s.date >= t && !(s.pend && s.pend.del)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6)
+  zwrOhne(p).filter(s => s && s.id && s.date && s.date >= t && !(s.pend && s.pend.del)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6)
     .forEach((s, k) => out.push({id:'z' + (k + 1), ev:s.id, prio:['A', 'B', 'C'].includes(s.prio) ? s.prio : 'C', date:s.date}));
   return out;
 }

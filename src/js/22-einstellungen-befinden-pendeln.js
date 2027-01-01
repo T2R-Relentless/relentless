@@ -60,6 +60,7 @@ function heroInt(x){ if (wpEvDay(x)) return ''; /* steht unter „So fährst du�
 const rpeTxt = x => { const r = (typeof RPEX !== 'undefined' && RPEX[x.t]) || [3, 6]; return `${r[0]}–${r[1]}/10`; };
 const hrTxt = h => h[1] - h[0] < 3 ? `ab ${h[0]}` : `${h[0]}–${h[1]}`;
 function intTiles(x, tl, ziel){ /* ziel: Knopf-Teile aus nvPace, nur am Eventtag */
+  if (x.zw) return tl('Renntempo', 'nach Gefühl'); /* F91 */
   if (wpEvDay(x)) return ziel ? `<button class="nv-k p-2" style="background:var(--tint);text-align:center" ${ziel}><span class="hd block text-lg font-semibold">Renntempo</span><span class="nv-p block text-xs" style="color:var(--mute)">siehe Pacing-Plan</span></button>` : tl('Renntempo', 'siehe Pacing-Plan');
   const h = hrRng(x.lo, x.hi), T = (v, l) => tl(v, l);
   /* Lauf und Laufband (Reisemodus): kein FTP-Anteil, stattdessen der Pulsbereich; ohne eingetragenen Puls der Weg zum Feld */
@@ -181,7 +182,7 @@ function feelDay(i, lv){
   /* Nach Krankheit oder großer Müdigkeit langsam wieder einsteigen */
   /* F49: Pendeltage nach Ursache (schtgEase): krank R2, müde oder angeschlagen R3 */
   const ease = (j, m, st, kind) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, kind, {fu:i}); return o; };
-  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) /* F51: gefahrene Tage nie umschreiben */ && S.plan[j].t !== 'race' && !S.plan[j].feel;
+  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) /* F51: gefahrene Tage nie umschreiben */ && !(S.plan[j].t === 'race' && !S.plan[j].zw) /* F91: ein Zwift-Rennen wird nach „krank“ locker wie eine harte Einheit */ && !S.plan[j].feel;
   if (lv === 'sick' || lv === 'heavy' || lv === 'neck') sickNextSet(i, lv);
   if (lv === 'sick') {
     if (free(i + 1)) { const o = ease(i + 1, Math.min(45, S.plan[i + 1].m), 'Nur wenn du seit 24 Stunden fieberfrei bist, sonst ebenfalls Ruhetag. Locker in Zone 2, höchstens 45 Min.', 'ill'); note(`${DAYS[i + 1]}: sanfter Wiedereinstieg`, schtgNote(o, S.plan[i + 1], i + 1) || `„${o.n}“ wurde zu höchstens 45 Min. lockerer Grundlage, damit du nach dem kranken Tag nicht zu früh belastest.`, i + 1); }
@@ -209,7 +210,7 @@ function feelDayWhy(i, lv, why){
   const lvA = why === 'ill' ? 'heavy' : lv, ht = heroTab, fo = typeof feelOpen !== 'undefined' ? feelOpen : null; feelDay(i, lvA); heroTab = ht; try { feelOpen = fo; } catch (e) { elog(e); }
   const x = S.plan[i]; if (x) { x.feel = lv; x.feelWhy = why; }
   const ease = (j, m, st) => { const o = S.plan[j]; S.plan[j] = schtgEase(S.p, o, j, m, st, 'ill', {fu:i}); return o; };
-  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) && S.plan[j].t !== 'race' && !S.plan[j].feel && !S.plan[j].fu;
+  const free = j => j < 7 && S.plan[j] && S.plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) && !(S.plan[j].t === 'race' && !S.plan[j].zw) && !S.plan[j].feel && !S.plan[j].fu;
   if (why === 'ill') {
     /* F49, R2: Ursache Krankheit. Ein Pendeltag, den „richtig platt“ eben locker gemacht hat (R3), wird zum Schontag nach Krankheit */
     [i + 1, i + 2].forEach(j => { const z = S.plan[j]; if (j < 7 && z && z.fu === i && z.schon === 'tired' && schtgIsCom(S.p, schtgRoot(z, i), j)) { S.plan[j] = schtgRoot(z, i); S.log = S.log.filter(l => l.day !== j); } });

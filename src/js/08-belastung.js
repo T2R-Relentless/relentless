@@ -25,6 +25,7 @@ function tssSegs(x){
   const mid = (o, dl, dh) => ((o.lo || dl) + (o.hi || dh)) / 2;
   if (x.parts) x.parts.forEach(q => { if (q.iv) one(q.iv, q.m); else add(q.m, mid(q, x.lo || 56, x.hi || 72)); });
   else if (x.iv) one(x.iv, x.m);
+  else if (x.zw) zwrSegs(x).forEach(q => add(q[0], q[1])); /* F91 */
   else if (x.t === 'race' || /^Eventtag/.test(x.n || '')) add(x.m, Math.max(.6, Math.min(1.02, ifEv(x.m))) * (x.subPrio === 'C' ? 93 : 100));
   else if (x.t === 'long' && x.fin) { const f = x.fin, t = f.reps * f.work + (f.reps - 1) * f.rest; add(x.m - t, 65); for (let k = 0; k < f.reps; k++) { add(f.work, (f.lo + f.hi) / 2); if (k < f.reps - 1) add(f.rest, 55); } }
   else if (x.t === 'long' && x.hi >= 82) { const t = Math.min(60, x.m * .25); add(t, 83); add(x.m - t, 65); }

@@ -13,7 +13,7 @@ function gzLage(p){
   const D = foWochen(p), ev = p.goal === 'event', vorbei = iso(0) > endOf(p), live = D.live && !vorbei, cw = live ? D.cw : 0;
   const wo = ds => Math.floor(absDay(p, ds) / 7) + 1, we = ev ? wo(endOf(p)) : 0; /* Woche nach Kalendertagen: absDay rundet, die Zeitumstellung verschiebt nichts */
   /* Wochen mit Event immer mit dem Planwert ohne Eventtag (planStats.wm), auch laufend und vergangen: Sonst wüchse der Balken in der Eventwoche und alle anderen schrumpften */
-  const oe = o => o.w === Math.min(we, D.tot) || (p.goal === 'fitness' && p.ftour > 0 && o.w === D.tot) || (ev && subsInWeek(p, o.w).length > 0), out = D.out.map(o => oe(o) && D.st.wm ? {...o, pm:D.st.wm[o.w] || 0} : o);
+  const oe = o => o.w === Math.min(we, D.tot) || (p.goal === 'fitness' && p.ftour > 0 && o.w === D.tot) || (ev && subsInWeek(p, o.w).some(s => !zwrIs(s)) /* F91: Zwift-Rennen sind kein Event der Saison */), out = D.out.map(o => oe(o) && D.st.wm ? {...o, pm:D.st.wm[o.w] || 0} : o);
   const L = {p, ev, vorbei, live, cw, we, viel:D.ph.length > 8, tot:D.tot, out, mx:Math.max(1, ...out.map(o => o.pm)), rest:Math.max(0, wo(endOf(p)) - wo(iso(0))), an:hsAnimAb('gz-tl')};
   /* Reihenfolge am Zeitstrahl: Phasen, nach der letzten Phase vor einem weiteren A-Event dessen Zeile, am Ende das Hauptevent bzw. Planende */
   L.zl = []; D.ph.forEach((P, k) => { const n = D.ph[k + 1]; L.zl.push({P}); if (P.ev && !P.ev.main && (!n || n.ev !== P.ev)) L.zl.push({A:P.ev}); });
@@ -35,7 +35,7 @@ function gzKopf(L){
 const gzSp = n => n <= 6 ? Math.max(4, n) : Math.ceil(n / Math.ceil(n / 6));
 function gzWochen(P, L, akt){
   const {p} = L, os = L.out.slice(P.from - 1, P.to), n = os.length; let er = false, fa = false;
-  const z = os.map((o, i) => { const w = o.w, rec = gzRec(p, w, P), cur = w === L.cw, sb = L.ev ? subsInWeek(p, w).concat(w === L.we ? [{name:p.eventName}] : []) : []; er = er || rec; fa = fa || sb.length > 0;
+  const z = os.map((o, i) => { const w = o.w, rec = gzRec(p, w, P), cur = w === L.cw, sb = L.ev ? subsInWeek(p, w).filter(s => !zwrIs(s)).concat(w === L.we ? [{name:p.eventName}] : []) : []; er = er || rec; fa = fa || sb.length > 0;
     const nm = sb.map(s => String(s.name || '').replace(/[„“”]/g, '')).filter(Boolean).join(', ').slice(0, 88);
     /* fertig in der gewählten Sprache (data-noi18n am Knopf): Die Übersetzung würde sonst auch den Eventnamen übersetzen */
     const h = String(f1(o.pm / 60)), say = wkL(`Woche ${w}, ${h} Std. geplant${rec ? ', Erholungswoche' : ''}${nm ? `, Event: „${nm}“` : sb.length ? ', Event' : ''}`, `Week ${w}, ${h.replace(',', '.')} h planned${rec ? ', recovery week' : ''}${nm ? `, event: “${nm}”` : sb.length ? ', event' : ''}`);

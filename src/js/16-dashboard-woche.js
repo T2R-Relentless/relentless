@@ -108,9 +108,10 @@ const ctl0 = (x, i, cur) => {
   if (S.done[i]) return '';
   if (!x.m) return x.feel === 'sick' || x.feel === 'inj' ? '' : T;
   const mv = wpZiele(i, S.wk).length ? b(`mvAskGo(${ja(i)})`, 'Verschieben') : '', kz = b(`cutDay(${ja(i)})`, 'Kürzen (−30 %)');
+  if (x.zw) return (x.vOrig ? b(`vaReset(${ja(i)})`, 'Rennen absagen') : x.sub ? b(`zwrAus('${ja(x.sub)}')`, 'Rennen auslassen') : '') + T; /* F91: spontanes Zwift-Rennen absagen, geplantes auslassen; Kürzen und Varianten passen nicht zu einem Rennen */
   if (x.t === 'com' || x.parts || (x.comAdd && x.orig)) return mv + T;
   if (x.noCom && x.orig) return kz + mv + T;
-  return (x.cut ? '' : kz) + mv + (vaStim(x) ? b(`vaOpen(${ja(i)})`, 'Andere Variante') : '') + T;
+  return (x.cut ? '' : kz) + mv + (vaStim(x) ? b(`vaOpen(${ja(i)})`, 'Andere Variante') : '') + (zwrStattOk(x) ? b(`zwrStattOpen(${ja(i)})`, 'Zwift-Rennen') : '') + T;
 };
 /* Trainingstag, der sich in einen Pendeltag umwandeln lässt (nicht Event, nicht schon geteilt) */
 const comAble = (x, i) => !comWe(i) /* F45/F46: am Wochenende kein Pendeln */ && !!x && x.m > 0 && !x.parts && !x.noCom && !x.blocked && x.t !== 'com' && x.t !== 'race' && x.t !== 'test' /* F45: kein Pendeln am Fitness-Check */ && !/^Eventtag|^Deine Zieltour|^Aktivierung/.test(x.n || '') && isComm(S.p) && legOf(S.p, 0) > 0;

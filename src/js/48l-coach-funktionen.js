@@ -35,7 +35,7 @@ const CO_FN = {
   subs:{z:'Hier trägst du alle Rennen der Saison mit Priorität ein.', ok:() => S.p.goal === 'event'},
   evedit:{z:'In der Event-Liste änderst du Datum oder Strecke eines Rennens.', ok:() => S.p.goal === 'event'},
   lim:{z:'Mit dem Zeitlimit des Events prüft der Plan-Check, ob du es schaffst.', ok:() => S.p.goal === 'event', alt:'check'},
-  evall:{z:'Für jedes Rennen zeigt die App eine eigene Einschätzung.', ok:() => S.p.goal === 'event' && (S.p.subs || []).length > 0},
+  evall:{z:'Für jedes Rennen zeigt die App eine eigene Einschätzung.', ok:() => S.p.goal === 'event' && zwrOhne(S.p).length > 0},
   tpshort:{z:'Bei zwei wichtigen Rennen kurz nacheinander zeigt die Formkurve einen Vorschlag.', ok:() => !!tpShortEv(S.p)},
   form:{z:'Die Formkurve zeigt Fitness, Ermüdung und Form im Verlauf.'},
   pb:{z:'Unter Bestwerte siehst du deine besten Leistungen über kurze und lange Zeiten.'},
@@ -59,7 +59,8 @@ const CO_FN = {
   bkcloud:{z:'Die Sicherung in deiner Cloud bringt die Pläne auf ein anderes Gerät.'},
   plans:{z:'Unter „Meine Pläne“ legst du mehrere Pläne an und wechselst.'},
   coauto:{z:'Hier stellst du ein, ob der Coach kleine Entlastungen selbst übernimmt.', ok:() => coOn()},
-  copu:{z:'Der Coach meldet sich auf Wunsch morgens mit einer Nachricht.', ok:() => coOn()}
+  copu:{z:'Der Coach meldet sich auf Wunsch morgens mit einer Nachricht.', ok:() => coOn()},
+  zwr:{z:'Zwift-Rennen trägst du unter „Saison und Events“ ein, einmalig oder als Serie.'} /* F91: in jedem Plan */
 };
 /* Ziel eines Verweises: {id (gewählte Kennung), z (Satz), k (Knopftext), a (Aktion aus DYK)} oder null. Ersatz höchstens eine Stufe:
    ein Katalog-Eintrag mit eigenem Satz (wx → clo) bzw. nur das Sprungziel eines anderen Hinweises (rz → rzwp, Satz bleibt). */

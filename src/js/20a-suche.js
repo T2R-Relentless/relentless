@@ -25,7 +25,7 @@ const SR_T = {
   dark:'Dunkles Design', inst:'App auf den Home-Bildschirm', v2r:'VO2max-Trend', gmdel:'Garmin trennen', fitmeld:'Wieder fit melden', coantw:'Dem Coach antworten', pulshin:'Pulshinweis',
   rzwp:'Reisen in der Woche', coach:'Coach Caden', coki:'Pro-Version', cowu:'Frag Caden', covl:'Vergleich mit früher', copla:'Woche umbauen lassen', cofit:'Fitness einordnen lassen',
   hg:'Gesundheitsdaten', hgab:'Body Battery und Stress', vo2g:'VO2max von Garmin', dfx:'Auswertung deiner Fahrt', rgjahr:'Jahresrückblick', rchinweis:'Hinweis auf deinen Rückblick', rccwoche:'Cadens Feedback zur Woche', cbf:'Cadens tägliche Analyse', comin:'Coach verkleinern', hs:'Startseite anpassen', hsl:'Werte-Reihe auf Heute', hswg:'Große Widgets und Darstellung', hsana:'Auswertungen auf der Startseite', ekweg:'Entkopplung nachrechnen', erweg:'Ermüdungsresistenz als Kurve', gz:'Gesamtplan als Zeitstrahl', ga:'Aufbau der Grafiken', egz:'Zielzeit-Check', psk:'FTP-Kurve im Plan-Check', pss:'Saison als Zeitstrahl', nvk:'Tage der Woche direkt öffnen', nvw:'Mit einem Wisch zurück', kl:'Kohlenhydrate mitzählen',
-  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', wkstg:'Steigerungen beim Einfahren', ezweck:'Wozu diese Einheit?', karte:'Karte im Logbuch', ivstopp:'Intervalle draußen'
+  lbf:'Fahrten im Logbuch finden', lbfx:'Fahrten filtern und sortieren', coda:'Was der Coach sehen darf', si:'Spracheingabe', fos:'Saison auf einen Blick', wotag:'Wochenansicht mit Tagesprofilen', wkabl:'Sprints und Trittfrequenz in der Grafik', wkstg:'Steigerungen beim Einfahren', ezweck:'Wozu diese Einheit?', karte:'Karte im Logbuch', zwr:'Zwift-Rennen im Plan', ivstopp:'Intervalle draußen'
 };
 /* Einstellungsseiten: [Anker in DYK_AT (Sprung direkt zum Feld) oder null, kurzer Satz] */
 const SR_SET = {
@@ -88,6 +88,7 @@ const SR_SYN = [
   [['inst'], 'installieren install homescreen'],
   [['fos'], 'saison fortschritt countdown meilensteine skyline prognose zielzeit watt pro kilo season progress milestones'],
   [['ivstopp'], 'stopp ampel pause outdoor traffic light stop interval'],
+  [['zwr'], 'zwift rennen race rolle indoor trainer serie rennserie series kriterium zrl wtrl'],
   [['wotag'], 'woche wochenplan tag tage einheit profil dauer week day profile'],
   [['si'], 'sprache mikrofon diktieren sprechen voice microphone speech dictate'],
   [['set-sq', 'seq', 'sqk', 'sqt'], 'toene ton sound ansage voice'],
@@ -101,7 +102,8 @@ const SR_OHNE = {
   pcp:'Plan-Check-Maßnahmen, über „Plan-Check“ (check) erreichbar', f37:'Fortschritt → Plan, über Plan-Check und Formkurve erreichbar',
   team:'externer Link zur Team-Seite', cofahrt:'Coach-Rückmeldung zur Fahrt, über „Auswertung deiner Fahrt“ (dfx) erreichbar',
   cowumehr:'Variante von „Frag den Coach“ (cowu)', cowunach:'Variante von „Frag den Coach“ (cowu)', cowis:'Variante von „Frag den Coach“ (cowu)', cowuwo:'Variante von „Frag den Coach“ (cowu)', cofn:'Variante von „Frag den Coach“ (cowu)',
-  mehr:'Hinweis auf den Aufbau von „Mehr“ selbst', cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst'
+  mehr:'Hinweis auf den Aufbau von „Mehr“ selbst', cowurf:'Variante von „Frag den Coach“ (cowu)', srch:'Hinweis auf die Suche selbst',
+  zwro:'Variante von „Zwift-Rennen im Plan“ (zwr) für Pläne ohne harte Einheit'
 };
 const SR_JUNG = ['kl', 'hk', 'wnach', 'mmprof', 'set-wf', 'w-nach']; /* F54, LF3: unter 18 keine Gewichts- und Mengenthemen, auch nicht als Verweis */
 const SR_RANG = {fn:0, set:1, pg:1, w:2, ex:3};

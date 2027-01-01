@@ -3,7 +3,7 @@ const spinner = '<svg class="spin" viewBox="0 0 24 24" width="18" height="18" fi
 const field = (label, inner) => `<label class="block"><span class="mb-1.5 block text-sm" style="color:var(--mute)">${label}</span>${inner}</label>`;
 
 /* ---------- Onboarding ---------- */
-const chip = (l, on, fn) => `<button onclick="${fn}" class="rounded-xl px-3.5 py-2.5 text-sm font-semibold" style="min-height:44px;${esc(on ? 'background:var(--ice);color:#071747;border:1px solid var(--ice)' : 'border:1px solid var(--line);color:var(--mute)')}">${l}</button>`;
+const chip = (l, on, fn) => `<button onclick="${fn}" aria-pressed="${!!on}" class="rounded-xl px-3.5 py-2.5 text-sm font-semibold" style="min-height:44px;${esc(on ? 'background:var(--ice);color:#071747;border:1px solid var(--ice)' : 'border:1px solid var(--line);color:var(--mute)')}">${l}</button>`;
 
 /* ---------- Schnellplanung (Light): ein Bildschirm, sinnvolle Voreinstellungen ---------- */
 const LVL = {new:['Einsteiger', 2.0, 'fährt gelegentlich, kurze Touren'], hob:['Hobby', 2.7, 'fährt regelmäßig, 2 bis 4 Std. Touren'], amb:['Ambitioniert', 3.3, 'trainiert gezielt, fährt Rennen']};
@@ -275,7 +275,7 @@ function cycRing(c, sz = 44, dark){
 const cycLeg = (ks, extra) => `<div class="mt-2 flex flex-wrap text-xs" style="color:var(--mute);column-gap:12px;row-gap:4px">${ks.map(k => `<span style="display:inline-flex;align-items:center;gap:4px"><i class="cyc-dot" style="background:${esc(CYC[k][1])}"></i>${CYC[k][0][0].toUpperCase() + CYC[k][0].slice(1)}</span>`).join('')}<span style="display:inline-flex;align-items:center;gap:4px"><i class="cyc-k"></i>harte Einheit</span><span style="display:inline-flex;align-items:center;gap:4px"><i class="cyc-k cyc-l"></i>Long Ride</span>${extra || ''}<span>Umrandet: deine Beschwerdetage</span></div>`;
 function cycCell(p, ds, x, lbl){
   const c = cycInfo(p, ds); if (!c) return '<div></div>';
-  const hd = x && (HARD.includes(x.t) || x.t === 'race'), lg = x && x.t === 'long', mv = x && x.cycMoved && x.cycMoved.from !== undefined, ev = p.goal === 'event' && ds === p.eventDate, sb = (p.subs || []).some(s => s.date === ds);
+  const hd = x && (HARD.includes(x.t) || x.t === 'race'), lg = x && x.t === 'long', mv = x && x.cycMoved && x.cycMoved.from !== undefined, ev = p.goal === 'event' && ds === p.eventDate, sb = zwrOhne(p).some(s => s.date === ds); /* F91: kein Fähnchen an Zwift-Renntagen */
   return `<div class="cyc-c${esc(ds === iso(0) ? ' now' : '')}${esc(ds < iso(0) ? ' past' : '')}" style="background:${esc(c.bg)};${esc(cycSens(p, c) ? 'border-color:' + c.col : 'border-top-color:' + c.col)}" title="Zyklustag ${esc(c.day)}, ${esc(c.label)}"><span class="cyc-d">${lbl}</span><b style="color:${esc(c.col)}">${c.day}</b><span class="cyc-m">${ev || sb ? '⚑' : ''}${mv ? '↷' : ''}${hd ? '<i class="cyc-k"></i>' : lg ? '<i class="cyc-k cyc-l"></i>' : ''}</span></div>`;
 }
 function cycWeek(p, w, plan){

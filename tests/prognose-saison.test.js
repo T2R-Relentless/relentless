@@ -44,9 +44,13 @@ test('Abnahme 10: müde Form mit erreichbarer Zielzeit, Formspitze „nein“, M
   const m = pcJ(a, '(() => { const c = seasonCheck(S.p, planCheck(S.p, true)), m = c.F.find(o => o.main); return {tsb:m.form.tsb, lab:m.lab, why:m.why, pk:c.aPk.map(x => x.ok)}; })()'); ok(m.tsb < 0, 'müde: ' + m.tsb); eq([m.lab, m.pk], ['Auf Kurs', [false]]); ok(/A-Events in der Formspitze: Alpen-Marathon nein/.test(a.voll().replace(/\s+/g, ' '))); eq(egTx(a, '#fx-pc .eg-ma'), ['Auf Kurs']); a.noErrors();
 });
 
-test('Ein Event, kein weiteres; ohne Event-Ziel „Kein Event im Plan“; ohne Plan kein Fehler', async () => {
+test('Ein Event, kein weiteres; ohne Event-Ziel nur der Abschnitt „Zwift-Rennen“ (F91); ohne Plan „Kein Event im Plan“ und kein Fehler', async () => {
   const a = await psApp({subs0:[]}); eq(psZ(a).map(z => z.n), ['Alpen-Marathon']); ok(!/Nächstes Event/.test(a.text()) && /Noch keine weiteren Events/.test(a.text())); eq(egTx(a, '#app section button').filter(t => /Events/.test(t)), ['Events hinzufügen']); eq(egTx(a, '.ps-sai .ps-fa text'), ['A']); ok(!/Fahnen = /.test(a.text()));
-  const b = await pcApp({goal:'fitness', endDate:'2027-06-06'}); ok(/Kein Event im Plan/.test(b.page('ev-subs')) && !egD(b).querySelector('.ps-sai')); eq(b.$('psSaison(null)').includes('Kein Event im Plan'), true); [a, b].forEach(x => x.noErrors());
+  /* F91: Pläne ohne Event-Ziel tragen auf dieser Seite Zwift-Rennen ein: kein Zeitstrahl, keine Event-Knöpfe, kein „Kein Event im Plan“ */
+  const b = await pcApp({goal:'fitness', endDate:'2027-06-06'}), t = b.page('ev-subs'); ok(!/Kein Event im Plan|Diese Seite gehört zu Plänen mit einem Event als Ziel/.test(t) && !egD(b).querySelector('.ps-sai'), t.slice(0, 300));
+  const z = egD(b).getElementById('fx-zwrs'); ok(z, 'Abschnitt „Zwift-Rennen“'); eq(z.querySelector('h2').textContent, 'Zwift-Rennen'); ok(/^(Ein Rennen ersetzt eine harte Einheit der Woche\.|In den nächsten Wochen ist keine harte Einheit geplant\. Ein Rennen kommt obendrauf\.)$/.test(z.querySelector('p').textContent), z.querySelector('p').textContent);
+  eq(egTx(b, '#app section button'), ['Zwift-Rennen hinzufügen'], 'einziger Knopf der Seite'); ok(z.querySelector('button').getBoundingClientRect().height >= 44, 'Tippfläche'); ok(!/Events hinzufügen|Events bearbeiten|Nächstes Event/.test(t), 'keine Event-Knöpfe');
+  eq(b.$('psSaison(null)').includes('Kein Event im Plan'), true, 'ohne Plan'); [a, b].forEach(x => x.noErrors());
 });
 
 test('20 Events: Liste vollständig, jede Fahne da, Buchstaben nie übereinander, Hauptevent immer mit Buchstabe', async () => {

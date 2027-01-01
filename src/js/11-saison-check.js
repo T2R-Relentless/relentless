@@ -48,7 +48,7 @@ function evLight(p, o, peak, c){
 /* c = planCheck der Seite (ohne c: nur Form-Urteile) */
 function seasonCheck(p, c){
   if (!p || p.goal !== 'event') return null;
-  if (!(p.subs || []).some(s => s.date >= iso(0))) return null;
+  if (!zwrOhne(p).some(s => s.date >= iso(0))) return null;
   const R = formRows(p), F = seasonForecast(p, null, R).filter(o => !o.past); if (F.length < 2) return null;
   const today = iso(0), end = p.eventDate, rows = R ? R.rows.filter(r => r.day <= end) : [];
   const fut = rows.filter(r => r.day >= today), pk = (fut.length ? fut : rows).reduce((a, r) => !a || r.ctl > a.ctl ? r : a, null);

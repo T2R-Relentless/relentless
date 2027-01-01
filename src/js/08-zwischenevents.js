@@ -8,7 +8,7 @@ function subSession(s){
     B ? 'Die Generalprobe: alles so machen, wie du es beim Hauptevent vorhast.' : 'Mitfahren, lernen, Spaß haben.'), sub:s.id, subPrio:s.prio};
 }
 function applySubs(res, p, w){
-  const subs = (p.subs || []).filter(s => s.date && s.date < (p.eventDate || '9999')); if (!subs.length || !p.start) return res;
+  const subs = (p.subs || []).filter(s => s.date && !zwrIs(s) /* F91: Zwift-Rennen folgen eigenen Regeln (zwrApply) */ && s.date < (p.eventDate || '9999')); if (!subs.length || !p.start) return res;
   const ev = subs.map(s => ({...s, a:absDay(p, s.date)}));
   const easy = (n, m) => D('base', n, m, 56, 72, '90 U/min', 'Locker in Zone 2, keine Intensität.', 'Beine frisch halten.');
   let out = res.map((x, i) => {
@@ -35,6 +35,7 @@ function subSet(k, v){ subForm[k] = v; }
 function subPrio(v){ subForm.prio = v; render(); }
 function subEst(d, s){ const r = evCheck({...d, goal:'event', dist:Number(s.dist) || 0, hm:Number(s.hm) || 0, course:undefined, targetTime:'5:00'}); return r && r.real ? r.real : Math.round((Number(s.dist) || 60) / 27 * 60); }
 function subAdd(){
+  if (subForm.kind === 'zw') return zwrAdd(); /* F91 */
   const d = S.d, f = subForm, sd = d.startDate && d.startDate > iso(0) ? d.startDate : iso(0);
   if (!f.name.trim()) { subMsg = 'Bitte einen Namen eingeben.'; return render(); }
   if (!f.date) { subMsg = 'Bitte ein Datum wählen.'; return render(); }
@@ -71,7 +72,7 @@ function seasonSwap(d, s){
 let subInfo = '';
 function subMain(id){ const d = S.d, s = (d.subs || []).find(x => x.id === id); if (!s) return; d.subs = d.subs.filter(x => x.id !== id); seasonSwap(d, {...s, evId:(EVS.find(e => (e.n + (e.v ? ' ' + e.v : '')) === s.name) || {}).id || ''});
   if (s.date < (d.subs.find(x => x.prio === 'A' && x.date > s.date) || {}).date) subInfo += ' Hinweis: Danach liegen noch weitere Events. Die Saison endet mit dem Höhepunkt, spätere Events fallen weg.';
-  d.subs = d.subs.filter(x => x.date < d.eventDate); save(); render(); }
+  d.subs = d.subs.filter(x => x.date < d.eventDate); zwrSerPutz(d); save(); render(); }
 /* Liste: mehrere Rennen direkt hinzufügen */
 let subListOpen = false;
 function subQuick(id, prio){ const e = EVS.find(x => x.id === id); if (!e) return; subForm = {evId:id, name:e.n + (e.v ? ' ' + e.v : ''), date:e.d && e.d >= iso(1) ? e.d : (evDateGuess(e) || ''), prio, dist:e.km, hm:e.hm == null ? '' : e.hm}; subAdd(); }
@@ -87,22 +88,23 @@ function subsUi(d){
   const groups = []; EVS.forEach(e => { let g = groups.find(x => x.n === e.n); if (!g) groups.push(g = {n:e.n, c:e.c, l:[]}); g.l.push(e); });
   const opts = '<option value="">Eigenes Rennen eintragen</option>' + groups.map(g => `<optgroup label="${esc(g.n)} (${g.c})">${g.l.map(e => `<option value="${esc(e.id)}"${f.evId === e.id ? ' selected' : ''}>${esc(e.v || f1(e.km) + ' km')}</option>`).join('')}</optgroup>`).join('');
   const warn = s => { const nxA = [...L.filter(q => q.prio === 'A' && q.date > s.date).map(q => q.date), d.eventDate].filter(Boolean).sort()[0], dd = nxA ? Math.round((new Date(nxA) - new Date(s.date)) / 864e5) : 99, nm = nxA === d.eventDate ? 'dem Saisonhöhepunkt' : 'dem nächsten A-Event'; return dd < 0 ? 'liegt nach dem Hauptevent und wird ignoriert' : s.prio === 'B' && dd < 21 ? `nur ${dd} Tage vor ${nm}, besser als C-Rennen fahren` : s.prio === 'A' && dd < SEASON_MIN * 7 ? `nur ${Math.round(dd / 7)} Wochen vor ${nm}: kein neuer Aufbau möglich, die App hält die Form` : ''; };
-  const rows = L.map(s => `<div class="flex items-start gap-2 p-3 text-sm" style="background:var(--tint);border:1px solid var(--line)">${prioBadge(s.prio)}<span class="min-w-0 flex-1"><b data-noi18n>${esc(s.name)}</b><br>${fmt(s.date)}${s.dist ? ', ' + f1(s.dist) + ' km' : ''}${s.hm ? ', ' + s.hm.toLocaleString('de-DE') + ' hm' : ''}${s.min ? ', ca. ' + hm2(s.min) + ' Std.' : ''}${warn(s) ? `<br><span style="color:#9a6a00">${icWarn()}${warn(s)}</span>` : ''}</span><button class="ghost !px-2 !py-1 text-xs" onclick="subTog('${ja(s.id)}')">${s.prio === 'C' || !s.prio ? 'als B' : s.prio === 'B' ? 'als A' : 'als C'}</button><button class="ghost !px-2 !py-1 text-xs" onclick="subDel('${ja(s.id)}')" aria-label="Entfernen" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center">${icX()}</button></div>`).join('');
+  const rows = L.filter(s => !s.ser || L.find(q => q.ser === s.ser) === s).map(s => zwrIs(s) ? zwrRow(s, L) : `<div class="flex items-start gap-2 p-3 text-sm" style="background:var(--tint);border:1px solid var(--line)">${prioBadge(s.prio)}<span class="min-w-0 flex-1"><b data-noi18n>${esc(s.name)}</b><br>${fmt(s.date)}${s.dist ? ', ' + f1(s.dist) + ' km' : ''}${s.hm ? ', ' + s.hm.toLocaleString('de-DE') + ' hm' : ''}${s.min ? ', ca. ' + hm2(s.min) + ' Std.' : ''}${warn(s) ? `<br><span style="color:#9a6a00">${icWarn()}${warn(s)}</span>` : ''}</span><button class="ghost !px-2 !py-1 text-xs" onclick="subTog('${ja(s.id)}')">${s.prio === 'C' || !s.prio ? 'als B' : s.prio === 'B' ? 'als A' : 'als C'}</button><button class="ghost !px-2 !py-1 text-xs" onclick="subDel('${ja(s.id)}')" aria-label="Entfernen" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center">${icX()}</button></div>`).join('');
   return `<div class="panel p-4" id="season-ev"><p class="font-semibold">Weitere Events der Saison</p>
     ${infoK('Was bedeuten A, B und C?', 'Trag alle Rennen und Veranstaltungen der Saison ein, beliebig viele und in beliebiger Reihenfolge. Das späteste Event wird automatisch dein Saisonhöhepunkt. <b>A-Events</b> sind weitere Formhöhepunkte: davor ein Tapering, danach eine Woche Regeneration. Ohne A-Events sind alle Events Bausteine auf dem Weg zum Hauptevent. <b>B-Rennen</b> sind dir wichtig: davor ein Mini-Tapering von 2 bis 3 Tagen, danach 1 bis 2 Tage Erholung. <b>C-Rennen</b> fährst du als hartes Training, ohne Tapering davor. Das Rennen ersetzt in seiner Woche den Long Ride.')}
     ${(() => { const n = seasonNote({...d, start:d.start || mondayOf(d.startDate && d.startDate > iso(0) ? d.startDate : iso(0))}); return n ? `<div class="mt-3">${n}</div>` : ''; })()}${rows || evMainReal(d) ? `<div class="mt-3 space-y-2">${rows}${evMainReal(d) && d.eventDate ? `<div class="flex items-start gap-2 p-3 text-sm" style="background:var(--tint);border:1px solid var(--ice);border-left:3px solid #f87171">${prioBadge('A')}<span class="min-w-0 flex-1"><b data-noi18n>${esc(d.eventName)}</b><br>${fmt(d.eventDate)}${d.dist ? ', ' + f1(d.dist) + ' km' : ''}${d.hm ? ', ' + Number(d.hm).toLocaleString('de-DE') + ' hm' : ''}<br><span class="text-xs font-semibold" style="color:var(--teal)">Saisonhöhepunkt · Strecke und Zielzeit legst du oben und im nächsten Schritt fest</span></span></div>` : ''}</div>` : ''}${subListUi(d)}
     <p class="mt-4 text-sm font-semibold">Eigenes Rennen eintragen</p>
     <div class="mt-2 space-y-3 p-3" style="border:1px dashed var(--line)">
-      ${field('Aus der Liste wählen', `<select class="inp" onchange="subPick(this.value)">${opts}</select>`)}
+      <div class="flex flex-wrap gap-2">${chip('Draußen', f.kind !== 'zw', "zwrArt('')")}${chip('Zwift-Rennen', f.kind === 'zw', "zwrArt('zw')")}</div>
+      ${f.kind === 'zw' ? zwrFormUi(f) : `${field('Aus der Liste wählen', `<select class="inp" onchange="subPick(this.value)">${opts}</select>`)}
       ${field('Name', `<input class="inp" value="${esc(f.name)}" oninput="subSet('name',this.value)">`)}
       <div class="grid grid-cols-3 gap-2">${field('Datum', `<input type="date" class="inp" value="${esc(f.date)}" onchange="subSet('date',this.value)">`)}${field('km', `<input type="number" inputmode="decimal" class="inp" value="${esc(f.dist)}" oninput="subSet('dist',this.value)">`)}${field('hm', `<input type="number" inputmode="numeric" class="inp" value="${esc(f.hm)}" oninput="subSet('hm',this.value)">`)}</div>
-      <div class="flex flex-wrap gap-2">${chip('A-Event (Formhöhepunkt)', f.prio === 'A', "subPrio('A')")}${chip('B-Rennen (wichtig)', f.prio === 'B', "subPrio('B')")}${chip('C-Rennen (Training)', f.prio !== 'B' && f.prio !== 'A', "subPrio('C')")}</div>
+      <div class="flex flex-wrap gap-2">${chip('A-Event (Formhöhepunkt)', f.prio === 'A', "subPrio('A')")}${chip('B-Rennen (wichtig)', f.prio === 'B', "subPrio('B')")}${chip('C-Rennen (Training)', f.prio !== 'B' && f.prio !== 'A', "subPrio('C')")}</div>`}
       ${subMsg ? `<p class="text-sm" style="color:#c0392b">${icWarn()}${esc(subMsg)}</p>` : ''}${subInfo ? `<p class="text-sm" style="color:var(--ok)">✓ ${subInfo}</p>` : ''}
       <button class="btn" onclick="subAdd()">Event hinzufügen</button></div></div>`;
 }
 function editSubs(){ edit(); S.d.season = true; S.step = 4; save(); render(); setTimeout(() => { const el = [...document.querySelectorAll('.font-semibold')].find(e => /Weitere Events der Saison/.test(e.textContent)); if (el) el.scrollIntoView({block:'start'}); else scrollTop0(); }, 60); }
 /* Seite „Saison und Events“: psSaison (32c) */
-const subsInWeek = (p, w) => (p.subs || []).filter(s => { const a = absDay(p, s.date); return a >= (w - 1) * 7 && a < w * 7 && s.date < p.eventDate; });
+const subsInWeek = (p, w) => (p.subs || []).filter(s => { const a = absDay(p, s.date); return a >= (w - 1) * 7 && a < w * 7 && (zwrIs(s) ? !s.aus && s.date < zwrEnde(p) && !zwrFern(p, s.date) /* nicht an Urlaubs- und Reisetagen */ : s.date < p.eventDate); });
 /* tss: siehe 08-belastung.js (M5) */
 const watt = (pct) => Math.round(S.p.ftp * pct / 100);
 /* Paket C (Fachregel 6.6): ein Zonenmodell nach Coggan, alle Grenzen nur in dieser Tabelle. lo/hi in % FTP, lt in % Schwellenpuls,
