@@ -22982,7 +22982,7 @@ function ppAusnWoche(w, plan){
     const P = ppPhaseVon(w) || {};
     if (P.key === 'taper') return 'taper';
     if (P.rec && P.name === 'Regeneration') return 'regen';
-    if ((plan || []).some(x => x && x.m > 0 && (x.t === 'race' || /^(Eventtag|A-Event|Deine Zieltour)/.test(x.n || '')))) return 'event';
+    if ((plan || []).some(x => x && x.m > 0 && ((x.t === 'race' && !x.zw) || /^(Eventtag|A-Event|Deine Zieltour)/.test(x.n || '')))) return 'event'; /* F91: Ein Zwift-Rennen (C, ersetzt eine harte Einheit) macht die Woche nicht zur Eventwoche */
     if (reentOf(S.p, w)) return 'einstieg';
   } catch (e) { elog(e); }
   return '';

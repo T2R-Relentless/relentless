@@ -824,3 +824,46 @@ test('Rennen mit verlegter Einheit auslassen (am Dienstag und am Renntag Mittwoc
   /* Rennen am Freitag, heute Donnerstag: Die ersetzte Sweet-Spot-Einheit von heute kommt zurück */
   const d = await zrSeitMo([{w:14, wd:4}], 3); d.$("zwrAus('z0')"); eq(zrPlanSig(d), '- vo252 base120 sst81 - - long180'); eq(drei(d), ohne, 'alle Tage wie ohne Rennen'); d.noErrors();
 });
+
+/* ---------- F90 × F91: „Passt der Plan noch?“ (46c-plan-abgleich.js) in einer Woche mit Zwift-Rennen ----------
+   Ein Zwift-Rennen ist C-Priorität und ersetzt nur eine harte Einheit: Die Woche ist keine Eventwoche und wird bewertet (bei einer Serie
+   gäbe es sonst nie ein Urteil). Ein Straßenevent macht die Woche weiter zur Eventwoche.
+   Lage: Wochen 14 bis 17 nach Plan gefahren (28 Tage Daten), Woche 18, Freitag; Dienstag bis Donnerstag nach Plan gefahren. */
+const ZR_PP = `S.hlthOk = iso(0); S.coach = {...(S.coach || {}), on:false};
+  window.zrFahrt = (i, x) => { if (!x || !(x.m > 0)) return; const day = dstr(i); S.man = (S.man || []).filter(r => r.day !== day); S.man.push({id:'t' + day, n:'Testfahrt', day, ts:day + 'T08:00:00.000Z', sec:x.m * 60, np:Math.round(S.p.ftp * tssIF(x)), km:30, tss:1}); };
+  window.zrPpLage = tage => { for (let w = 14; w <= 17; w++) genWeek(S.p, w).forEach((x, i) => zrFahrt((w - S.wk) * 7 + i, x)); tage.forEach(i => zrFahrt(i, S.plan[i])); save(); if (S.p.pp) S.p.pp.sig = ''; ppRun('start'); };
+  window.zrPpU = () => { const u = (S.p.pp || {}).u || {}; return {ausn:ppAusnWoche(S.wk, S.plan), jetzt:ppAusnJetzt(), st:u.st, gr:u.gr, sk:u.sk, grund:ppGrund(u)}; };
+  window.zrPpW = w => { const s = ((S.p.pp || {}).w || {})[w] || {}; return [s.ausn, s.gu, s.sk]; };`;
+/* Woche 18 am Freitag mit gefahrenen Tagen, danach Rest der Woche fahren und Montag der Woche 19: Urteil vom Freitag und Wochenstand der Woche 18 */
+async function zrPpWoche(subs, tage, vorher){
+  const a = await zrApp(); a.$(ZR_PP); if (vorher) a.$(vorher);
+  await zrGeh(a, subs, 18, zrTag(18, 4)); const sig = zrPlanSig(a); a.$(`zrPpLage(${JSON.stringify(tage)})`); a.page(null); const fr = zrJ(a, 'zrPpU()');
+  a.$('[4, 5, 6].forEach(i => zrFahrt(i, S.plan[i])); save()'); a.setNow(zrTag(19, 0)); a.w.render(); a.page(null); ok(await a.wenn(() => a.$('S.wk') === 19), 'Woche 19 läuft');
+  a.$("ppRun('start')"); const w18 = zrJ(a, 'zrPpW(18)'), wo = zrJ(a, '[15, 16, 17, 18].map(w => zrPpW(w).slice(0, 2))'); a.noErrors();
+  return {sig, fr, w18, wo};
+}
+test('Planprüfung (F90): Eine Woche mit Zwift-Rennen ist keine Eventwoche und wird bewertet wie ohne Rennen, auch als Serie; ein nicht gefahrenes Rennen zählt als ausgefallene Schlüsseleinheit', async () => {
+  const ohne = await zrPpWoche([], [1, 2, 3]); eq(ohne.sig, '- vo253 base120 sst97 - - long180f', 'Woche 18 ohne Rennen');
+  eq(ohne.fr, {ausn:'', jetzt:'', st:'passt', gr:'passt', sk:[2, 2], grund:'Zeit und Schlüsseleinheiten liegen im Plan.'}, 'ohne Rennen: Urteil „passt“'); eq(ohne.w18, ['', 1, [3, 3]], 'ohne Rennen: gültige Woche');
+  /* Rennen am Dienstag (ersetzt VO2max am Renntag) und am Mittwoch (Dienstag locker, Sweet Spot auf Freitag verlegt) */
+  for (const [nm, wd, tage, soll, sk] of [['Rennen Dienstag', 1, [1, 2, 3], '- ZW65 base120 sst97 - - long180f', [2, 2]], ['Rennen Mittwoch', 2, [1, 2], '- base53 ZW65 - sst97 - long180f', [1, 1]]]) {
+    const r = await zrPpWoche([{w:18, wd}], tage); eq(r.sig, soll, nm + ': Woche');
+    eq(r.fr, {...ohne.fr, sk}, nm + ': kein Ausnahmegrund „Eventwoche“, Urteil wie ohne Rennen'); eq(r.w18, ['', 1, [3, 3]], nm + ': Wochenstand zählt als gültige Woche, drei von drei Schlüsseleinheiten');
+  }
+  /* Serie dienstags in den Wochen 15 bis 18: Jede Woche wird bewertet */
+  const ser = await zrPpWoche([15, 16, 17, 18].map(w => ({w, wd:1})), [1, 2, 3]); eq([ser.fr.ausn, ser.fr.st, ser.fr.gr], ['', 'passt', 'passt'], 'Serie: Urteil in der laufenden Woche');
+  eq(ser.wo, [['', 1], ['', 1], ['', 1], ['', 1]], 'Serie: keine der vier Wochen ist ausgenommen');
+  /* Rennen am Dienstag nicht gefahren: dieselbe Meldung wie bei einer ausgefallenen VO2max-Einheit */
+  const aus = await zrPpWoche([{w:18, wd:1}], [2, 3]), vo2 = await zrPpWoche([], [2, 3]);
+  eq([aus.fr.ausn, aus.fr.st, aus.fr.gr, aus.fr.sk, aus.fr.grund], ['', 'aus', 'schl', [1, 2], 'Eine Schlüsseleinheit ist ausgefallen.'], 'Rennen nicht gefahren'); eq([aus.fr.st, aus.fr.gr, aus.fr.grund], [vo2.fr.st, vo2.fr.gr, vo2.fr.grund], 'wie ohne Rennen mit ausgefallener VO2max-Einheit');
+  eq(aus.w18, ['', 1, [2, 3]], 'Wochenstand: zwei von drei');
+});
+
+test('Planprüfung (F90): Eine Woche mit Straßenevent bleibt Eventwoche und wird nicht bewertet, auch mit Zwift-Rennen in derselben Woche', async () => {
+  const RTF = "S.p.subs = [...(S.p.subs || []), {id:'r1', name:'RTF Nord', date:addD(S.p.start, 17 * 7 + 6), prio:'C', kind:'rtf', dist:80, hm:500}]; S.d.subs = JSON.parse(JSON.stringify(S.p.subs)); save();";
+  const r = await zrPpWoche([], [1, 2, 3], RTF); eq(r.sig, '- vo253 base120 sst97 - - race178', 'Woche 18 mit RTF am Sonntag');
+  eq([r.fr.ausn, r.fr.jetzt, r.fr.st, r.fr.gr, r.fr.grund], ['event', 'event', 'ausn', 'event', 'In der Eventwoche wird der Plan nicht bewertet.'], 'Straßenevent: Ausnahmegrund „Eventwoche“'); eq(r.w18.slice(0, 2), ['event', 0], 'Wochenstand: ausgenommen, keine gültige Woche');
+  eq(r.wo.slice(0, 3), [['', 1], ['', 1], ['', 1]], 'die Wochen davor bleiben gültig');
+  /* Zwift-Rennen am Dienstag derselben Woche: Das Straßenevent entscheidet */
+  const z = await zrPpWoche([{w:18, wd:1}], [1, 2, 3], RTF); ok(/race\d+$/.test(z.sig), 'Straßenevent steht am Sonntag: ' + z.sig); eq([z.fr.ausn, z.fr.st, z.fr.gr], ['event', 'ausn', 'event'], 'mit Zwift-Rennen: weiter Eventwoche'); eq(z.w18.slice(0, 2), ['event', 0]);
+});
