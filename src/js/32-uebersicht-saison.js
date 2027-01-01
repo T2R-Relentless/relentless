@@ -12,7 +12,7 @@ function rcWeekPage(){
   const r = rcWeeks().find(q => q.w === rcSel.w) || rcWeeks().filter(q => !q.live).pop(); if (!r) return stEmpty('Noch keine abgeschlossene Woche.');
   /* F86: Cadens Feedback steht unter dem Kopf; mit Karte entfallen die doppelten Ratschläge im Kopf (whBody, dritter Parameter) */
   const c = typeof rccKarte === 'function' ? rccKarte(r) : '';
-  return `<section class="panel p-4"><p class="eyebrow">Woche ${r.w} · ${fmt(r.from)} bis ${fmt(r.to)}</p>${whBody(r, true, !!c)}</section>${c}`;
+  return `<section class="panel p-4"><p class="eyebrow">Woche ${r.w} · ${fmt(r.from)} bis ${fmt(r.to)}</p>${whBody(r, true, !!c)}</section>${c}${ppBlockHtml(r.w, {id:'fx-ppb'})}`; /* F90: Blockbilanz als eigene Karte von Caden unter seiner Wochenkarte (46d) */
 }
 /* F89: Jahres- und Monatsrückblick meldet jetzt die Zeile ganz oben auf der Startseite (rcHinweis); die früheren Karten an dieser
    Stelle entfallen, damit nichts doppelt steht. rcHome bleibt als Teil der Karte „rueckblick“ (HS_KARTEN, hsEditUi) bestehen. */
