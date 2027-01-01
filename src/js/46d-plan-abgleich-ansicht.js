@@ -156,10 +156,10 @@ function ppVorTxt(v){
   const T = PP_TYP, h = ppHm;
   if (v.art === 'entl') return v.typ === 'long' ? `Fahr den Long Ride am ${ppTag(v.j)} etwa ein Viertel kürzer. Danach läuft der Plan normal weiter.` : `Fahr die Einheit am ${ppTag(v.j)} mit weniger Intervallen. Danach läuft der Plan normal weiter.`;
   if (v.art === 'ersatz') return T[v.typ] && T[v.statt] ? `${T[v.typ]} statt ${T[v.statt]} am ${ppTag(v.j)}. Die Zahl der harten Einheiten bleibt gleich.` : '';
-  if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `${v.pw > 0 && v.pw === S.wk ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std. Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %. Harte Einheiten bleiben, lockere werden kürzer oder entfallen.` : '';
+  if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `${v.fw > 0 ? (v.fw === S.wk + 1 ? 'Nächste Woche' : v.fw === S.wk ? 'Diese Woche' : `Woche ${ppN(v.fw, 0)}:`) : v.pw > 0 && v.pw === S.wk ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std. Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %. Harte Einheiten bleiben, lockere werden kürzer oder entfallen.` : '';
   if (v.art === 'block') return (v.n > 1 ? `Die nächsten ${ppN(v.n, 2)} Wochen richten sich nach dem, was du zuletzt gefahren bist, und steigen dann Woche für Woche wieder an.` : 'Die nächste Woche richtet sich nach dem, was du zuletzt gefahren bist.') + (v.ziel ? ' Bis zum Rennen sind es weniger als 8 Wochen. Prüf im Plan-Check auch dein Ziel.' : '');
   if (v.art === 'ftp') return v.st === 'ja' ? (v.tw > 0 ? `In Woche ${ppN(v.tw, 0)} ist ein Fitness-Check eingeplant. Danach stimmen die Vorgaben wieder.` : 'Ein Fitness-Check ist eingeplant. Danach stimmen die Vorgaben wieder.') : 'Prüf deinen FTP, damit die Vorgaben wieder stimmen. Der Knopf plant für nächste Woche einen Fitness-Check ein.';
-  if (v.art === 'plus') return v.von > 0 && v.auf > 0 ? `Nächste Woche ${h(v.auf)} statt ${h(v.von)} Std., nur mehr Grundlage. Es kommt keine harte Einheit dazu.` : '';
+  if (v.art === 'plus') return Array.isArray(v.wl) && v.wl.length > 1 ? `In den nächsten ${ppN(v.wl.length, 2)} Wochen etwa 10 % mehr Umfang, nur mehr Grundlage und Long Ride. Es kommt keine harte Einheit dazu.` : v.von > 0 && v.auf > 0 ? `${v.pw > 0 && v.pw === S.wk && !(Array.isArray(v.wl) && v.wl[0] && v.wl[0].pw !== S.wk) ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std., nur mehr Grundlage. Es kommt keine harte Einheit dazu.` : '';
   return '';
 }
 /* Was Caden gesehen hat, bevor er vorschlägt: ein Satz in Zahlen. u: Urteil vom Tag des Vorschlags, b: zugehörige Blockbilanz */
@@ -177,21 +177,24 @@ function ppVorAnlass(v, u, b){
 function ppVorG(v){
   try {
     const w = v.st === 'ja' ? [ppL('Vorher', 'Before'), ppL('Jetzt', 'Now')] : [ppL('Plan', 'Plan'), ppL('Vorschlag', 'Suggestion')], wo = n => `${ppL('Woche', 'Week')} ${ppN(n, 0)}`;
-    if (v.art === 'block') return ppGPaare(Array.isArray(v.wl) ? v.wl.filter(x => ppObj(x) && x.pw > 0).map(x => ({l:wo(x.pw), von:x.von, auf:x.auf})) : [], w);
-    if (v.art === 'woche' || v.art === 'plus') return ppGPaare([{l:v.pw > 0 ? wo(v.pw) : '', von:v.von, auf:v.auf}], w);
+    if (v.art === 'block' || (v.art === 'plus' && Array.isArray(v.wl))) return ppGPaare(Array.isArray(v.wl) ? v.wl.filter(x => ppObj(x) && x.pw > 0).map(x => ({l:wo(x.pw), von:x.von, auf:x.auf})) : [], w);
+    if (v.art === 'woche' || v.art === 'plus') return ppGPaare([{l:v.fw > 0 ? wo(v.fw) : v.pw > 0 ? wo(v.pw) : '', von:v.von, auf:v.auf}], w);
     if (v.art === 'entl' || v.art === 'ersatz') return ppGStreifen(v);
   } catch (e) { elog(e); }
   return '';
 }
 const PP_KN = {entl:'Einheit entlasten', ersatz:'Einheit tauschen', woche:'Folgewoche anpassen', block:'Folgewochen anpassen', ftp:'FTP prüfen', plus:'Umfang erhöhen'};
-const ppKnTxt = v => v.art === 'woche' && v.pw > 0 && v.pw === S.wk ? 'Woche anpassen' : PP_KN[v.art];
+const ppKnTxt = v => v.art === 'woche' && !(v.fw > 0) && v.pw > 0 && v.pw === S.wk ? 'Woche anpassen' : PP_KN[v.art];
+/* P-21: unter 8 Wochen bis zum Rennen führt „Ziel prüfen“ zum Plan-Check (nur ein Verweis, ändert nichts) */
+const ppZielKn = v => v.art === 'block' && v.ziel ? ppKnopf('ghost', 'ppZiel', 'Ziel prüfen') : '';
+function ppZiel(){ try { dykSet('check', 'pc'); } catch (e) { elog(e); } }
 const ppKnopf = (cls, fn, l) => `<button class="${cls} !w-auto !px-3" style="min-height:44px" onclick="${fn}()">${esc(l)}</button>`;
 /* Vorschlag mit Grafik, genau einem Knopf und „Plan so lassen“; nach der Annahme „Zurücknehmen“. nurText: kein Knopf (P-25). */
 function ppVorHtml(v, nurText){
   const t = ppVorTxt(v); if (!t || (v.st !== 'ja' && v.st !== 'offen')) return '';
   const g = ppVorG(v), gr = g ? `<div class="pp-gw">${g}</div>` : '', ca = ppCa();
-  if (v.st === 'ja') return `<p class="pp-v"><b>${ca ? 'Ich habe das übernommen:' : 'Übernommen:'}</b> ${esc(t)}</p>${gr}<div class="pp-kn">${ppKnopf('ghost', 'ppZurueck', 'Zurücknehmen')}</div>`;
-  return `<p class="pp-v"><b>${ca ? 'Ich schlage vor:' : 'Vorschlag:'}</b> ${esc(t)}</p>${gr}${nurText ? '<p class="pp-s">Dazu gibt es heute schon einen anderen Hinweis. Deshalb steht hier kein Knopf.</p>' : `<p class="pp-s">Du entscheidest. Ohne deine Zustimmung bleibt der Plan, wie er ist.</p><div class="pp-kn">${ppKnopf('btn', 'ppJa', ppKnTxt(v))}${ppKnopf('ghost', 'ppNein', 'Plan so lassen')}</div>`}`;
+  if (v.st === 'ja') return `<p class="pp-v"><b>${ca ? 'Ich habe das übernommen:' : 'Übernommen:'}</b> ${esc(t)}</p>${gr}<div class="pp-kn">${ppKnopf('ghost', 'ppZurueck', 'Zurücknehmen')}${ppZielKn(v)}</div>`;
+  return `<p class="pp-v"><b>${ca ? 'Ich schlage vor:' : 'Vorschlag:'}</b> ${esc(t)}</p>${gr}${nurText ? '<p class="pp-s">Dazu gibt es heute schon einen anderen Hinweis. Deshalb steht hier kein Knopf.</p>' : `<p class="pp-s">Du entscheidest. Ohne deine Zustimmung bleibt der Plan, wie er ist.</p><div class="pp-kn">${ppKnopf('btn', 'ppJa', ppKnTxt(v))}${ppKnopf('ghost', 'ppNein', 'Plan so lassen')}${ppZielKn(v)}</div>`}`;
 }
 const ppVLive = v => !!v && (typeof v.bis !== 'string' || v.bis >= iso(0));
 /* Abstimmung mit den anderen Hinweisen (P-25), alles von außen gelesen: 2 = ganz still, 1 = nur Text, 0 = frei */
@@ -215,7 +218,8 @@ function ppKarte(){
   try {
     if (!ppSt() || !S.plan || !hasStarted(S.p)) return '';
     const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) ? v0 : null;
-    const vo = !!v && v.st === 'offen', vj = !!v && v.st === 'ja', vz = !!v0 && v0.st === 'zurueck' && v0.zd === today;
+    /* Teil C: Eine angenommene Anpassung der Folgewochen steht nur in der Woche der Annahme auf „Heute“, danach in der Blockbilanz (Wochenrückblick, Plan-Check) */
+    const vo = !!v && v.st === 'offen', vj = !!v && v.st === 'ja' && !((v.art === 'block' || v.art === 'plus') && v.pw > 0 && v.pw !== S.wk), vz = !!v0 && v0.st === 'zurueck' && v0.zd === today;
     const u = u0 && u0.d === today ? u0 : null, zeile = vz ? 'Änderung zurückgenommen. Der Plan ist wieder wie vorher.' : u && u.st === 'aus' ? ppGrund(u) : '';
     if (!vo && !vj && !zeile) return '';
     const still = ppStill(); if (still === 2) return '';
@@ -252,7 +256,7 @@ function ppAmpel(w){
     const r = ppW(w); if (!r || !PP_AMP.includes(r.amp)) return '';
     const a = PP_AMPW[r.amp], az = Array.isArray(r.az) && r.az[0] > 0 && r.az[1] >= r.az[0] ? r.az : null, n = az ? az[1] - az[0] + 1 : PP_K.zWochen;
     const sub = [az ? `Woche ${ppN(az[0], 0)} bis ${ppN(az[1], 0)}` : '', r.zp > 0 ? `Belastung ${ppN(r.zp, 0)} % des Plans` : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join(' '), g = az ? ppGWochen(az[0], az[1], true) : '';
-    return `<div class="pp-a pp-${r.amp}">${ppIco(a[0])}<div class="min-w-0 flex-1"><p class="pp-al"><span>Letzte ${n} Wochen:</span> <b>${a[1]}</b></p>${sub ? `<p class="pp-s pp-as">${sub}</p>` : ''}</div>${g ? `<div class="pp-am">${g}</div>` : ''}</div>`;
+    return `<div class="pp-a pp-${r.amp}" id="fx-ppa">${ppIco(a[0])}<div class="min-w-0 flex-1"><p class="pp-al"><span>Letzte ${n} Wochen:</span> <b>${a[1]}</b></p>${sub ? `<p class="pp-s pp-as">${sub}</p>` : ''}</div>${g ? `<div class="pp-am">${g}</div>` : ''}</div>`;
   } catch (e) { elog(e); return ''; }
 }
 /* Zeichen Z1–Z6 einer Blockbilanz als Zeilen {k, l, w, r, haupt, n, a, b}. Zeichen ohne Richtung entfallen (P-28). */
@@ -304,6 +308,20 @@ function ppBlockHtml(w, o){
 function ppVerweis(){
   try { const v = ppV(); return v && v.st === 'offen' && ppVLive(v) && (v.art === 'woche' || v.art === 'block') ? '<p class="mt-2 text-sm">Zum ausgefallenen Training gibt es einen Vorschlag auf der Startseite.</p>' : ''; } catch (e) { elog(e); return ''; }
 }
+/* „Wusstest du schon?“ und Neuigkeiten: direkt zur Blockbilanz im Wochenrückblick, sonst zur Wochenampel, zur Karte auf „Heute“ oder zum Plan-Check */
+function ppDyk(){
+  try {
+    const q = ppSt(), W = rcWeeks().filter(r => !r.live), b = ppB(), hat = w => W.some(r => r.w === w);
+    const auf = (w, id) => { rcSel.w = w; navGo('state'); goPg('rc'); goPg('rc-w'); dykFocus(id); };
+    if (b && hat(b.pw)) return auf(b.pw, 'fx-ppb');
+    if (b) return dykSet('check', 'pp');
+    const a = q && ppObj(q.w) ? Object.keys(q.w).map(Number).filter(w => PP_AMP.includes((q.w[w] || {}).amp) && hat(w)).sort((x, y) => y - x)[0] : null;
+    if (a) return auf(a, 'fx-ppa');
+    if (ppKarte()) { navGo(); return dykFocus('fx-ppk'); }
+    dykSet('check', 'pc');
+  } catch (e) { elog(e); }
+}
+const ppDykOk = () => { try { return !!S.p && !!S.plan && hasStarted(S.p); } catch (e) { return false; } };
 /* Knöpfe. Jede Planänderung geschieht nur hier, nach dem Tipp (ppTuJa, ppTuZurueck in 46c: Schnappschuss, Logbuch, Rückgängig). */
 function ppJa(){
   try {

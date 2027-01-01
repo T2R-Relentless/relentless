@@ -109,7 +109,7 @@ function psAusfall(p){
   return pause ? 'akut' : sick > 0 || R.some(r => r.d <= iso(0) && r.d > iso(-28)) ? 'krank' : dm === 0 ? 'leer' : 'aus';
 }
 /* Steht der Ausfall-Kasten, gibt es statt Vorschlägen für mehr Training diesen Satz */
-const psSpaeterT = aus => `${aus === 'akut' ? 'Wenn du wieder gesund bist: Fahr erst zwei Wochen nach Plan.' : 'Fahr erst zwei Wochen wieder nach Plan.'} Danach kannst du über mehr Training entscheiden.`, psSpaeter = (p, aus) => psNah(p) ? '' : `<p class="mt-2 text-sm">${psSpaeterT(aus)}</p>`;
+const psSpaeterT = aus => `${(an => aus === 'akut' ? (an ? 'Wenn du wieder gesund bist: Fahr erst zwei Wochen nach dem angepassten Plan.' : 'Wenn du wieder gesund bist: Fahr erst zwei Wochen nach Plan.') : an ? 'Fahr erst zwei Wochen wieder nach dem angepassten Plan.' : 'Fahr erst zwei Wochen wieder nach Plan.')(typeof ppGesenkt === 'function' && ppGesenkt()) /* F90, P-27 */} Danach kannst du über mehr Training entscheiden.`, psSpaeter = (p, aus) => psNah(p) ? '' : `<p class="mt-2 text-sm">${psSpaeterT(aus)}</p>`;
 /* Am Zieltag selbst zeigt die Seite überall die heutige FTP. Nur Anzeige: Zeiten und Urteil bleiben aus planCheck */
 const psTag0 = p => !!psEnde(p) && egTage(psEnde(p)) === 0;
 const psBase0 = (p, b) => psTag0(p) ? {...b, mid:p.ftp, lo:p.ftp, hi:p.ftp} : b;
