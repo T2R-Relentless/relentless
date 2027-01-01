@@ -292,7 +292,7 @@ function ppZeichenG(q, b){
 }
 /* Blockbilanz als Karte von Caden: Ergebnis im Wort, Belastung je Woche als Balken (Plan als Umriss, gefahren gefüllt) mit der Summe
    in Prozent, Schlüsseleinheiten und harte Einheiten als Kästchen, die übrigen Zeichen als Skala; höchstens ein Vorschlag.
-   w: Woche der Bilanz (ohne: die letzte); o.id: Anker, o.karte: mit Abstand nach oben (Plan-Check), o.falt: einklappbar (Plan-Check: Kopf mit
+   w: Woche der Bilanz (ohne: die letzte); o.id: Anker, o.karte: mit Abstand nach unten (Plan-Check, dort die erste Karte), o.falt: einklappbar (Plan-Check: Kopf mit
    Ergebnis und Prozentzahl bleibt sichtbar; offen, solange dort ein Vorschlag wartet, sonst zu; Zustand in S.fold.ppb wie bei fold, 03). */
 function ppBlockHtml(w, o){
   try {
@@ -307,18 +307,18 @@ function ppBlockHtml(w, o){
     const last = z1 || gw ? `<div class="pp-bl">${gw ? `<div class="pp-blg">${gw}${ppLeg([['s', 'Plan'], ['i', 'gefahren']])}</div>` : ''}${z1 ? `<div class="pp-blz"><p class="pp-z1">Belastung</p><p class="pp-big hd" data-noi18n>${ppN(z1.n, 0)}<span> %</span></p><p class="pp-s">des Plans</p>${chip(z1)}</div>` : ''}</div>` : '';
     const fd = !!vor && v.st === 'offen', auf = !o.falt || isOpenF('ppb', fd), T = o.falt ? ['span', 'span'] : ['div', 'p'];
     const kopf = `<${T[0]} class="pp-h pp-${cl}">${ppIco(ico)}<${T[0]} class="min-w-0 flex-1"><${T[1]} class="pp-t" data-noi18n>${esc(ppL(PP_ERGW[b.erg].charAt(0).toUpperCase() + PP_ERGW[b.erg].slice(1), PP_ERGEN[b.erg]))}</${T[1]}>${zr ? `<${T[1]} class="pp-s">${zr}</${T[1]}>` : ''}${o.falt && z1 ? `<${T[1]} class="pp-s">Belastung ${ppN(z1.n, 0)} % des Plans</${T[1]}>` : ''}</${T[0]}>${o.falt ? chev(auf) : ''}</${T[0]}>`;
-    if (!auf) return ppRahmen('Blockbilanz', `<button class="pp-fk" aria-expanded="false" onclick="foldTog('ppb', ${fd})">${kopf}</button>`, o.id, 'pp-b' + (o.karte ? ' mt-3' : ''));
+    if (!auf) return ppRahmen('Blockbilanz', `<button class="pp-fk" aria-expanded="false" onclick="foldTog('ppb', ${fd})">${kopf}</button>`, o.id, 'pp-b' + (o.karte ? ' mb-3' : ''));
     const inner = `${o.falt ? `<button class="pp-fk" aria-expanded="true" onclick="foldTog('ppb', ${fd})">${kopf}</button>` : kopf}
       <p class="pp-p">${E[b.erg]}</p>${last}
       ${rest.length ? `<ul class="pp-zl">${rest.map(z => `<li class="${z.haupt ? '' : 'pp-zn'}"><span class="pp-z1">${z.l}</span><span class="pp-z2">${esc(z.w)}</span>${chip(z)}<div class="pp-zg2">${ppZeichenG(z, b)}</div></li>`).join('')}</ul>` : ''}
       ${skala ? ppLeg([['b', 'Planbereich'], ['m', 'dein Wert']]) : ''}${TR[b.tr] ? `<p class="pp-s">Fitness in den letzten 28 Tagen: ${TR[b.tr]}.</p>` : ''}${neben ? '<p class="pp-s">Puls zu Leistung und Entkopplung zählen nur zusammen mit einem anderen Zeichen.</p>' : ''}
       ${b.erg === 'voraus' && b.hin === 'ovl' ? '<p class="pp-s">Gleichzeitig zeigen mehrere Zeichen viel Belastung und wenig Erholung. Dazu steht ein Hinweis auf der Startseite, einen weiteren Vorschlag gibt es hier nicht.</p>' : b.erg === 'voraus' && b.hin === 'mued' ? `<p class="pp-s">Ein Zeichen spricht gerade für Müdigkeit. ${hin}</p>` : ''}${vor}`;
-    return ppRahmen('Blockbilanz', inner, o.id, 'pp-b' + (o.karte ? ' mt-3' : ''));
+    return ppRahmen('Blockbilanz', inner, o.id, 'pp-b' + (o.karte ? ' mb-3' : ''));
   } catch (e) { elog(e); return ''; }
 }
 /* P-27: Der Kasten zum ausgefallenen Training im Plan-Check bleibt und verweist auf den Vorschlag */
 function ppVerweis(){
-  try { const v = ppV(); return v && v.st === 'offen' && ppVLive(v) && (v.art === 'woche' || v.art === 'block') ? `<p class="mt-2 text-sm">${v.art === 'block' && ppB() && ppB().pw === v.bw ? 'Zum ausgefallenen Training gibt es weiter unten einen Vorschlag.' : 'Zum ausgefallenen Training gibt es einen Vorschlag auf der Startseite.'}</p>` : ''; } catch (e) { elog(e); return ''; }
+  try { const v = ppV(); return v && v.st === 'offen' && ppVLive(v) && (v.art === 'woche' || v.art === 'block') ? `<p class="mt-2 text-sm">${v.art === 'block' && ppB() && ppB().pw === v.bw ? 'Zum ausgefallenen Training gibt es oben auf dieser Seite einen Vorschlag.' : 'Zum ausgefallenen Training gibt es einen Vorschlag auf der Startseite.'}</p>` : ''; } catch (e) { elog(e); return ''; }
 }
 /* Plan-Check: Die Prognose rechnet mit dem ursprünglichen Plan; solange eine Senkung des Plan-Abgleichs wirkt, steht das dabei */
 function ppPrognoseHin(){
