@@ -29,7 +29,7 @@ const ppPfeil = r => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none
 
 /* Grund eines Urteils als Satz (u.gr). Unbekannte Gründe ergeben keinen Satz. */
 function ppGrund(u){
-  const j = u.j, pz = 'Du hast den Umfang erhöht. Mit „Zurücknehmen“ gilt wieder der Plan wie vorher.', G = {
+  const j = u.j, pz = 'Du hast den Umfang erhöht. Mit „Zurücknehmen“ gilt wieder der Plan wie vorher.', wt = 'Fahr die nächste harte Einheit nur, wenn du dich frisch fühlst, sonst locker.', G = {
     passt:'Zeit und Schlüsseleinheiten liegen im Plan.',
     zeit:'Du liegst etwas unter dem geplanten Umfang. Die App schaut weiter hin, zu tun ist nichts.',
     zeit2:'Du liegst deutlich unter dem geplanten Umfang. Die App schaut weiter hin, zu tun ist nichts.',
@@ -55,7 +55,7 @@ function ppGrund(u){
   };
   /* hl: über 120 % Belastung in Tapering, Eventwoche oder Regeneration (P-30, nur Text); pz: nach angenommenem „+10 %“ der Verweis auf „Zurücknehmen“ */
   const g = G[u.gr] || (u.st === 'daten' ? G.daten : u.st === 'passt' ? G.passt : '');
-  return u.hl && g ? `${G.last} ${g}` : u.pz && g ? `${g} ${pz}` : g;
+  return u.hl && g ? `${G.last} ${g}` : u.pz && g ? `${g} ${pz}` : u.wt && g ? `${g} ${wt}` : g;
 }
 /* Zahlen zum Urteil als Paare [Bezeichnung, Wert] für die Zeile nach der Fahrt. Es erscheint nur, was gespeichert ist. */
 function ppFakten(u){
@@ -160,7 +160,7 @@ function ppVorTxt(v){
   if (v.art === 'entl' && v.lk && v.typ !== 'long') return `Fahr am ${ppTag(v.j)} locker in Zone 2 statt der harten Einheit. Danach läuft der Plan normal weiter.`;
   if (v.art === 'entl') return v.typ === 'long' ? `Fahr den Long Ride am ${ppTag(v.j)} etwa ein Viertel kürzer. Danach läuft der Plan normal weiter.` : `Fahr die Einheit am ${ppTag(v.j)} mit weniger Intervallen. Danach läuft der Plan normal weiter.`;
   if (v.art === 'ersatz') return T[v.typ] && T[v.statt] ? `${T[v.typ]} statt ${T[v.statt]} am ${ppTag(v.j)}. Die Zahl der harten Einheiten bleibt gleich.` : '';
-  if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `${v.fw > 0 ? (v.fw === S.wk + 1 ? 'Nächste Woche' : v.fw === S.wk ? 'Diese Woche' : `Woche ${ppN(v.fw, 0)}:`) : v.pw > 0 && v.pw === S.wk ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std. ${v.gz === 'u60' ? 'Das sind 60 % des Plans, etwas mehr als zuletzt gefahren.' : v.gz === 'mit' ? 'Das liegt etwas über dem, was du zuletzt gefahren bist.' : 'Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %.'} Harte Einheiten bleiben, lockere werden kürzer oder entfallen.` : '';
+  if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `${v.fw > 0 ? (v.fw === S.wk + 1 ? 'Nächste Woche' : v.fw === S.wk ? 'Diese Woche' : `Woche ${ppN(v.fw, 0)}:`) : v.pw > 0 && v.pw === S.wk ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std. ${v.gz === 'u60' ? 'Das sind 60 % des Plans, weniger kürzt die App nicht.' : v.gz === 'mit' ? 'Das sind höchstens dreißig Prozent mehr als dein Schnitt der letzten vier Wochen.' : 'Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %.'} Harte Einheiten bleiben, lockere werden kürzer oder entfallen.` : '';
   if (v.art === 'block') return (v.n > 1 ? `Die nächsten ${ppN(v.n, 2)} Wochen richten sich nach dem, was du zuletzt gefahren bist, und steigen dann Woche für Woche wieder an.` : 'Die nächste Woche richtet sich nach dem, was du zuletzt gefahren bist.') + (v.ziel ? ' Bis zum Rennen sind es weniger als 8 Wochen. Prüf im Plan-Check auch dein Ziel.' : '');
   if (v.art === 'ftp') return v.st === 'ja' ? (v.tw > 0 ? `In Woche ${ppN(v.tw, 0)} ist ein Fitness-Check eingeplant. Danach richten sich die Vorgaben nach dem neuen Wert.` : 'Ein Fitness-Check ist eingeplant. Danach richten sich die Vorgaben nach dem neuen Wert.') : 'Prüf deinen FTP, damit die Vorgaben wieder stimmen. Der Knopf plant für nächste Woche einen Fitness-Check ein.';
   if (v.art === 'plus') return Array.isArray(v.wl) && v.wl.length > 1 ? `In den nächsten ${ppN(v.wl.length, 2)} Wochen etwa 10 % mehr Umfang, nur mehr Grundlage und Long Ride. Es kommt keine harte Einheit dazu.` : v.von > 0 && v.auf > 0 ? `${v.pw > 0 && v.pw === S.wk && !(Array.isArray(v.wl) && v.wl[0] && v.wl[0].pw !== S.wk) ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std., nur mehr Grundlage. Es kommt keine harte Einheit dazu.` : '';

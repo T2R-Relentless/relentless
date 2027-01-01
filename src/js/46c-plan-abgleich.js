@@ -762,6 +762,8 @@ function ppRun(anlass){
     } else if (u.st === 'vor') u.st = 'beob'; /* Entlastung heute nicht frei: nur Text, morgen neu prüfen */
     /* Nach angenommenem „+10 %“ und zu viel Belastung oder schnellem Fitness-Anstieg: Hinweis auf „Zurücknehmen“ (nur Text, kein zweiter Vorschlag) */
     if ((u.gr === 'last' || u.gr === 'fit') && ppObj(q.v) && q.v.art === 'plus' && q.v.st === 'ja' && ppVLive(q.v) && ppJaGilt(q.v)) u.pz = 1;
+    /* Fachprüfung Runde 2: wartet eine Entlastung hinter einem anderen angenommenen Vorschlag, kommt wenigstens ein Rat (u.wt, nur Text) */
+    else if ((u.gr === 'last' || u.gr === 'fit') && u.st === 'beob' && ppObj(q.v) && q.v.st === 'ja' && ppVLive(q.v) && ppJaGilt(q.v)) u.wt = 1;
     q.u = u; q.sig = sig; ppSt(true);
     const neu = sicht() !== vor; save(); return neu;
   } catch (e) { elog(e); return false; }
