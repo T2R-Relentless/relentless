@@ -216,7 +216,10 @@ const caWords = s => String(s || '').trim().split(/\s+/).filter(w => /[\p{L}\d]/
 const caW375 = async a => { a.f.style.width = '375px'; a.f.parentNode.style.width = '375px'; await a.tick(60); };
 /* Planstand für den Vergleich vor und nach „Rückgängig“ (Schlüssel sortiert) */
 const caN = v => JSON.parse(stable(v));
-const caSt = a => stable(JSON.parse(a.$('JSON.stringify({plan:S.plan, p:S.p, ov:S.ov || null, blocked:S.blocked || null, done:S.done || null})')));
+/* F90: S.p.pp (Plan-Abgleich) rechnet ppRun('start') bei jedem Start neu: Urteil, Wochenstände und Merker sind abgeleitet und gehören nicht zur
+   Planänderung. Verglichen werden davon weiter der Vorschlag (v) und die Liste für „Zurücknehmen“ (aus): Sie müssen ein Rückgängig überstehen. */
+const caOhnePp = s => { if (s && s.p) { const q = s.p.pp; delete s.p.pp; s.ppV = (q && q.v) || null; s.ppAus = (q && q.aus) || []; } return s; };
+const caSt = a => stable(caOhnePp(JSON.parse(a.$('JSON.stringify({plan:S.plan, p:S.p, ov:S.ov || null, blocked:S.blocked || null, done:S.done || null})'))));
 /* Schnappschuss der letzten Planänderung zurückspielen (wie „Rückgängig“ in der Leiste) und neu starten */
 async function caBack(a, now){ const v = await a.$('bkGet(bkUndo.k)'); ok(v && v.state, 'Schnappschuss im Gerät'); a.w.bkWriteRaw(v); return boot({now:now || caThu, store:a.store()}); }
 /* Paket der App für diesen Test verändern (mod: Funktionstext pk => {…}) */

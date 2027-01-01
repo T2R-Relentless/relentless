@@ -147,7 +147,7 @@ async function uploadRides(inp){
   S.man = S.man.filter(a => Date.now() - new Date(a.ts) < 42 * 864e5).sort((a, b) => b.ts.localeCompare(a.ts));
   /* F30: Tage mit mehreren Fahrten neu zuordnen und melden */
   try { const t = mfAfterImport(upDays); if (t) upMsg.push([wkL('Mehrere Fahrten', 'Several rides'), t, true]); } catch (e) { elog(e); }
-  inp.value = ''; if (S.p && S.plan) analyze(); save(); render(); aeAfter(); /* F42: z. B. gestern ungeplant hart (R7) */
+  inp.value = ''; if (S.p && S.plan) analyze(); save(); render(); aeAfter(); /* F42: z. B. gestern ungeplant hart (R7) */ ppNach('fahrt'); /* F90 */
   if (upMsg.some(m => m[2])) track('fahrten-hochgeladen');
 }
 function delMan(id){ S.man = (S.man || []).filter(a => a.id !== id); if (S.p && S.plan) analyze(); save(); render(); }
