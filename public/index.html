@@ -21106,7 +21106,7 @@ function evDiff(id, f){
 function evRows(p){
   if (!p || p === S.p) return formRows(p);
   const p0 = S.p, pl = S.plan, wk = S.wk, sw = strWeek; let R = null;
-  try { S.p = p; evReplan(); R = vzRows(); } catch (e) { elog(e); } finally { S.p = p0; S.plan = pl; S.wk = wk; strWeek = sw; }
+  try { S.p = p; evReplan(p0); R = vzRows(); } catch (e) { elog(e); } finally { S.p = p0; S.plan = pl; S.wk = wk; strWeek = sw; }
   return R ? {rows:R.rows, src:'rides'} : formPlan(p);
 }
 function evSum(p, id){
@@ -21118,7 +21118,7 @@ function evSum(p, id){
 function evWeekDiff(p0, p1){
   const out = [], sw = typeof strWeek !== 'undefined' ? strWeek : null, t = todayIdx();
   try { const tot = Math.min(S.wk + 60, Math.max(phases(p0).slice(-1)[0].to, phases(p1).slice(-1)[0].to));
-    for (let w = S.wk; w <= tot; w++) { let a = [], b = []; try { a = w === S.wk && S.plan ? S.plan : genWeek(p0, w); } catch (e) { a = []; } try { b = w === S.wk ? zwrJetzt(() => genWeek(p1, w), p1) : genWeek(p1, w); } catch (e) { b = []; } /* F91: laufende Woche wie nach dem Annehmen (heute und Erledigtes stehen fest) */
+    for (let w = S.wk; w <= tot; w++) { let a = [], b = []; try { a = w === S.wk && S.plan ? S.plan : genWeek(p0, w); } catch (e) { a = []; } try { b = w === S.wk ? zwrWoche(p1, p0) : genWeek(p1, w); } catch (e) { b = []; } /* F91: laufende Woche wie nach dem Annehmen (heute und Erledigtes stehen fest, eine eingeplante Rennwoche bleibt stehen) */
       const ex = []; for (let i = 0; i < 7; i++) { if (w === S.wk && (i <= t || (S.done && S.done[i]))) continue; const x = a[i], y = b[i]; const k = z => z ? (z.n || '') + '|' + (z.m || 0) : '';
         if (k(x) !== k(y) && ((x && x.m) || (y && y.m))) ex.push(`${evL(SD[i], I_WD[SD[i]] || SD[i])}: ${x && x.m ? `${trTxt(x.n)} (${trTxt(mm(x.m))})` : evL('frei', 'rest')} → ${y && y.m ? `${trTxt(y.n)} (${trTxt(mm(y.m))})` : evL('frei', 'rest')}`); }
       if (ex.length) out.push({w, from:addD(p1.start, (w - 1) * 7), ex}); }
@@ -21167,10 +21167,11 @@ function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid || !evUndoOk())
   evUndo = null; save(); render(); }
 function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return ''; /* tag: Coach (bis Tagesende, Prüfsumme); karte: die Coach-Karte zeigt „Rückgängig“ schon */
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
-/* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben */
-function evReplan(){
+/* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben. p0: Plan vor der Änderung (F91: eine
+   eingeplante Zwift-Rennwoche bleibt stehen, soweit die Änderung sie nicht selbst betrifft, zwrWoche); ohne p0 bleibt sie ganz stehen */
+function evReplan(p0){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
-  const t = todayIdx(); let nw = null; try { nw = zwrJetzt(() => genWeek(S.p, S.wk), S.p); } catch (e) { elog(e); return; } /* F91: ein Zwift-Rennen ersetzt nur eine kommende harte Einheit */
+  const t = todayIdx(); let nw = null; try { nw = zwrWoche(S.p, p0); } catch (e) { elog(e); return; } /* F91: ein Zwift-Rennen ersetzt nur eine kommende harte Einheit */
   S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] && !wkSperreBleibt(x, nw[i]) ? nw[i] : x);
 }
 function evMirror(){ try { const subs = JSON.parse(JSON.stringify(S.p.subs || [])); S.d = {...(S.d || {}), ...JSON.parse(JSON.stringify(S.p)), subs}; } catch (e) { elog(e); } }
@@ -21180,7 +21181,7 @@ function evAccept(){
   /* Reisemodus: Zeitzone und Startzeit gehören zum Event (F29) */
   if (P.f && P.f.tz !== undefined && typeof rzEvSet === 'function' && rzOn()) { try { rzEvSet(R.id || P.id, 'tz', P.f.tz); } catch (e) { elog(e); } }
   if (P.f && P.f.start !== undefined && typeof rzEvSet === 'function' && rzOn()) { try { rzEvSet(R.id || P.id, 'start', P.f.start); } catch (e) { elog(e); } }
-  S.p = R.p; evMirror(); evReplan(); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
+  const pAlt = S.p; S.p = R.p; evMirror(); evReplan(pAlt); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
   S.log = S.log || []; S.log.unshift({title:'Event geändert: Plan angepasst', day:-2, text:evUndo.why}); if (S.log.length > 20) S.log.length = 20;
   evProp = null; evF = null; evDelAsk = null; try { analyze(); } catch (e) { elog(e); } save(); render();
 }
@@ -21669,9 +21670,27 @@ let zwrFx = null;
 const zwrVorbei = (w, j) => !!zwrFx && zwrFx.w === w && (j < zwrFx.t || !!(S.done && S.done[j]) || !!(S.actual && S.actual[j]));
 /* Kommt in der laufenden Woche ein Rennen von p neu dazu? Ein aktives Rennen ab heute, von dem in S.plan nichts steht: keine Renneinheit und
    keine seinetwegen ersetzte oder verlegte Einheit (zwE, zwM; nach „krank“ fehlt nur die Renneinheit). Nicht gemeint sind Rennen, die ohnehin
-   nicht eingeplant werden (Urlaub, Reise, Long-Ride-Tag ohne „Rennen fahren“). */
+   nicht eingeplant werden (Urlaub, Reise, fester Tag wie der eines Straßenevents, Long-Ride-Tag ohne „Rennen fahren“). */
 function zwrKommt(p){ if (!p || !p.start || !S.plan) return false; const t = todayIdx(), a0 = (S.wk - 1) * 7, ok = p.zwOk || {};
-  return zwrAkt(p).some(s => { const i = absDay(p, s.date) - a0; return i >= t && i <= 6 && !S.plan.some(x => x && ((x.zw && x.sub === s.id) || x.zwE === s.id || x.zwM === s.id)) && !zwrFern(p, s.date) && !(zwrLang(S.plan[i]) && !ok[s.date]); }); }
+  return zwrAkt(p).some(s => { const i = absDay(p, s.date) - a0; return i >= t && i <= 6 && !S.plan.some(x => x && ((x.zw && x.sub === s.id) || x.zwE === s.id || x.zwM === s.id)) && !zwrFern(p, s.date) && !zwrFest(S.plan[i]) && !(zwrLang(S.plan[i]) && !ok[s.date]); }); }
+/* Steht die laufende Rennwoche fest? In S.plan steht mindestens ein eingeplantes Rennen (Renneinheit oder eine seinetwegen ersetzte oder
+   verlegte Einheit), jedes davon ist in p weiter aktiv mit derselben Dauer und Rennform, und es kommt keines neu dazu (zwrKommt). Der Tag eines
+   Rennens lässt sich nicht ändern (nur entfernen und neu eintragen); eine von Hand verlegte Renneinheit zählt deshalb als unverändert. */
+function zwrSteht(p){
+  try { if (!p || !p.start || !S.plan || zwrKommt(p)) return false; const L = zwrAkt(p), M = new Set();
+    for (const x of S.plan) { if (!x) continue; if (x.zwE) M.add(x.zwE); if (x.zwM) M.add(x.zwM);
+      if (x.zw && x.sub) { const s = L.find(q => q.id === x.sub); if (!s || zwrMin(s.min) !== x.zw.min || (ZWR_FORM[s.zf] ? s.zf : 'krit') !== x.zw.zf) return false; M.add(x.sub); } }
+    return M.size > 0 && [...M].every(id => L.some(q => q.id === id)); } catch (e) { elog(e); return false; }
+}
+/* Laufende Woche, wie sie mit dem Plan p1 dasteht (evReplan, evWeekDiff); p0: Plan davor. Steht die Rennwoche fest (zwrSteht), bleibt jeder Tag
+   so, wie er in S.plan steht: Die Woche wurde mit dem damaligen Heute eingeplant, eine Rechnung wie am Montag würde sie umbauen. Neu gerechnet
+   werden nur die Tage, an denen die Änderung von p0 zu p1 selbst etwas verlangt (der Generator liefert für p0 und p1 Verschiedenes, z. B. ein
+   Straßenevent in dieser Woche). In allen anderen Fällen wie bisher: Generator, mit festem Heute, wenn ein Rennen neu dazukommt (zwrJetzt). */
+function zwrWoche(p1, p0){
+  const nw = zwrJetzt(() => genWeek(p1, S.wk), p1); if (!zwrSteht(p1)) return nw;
+  let g0 = null, g1 = null; if (p0 && p0 !== p1) { try { g0 = genWeek({...p0}, S.wk); g1 = genWeek({...p1}, S.wk); } catch (e) { elog(e); g0 = g1 = null; } }
+  return nw.map((y, i) => g0 && g1 && JSON.stringify(g0[i]) !== JSON.stringify(g1[i]) ? y : S.plan[i] || y);
+}
 function zwrJetzt(fn, p, immer){ const v = zwrFx; try { zwrFx = S.p && S.plan && hasStarted(S.p) && (immer || zwrKommt(p || S.p)) ? {w:S.wk, t:todayIdx()} : null; } catch (e) { elog(e); zwrFx = null; } try { return fn(); } finally { zwrFx = v; } }
 const zwrFest = x => !x || x.t === 'test' || !!x.sub || !!x.subPre || /^Eventtag|^Erholung nach dem Event|^Aktivierung|^Deine Zieltour/.test(x.n || '');
 function zwrImPlan(p, s, base){
@@ -21838,7 +21857,7 @@ function zwrWeg(key, ser){
 }
 function zwrPropGo(){
   const P = zwrProp; if (!P || !S.p) return; evSnap(P.why);
-  S.p = P.p1; evMirror(); evReplan(); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
+  const pAlt = S.p; S.p = P.p1; evMirror(); evReplan(pAlt); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
   S.log = S.log || []; S.log.unshift({title:'Zwift-Rennen: Plan angepasst', day:-2, text:P.why}); if (S.log.length > 20) S.log.length = 20;
   zwrProp = null; zwrNeu = null; try { analyze(); } catch (e) { elog(e); } save(); render();
 }

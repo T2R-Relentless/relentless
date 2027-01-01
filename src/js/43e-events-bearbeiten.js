@@ -90,7 +90,7 @@ function evDiff(id, f){
 function evRows(p){
   if (!p || p === S.p) return formRows(p);
   const p0 = S.p, pl = S.plan, wk = S.wk, sw = strWeek; let R = null;
-  try { S.p = p; evReplan(); R = vzRows(); } catch (e) { elog(e); } finally { S.p = p0; S.plan = pl; S.wk = wk; strWeek = sw; }
+  try { S.p = p; evReplan(p0); R = vzRows(); } catch (e) { elog(e); } finally { S.p = p0; S.plan = pl; S.wk = wk; strWeek = sw; }
   return R ? {rows:R.rows, src:'rides'} : formPlan(p);
 }
 function evSum(p, id){
@@ -102,7 +102,7 @@ function evSum(p, id){
 function evWeekDiff(p0, p1){
   const out = [], sw = typeof strWeek !== 'undefined' ? strWeek : null, t = todayIdx();
   try { const tot = Math.min(S.wk + 60, Math.max(phases(p0).slice(-1)[0].to, phases(p1).slice(-1)[0].to));
-    for (let w = S.wk; w <= tot; w++) { let a = [], b = []; try { a = w === S.wk && S.plan ? S.plan : genWeek(p0, w); } catch (e) { a = []; } try { b = w === S.wk ? zwrJetzt(() => genWeek(p1, w), p1) : genWeek(p1, w); } catch (e) { b = []; } /* F91: laufende Woche wie nach dem Annehmen (heute und Erledigtes stehen fest) */
+    for (let w = S.wk; w <= tot; w++) { let a = [], b = []; try { a = w === S.wk && S.plan ? S.plan : genWeek(p0, w); } catch (e) { a = []; } try { b = w === S.wk ? zwrWoche(p1, p0) : genWeek(p1, w); } catch (e) { b = []; } /* F91: laufende Woche wie nach dem Annehmen (heute und Erledigtes stehen fest, eine eingeplante Rennwoche bleibt stehen) */
       const ex = []; for (let i = 0; i < 7; i++) { if (w === S.wk && (i <= t || (S.done && S.done[i]))) continue; const x = a[i], y = b[i]; const k = z => z ? (z.n || '') + '|' + (z.m || 0) : '';
         if (k(x) !== k(y) && ((x && x.m) || (y && y.m))) ex.push(`${evL(SD[i], I_WD[SD[i]] || SD[i])}: ${x && x.m ? `${trTxt(x.n)} (${trTxt(mm(x.m))})` : evL('frei', 'rest')} → ${y && y.m ? `${trTxt(y.n)} (${trTxt(mm(y.m))})` : evL('frei', 'rest')}`); }
       if (ex.length) out.push({w, from:addD(p1.start, (w - 1) * 7), ex}); }
@@ -151,10 +151,11 @@ function evUndoGo(){ const u = evUndo; if (!u || u.pid !== S.pid || !evUndoOk())
   evUndo = null; save(); render(); }
 function evUndoBar(){ if (!evUndoOk() || (evUndo.tag && evUndoKarte)) return ''; /* tag: Coach (bis Tagesende, Prüfsumme); karte: die Coach-Karte zeigt „Rückgängig“ schon */
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(evUndo.why)}</span><button onclick="evUndoGo()">${evL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(evL('Hinweis schließen', 'Close notice'))}" onclick="evUndo=null;render()">${ic('close', 16)}</button></div>`; }
-/* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben */
-function evReplan(){
+/* Kommende Tage der laufenden Woche neu, heute, Vergangenes, Erledigtes und gesperrte Tage bleiben. p0: Plan vor der Änderung (F91: eine
+   eingeplante Zwift-Rennwoche bleibt stehen, soweit die Änderung sie nicht selbst betrifft, zwrWoche); ohne p0 bleibt sie ganz stehen */
+function evReplan(p0){
   if (!S.plan || !hasStarted(S.p)) { try { S.wk = hasStarted(S.p) ? curWeek(S.p) : S.wk; S.plan = genWeek(S.p, S.wk); } catch (e) { elog(e); } return; }
-  const t = todayIdx(); let nw = null; try { nw = zwrJetzt(() => genWeek(S.p, S.wk), S.p); } catch (e) { elog(e); return; } /* F91: ein Zwift-Rennen ersetzt nur eine kommende harte Einheit */
+  const t = todayIdx(); let nw = null; try { nw = zwrWoche(S.p, p0); } catch (e) { elog(e); return; } /* F91: ein Zwift-Rennen ersetzt nur eine kommende harte Einheit */
   S.plan = S.plan.map((x, i) => i > t && !(S.done && S.done[i]) && nw[i] && !wkSperreBleibt(x, nw[i]) ? nw[i] : x);
 }
 function evMirror(){ try { const subs = JSON.parse(JSON.stringify(S.p.subs || [])); S.d = {...(S.d || {}), ...JSON.parse(JSON.stringify(S.p)), subs}; } catch (e) { elog(e); } }
@@ -164,7 +165,7 @@ function evAccept(){
   /* Reisemodus: Zeitzone und Startzeit gehören zum Event (F29) */
   if (P.f && P.f.tz !== undefined && typeof rzEvSet === 'function' && rzOn()) { try { rzEvSet(R.id || P.id, 'tz', P.f.tz); } catch (e) { elog(e); } }
   if (P.f && P.f.start !== undefined && typeof rzEvSet === 'function' && rzOn()) { try { rzEvSet(R.id || P.id, 'start', P.f.start); } catch (e) { elog(e); } }
-  S.p = R.p; evMirror(); evReplan(); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
+  const pAlt = S.p; S.p = R.p; evMirror(); evReplan(pAlt); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
   S.log = S.log || []; S.log.unshift({title:'Event geändert: Plan angepasst', day:-2, text:evUndo.why}); if (S.log.length > 20) S.log.length = 20;
   evProp = null; evF = null; evDelAsk = null; try { analyze(); } catch (e) { elog(e); } save(); render();
 }

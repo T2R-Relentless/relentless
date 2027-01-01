@@ -867,3 +867,57 @@ test('Planprüfung (F90): Eine Woche mit Straßenevent bleibt Eventwoche und wir
   /* Zwift-Rennen am Dienstag derselben Woche: Das Straßenevent entscheidet */
   const z = await zrPpWoche([{w:18, wd:1}], [1, 2, 3], RTF); ok(/race\d+$/.test(z.sig), 'Straßenevent steht am Sonntag: ' + z.sig); eq([z.fr.ausn, z.fr.st, z.fr.gr], ['event', 'ausn', 'event'], 'mit Zwift-Rennen: weiter Eventwoche'); eq(z.w18.slice(0, 2), ['event', 0]);
 });
+
+/* ---------- Mitten in der Woche eingeplante Rennwoche: Sie bleibt bei fremden Planänderungen stehen (zwrSteht, zwrWoche) ----------
+   Woche 14, Dienstag mit VO2max, Rennen am Mittwoch über den Dialog: Di VO2max · Mi Rennen · Do Grundlage 75, Grund „vor“.
+   Gerechnet wie am Montag sähe die Woche anders aus (Di locker, Sweet Spot am Freitag). Solange sich an den Rennen dieser Woche nichts ändert,
+   darf keine andere Änderung sie umbauen. */
+const ZR_R2 = '- vo252 ZW65 base75 - - long180', ZR_R2_ZW = {min:40, zf:'krit', ers:{st:'sst', d:3}, vor:1}, ZR_R2_ZEILE = 'Ersetzt deine Sweet-Spot-Einheit am Donnerstag.';
+const ZR_RTF = (date, name) => `{name:'${name || 'RTF'}', date:'${date}', prio:'C', dist:80, hm:500, kind:'rtf'}`;
+/* Dienstag der Woche 14, Rennen am Mittwoch über den Dialog; danach die Uhr auf Tag t, vergangene Fahrtage gelten als gefahren */
+async function zrRunde2(t){
+  const a = await zrApp(); await zrGeh(a, [], 14, zrTag(14, 1)); eq(zrPlanSig(a), ZR_W14, 'Dienstag der Woche 14');
+  a.$("zwrNeuOpen(); zwrNeuSet('zmin', '40'); zwrNeuSet('date', '2027-02-10', 1); zwrNeuGo()"); ok(a.$('!!zwrProp'), 'Vorschlag: ' + a.$('zwrMsg')); a.w.zwrPropGo();
+  eq(zrPlanSig(a), ZR_R2, 'Di VO2max · Mi Rennen · Do Grundlage 75'); eq(zrJ(a, 'S.plan[2].zw'), ZR_R2_ZW); eq(a.$('zwrErsTxt(S.plan[2])'), ZR_R2_ZEILE);
+  if (t > 1) { a.setNow(zrTag(14, t)); a.w.render(); a.page('week'); ok(await a.wenn(() => a.$('S.wk') === 14 && a.$('todayIdx()') === t), 'Woche 14, Tag ' + t);
+    a.$('(() => { for (let i = 0; i < todayIdx(); i++) if (S.plan[i].m > 0) S.done[i] = true; save(); render(); })()'); a.$('cheerShow = null'); a.page('week'); eq(zrPlanSig(a), ZR_R2, 'Woche am Tag ' + t + ' unverändert'); }
+  return a;
+}
+test('Mitten in der Woche eingeplantes Rennen (heute VO2max, Rennen morgen): Am Dienstag, Mittwoch und Donnerstag lässt eine fremde Änderung (Rennen in vier Wochen, Straßenevent in ferner Woche, evReplan) die laufende Woche bytegleich; Grund „vor“ und die Zeile „Ersetzt …“ bleiben', async () => {
+  for (const [nm, t, grund, kasten] of [['Dienstag', 1, {i:2, k:'vor'}, zrKasten('Mittwoch', ZR_RAT.vor)], ['Mittwoch, Dienstag gefahren', 2, {i:2, k:'vor'}, zrKasten('Mittwoch', ZR_RAT.vorH)], ['Donnerstag, Dienstag und Mittwoch gefahren', 3, null, '']]) {
+    const a = await zrRunde2(t), plan = () => a.$('JSON.stringify(S.plan)'), p0 = plan(), abr = () => zrJ(a, '(() => { const q = zwrAbraten(S.p, S.wk, S.plan, true); return q ? {i:q.i, k:q.k} : null; })()');
+    const pruef = wo => { eq(plan(), p0, `${nm}, ${wo}: laufende Woche bytegleich`); eq(zrJ(a, 'S.plan[2].zw'), ZR_R2_ZW, `${nm}, ${wo}: Kennzeichen der Renneinheit`); eq(a.$('zwrErsTxt(S.plan[2])'), ZR_R2_ZEILE, `${nm}, ${wo}: Zeile „Ersetzt …“`);
+      eq(a.$('S.plan.filter(x => x.m > 0 && (HARD.includes(x.t) || x.zw)).length'), 2, `${nm}, ${wo}: zwei harte Tage`); eq(abr(), grund, `${nm}, ${wo}: Abraten-Grund`); a.page('week'); eq(zrBox(a, 'fx-zwr'), kasten, `${nm}, ${wo}: Kasten`);
+      eq(zrJ(a, 'evWeekDiff(S.p, evClone(S.p)).filter(w => w.w === S.wk)'), [], `${nm}, ${wo}: Wochenvergleich ohne Änderung nennt die laufende Woche nicht`); };
+    ok(!a.$('zwrKommt(S.p)'), nm + ': kein neues Rennen'); ok(a.$('zwrSteht(S.p)'), nm + ': Rennwoche steht'); pruef('vorher');
+    /* Rennen in vier Wochen über den Dialog */
+    a.$("zwrNeuOpen(); zwrNeuSet('zmin', '40'); zwrNeuSet('date', '2027-03-10', 1); zwrNeuGo()"); ok(a.$('!!zwrProp'), nm + ': Vorschlag: ' + a.$('zwrMsg'));
+    const wo = zrJ(a, 'zwrProp.weeks.map(w => w.w)'); ok(wo.length > 0 && !wo.includes(14), nm + ': Vorschlag nennt die laufende Woche nicht: ' + wo); a.w.zwrPropGo(); ok(a.$("zwrAkt(S.p).some(s => s.date === '2027-03-10')"), 'Rennen eingetragen'); pruef('Rennen in vier Wochen');
+    /* Straßenevent (C) in neun Wochen über die Event-Bearbeitung (Vorschlag, Annehmen); Rückgängig stellt alles bytegleich her */
+    const vor = a.$('JSON.stringify([S.p, S.plan])'); a.$(`evPropose(null, ${ZR_RTF('2027-04-11')}, {add:1})`); ok(a.$('!!evProp'), nm + ': Vorschlag zum Straßenevent'); ok(!zrJ(a, 'evProp.weeks.map(w => w.w)').includes(14), nm + ': Straßenevent: Vorschlag nennt die laufende Woche nicht');
+    a.w.evAccept(); ok(a.$("(S.p.subs || []).some(s => s.name === 'RTF')"), 'Straßenevent eingetragen'); pruef('Straßenevent');
+    a.w.evUndoGo(); eq(a.$('JSON.stringify([S.p, S.plan])'), vor, nm + ': Rückgängig bytegleich'); a.$(`evPropose(null, ${ZR_RTF('2027-04-11')}, {add:1})`); a.w.evAccept(); pruef('Straßenevent erneut');
+    /* direkt neu planen, ohne Planänderung */
+    a.$('evReplan(); save(); render()'); pruef('evReplan'); a.noErrors(nm);
+  }
+});
+
+test('Eingeplante Rennwoche: Ein Straßenevent in der laufenden Woche wird weiter eingeplant, die Tage der Rennwoche davor bleiben; fällt das Rennen weg, rechnet die Woche wieder neu', async () => {
+  const a = await zrRunde2(1), tage = () => a.$('JSON.stringify(S.plan.slice(0, 4))'), t0 = tage();
+  a.$(`evPropose(null, ${ZR_RTF('2027-02-14')}, {add:1})`); ok(a.$('!!evProp'), 'Vorschlag'); const ex = zrJ(a, '(evProp.weeks.find(w => w.w === 14) || {ex:[]}).ex'); ok(ex.some(t => /^So: /.test(t)), 'Vorschlag nennt den Sonntag: ' + ex.join(' / ')); ok(!ex.some(t => /^(Mi|Do): /.test(t)), 'Mittwoch und Donnerstag bleiben: ' + ex.join(' / '));
+  a.w.evAccept(); ok(a.$('!!S.plan[6].sub && !S.plan[6].zw'), 'Eventtag am Sonntag steht im Plan: ' + zrPlanSig(a)); eq(tage(), t0, 'Montag bis Donnerstag bytegleich'); eq(zrJ(a, 'S.plan[2].zw'), ZR_R2_ZW); a.noErrors();
+  /* Rennen dieser Woche entfernen (über den Vorschlag): Die Woche steht nicht mehr fest */
+  const b = await zrRunde2(1), id = b.$("zwrAkt(S.p).find(s => s.date === '2027-02-10').id"); b.$(`zwrWeg('${id}', 0)`); ok(b.$('!!zwrProp'), 'Vorschlag zum Entfernen'); ok(zrJ(b, 'zwrProp.weeks.map(w => w.w)').includes(14), 'Vorschlag nennt die laufende Woche');
+  b.w.zwrPropGo(); eq(zrPlanSig(b), ZR_W14, 'Woche wieder wie ohne Rennen'); ok(!b.$('S.plan.some(x => x.zw || x.zwE || x.zwM)'), 'keine Spur des Rennens'); ok(!b.$('zwrSteht(S.p)'), 'Rennwoche steht nicht mehr'); b.noErrors();
+});
+
+test('Zwift-Rennen am Tag eines Straßenevents (nie eingeplant) kommt nicht „neu dazu“: Die laufende Rennwoche bleibt bei einer fremden Änderung stehen', async () => {
+  const a = await zrApp(); a.$(`(() => { S.p.subs = [{id:'r1', ...${ZR_RTF('2027-02-14', 'RTF Nord')}}]; S.d.subs = JSON.parse(JSON.stringify(S.p.subs)); save(); })()`);
+  await zrGeh(a, [{w:14, wd:2}, {w:14, wd:6}], 14, zrTag(14, 0)); const mo = zrPlanSig(a); ok(a.$('!!S.plan[2].zw && !!S.plan[6].sub && !S.plan[6].zw'), 'Mittwoch Rennen, Sonntag Straßenevent: ' + mo);
+  a.setNow(zrTag(14, 2)); a.w.render(); a.page('week'); ok(await a.wenn(() => a.$('S.wk') === 14 && a.$('todayIdx()') === 2), 'Mittwoch');
+  a.$('(() => { for (let i = 0; i < todayIdx(); i++) if (S.plan[i].m > 0) S.done[i] = true; save(); render(); })()'); a.$('cheerShow = null'); a.page('week'); eq(zrPlanSig(a), mo, 'Plan seit Montag unverändert');
+  const plan = () => a.$('JSON.stringify(S.plan)'), p0 = plan(); ok(!a.$('zwrKommt(S.p)'), 'das Rennen am Eventtag kommt nicht neu dazu'); ok(a.$('zwrSteht(S.p)'), 'Rennwoche steht');
+  eq(zrJ(a, 'evWeekDiff(S.p, evClone(S.p)).filter(w => w.w === S.wk)'), [], 'Wochenvergleich ohne Änderung');
+  a.$("zwrNeuOpen(); zwrNeuSet('zmin', '40'); zwrNeuSet('date', '2027-03-10', 1); zwrNeuGo()"); ok(a.$('!!zwrProp'), 'Vorschlag: ' + a.$('zwrMsg')); ok(!zrJ(a, 'zwrProp.weeks.map(w => w.w)').includes(14), 'Vorschlag nennt die laufende Woche nicht');
+  a.w.zwrPropGo(); eq(plan(), p0, 'laufende Woche bytegleich'); a.$('evReplan()'); eq(plan(), p0, 'evReplan lässt die Woche stehen'); a.noErrors();
+});

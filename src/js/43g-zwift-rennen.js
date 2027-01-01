@@ -79,9 +79,27 @@ let zwrFx = null;
 const zwrVorbei = (w, j) => !!zwrFx && zwrFx.w === w && (j < zwrFx.t || !!(S.done && S.done[j]) || !!(S.actual && S.actual[j]));
 /* Kommt in der laufenden Woche ein Rennen von p neu dazu? Ein aktives Rennen ab heute, von dem in S.plan nichts steht: keine Renneinheit und
    keine seinetwegen ersetzte oder verlegte Einheit (zwE, zwM; nach „krank“ fehlt nur die Renneinheit). Nicht gemeint sind Rennen, die ohnehin
-   nicht eingeplant werden (Urlaub, Reise, Long-Ride-Tag ohne „Rennen fahren“). */
+   nicht eingeplant werden (Urlaub, Reise, fester Tag wie der eines Straßenevents, Long-Ride-Tag ohne „Rennen fahren“). */
 function zwrKommt(p){ if (!p || !p.start || !S.plan) return false; const t = todayIdx(), a0 = (S.wk - 1) * 7, ok = p.zwOk || {};
-  return zwrAkt(p).some(s => { const i = absDay(p, s.date) - a0; return i >= t && i <= 6 && !S.plan.some(x => x && ((x.zw && x.sub === s.id) || x.zwE === s.id || x.zwM === s.id)) && !zwrFern(p, s.date) && !(zwrLang(S.plan[i]) && !ok[s.date]); }); }
+  return zwrAkt(p).some(s => { const i = absDay(p, s.date) - a0; return i >= t && i <= 6 && !S.plan.some(x => x && ((x.zw && x.sub === s.id) || x.zwE === s.id || x.zwM === s.id)) && !zwrFern(p, s.date) && !zwrFest(S.plan[i]) && !(zwrLang(S.plan[i]) && !ok[s.date]); }); }
+/* Steht die laufende Rennwoche fest? In S.plan steht mindestens ein eingeplantes Rennen (Renneinheit oder eine seinetwegen ersetzte oder
+   verlegte Einheit), jedes davon ist in p weiter aktiv mit derselben Dauer und Rennform, und es kommt keines neu dazu (zwrKommt). Der Tag eines
+   Rennens lässt sich nicht ändern (nur entfernen und neu eintragen); eine von Hand verlegte Renneinheit zählt deshalb als unverändert. */
+function zwrSteht(p){
+  try { if (!p || !p.start || !S.plan || zwrKommt(p)) return false; const L = zwrAkt(p), M = new Set();
+    for (const x of S.plan) { if (!x) continue; if (x.zwE) M.add(x.zwE); if (x.zwM) M.add(x.zwM);
+      if (x.zw && x.sub) { const s = L.find(q => q.id === x.sub); if (!s || zwrMin(s.min) !== x.zw.min || (ZWR_FORM[s.zf] ? s.zf : 'krit') !== x.zw.zf) return false; M.add(x.sub); } }
+    return M.size > 0 && [...M].every(id => L.some(q => q.id === id)); } catch (e) { elog(e); return false; }
+}
+/* Laufende Woche, wie sie mit dem Plan p1 dasteht (evReplan, evWeekDiff); p0: Plan davor. Steht die Rennwoche fest (zwrSteht), bleibt jeder Tag
+   so, wie er in S.plan steht: Die Woche wurde mit dem damaligen Heute eingeplant, eine Rechnung wie am Montag würde sie umbauen. Neu gerechnet
+   werden nur die Tage, an denen die Änderung von p0 zu p1 selbst etwas verlangt (der Generator liefert für p0 und p1 Verschiedenes, z. B. ein
+   Straßenevent in dieser Woche). In allen anderen Fällen wie bisher: Generator, mit festem Heute, wenn ein Rennen neu dazukommt (zwrJetzt). */
+function zwrWoche(p1, p0){
+  const nw = zwrJetzt(() => genWeek(p1, S.wk), p1); if (!zwrSteht(p1)) return nw;
+  let g0 = null, g1 = null; if (p0 && p0 !== p1) { try { g0 = genWeek({...p0}, S.wk); g1 = genWeek({...p1}, S.wk); } catch (e) { elog(e); g0 = g1 = null; } }
+  return nw.map((y, i) => g0 && g1 && JSON.stringify(g0[i]) !== JSON.stringify(g1[i]) ? y : S.plan[i] || y);
+}
 function zwrJetzt(fn, p, immer){ const v = zwrFx; try { zwrFx = S.p && S.plan && hasStarted(S.p) && (immer || zwrKommt(p || S.p)) ? {w:S.wk, t:todayIdx()} : null; } catch (e) { elog(e); zwrFx = null; } try { return fn(); } finally { zwrFx = v; } }
 const zwrFest = x => !x || x.t === 'test' || !!x.sub || !!x.subPre || /^Eventtag|^Erholung nach dem Event|^Aktivierung|^Deine Zieltour/.test(x.n || '');
 function zwrImPlan(p, s, base){
@@ -248,7 +266,7 @@ function zwrWeg(key, ser){
 }
 function zwrPropGo(){
   const P = zwrProp; if (!P || !S.p) return; evSnap(P.why);
-  S.p = P.p1; evMirror(); evReplan(); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
+  const pAlt = S.p; S.p = P.p1; evMirror(); evReplan(pAlt); try { _psC.clear(); _fpC.clear(); } catch (e) { elog(e); }
   S.log = S.log || []; S.log.unshift({title:'Zwift-Rennen: Plan angepasst', day:-2, text:P.why}); if (S.log.length > 20) S.log.length = 20;
   zwrProp = null; zwrNeu = null; try { analyze(); } catch (e) { elog(e); } save(); render();
 }
