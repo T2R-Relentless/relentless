@@ -280,7 +280,7 @@ async function exeUpload(inp, i, p){
   const w = S.wk, x = S.plan[i]; exeBusy = i; exeErr = null; render();
   try {
     const {a, w:st, hr} = await readRideRaw(f);
-    const zd = {...a, day:dstr(i)}; zwfErkenne(zd, st, hr); const zx = zwfExtra(x, zd); /* F95: Rennen am Tag von Long Ride, Fitness-Check oder Pendeln ist eine Zusatzfahrt */
+    const zd = {...a, day:dstr(i)}; zwfErkenne(zd, st, hr, a.zwfAus); const zx = zwfExtra(x, zd); /* F95: Rennen am Tag von Long Ride, Fitness-Check oder Pendeln ist eine Zusatzfahrt */
     if (zx) exeExtra(Object.defineProperties(zd, {vzSec:{value:a.vzSec, enumerable:false}, vzSer:{value:a.vzSer, enumerable:false}}), st, hr);
     else if (x && x.parts) { if (p == null) p = exePFor(i, a); exePStore(i, p, a, st, hr); } else exeStore(i, a, st, hr);
     S.man = (S.man || []).filter(m => m.id !== a.id); S.man.push({...a, day:dstr(i)}); S.man.sort((p, q) => q.ts.localeCompare(p.ts));

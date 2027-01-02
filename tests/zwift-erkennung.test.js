@@ -180,6 +180,22 @@ test('F95 Echte Importwege: Hochladen, Hochladen an der Einheit, Garmin; Einstie
   for (const ziel of ['man', 'hist']) { const a = await zfApp(W, 1), P = zfPlan(a); fahrt(a, RACE, 1); a.w.localStorage.setItem('relentless.garmin.key', 'TEST'); a.$("S.gm = {mode:'web', ok:true, ids:[]}; S.gmBed = {at:1, v:1}; gmList = async () => [{id:'9', n:__n, ts:iso(0) + 'T17:00:00.000Z', ty:'virtual_ride'}]; gmRide = async g => ({r:{...__r, ty:g.ty}, name:g.n}); save()"); await a.w.gmSync(ziel);
     eq(a.$('Object.values(S.p.zwf || {}).map(z => z.st)'), ziel === 'man' ? ['ja'] : [], ziel); eq(a.$(`(S.${ziel} || []).length`), 1, ziel + ': übernommen'); eq(zfPlan(a), P); if (ziel === 'man') eq(zfV(a), ['entl', 'rennen', 3, 'offen']); a.noErrors(); }
 });
+test('F95 Draußen ohne Positionsdaten: nie markieren, nie fragen; Rolle und virtuell wie bisher', async () => {
+  const W = ['ruhe', 'basis', 'ruhe', 'vo2', 'ruhe', 'long', 'ruhe'], S1 = 'Stadtrennen Race', S2 = 'Runde am Abend', Z = 'Zwift - Race: Crit Club (B)';
+  /* über den ausgedünnten Garmin-Weg (gmRide echt, gmCall ersetzt) */
+  for (const [ty, name, st] of [['road_biking', S1, ''], ['road_biking', S2, ''], ['road_biking', Z, ''], ['cycling', S1, ''], ['', S1, ''], ['', S2, ''], ['', Z, 'ja'], ['', 'Zwift - Watopia', 'frage'], ['virtual_ride', Z, 'ja'], ['virtual_ride', 'Zwift - Watopia', 'frage'], ['indoor_cycling', S1, 'ja']]) {
+    const a = await zfApp(W, 1), P = zfPlan(a), m = (ty || 'ohne Typ') + ' ' + name; a.w.__r = mfRideR(at(2026, 11, 10, 18) / 1000, ZF_RENN(40, 250), name); a.w.__g = {id:'9', n:name, ty}; a.w.localStorage.setItem('relentless.garmin.key', 'TEST');
+    a.$("S.gm = {mode:'web', ok:true, ids:[]}; S.gmBed = {at:1, v:1}; gmList = async () => [{...__g, ts:iso(0) + 'T17:00:00.000Z'}]; gmCall = async () => ({records:{samples:__r.pts.map(q => ({timestamp:new Date(q.t * 1000).toISOString(), power:q.p, heartRate:q.h, distance:q.d, cadence:q.c, altitude:q.a}))}, session:{sport:'cycling'}}); save()"); await a.w.gmSync('man');
+    eq(a.$('S.man.map(x => [x.in, "zwfAus" in JSON.parse(JSON.stringify(x))])'), [[1, false]], m + ': a.in unverändert, nichts Neues gespeichert'); const id = a.$('S.man[0].id'); eq(a.$(`zwfSt('${id}')`), st, m); eq(zfPlan(a), P, m);
+    if (!st) { eq(a.$('S.p.zwf || null'), null, m); ok(!/War das ein Rennen/.test(a.page(null)), m); } a.noErrors();
+  }
+  /* FIT-Untertyp beim Hochladen: 7 Straße, 58 virtuell, 0 ohne Aussage; auch an der Einheit */
+  for (const weg of ['uploadRides(__inp)', 'exeUpload(__inp, 1)']) for (const [sub, st] of [[7, ''], [58, 'ja'], [0, 'ja']]) {
+    const a = await zfApp(W, 1); a.w.__r = mfRideR(at(2026, 11, 10, 18) / 1000, ZF_RENN(40, 250), S1); a.w.__r.pts.forEach(p => { delete p.lat; delete p.lon; }); a.w.__r.ses = [{sport:2, sub}]; a.w.__n = S1;
+    a.$('unpack = async () => ({name:__n, data:new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 0x2E, 0x46, 0x49, 0x54])}); parseFIT = () => __r; window.__inp = {files:[{name:"x.fit", arrayBuffer:async () => new ArrayBuffer(12)}], value:""}'); await a.$(weg);
+    eq(a.$("[S.man[0].in, zwfSt(S.man[0].id)]"), [1, st], weg + ' ' + sub); a.noErrors();
+  }
+});
 test('F95 Harte Einheit mit offener Frage: keine Kürzung; nach „Nein“ nur ein Vorschlag, nie automatisch; ohne Eintrag wie bisher automatisch', async () => {
   const W = ['ruhe', 'vo2', 'thr', 'ruhe', 'ruhe', 'long', 'ruhe'], schwach = [[300, 150, 120], [60, 340, 165], ...Array(14).fill(0).flatMap(() => [[30, 320, 172], [60, 262, 170], [60, 195, 168]]), [120, 130, 140]];
   let a = await zfApp(W, 1); const P = zfPlan(a), id = zfImp(a, 1, schwach, 'Zwift - Watopia'); eq(a.$(`zwfSt('${id}')`), 'frage'); eq(zfPlan(a), P); eq(a.$("(e => [e.adj, (e.acts || []).filter(x => /mfSoften|addRecW|setFtp/.test(x[1])).length])(S.p.exe['1-1'])"), ['', 0], 'keine Kürzung, kein Knopf'); const v0 = a.$("S.p.exe['1-1'].verdict");

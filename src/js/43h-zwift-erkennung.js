@@ -98,9 +98,18 @@ const zwfExtraTxt = x => 'Rennen geschafft. Gönn dir danach Erholung.' + (x && 
 
 /* ----- Erkennen beim Einlesen, vor exeAuto (12, 25, 13) ----- */
 const zwfPlanAm = day => { const q = mfWeekOf(day), v = S.prevPlan; if (!q) return null; return q.w === S.wk ? (S.plan || [])[q.i] || null : v && v.w === q.w && Array.isArray(v.plan) && (!v.pid || v.pid === S.pid) ? v.plan[q.i] || null : null; };
-function zwfErkenne(a, st, hr){
+/* Strenger als a.in, nur für die Erkennung: Eine Fahrt ohne Positionsdaten kann auch draußen gefahren sein. r: eingelesene Fahrt (12, 25).
+   2 = Garmin-Typ oder FIT-Untertyp bekannt und weder Rolle noch virtuell: nie markieren, nie fragen. 1 = kein Typ bekannt, und der Weg
+   liefert keine Positionsdaten: nur mit Namen „Zwift - …“. 0 = wie a.in */
+function zwfAussen(r){
+  const subs = (r.ses || []).map(s => s && s.sub).filter(v => v > 0 && v < 254); /* 0 und ab 254: im FIT-Format ohne Aussage */
+  if (rideIndoorTy(r.ty) || subs.some(v => [5, 6, 58].includes(v))) return 0;
+  return r.ty || subs.length ? 2 : r.ohnePos ? 1 : 0;
+}
+function zwfErkenne(a, st, hr, aus){
   try {
     const p = S.p; if (!p || !p.start || !S.plan || S.step !== 0 || !a || !a.id || !a.in || !a.day || a.day < p.start || a.day > iso(0)) return '';
+    const wo = aus == null ? a.zwfAus : aus; if (wo === 2 || (wo === 1 && !/^zwift - /i.test(a.n || ''))) return '';
     const q = mfWeekOf(a.day), alt = daysAgo(a.day); if (!q || q.w < S.wk - 1) return ''; /* ältere Fahrten: nie nachträglich */
     if (zwfAlle()[a.id]) return zwfSt(a.id);
     const x = zwfPlanAm(a.day), eig = [...(S.plan || []), ...((S.prevPlan && S.prevPlan.plan) || [])].filter(u => u && u.m > 0 && u.t !== 'race').map(u => u.n);

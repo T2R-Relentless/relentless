@@ -116,6 +116,7 @@ function summarize(r, fname){
      GPS-Daten, deshalb zählen auch der FIT-Untertyp (5 Spinning, 6 Indoor, 58 virtuell) und der Garmin-Aktivitätstyp. */
   if (pts.length >= 10 && !pts.some(q => q.lat != null && isFinite(q.lat) && Math.abs(q.lat) <= 90 && !(q.lat === 0 && q.lon === 0))) out.in = 1;
   if (ses.some(s => s && [5, 6, 58].includes(s.sub)) || rideIndoorTy(r.ty)) out.in = 1;
+  Object.defineProperty(out, 'zwfAus', {value:zwfAussen(r), enumerable:false}); /* F95: nur für die Rennerkennung, wird nicht gespeichert */
   if (sHm > 0) out.hmDev = 1;
   /* F54 K1: mittlere Trittfrequenz ohne Rollphasen (Werte über 0) und ohne Ausreißer; nur mit genug Werten (mindestens 5 Minuten) */
   { const C = pts.map(q => q.c).filter(c => c != null && c > 0 && c < 200); if (C.length >= 300 || (C.length >= 20 && C.length >= .3 * pts.length && sec >= 300)) out.cad = Math.round(C.reduce((q, c) => q + c, 0) / C.length); }

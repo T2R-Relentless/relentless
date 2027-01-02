@@ -4743,6 +4743,7 @@ function summarize(r, fname){
      GPS-Daten, deshalb zählen auch der FIT-Untertyp (5 Spinning, 6 Indoor, 58 virtuell) und der Garmin-Aktivitätstyp. */
   if (pts.length >= 10 && !pts.some(q => q.lat != null && isFinite(q.lat) && Math.abs(q.lat) <= 90 && !(q.lat === 0 && q.lon === 0))) out.in = 1;
   if (ses.some(s => s && [5, 6, 58].includes(s.sub)) || rideIndoorTy(r.ty)) out.in = 1;
+  Object.defineProperty(out, 'zwfAus', {value:zwfAussen(r), enumerable:false}); /* F95: nur für die Rennerkennung, wird nicht gespeichert */
   if (sHm > 0) out.hmDev = 1;
   /* F54 K1: mittlere Trittfrequenz ohne Rollphasen (Werte über 0) und ohne Ausreißer; nur mit genug Werten (mindestens 5 Minuten) */
   { const C = pts.map(q => q.c).filter(c => c != null && c > 0 && c < 200); if (C.length >= 300 || (C.length >= 20 && C.length >= .3 * pts.length && sec >= 300)) out.cad = Math.round(C.reduce((q, c) => q + c, 0) / C.length); }
@@ -5069,7 +5070,7 @@ async function exeUpload(inp, i, p){
   const w = S.wk, x = S.plan[i]; exeBusy = i; exeErr = null; render();
   try {
     const {a, w:st, hr} = await readRideRaw(f);
-    const zd = {...a, day:dstr(i)}; zwfErkenne(zd, st, hr); const zx = zwfExtra(x, zd); /* F95: Rennen am Tag von Long Ride, Fitness-Check oder Pendeln ist eine Zusatzfahrt */
+    const zd = {...a, day:dstr(i)}; zwfErkenne(zd, st, hr, a.zwfAus); const zx = zwfExtra(x, zd); /* F95: Rennen am Tag von Long Ride, Fitness-Check oder Pendeln ist eine Zusatzfahrt */
     if (zx) exeExtra(Object.defineProperties(zd, {vzSec:{value:a.vzSec, enumerable:false}, vzSer:{value:a.vzSer, enumerable:false}}), st, hr);
     else if (x && x.parts) { if (p == null) p = exePFor(i, a); exePStore(i, p, a, st, hr); } else exeStore(i, a, st, hr);
     S.man = (S.man || []).filter(m => m.id !== a.id); S.man.push({...a, day:dstr(i)}); S.man.sort((p, q) => q.ts.localeCompare(p.ts));
@@ -10091,7 +10092,7 @@ async function gmRide(g){
   if (!p || !p.records) throw new GmErr('tool', 'Die Fahrt enthält keine Aufzeichnung.');
   const num = v => v == null || v === '' || isNaN(+v) ? null : +v, se = p.session || {}, sp = String(se.sport || '').toLowerCase();
   const pts = (p.records.samples || []).map(q => ({t:q.timestamp ? Date.parse(q.timestamp) / 1000 : null, d:num(q.distance), a:num(q.enhancedAltitude != null ? q.enhancedAltitude : q.altitude), p:num(q.power), h:num(q.heartRate), tc:num(q.temperature), c:num(q.cadence), lat:null, lon:null}));
-  return {r:{pts, ses:p.session ? [{sport:sp.includes('cycling') ? 2 : sp ? 99 : null, sec:num(se.totalTimerTime), km:se.totalDistance != null ? se.totalDistance / 1000 : null, hm:num(se.totalAscent), np:num(se.normalizedPower)}] : [], name:g.n, ty:g.ty}, name:g.n};
+  return {r:{pts, ses:p.session ? [{sport:sp.includes('cycling') ? 2 : sp ? 99 : null, sec:num(se.totalTimerTime), km:se.totalDistance != null ? se.totalDistance / 1000 : null, hm:num(se.totalAscent), np:num(se.normalizedPower)}] : [], name:g.n, ty:g.ty, ohnePos:1}, name:g.n};
 }
 /* Abgleich: hist = Fahrten für die Auswertung beim Einstieg (90 Tage), man = Fahrten im laufenden Plan (42 Tage, mit Bewertung) */
 /* Schon gespeicherte Garmin-Fahrten nachträglich als Rolle kennzeichnen, wenn Garmin sie als Indoor- oder virtuelle Fahrt führt */
@@ -22136,9 +22137,18 @@ const zwfExtraTxt = x => 'Rennen geschafft. Gönn dir danach Erholung.' + (x && 
 
 /* ----- Erkennen beim Einlesen, vor exeAuto (12, 25, 13) ----- */
 const zwfPlanAm = day => { const q = mfWeekOf(day), v = S.prevPlan; if (!q) return null; return q.w === S.wk ? (S.plan || [])[q.i] || null : v && v.w === q.w && Array.isArray(v.plan) && (!v.pid || v.pid === S.pid) ? v.plan[q.i] || null : null; };
-function zwfErkenne(a, st, hr){
+/* Strenger als a.in, nur für die Erkennung: Eine Fahrt ohne Positionsdaten kann auch draußen gefahren sein. r: eingelesene Fahrt (12, 25).
+   2 = Garmin-Typ oder FIT-Untertyp bekannt und weder Rolle noch virtuell: nie markieren, nie fragen. 1 = kein Typ bekannt, und der Weg
+   liefert keine Positionsdaten: nur mit Namen „Zwift - …“. 0 = wie a.in */
+function zwfAussen(r){
+  const subs = (r.ses || []).map(s => s && s.sub).filter(v => v > 0 && v < 254); /* 0 und ab 254: im FIT-Format ohne Aussage */
+  if (rideIndoorTy(r.ty) || subs.some(v => [5, 6, 58].includes(v))) return 0;
+  return r.ty || subs.length ? 2 : r.ohnePos ? 1 : 0;
+}
+function zwfErkenne(a, st, hr, aus){
   try {
     const p = S.p; if (!p || !p.start || !S.plan || S.step !== 0 || !a || !a.id || !a.in || !a.day || a.day < p.start || a.day > iso(0)) return '';
+    const wo = aus == null ? a.zwfAus : aus; if (wo === 2 || (wo === 1 && !/^zwift - /i.test(a.n || ''))) return '';
     const q = mfWeekOf(a.day), alt = daysAgo(a.day); if (!q || q.w < S.wk - 1) return ''; /* ältere Fahrten: nie nachträglich */
     if (zwfAlle()[a.id]) return zwfSt(a.id);
     const x = zwfPlanAm(a.day), eig = [...(S.plan || []), ...((S.prevPlan && S.prevPlan.plan) || [])].filter(u => u && u.m > 0 && u.t !== 'race').map(u => u.n);
