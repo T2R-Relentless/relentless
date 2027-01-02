@@ -60,6 +60,7 @@ const CO_FN = {
   plans:{z:'Unter „Meine Pläne“ legst du mehrere Pläne an und wechselst.'},
   coauto:{z:'Hier stellst du ein, ob der Coach kleine Entlastungen selbst übernimmt.', ok:() => coOn()},
   copu:{z:'Der Coach meldet sich auf Wunsch morgens mit einer Nachricht.', ok:() => coOn()},
+  zwfr:{z:'Ein gefahrenes Zwift-Rennen kannst du an der Fahrt markieren oder die Markierung zurücknehmen.'}, /* F95 */
   zwr:{z:'Zwift-Rennen trägst du unter „Saison und Events“ ein, einmalig oder als Serie.'} /* F91: in jedem Plan */
 };
 /* Ziel eines Verweises: {id (gewählte Kennung), z (Satz), k (Knopftext), a (Aktion aus DYK)} oder null. Ersatz höchstens eine Stufe:
