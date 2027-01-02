@@ -39,6 +39,7 @@ function paProp(A, id){
 /* Vorschlag noch umsetzbar? Gleiche Woche, Tage nicht vorbei, nicht erledigt und seitdem nicht verändert */
 function paLive(pr){
   if (!pr || pr.st !== 'open' || pr.w !== S.wk || !S.plan) return false;
+  { if (pr.id && zwfPropRuht(paExtra(pr.id))) return false; } /* F95: offener Rennvorschlag, Rennen oder offene Frage am selben Tag */
   const a = pr.alts[pr.sel || 0]; return Object.keys(a.d).every(d => +d >= todayIdx() && !S.done[+d] && paSigEq(paSig(S.plan[+d]), pr.base[d]));
 }
 const paExtra = id => (S.p && S.p.extra || {})[id];
@@ -46,6 +47,7 @@ let paEdit = null;
 function paAccept(id, k){
   const e = paExtra(id), pr = e && e.prop; if (!pr) return;
   if (k != null) pr.sel = k;
+  if (pr.st === 'open' && zwfPropRuht(e)) return render(); /* F95: ruht nur */
   if (!paLive(pr)) { pr.st = 'old'; save(); render(); return; }
   const a = pr.alts[pr.sel || 0], ds = Object.keys(a.d).map(Number).sort((x, y) => x - y);
   bkPre('Vor dem Anpassen nach einer Zusatzfahrt');
@@ -64,6 +66,7 @@ function paDecline(id){
 /* Anzeige: Vorschlag mit Begründung, Annehmen / Ablehnen / Anpassen */
 function paUi(e){
   const pr = e && e.prop; if (!pr) return '';
+  if (pr.st === 'open' && zwfPropRuht(e)) return ''; /* F95 */
   if (pr.st === 'open' && !paLive(pr)) return `<p class="p-2.5 text-sm" style="background:var(--panel);border:1px solid var(--line);color:var(--mute)">Vorschlag nicht mehr aktuell: Der Plan hat sich seitdem geändert oder der Tag ist vorbei.</p>`;
   if (pr.st === 'no') return `<p class="p-2.5 text-sm" style="background:var(--panel);border:1px solid var(--line)"><b>Vorschlag abgelehnt.</b> Der Plan bleibt, wie er ist.</p>`;
   if (pr.st === 'undone') return `<p class="p-2.5 text-sm" style="background:var(--panel);border:1px solid var(--line)"><b>Anpassung zurückgenommen.</b> Der Plan läuft wie ursprünglich vorgesehen.</p>`;

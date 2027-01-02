@@ -26,6 +26,7 @@ function aeClean(){ const a = aeSt(), lim = iso(-21); a.L = a.L.filter(e => e &&
 function aeUnitOk(i){
   try {
     const p = S.p, t = todayIdx(); if (!p || !S.plan || S.step !== 0 || !hasStarted(p) || S.wk !== curWeek(p)) return false;
+    if (zwfRuhe(i)) return false; /* F95: erst die Antwort zum Rennen (43h) */
     if (!(i === t || i === t + 1) || i > 6) return false;
     const x = S.plan[i]; if (!x || !(x.m > 0) || ['rest', 'test', 'race'].includes(x.t) || /^(Eventtag|Aktivierung)/.test(x.n || '')) return false;
     if (x.adapted || x.orig || x.feel || x.coSrc || x.moved || x.vOrig || x.ovk || x.wuLen || x.wuAdd || x.both || x.cycMoved || x.held || x.blocked) return false;
@@ -58,11 +59,12 @@ function aeCand(pk, r){
   if (r.id === 'R4b') { const k = (r.mk || []).filter(z => mk.includes(z)); if (k.length >= 2) g = 'mo:' + ['hr', 'hrv', 'sleep'].filter(z => k.includes(z)).join('+'); else if (feel && k.length) g = 'mofeel'; }
   else if (r.id === 'VL4') g = 'vl4';
   else if (r.id === 'R7') {
+    if (zwfTag(iso(-1))) return null; /* F95: Rennen, offene Frage oder „Nein“ gestern: nie automatisch */
     const y = coAt(iso(-1)), yo = y && y.o; if (y && y.x && y.x.moved) return null; /* selbst so verschoben */
     if (r.why === 'over' || r.why === 'extra') g = 'r7' + r.why; else if (r.why === 'hard' && !paHard(yo)) g = 'r7hard';
   } else if (r.id === 'R6') {
     /* Alter nach Fahrtdatum, nicht nach Zeitpunkt der Bewertung (Fachabnahme) */
-    const under = (() => { try { const dy = e => (e.a && e.a.day) || e.day || '', L = Object.values(S.p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict && dy(e)).sort((a, b) => dy(b).localeCompare(dy(a)) || (b.at || 0) - (a.at || 0)); const d = L[0] ? dy(L[0]) : ''; return !!(L[0] && L[0].verdict === 'under' && d <= iso(0) && d >= iso(-3)); } catch (e) { elog(e); return false; } })();
+    const under = (() => { try { const dy = e => (e.a && e.a.day) || e.day || '', L = Object.values(S.p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict && dy(e) && !zwfSt(e.rid)).sort((a, b) => dy(b).localeCompare(dy(a)) || (b.at || 0) - (a.at || 0)); const d = L[0] ? dy(L[0]) : ''; return !!(L[0] && L[0].verdict === 'under' && d <= iso(0) && d >= iso(-3)); } catch (e) { elog(e); return false; } })();
     g = mk.length ? 'r6mo' : feel ? 'r6feel' : under ? 'r6under' : null; /* ohne zweites Zeichen bleibt R6 Vorschlag */
   }
   if (!g) return null;
@@ -108,10 +110,11 @@ function aeCoHeute(day){
   try { const a = S.coach && S.coach.act; return !!(a && a.d === iso(0) && CO_PLAN.includes(a.k) && !(day && day >= iso(0))); } catch (e) { elog(e); return false; }
 }
 function aeSoft(ev, i, src, keep){
+  const zs = zwfSt(ev && ev.rid); if (zs === 'ja' || zs === 'frage' || zwfTagSperrt(dstr(i))) return -1; /* F95: wegen dieser Fahrt und einer weiteren am selben Tag keine Automatik, nach „Nein“ nur der Vorschlag */
   const j = exeSoftIdx(i); if (j < 0) return -1;
   const x = S.plan[j], t = todayIdx(), g = src === 'feel' ? 'softfeel' : 'softunder', k = iso(0) + '|soft|' + dstr(j), so = exeSoftOf(x);
   if (!so) { if (!keep) ev.adj = 'Die nächste harte Einheit ist schon kurz. Der Plan bleibt, wie er ist.'; return -1; } /* ändert sich nichts, wird nichts übernommen */
-  const auto = !aeCoHeute((ev && (ev.day || (ev.a && ev.a.day))) || '') && aeOn() && j <= t + 1 && aeUnitOk(j) && aeCapOk(true) && !aeSt().no.includes(k);
+  const auto = !zs && !aeCoHeute((ev && (ev.day || (ev.a && ev.a.day))) || '') && aeOn() && j <= t + 1 && aeUnitOk(j) && aeCapOk(true) && !aeSt().no.includes(k);
   if (auto) {
     const e = aeApply({i:j, r:'soft', k, g, src:'exe', kind:x.parts ? 'softp' : 'soft', dn:so.dn, mk:() => { exeSoften(j); return S.plan[j]; }});
     if (e) { ev.adj = `Deshalb hat die App „${e.alt}“ am ${DAYS[j]} angepasst: ${aeSoftWas(e.vor[j], so)}. Rückgängig auf Heute.`; ev.aeK = e.k; flashIdx = j; return j; }

@@ -157,7 +157,7 @@ function ppRahmen(titel, inhalt, id, cls){
 /* Vorschlag: Sätze und Beschriftung des einen Knopfs */
 function ppVorTxt(v){
   const T = PP_TYP, h = ppHm;
-  if (v.art === 'entl' && v.lk && v.typ !== 'long') return `Fahr am ${ppTag(v.j)} locker in Zone 2 statt der harten Einheit. Danach läuft der Plan normal weiter.`;
+  if (v.art === 'entl' && v.lk && v.typ !== 'long') return `Fahr am ${ppTag(v.j)} locker in Zone 2 statt der harten Einheit.${zwfVIst(v) ? '' : ' Danach läuft der Plan normal weiter.'}`; /* F95: beim Rennen ohne den zweiten Satz */
   if (v.art === 'entl') return v.typ === 'long' ? `Fahr den Long Ride am ${ppTag(v.j)} etwa ein Viertel kürzer. Danach läuft der Plan normal weiter.` : `Fahr die Einheit am ${ppTag(v.j)} mit weniger Intervallen. Danach läuft der Plan normal weiter.`;
   if (v.art === 'ersatz') return T[v.typ] && T[v.statt] ? `${T[v.typ]} statt ${T[v.statt]} am ${ppTag(v.j)}. Die Zahl der harten Einheiten bleibt gleich.` : '';
   if (v.art === 'woche') return v.von > 0 && v.auf > 0 ? `${v.fw > 0 ? (v.fw === S.wk + 1 ? 'Nächste Woche' : v.fw === S.wk ? 'Diese Woche' : `Woche ${ppN(v.fw, 0)}:`) : v.pw > 0 && v.pw === S.wk ? 'Diese Woche' : 'Nächste Woche'} ${h(v.auf)} statt ${h(v.von)} Std. ${v.gz === 'u60' ? 'Das sind 60 % des Plans, weniger kürzt die App nicht.' : v.gz === 'mit' ? 'Das sind höchstens dreißig Prozent mehr als dein Schnitt der letzten vier Wochen.' : 'Das entspricht dem, was du zuletzt gefahren bist, plus höchstens 10 %.'} Harte Einheiten bleiben, lockere werden kürzer oder entfallen.` : '';
@@ -169,6 +169,7 @@ function ppVorTxt(v){
 /* Was Caden gesehen hat, bevor er vorschlägt: ein Satz in Zahlen. u: Urteil vom Tag des Vorschlags, b: zugehörige Blockbilanz */
 function ppVorAnlass(v, u, b){
   const nw = b && b.von > 0 && b.bis >= b.von ? b.bis - b.von + 1 : PP_K.zWochen;
+  if (zwfVIst(v)) return v.rd === iso(0) ? 'Du bist heute ein Rennen gefahren.' : v.rd === iso(-1) ? 'Du bist gestern ein Rennen gefahren.' : `Du bist am ${DAYS[(new Date(v.rd + 'T12:00:00').getDay() + 6) % 7]} ein Rennen gefahren.`; /* F95 */
   if (v.art === 'entl') return u && u.gr === 'fit' ? 'Deine Fitness ist in 7 Tagen sehr schnell gestiegen. Das kostet Erholung.' : u && u.bp > 0 ? `Deine Belastung liegt diese Woche bei ${ppN(u.bp, 0)} % des Plans.` : 'Deine Belastung liegt deutlich über dem Plan.';
   if (v.art === 'ersatz') return 'Letzte Woche ist eine Schlüsseleinheit ausgefallen.';
   if (v.art === 'woche') return 'In den letzten Wochen sind mehrere Einheiten ausgefallen. Das passiert.';
@@ -200,7 +201,7 @@ function ppVorHtml(v, nurText, check){
   /* Nach angenommenem „+10 %“ und zu viel Belastung oder schnellem Fitness-Anstieg (Urteil von heute): Hinweis auf „Zurücknehmen“, kein zweiter Vorschlag */
   const u = v.st === 'ja' && v.art === 'plus' ? ppU() : null, hz = u && u.pz && u.d === iso(0) ? `<p class="pp-s pp-hz">${esc(ppGrund(u))}</p>` : '';
   if (v.st === 'ja') return `<p class="pp-v"><b>${ca ? 'Ich habe das übernommen:' : 'Übernommen:'}</b> ${esc(t)}</p>${gr}${hz}<div class="pp-kn">${ppKnopf('ghost', 'ppZurueck', 'Zurücknehmen')}${ppZielKn(v, check)}</div>`;
-  return `<p class="pp-v"><b>${ca ? 'Ich schlage vor:' : 'Vorschlag:'}</b> ${esc(t)}</p>${gr}${nurText ? '<p class="pp-s">Dazu gibt es heute schon einen anderen Hinweis. Deshalb steht hier kein Knopf.</p>' : `<p class="pp-s">Du entscheidest. Ohne deine Zustimmung bleibt der Plan, wie er ist.</p><div class="pp-kn">${ppKnopf('btn', 'ppJa', ppKnTxt(v))}${ppKnopf('ghost', 'ppNein', 'Plan so lassen')}${ppZielKn(v, check)}</div>`}`;
+  return `<p class="pp-v"><b>${ca ? 'Ich schlage vor:' : 'Vorschlag:'}</b> ${esc(t)}</p>${gr}${nurText ? '<p class="pp-s">Dazu gibt es heute schon einen anderen Hinweis. Deshalb steht hier kein Knopf.</p>' : `${zwfVIst(v) ? '' : '<p class="pp-s">Du entscheidest. Ohne deine Zustimmung bleibt der Plan, wie er ist.</p>'}<div class="pp-kn">${ppKnopf('btn', 'ppJa', ppKnTxt(v))}${ppKnopf('ghost', 'ppNein', 'Plan so lassen')}${ppZielKn(v, check)}</div>`}`;
 }
 const ppVLive = v => !!v && (typeof v.bis !== 'string' || v.bis >= iso(0));
 /* Abstimmung mit den anderen Hinweisen (P-25), alles von außen gelesen: 2 = ganz still, 1 = nur Text, 0 = frei */
@@ -208,12 +209,13 @@ function ppStill(){
   try {
     if (gapInfo()) return 2;
     if (S.pending) return 1;
-    /* Coach (von außen gelesen, nur während des Aufbaus der Seite gefüllt): R1 ganz still; R2, R10a, R10b und jeder Knopf des Coachs: nur Text */
+    /* Coach (von außen gelesen, nur während des Aufbaus der Seite gefüllt): R1 ganz still; R2, R10a, R10b und jeder Knopf des Coachs, der den Plan ändert (CO_PLAN, 48b): nur Text */
     const cr = typeof coMemo !== 'undefined' && coMemo && coMemo.r && !hsAusL().includes('coach') ? coMemo.r : null;
     if (cr && cr.id === 'R1') return 2;
-    if (cr && (cr.kn || ['R2', 'R10a', 'R10b'].includes(cr.id))) return 1;
+    if (cr && ((cr.kn && !(typeof cr.kn === 'string' && !CO_PLAN.includes(cr.kn))) || ['R2', 'R10a', 'R10b'].includes(cr.id))) return 1;
     const today = iso(0); if (S.ae && Array.isArray(S.ae.L) && S.ae.L.some(e => e && e.d === today && e.st === 'on')) return 1;
     if (ovlCard()) return 1;
+    if (zwfPropLive() || zwfDfxTut() || zwfKarteTut()) return 1; /* F95: ein anderer Knopf ändert den Plan */
   } catch (e) { elog(e); }
   return 0;
 }
@@ -223,7 +225,7 @@ function ppStill(){
 function ppKarte(){
   try {
     if (!ppSt() || !S.plan || !hasStarted(S.p)) return '';
-    const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) ? v0 : null;
+    const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) && !(v0.st === 'offen' && zwfVWeg(v0)) ? v0 : null;
     /* Teil C: Eine angenommene Anpassung der Folgewochen steht nur in der Woche der Annahme auf „Heute“, danach in der Blockbilanz (Wochenrückblick, Plan-Check) */
     const vo = !!v && v.st === 'offen', pz = !!u0 && u0.d === today && !!u0.pz, vj = !!v && v.st === 'ja' && (!((v.art === 'block' || v.art === 'plus') && v.pw > 0 && v.pw !== S.wk) || (v.art === 'plus' && pz)), vz = !!v0 && v0.st === 'zurueck' && v0.zd === today;
     const u = u0 && u0.d === today ? u0 : null, zeile = vz ? 'Änderung zurückgenommen. Der Plan ist wieder wie vorher.' : u && u.st === 'aus' ? ppGrund(u) : '';
@@ -343,13 +345,13 @@ function ppJa(){
   try {
     const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
     if (!ppVLive(v) || !ppTuJa(q, v)) { v.st = 'alt'; save(); return render(); } /* nicht mehr aktuell: nichts ändern */
-    v.st = 'ja'; if (!v.at) v.at = Date.now(); save(); render();
+    v.st = 'ja'; zwfAntwort(v, 'ja'); if (!v.at) v.at = Date.now(); if (zwfVIst(v)) { mfUndo = null; bkUndo = null; } /* F95: ein Rückweg, „Zurücknehmen“ in der Karte; die Sicherung bleibt */ save(); render();
   } catch (e) { elog(e); render(); }
 }
 function ppNein(){
   try {
     const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
-    v.st = 'nein'; if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
+    v.st = 'nein'; zwfAntwort(v, 'nein'); if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
     save(); render();
   } catch (e) { elog(e); render(); }
 }

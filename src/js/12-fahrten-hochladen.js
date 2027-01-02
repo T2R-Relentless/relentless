@@ -116,6 +116,7 @@ function summarize(r, fname){
      GPS-Daten, deshalb zählen auch der FIT-Untertyp (5 Spinning, 6 Indoor, 58 virtuell) und der Garmin-Aktivitätstyp. */
   if (pts.length >= 10 && !pts.some(q => q.lat != null && isFinite(q.lat) && Math.abs(q.lat) <= 90 && !(q.lat === 0 && q.lon === 0))) out.in = 1;
   if (ses.some(s => s && [5, 6, 58].includes(s.sub)) || rideIndoorTy(r.ty)) out.in = 1;
+  Object.defineProperty(out, 'zwfAus', {value:zwfAussen(r), enumerable:false}); /* F95: nur für die Rennerkennung, wird nicht gespeichert */
   if (sHm > 0) out.hmDev = 1;
   /* F54 K1: mittlere Trittfrequenz ohne Rollphasen (Werte über 0) und ohne Ausreißer; nur mit genug Werten (mindestens 5 Minuten) */
   { const C = pts.map(q => q.c).filter(c => c != null && c > 0 && c < 200); if (C.length >= 300 || (C.length >= 20 && C.length >= .3 * pts.length && sec >= 300)) out.cad = Math.round(C.reduce((q, c) => q + c, 0) / C.length); }
@@ -141,7 +142,7 @@ async function uploadRides(inp){
       const a = summarize(r, name), st = streamOf(r), hr = hrHist(r), hw = hrHist(r, 600); if (hw) a.hrW = hw; try { vzAttach(a, r); } catch (e) { elog(e); }
       ekNach((S.hist || []).find(m => m && m.id === a.id), a); const da = S.man.find(m => m.id === a.id); if (da) { ekNach(da, a); upMsg.push([f.name, 'bereits hochgeladen', false]); continue; }
       
-      S.man.push(a); upDays.push(a.day); const ev = exeAuto(a, st, hr); upMsg.push([f.name, `${a.km.toLocaleString('de-DE')} km, ${mm(Math.round(a.sec / 60))}, TSS ${a.tss}${a.est ? ' (geschätzt, keine Leistungsdaten oder kein FTP)' : ''}${ev ? (ev.k && String(ev.k).startsWith('x-') ? `. Als Zusatzfahrt erkannt und ausgewertet${ev.adj ? ', Plan angepasst' : ''}` : `. Bewertet als ${ev.plan}: ${ev.score}/100`) : ''}`, true]);
+      S.man.push(a); upDays.push(a.day); zwfErkenne(a, st, hr); /* F95 */ const ev = exeAuto(a, st, hr); upMsg.push([f.name, `${a.km.toLocaleString('de-DE')} km, ${mm(Math.round(a.sec / 60))}, TSS ${a.tss}${a.est ? ' (geschätzt, keine Leistungsdaten oder kein FTP)' : ''}${ev ? (ev.k && String(ev.k).startsWith('x-') ? `. Als Zusatzfahrt erkannt und ausgewertet${ev.adj ? ', Plan angepasst' : ''}` : zwfOffenE(ev) ? '' : `. Bewertet als ${ev.plan}: ${ev.score}/100`) : ''}`, true]);
     } catch (e) { upMsg.push([f.name, (e && e.message) || 'konnte nicht gelesen werden', false]); }
   }
   S.man = S.man.filter(a => Date.now() - new Date(a.ts) < 42 * 864e5).sort((a, b) => b.ts.localeCompare(a.ts));

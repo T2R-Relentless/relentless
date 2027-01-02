@@ -87,7 +87,7 @@ async function gmRide(g){
   if (!p || !p.records) throw new GmErr('tool', 'Die Fahrt enthält keine Aufzeichnung.');
   const num = v => v == null || v === '' || isNaN(+v) ? null : +v, se = p.session || {}, sp = String(se.sport || '').toLowerCase();
   const pts = (p.records.samples || []).map(q => ({t:q.timestamp ? Date.parse(q.timestamp) / 1000 : null, d:num(q.distance), a:num(q.enhancedAltitude != null ? q.enhancedAltitude : q.altitude), p:num(q.power), h:num(q.heartRate), tc:num(q.temperature), c:num(q.cadence), lat:null, lon:null}));
-  return {r:{pts, ses:p.session ? [{sport:sp.includes('cycling') ? 2 : sp ? 99 : null, sec:num(se.totalTimerTime), km:se.totalDistance != null ? se.totalDistance / 1000 : null, hm:num(se.totalAscent), np:num(se.normalizedPower)}] : [], name:g.n, ty:g.ty}, name:g.n};
+  return {r:{pts, ses:p.session ? [{sport:sp.includes('cycling') ? 2 : sp ? 99 : null, sec:num(se.totalTimerTime), km:se.totalDistance != null ? se.totalDistance / 1000 : null, hm:num(se.totalAscent), np:num(se.normalizedPower)}] : [], name:g.n, ty:g.ty, ohnePos:1}, name:g.n};
 }
 /* Abgleich: hist = Fahrten für die Auswertung beim Einstieg (90 Tage), man = Fahrten im laufenden Plan (42 Tage, mit Bewertung) */
 /* Schon gespeicherte Garmin-Fahrten nachträglich als Rolle kennzeichnen, wenn Garmin sie als Indoor- oder virtuelle Fahrt führt */
@@ -115,7 +115,7 @@ async function gmSync(target, quiet){
           else { S.hist.push({...Object.fromEntries(Object.entries(a).filter(([k, v]) => v == null || typeof v !== 'object')), np:a.np || 0, m1:a.m1 || null, m5:a.m5 || null, m20:a.m20 || null, m60:a.m60 || null}); n++; }
         } else {
           S.man = S.man || []; const da = S.man.find(m => m.id === a.id); if (da) { ekNach(da, a); skip++; }
-          else { const hw = hrHist(r, 600); if (hw) a.hrW = hw; S.man.push(a); mfD.push(a.day); const sv = exeShow, st = streamOf(r), hh = hrHist(r); const e0 = exeAuto(a, st, hh), isX = !!(e0 && String(e0.k || '').startsWith('x-')), e = isX ? null : e0 || gmPrevWeek(a, st, hh); if (e) { nPl++; gmNews.push({k:e.k || exeShow, n:e.plan || e.n, s:e.score, pr:!!(e.pr && e.pr.length)}); } else if (isX) { nX++; gmNews.push({x:e0.id, n:e0.n, pr:!!(e0.pr && e0.pr.length)}); } if (quiet || !e) exeShow = sv; n++; }
+          else { const hw = hrHist(r, 600); if (hw) a.hrW = hw; S.man.push(a); mfD.push(a.day); const sv = exeShow, st = streamOf(r), hh = hrHist(r); zwfErkenne(a, st, hh); /* F95 */ const e0 = exeAuto(a, st, hh), isX = !!(e0 && String(e0.k || '').startsWith('x-')), e = isX ? null : e0 || gmPrevWeek(a, st, hh); if (e) { nPl++; gmNews.push({k:e.k || exeShow, n:e.plan || e.n, s:e.score, pr:!!(e.pr && e.pr.length)}); } else if (isX) { nX++; gmNews.push({x:e0.id, n:e0.n, pr:!!(e0.pr && e0.pr.length)}); } if (quiet || !e) exeShow = sv; n++; }
         }
         seen.add(g.id);
       } catch (e) { if (e instanceof GmErr && e.code !== 'tool') throw e; fail++; }
@@ -216,6 +216,7 @@ function gmPrevWeek(a, st, hr){
     const pw = S.prevPlan; if (!S.p || !pw || !pw.plan || pw.w !== S.wk - 1 || !a || !a.day) return null;
     const base = new Date(S.p.start + 'T12:00:00'), k = [0, 1, 2, 3, 4, 5, 6].find(j => { const d = new Date(base); d.setDate(d.getDate() + (pw.w - 1) * 7 + j); return lstr(d) === a.day; });
     const x = k == null ? null : pw.plan[k]; if (!x || !(x.m > 0) || x.t === 'rest') return null;
+    if (zwfExtra(x, a)) return null; /* F95 */
     const key = pw.w + '-' + k, note = 'Die Fahrt gehört zur Vorwoche. Sie ist bewertet und fließt in deine Form ein, am aktuellen Plan ändert sich dadurch nichts.';
     S.p.exe = S.p.exe || {}; let e;
     if (x.parts) {
@@ -224,10 +225,10 @@ function gmPrevWeek(a, st, hr){
       S.p.exeP = S.p.exeP || {}; const na = S.p.exeP[key] = [...(arr.length ? arr : x.parts.map(() => null))]; na[p] = pe; e = exeCombine(pw.w, k); if (e) { e.plan = x.n; e.x = {t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi}; }
     } else {
       if (S.p.exe[key]) return null;
-      e = exeEval(x, a, st, S.p.ftp, hr); e.adj = note; try { vzKeep(e, a); } catch (er) { elog(er); } S.p.exe[key] = e;
+      e = zwfEval(x, a, st, S.p.ftp, hr); e.adj = note; try { vzKeep(e, a); } catch (er) { elog(er); } S.p.exe[key] = e;
     }
     if (!e) return null;
-    pw.done = {...(pw.done || {})}; if (e.dr >= .6 && e.verdict !== 'wrong') pw.done[k] = true;
+    pw.done = {...(pw.done || {})}; if (e.dr >= .6 && e.verdict !== 'wrong' && zwfErl(x, a)) pw.done[k] = true;
     try { if (S.p.wh && S.p.wh[pw.w]) S.p.wh[pw.w] = {...whSum(S.p, pw.w, pw.plan, pw.done, {}), ...(S.p.wh[pw.w].ak ? {ak:wdAk(pw.w, pw.plan, pw.done)} : {})}; } catch (er) { elog(er); }
     e.k = key; return e;
   } catch (er) { elog(er); return null; }
@@ -236,7 +237,7 @@ function gmPrevWeek(a, st, hr){
 function gmNewsBar(){
   if (!gmNews.length || !S.p || S.step !== 0) return '';
   const l = gmNews[gmNews.length - 1], more = gmNews.length - 1;
-  return `<div class="flex items-center gap-2 text-sm" role="status" style="background:var(--tint);border:1px solid var(--ice);border-left:3px solid var(--teal);padding:8px 10px 8px 12px;margin:10px 16px 0;color:var(--ink)"><span class="min-w-0 flex-1"><b>${l.x ? 'Zusätzliche Fahrt von Garmin:' : 'Neu von Garmin:'}</b> <span data-noi18n>${esc(l.n || 'Fahrt')}</span>${l.s != null ? ` · ${l.s}/100` : ''}${gmNews.some(q => q.pr) ? ' · <b style="color:#b7791f">neue Bestleistung</b>' : ''}${more > 0 ? ` <span style="color:var(--mute)">(+${more} weitere)</span>` : ''}</span><button class="ghost !px-3 !py-1 text-sm" onclick="${l.x ? `gmNews=[];lbOpenRide('${ja(l.x)}')` : `exeShow='${ja(l.k)}';gmNews=[];render()`}">Ansehen</button><button class="text-sm" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);padding:4px 6px;background:none;border:0" aria-label="Hinweis schließen" onclick="gmNews=[];render()">${icX()}</button></div>`;
+  return `<div class="flex items-center gap-2 text-sm" role="status" style="background:var(--tint);border:1px solid var(--ice);border-left:3px solid var(--teal);padding:8px 10px 8px 12px;margin:10px 16px 0;color:var(--ink)"><span class="min-w-0 flex-1"><b>${l.x ? 'Zusätzliche Fahrt von Garmin:' : 'Neu von Garmin:'}</b> <span data-noi18n>${esc(l.n || 'Fahrt')}</span>${l.s != null && !zwfOffenE((S.p.exe || {})[l.k]) ? ` · ${l.s}/100` : ''}${gmNews.some(q => q.pr) ? ' · <b style="color:#b7791f">neue Bestleistung</b>' : ''}${more > 0 ? ` <span style="color:var(--mute)">(+${more} weitere)</span>` : ''}</span><button class="ghost !px-3 !py-1 text-sm" onclick="${l.x ? `gmNews=[];lbOpenRide('${ja(l.x)}')` : `exeShow='${ja(l.k)}';gmNews=[];render()`}">Ansehen</button><button class="text-sm" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);padding:4px 6px;background:none;border:0" aria-label="Hinweis schließen" onclick="gmNews=[];render()">${icX()}</button></div>`;
 }
 
 /* ---------- Gelegentlicher Hinweis: persönlichen Garmin-API-Schlüssel holen ----------

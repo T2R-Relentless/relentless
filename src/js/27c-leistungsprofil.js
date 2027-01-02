@@ -313,7 +313,7 @@ function mmCp(B){
 }
 /* War eine Bestwert-Fahrt maximal? Vollgas markiert, Test/Rennen, hohes Empfinden oder hoher Puls (wie maxEvid in 19-leistungsanalyse) */
 function mmMaxEv(id){
-  try { if (S.allOut && S.allOut[id]) return true; const l = S.lb && S.lb[id]; if (l && (l.t === 'test' || l.t === 'race')) return true;
+  try { if (S.allOut && S.allOut[id]) return true; const l = S.lb && S.lb[id]; if (l && (l.t === 'test' || (l.t === 'race' && !zwfFtp(id) /* F95: Zwift-Rennen senken den FTP nie, maxEvid entscheidet */))) return true;
     const r = [...(S.hist || []), ...(S.man || [])].find(q => q && q.id === id); if (r && typeof maxEvid === 'function' && (maxEvid(r, 'm20') || maxEvid(r, 'm12') || maxEvid(r, 'm7'))) return true; } catch (e) { elog(e); }
   return false;
 }
@@ -323,8 +323,8 @@ function mmFtpEst(B){
   if (cp && cp.ok) { v = Math.round(cp.cp); mode = 'cp'; } else if (v20) { v = v20; mode = 'v20'; }
   if (!v) return null;
   const lo = Math.min(v, v20 || v, Math.round(v * .98)), hi = Math.max(v, v20 || v, Math.round(v * 1.02));
-  const used = [b20, ...[180, 300, 600, 900].map(t => B[mmIx(t)])].filter(Boolean), ev = used.some(b => mmMaxEv(b.id));
-  return {v, mode, cp, v20, b20, lo, hi, ev};
+  const used = [b20, ...[180, 300, 600, 900].map(t => B[mmIx(t)])].filter(Boolean), ev = used.some(b => mmMaxEv(b.id)), evAb = ev && used.some(b => !zwfNurHoch(b.id) && mmMaxEv(b.id)); /* F95: Beleg für einen niedrigeren FTP nie aus einem Zwift-Rennen */
+  return {v, mode, cp, v20, b20, lo, hi, ev, evAb};
 }
 /* Vorschlag: nur bei mehr als 3 % Abweichung. Höher: übernehmen möglich. Niedriger: nur mit Beleg für maximale Anstrengung,
    sonst Hinweis auf einen Fitness-Check (Bestwerte aus Training sind meist keine Maximalwerte). */
@@ -332,7 +332,7 @@ function mmFtpSug(est, cur){
   if (!est || !(cur > 0)) return null; const d = est.v / cur - 1;
   if (Math.abs(d) <= .03) return {k:'ok', d};
   if (d > 0) return {k:'up', d};
-  return est.ev ? {k:'down', d} : {k:'test', d};
+  return (est.evAb === undefined ? est.ev : est.evAb) ? {k:'down', d} : {k:'test', d};
 }
 function mmFtpTake(v){
   v = Math.round(+v); if (!(v >= 50 && v <= 600) || !S.p) return;

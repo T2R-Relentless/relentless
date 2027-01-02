@@ -8,6 +8,7 @@ const ekR1 = v => Math.round(v * 10) / 10 + 0;
 function ekHart(){
   const p = S.p || {}, m = new Map();
   [...Object.values(p.exe || {}), ...Object.values(p.exeP || {}).flat()].forEach(q => { if (q && q.rid && q.x && q.x.t && !EXST.includes(q.x.t)) [q.rid, ...(q.grp || [])].forEach(id => m.set(id, q.x.t)); });
+  Object.keys(zwfAlle()).forEach(id => { if (zwfIst(id)) m.set(id, 'race'); }); /* F95: auch als Zusatzfahrt */
   return m;
 }
 const ekZaehlt = (r, hart) => r.sec >= 3600 && r.dec != null && r.ef > 0 && !(r.tAvg >= 25) && !hart.has(r.id) && hbList(r).length < 2;

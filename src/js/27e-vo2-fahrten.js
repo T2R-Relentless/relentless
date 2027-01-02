@@ -142,7 +142,7 @@ function vo2rRhrHigh(day){
   const a = addD(day, -37), b = addD(day, -8), L = Object.keys(mo).filter(d => d >= a && d <= b).map(d => mo[d].hr).filter(x => x > 0);
   return L.length >= 7 && t.hr >= L.reduce((q, x) => q + x, 0) / L.length + 5;
 }
-const vo2rRace = id => !!((S.allOut && S.allOut[id]) || (S.lb && S.lb[id] && (S.lb[id].t === 'test' || S.lb[id].t === 'race')));
+const vo2rRace = id => !!(zwfIst(id) /* F95 */ || (S.allOut && S.allOut[id]) || (S.lb && S.lb[id] && (S.lb[id].t === 'test' || S.lb[id].t === 'race')));
 
 /* Beim Einlesen bzw. Nachladen einer Fahrt: Rohdaten ablegen (a: {id, day|d, in}) */
 function vo2rKeep(a, r){

@@ -420,13 +420,13 @@ function exeExtra(a, st, hr){
     const i = [0, 1, 2, 3, 4, 5, 6].find(k => dstr(k) === a.day), cur = i != null, ftp = S.p.ftp, hasP = !!(a.np && ftp && !a.est);
     const e = {id:a.id, k:'x-' + a.id, ts:a.ts, day:a.day, w:cur ? S.wk : null, i:cur ? i : null, n:a.n, sec:a.sec, km:a.km, hm:a.hm || 0, tss:a.tss, np:a.np || 0, hasP, ifv:hasP ? Math.round(a.np / ftp * 100) / 100 : null, at:Date.now(), x:null, seen:false};
     try { vzKeep(e, a); } catch (er) { elog(er); }
-    e.cls = xrClass(e); Object.assign(e, xrMarks(e));
+    e.cls = xrClass(e); Object.assign(e, xrMarks(e)); const zs = zwfSt(a.id), zr = zs === 'ja', zk = zr || zwfTagSperrt(a.day); if (zr) e.zw = 1; else if (zk && zs !== 'frage') e.zws = 1; /* F95: Rennen oder offene Frage am selben Tag: kein Vorschlag aus der Zusatzfahrt */
     const msgs = [], P = cur ? (phases(S.p).find(x => S.wk >= x.from && S.wk <= x.to) || {}) : {}, dur = mm(Math.round(a.sec / 60));
     const how = hasP ? `Ø ${Math.round(a.np)} W normalisiert, ${Math.round(e.ifv * 100)} % deines FTP` : a.hrAvg ? `Ø Puls ${a.hrAvg}` : '';
     msgs.push(`${cur ? DAYS[i] : fmt(a.day)}: ${a.km.toLocaleString('de-DE')} km in ${dur}${a.hm >= 200 ? `, ${a.hm.toLocaleString('de-DE')} hm` : ''}, ${XR_CLS[e.cls][0]}${how ? ` (${how})` : ''}. Belastung TSS ${a.tss}${a.est ? ' (geschätzt)' : ''}.`);
     const zp = e.zp, zn = zp ? zp.reduce((q, v) => q + v, 0) : 0;
     if (zp && zn) { const z2 = Math.round(100 * (zp[1] + zp[0]) / zn), hiM = Math.round(zp.slice(3).reduce((q, v) => q + v, 0) / 60); if (e.cls === 'z2' || e.cls === 'rec') msgs.push(`${z2} % der Zeit lagen in Zone 1 bis 2. Genau so baut eine Zusatzfahrt Grundlage auf, ohne dich für die geplanten Einheiten zu ermüden.`); else if (hiM) msgs.push(`${hiM} Min. lagen an oder über der Schwelle (ab 90 % FTP).`); }
-    if (!cur) { msgs.push('Die Fahrt liegt vor dieser Woche. Sie fließt in deine Fitness- und Formkurve ein, am Plan ändert sich nichts.'); e.msgs = msgs; S.p.extra[a.id] = e; xrTrim(); return e; }
+    if (!cur) { if (zr && coFeelAt(a.day) !== 'sick') msgs.push(zwfExtraTxt(null)); msgs.push('Die Fahrt liegt vor dieser Woche. Sie fließt in deine Fitness- und Formkurve ein, am Plan ändert sich nichts.'); e.msgs = msgs; S.p.extra[a.id] = e; xrTrim(); return e; }
     const plan = S.plan, x = plan[i], sick = x && x.feel === 'sick', t = todayIdx(), wt = xrWeekTss(i), pct = wt.planned ? Math.round(100 * wt.act / wt.planned) : 0;
     if (wt.planned) msgs.push(`Damit stehst du diese Woche bei TSS ${wt.act} von geplanten ${wt.planned} (${pct} %).`);
     const nx = xrNextEvent(a.day), dEv = nx ? Math.round((new Date(nx.date + 'T12:00:00') - new Date(a.day + 'T12:00:00')) / 864e5) : 99;
@@ -434,7 +434,8 @@ function exeExtra(a, st, hr){
     const free = j => j > i && j < 7 && j >= t && plan[j] && plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) && plan[j].t !== 'race' && !plan[j].adapted && !plan[j].sub && !/^Eventtag|^Aktivierung/.test(plan[j].n || '');
     if (sick) msgs.push('Du hattest dich für diesen Tag krank eingetragen. Bist du wieder fit, nimm „Krank“ beim Befinden zurück. Mit Fieber bitte nicht fahren, das belastet Herz und Kreislauf.');
     else if (dEv <= 2 && (nx.prio === 'A' || nx.prio === 'B')) msgs.push(`${dEv === 1 ? 'Morgen' : 'Übermorgen'} steht ${esc(nx.name)} an. Ab jetzt nur noch locker und kurz, damit du frisch an den Start gehst.${e.cls === 'hard' || a.sec > 5400 ? ' Diese Fahrt war dafür schon recht fordernd: heute gut essen, viel trinken und früh schlafen.' : ''}`);
-    else if (e.cls === 'hard') {
+    else if (zr) msgs.push(zwfExtraTxt(x, !(S.done || {})[i]));
+    else if (e.cls === 'hard' && !zk) {
       const j = [i + 1, i + 2].find(q => free(q) && HARD.includes(plan[q].t));
       if (j === i + 1) { const o = plan[j], hk = q => plan[q] && (HARD.includes(plan[q].t) || plan[q].t === 'long' || plan[q].t === 'race');
         const k = [j + 1, j + 2, j + 3, j + 4, j + 5].find(q => q < 7 && S.p.avail[q] && plan[q] && !S.done[q] && (plan[q].t === 'rest' || plan[q].t === 'base') && !plan[q].adapted && !plan[q].blocked && !hk(q - 1) && !hk(q + 1) && q - 1 !== j);
@@ -452,7 +453,7 @@ function exeExtra(a, st, hr){
       else if (P.rec || recWk(S.p, S.wk)) msgs.push('Diese Woche ist eine Erholungswoche. Harte Zusatzfahrten bremsen die Erholung, die dich in den nächsten Wochen schneller macht.');
       else if (!adj && j == null) msgs.push('Ein zusätzlicher harter Reiz passt, solange danach ein lockerer Tag folgt. Das ist hier der Fall.');
     }
-    if (!sick && !adj && wt.planned && wt.act > wt.planned * 1.25 && a.tss >= 40 && P.key !== 'taper') {
+    if (!sick && !zk && !adj && wt.planned && wt.act > wt.planned * 1.25 && a.tss >= 40 && P.key !== 'taper') {
       const j = [i + 1, i + 2, i + 3, i + 4, i + 5, i + 6].find(q => free(q) && !HARD.includes(plan[q].t) && plan[q].t !== 'com' && !plan[q].parts && plan[q].m >= 60);
       if (j != null) { const o = plan[j], oz = wkAblWeg(o), cut = Math.min(Math.round(Math.min(a.sec / 60, o.m * .4) / 15) * 15, o.m - 45); if (cut >= 15) {
         const why = `weil du diese Woche schon deutlich mehr gefahren bist als geplant (TSS ${wt.act} von ${wt.planned})`;
@@ -460,7 +461,7 @@ function exeExtra(a, st, hr){
         const A = [mk(cut)]; [15, 30, 45].filter(c => c !== cut && c <= o.m - 45).forEach(c => A.push(mk(c)));
         e.prop = paProp(A, a.id); adj = e.prop.text; aj = j; } }
     }
-    if (!adj && !sick && !(dEv <= 2 && (nx.prio === 'A' || nx.prio === 'B')) && e.cls !== 'hard') msgs.push(wt.planned && wt.act > wt.planned * 1.1 ? 'Du bist diese Woche fleißig über dem Plan. Solange du dich frisch fühlst, ist das zusätzlicher Grundlagenumfang. Werden die Beine schwer, lass die nächste lockere Einheit lieber kürzer.' : 'Passt gut: zusätzlicher Umfang mit wenig Ermüdung. Der Plan bleibt, wie er ist.');
+    if (!adj && !sick && !zk && !(dEv <= 2 && (nx.prio === 'A' || nx.prio === 'B')) && e.cls !== 'hard') msgs.push(wt.planned && wt.act > wt.planned * 1.1 ? 'Du bist diese Woche fleißig über dem Plan. Solange du dich frisch fühlst, ist das zusätzlicher Grundlagenumfang. Werden die Beine schwer, lass die nächste lockere Einheit lieber kürzer.' : 'Passt gut: zusätzlicher Umfang mit wenig Ermüdung. Der Plan bleibt, wie er ist.');
     e.msgs = msgs; e.adj = ''; e.adjDay = -1;
     if (adj) { try { const key = allActs().filter(q => q.day === a.day).map(q => q.id).join('-'); S.handled = [...(S.handled || []), key]; } catch (er) { elog(er); } }
     S.p.extra[a.id] = e; xrTrim(); try { track('zusatzfahrt'); } catch (er) { elog(er); }
@@ -484,8 +485,9 @@ function xrCard(){
 }
 /* Startseite: neue Zusatzfahrt melden */
 function xrHome(){
-  if (!S.p || !hasStarted(S.p)) return ''; const e = xrAll().find(q => q.w === S.wk && q.prop && paLive(q.prop)) || xrAll().find(q => !q.seen && q.w === S.wk); if (!e) return '';
+  if (!S.p || !hasStarted(S.p)) return ''; const e = xrAll().find(q => q.w === S.wk && q.prop && paLive(q.prop)) || xrAll().find(q => !q.seen && q.w === S.wk && zwfSt(q.id) !== 'frage'); if (!e) return '';
   try { if (dfxZeigt(e.id)) return ''; } catch (er) { elog(er); } /* F59: dieselbe Fahrt steht schon in „Deine Fahrt“ (mit Vorschlag) */
+  try { if (e.zw && zwfCoDa() && !coMinAn()) { const f = dfxAkt(); if (f && f.extra && f.e.id === e.id) return ''; } } catch (er) { elog(er); } /* F95: Rennen nur einmal, in „Deine Fahrt“ */
   const c = XR_CLS[e.cls] || XR_CLS.z2;
   return `<section class="panel p-4" style="border-left:4px solid ${esc(c[1])}"><p class="eyebrow">Zusatzfahrt erkannt</p><p class="mt-1 font-semibold"><span data-noi18n>${esc(e.n)}</span> · ${mm(Math.round(e.sec / 60))}, ${XR_CLS[e.cls][0]}</p>${e.prop && paLive(e.prop) ? `<div class="mt-2">${paUi(e)}</div>` : `<p class="mt-1 text-sm">${e.adj ? e.adj : (e.msgs || []).slice(-1)[0] || ''}</p>`}
     <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 !py-1.5 text-sm" onclick="xrOpen='${ja(e.id)}';xrSeen('${ja(e.id)}');goPg('rides')">Auswertung ansehen</button>${e.adj ? `<button class="ghost !px-3 !py-1.5 text-sm" onclick="xrSeen('${ja(e.id)}');xrUndo('${ja(e.id)}')">Zurücknehmen</button>` : ''}${e.prop && paLive(e.prop) ? '' : `<button class="ghost !px-3 !py-1.5 text-sm" onclick="xrSeen('${ja(e.id)}');render()">Ok</button>`}</div></section>`;

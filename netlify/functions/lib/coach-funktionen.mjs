@@ -57,6 +57,7 @@ export const KI_WU_FN = [
   {id:'plans', z:'Meine Pläne: mehrere Pläne anlegen und wechseln (anderes Ziel)'},
   {id:'coauto', z:'Einstellen, ob der Coach kleine Entlastungen selbst übernimmt'},
   {id:'copu', z:'Morgendliche Nachricht des Coachs einrichten (Erinnerung, Benachrichtigung)'},
+  {id:'zwfr', z:'Fahrt als Zwift-Rennen werten oder die Markierung zurücknehmen (gefahrenes Rennen auf der Rolle)'},
   {id:'zwr', z:'Zwift-Rennen im Plan eintragen, einmalig oder als Serie (Rennen auf der Rolle, Rennserie)'}
 ];
 export const KI_WU_FN_IDS = KI_WU_FN.map(f => f.id);

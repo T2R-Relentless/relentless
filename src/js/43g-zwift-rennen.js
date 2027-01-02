@@ -332,7 +332,7 @@ function zwrGrund(p, w, s, x){
   if (z && z.ruhe) return 'ruhe';
   if (!z && zwrLang(x)) return 'long';
   if (z && z.lr) return 'long2';
-  if (zwrAkt(p).some(q => q.id !== s.id && q.date < s.date && zwrWo(p, q.date) === w && !zwrFern(p, q.date))) return 'zwei';
+  if (zwrAkt(p).some(q => q.id !== s.id && q.date < s.date && zwrWo(p, q.date) === w && !zwrFern(p, q.date)) || zwfVorher(p, w, s.date) /* F95: auch das gefahrene */) return 'zwei';
   if (z && z.last) return 'last';
   return zwrSerieN(p, w) >= ZWR_SERIE ? 'serie' : '';
 }
@@ -360,7 +360,7 @@ function zwrRatTxt(k, x, heute){
 /* Zwift-Rennen heute, von dem die App abrät (für Caden: dann kein „Heute ist dein Event“) */
 function zwrRatHeute(){ try { const p = S.p; if (!p || !S.plan || !hasStarted(p)) return false; const a = zwrAbraten(p, S.wk, S.plan, true); return !!a && a.i === todayIdx(); } catch (e) { elog(e); return false; } }
 function zwrAbratenUi(p, w, plan, cur, heute){
-  let a = null; try { a = zwrAbraten(p, w, plan, cur); } catch (e) { elog(e); } if (!a || (heute && a.i !== todayIdx())) return '';
+  let a = null; try { a = zwrAbraten(p, w, plan, cur); } catch (e) { elog(e); } if (!a || (heute && a.i !== todayIdx() && !zwfNahAn(a.s.date))) return ''; /* F95: kurz nach einem gefahrenen Rennen schon vor dem Renntag */
   const lr = a.k === 'long', bl = lr && /^Wochenend-Block/.test((plan[a.i] || {}).n || ''), box = `<div class="p-3 text-sm" style="background:#fff6dc;border-left:3px solid #d9a400"><p><b>Zwift-Rennen am ${DAYS[a.i]}</b></p><p class="mt-1" data-nogl>${zwrRatTxt(a.k, plan[a.i], a.i === todayIdx())}</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3" style="min-height:44px" onclick="zwrAus('${ja(a.s.id)}')">${bl ? 'Block behalten' : lr ? 'Long Ride behalten' : 'Rennen auslassen'}</button><button class="ghost !w-auto !px-3" style="min-height:44px" onclick="zwrTrotz('${ja(a.s.id)}','${a.k}')">${lr ? 'Rennen fahren' : 'Trotzdem fahren'}</button></div></div>`;
   return heute ? `<section class="panel p-3" id="fx-zwrh">${box}</section>` : `<div class="panel p-3 mb-3" id="fx-zwr">${box}</div>`;
 }

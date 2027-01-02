@@ -178,7 +178,7 @@ function ppFahrtenTag(day){
 /* P-2: Minuten, die eine Einheit erfüllen können. Pendelfahrten und Zusatzfahrten (zugeordnet, aber ohne Einheit) zählen nicht. */
 function ppErlMin(day){
   const m = (S.p && S.p.mf) || {}, R = m.r || {}, G = m.g || {};
-  return ppFahrtenTag(day).reduce((a, r) => { let z = R[r.id]; try { const g = mfGid(r.id); if (g && G[g]) z = G[g]; } catch (e) { elog(e); } return z && (z.role === 'commute' || !z.sid) ? a : a + r.sec / 60; }, 0);
+  return ppFahrtenTag(day).reduce((a, r) => { let z = R[r.id]; try { const g = mfGid(r.id); if (g && G[g]) z = G[g]; if (zwfIst(r.id) && (S.p.extra || {})[g || r.id]) return a; /* F95 */ } catch (e) { elog(e); } return z && (z.role === 'commute' || !z.sid) ? a : a + r.sec / 60; }, 0);
 }
 /* P-2: Ausnahmetag (krank, Urlaub, gesperrt) */
 function ppAusnTag(c, w, i){
@@ -211,13 +211,13 @@ function ppAusnJetzt(){
    gm gefahrene Minuten (alle Fahrten des Tages, sonst bei Haken die geplanten), ld Belastung (vzDaily: Leistung, sonst Puls, sonst Empfinden; P-28),
    erl erledigt (P-2), ausn Ausnahmetag, schl Schlüsseleinheit, fahrt Fahrt vorhanden */
 function ppTage(plan, done, w, X){
-  done = done || {};
+  done = done || {}; const er = zwfErsetzt(w, plan, done); /* F95: ausgefallen, aber durch ein Rennen ersetzt */
   return [0, 1, 2, 3, 4, 5, 6].map(i => {
     const c = (plan && plan[i]) || null, x = c && c.ppK ? c : pOrig(plan, i), m = x && x.m > 0 && x.t !== 'rest' ? x.m : 0, day = wkDay(w, i);
     let a = null; try { a = hsTagIst(i, w); } catch (e) { elog(e); }
     const fm = a && a.sec > 0 ? Math.round(a.sec / 60) : 0, dn = !!done[i], gm = fm || (dn ? (c && c.m > 0 ? c.m : m) : 0);
     let ld = X.D[day] > 0 ? X.D[day] : 0; if (!ld && dn && !fm) { try { ld = tss(c && c.m > 0 ? c : x); } catch (e) { elog(e); } }
-    return {i, day, c, x, m, gm, ld, dn, ausn:ppAusnTag(c, w, i), erl:m > 0 && (dn || ppErlMin(day) >= m * PP_K.erlAnt), schl:m > 0 && ppSchl(x), fahrt:fm > 0};
+    return {i, day, c, x, m, gm, ld, dn, ausn:ppAusnTag(c, w, i), erl:m > 0 && (dn || er[i] != null || ppErlMin(day) >= m * PP_K.erlAnt), schl:m > 0 && ppSchl(x), fahrt:fm > 0};
   });
 }
 /* P-29: Tage seit der ersten Fahrt im Plan */
@@ -698,14 +698,15 @@ function ppVerfall(q, X){
   const v = q.v; if (!ppObj(v)) return;
   const eine = v.art === 'entl' || v.art === 'ersatz', x = eine && S.plan ? S.plan[v.j] : null;
   if (v.st === 'offen') {
-    if ((typeof v.bis === 'string' && v.bis < iso(0)) || (v.pw > 0 && v.pw !== S.wk)) v.st = 'alt';
+    if (zwfVWeg(v)) v.st = 'alt'; /* F95 */
+    else if ((typeof v.bis === 'string' && v.bis < iso(0)) || (v.pw > 0 && v.pw !== S.wk)) v.st = 'alt';
     else if (eine && (!x || S.done[v.j] || aeSig(x) !== v.sb || (typeof v.ps === 'string' && !paSigEq(paSig(x), v.ps)))) v.st = 'alt'; /* P-11: geänderte Signatur (paSig; aeSig erfasst zusätzlich Intervalle und Befinden) */
     else if (v.art === 'ersatz') { const pv = S.prevPlan; if (!pv || pv.w !== S.wk - 1 || !Array.isArray(pv.plan) || (ppTage(pv.plan, pv.done, pv.w, X)[v.ai] || {}).erl) v.st = 'alt'; }
   } else if (v.st === 'ja' && ppVLive(v) && !ppJaGilt(v)) v.st = 'alt'; /* nichts mehr da, was sich zurücknehmen ließe (geändert, über die Leiste rückgängig gemacht) */
 }
 /* Kennung des Datenstands (ohne Anführungszeichen, secTxt-fest): Tag, Woche, Plan, Haken, Fahrten und Bewertungen dieser und der letzten Woche */
 function ppSigNow(){
-  const p = S.p, t = [iso(0), S.wk, S.pid || '', wkTag(), p.ftp || 0, (S.man || []).length, (S.hist || []).length, (p.xTests || []).join('+'), (p.vac || []).length, p.sickNext ? p.sickNext.w : 0, S.gapSeen || '', S.ae && Array.isArray(S.ae.L) ? S.ae.L.length : 0, S.prevPlan ? S.prevPlan.w : 0];
+  const p = S.p, t = [iso(0), S.wk, S.pid || '', wkTag(), p.ftp || 0, (S.man || []).length, (S.hist || []).length, (p.xTests || []).join('+'), (p.vac || []).length, p.sickNext ? p.sickNext.w : 0, S.gapSeen || '', S.ae && Array.isArray(S.ae.L) ? S.ae.L.length : 0, S.prevPlan ? S.prevPlan.w : 0, zwfSigT()];
   for (let i = 0; i < 7; i++) {
     const x = S.plan[i] || {}, a = hsTagIst(i, S.wk), b = S.wk > 1 ? hsTagIst(i, S.wk - 1) : null, e = (p.exe || {})[S.wk + '-' + i];
     t.push([x.t || '', x.m || 0, x.adapted ? 1 : 0, x.feel || '', x.ppK ? 1 : 0, x.sickC ? 1 : 0, (S.done || {})[i] ? 1 : 0, (S.blocked || {})[i] ? 1 : 0, a ? Math.round(a.sec) : 0, a ? Math.round(a.tss || 0) : 0, b ? Math.round(b.sec) : 0, e ? e.verdict || '' : '', e ? e.rpe || 0 : 0].join(','));
@@ -743,7 +744,7 @@ function ppRun(anlass){
     }
     /* Kandidaten in der Rangfolge P-24: Entlastung, mehrere Ausfälle, Blockbilanz hinter (Teil C), Ersatz, FTP, +10 % (Teil C) */
     let ers = null;
-    if (frei && r.kand) kand.push(r.kand);
+    if (frei && r.kand && !zwfEntlAus(r.kand)) kand.push(r.kand);
     if (voll) {
       const b = ppObj(q.b[S.wk - 1]) ? q.b[S.wk - 1] : null;
       kand.push(ppMehr(q, X, k), b && b.erg === 'hinter' ? ppBlockHinter(q, b) : null);
@@ -752,8 +753,10 @@ function ppRun(anlass){
     }
     /* P-9: derselbe Reiz kommt in dieser Woche wieder: Zeile statt Vorschlag, einmal */
     if (ers && ers.wieder != null && u.st !== 'vor') { q.bw = S.wk; q.amv = (S.wk - 1) + '-' + ers.i; u = {d:h, an:'ausfall', st:'aus', gr:'wieder', pw:S.wk - 1, ti:ers.i, typ:ers.typ, j:ers.wieder}; }
-    const c = kand.filter(Boolean).sort((a, b) => K.rang.indexOf(a.art) - K.rang.indexOf(b.art))[0] || null;
-    if (c && ppFrei(q, c.art)) {
+    /* F95: Nach einem gefahrenen Zwift-Rennen geht dessen Vorschlag vor, auch beim ersten Lauf und am selben Tag; ein schon offener bleibt stehen */
+    const zk = zwfKand(q), zv = zk && zwfVIst(q.v) && q.v.st === 'offen' && q.v.rid === zk.rid && q.v.j === zk.j;
+    const c = zk ? (zv ? null : zk) : kand.filter(Boolean).sort((a, b) => K.rang.indexOf(a.art) - K.rang.indexOf(b.art))[0] || null;
+    if (c && (zk || ppFrei(q, c.art))) {
       const v = {...c, d:h, st:'offen'}; delete v.P; delete v.P0; delete v.ch; q.v = v;
       if (c.art === 'woche') q.cw = S.wk;
       if (c.art === 'ersatz') { q.bw = S.wk; q.amv = (S.wk - 1) + '-' + c.ai; }
@@ -775,13 +778,13 @@ function ppNach(anlass){ try { if (ppRun(anlass)) render(); } catch (e) { elog(e
 const ppLog = (title, j, text) => { S.log = S.log || []; S.log.unshift({title, day:j, text}); if (S.log.length > 20) S.log.length = 20; };
 /* Vorschlag ausführen. true, wenn der Plan geändert wurde. */
 function ppTuJa(q, v){
-  const p = S.p, j = v.j; if (v.pw > 0 && v.pw !== S.wk) return false;
+  const p = S.p, j = v.j; if ((v.pw > 0 && v.pw !== S.wk) || zwfVWeg(v)) return false;
   if (v.art === 'entl') {
     const x = S.plan[j], lo = !!v.lk && HARD.includes(x ? x.t : ''); if (!x || S.done[j] || x.adapted || aeSig(x) !== v.sb || (!lo && !exeSoftOf(x))) return false;
     if (lo) { /* über 135 % Belastung: die harte Einheit wird zur lockeren Grundlage; „Zurücknehmen“ setzt die Einheit vorher (orig) exakt wieder ein */
       try { bkPre(`Vor dem Entlasten am ${DAYS[j]}`); } catch (e) { elog(e); }
-      S.plan[j] = {...mvEasy(x), st:`Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:'Danach läuft der Plan normal weiter.', ppE:1}; flashIdx = j;
-      ppLog('Plan-Abgleich: Einheit locker', j, `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`);
+      S.plan[j] = {...mvEasy(x), st:zwfVIst(v) ? `Locker in Zone 2 statt „${x.n}“, weil du ein Rennen gefahren bist.` : `Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:zwfVIst(v) ? '' : 'Danach läuft der Plan normal weiter.', ppE:1, ...(zwfVIst(v) ? {zwfR:v.rid} : {})}; flashIdx = j;
+      ppLog('Plan-Abgleich: Einheit locker', j, zwfVIst(v) ? `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Du bist ein Rennen gefahren.` : `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`);
     }
     else if (HARD.includes(x.t)) mfSoften(j); /* vorhandener Weg mit eigenem Schnappschuss, Logbuch und Rückgängig (43d) */
     else { mfSnap(mfL('Einheit gekürzt.', 'Session shortened.')); const old = exeSoften(j); if (!old) return false; ppLog('Plan-Abgleich: Einheit gekürzt', j, `„${old.n}“ am ${DAYS[j]} gekürzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`); }

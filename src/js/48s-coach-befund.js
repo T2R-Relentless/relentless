@@ -363,7 +363,7 @@ function cbfSchl(D){
   const p = D.p, out = [], rat = cbfRat, ill = f => ['sick', 'neck', 'inj'].includes(f), schon = d => { const z = sickStrPause(d); return !!(z && z.lv === 'sick'); }, da = new Set(Object.values(p.exe || {}).filter(e => e && !e.tg).map(dfxTag)); let n = 0, k = 0, rest = 0, alt = '', tg = 0;
   for (let j = 1; j <= 14; j++) {
     const d = iso(-j), a = coAt(d); if (!a || (p.startDate && d < p.startDate)) continue; tg = j; if (!a.o || !(a.o.m > 0) || a.o.t === 'rest' || a.o.t === 'com' || a.blk || a.o.blocked || vacOn(p, d) || ill(a.x && a.x.feel) || schon(d) || rat(d)) continue;
-    const s = CBF_KEY.includes(a.o.t), fehlt = !a.done && !da.has(d); if (s) n++; if (fehlt) { if (s) { k++; alt = alt || a.o.n; } else rest++; }
+    const s = CBF_KEY.includes(a.o.t), fehlt = !a.done && !da.has(d) && !zwfErsatzTag(d); if (s) n++; if (fehlt) { if (s) { k++; alt = alt || a.o.n; } else rest++; }
   }
   if (k >= 2 && n >= 3 && tg >= 7) out.push(cbfB('schl', 'miss', {v:{k, n, tg, alt:cbfTi(alt)}, w:k + '/' + n, nur:k > rest ? [0, 1] : [0]}));
   return out;
