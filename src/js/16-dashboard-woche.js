@@ -180,7 +180,7 @@ function impact(){
   const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, KEY = ['long','sst','thr','vo2'], sm = (a, f) => a.reduce((q, x) => q + f(x), 0);
   let rem = 0, lost = 0, lostMin = 0, lostC = 0, gain = 0, gainM = 0, W = [], keys = [], crit = false, cmp = null;
   for (let w = S.wk; w <= tot; w++) {
-    const a1 = w === S.wk ? S.plan : genWeek(p, w), a = a1.map(impOhne).map(ppOhne) /* F90: mit Zustimmung angepasste Einheiten sind das neue Soll, kein Verlust (46c) */, b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
+    const a1 = w === S.wk ? S.plan : genWeek(p, w), a = a1.map(impOhne).map(ppOhne) /* F90: mit Zustimmung angepasste Einheiten sind das neue Soll, kein Verlust (46c) */, b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (a[i] && a[i].zwfR) || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
     const bt = sm(b, tss), at = sm(a, tss), bk = b.filter(x => KEY.includes(x.t)).length, ak = a.filter(x => KEY.includes(x.t)).length, f = P.key === 'peak' ? 1.5 : 1;
     rem += bt;
     if (bt !== at || bk !== ak) { lost += (bt - at) * f; lostMin += sm(b, x => x.m) - sm(a, x => x.m); lostC += (bt - sm(a.map((x, i) => impKrankX(x) ? b[i] : x), tss)) * f; W.push(w); if (bk > ak) { keys.push({w, c: bk - ak, lr: b.filter(x => x.t === 'long').length > a.filter(x => x.t === 'long').length}); /* lr: nur für die Anzeige (F47) */ if (P.key === 'peak' || P.key === 'taper') crit = true; } }
@@ -269,7 +269,7 @@ const impHm = m => { const a = Math.round(Math.abs(m)); return `${Math.floor(a /
 function impBal(){
   try {
     const p = S.p; if (!p || !Array.isArray(S.plan) || !hasStarted(p)) return null;
-    const t = todayIdx(), a = S.plan.map(impOhne), b = genWeek(p, S.wk, true).map((x, i) => i < t || (i === t && a[i] && a[i].kept) ? a[i] : x), sm = L => L.reduce((q, x) => q + (x && x.m > 0 ? x.m : 0), 0);
+    const t = todayIdx(), a = S.plan.map(impOhne), b = genWeek(p, S.wk, true).map((x, i) => i < t || (a[i] && a[i].zwfR) || (i === t && a[i] && a[i].kept) ? a[i] : x), sm = L => L.reduce((q, x) => q + (x && x.m > 0 ? x.m : 0), 0);
     /* F90 (46c): Mit Zustimmung gekürzte oder verlängerte Einheiten sind das neue Soll. pp = Minuten, um die der Plan-Abgleich offene Tage geändert hat */
     const pp = S.plan.reduce((q, x, i) => q + (x && (x.ppK || x.ppP) && !(i < t || (i === t && a[i] && a[i].kept)) ? sm([ppOhne(x)]) - (x.m > 0 ? x.m : 0) : 0), 0);
     const soll = sm(b) - pp, ist = sm(a), cut = Math.max(0, soll - ist), untD = []; let done = 0, gap = 0, open = 0, unt = 0;

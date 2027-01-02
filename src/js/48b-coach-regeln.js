@@ -67,7 +67,7 @@ function coRule(pk){
   const f = pk.form;
   if (f && f.frische != null && dt >= 84 && !I.lucke && !I.rec && HARD.includes(e.t) && !I.xAd && (f.frische < -30 || (f.frische < -25 && (pk.morgen.n > 0 || pk.befinden === 'tired' || I.lastUnder)))) return R('R6', 'easy');
   /* R7: harter Vortag, heute hart */
-  if (yd.hard && HARD.includes(e.t) && !I.xAd) return yd.prop ? R('R7p', null, {why:yd.hard}) : R('R7', 'easy', {why:yd.hard});
+  if (yd.hard && HARD.includes(e.t) && !I.xAd) return yd.prop ? R('R7p', null, {why:yd.hard, ...(yd.zwf ? {zwf:yd.zwf} : {})}) : R('R7', 'easy', {why:yd.hard});
   /* R8: Hitze ab 28 °C vor harter/langer Einheit oder Check */
   if (w && w.src === 'api' && I.wxOk && w.tmax >= HEAT_T && (e.hart || e.lang || e.test)) return R('R8', 'mv', {wx:true});
   /* R9: Kälte oder Nässe bei Kälte, draußen: nur Hinweis */

@@ -83,8 +83,8 @@ function dfxFall(d){
     .sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
   const X = Object.values(p.extra || {}).filter(x => x && x.day === d && x.sec >= DFX_MIN && (x.sec >= DFX_XMIN || ['hard', 'tempo'].includes(x.cls)))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
-  if (E.length) { const [k, e] = E[0]; return {d, k, e, extra:false, zus:X.length, nodata:e.verdict === 'nodata' || (!e.hasP && !e.hrAvg && !e.hr), fest:['test', 'race'].includes(e.x.t)}; }
-  if (X.length) { const x = X[0]; return {d, k:'x-' + x.id, e:x, extra:true, zus:X.length - 1, nodata:!x.hasP && !dfxXHr(x), fest:false}; }
+  if (E.length) { const [k, e] = E[0]; return {d, k, e, extra:false, zus:X.length, nodata:e.verdict === 'nodata' || (!e.hasP && !e.hrAvg && !e.hr), fest:['test', 'race'].includes(e.x.t) || zwfSperrt(e.rid)}; /* F95: auch bei offener Frage */ }
+  if (X.length) { const x = X[0]; return {d, k:'x-' + x.id, e:x, extra:true, zus:X.length - 1, nodata:!x.hasP && !dfxXHr(x), fest:zwfSperrt(x.id)}; }
   return null;
 }
 /* Aktuelle Karte: die neueste Fahrt bis gestern; 2–3 Tage alt nur, wenn sie seit gestern eingelesen wurde (FA-6) */

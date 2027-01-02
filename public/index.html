@@ -6401,7 +6401,7 @@ function impact(){
   const p = S.p, ph = phases(p), tot = ph[ph.length-1].to, KEY = ['long','sst','thr','vo2'], sm = (a, f) => a.reduce((q, x) => q + f(x), 0);
   let rem = 0, lost = 0, lostMin = 0, lostC = 0, gain = 0, gainM = 0, W = [], keys = [], crit = false, cmp = null;
   for (let w = S.wk; w <= tot; w++) {
-    const a1 = w === S.wk ? S.plan : genWeek(p, w), a = a1.map(impOhne).map(ppOhne) /* F90: mit Zustimmung angepasste Einheiten sind das neue Soll, kein Verlust (46c) */, b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
+    const a1 = w === S.wk ? S.plan : genWeek(p, w), a = a1.map(impOhne).map(ppOhne) /* F90: mit Zustimmung angepasste Einheiten sind das neue Soll, kein Verlust (46c) */, b = (g => w === S.wk && hasStarted(p) ? g.map((x, i) => i < todayIdx() || (a[i] && a[i].zwfR) || (i === todayIdx() && a[i] && a[i].kept) ? a[i] : x) : g)(genWeek(p, w, true)), P = ph.find(x => w >= x.from && w <= x.to);
     const bt = sm(b, tss), at = sm(a, tss), bk = b.filter(x => KEY.includes(x.t)).length, ak = a.filter(x => KEY.includes(x.t)).length, f = P.key === 'peak' ? 1.5 : 1;
     rem += bt;
     if (bt !== at || bk !== ak) { lost += (bt - at) * f; lostMin += sm(b, x => x.m) - sm(a, x => x.m); lostC += (bt - sm(a.map((x, i) => impKrankX(x) ? b[i] : x), tss)) * f; W.push(w); if (bk > ak) { keys.push({w, c: bk - ak, lr: b.filter(x => x.t === 'long').length > a.filter(x => x.t === 'long').length}); /* lr: nur für die Anzeige (F47) */ if (P.key === 'peak' || P.key === 'taper') crit = true; } }
@@ -6490,7 +6490,7 @@ const impHm = m => { const a = Math.round(Math.abs(m)); return `${Math.floor(a /
 function impBal(){
   try {
     const p = S.p; if (!p || !Array.isArray(S.plan) || !hasStarted(p)) return null;
-    const t = todayIdx(), a = S.plan.map(impOhne), b = genWeek(p, S.wk, true).map((x, i) => i < t || (i === t && a[i] && a[i].kept) ? a[i] : x), sm = L => L.reduce((q, x) => q + (x && x.m > 0 ? x.m : 0), 0);
+    const t = todayIdx(), a = S.plan.map(impOhne), b = genWeek(p, S.wk, true).map((x, i) => i < t || (a[i] && a[i].zwfR) || (i === t && a[i] && a[i].kept) ? a[i] : x), sm = L => L.reduce((q, x) => q + (x && x.m > 0 ? x.m : 0), 0);
     /* F90 (46c): Mit Zustimmung gekürzte oder verlängerte Einheiten sind das neue Soll. pp = Minuten, um die der Plan-Abgleich offene Tage geändert hat */
     const pp = S.plan.reduce((q, x, i) => q + (x && (x.ppK || x.ppP) && !(i < t || (i === t && a[i] && a[i].kept)) ? sm([ppOhne(x)]) - (x.m > 0 ? x.m : 0) : 0), 0);
     const soll = sm(b) - pp, ist = sm(a), cut = Math.max(0, soll - ist), untD = []; let done = 0, gap = 0, open = 0, unt = 0;
@@ -21933,7 +21933,7 @@ function zwrGrund(p, w, s, x){
   if (z && z.ruhe) return 'ruhe';
   if (!z && zwrLang(x)) return 'long';
   if (z && z.lr) return 'long2';
-  if (zwrAkt(p).some(q => q.id !== s.id && q.date < s.date && zwrWo(p, q.date) === w && !zwrFern(p, q.date))) return 'zwei';
+  if (zwrAkt(p).some(q => q.id !== s.id && q.date < s.date && zwrWo(p, q.date) === w && !zwrFern(p, q.date)) || zwfVorher(p, w, s.date) /* F95: auch das gefahrene */) return 'zwei';
   if (z && z.last) return 'last';
   return zwrSerieN(p, w) >= ZWR_SERIE ? 'serie' : '';
 }
@@ -21961,7 +21961,7 @@ function zwrRatTxt(k, x, heute){
 /* Zwift-Rennen heute, von dem die App abrät (für Caden: dann kein „Heute ist dein Event“) */
 function zwrRatHeute(){ try { const p = S.p; if (!p || !S.plan || !hasStarted(p)) return false; const a = zwrAbraten(p, S.wk, S.plan, true); return !!a && a.i === todayIdx(); } catch (e) { elog(e); return false; } }
 function zwrAbratenUi(p, w, plan, cur, heute){
-  let a = null; try { a = zwrAbraten(p, w, plan, cur); } catch (e) { elog(e); } if (!a || (heute && a.i !== todayIdx())) return '';
+  let a = null; try { a = zwrAbraten(p, w, plan, cur); } catch (e) { elog(e); } if (!a || (heute && a.i !== todayIdx() && !zwfNahAn(a.s.date))) return ''; /* F95: kurz nach einem gefahrenen Rennen schon vor dem Renntag */
   const lr = a.k === 'long', bl = lr && /^Wochenend-Block/.test((plan[a.i] || {}).n || ''), box = `<div class="p-3 text-sm" style="background:#fff6dc;border-left:3px solid #d9a400"><p><b>Zwift-Rennen am ${DAYS[a.i]}</b></p><p class="mt-1" data-nogl>${zwrRatTxt(a.k, plan[a.i], a.i === todayIdx())}</p><div class="mt-2 flex flex-wrap gap-2"><button class="btn !w-auto !px-3" style="min-height:44px" onclick="zwrAus('${ja(a.s.id)}')">${bl ? 'Block behalten' : lr ? 'Long Ride behalten' : 'Rennen auslassen'}</button><button class="ghost !w-auto !px-3" style="min-height:44px" onclick="zwrTrotz('${ja(a.s.id)}','${a.k}')">${lr ? 'Rennen fahren' : 'Trotzdem fahren'}</button></div></div>`;
   return heute ? `<section class="panel p-3" id="fx-zwrh">${box}</section>` : `<div class="panel p-3 mb-3" id="fx-zwr">${box}</div>`;
 }
@@ -23272,7 +23272,7 @@ function ppFahrtenTag(day){
 /* P-2: Minuten, die eine Einheit erfüllen können. Pendelfahrten und Zusatzfahrten (zugeordnet, aber ohne Einheit) zählen nicht. */
 function ppErlMin(day){
   const m = (S.p && S.p.mf) || {}, R = m.r || {}, G = m.g || {};
-  return ppFahrtenTag(day).reduce((a, r) => { let z = R[r.id]; try { const g = mfGid(r.id); if (g && G[g]) z = G[g]; } catch (e) { elog(e); } return z && (z.role === 'commute' || !z.sid) ? a : a + r.sec / 60; }, 0);
+  return ppFahrtenTag(day).reduce((a, r) => { let z = R[r.id]; try { const g = mfGid(r.id); if (g && G[g]) z = G[g]; if (zwfIst(r.id) && (S.p.extra || {})[g || r.id]) return a; /* F95 */ } catch (e) { elog(e); } return z && (z.role === 'commute' || !z.sid) ? a : a + r.sec / 60; }, 0);
 }
 /* P-2: Ausnahmetag (krank, Urlaub, gesperrt) */
 function ppAusnTag(c, w, i){
@@ -23305,13 +23305,13 @@ function ppAusnJetzt(){
    gm gefahrene Minuten (alle Fahrten des Tages, sonst bei Haken die geplanten), ld Belastung (vzDaily: Leistung, sonst Puls, sonst Empfinden; P-28),
    erl erledigt (P-2), ausn Ausnahmetag, schl Schlüsseleinheit, fahrt Fahrt vorhanden */
 function ppTage(plan, done, w, X){
-  done = done || {};
+  done = done || {}; const er = zwfErsetzt(w, plan, done); /* F95: ausgefallen, aber durch ein Rennen ersetzt */
   return [0, 1, 2, 3, 4, 5, 6].map(i => {
     const c = (plan && plan[i]) || null, x = c && c.ppK ? c : pOrig(plan, i), m = x && x.m > 0 && x.t !== 'rest' ? x.m : 0, day = wkDay(w, i);
     let a = null; try { a = hsTagIst(i, w); } catch (e) { elog(e); }
     const fm = a && a.sec > 0 ? Math.round(a.sec / 60) : 0, dn = !!done[i], gm = fm || (dn ? (c && c.m > 0 ? c.m : m) : 0);
     let ld = X.D[day] > 0 ? X.D[day] : 0; if (!ld && dn && !fm) { try { ld = tss(c && c.m > 0 ? c : x); } catch (e) { elog(e); } }
-    return {i, day, c, x, m, gm, ld, dn, ausn:ppAusnTag(c, w, i), erl:m > 0 && (dn || ppErlMin(day) >= m * PP_K.erlAnt), schl:m > 0 && ppSchl(x), fahrt:fm > 0};
+    return {i, day, c, x, m, gm, ld, dn, ausn:ppAusnTag(c, w, i), erl:m > 0 && (dn || er[i] != null || ppErlMin(day) >= m * PP_K.erlAnt), schl:m > 0 && ppSchl(x), fahrt:fm > 0};
   });
 }
 /* P-29: Tage seit der ersten Fahrt im Plan */
@@ -23792,14 +23792,15 @@ function ppVerfall(q, X){
   const v = q.v; if (!ppObj(v)) return;
   const eine = v.art === 'entl' || v.art === 'ersatz', x = eine && S.plan ? S.plan[v.j] : null;
   if (v.st === 'offen') {
-    if ((typeof v.bis === 'string' && v.bis < iso(0)) || (v.pw > 0 && v.pw !== S.wk)) v.st = 'alt';
+    if (zwfVWeg(v)) v.st = 'alt'; /* F95 */
+    else if ((typeof v.bis === 'string' && v.bis < iso(0)) || (v.pw > 0 && v.pw !== S.wk)) v.st = 'alt';
     else if (eine && (!x || S.done[v.j] || aeSig(x) !== v.sb || (typeof v.ps === 'string' && !paSigEq(paSig(x), v.ps)))) v.st = 'alt'; /* P-11: geänderte Signatur (paSig; aeSig erfasst zusätzlich Intervalle und Befinden) */
     else if (v.art === 'ersatz') { const pv = S.prevPlan; if (!pv || pv.w !== S.wk - 1 || !Array.isArray(pv.plan) || (ppTage(pv.plan, pv.done, pv.w, X)[v.ai] || {}).erl) v.st = 'alt'; }
   } else if (v.st === 'ja' && ppVLive(v) && !ppJaGilt(v)) v.st = 'alt'; /* nichts mehr da, was sich zurücknehmen ließe (geändert, über die Leiste rückgängig gemacht) */
 }
 /* Kennung des Datenstands (ohne Anführungszeichen, secTxt-fest): Tag, Woche, Plan, Haken, Fahrten und Bewertungen dieser und der letzten Woche */
 function ppSigNow(){
-  const p = S.p, t = [iso(0), S.wk, S.pid || '', wkTag(), p.ftp || 0, (S.man || []).length, (S.hist || []).length, (p.xTests || []).join('+'), (p.vac || []).length, p.sickNext ? p.sickNext.w : 0, S.gapSeen || '', S.ae && Array.isArray(S.ae.L) ? S.ae.L.length : 0, S.prevPlan ? S.prevPlan.w : 0];
+  const p = S.p, t = [iso(0), S.wk, S.pid || '', wkTag(), p.ftp || 0, (S.man || []).length, (S.hist || []).length, (p.xTests || []).join('+'), (p.vac || []).length, p.sickNext ? p.sickNext.w : 0, S.gapSeen || '', S.ae && Array.isArray(S.ae.L) ? S.ae.L.length : 0, S.prevPlan ? S.prevPlan.w : 0, zwfSigT()];
   for (let i = 0; i < 7; i++) {
     const x = S.plan[i] || {}, a = hsTagIst(i, S.wk), b = S.wk > 1 ? hsTagIst(i, S.wk - 1) : null, e = (p.exe || {})[S.wk + '-' + i];
     t.push([x.t || '', x.m || 0, x.adapted ? 1 : 0, x.feel || '', x.ppK ? 1 : 0, x.sickC ? 1 : 0, (S.done || {})[i] ? 1 : 0, (S.blocked || {})[i] ? 1 : 0, a ? Math.round(a.sec) : 0, a ? Math.round(a.tss || 0) : 0, b ? Math.round(b.sec) : 0, e ? e.verdict || '' : '', e ? e.rpe || 0 : 0].join(','));
@@ -23837,7 +23838,7 @@ function ppRun(anlass){
     }
     /* Kandidaten in der Rangfolge P-24: Entlastung, mehrere Ausfälle, Blockbilanz hinter (Teil C), Ersatz, FTP, +10 % (Teil C) */
     let ers = null;
-    if (frei && r.kand) kand.push(r.kand);
+    if (frei && r.kand && !zwfEntlAus(r.kand)) kand.push(r.kand);
     if (voll) {
       const b = ppObj(q.b[S.wk - 1]) ? q.b[S.wk - 1] : null;
       kand.push(ppMehr(q, X, k), b && b.erg === 'hinter' ? ppBlockHinter(q, b) : null);
@@ -23846,8 +23847,10 @@ function ppRun(anlass){
     }
     /* P-9: derselbe Reiz kommt in dieser Woche wieder: Zeile statt Vorschlag, einmal */
     if (ers && ers.wieder != null && u.st !== 'vor') { q.bw = S.wk; q.amv = (S.wk - 1) + '-' + ers.i; u = {d:h, an:'ausfall', st:'aus', gr:'wieder', pw:S.wk - 1, ti:ers.i, typ:ers.typ, j:ers.wieder}; }
-    const c = kand.filter(Boolean).sort((a, b) => K.rang.indexOf(a.art) - K.rang.indexOf(b.art))[0] || null;
-    if (c && ppFrei(q, c.art)) {
+    /* F95: Nach einem gefahrenen Zwift-Rennen geht dessen Vorschlag vor, auch beim ersten Lauf und am selben Tag; ein schon offener bleibt stehen */
+    const zk = zwfKand(q), zv = zk && zwfVIst(q.v) && q.v.st === 'offen' && q.v.rid === zk.rid && q.v.j === zk.j;
+    const c = zk ? (zv ? null : zk) : kand.filter(Boolean).sort((a, b) => K.rang.indexOf(a.art) - K.rang.indexOf(b.art))[0] || null;
+    if (c && (zk || ppFrei(q, c.art))) {
       const v = {...c, d:h, st:'offen'}; delete v.P; delete v.P0; delete v.ch; q.v = v;
       if (c.art === 'woche') q.cw = S.wk;
       if (c.art === 'ersatz') { q.bw = S.wk; q.amv = (S.wk - 1) + '-' + c.ai; }
@@ -23869,13 +23872,13 @@ function ppNach(anlass){ try { if (ppRun(anlass)) render(); } catch (e) { elog(e
 const ppLog = (title, j, text) => { S.log = S.log || []; S.log.unshift({title, day:j, text}); if (S.log.length > 20) S.log.length = 20; };
 /* Vorschlag ausführen. true, wenn der Plan geändert wurde. */
 function ppTuJa(q, v){
-  const p = S.p, j = v.j; if (v.pw > 0 && v.pw !== S.wk) return false;
+  const p = S.p, j = v.j; if ((v.pw > 0 && v.pw !== S.wk) || zwfVWeg(v)) return false;
   if (v.art === 'entl') {
     const x = S.plan[j], lo = !!v.lk && HARD.includes(x ? x.t : ''); if (!x || S.done[j] || x.adapted || aeSig(x) !== v.sb || (!lo && !exeSoftOf(x))) return false;
     if (lo) { /* über 135 % Belastung: die harte Einheit wird zur lockeren Grundlage; „Zurücknehmen“ setzt die Einheit vorher (orig) exakt wieder ein */
       try { bkPre(`Vor dem Entlasten am ${DAYS[j]}`); } catch (e) { elog(e); }
-      S.plan[j] = {...mvEasy(x), st:`Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:'Danach läuft der Plan normal weiter.', ppE:1}; flashIdx = j;
-      ppLog('Plan-Abgleich: Einheit locker', j, `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`);
+      S.plan[j] = {...mvEasy(x), st:zwfVIst(v) ? `Locker in Zone 2 statt „${x.n}“, weil du ein Rennen gefahren bist.` : `Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:'Danach läuft der Plan normal weiter.', ppE:1, ...(zwfVIst(v) ? {zwfR:v.rid} : {})}; flashIdx = j;
+      ppLog('Plan-Abgleich: Einheit locker', j, zwfVIst(v) ? `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Du bist ein Rennen gefahren.` : `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`);
     }
     else if (HARD.includes(x.t)) mfSoften(j); /* vorhandener Weg mit eigenem Schnappschuss, Logbuch und Rückgängig (43d) */
     else { mfSnap(mfL('Einheit gekürzt.', 'Session shortened.')); const old = exeSoften(j); if (!old) return false; ppLog('Plan-Abgleich: Einheit gekürzt', j, `„${old.n}“ am ${DAYS[j]} gekürzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`); }
@@ -24122,6 +24125,7 @@ function ppVorTxt(v){
 /* Was Caden gesehen hat, bevor er vorschlägt: ein Satz in Zahlen. u: Urteil vom Tag des Vorschlags, b: zugehörige Blockbilanz */
 function ppVorAnlass(v, u, b){
   const nw = b && b.von > 0 && b.bis >= b.von ? b.bis - b.von + 1 : PP_K.zWochen;
+  if (zwfVIst(v)) return v.rd === iso(0) ? 'Du bist heute ein Rennen gefahren.' : v.rd === iso(-1) ? 'Du bist gestern ein Rennen gefahren.' : `Du bist am ${DAYS[(new Date(v.rd + 'T12:00:00').getDay() + 6) % 7]} ein Rennen gefahren.`; /* F95 */
   if (v.art === 'entl') return u && u.gr === 'fit' ? 'Deine Fitness ist in 7 Tagen sehr schnell gestiegen. Das kostet Erholung.' : u && u.bp > 0 ? `Deine Belastung liegt diese Woche bei ${ppN(u.bp, 0)} % des Plans.` : 'Deine Belastung liegt deutlich über dem Plan.';
   if (v.art === 'ersatz') return 'Letzte Woche ist eine Schlüsseleinheit ausgefallen.';
   if (v.art === 'woche') return 'In den letzten Wochen sind mehrere Einheiten ausgefallen. Das passiert.';
@@ -24176,7 +24180,7 @@ function ppStill(){
 function ppKarte(){
   try {
     if (!ppSt() || !S.plan || !hasStarted(S.p)) return '';
-    const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) ? v0 : null;
+    const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) && !(v0.st === 'offen' && zwfVWeg(v0)) ? v0 : null;
     /* Teil C: Eine angenommene Anpassung der Folgewochen steht nur in der Woche der Annahme auf „Heute“, danach in der Blockbilanz (Wochenrückblick, Plan-Check) */
     const vo = !!v && v.st === 'offen', pz = !!u0 && u0.d === today && !!u0.pz, vj = !!v && v.st === 'ja' && (!((v.art === 'block' || v.art === 'plus') && v.pw > 0 && v.pw !== S.wk) || (v.art === 'plus' && pz)), vz = !!v0 && v0.st === 'zurueck' && v0.zd === today;
     const u = u0 && u0.d === today ? u0 : null, zeile = vz ? 'Änderung zurückgenommen. Der Plan ist wieder wie vorher.' : u && u.st === 'aus' ? ppGrund(u) : '';
@@ -24296,13 +24300,13 @@ function ppJa(){
   try {
     const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
     if (!ppVLive(v) || !ppTuJa(q, v)) { v.st = 'alt'; save(); return render(); } /* nicht mehr aktuell: nichts ändern */
-    v.st = 'ja'; if (!v.at) v.at = Date.now(); save(); render();
+    v.st = 'ja'; zwfAntwort(v, 'ja'); if (!v.at) v.at = Date.now(); save(); render();
   } catch (e) { elog(e); render(); }
 }
 function ppNein(){
   try {
     const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
-    v.st = 'nein'; if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
+    v.st = 'nein'; zwfAntwort(v, 'nein'); if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
     save(); render();
   } catch (e) { elog(e); render(); }
 }
@@ -24548,7 +24552,7 @@ function coYesterday(){
   const ill = f => f === 'sick' || f === 'neck' || f === 'inj';
   /* F48 (K1): in der Schonzeit nach Krankheit (bis 2 Tage nach dem letzten kranken Tag) gilt eine Fahrt nicht als ausgefallen */
   const schon = d => { const z = typeof sickStrPause === 'function' ? sickStrPause(d) : null; return !!(z && z.lv === 'sick'); };
-  if (ride && !a.done && !a.blk && !exs.length && !vacOn(p, y) && !ill(a.x && a.x.feel) && !schon(y)) {
+  if (ride && !a.done && !a.blk && !exs.length && !zwfErsatzTag(y) /* F95 */ && !vacOn(p, y) && !ill(a.x && a.x.feel) && !schon(y)) {
     o.miss = true; o.missHard = paHard(a.o) || a.o.t === 'test'; o.titel = a.o.n || ''; o.test = a.o.t === 'test'; o.m = a.o.m;
     const b = coAt(iso(-2)); o.miss2 = !!(b && b.o && b.o.m > 0 && b.o.t !== 'rest' && b.o.t !== 'com' && !b.done && !b.blk && !ill(b.x && b.x.feel) && !schon(iso(-2)));
   }
@@ -24557,6 +24561,7 @@ function coYesterday(){
   else if (xs.length) o.hard = 'extra';
   else if (exs.some(e => (e.rpe || 0) >= 7 || (e.hasP && ftp > 0 && e.np / ftp >= .85 && wkAbl(e.x) !== 'spr') /* F71: Sprint-Einheit zählt als locker */)) o.hard = 'hard';
   try { o.prop = Object.values(p.extra || {}).some(e => e && e.prop && paLive(e.prop)); } catch (e) { elog(e); }
+  o.zwf = zwfR7(); if (o.zwf) o.prop = true; /* F95: zum Rennen gibt es schon eine Frage oder einen Vorschlag */
   return o;
 }
 /* Krank, erkältet, verletzt: heute oder kürzlich (R0) */
@@ -24815,7 +24820,7 @@ function coRule(pk){
   const f = pk.form;
   if (f && f.frische != null && dt >= 84 && !I.lucke && !I.rec && HARD.includes(e.t) && !I.xAd && (f.frische < -30 || (f.frische < -25 && (pk.morgen.n > 0 || pk.befinden === 'tired' || I.lastUnder)))) return R('R6', 'easy');
   /* R7: harter Vortag, heute hart */
-  if (yd.hard && HARD.includes(e.t) && !I.xAd) return yd.prop ? R('R7p', null, {why:yd.hard}) : R('R7', 'easy', {why:yd.hard});
+  if (yd.hard && HARD.includes(e.t) && !I.xAd) return yd.prop ? R('R7p', null, {why:yd.hard, ...(yd.zwf ? {zwf:yd.zwf} : {})}) : R('R7', 'easy', {why:yd.hard});
   /* R8: Hitze ab 28 °C vor harter/langer Einheit oder Check */
   if (w && w.src === 'api' && I.wxOk && w.tmax >= HEAT_T && (e.hart || e.lang || e.test)) return R('R8', 'mv', {wx:true});
   /* R9: Kälte oder Nässe bei Kälte, draußen: nur Hinweis */
@@ -24986,6 +24991,9 @@ const CO_TXT = {
   r7w:{over:['über Plan', 'above plan'], extra:['eine Zusatzfahrt', 'an extra ride'], hard:['hart', 'hard']},
   /* F42: automatisch übernommen (aeApply): Was und Warum stehen im Hinweis darüber, hier nur der Sicherheitssatz bei VL4 */
   vl4S:['Wird es beim Fahren schlimmer, hör auf.', 'If riding makes it worse, stop.'],
+  r7pF:['Beantworte zuerst die Frage zu deiner Fahrt von gestern.', "First answer the question about yesterday's ride."],
+  r7pR:['Zu deinem Rennen gibt es einen Vorschlag auf der Startseite.', "There's a suggestion for your race on the home screen."],
+  r7pN:['Gestern war ein Rennen. Fahr heute nur hart, wenn du dich frisch fühlst.', 'You raced yesterday. Only ride hard today if you feel fresh.'],
   r7p:['Zu deiner Zusatzfahrt gibt es schon einen Vorschlag auf der Startseite.', "There's already a suggestion for your extra ride on the home screen."],
   r8:['Bis {tempC} °C in deiner Trainingszeit. Wenn möglich früh oder spät fahren, etwas unter den Zielwerten bleiben und mehr trinken. Oder ein kühlerer Tag.', 'Up to {tempC} °C during your usual ride time. Ride early or late if you can, stay a little below the targets and drink more. Or pick a cooler day.'],
   r8T:{k:['Heute ist Schatten das beste Material.', "Shade is today's best upgrade."], a:['Schlau ist schneller als heiß.', 'Smart beats hot.']},
@@ -25247,7 +25255,7 @@ function coReport(pk, r, o){
   else if (r.id === 'R5') add(coFill(g(T.r5), {feelWort:T.feelW[pk.befinden] ? g(T.feelW[pk.befinden]) : null, titel:titel0, dauer:e && e.dauerMin}));
   else if (r.id === 'R6') add(coFill(g(T.r6[tk]), {titel:titel0, neu}));
   else if (r.id === 'R7') add(coFill(g(T.r7), {why:g(T.r7w[r.why]), titel:titel0}));
-  else if (r.id === 'R7p') add(g(T.r7p));
+  else if (r.id === 'R7p') add(g(T['r7p' + (r.zwf || '')]));
   else if (r.id === 'R8') { add(wxS = coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
   else if (r.id === 'R10a') add(coDaAuR10a(pk, r) ? '' : g(T.r10a)); /* F63 (AU-10): die Meldung „verpasst“ ersetzt den Satz */
@@ -27840,11 +27848,12 @@ function aeCand(pk, r){
   if (r.id === 'R4b') { const k = (r.mk || []).filter(z => mk.includes(z)); if (k.length >= 2) g = 'mo:' + ['hr', 'hrv', 'sleep'].filter(z => k.includes(z)).join('+'); else if (feel && k.length) g = 'mofeel'; }
   else if (r.id === 'VL4') g = 'vl4';
   else if (r.id === 'R7') {
+    if (zwfTag(iso(-1))) return null; /* F95: Rennen, offene Frage oder „Nein“ gestern: nie automatisch */
     const y = coAt(iso(-1)), yo = y && y.o; if (y && y.x && y.x.moved) return null; /* selbst so verschoben */
     if (r.why === 'over' || r.why === 'extra') g = 'r7' + r.why; else if (r.why === 'hard' && !paHard(yo)) g = 'r7hard';
   } else if (r.id === 'R6') {
     /* Alter nach Fahrtdatum, nicht nach Zeitpunkt der Bewertung (Fachabnahme) */
-    const under = (() => { try { const dy = e => (e.a && e.a.day) || e.day || '', L = Object.values(S.p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict && dy(e)).sort((a, b) => dy(b).localeCompare(dy(a)) || (b.at || 0) - (a.at || 0)); const d = L[0] ? dy(L[0]) : ''; return !!(L[0] && L[0].verdict === 'under' && d <= iso(0) && d >= iso(-3)); } catch (e) { elog(e); return false; } })();
+    const under = (() => { try { const dy = e => (e.a && e.a.day) || e.day || '', L = Object.values(S.p.exe || {}).filter(e => e && e.x && HARD.includes(e.x.t) && e.verdict && dy(e) && !zwfSt(e.rid)).sort((a, b) => dy(b).localeCompare(dy(a)) || (b.at || 0) - (a.at || 0)); const d = L[0] ? dy(L[0]) : ''; return !!(L[0] && L[0].verdict === 'under' && d <= iso(0) && d >= iso(-3)); } catch (e) { elog(e); return false; } })();
     g = mk.length ? 'r6mo' : feel ? 'r6feel' : under ? 'r6under' : null; /* ohne zweites Zeichen bleibt R6 Vorschlag */
   }
   if (!g) return null;
@@ -27890,10 +27899,11 @@ function aeCoHeute(day){
   try { const a = S.coach && S.coach.act; return !!(a && a.d === iso(0) && CO_PLAN.includes(a.k) && !(day && day >= iso(0))); } catch (e) { elog(e); return false; }
 }
 function aeSoft(ev, i, src, keep){
+  const zs = zwfSt(ev && ev.rid); if (zs === 'ja' || zs === 'frage') return -1; /* F95: wegen dieser Fahrt keine Automatik, nach „Nein“ nur der Vorschlag */
   const j = exeSoftIdx(i); if (j < 0) return -1;
   const x = S.plan[j], t = todayIdx(), g = src === 'feel' ? 'softfeel' : 'softunder', k = iso(0) + '|soft|' + dstr(j), so = exeSoftOf(x);
   if (!so) { if (!keep) ev.adj = 'Die nächste harte Einheit ist schon kurz. Der Plan bleibt, wie er ist.'; return -1; } /* ändert sich nichts, wird nichts übernommen */
-  const auto = !aeCoHeute((ev && (ev.day || (ev.a && ev.a.day))) || '') && aeOn() && j <= t + 1 && aeUnitOk(j) && aeCapOk(true) && !aeSt().no.includes(k);
+  const auto = !zs && !aeCoHeute((ev && (ev.day || (ev.a && ev.a.day))) || '') && aeOn() && j <= t + 1 && aeUnitOk(j) && aeCapOk(true) && !aeSt().no.includes(k);
   if (auto) {
     const e = aeApply({i:j, r:'soft', k, g, src:'exe', kind:x.parts ? 'softp' : 'soft', dn:so.dn, mk:() => { exeSoften(j); return S.plan[j]; }});
     if (e) { ev.adj = `Deshalb hat die App „${e.alt}“ am ${DAYS[j]} angepasst: ${aeSoftWas(e.vor[j], so)}. Rückgängig auf Heute.`; ev.aeK = e.k; flashIdx = j; return j; }
@@ -28323,6 +28333,9 @@ const CO_KERN = {
   R4a:[['Vorschlag: {titel} heute etwas leichter.', 'Suggestion: {titel}, a bit easier today.'], ['Vorschlag: Fahr {titel} heute etwas leichter.', 'Suggestion: ride {titel} a bit easier today.']],
   vor:[['Vorschlag: heute {neu} statt {titel}.', 'Suggestion: {neu} today instead of {titel}.'], ['Vorschlag: heute {neu}.', 'Suggestion: {neu} today.']],
   R7:[['Nach gestern: Vorschlag, heute {neu} statt {titel}.', 'After yesterday: suggestion, {neu} today instead of {titel}.']],
+  R7pF:[['Heute {titel}. Beantworte zuerst die Frage zu deiner Fahrt von gestern.', "Today: {titel}. First answer the question about yesterday's ride."], ['Beantworte zuerst die Frage zu deiner Fahrt von gestern.', "First answer the question about yesterday's ride."]],
+  R7pR:[['Heute {titel}. Zu deinem Rennen gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your race."], ['Zu deinem Rennen gibt es schon einen Vorschlag.', "There's already a suggestion for your race."]],
+  R7pN:[['Gestern war ein Rennen. Fahr heute nur hart, wenn du dich frisch fühlst.', 'You raced yesterday. Only ride hard today if you feel fresh.']],
   R7p:[['Heute {titel}. Zu deiner Zusatzfahrt gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your extra ride."]],
   R4c:[['Vorschlag: Fitness-Check verschieben, deine Morgenwerte sind auffällig.', 'Suggestion: move the fitness check, your morning values are off.']],
   auto:[['Plan angepasst: heute {titel}, {dauer} Minuten.', 'Plan adjusted: today {titel}, {dauer} minutes.'], ['Heute angepasst: {titel}, {dauer} Minuten.', 'Adjusted today: {titel}, {dauer} minutes.']],
@@ -28352,7 +28365,7 @@ function coKernLage(pk, r){
   if (r.id === 'R0k') return r.k >= 1 ? (e ? (r.k >= 2 ? 'R0k2' : 'R0k1') : 'R0k1r') : e && I.done ? 'R0kD' : 'R0k0';
   if (r.id === 'R0e') return r.erkNeu ? 'R0eNeu' : e && I.done ? 'R0eD' : e ? 'R0e' : 'R0eR';
   if (r.id === 'R0g') return r.lv === 'neck' ? 'R0gN' : ddiff(r.last, iso(0)) <= 1 ? 'R0g2' : 'R0g1';
-  if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id;
+  if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id + (r.zwf || '');
   if (r.id === 'R9') { const w = pk.wetter || {}; return w.regenProzent != null && w.regenProzent < 30 ? 'R9d' : 'R9'; }
   if (r.id === 'R4p') return r.ok ? 'R4pOk' : r.kn === 'mvtest' ? 'R4pT' : e && !I.done ? 'R4p' : 'R4pR';
   if (r.auto) return 'auto';
@@ -28494,6 +28507,7 @@ function coFahrtUrteil(e, o){
   o = o || {}; const x = e.x || {}, t = x.t, lock = CO_FAHRT_LOCKER.includes(t), v = e.verdict, dr = e.dr, mis = v !== 'wrong' && e.grade === 'Anderes Training als geplant';
   if (o.krank) return 'U0';
   if (e.tg) return EXE_TEIL_U[e.tg] || 'T3';
+  if (o.extra && e.zw) return 'U14'; /* F95 */
   if (o.extra) return e.cls === 'tempo' || e.cls === 'hard' ? 'Z2' : o.voll ? 'Z1v' : 'Z1';
   if (v === 'nodata') return 'U1';
   if (v === 'wrong') return t === 'test' ? 'U2' : 'U3';
@@ -30368,8 +30382,8 @@ function dfxFall(d){
     .sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
   const X = Object.values(p.extra || {}).filter(x => x && x.day === d && x.sec >= DFX_MIN && (x.sec >= DFX_XMIN || ['hard', 'tempo'].includes(x.cls)))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
-  if (E.length) { const [k, e] = E[0]; return {d, k, e, extra:false, zus:X.length, nodata:e.verdict === 'nodata' || (!e.hasP && !e.hrAvg && !e.hr), fest:['test', 'race'].includes(e.x.t)}; }
-  if (X.length) { const x = X[0]; return {d, k:'x-' + x.id, e:x, extra:true, zus:X.length - 1, nodata:!x.hasP && !dfxXHr(x), fest:false}; }
+  if (E.length) { const [k, e] = E[0]; return {d, k, e, extra:false, zus:X.length, nodata:e.verdict === 'nodata' || (!e.hasP && !e.hrAvg && !e.hr), fest:['test', 'race'].includes(e.x.t) || zwfSperrt(e.rid)}; /* F95: auch bei offener Frage */ }
+  if (X.length) { const x = X[0]; return {d, k:'x-' + x.id, e:x, extra:true, zus:X.length - 1, nodata:!x.hasP && !dfxXHr(x), fest:zwfSperrt(x.id)}; }
   return null;
 }
 /* Aktuelle Karte: die neueste Fahrt bis gestern; 2–3 Tage alt nur, wenn sie seit gestern eingelesen wurde (FA-6) */

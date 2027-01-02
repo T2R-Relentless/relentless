@@ -79,6 +79,9 @@ const CO_KERN = {
   R4a:[['Vorschlag: {titel} heute etwas leichter.', 'Suggestion: {titel}, a bit easier today.'], ['Vorschlag: Fahr {titel} heute etwas leichter.', 'Suggestion: ride {titel} a bit easier today.']],
   vor:[['Vorschlag: heute {neu} statt {titel}.', 'Suggestion: {neu} today instead of {titel}.'], ['Vorschlag: heute {neu}.', 'Suggestion: {neu} today.']],
   R7:[['Nach gestern: Vorschlag, heute {neu} statt {titel}.', 'After yesterday: suggestion, {neu} today instead of {titel}.']],
+  R7pF:[['Heute {titel}. Beantworte zuerst die Frage zu deiner Fahrt von gestern.', "Today: {titel}. First answer the question about yesterday's ride."], ['Beantworte zuerst die Frage zu deiner Fahrt von gestern.', "First answer the question about yesterday's ride."]],
+  R7pR:[['Heute {titel}. Zu deinem Rennen gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your race."], ['Zu deinem Rennen gibt es schon einen Vorschlag.', "There's already a suggestion for your race."]],
+  R7pN:[['Gestern war ein Rennen. Fahr heute nur hart, wenn du dich frisch fühlst.', 'You raced yesterday. Only ride hard today if you feel fresh.']],
   R7p:[['Heute {titel}. Zu deiner Zusatzfahrt gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your extra ride."]],
   R4c:[['Vorschlag: Fitness-Check verschieben, deine Morgenwerte sind auffällig.', 'Suggestion: move the fitness check, your morning values are off.']],
   auto:[['Plan angepasst: heute {titel}, {dauer} Minuten.', 'Plan adjusted: today {titel}, {dauer} minutes.'], ['Heute angepasst: {titel}, {dauer} Minuten.', 'Adjusted today: {titel}, {dauer} minutes.']],
@@ -108,7 +111,7 @@ function coKernLage(pk, r){
   if (r.id === 'R0k') return r.k >= 1 ? (e ? (r.k >= 2 ? 'R0k2' : 'R0k1') : 'R0k1r') : e && I.done ? 'R0kD' : 'R0k0';
   if (r.id === 'R0e') return r.erkNeu ? 'R0eNeu' : e && I.done ? 'R0eD' : e ? 'R0e' : 'R0eR';
   if (r.id === 'R0g') return r.lv === 'neck' ? 'R0gN' : ddiff(r.last, iso(0)) <= 1 ? 'R0g2' : 'R0g1';
-  if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id;
+  if (['R0v', 'R1', 'R2', 'R3', 'R8', 'R4a', 'R4c', 'R7p', 'R10b', 'R5'].includes(r.id)) return r.id + (r.zwf || '');
   if (r.id === 'R9') { const w = pk.wetter || {}; return w.regenProzent != null && w.regenProzent < 30 ? 'R9d' : 'R9'; }
   if (r.id === 'R4p') return r.ok ? 'R4pOk' : r.kn === 'mvtest' ? 'R4pT' : e && !I.done ? 'R4p' : 'R4pR';
   if (r.auto) return 'auto';
@@ -250,6 +253,7 @@ function coFahrtUrteil(e, o){
   o = o || {}; const x = e.x || {}, t = x.t, lock = CO_FAHRT_LOCKER.includes(t), v = e.verdict, dr = e.dr, mis = v !== 'wrong' && e.grade === 'Anderes Training als geplant';
   if (o.krank) return 'U0';
   if (e.tg) return EXE_TEIL_U[e.tg] || 'T3';
+  if (o.extra && e.zw) return 'U14'; /* F95 */
   if (o.extra) return e.cls === 'tempo' || e.cls === 'hard' ? 'Z2' : o.voll ? 'Z1v' : 'Z1';
   if (v === 'nodata') return 'U1';
   if (v === 'wrong') return t === 'test' ? 'U2' : 'U3';

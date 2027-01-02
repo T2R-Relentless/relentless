@@ -37,7 +37,7 @@ function coYesterday(){
   const ill = f => f === 'sick' || f === 'neck' || f === 'inj';
   /* F48 (K1): in der Schonzeit nach Krankheit (bis 2 Tage nach dem letzten kranken Tag) gilt eine Fahrt nicht als ausgefallen */
   const schon = d => { const z = typeof sickStrPause === 'function' ? sickStrPause(d) : null; return !!(z && z.lv === 'sick'); };
-  if (ride && !a.done && !a.blk && !exs.length && !vacOn(p, y) && !ill(a.x && a.x.feel) && !schon(y)) {
+  if (ride && !a.done && !a.blk && !exs.length && !zwfErsatzTag(y) /* F95 */ && !vacOn(p, y) && !ill(a.x && a.x.feel) && !schon(y)) {
     o.miss = true; o.missHard = paHard(a.o) || a.o.t === 'test'; o.titel = a.o.n || ''; o.test = a.o.t === 'test'; o.m = a.o.m;
     const b = coAt(iso(-2)); o.miss2 = !!(b && b.o && b.o.m > 0 && b.o.t !== 'rest' && b.o.t !== 'com' && !b.done && !b.blk && !ill(b.x && b.x.feel) && !schon(iso(-2)));
   }
@@ -46,6 +46,7 @@ function coYesterday(){
   else if (xs.length) o.hard = 'extra';
   else if (exs.some(e => (e.rpe || 0) >= 7 || (e.hasP && ftp > 0 && e.np / ftp >= .85 && wkAbl(e.x) !== 'spr') /* F71: Sprint-Einheit zählt als locker */)) o.hard = 'hard';
   try { o.prop = Object.values(p.extra || {}).some(e => e && e.prop && paLive(e.prop)); } catch (e) { elog(e); }
+  o.zwf = zwfR7(); if (o.zwf) o.prop = true; /* F95: zum Rennen gibt es schon eine Frage oder einen Vorschlag */
   return o;
 }
 /* Krank, erkältet, verletzt: heute oder kürzlich (R0) */

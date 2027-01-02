@@ -97,6 +97,9 @@ const CO_TXT = {
   r7w:{over:['über Plan', 'above plan'], extra:['eine Zusatzfahrt', 'an extra ride'], hard:['hart', 'hard']},
   /* F42: automatisch übernommen (aeApply): Was und Warum stehen im Hinweis darüber, hier nur der Sicherheitssatz bei VL4 */
   vl4S:['Wird es beim Fahren schlimmer, hör auf.', 'If riding makes it worse, stop.'],
+  r7pF:['Beantworte zuerst die Frage zu deiner Fahrt von gestern.', "First answer the question about yesterday's ride."],
+  r7pR:['Zu deinem Rennen gibt es einen Vorschlag auf der Startseite.', "There's a suggestion for your race on the home screen."],
+  r7pN:['Gestern war ein Rennen. Fahr heute nur hart, wenn du dich frisch fühlst.', 'You raced yesterday. Only ride hard today if you feel fresh.'],
   r7p:['Zu deiner Zusatzfahrt gibt es schon einen Vorschlag auf der Startseite.', "There's already a suggestion for your extra ride on the home screen."],
   r8:['Bis {tempC} °C in deiner Trainingszeit. Wenn möglich früh oder spät fahren, etwas unter den Zielwerten bleiben und mehr trinken. Oder ein kühlerer Tag.', 'Up to {tempC} °C during your usual ride time. Ride early or late if you can, stay a little below the targets and drink more. Or pick a cooler day.'],
   r8T:{k:['Heute ist Schatten das beste Material.', "Shade is today's best upgrade."], a:['Schlau ist schneller als heiß.', 'Smart beats hot.']},
@@ -358,7 +361,7 @@ function coReport(pk, r, o){
   else if (r.id === 'R5') add(coFill(g(T.r5), {feelWort:T.feelW[pk.befinden] ? g(T.feelW[pk.befinden]) : null, titel:titel0, dauer:e && e.dauerMin}));
   else if (r.id === 'R6') add(coFill(g(T.r6[tk]), {titel:titel0, neu}));
   else if (r.id === 'R7') add(coFill(g(T.r7), {why:g(T.r7w[r.why]), titel:titel0}));
-  else if (r.id === 'R7p') add(g(T.r7p));
+  else if (r.id === 'R7p') add(g(T['r7p' + (r.zwf || '')]));
   else if (r.id === 'R8') { add(wxS = coFill(g(T.r8), {tempC:w.tmax})); if (T.r8T[tk]) add(g(T.r8T[tk])); }
   else if (r.id === 'R9') add(w.regenProzent != null && w.regenProzent < 30 ? coFill(g(T.r9d), {tempC:w.tempC}) : coFill(g(T.r9[tk]), {tempC:w.tempC, regen:w.regenProzent}));
   else if (r.id === 'R10a') add(coDaAuR10a(pk, r) ? '' : g(T.r10a)); /* F63 (AU-10): die Meldung „verpasst“ ersetzt den Satz */

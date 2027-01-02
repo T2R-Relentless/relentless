@@ -169,6 +169,7 @@ function ppVorTxt(v){
 /* Was Caden gesehen hat, bevor er vorschlägt: ein Satz in Zahlen. u: Urteil vom Tag des Vorschlags, b: zugehörige Blockbilanz */
 function ppVorAnlass(v, u, b){
   const nw = b && b.von > 0 && b.bis >= b.von ? b.bis - b.von + 1 : PP_K.zWochen;
+  if (zwfVIst(v)) return v.rd === iso(0) ? 'Du bist heute ein Rennen gefahren.' : v.rd === iso(-1) ? 'Du bist gestern ein Rennen gefahren.' : `Du bist am ${DAYS[(new Date(v.rd + 'T12:00:00').getDay() + 6) % 7]} ein Rennen gefahren.`; /* F95 */
   if (v.art === 'entl') return u && u.gr === 'fit' ? 'Deine Fitness ist in 7 Tagen sehr schnell gestiegen. Das kostet Erholung.' : u && u.bp > 0 ? `Deine Belastung liegt diese Woche bei ${ppN(u.bp, 0)} % des Plans.` : 'Deine Belastung liegt deutlich über dem Plan.';
   if (v.art === 'ersatz') return 'Letzte Woche ist eine Schlüsseleinheit ausgefallen.';
   if (v.art === 'woche') return 'In den letzten Wochen sind mehrere Einheiten ausgefallen. Das passiert.';
@@ -223,7 +224,7 @@ function ppStill(){
 function ppKarte(){
   try {
     if (!ppSt() || !S.plan || !hasStarted(S.p)) return '';
-    const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) ? v0 : null;
+    const today = iso(0), u0 = ppU(), v0 = ppV(), v = ppVLive(v0) && !(v0.st === 'offen' && zwfVWeg(v0)) ? v0 : null;
     /* Teil C: Eine angenommene Anpassung der Folgewochen steht nur in der Woche der Annahme auf „Heute“, danach in der Blockbilanz (Wochenrückblick, Plan-Check) */
     const vo = !!v && v.st === 'offen', pz = !!u0 && u0.d === today && !!u0.pz, vj = !!v && v.st === 'ja' && (!((v.art === 'block' || v.art === 'plus') && v.pw > 0 && v.pw !== S.wk) || (v.art === 'plus' && pz)), vz = !!v0 && v0.st === 'zurueck' && v0.zd === today;
     const u = u0 && u0.d === today ? u0 : null, zeile = vz ? 'Änderung zurückgenommen. Der Plan ist wieder wie vorher.' : u && u.st === 'aus' ? ppGrund(u) : '';
@@ -343,13 +344,13 @@ function ppJa(){
   try {
     const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
     if (!ppVLive(v) || !ppTuJa(q, v)) { v.st = 'alt'; save(); return render(); } /* nicht mehr aktuell: nichts ändern */
-    v.st = 'ja'; if (!v.at) v.at = Date.now(); save(); render();
+    v.st = 'ja'; zwfAntwort(v, 'ja'); if (!v.at) v.at = Date.now(); save(); render();
   } catch (e) { elog(e); render(); }
 }
 function ppNein(){
   try {
     const q = ppSt(true), v = ppV(); if (!q || !v || v.st !== 'offen') return render();
-    v.st = 'nein'; if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
+    v.st = 'nein'; zwfAntwort(v, 'nein'); if (v.art === 'entl') q.en = S.wk + '-' + v.j; /* dieselbe Entlastung nicht erneut anbieten; Ersatz und Woche sind über bw/cw gesperrt (P-11) */
     save(); render();
   } catch (e) { elog(e); render(); }
 }
