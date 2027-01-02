@@ -214,7 +214,7 @@ function mfDrop(u, cur){
   if (u.p != null) { const k = u.w + '-' + u.i; if (S.p.exeP && S.p.exeP[k]) { S.p.exeP[k] = [...S.p.exeP[k]]; S.p.exeP[k][u.p] = null; if (!S.p.exeP[k].some(Boolean)) delete S.p.exeP[k]; } exeCombine(u.w, u.i); }
   else { delete S.p.exe[u.key]; if (!u.past && S.done) S.done[u.i] = false; }
   /* Eine frühere automatische Reduzierung beruhte auf der falschen Fahrt: Zurücknehmen anbieten */
-  if (cur && /^Deshalb hat die App/.test(cur.adj || '') && !u.past && S.plan) { const j = S.plan.findIndex(y => y && y.adapted && y.orig && / \(reduziert\)$/.test(y.n || '')); if (j >= 0) mfSt().stale['soft-' + u.key] = {k:'soft', j, n:S.plan[j].orig.n, at:Date.now()}; }
+  if (cur && /^Deshalb hat die App/.test(cur.adj || '') && !u.past && S.plan && !zwfKurzLive(cur, dstr(u.i))) { const j = S.plan.findIndex(y => y && y.adapted && y.orig && / \(reduziert\)$/.test(y.n || '')); if (j >= 0) mfSt().stale['soft-' + u.key] = {k:'soft', j, n:S.plan[j].orig.n, at:Date.now()}; }
 }
 function mfExtraOff(id){
   const x = S.p.extra && S.p.extra[id]; if (!x) return;

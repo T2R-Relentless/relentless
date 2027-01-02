@@ -189,6 +189,18 @@ test('F95 Harte Einheit mit offener Frage: keine Kürzung; nach „Nein“ nur e
   a = await zfApp(W, 1); a.$("zwfErkenne = x => { zwfSp()[x.id] = {d:x.day, st:'frage', q:'verlauf', min:60}; return 'frage'; }"); const Q = zfPlan(a), iq = zfImp(a, 1, [[900, 140, 120], ...[0, 1, 2, 3].flatMap(() => [[240, 252, 165], [240, 130, 135]]), [500, 130, 125]], 'Zwift - Hammie Hammer'); eq([zfPlan(a), a.$("S.p.exe['1-1'].verdict"), a.$("S.p.exe['1-1'].adj"), a.$('S.ae.L.length')], [Q, 'under', '', 0], 'Frage offen: keine Kürzung');
   a.$(`zwfNein('${iq}')`); eq([zfPlan(a), a.$('S.ae.L.length')], [Q, 0], '„Nein“: weiter keine Automatik'); ok(/^Vorschlag:/.test(a.$("S.p.exe['1-1'].adj")), 'aber der Vorschlag mit Knopf: ' + a.$("S.p.exe['1-1'].adj")); eq(a.$("S.p.exe['1-1'].acts.filter(x => /^mfSoften/.test(x[1])).length"), 1); zfOk(a);
 });
+test('F95 Frühere Kürzung: Markieren ändert den Plan nicht, kein Rennvorschlag, „Rückgängig“ auf Heute geht weiter', async () => {
+  const W = ['ruhe', 'vo2', 'thr', 'ruhe', 'sst', 'long', 'ruhe'], schwach = [[900, 140, 120], ...[0, 1, 2, 3].flatMap(() => [[240, 252, 165], [240, 130, 135]]), [500, 130, 125]], voll = a => a.$('JSON.stringify(S.plan)');
+  for (const weg of ['hand', 'name']) {
+    const a = await zfApp(W, 1), vor = voll(a), id = zfImp(a, 1, schwach, 'Zwift - Hammie Hammer', 17), P = voll(a), k = a.$('S.ae.L[0].k'); ok(P !== vor, weg + ': Automatik hat gekürzt'); eq(a.$('S.plan[2].adapted'), true);
+    const r = weg === 'hand' ? id : zfImp(a, 1, ZF_RENN(), RACE, 19); if (weg === 'hand') a.$(`zwfJa('${id}')`); eq(a.$(`zwfSt('${r}')`), 'ja', weg);
+    eq(voll(a), P, weg + ': S.plan vor und nach dem Markieren gleich'); eq(a.$('S.ae.L.map(aeLive)'), [true], weg); eq([a.$('zwfFaellig()'), zfV(a)], [null, null], weg + ': gekürzte Einheit gilt als entschärft, nicht zur übernächsten');
+    a.page(null); eq(a.w.document.querySelectorAll('#fx-ae button[onclick^="aeUndo("]').length, 1, weg + ': Rückgängig auf Heute'); ok(zfKnoepfe(a).length <= 1, weg); eq(a.$("Object.keys(mfSt().stale)"), [], weg + ': kein zweiter Weg');
+    if (weg === 'hand') { a.$(`zwfNein('${id}')`); eq(voll(a), P, '„Kein Rennen“: Plan gleich'); eq(a.$("(S.p.exe['1-1'].acts || []).filter(x => /^mfSoften/.test(x[1])).length"), 0, 'keine zweite Kürzung angeboten'); ok(/^Deshalb hat die App „Schwelle 3×12“/.test(a.$("S.p.exe['1-1'].adj")), a.$("S.p.exe['1-1'].adj")); a.$(`zwfJa('${id}')`); eq(voll(a), P); a.page(null); }
+    a.w.document.querySelector('#fx-ae button[onclick^="aeUndo("]').click(); eq(voll(a), vor, weg + ': Rückgängig stellt die Einheit wieder her'); eq(a.$(`S.ae.L.find(e => e.k === '${k}').st`), 'undo');
+    a.$(`zwfNein('${r}')`); eq(voll(a), vor, weg + ': nach „Rückgängig“ und „Kein Rennen“ bleibt der Plan'); eq(a.$("(S.p.exe['1-1'].acts || []).filter(x => /^mfSoften/.test(x[1])).length"), 0, weg + ': zurückgenommene Kürzung kommt nicht wieder'); zfOk(a);
+  }
+});
 test('F95 Zwei Renntage: je Renntag ein Vorschlag, entschärfte Einheit wird nicht übersprungen; Einfahren, Rennen und Ausfahren sind ein Tag', async () => {
   const a = await zfApp(['ruhe', 'basis', 'ruhe', 'ruhe', 'vo2', 'ruhe', 'sst'], 1); zfImp(a, 1, [[900, 140, 115]], 'Zwift - Watopia', 17); zfImp(a, 1, ZF_RENN(), RACE, 18); zfImp(a, 1, [[700, 130, 118]], 'Zwift - Watopia', 19); eq(a.$("S.p.exe['1-1'].x.t"), 'race'); eq(a.$('zwfTage(1, S.plan).length'), 1); eq(zfV(a), ['entl', 'rennen', 4, 'offen']); a.$('ppJa()');
   a.setNow(zfTag(2)); a.page(null); const P = zfPlan(a); zfImp(a, 2, ZF_RENN(), RACE); eq(a.$('zwfTage(1, S.plan).length'), 2); eq(a.$('zwfFaellig()'), null, 'nächste harte Einheit ist schon locker'); eq(zfPlan(a), P); ok(zfKnoepfe(a).length <= 1); zfOk(a);

@@ -112,20 +112,11 @@ function zwfErkenne(a, st, hr){
       if (alt > 1) return ''; const F = zwfFragen(); if (F.some(([, z]) => z.d >= a.day)) return ''; F.forEach(([, z]) => { z.st = 'alt'; });
     }
     const Z = zwfSp(); Z[a.id] = {d:a.day, st:r.st, q:r.q, min:Math.round((a.sec || 0) / 60)}; zwfPutz();
-    if (r.st === 'ja') { zwfFragen().forEach(([, z]) => { if (z.d === a.day) z.st = 'alt'; }); zwfAeWeg(a.day); }
+    if (r.st === 'ja') { zwfFragen().forEach(([, z]) => { if (z.d === a.day) z.st = 'alt'; }); }
     return r.st;
   } catch (e) { elog(e); return ''; }
 }
 function zwfPutz(){ const Z = zwfSp(), ks = Object.keys(Z); if (ks.length > ZWF.max) ks.sort((a, b) => String(Z[a] && Z[a].d).localeCompare(String(Z[b] && Z[b].d))).slice(0, ks.length - ZWF.max).forEach(k => { delete Z[k]; }); }
-/* Kürzung, die allein aus einer Fahrt dieses Tages entstand (aeSoft, 48i), zurückstellen: An einem Renntag galt das Einfahren bzw. das Rennen als misslungene Einheit */
-function zwfAeWeg(day){
-  try {
-    const K = Object.values((S.p && S.p.exe) || {}).filter(e => e && e.aeK && (e.day || (e.a && e.a.day)) === day); if (!K.length || !S.ae) return;
-    K.forEach(ev => { const e = (S.ae.L || []).find(z => z && z.k === ev.aeK && z.src === 'exe'); if (!e || !aeLive(e)) return;
-      S.plan[e.i] = JSON.parse(JSON.stringify(e.vor[e.i])); e.st = 'undo'; delete ev.aeK; ev.adj = '';
-      S.log.unshift({title:'Automatische Anpassung zurückgenommen', day:e.i, text:`„${e.alt}“ am ${DAYS[e.i]} läuft wieder wie geplant.`}); if (S.log.length > 20) S.log.length = 20; });
-  } catch (e) { elog(e); }
-}
 
 /* ----- Ausgefallene harte Einheit gilt als ersetzt (Fachregel 5). Nur gelesen: Nach dem Zurücknehmen zählt sie wieder ----- */
 /* Mindestbelastung: ab 15 Minuten und hart; ohne Leistung und Puls ab 20 Minuten */
@@ -223,9 +214,20 @@ function zwfBew(cid){
   else { mfExtraOff(cid); gmPrevWeek(neu(), c.P, c.hist); }
   if (!zwfBewVon(cid)) { const e = exeExtra(neu(), c.P, c.hist); if (e && g) e.grp = c.ids.slice(); }
   const e = zwfBewVon(cid); if (e) { let n = 0; ['ser', 'zp', 'zh', 'zhk', 'rpe', 'feel'].forEach(k => { if (e[k] == null && alt[k] != null) { e[k] = alt[k]; n++; } }); if (n && e.cls) { e.cls = xrClass(e); Object.assign(e, xrMarks(e)); } }
+  if (lauf) new Set([e, (p.exe || {})[key]]).forEach(x => zwfKuerz(x, day, alt.aeK));
   const v = S.prevPlan, z = (p.exe || {})[key]; if (!lauf && v && v.w === q.w && Array.isArray(v.plan) && (u || (z && z.rid === cid))) { v.done = {...(v.done || {})}; if (z && z.dr >= .6 && z.verdict !== 'wrong' && zwfErl(v.plan[q.i], c.a)) v.done[q.i] = true; else delete v.done[q.i]; zwfWh(q.w); }
   exeShow = sv; mfLbFix(day);
 }
+/* Frühere automatische Kürzung wegen einer Fahrt dieses Tages (48i): bleibt beim Markieren und Zurücknehmen stehen. Zurück geht es nur über
+   „Rückgängig“ auf Heute; die neue Bewertung schlägt keine zweite Kürzung vor, und die Zuordnung (43d) bietet keinen zweiten Weg an */
+function zwfKuerz(e, day, ak){
+  const q = e && ((S.ae && S.ae.L) || []).filter(z => z && z.src === 'exe' && (ak ? z.k === ak : z.d === day)).pop(); if (!q) return; const live = aeLive(q);
+  e.aeK = q.k; if (zwfSperrt(e.rid || e.id)) return;
+  e.acts = (e.acts || []).filter(a => !/^mfSoften\(/.test(a[1] || ''));
+  if (/^Vorschlag:/.test(e.adj || '')) e.adj = live ? `Deshalb hat die App „${q.alt}“ am ${DAYS[q.i]} angepasst: ${aeSoftWas(q.vor[q.i])}. Rückgängig auf Heute.` : 'Die Kürzung hast du zurückgenommen. Der Plan läuft wie vorgesehen.';
+}
+/* Tag mit Renneintrag und die Kürzung aus der Bewertung cur steht noch: „Rückgängig“ auf Heute genügt */
+const zwfKurzLive = (cur, day) => !!(cur && cur.aeK && zwfTag(day) && S.ae && (S.ae.L || []).some(z => z && z.k === cur.aeK && aeLive(z)));
 /* Vorschlag zu diesem Rennen zurückstellen: offen verfällt, angenommen wird die Einheit wieder eingesetzt (solange sie nicht erledigt oder geändert ist) */
 function zwfVorWeg(ids){
   const q = ppSt(), v = q && q.v, Z = zwfAlle(), u0 = bkUndo;
@@ -239,7 +241,7 @@ function zwfTun(id, st){
     mfSnap(st === 'ja' ? wkL('Als Rennen gewertet.', 'Counted as a race.') : wkL('Nicht als Rennen gewertet.', 'Not counted as a race.'));
     mfUndo.o.P.pp = p.pp === undefined ? null : JSON.stringify(p.pp); mfUndo.o.S.ae = S.ae === undefined ? null : JSON.stringify(S.ae);
     const Z = zwfSp(), war = zwfIst(cid), ein = (a, s) => { const z = Z[a.id] || {}; Z[a.id] = {...z, d:a.day, st:s, q:s === 'ja' && z.st !== 'frage' ? 'user' : z.q || 'user', min:Math.round((a.sec || 0) / 60)}; };
-    if (st === 'ja') { const a = rs.find(r => Z[r.id] && Z[r.id].st === 'frage') || rs.slice().sort((x, y) => (y.np || 0) - (x.np || 0))[0]; ein(a, 'ja'); zwfFragen().forEach(([, z]) => { if (z.d === a.day) z.st = 'alt'; }); zwfAeWeg(a.day); }
+    if (st === 'ja') { const a = rs.find(r => Z[r.id] && Z[r.id].st === 'frage') || rs.slice().sort((x, y) => (y.np || 0) - (x.np || 0))[0]; ein(a, 'ja'); zwfFragen().forEach(([, z]) => { if (z.d === a.day) z.st = 'alt'; }); }
     else { rs.forEach((a, k) => { if (Z[a.id] || !k) ein(a, 'nein'); }); if (war) zwfVorWeg(ids); }
     zwfPutz(); zwfBew(cid); exeShow = null; try { analyze(); } catch (e) { elog(e); } const q = ppSt(); if (q) q.sig = ''; ppRun('fahrt');
   } catch (e) { elog(e); } save(); render();
