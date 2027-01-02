@@ -207,7 +207,7 @@ function zwfAntwort(v, st){ if (zwfVIst(v)) { const z = zwfAlle()[v.rid] || Obje
 const zwfSigT = () => Object.entries(zwfAlle()).map(([k, z]) => k + ':' + zwfStE(z) + (z && z.pv ? z.pv : '')).sort().join(',');
 /* Caden R7 (gestern hart, heute hart): kein zweiter Knopf bei offener Frage, offenem oder abgelehntem Rennvorschlag. Sonst '' und R7 behält seinen Knopf */
 function zwfR7(){
-  try { const y = iso(-1); if (!zwfTag(y)) return ''; if (zwfFragen().some(([, z]) => z.d === y)) return 'F'; if (zwfPvTag(y) || zwfBeantw(todayIdx())) return 'N'; /* abgelehnt oder zurückgenommen */ const v = ppV(); return zwfVIst(v) && v.st === 'offen' && v.rd === y && ppVLive(v) && !zwfVWeg(v) ? 'R' : ''; } catch (e) { elog(e); return ''; }
+  try { const y = iso(-1); if (zwfFragen().some(([, z]) => z.d === y)) return 'F'; if (zwfVOffen()) return 'R'; if (!zwfTag(y)) return ''; if (zwfPvTag(y) || zwfBeantw(todayIdx())) return 'N'; /* abgelehnt oder zurückgenommen */ const v = ppV(); return zwfVIst(v) && v.st === 'offen' && v.rd === y && ppVLive(v) && !zwfVWeg(v) ? 'R' : ''; } catch (e) { elog(e); return ''; }
 }
 /* ----- Fitness-Check zu kurz nach einem Rennen (Abstand aus Regel 6): Er fällt zu niedrig aus ----- */
 /* Tage seit dem letzten Rennen mit Mindestbelastung vor dem Datum ds, solange der Abstand nicht reicht; sonst 0 */
@@ -234,6 +234,8 @@ const zwfCheckGo = (w, i) => { mvAsk = {i, step:'day', w}; render(); };
 /* Caden am Tag des Checks: 'G' gestern, 'V' vorgestern, sonst '' */
 const zwfCheckHeute = () => { try { const x = S.plan[todayIdx()]; return x && x.t === 'test' && x.m > 0 && Object.keys(zwfAlle()).length ? ['', 'G', 'V'][zwfNahVor(iso(0))] : ''; } catch (e) { elog(e); return ''; } };
 const zwfVOffen = () => { try { const v = ppV(); return zwfVIst(v) && v.st === 'offen' && ppVLive(v) && !zwfVWeg(v); } catch (e) { elog(e); return false; } };
+/* Keine automatische Entlastung (aeUnitOk, 48i), auch nicht wegen einer anderen Fahrt: Frage oder Rennvorschlag offen oder fällig, oder diese Einheit schon beantwortet. Liest nur */
+const zwfRuhe = i => zwfFragen().length > 0 || zwfVOffen() || !!zwfFaellig() || zwfBeantw(i);
 /* Kürzen aus einer Fahrtbewertung: ohne Knopf, solange ein Rennvorschlag offen ist */
 const zwfActs = e => (e.acts || []).filter(a => !(/^mfSoften\(/.test(a[1] || '') && zwfVOffen()));
 const ZWF_VTUN = ['soft', 'prop', 'recw'];

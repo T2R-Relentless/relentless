@@ -166,3 +166,41 @@ test('F95 K7, K8, K9 Checktag ohne „Bin bereit“, Renntag mit „Fitness-Chec
   /* Check am Montag der nächsten Woche */
   a = await zfApp(['ruhe', 'basis', 'ruhe', 'ruhe', 'ruhe', 'long', 'basis'], 6); a.$(`zkG = genWeek; genWeek = (p, w, b) => { const P = zkG(p, w, b); if (w === 2) P[0] = ${JSON.stringify(ZF_U.test)}; return P; }`); zfImp(a, 6, ZF_RENN(), RACE); const T = zkTun(a); ok(T.length <= 1 && (T[0] || 'zwfCheckGo(2,0)') === 'zwfCheckGo(2,0)', String(T)); a.$('zwfCheckGo(2,0)'); ok(/Auf welchen Tag soll|Lass ihn aus/.test(a.w.document.querySelector('[role=dialog]').textContent)); zfOk(a);
 });
+
+/* ----- Korrekturrunde 3: keine automatische Entlastung, solange zum Rennen eine Antwort aussteht oder nachdem sie gefallen ist ----- */
+const zkTick = a => a.$("S.hlthOk = iso(0); save(); aeAfter(); ppNach('tag')");
+const zkMorgen = (a, i) => { a.setNow(zfTag(i) - 12 * 36e5); a.page(null); zkTick(a); };
+/* höchstens ein Änderungsknopf, Plan gleich, nichts automatisch angepasst; liefert den Knopf */
+const zkRuhig = (a, P, m) => { const T = zkTun(a); ok(T.length <= 1, m + ': ' + T); eq([zfPlan(a) === P, a.$('S.ae ? S.ae.L.length : 0')], [true, 0], m); return T[0] || ''; };
+const zkDo = async (art, tag = 1) => { const a = await zfApp(['ruhe', 'basis', 'ruhe', art, 'vo2', 'ruhe', 'ruhe'], tag), P = zfPlan(a); zfImp(a, 1, ZF_RENN(), RACE); return [a, P]; };
+const ZK_REGEL = '(r => [r.id, r.kn || null])(coRule(coPack()))';
+
+test('F95 N3 Rennvorschlag offen und hart am Ruhetag davor: nichts automatisch, nur der Rennvorschlag; nach „Nein“ der Vorschlag der Zusatzfahrt', async () => {
+  const [a, P] = await zkDo('ruhe'); eq(zkRuhig(a, P, 'Di'), 'ppJa()'); a.setNow(zfTag(3)); a.page(null); zfImp(a, 3, ZK_HART, 'Draussen'); zkTick(a); eq(zkRuhig(a, P, 'Do'), 'ppJa()'); zkMorgen(a, 4); eq(zkRuhig(a, P, 'Fr'), 'ppJa()');
+  a.$('ppNein()'); zkTick(a); ok(/^(paAccept|dfxTake\('prop)/.test(zkRuhig(a, P, 'nach Nein')), 'Vorschlag der Zusatzfahrt'); zfOk(a);
+});
+
+test('F95 N3 Dasselbe nach hart gefahrener Grundlage: nach „Nein“ schlägt Caden vor, entlastet aber nicht selbst', async () => {
+  for (const wann of ['Fr', 'Di']) { const [a, P] = await zkDo('basis'); if (wann === 'Di') a.$('ppNein()'); a.setNow(zfTag(3)); a.page(null); zfImp(a, 3, ZK_HART, 'Draussen'); zkTick(a); eq(zkRuhig(a, P, wann + ' Do'), wann === 'Di' ? '' : 'ppJa()'); zkMorgen(a, 4);
+    if (wann === 'Fr') { eq(zkRuhig(a, P, 'Fr'), 'ppJa()'); a.$('ppNein()'); zkTick(a); } eq([zkRuhig(a, P, wann + ' nach Nein'), a.$(ZK_REGEL)], ["coTake('easy')", ['R7', 'easy']]); zfOk(a); }
+});
+
+test('F95 N3 Beide Fahrten erst am Freitag importiert: gleich in welcher Reihenfolge nur der Rennvorschlag', async () => {
+  for (const art of ['ruhe', 'basis']) for (const o of [0, 1]) { const a = await zfApp(['ruhe', 'basis', 'ruhe', art, 'vo2', 'ruhe', 'ruhe'], 4), P = zfPlan(a); if (o) { a.$("S.coach.auto = false"); zfImp(a, 3, ZK_HART, 'Draussen'); a.$("S.coach.auto = true"); } zfImp(a, 1, ZF_RENN(), RACE); if (!o) zfImp(a, 3, ZK_HART, 'Draussen'); zkTick(a); eq(zkRuhig(a, P, art + o), 'ppJa()'); zfOk(a); }
+});
+
+test('F95 N3 Verfall: Freitag unbeantwortet oder gefahren, am Samstag ruht nichts mehr', async () => {
+  for (const m of ['offen', 'gefahren']) { const [a, P] = await zkDo('basis'); a.setNow(zfTag(3)); a.page(null); zfImp(a, 3, ZK_HART, 'Draussen'); zkMorgen(a, 4); eq(zkRuhig(a, P, m + ' Fr'), 'ppJa()'); if (m === 'gefahren') { a.setNow(zfTag(4)); zfImp(a, 4, [[900, 140, 120], ...[0, 1, 2, 3].flatMap(() => [[240, 300, 165], [240, 130, 135]]), [500, 130, 125]], 'Draussen'); zkRuhig(a, P, 'gefahren'); }
+    a.setNow(zfTag(5)); a.page(null); zkTick(a); zkRuhig(a, P, m + ' Sa'); eq([zfV(a)[3], a.$('zwfFaellig()'), a.$('zwfVOffen()'), a.$('zwfRuhe(6)')], ['alt', null, false, false], m); zfOk(a); }
+});
+
+test('F95 N3 Offener Vorschlag oder offene Frage, dazu schlechte Morgenwerte oder „darunter“ aus einer anderen Fahrt: Vorschlag ja, automatisch nein; die Prüfung ändert nichts', async () => {
+  for (const lage of ['offen', 'frage']) { const a = await zfApp(['ruhe', 'basis', 'vo2', 'vo2', 'ruhe', 'ruhe', 'ruhe'], 1), P = zfPlan(a); zfImp(a, 1, ZF_RENN(), lage === 'offen' ? RACE : ZK_V); zkMorgen(a, 2);
+    a.$("coDataDays = () => 160; S.mo = {}; for (let k = 8; k <= 20; k++) S.mo[iso(-k)] = {hr:50}; S.mo[iso(0)] = {hr:58, sleep:'bad'}; save()"); zkTick(a); eq(a.$(ZK_REGEL), ['R4b', 'easy'], lage); eq(zkRuhig(a, P, lage + ' Morgenwerte'), "coTake('easy')");
+    const V = a.$('JSON.stringify([S.p, S.ae])'); eq([a.$('zwfRuhe(2)'), a.$('aeUnitOk(2)')], [true, false]); eq(a.$('JSON.stringify([S.p, S.ae])') === V, true, 'nur gelesen');
+    eq(a.$("(() => { const e = {rid:'andere', day:iso(0), verdict:'under', acts:[], adj:''}; const j = aeSoft(e, 2, 'exe'); return [j, e.acts.map(z => z[1])]; })()"), [-1, ['mfSoften(3)']], 'nur Vorschlag'); zkRuhig(a, P, lage + ' darunter'); a.$('S.p.zwf = {}; S.p.pp.v = null'); eq(a.$('aeUnitOk(2)'), true, 'nur die Antwort fehlt'); zfOk(a); }
+});
+
+test('F95 N3 Gegenprobe ohne Rennen: nach hart gefahrener Grundlage entlastet die Automatik weiter, mit „Rückgängig“', async () => {
+  const a = await zfApp(['ruhe', 'basis', 'ruhe', 'basis', 'vo2', 'ruhe', 'ruhe'], 1), P = zfPlan(a); zfImp(a, 1, [[3600, 165, 128]], 'Draussen'); a.setNow(zfTag(3)); a.page(null); zfImp(a, 3, ZK_HART, 'Draussen'); zkMorgen(a, 4); eq([a.$('S.ae.L.length'), a.$('S.ae.L[0].r'), zfPlan(a) === P], [1, 'R7', false]); const b = a.w.document.querySelector('[onclick^="aeUndo("]'); ok(b); b.click(); eq(zfPlan(a), P); zfOk(a);
+});

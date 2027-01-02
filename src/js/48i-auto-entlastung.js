@@ -26,6 +26,7 @@ function aeClean(){ const a = aeSt(), lim = iso(-21); a.L = a.L.filter(e => e &&
 function aeUnitOk(i){
   try {
     const p = S.p, t = todayIdx(); if (!p || !S.plan || S.step !== 0 || !hasStarted(p) || S.wk !== curWeek(p)) return false;
+    if (zwfRuhe(i)) return false; /* F95: erst die Antwort zum Rennen (43h) */
     if (!(i === t || i === t + 1) || i > 6) return false;
     const x = S.plan[i]; if (!x || !(x.m > 0) || ['rest', 'test', 'race'].includes(x.t) || /^(Eventtag|Aktivierung)/.test(x.n || '')) return false;
     if (x.adapted || x.orig || x.feel || x.coSrc || x.moved || x.vOrig || x.ovk || x.wuLen || x.wuAdd || x.both || x.cycMoved || x.held || x.blocked) return false;
