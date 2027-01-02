@@ -163,13 +163,13 @@ function dfxVor(f, r){
     /* Korrekturrunde 2: Hat der Coach oben heute schon den Plan geändert (R7 „Heute locker statt hart“, Verschieben …), schlägt die
        Auswertung derselben Fahrt gar kein Kürzen vor (nicht doppelt entlasten) */
     const ca = aeCoHeute(f.d); /* dieselbe Fahrt: vor heute (aeCoHeute in 48i) */
-    for (const a of ca || zwfTagSperrt(f.d) /* F95 */ ? [] : e.acts || []) {
+    for (const a of ca || zwfTagSperrt(f.d) || zwfVOffen() /* F95 */ ? [] : e.acts || []) {
       const m = /^mfSoften\((\d+)\)$/.exec(a[1] || ''); if (!m) continue; const j = +m[1], x = S.plan[j];
       if (w === S.wk && x && !x.adapted && HARD.includes(x.t) && exeSoftOf(x) && dfxTagOk(j)) return {t:'soft', j, l:`„${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}`, voll:`Vorschlag: „${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}.`};
     }
     if (ruhig) return null; /* ruhiger Modus: nur Kürzen (CO_WU_RUHIG) */
     for (const a of e.acts || []) {
-      if (a[1] === 'addRecW()') { const nw = Math.min(phases(S.p).slice(-1)[0].to, S.wk + 1); if (!(S.p.recW || []).includes(nw)) return {t:'recw', l:'Erholungswoche einlegen'}; }
+      if (a[1] === 'addRecW()' && !zwfVOffen()) { const nw = Math.min(phases(S.p).slice(-1)[0].to, S.wk + 1); if (!(S.p.recW || []).includes(nw)) return {t:'recw', l:'Erholungswoche einlegen'}; }
       const m = /^setFtpNow\((\d+)\)$/.exec(a[1] || ''); if (!m) continue; const v = +m[1], ftp = S.p.ftp;
       if (v < ftp) return {t:'ftp', v, l:`FTP auf ${v} W senken`};
       /* FA-11: härter empfunden als erwartet → kein FTP hoch */

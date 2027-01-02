@@ -111,3 +111,58 @@ test('F95 Kleines: Ausschlussliste, harte Einheit im Pendelweg, Tag nachziehen, 
   a = await zfApp(ZP_W, 2); const k = zfImp(a, 1, ZF_RENN(), RACE); a.$(`(() => { const r = {...mfRide('${k}'), day:dstr(2)}; zwfErkenne(r, null, null); })()`); eq(a.$(`S.p.zwf['${k}'].d`), '2026-11-11', 'Tag zieht mit'); zfOk(a);
   a = await zfApp(['ruhe', 'ruhe', 'ruhe', 'ruhe', 'vo2', 'ruhe', 'basis'], 6); zfImp(a, 6, ZF_RENN(), RACE); const Z = a.$('JSON.stringify(S.p.zwf)'); zpMo(a); ok(a.$('zwfFaellig()'), 'eigene Vorwoche'); a.$("S.prevPlan.pid = 'fremd'"); eq([a.$('zwfFaellig()'), a.$("zwfErsatzTag('2026-11-13')"), a.$('JSON.stringify(S.p.zwf)') === Z], [null, false, true], 'Vorwoche eines anderen Plans zählt nicht'); zfOk(a);
 });
+
+/* ----- Korrekturrunde 2 ----- */
+const ZK_TUN = /^(ppJa|paAccept|mfSoften|dfxTake|coTake|addRecW|easyDay|hgTake|zwfCheckGo|mvAskGo|reentGo)/;
+const zkTun = a => { a.page(null); return [...a.w.document.querySelectorAll('button')].map(b => (b.getAttribute('onclick') || '').replace(/^.*?exeShow=null;/, '')).filter(c => ZK_TUN.test(c) && !/'keep'|dfxTake\('(undo|sundo|xundo)/.test(c)); };
+const zkTage = a => [...a.w.document.querySelectorAll('button')].map(b => (/mvPickDay\(\d,(\d)\)/.exec(b.getAttribute('onclick') || '') || [])[1]).filter(Boolean).join('');
+const zkProp = a => a.$("Object.values(S.p.extra || {}).filter(e => e.prop && paLive(e.prop)).length");
+
+test('F95 K1 Rennvorschlag offen: Vorschlag einer Zusatzfahrt von einem anderen Tag ruht, auch bei Annahme; danach gilt er wieder, aber nie zweimal für dieselbe Einheit', async () => {
+  for (const weg of ['nein', 'ja']) { const a = await zfApp(['ruhe', 'basis', 'ruhe', 'ruhe', 'vo2', 'ruhe', 'ruhe'], 1), P = zfPlan(a); zfImp(a, 1, ZF_RENN(), RACE); eq(zfV(a), ['entl', 'rennen', 4, 'offen']); a.setNow(zfTag(3)); a.page(null); a.$('S.hlthOk = iso(0)'); const k = zfImp(a, 3, ZK_HART, 'Draussen');
+    eq([zkTun(a), zkProp(a)], [['ppJa()'], 0], weg); a.$(`paAccept('${k}')`); eq([zfPlan(a), a.$(`S.p.extra['${k}'].prop.st`)], [P, 'open'], 'ruht nur'); a.$(`dfxTake('prop|||${k}|')`); eq(zfPlan(a), P, 'auch nicht über Caden');
+    a.$(weg === 'nein' ? 'ppNein()' : 'ppJa()'); if (weg === 'nein') { const T = zkTun(a); eq([zkProp(a), T.length, /paAccept|dfxTake/.test(T[0])], [1, 1, true], String(T)); } else eq([zkProp(a), zkTun(a)], [0, []], 'Freitag ist schon entlastet'); zfOk(a); }
+  const a = await zfApp(['ruhe', 'ruhe', 'ruhe', 'vo2', 'ruhe', 'basis', 'ruhe'], 0); zfImp(a, 0, [[12000, 180, 135]], 'Draussen lang'); eq([zkProp(a), zkTun(a).length], [1, 1]); a.setNow(zfTag(1)); a.page(null); a.$('S.hlthOk = iso(0)'); zfImp(a, 1, ZF_RENN(), RACE); eq([zkProp(a), zkTun(a)], [0, ['ppJa()']], 'Umfang vom Montag'); a.$('ppNein()'); eq([zkProp(a), zkTun(a).length], [1, 1], 'gilt wieder'); zfOk(a);
+});
+
+test('F95 K1 Ohne Rennen: lebt ein Vorschlag nach einer Zusatzfahrt, zeigt der Plan-Abgleich nur Text; Kürzen in „Deine Fahrt“ ruht bei offenem Rennvorschlag', async () => {
+  let a = await zfApp(['ruhe', 'ruhe', 'basis', 'vo2', 'ruhe', 'basis', 'ruhe'], 0); a.$("ppNach('tag')"); zfImp(a, 0, [[15600, 190, 138]], 'Draussen lang'); a.setNow(zfTag(2) - 11 * 36e5); a.page(null); a.$("S.hlthOk = iso(0); S.pending = false; ppSt(true); S.p.pp.v = {art:'entl', j:3, typ:'vo2', lk:1, d:iso(0), st:'offen', bis:dstr(3), pw:1, sb:aeSig(S.plan[3])}; save()");
+  const T = zkTun(a); eq([zkProp(a), T.length, /paAccept|dfxTake/.test(T[0]), a.$('ppStill()')], [1, 1, true, 1], String(T)); ok(/Dazu gibt es heute schon einen anderen Hinweis/.test(a.page(null))); a.$("paDecline(Object.values(S.p.extra).find(e => e.prop).id)"); eq(zkTun(a), ['ppJa()'], 'danach der Plan-Abgleich'); zfOk(a);
+  a = await zfApp(['ruhe', 'basis', 'ruhe', 'vo2', 'ruhe', 'ruhe', 'ruhe'], 1); zfImp(a, 1, ZF_RENN(), RACE); const f = "dfxVor({d:dstr(0), vt:1, k:'1-0', e:{verdict:'over', dr:2, x:{t:'base'}, acts:[['x', 'mfSoften(3)', 1]]}}, null)"; eq([a.$(f), a.$("zwfActs({acts:[['x', 'mfSoften(3)', 1], ['y', 'retest(1)']]}).length")], [null, 1]); a.$('ppNein()'); eq([a.$(f).t, a.$("zwfActs({acts:[['x', 'mfSoften(3)', 1]]}).length")], ['soft', 1]); zfOk(a);
+});
+
+test('F95 K2 „Rückgängig“ gilt nicht über den Wochenwechsel: keine Leiste, neue Woche bleibt', async () => {
+  const a = await zfApp(['ruhe', 'basis', 'ruhe', 'ruhe', 'ruhe', 'vo2', 'ruhe'], 6), id = zfImp(a, 5, ZF_RENN(), ZK_V), mn = new Date(2026, 10, 16).getTime(); a.setNow(mn - 5 * 6e4); a.$(`zwfJa('${id}')`); eq([a.$('S.wk'), a.$('mfUndoBar()') !== ''], [1, true], 'vor Mitternacht'); const A = a.$('JSON.stringify(mfUndo)');
+  a.setNow(mn + 3 * 6e4); a.page(null); eq([a.$('S.wk'), a.w.document.querySelectorAll('[onclick="mfUndoGo()"]').length], [2, 0], 'keine Leiste'); const P = zfPlan(a), V = a.$('JSON.stringify(S.prevPlan)'); a.$(`mfUndo = ${A}; mfUndoGo()`); eq([a.$('S.wk'), zfPlan(a), a.$('JSON.stringify(S.prevPlan)') === V, a.$('mfUndo'), a.$(`zwfSt('${id}')`)], [2, P, true, null, 'ja'], 'verworfen'); zfOk(a);
+});
+
+test('F95 K3 Tage für den Fitness-Check nach einem Rennen: frei oder locker, zwei lockere davor, danach nichts Hartes; auch beim eigenen Verschieben und Ziehen', async () => {
+  const F = async (w, weg, d = [], ans = '') => { const a = await zfApp(w, 1); zfImp(a, 1, ZF_RENN(), RACE); if (ans) a.$(ans); d.forEach(([j, x]) => a.$(`S.plan[${j}] = {...S.plan[${j}], ${x}}`)); a.$(weg ? "mvAsk = {i:2, step:'day', w:1, co:'mvtest'}; render()" : 'mvAskGo(2)'); const T = zkTage(a), n = /Lass ihn aus\./.test(a.w.document.querySelector('[role=dialog]').textContent); eq(n, !T, 'Lass ihn aus nur ohne Tag'); zfOk(a); return T; };
+  for (const weg of [0, 1]) {
+    eq(await F(['ruhe', 'basis', 'test', 'ruhe', 'ruhe', 'vo2', 'ruhe'], weg, [], 'ppNein()'), '', 'harte Einheit Samstag, abgelehnt'); eq(await F(['ruhe', 'basis', 'test', 'ruhe', 'ruhe', 'vo2', 'ruhe'], weg, [], 'ppJa()'), '456', 'angenommen');
+    eq(await F(['ruhe', 'basis', 'test', 'ruhe', 'basis', 'ruhe', 'long'], weg), '45', 'Long Ride Sonntag'); eq(await F(['ruhe', 'basis', 'test', 'ruhe', 'ruhe', 'long', 'basis'], weg, [[5, "n:'Wochenend-Block: langer Tag'"], [6, "n:'Wochenend-Block: zweiter Tag'"]]), '4', 'Wochenend-Block');
+    eq(await F(['ruhe', 'basis', 'test', 'ruhe', 'ruhe', 'long', 'ruhe'], weg), '4', 'kein Tausch mit dem Long Ride'); }
+  /* Folgetag über die Wochengrenze */
+  const a = await zfApp(['ruhe', 'basis', 'test', 'ruhe', 'ruhe', 'ruhe', 'ruhe'], 1); a.$(`zkG = genWeek; genWeek = (p, w, b) => { const P = zkG(p, w, b); if (w === 2) P[0] = ${JSON.stringify(ZF_U.vo2)}; return P; }`); zfImp(a, 1, ZF_RENN(), RACE); a.$('mvAskGo(2)'); eq(zkTage(a), '45', 'Montag hart'); zfOk(a);
+});
+
+test('F95 K4 Offene Frage: nirgends eine Punktzahl, kein Urteil zu den Zonen; nach der Antwort wieder da', async () => {
+  const Z = /\d+\s?\/\s?100/; for (const art of ['basis', 'vo2', 'com']) { const a = await zfApp(['ruhe', art, 'ruhe', 'ruhe', 'vo2', 'long', 'ruhe'], 1); if (art === 'com') a.$("S.plan[1] = {...S.plan[1], parts:[{lbl:'Hinweg', m:30, lo:50, hi:65}, {lbl:'Rückweg', m:30, lo:50, hi:65}]}; save()"); const id = zfImp(a, 1, ZF_RENN(40, 250), ZK_V, 18); eq(a.$(`zwfSt('${id}')`), 'frage', art);
+    const S = [null, 'week', 'logbuch', 'form', 'rides', 'stat']; S.forEach(p => { const t = a.page(p); ok(!Z.test(t), `${art} ${p}: ` + (Z.exec(t) || [])[0]); }); const e = a.$("(e => ({zp:[0, 600, 0, 1800, 0, 0], x:{t:'base', lo:56, hi:75}, rid:e}))('" + id + "')"), zo = () => a.$(`vzZones(${JSON.stringify(e)})`); ok(!/% der Fahrzeit dort|vz-zr on/.test(zo()), 'Zonen');
+    if (art !== 'com') eq([a.$("rcEvGefahren({...S.p.exe['1-1'], k:'1-1'})"), a.$(`lbfBw(mfRide('${id}'))`)], [false, null], 'Rückblick und Filter'); a.$(`zwfNein('${id}')`); a.$('exeShow = null'); ok(S.some(p => Z.test(a.page(p))), art + ': nach „Nein“ wieder da'); ok(/% der Fahrzeit dort/.test(zo())); zfOk(a); }
+});
+
+test('F95 K5, K6 Bewertungsfenster mit offener Frage schließt mit „Später“ als Nebenknopf; kein leeres „Tipp:“ in der Woche', async () => {
+  const a = await zfApp(['ruhe', 'basis', 'ruhe', 'vo2', 'ruhe', 'long', 'ruhe'], 1), id = zfImp(a, 1, ZF_RENN(), ZK_V), B = () => { a.$("exeShow = '1-1'; render()"); const b = [...a.w.document.querySelectorAll('.exbox button')].filter(q => q.getAttribute('onclick') === 'exeClose()').pop(); return [b.textContent.trim(), b.classList.contains('btn')]; }; eq(B(), ['Später', false]); a.$(`zwfNein('${id}')`); eq(B(), ['Alles klar', true]); a.$('exeClose()');
+  a.$(`zwfJa('${id}')`); a.$('ppJa()'); eq(a.$('S.plan[3].tip'), ''); const T = () => { a.page('week'); a.tag(3); const d = a.w.document.querySelector('#fx-wkt .wt-det'); if (d.getAttribute('aria-expanded') !== 'true') d.click(); return [...a.w.document.querySelectorAll('p')].map(p => p.textContent).filter(s => /^Tipp:/.test(s)); }; eq(T(), [], 'kein leerer Tipp'); a.$("S.plan[3].tip = 'Trinken.'"); eq(T(), ['Tipp: Trinken.']); zfOk(a);
+});
+
+test('F95 K7, K8, K9 Checktag ohne „Bin bereit“, Renntag mit „Fitness-Check verschieben“, Frage auf Englisch', async () => {
+  let a = await zfApp(['ruhe', 'basis', 'test', 'vo2', 'basis', 'long', 'ruhe'], 1); zfImp(a, 1, ZF_RENN(), RACE); eq(zkTun(a), ['ppJa()'], 'Rennvorschlag offen: kein zweiter Knopf'); a.setNow(zfTag(2) - 11 * 36e5); a.page(null); a.$("S.hlthOk = iso(0); save(); aeAfter(); ppNach('tag')"); let t = a.page(null); eq(a.$('(r => [r.id, r.kn])(coRule(coPack()))'), ['R4c', null]); ok(!/Passt das heute für dich|Bin bereit/.test(t)); eq(zkTun(a), ['ppJa()']); zfOk(a);
+  a = await zfApp(['ruhe', 'basis', 'test', 'ruhe', 'ruhe', 'ruhe', 'long'], 1); const P = zfPlan(a); zfImp(a, 1, ZF_RENN(), RACE); eq(zkTun(a), ['zwfCheckGo(1,2)']); const b = a.w.document.querySelector('#fx-zwf button'); eq(b.textContent, 'Fitness-Check verschieben'); ok(b.getBoundingClientRect().height >= 44); b.click(); eq([zkTage(a), zfPlan(a)], ['45', P]);
+  ok(/Auf welchen Tag soll „/.test(a.w.document.querySelector('[role=dialog]').textContent)); a.$("setLang('en')"); ok(await a.wenn(() => /Move fitness check to which day\?/.test((a.w.document.querySelector('[role=dialog]') || {}).textContent || '')), 'Englisch'); a.$('mvPickDay(2,4)'); eq([a.$('S.plan[4].t'), a.$('S.plan[2].t')], ['test', 'rest']); eq(zkTun(a), []); zfOk(a);
+  /* Karte zur Hitze oder zu den Werten der Nacht mit Knopf: Der Rennvorschlag steht als Text, danach wieder mit Knopf */
+  a = await zfApp(ZP_W, 1); zfImp(a, 1, ZF_RENN(), RACE); for (const k of ["heatCard = () => '<section><button onclick=\"mvAskGo(1)\">Verschieben</button></section>'", "hgVorschlag = () => ({kn:'light', txt:''}); hgKnopfFrei = () => true"]) { a.$('zkH = heatCard; zkV = hgVorschlag; zkF = hgKnopfFrei'); a.$(k); ok(!zkTun(a).includes('ppJa()'), k); a.$('heatCard = zkH; hgVorschlag = zkV; hgKnopfFrei = zkF'); eq(zkTun(a), ['ppJa()']); } zfOk(a);
+  /* Check am Montag der nächsten Woche */
+  a = await zfApp(['ruhe', 'basis', 'ruhe', 'ruhe', 'ruhe', 'long', 'basis'], 6); a.$(`zkG = genWeek; genWeek = (p, w, b) => { const P = zkG(p, w, b); if (w === 2) P[0] = ${JSON.stringify(ZF_U.test)}; return P; }`); zfImp(a, 6, ZF_RENN(), RACE); const T = zkTun(a); ok(T.length <= 1 && (T[0] || 'zwfCheckGo(2,0)') === 'zwfCheckGo(2,0)', String(T)); a.$('zwfCheckGo(2,0)'); ok(/Auf welchen Tag soll|Lass ihn aus/.test(a.w.document.querySelector('[role=dialog]').textContent)); zfOk(a);
+});

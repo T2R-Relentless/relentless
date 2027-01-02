@@ -427,6 +427,7 @@ const coAwNow = () => (coAw && coAw.d === iso(0) ? coAw : (coAw = null));
 function coAwSet(pk, r, fahrt){
   const I = pk._i, e = pk.einheit, x = (S.plan || [])[I.t] || {}, out = {k:[], alle:[], bock:false};
   if (fahrt || I.done) return out; /* 1.7: nach der Fahrt nur die Abfrage an der Bewertung */
+  if (r.id === 'R4c' && r.zwf && !r.kn) return out; /* F95: Die Antwort steht im Rennvorschlag */
   if (r.id === 'R0k' && !(r.k >= 1)) return out; /* krank, Tag 0: nur die Krank-Wege im Befinden der Heute-Karte */
   const ride = !!e, mued = x.feel === 'tired' || x.feel === 'heavy';
   /* Tag durch eine übernommene Antwort frei geworden („Heute frei“, „Geht heute nicht“): keine Ruhetag-Kacheln, nur die Bestätigung

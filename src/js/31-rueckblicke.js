@@ -44,7 +44,7 @@ const rcEvals = () => { const p = S.p || {}; return [...Object.entries(p.exe || 
    „Leicht erkältet“ keine harte Einheit (Intervalle oder Fitness-Check). Zonen und Bestwerte zählen weiter jede echte Fahrt. */
 function rcEvGefahren(e){
   try {
-    const p = S.p || {}; if (!e || !e.k || e.score == null || e.verdict === 'wrong' || e.verdict === 'nodata' || e.partial || e.part != null) return false;
+    const p = S.p || {}; if (!e || !e.k || e.score == null || e.verdict === 'wrong' || e.verdict === 'nodata' || zwfOffenE(e) || e.partial || e.part != null) return false;
     const sec = e.a && e.a.sec > 0 ? e.a.sec : e.sec > 0 ? e.sec : 0; if (!sec || !(e.rid || e.a) || !(e.dr >= .6)) return false;
     const m = p.mf || {}, rid = e.rid;
     if (rid) { if ((p.extra || {})[rid]) return false; const g = (m.g || {})[rid], r = g || (m.r || {})[rid];

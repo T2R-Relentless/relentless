@@ -72,7 +72,7 @@ function lbfArt(a){
 /* Bewertung geplanter Einheiten (Reihenfolge nach Fachregel 5): (a) nicht bewertet → null (auch Rennen, auch über px.t erkannt,
    und alte Einträge ohne verdict und ohne Dauer-Vergleich); (b) wrong/under → darunter; (c) over → darüber; (d) Dauer am/sm <0,75 bzw. >1,3; (e) wie geplant */
 function lbfBw(a){
-  const l = lbfLb(a); if (!l || l.k !== 'p' || l.verdict === 'nodata' || l.score == null || (l.t || (l.px && l.px.t)) === 'race') return null;
+  const l = lbfLb(a); if (!l || l.k !== 'p' || l.verdict === 'nodata' || l.score == null || zwfSt(a.id) === 'frage' || (l.t || (l.px && l.px.t)) === 'race') return null;
   const hasD = +l.sm > 0 && +l.am > 0; if (!l.verdict && !hasD) return null;
   if (l.verdict === 'wrong' || l.verdict === 'under') return 'under'; if (l.verdict === 'over') return 'over';
   const dr = hasD ? l.am / l.sm : 1; return dr < .75 ? 'under' : dr > 1.3 ? 'over' : 'ok';

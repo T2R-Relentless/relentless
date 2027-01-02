@@ -307,16 +307,18 @@ const MF_SK = ['done', 'plan', 'log', 'lb', 'pb', 'handled', 'cheerSeen', 'pendi
 function mfSnap(why){
   const o = {S:{}, P:{}}; MF_SK.forEach(k => { o.S[k] = S[k] === undefined ? null : JSON.stringify(S[k]); }); MF_PK.forEach(k => { o.P[k] = S.p[k] === undefined ? null : JSON.stringify(S.p[k]); });
   const prev = bkUndo; try { bkPre(why); } catch (e) { elog(e); } bkUndo = prev;
-  mfUndo = {at:Date.now(), why, o, pid:S.pid};
+  mfUndo = {at:Date.now(), why, o, pid:S.pid, wk:S.wk};
 }
+/* gilt nur im selben Plan und in derselben Woche: Nach dem Wochenwechsel würde der Schnappschuss die neue Woche überschreiben */
+const mfUndoOk = u => u.pid === S.pid && u.wk === S.wk;
 function mfUndoGo(){
-  const u = mfUndo; if (!u || !S.p || u.pid !== S.pid) { mfUndo = null; return render(); }
+  const u = mfUndo; if (!u || !S.p || !mfUndoOk(u)) { mfUndo = null; return render(); }
   Object.keys(u.o.S).forEach(k => { if (u.o.S[k] === null) delete S[k]; else S[k] = JSON.parse(u.o.S[k]); });
   Object.keys(u.o.P).forEach(k => { if (u.o.P[k] === null) delete S.p[k]; else S.p[k] = JSON.parse(u.o.P[k]); });
   mfUndo = null; mfMenu = null; try { ppJaPruef(); } catch (e) { elog(e); } /* F90: zurückgenommene Entlastung gilt nicht weiter als übernommen (46c) */ save(); render();
 }
 function mfUndoBar(){
-  if (!mfUndo || Date.now() - mfUndo.at > 10 * 60e3) return '';
+  if (!mfUndo || !mfUndoOk(mfUndo) || Date.now() - mfUndo.at > 10 * 60e3) return '';
   return `<div class="wp-undo ubar" role="status" data-noi18n><span class="min-w-0 flex-1">${esc(mfUndo.why)}</span><button onclick="mfUndoGo()">${mfL('Rückgängig', 'Undo')}</button><button class="ubar-x" aria-label="${esc(mfL('Hinweis schließen', 'Close notice'))}" onclick="mfUndo=null;render()">${ic('close', 16)}</button></div>`;
 }
 function mfDo(why, day, fn){
@@ -476,7 +478,7 @@ function mfOldCard(){
     const open = mfMenu === 'old';
     return `<section class="panel p-4" data-noi18n id="mf-old"><p class="font-semibold">${mfL(`An ${o.days.length} ${o.days.length === 1 ? 'Tag' : 'Tagen'} gab es mehrere Fahrten. Zuordnung prüfen?`, `There were several rides on ${o.days.length} ${o.days.length === 1 ? 'day' : 'days'}. Check the assignment?`)}</p>
       <p class="mt-1 text-sm" style="color:var(--mute)">${mfL('Ältere Tage ändert die App nur, wenn du zustimmst.', 'The app only changes earlier days if you agree.')}${same ? mfL(` An ${same} ${same === 1 ? 'Tag' : 'Tagen'} passt die bisherige Zuordnung schon.`, ` On ${same} ${same === 1 ? 'day' : 'days'} the current assignment already fits.`) : ''}</p>
-      ${open ? `<div class="mt-2 space-y-2">${dif.map(z => `<div class="p-2.5 text-sm" style="border:1px solid var(--line)"><p class="font-semibold">${esc(mfDayName(z.d))}</p>${z.x.out.filter(q => !q.same).map(q => `<p class="mt-1">${mfL('Bisher', 'Now')}: ${q.cur ? `„${esc(q.cur.n)}“${q.cur.score != null ? ` (${q.cur.score}/100)` : ''}` : mfL('keine Fahrt', 'no ride')} → ${mfL('neu', 'new')}: ${q.c ? `„${esc(q.c.a.n)}“` : mfL('keine Fahrt', 'no ride')}</p>${q.why ? `<p class="text-xs" style="color:var(--mute)">${esc(q.why)}</p>` : ''}`).join('')}<div class="mt-2">${mfBtn(`mfOldApply('${ja(z.d)}')`, mfL('Übernehmen', 'Apply'), true)}</div></div>`).join('')}</div>` : ''}
+      ${open ? `<div class="mt-2 space-y-2">${dif.map(z => `<div class="p-2.5 text-sm" style="border:1px solid var(--line)"><p class="font-semibold">${esc(mfDayName(z.d))}</p>${z.x.out.filter(q => !q.same).map(q => `<p class="mt-1">${mfL('Bisher', 'Now')}: ${q.cur ? `„${esc(q.cur.n)}“${q.cur.score != null && !zwfOffenE(q.cur) ? ` (${q.cur.score}/100)` : ''}` : mfL('keine Fahrt', 'no ride')} → ${mfL('neu', 'new')}: ${q.c ? `„${esc(q.c.a.n)}“` : mfL('keine Fahrt', 'no ride')}</p>${q.why ? `<p class="text-xs" style="color:var(--mute)">${esc(q.why)}</p>` : ''}`).join('')}<div class="mt-2">${mfBtn(`mfOldApply('${ja(z.d)}')`, mfL('Übernehmen', 'Apply'), true)}</div></div>`).join('')}</div>` : ''}
       <div class="mt-3 flex flex-wrap gap-2">${dif.length ? (open ? mfBtn('mfOldAll()', mfL(`Alle übernehmen (${dif.length})`, `Apply all (${dif.length})`), true) : mfBtn("mfMenu='old';render()", mfL(`Vorschläge ansehen (${dif.length})`, `View suggestions (${dif.length})`), true)) : ''}${mfBtn('mfOldClose()', mfL('Nicht mehr anzeigen', 'Don’t show again'))}</div></section>`;
   } catch (e) { elog(e); return ''; }
 }

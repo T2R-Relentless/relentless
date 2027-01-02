@@ -75,9 +75,11 @@ const zwfSperrt = id => ['ja', 'frage'].includes(zwfSt(id));
    Offene Vorschläge ruhen damit (paLive, 40) und gelten nach „Kein Rennen“ wieder */
 const zwfTagSperrt = d => Object.entries(zwfAlle()).some(([id, z]) => z && z.d === d && ['ja', 'frage'].includes(zwfStE(z)) && !!mfRide(id));
 /* Ruht der Vorschlag dieser Zusatzfahrt? An einem Tag mit Renneintrag gibt es auch nach „Kein Rennen“ höchstens einen: den der neuesten Fahrt, keinen nach einer Antwort */
-const zwfPropRuht = e => !!e && (zwfTagSperrt(e.day) || (zwfTag(e.day) && Object.values(S.p.extra || {}).some(q => q && q.id !== e.id && q.day === e.day && q.prop && (q.prop.st !== 'open' || (q.at || 0) > (e.at || 0) || (q.at === e.at && String(q.id) > String(e.id))))));
+const zwfPropRuht = e => !!e && (zwfVOffen() /* ein offener Rennvorschlag geht allen vor, gleich von welchem Tag */ || zwfTagSperrt(e.day) || (zwfTag(e.day) && Object.values(S.p.extra || {}).some(q => q && q.id !== e.id && q.day === e.day && q.prop && (q.prop.st !== 'open' || (q.at || 0) > (e.at || 0) || (q.at === e.at && String(q.id) > String(e.id))))));
+/* Teilfahrten zur Bewertung eines ganzen Pendeltags (sie selbst trägt keine Fahrt) */
+const zwfTeile = e => { const p = S.p || {}, k = e.k || Object.keys(p.exe || {}).find(q => p.exe[q] === e); return (k && (p.exeP || {})[k]) || e.parts; };
 /* Bewertung zu einer Fahrt mit offener Frage: Punktzahl und Urteil warten auf die Antwort */
-const zwfOffenE = e => !!e && (zwfSt(e.rid || e.id) === 'frage' || (Array.isArray(e.parts) && e.parts.some(q => q && zwfSt(q.rid) === 'frage')));
+const zwfOffenE = e => !!e && (zwfSt(e.rid || e.id) === 'frage' || (Array.isArray(e.parts) && zwfTeile(e).some(q => q && zwfSt(q.rid) === 'frage')));
 /* Fahrt mit Eintrag am Tag d, gleich mit welcher Antwort (keine Automatik am Folgetag) */
 const zwfTag = d => Object.values(zwfAlle()).some(z => z && z.d === d);
 const zwfFragen = () => Object.entries(zwfAlle()).filter(([id, z]) => zwfStE(z) === 'frage' && !!mfRide(id)).sort((a, b) => b[1].d.localeCompare(a[1].d));
@@ -220,22 +222,41 @@ function zwfEinheit(ds){
 const zwfCoDa = () => { try { return coOn() && !hsAusL().includes('coach'); } catch (e) { elog(e); return false; } };
 const ZWF_CHK = ['', 'Gestern war ein Rennen. Der Fitness-Check fällt heute zu niedrig aus.', 'Vorgestern war ein Rennen. Der Fitness-Check fällt heute zu niedrig aus.'];
 /* Satz auf Heute: an den Tagen davor, am Tag des Checks nur, wenn Caden ihn nicht sagt (R4c mit zwf, 48b) */
-function zwfCheckSatz(){
+function zwfCheckTag(){
   for (let k = 0; k <= 2; k++) { const ds = iso(k), n = zwfNahVor(ds); if (!n) continue; const u = zwfEinheit(ds); if (!u || !u.x || u.x.t !== 'test' || !(u.x.m > 0) || u.dn || (u.x.feel && u.x.adapted)) continue;
-    return k ? `Verschieb den Fitness-Check am ${DAYS[mfWeekOf(ds).i]}. So kurz nach einem Rennen fällt er zu niedrig aus.` : zwfCoDa() ? '' : ZWF_CHK[n]; }
-  return '';
+    return {k, n, q:mfWeekOf(ds)}; }
+  return null;
 }
+function zwfCheckSatz(){
+  const c = zwfCheckTag(); return !c ? '' : c.k ? `Verschieb den Fitness-Check am ${DAYS[c.q.i]}. So kurz nach einem Rennen fällt er zu niedrig aus.` : zwfCoDa() ? '' : ZWF_CHK[c.n];
+}
+const zwfCheckGo = (w, i) => { mvAsk = {i, step:'day', w}; render(); };
 /* Caden am Tag des Checks: 'G' gestern, 'V' vorgestern, sonst '' */
 const zwfCheckHeute = () => { try { const x = S.plan[todayIdx()]; return x && x.t === 'test' && x.m > 0 && Object.keys(zwfAlle()).length ? ['', 'G', 'V'][zwfNahVor(iso(0))] : ''; } catch (e) { elog(e); return ''; } };
 const zwfVOffen = () => { try { const v = ppV(); return zwfVIst(v) && v.st === 'offen' && ppVLive(v) && !zwfVWeg(v); } catch (e) { elog(e); return false; } };
-/* Verschieben des Checks (37): In diesem Fall nur Tage nach zwei lockeren Tagen. null = Fall liegt nicht vor */
+/* Kürzen aus einer Fahrtbewertung: ohne Knopf, solange ein Rennvorschlag offen ist */
+const zwfActs = e => (e.acts || []).filter(a => !(/^mfSoften\(/.test(a[1] || '') && zwfVOffen()));
+const ZWF_VTUN = ['soft', 'prop', 'recw'];
+/* Knopf zur Planänderung in „Deine Fahrt“ (48o)? */
+const zwfDfxTut = () => { try { const f = dfxAkt(), v = f && dfxVor(f, dfxRegel()); return !!v && ZWF_VTUN.includes(v.t); } catch (e) { elog(e); return false; } };
+const zwfPropLive = () => Object.values((S.p && S.p.extra) || {}).some(e => e && e.prop && paLive(e.prop));
+/* Knopf auf der Karte zur Hitze, zum abgeratenen Zwift-Rennen oder zu den Werten der Nacht? */
+const zwfKarteTut = () => { const n = hsAusL().includes('einsch') ? null : hgVorschlag(hgHeute()); return /mvAskGo/.test(heatCard()) || !!zwrHeute() || !!(n && n.kn && hgKnopfFrei()); };
+/* Steht auf Heute schon ein anderer Knopf, der den Plan ändert? */
+function zwfKnopfDa(){
+  const v = ppV(), r = zwfCoDa() && coMemo ? coMemo.r : null;
+  return !!S.pending || !!gapInfo() || !!ovlCard() || (!!v && v.st === 'offen' && ppVLive(v) && !zwfVWeg(v)) || zwfPropLive() || (!!r && CO_PLAN.includes(r.kn)) || zwfDfxTut() || zwfKarteTut();
+}
+/* Verschieben des Checks (37) nach einem Rennen: nur freie oder locker belegte Tage nach zwei lockeren Tagen, am Folgetag nichts Hartes
+   (ein Long Ride geht). null = Fall liegt nicht vor */
 function zwfCheckZiele(w, i, L){
   try {
     const P = mvPlan(w), x = P[i], d0 = wkDay(w, i); if (!x || x.t !== 'test' || !(zwfNahVor(d0) || Object.entries(zwfAlle()).some(([id, z]) => z && z.d === d0 && zwfStE(z) === 'ja' && zwfStark(id)))) return null;
     const hart = y => !!y && y.m > 0 && (paHard(y) || y.t === 'test');
-    return L.filter(j => { const N = mvSimP(P, i, j, mvRide(P[j]) ? 'swap' : 'move'); return [j - 1, j - 2].every(k => { const ds = wkDay(w, k); /* wkDay rechnet auch über die Wochengrenze */
+    const voll = y => hart(y) || zwrLang(y);
+    return L.filter(j => { if (voll(P[j])) return false; const N = mvSimP(P, i, j, mvRide(P[j]) ? 'swap' : 'move'), na = j < 6 ? N[j + 1] : (zwfEinheit(wkDay(w, 7)) || {}).x; if (na && na.m > 0 && (HARD.includes(na.t) || na.t === 'race')) return false; return [j - 1, j - 2].every(k => { const ds = wkDay(w, k); /* wkDay rechnet auch über die Wochengrenze */
       if (Object.entries(zwfAlle()).some(([id, z]) => z && z.d === ds && zwfStE(z) === 'ja' && zwfStark(id)) || Object.values(S.p.extra || {}).some(e => e && e.day === ds && e.cls === 'hard')) return false;
-      if (ds < iso(0) || k < 0) { const u = zwfEinheit(ds); return !u || !hart(u.x) || (ds < iso(0) && !u.dn); } return !hart(N[k]); }); });
+      if (ds < iso(0) || k < 0) { const u = zwfEinheit(ds); return !u || !voll(u.x) || (ds < iso(0) && !u.dn); } return !voll(N[k]); }); });
   } catch (e) { elog(e); return null; }
 }
 /* Fahrt, die einen niedrigeren FTP nie belegt: Rennen und Fitness-Check kurz nach einem Rennen. Ausnahme: selbst als Vollgas markiert */
@@ -326,7 +347,7 @@ function zwfHeute(){
   try {
     if (!S.p || !S.plan || !hasStarted(S.p)) return ''; const f = zwfFragen()[0], r = f && mfRide(f[0]);
     if (r) return `<section class="panel p-4" id="fx-zwf" style="${ZWF_KANTE}">${zwfFrageUi(mfGid(r.id) || r.id, r)}</section>`;
-    const s = zwfSatz(); return s ? `<section class="panel p-4 text-sm" id="fx-zwf" style="${ZWF_KANTE}"><p><b>Nach dem Rennen</b></p><p class="mt-1">${s}</p></section>` : '';
+    const s = zwfSatz(), c = s && s === zwfCheckSatz() && !zwfKnopfDa() ? zwfCheckTag() : null; return s ? `<section class="panel p-4 text-sm" id="fx-zwf" style="${ZWF_KANTE}"><p><b>Nach dem Rennen</b></p><p class="mt-1">${s}</p>${c ? `<button class="btn mt-3 !w-auto !px-3" style="min-height:44px" onclick="zwfCheckGo(${ja(c.q.w)},${ja(c.q.i)})">Fitness-Check verschieben</button>` : ''}</section>` : '';
   } catch (e) { elog(e); return ''; }
 }
 /* Fahrtansicht: Frage, markiertes Rennen mit „Kein Rennen“ oder „Als Rennen werten“ (Rollenfahrten dieses Plans) */

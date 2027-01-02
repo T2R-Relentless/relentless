@@ -39,7 +39,7 @@ function paProp(A, id){
 /* Vorschlag noch umsetzbar? Gleiche Woche, Tage nicht vorbei, nicht erledigt und seitdem nicht verändert */
 function paLive(pr){
   if (!pr || pr.st !== 'open' || pr.w !== S.wk || !S.plan) return false;
-  { if (pr.id && zwfPropRuht(paExtra(pr.id))) return false; } /* F95: Rennen oder offene Frage am selben Tag */
+  { if (pr.id && zwfPropRuht(paExtra(pr.id))) return false; } /* F95: offener Rennvorschlag, Rennen oder offene Frage am selben Tag */
   const a = pr.alts[pr.sel || 0]; return Object.keys(a.d).every(d => +d >= todayIdx() && !S.done[+d] && paSigEq(paSig(S.plan[+d]), pr.base[d]));
 }
 const paExtra = id => (S.p && S.p.extra || {})[id];

@@ -215,6 +215,7 @@ function ppStill(){
     if (cr && ((cr.kn && !(typeof cr.kn === 'string' && !CO_PLAN.includes(cr.kn))) || ['R2', 'R10a', 'R10b'].includes(cr.id))) return 1;
     const today = iso(0); if (S.ae && Array.isArray(S.ae.L) && S.ae.L.some(e => e && e.d === today && e.st === 'on')) return 1;
     if (ovlCard()) return 1;
+    if (zwfPropLive() || zwfDfxTut() || zwfKarteTut()) return 1; /* F95: ein anderer Knopf ändert den Plan */
   } catch (e) { elog(e); }
   return 0;
 }
