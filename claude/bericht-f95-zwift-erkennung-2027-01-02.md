@@ -1,7 +1,7 @@
 # Bericht F95 – Gefahrene Zwift-Rennen erkennen (Schritt 2)
 
 ## Eckdaten
-- Branch `feature/f95-zwift-erkennung`, Version 307, Build 20270102074917, Cache `relentless-v144`
+- Branch `feature/f95-zwift-erkennung`, Version 307 als stilles Update (Build-ID unverändert 20270101173100, kein Neuigkeiten-Fenster), Cache `relentless-v144`
 - Plan: `claude/plan-f95-zwift-erkennung-2027-01-02.md`, Fachregeln: `claude/fachvorgaben-f95-zwift-erkennung.md`
 
 ## Umsetzung
