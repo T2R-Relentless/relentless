@@ -50,9 +50,9 @@ jobs:
           - teil: coach
             nur: '^(coach|fahrt-auswertung)'
           - teil: ansichten
-            nur: '^(week-edit|woche-tage|garmin|startseite|logbook|sprache|krank|fit-puls)'
+            nur: '^(week-edit|woche-tage|garmin|startseite|logbook|sprache|krank|fit-puls|zwift)'
           - teil: rest
-            nur: '^(?!coach|fahrt-auswertung|week-edit|woche-tage|garmin|startseite|logbook|sprache|krank|fit-puls)'
+            nur: '^(?!coach|fahrt-auswertung|week-edit|woche-tage|garmin|startseite|logbook|sprache|krank|fit-puls|zwift)'
     steps:
       - uses: actions/checkout@v4
 
