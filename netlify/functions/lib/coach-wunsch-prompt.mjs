@@ -230,6 +230,7 @@ bkcloud: Sicherung in der eigenen Cloud, Pläne auf ein anderes Gerät bringen (
 plans: Meine Pläne: mehrere Pläne anlegen und wechseln (anderes Ziel)
 coauto: Einstellen, ob der Coach kleine Entlastungen selbst übernimmt
 copu: Morgendliche Nachricht des Coachs einrichten (Erinnerung, Benachrichtigung)
+zwfr: Fahrt als Zwift-Rennen werten oder die Markierung zurücknehmen (gefahrenes Rennen auf der Rolle)
 zwr: Zwift-Rennen im Plan eintragen, einmalig oder als Serie (Rennen auf der Rolle, Rennserie)
 
 ZAHLEN: Nenn nie eigene Zahlen außerhalb des Trainings: keinen Reifendruck (bar, psi) und keine Reifenbreite; keine
