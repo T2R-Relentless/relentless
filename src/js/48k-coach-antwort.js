@@ -83,6 +83,8 @@ const CO_KERN = {
   R7pR:[['Heute {titel}. Zu deinem Rennen gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your race."], ['Zu deinem Rennen gibt es schon einen Vorschlag.', "There's already a suggestion for your race."]],
   R7pN:[['Gestern war ein Rennen. Fahr heute nur hart, wenn du dich frisch fühlst.', 'You raced yesterday. Only ride hard today if you feel fresh.']],
   R7p:[['Heute {titel}. Zu deiner Zusatzfahrt gibt es schon einen Vorschlag.', "Today: {titel}. There's already a suggestion for your extra ride."]],
+  R4cG:[['Gestern war ein Rennen. Der Fitness-Check fällt heute zu niedrig aus.', "You raced yesterday. Today's fitness check would come out too low."]],
+  R4cV:[['Vorgestern war ein Rennen. Der Fitness-Check fällt heute zu niedrig aus.', "You raced two days ago. Today's fitness check would come out too low."]],
   R4c:[['Vorschlag: Fitness-Check verschieben, deine Morgenwerte sind auffällig.', 'Suggestion: move the fitness check, your morning values are off.']],
   auto:[['Plan angepasst: heute {titel}, {dauer} Minuten.', 'Plan adjusted: today {titel}, {dauer} minutes.'], ['Heute angepasst: {titel}, {dauer} Minuten.', 'Adjusted today: {titel}, {dauer} minutes.']],
   R5:[['Der Plan ist angepasst: heute {titel}, {dauer} Minuten.', 'The plan is adjusted: today {titel}, {dauer} minutes.'], ['Auf dein Befinden abgestimmt: heute {titel}, {dauer} Minuten.', 'Matched to how you feel: today {titel}, {dauer} minutes.']],
@@ -360,7 +362,7 @@ function coFahrtGestern(){
 }
 /* Rückmeldung für die Karte: {kern, folge, ersetzt, key} oder null. ersetzt false: Sicherheitsregel aktiv (1.6), dann sachlich darunter. */
 function coFahrtRm(pk, r){
-  const h = coFahrtHeute(); if (!h || !pk || !r) return null;
+  const h = coFahrtHeute(); if (!h || !pk || !r || zwfOffenE(h.e) /* F95 */) return null;
   const L = pk.sprache === 'en' ? 1 : 0, e = h.e, sicher = /^R0/.test(r.id) || r.id === 'R1' || r.id === 'R2' || r.id === 'R4p' || !!r.hs;
   if (h.teil) return {kern:CO_FOLGE.teil[L], folge:'', ersetzt:false, teil:true, e};
   const x = S.plan[todayIdx()] || {}, krank = ['sick', 'neck', 'inj'].includes(x.feel) || /^R0/.test(r.id);
@@ -376,7 +378,7 @@ function coFahrtRm(pk, r){
 /* Zeile im Logbuch an der Fahrt: Urteil ohne Folge (die galt nur am Tag der Fahrt). l: Logbuch-Eintrag, live: Bewertung im Plan */
 function coFahrtLb(id, l, live){
   try {
-    if (!coOn()) return '';
+    if (!coOn() || zwfSt(id) === 'frage' /* F95 */) return '';
     const L = lang() === 'en' ? 1 : 0; let e = null, key = null;
     if (live && live.cls && !live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : {u:coFahrtUrteil(live, {extra:true}), v:0, lob:0}; }
     else if (live && live.verdict) { e = live; key = live.rm && live.rm.u ? live.rm : coFahrtKey(live, {}); }

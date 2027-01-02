@@ -89,6 +89,8 @@ const CO_TXT = {
   r4aK:['Das kann ein Zeichen sein, dass die Erholung noch nicht durch ist. Vorschlag: {titel} etwas leichter.', "That can be a sign recovery isn't complete. Suggestion: {titel}, a bit easier."],
   r4aT:{k:['Die Einheit läuft nicht weg.', "The session isn't going anywhere."], a:['Klug trainieren ist auch Training.', 'Training smart is training too.'], s:['Eine leichtere Variante erhält den Reiz.', 'An easier version keeps the stimulus.']},
   r4b:['Mehrere Morgenwerte liegen heute außerhalb deines Normalbereichs. Vorschlag: {neu} statt {titel}. Die harte Einheit musst du nicht nachholen.', "Several morning values are outside your normal range today. Suggestion: {neu} instead of {titel}. You don't need to make up the hard session."],
+  r4cG:['Gestern war ein Rennen. Der Fitness-Check fällt heute zu niedrig aus.', "You raced yesterday. Today's fitness check would come out too low."],
+  r4cV:['Vorgestern war ein Rennen. Der Fitness-Check fällt heute zu niedrig aus.', "You raced two days ago. Today's fitness check would come out too low."],
   r4c:['Heute steht der Fitness-Check an, deine Morgenwerte sind aber auffällig. Ein Check an so einem Tag fällt oft zu niedrig aus und verfälscht deine Trainingsbereiche. Vorschlag: verschieben.', 'Today is fitness check day, but your morning values are off. A check on a day like this often comes out too low and skews your training zones. Suggestion: move it.'],
   r5:['Du hast „{feelWort}“ eingetragen, der Plan ist schon angepasst: heute {titel}, {dauer} Minuten.', 'You logged “{feelWort}”, the plan is already adjusted: today {titel}, {dauer} minutes.'],
   feelW:{tired:['etwas müde', 'a bit tired'], heavy:['richtig platt', 'wiped out']},
@@ -357,7 +359,7 @@ function coReport(pk, r, o){
   if (r.id === 'R3') add(wxS = I.evDay ? coFill(g(T.r3ev), {wx:wxw}) : coFill(g(T.r3[tk]), {wx:wxw, Wx:coCap(wxw), wxVon:w.wxVon, wxBis:w.wxBis}));
   else if (r.id === 'R4a') { add(r.mk && r.mk[0] ? g(T.r4a[r.mk[0]]) + ' ' + coFill(g(T.r4aK), {titel:titel0}) : ''); add(g(T.r4aT[tk])); }
   else if (r.id === 'R4b') add(coFill(g(T.r4b), {neu, titel:titel0}));
-  else if (r.id === 'R4c') add(g(T.r4c));
+  else if (r.id === 'R4c') add(g(T['r4c' + (r.zwf || '')]));
   else if (r.id === 'R5') add(coFill(g(T.r5), {feelWort:T.feelW[pk.befinden] ? g(T.feelW[pk.befinden]) : null, titel:titel0, dauer:e && e.dauerMin}));
   else if (r.id === 'R6') add(coFill(g(T.r6[tk]), {titel:titel0, neu}));
   else if (r.id === 'R7') add(coFill(g(T.r7), {why:g(T.r7w[r.why]), titel:titel0}));

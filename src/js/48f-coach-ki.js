@@ -70,7 +70,7 @@ function coKiPrep(pk, r){
   const titel = e ? cap.titel || tn(coTr(e.titel, L)) || null : null, anrede = cap.anr ? cap.anr[L] : null, verlauf = coKiVerlauf(c.hist);
   const form = cap.form || null, wort = lage === 'WETTER' ? coKiWx(w, r.id, Li) : null;
   /* abgeleiteter Merker: heute keine Härte ankündigen. Er sagt nicht, warum: Vorschlag, Ruhetag, Neuling, Befinden und Form fallen zusammen */
-  const ruhig = vor || !!r.auto || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
+  const ruhig = vor || !!r.auto || pk.tagesart === 'ruhetag' || id === 'RT' || id === 'R5' || id === 'R7p' || id === 'R4c' || lage === 'NEU' || ['tired', 'heavy'].includes(pk.befinden) || ['müde', 'sehr müde', 'fordernd, noch unsicher'].includes(form);
   const spruch = {lage, anrede, erf7, datentag:lage === 'NEU' ? pk.datentage : null};
   /* C1: der echte Titel bleibt im Gerät (Prüfpaket, Schlüssel), ins Netz geht bei Event und Rennen nur das feste Wort */
   const evW = (T.evArt[pk.plan.eventArt] || T.evArt.event)[Li], evT = coKiEvT(e);

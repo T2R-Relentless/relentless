@@ -92,7 +92,7 @@ function dfxAkt(){
   try {
     if (!S.p || S.step !== 0 || !coOn()) return null;
     for (let k = 0; k <= 3; k++) {
-      const f = dfxFall(iso(-k)); if (!f) continue;
+      const f = dfxFall(iso(-k)); if (!f) continue; if (zwfOffenE(f.e)) return null; /* F95: Urteil erst nach der Antwort */
       if (k >= 2) { const at = f.e.at ? lstr(new Date(f.e.at)) : ''; if (at < iso(-1)) return null; }
       f.vt = k; return f;
     }
@@ -163,7 +163,7 @@ function dfxVor(f, r){
     /* Korrekturrunde 2: Hat der Coach oben heute schon den Plan geändert (R7 „Heute locker statt hart“, Verschieben …), schlägt die
        Auswertung derselben Fahrt gar kein Kürzen vor (nicht doppelt entlasten) */
     const ca = aeCoHeute(f.d); /* dieselbe Fahrt: vor heute (aeCoHeute in 48i) */
-    for (const a of ca ? [] : e.acts || []) {
+    for (const a of ca || zwfTagSperrt(f.d) /* F95 */ ? [] : e.acts || []) {
       const m = /^mfSoften\((\d+)\)$/.exec(a[1] || ''); if (!m) continue; const j = +m[1], x = S.plan[j];
       if (w === S.wk && x && !x.adapted && HARD.includes(x.t) && exeSoftOf(x) && dfxTagOk(j)) return {t:'soft', j, l:`„${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}`, voll:`Vorschlag: „${x.n}“ am ${DAYS[j]} ${aeSoftWas(x)}.`};
     }
@@ -372,10 +372,10 @@ const dfxL = () => lang() === 'en' ? 1 : 0;
 function dfxLokal(f){
   const e = f.e, m = Array.isArray(e.msgs) ? e.msgs.filter(Boolean) : [];
   if (f.nodata) return {a:`${mm(Math.round(dfxSec(e) / 60))}${e.km > 0 ? ` · ${lang() === 'en' ? String(e.km) : String(e.km).replace('.', ',')} km` : ''}`, b:'Ohne Watt- und Pulsdaten ist die Fahrt nicht bewertbar.', t:''};
-  if (f.extra) return {a:m[0] || '', b:m.slice(1, 3).join(' '), t:''};
+  if (f.extra) return {a:m[0] || '', b:m.slice(1, 3).filter(z => !(e.zw && z === m[m.length - 1])).join(' '), t:''}; /* F95: der Satz zum Rennen steht nur unter „So geht’s weiter“ */
   if (e.tg) return {a:m[0] || '', b:m.slice(1).join(' '), t:''}; /* F73: erledigt ohne Note (13a) */
   const warn = e.hrk && e.hrk.l === 'warn' ? e.hrk.t : '';
-  return {a:e.grade || '', t:e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, e.ivz || e.ivh || (Array.isArray(e.iv) && e.iv.some(q => q.kz)) ? 3 : 2), warn].filter(Boolean).join(' ')};
+  return {a:e.grade || '', t:(e.zwg || (e.x && e.x.zw) || e.plan === 'Zwift-Rennen') ? trTxt(e.plan || e.x.n) : e.plan || (e.x && e.x.n) || '', s:e.score, b:[...m.slice(0, e.ivz || e.ivh || (Array.isArray(e.iv) && e.iv.some(q => q.kz)) ? 3 : 2), warn].filter(Boolean).join(' ')};
 }
 /* „So geht’s weiter“: adj der App wörtlich (FA-18); bei Zusatzfahrten Anpassung oder der letzte Satz der Auswertung */
 function dfxWeiter(f, v){

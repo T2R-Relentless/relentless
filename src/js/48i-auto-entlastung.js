@@ -109,7 +109,7 @@ function aeCoHeute(day){
   try { const a = S.coach && S.coach.act; return !!(a && a.d === iso(0) && CO_PLAN.includes(a.k) && !(day && day >= iso(0))); } catch (e) { elog(e); return false; }
 }
 function aeSoft(ev, i, src, keep){
-  const zs = zwfSt(ev && ev.rid); if (zs === 'ja' || zs === 'frage') return -1; /* F95: wegen dieser Fahrt keine Automatik, nach „Nein“ nur der Vorschlag */
+  const zs = zwfSt(ev && ev.rid); if (zs === 'ja' || zs === 'frage' || zwfTagSperrt(dstr(i))) return -1; /* F95: wegen dieser Fahrt und einer weiteren am selben Tag keine Automatik, nach „Nein“ nur der Vorschlag */
   const j = exeSoftIdx(i); if (j < 0) return -1;
   const x = S.plan[j], t = todayIdx(), g = src === 'feel' ? 'softfeel' : 'softunder', k = iso(0) + '|soft|' + dstr(j), so = exeSoftOf(x);
   if (!so) { if (!keep) ev.adj = 'Die nächste harte Einheit ist schon kurz. Der Plan bleibt, wie er ist.'; return -1; } /* ändert sich nichts, wird nichts übernommen */

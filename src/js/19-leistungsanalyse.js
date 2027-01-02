@@ -74,7 +74,7 @@ function perfRides(maxD){ const m = new Map(); [...(S.hist || []), ...(S.man || 
 /* War die Fahrt wahrscheinlich maximal? Hoher Puls, hohes Empfinden oder Test/Rennen */
 function maxEvid(r, k){
   if (r && S.allOut && S.allOut[r.id]) return 'von dir als Vollgas markiert';
-  if (r && zwfFtp(r.id)) return !(S.p.ftp > 0) || r.m20 * .95 >= S.p.ftp ? 'Rennen' : ''; /* F95: Ein Rennen belegt nur einen höheren FTP, es senkt ihn nie */
+  if (r && zwfNurHoch(r.id)) return !(S.p.ftp > 0) || r.m20 * .95 >= S.p.ftp ? zwfFtp(r.id) ? 'Rennen' : 'Fitness-Check' : ''; /* F95: Ein Rennen und ein Check kurz danach belegen nur einen höheren FTP, sie senken ihn nie */
   const hm = (S.p && S.p.hrMax) || (S.d && S.d.hrMax) || 0, ev = Object.values((S.p && S.p.exe) || {}).find(e => e.rid === r.id), wh = k ? r[k + 'h'] : null;
   if (hm && wh && wh >= .88 * hm) return 'Puls im Schnitt ' + wh + ' (' + Math.round(wh / hm * 100) + ' % HFmax)';
   if (ev && ev.rpe >= 8) return 'Empfinden ' + ev.rpe + '/10';

@@ -396,7 +396,7 @@ function mfState(id){
 }
 function mfStateTxt(s){
   if (s.role === 'commute') return [mfL('Anfahrt/Pendeln', 'Commute'), 'var(--mute)', 'commute'];
-  if (s.ev) return [mfL(`Training: ${mfUnitName(s.key)}`, `Training: ${mfUnitName(s.key)}`) + (s.ev.score != null ? ` · ${s.ev.score}/100` : '') + (s.r.prov ? mfL(' · vorläufig', ' · provisional') : ''), 'var(--teal)', 'target'];
+  if (s.ev) return [mfL(`Training: ${mfUnitName(s.key)}`, `Training: ${mfUnitName(s.key)}`) + (s.ev.score != null && !zwfOffenE(s.ev) ? ` · ${s.ev.score}/100` : '') + (s.r.prov ? mfL(' · vorläufig', ' · provisional') : ''), 'var(--teal)', 'target'];
   return [mfL('Zusätzliche Fahrt', 'Extra ride'), 'var(--mute)', 'chevR'];
 }
 /* Menü „Zuordnung“ für eine Fahrt oder Gruppe */

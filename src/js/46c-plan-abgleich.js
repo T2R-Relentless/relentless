@@ -783,7 +783,7 @@ function ppTuJa(q, v){
     const x = S.plan[j], lo = !!v.lk && HARD.includes(x ? x.t : ''); if (!x || S.done[j] || x.adapted || aeSig(x) !== v.sb || (!lo && !exeSoftOf(x))) return false;
     if (lo) { /* über 135 % Belastung: die harte Einheit wird zur lockeren Grundlage; „Zurücknehmen“ setzt die Einheit vorher (orig) exakt wieder ein */
       try { bkPre(`Vor dem Entlasten am ${DAYS[j]}`); } catch (e) { elog(e); }
-      S.plan[j] = {...mvEasy(x), st:zwfVIst(v) ? `Locker in Zone 2 statt „${x.n}“, weil du ein Rennen gefahren bist.` : `Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:'Danach läuft der Plan normal weiter.', ppE:1, ...(zwfVIst(v) ? {zwfR:v.rid} : {})}; flashIdx = j;
+      S.plan[j] = {...mvEasy(x), st:zwfVIst(v) ? `Locker in Zone 2 statt „${x.n}“, weil du ein Rennen gefahren bist.` : `Locker in Zone 2 statt „${x.n}“. Deine Belastung lag deutlich über dem Plan.`, tip:zwfVIst(v) ? '' : 'Danach läuft der Plan normal weiter.', ppE:1, ...(zwfVIst(v) ? {zwfR:v.rid} : {})}; flashIdx = j;
       ppLog('Plan-Abgleich: Einheit locker', j, zwfVIst(v) ? `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Du bist ein Rennen gefahren.` : `„${x.n}“ am ${DAYS[j]} durch eine lockere Fahrt in Zone 2 ersetzt, nach Zustimmung. Deine Belastung lag deutlich über dem Plan.`);
     }
     else if (HARD.includes(x.t)) mfSoften(j); /* vorhandener Weg mit eigenem Schnappschuss, Logbuch und Rückgängig (43d) */

@@ -71,8 +71,8 @@ function mvModal(){
   if (a.step === 'no') return mvBox('Einheit verschieben', `<p class="mt-2 text-sm">${esc(a.t)}</p>`, 'mvClose()', 'Schließen');
   if (a.step === 'warn' && a.wp && a.mode !== 'both') return mvBox(a.mode === 'swap' ? `${DAYS[a.i]} und ${DAYS[a.j]} tauschen?` : `${DAYS[a.i]} auf ${DAYS[a.j]} verschieben?`, wpWarnUi(a, 'mvDo'), 'mvClose()');
   let body = '';
-  if (a.step === 'day') { const L = a.co ? mvTargets(a.i, mvW()) : wpZiele(a.i, mvW());
-    body = `<p class="mt-2 text-sm">Auf welchen Tag soll „<span data-noi18n>${esc(x.n)}</span>“?</p><div class="mt-3 flex flex-wrap gap-2">${L.map(j => `<button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="mvPickDay(${ja(a.i)},${ja(j)})">${SD[j]}${mvRide(MP[j]) ? ' · belegt' : ' · frei'}</button>`).join('') || '<span class="text-sm" style="color:var(--mute)">Diese Woche ist kein Tag mehr frei.</span>'}</div>`; }
+  if (a.step === 'day') { const L0 = a.co ? mvTargets(a.i, mvW()) : wpZiele(a.i, mvW()), LZ = zwfCheckZiele(mvW(), a.i, L0), L = LZ || L0; /* F95: Fitness-Check nach einem Rennen */
+    body = `<p class="mt-2 text-sm">Auf welchen Tag soll „<span data-noi18n>${esc(x.n)}</span>“?</p><div class="mt-3 flex flex-wrap gap-2">${L.map(j => `<button class="ghost !w-auto !px-3 text-sm" style="min-height:44px" onclick="mvPickDay(${ja(a.i)},${ja(j)})">${SD[j]}${mvRide(MP[j]) ? ' · belegt' : ' · frei'}</button>`).join('') || `<span class="text-sm" style="color:var(--mute)">${LZ ? 'Lass ihn aus.' : 'Diese Woche ist kein Tag mehr frei.'}</span>`}</div>`; }
   else if (a.step === 'occ') { const y = MP[a.j];
     body = `<p class="mt-2 text-sm">Am ${DAYS[a.j]} steht schon „<span data-noi18n>${esc(y.n)}</span>“ (${mm(y.m)}).</p><div class="mt-3 space-y-2">${btn("mvMode('swap')", `Tauschen: „${esc(y.n)}“ auf ${DAYS[a.i]}`, true)}${a.co ? '' : btn("mvMode('both')", 'Beide an diesem Tag', false)}</div>`; }
   else if (a.step === 'warn') {

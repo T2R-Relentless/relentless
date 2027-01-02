@@ -64,6 +64,7 @@ function lbDot(id){
   if (!l) return ['#9aa7b8', 'ohne Bewertung'];
   if (l.k === 'x') { const c = XR_CLS[l.cls] || XR_CLS.z2; return [c[1], c[0]]; }
   if (l.k === 'c') return ['#7a8aa0', 'Anfahrt/Pendeln'];
+  if (zwfSt(id) === 'frage') return ['#9aa7b8', 'War das ein Rennen?']; /* F95: Urteil erst nach der Antwort */
   if (l.score == null) return ['#9aa7b8', l.grade || 'bewertet'];
   return [l.score >= 80 ? '#0a8f6a' : l.score >= 60 ? '#d9a400' : '#c0392b', `${l.score}/100`];
 }
@@ -136,7 +137,7 @@ function lbRidePage(){
   if (lx && lx.prop && typeof paUi === 'function') hints.push(paUi(lx));
   else if (l && l.prop) hints.push(`<b>${l.propSt === 'ok' ? 'Umgesetzte Plananpassung' : l.propSt === 'no' ? 'Abgelehnter Vorschlag' : l.propSt === 'undone' ? 'Zurückgenommene Plananpassung' : 'Vorgeschlagene Plananpassung'}:</b> ${l.prop}`);
   const soll = l && l.k === 'p' && !l.zwg ? `<div class="mt-3 p-3" style="border:1px solid var(--line)"><p class="eyebrow">Soll und Ist</p><p class="mt-1 text-sm">Geplant: <b data-noi18n>${esc(l.n)}</b>${l.sm ? `, ${mm(l.sm)}` : ''}${l.ftp ? ` (FTP damals ${l.ftp} W)` : ''}</p><p class="text-sm">Gefahren: ${mm(Math.round(r.sec / 60))}${np ? `, ${Math.round(np)} W normalisiert` : ''}</p></div>` : '';
-  const ev = l ? `<div class="mt-3"><p class="eyebrow">${l.k === 'x' ? (l.t === 'race' ? 'Zwift-Rennen' : 'Zusätzliche Fahrt') : 'Bewertung'}</p>${l.k === 'p' && l.score != null ? `<p class="mt-1 text-2xl font-semibold">${l.score}/100 <span class="text-base font-normal">${esc(l.grade || '')}</span></p>` : l.k === 'x' ? `<p class="mt-1 font-semibold">${(XR_CLS[l.cls] || XR_CLS.z2)[0]}</p>` : ''}<div class="mt-2 space-y-2 text-sm">${(l.msgs || []).map(m => `<p>${m}</p>`).join('')}</div></div>` : `${fnKlein('Für diese Fahrt gibt es keine Bewertung, zum Beispiel weil sie vor dem Planstart lag.')}`;
+  const ev = zwfSt(id) === 'frage' ? '' : l ? `<div class="mt-3"><p class="eyebrow">${l.k === 'x' ? (l.t === 'race' ? 'Zwift-Rennen' : 'Zusätzliche Fahrt') : 'Bewertung'}</p>${l.k === 'p' && l.score != null ? `<p class="mt-1 text-2xl font-semibold">${l.score}/100 <span class="text-base font-normal">${esc(l.grade || '')}</span></p>` : l.k === 'x' ? `<p class="mt-1 font-semibold">${(XR_CLS[l.cls] || XR_CLS.z2)[0]}</p>` : ''}<div class="mt-2 space-y-2 text-sm">${(l.msgs || []).map(m => `<p>${m}</p>`).join('')}</div></div>` : `${fnKlein('Für diese Fahrt gibt es keine Bewertung, zum Beispiel weil sie vor dem Planstart lag.')}`;
   const chart = live && typeof vzRide === 'function' && (live.ser || live.zp || live.zh) ? `<div class="mt-3">${vzRide(live)}</div>` : '';
   /* F24: Soll-Profil mit gefahrener Leistung (FTP von damals), zusätzliche Fahrten: Leistung nach Zonen. F25: Höhenprofil und Strecke */
   const trk = typeof trkBlock === 'function' ? trkBlock(id, a) : '', tr = typeof trkC !== 'undefined' && trkC[id] && trkC[id] !== 'busy' ? trkC[id] : null;

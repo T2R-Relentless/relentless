@@ -420,7 +420,7 @@ function exeExtra(a, st, hr){
     const i = [0, 1, 2, 3, 4, 5, 6].find(k => dstr(k) === a.day), cur = i != null, ftp = S.p.ftp, hasP = !!(a.np && ftp && !a.est);
     const e = {id:a.id, k:'x-' + a.id, ts:a.ts, day:a.day, w:cur ? S.wk : null, i:cur ? i : null, n:a.n, sec:a.sec, km:a.km, hm:a.hm || 0, tss:a.tss, np:a.np || 0, hasP, ifv:hasP ? Math.round(a.np / ftp * 100) / 100 : null, at:Date.now(), x:null, seen:false};
     try { vzKeep(e, a); } catch (er) { elog(er); }
-    e.cls = xrClass(e); Object.assign(e, xrMarks(e)); const zs = zwfSt(a.id), zr = zs === 'ja', zk = zr || zs === 'frage'; if (zr) e.zw = 1; /* F95: Rennen oder offene Frage: kein Vorschlag aus der Zusatzfahrt */
+    e.cls = xrClass(e); Object.assign(e, xrMarks(e)); const zs = zwfSt(a.id), zr = zs === 'ja', zk = zr || zwfTagSperrt(a.day); if (zr) e.zw = 1; else if (zk && zs !== 'frage') e.zws = 1; /* F95: Rennen oder offene Frage am selben Tag: kein Vorschlag aus der Zusatzfahrt */
     const msgs = [], P = cur ? (phases(S.p).find(x => S.wk >= x.from && S.wk <= x.to) || {}) : {}, dur = mm(Math.round(a.sec / 60));
     const how = hasP ? `Ø ${Math.round(a.np)} W normalisiert, ${Math.round(e.ifv * 100)} % deines FTP` : a.hrAvg ? `Ø Puls ${a.hrAvg}` : '';
     msgs.push(`${cur ? DAYS[i] : fmt(a.day)}: ${a.km.toLocaleString('de-DE')} km in ${dur}${a.hm >= 200 ? `, ${a.hm.toLocaleString('de-DE')} hm` : ''}, ${XR_CLS[e.cls][0]}${how ? ` (${how})` : ''}. Belastung TSS ${a.tss}${a.est ? ' (geschätzt)' : ''}.`);
@@ -434,7 +434,7 @@ function exeExtra(a, st, hr){
     const free = j => j > i && j < 7 && j >= t && plan[j] && plan[j].m > 0 && !S.done[j] && !(S.actual && S.actual[j]) && plan[j].t !== 'race' && !plan[j].adapted && !plan[j].sub && !/^Eventtag|^Aktivierung/.test(plan[j].n || '');
     if (sick) msgs.push('Du hattest dich für diesen Tag krank eingetragen. Bist du wieder fit, nimm „Krank“ beim Befinden zurück. Mit Fieber bitte nicht fahren, das belastet Herz und Kreislauf.');
     else if (dEv <= 2 && (nx.prio === 'A' || nx.prio === 'B')) msgs.push(`${dEv === 1 ? 'Morgen' : 'Übermorgen'} steht ${esc(nx.name)} an. Ab jetzt nur noch locker und kurz, damit du frisch an den Start gehst.${e.cls === 'hard' || a.sec > 5400 ? ' Diese Fahrt war dafür schon recht fordernd: heute gut essen, viel trinken und früh schlafen.' : ''}`);
-    else if (zr) msgs.push(zwfExtraTxt(x));
+    else if (zr) msgs.push(zwfExtraTxt(x, !(S.done || {})[i]));
     else if (e.cls === 'hard' && !zk) {
       const j = [i + 1, i + 2].find(q => free(q) && HARD.includes(plan[q].t));
       if (j === i + 1) { const o = plan[j], hk = q => plan[q] && (HARD.includes(plan[q].t) || plan[q].t === 'long' || plan[q].t === 'race');
@@ -487,6 +487,7 @@ function xrCard(){
 function xrHome(){
   if (!S.p || !hasStarted(S.p)) return ''; const e = xrAll().find(q => q.w === S.wk && q.prop && paLive(q.prop)) || xrAll().find(q => !q.seen && q.w === S.wk && zwfSt(q.id) !== 'frage'); if (!e) return '';
   try { if (dfxZeigt(e.id)) return ''; } catch (er) { elog(er); } /* F59: dieselbe Fahrt steht schon in „Deine Fahrt“ (mit Vorschlag) */
+  try { if (e.zw && zwfCoDa() && !coMinAn()) { const f = dfxAkt(); if (f && f.extra && f.e.id === e.id) return ''; } } catch (er) { elog(er); } /* F95: Rennen nur einmal, in „Deine Fahrt“ */
   const c = XR_CLS[e.cls] || XR_CLS.z2;
   return `<section class="panel p-4" style="border-left:4px solid ${esc(c[1])}"><p class="eyebrow">Zusatzfahrt erkannt</p><p class="mt-1 font-semibold"><span data-noi18n>${esc(e.n)}</span> · ${mm(Math.round(e.sec / 60))}, ${XR_CLS[e.cls][0]}</p>${e.prop && paLive(e.prop) ? `<div class="mt-2">${paUi(e)}</div>` : `<p class="mt-1 text-sm">${e.adj ? e.adj : (e.msgs || []).slice(-1)[0] || ''}</p>`}
     <div class="mt-3 flex flex-wrap gap-2"><button class="btn !w-auto !px-3 !py-1.5 text-sm" onclick="xrOpen='${ja(e.id)}';xrSeen('${ja(e.id)}');goPg('rides')">Auswertung ansehen</button>${e.adj ? `<button class="ghost !px-3 !py-1.5 text-sm" onclick="xrSeen('${ja(e.id)}');xrUndo('${ja(e.id)}')">Zurücknehmen</button>` : ''}${e.prop && paLive(e.prop) ? '' : `<button class="ghost !px-3 !py-1.5 text-sm" onclick="xrSeen('${ja(e.id)}');render()">Ok</button>`}</div></section>`;

@@ -55,6 +55,8 @@ function coRule(pk){
     if (!lim && (e.hart || e.lang) && !e.test && !I.xAd && mk.length >= 2) return R('R4b', 'easy', {mk, hs:I.hs});
     return coR4p(pk, pk.morgen.k.filter(k => k === 'hr' || k === 'hrv'));
   }
+  /* F95: Fitness-Check so kurz nach einem gefahrenen Zwift-Rennen: verschieben; ist der Vorschlag zum Rennen offen, nur der Satz */
+  if (!lim && e.test && !I.xAd && !I.done) { const z = zwfCheckHeute(); if (z) return R('R4c', zwfVOffen() ? null : 'mvtest', {zwf:z, mk}); }
   if (lim) return I.fit && !I.evDay ? R('R5f', null, {fv:'taper'}) : R(I.evDay ? 'EV' : 'TP', null);
   if ((e.hart || e.lang) && !I.xAd && mk.length) {
     if (e.test) return R('R4c', 'mvtest', {mk});
