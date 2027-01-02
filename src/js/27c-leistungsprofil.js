@@ -313,7 +313,7 @@ function mmCp(B){
 }
 /* War eine Bestwert-Fahrt maximal? Vollgas markiert, Test/Rennen, hohes Empfinden oder hoher Puls (wie maxEvid in 19-leistungsanalyse) */
 function mmMaxEv(id){
-  try { if (S.allOut && S.allOut[id]) return true; const l = S.lb && S.lb[id]; if (l && (l.t === 'test' || l.t === 'race')) return true;
+  try { if (S.allOut && S.allOut[id]) return true; const l = S.lb && S.lb[id]; if (l && (l.t === 'test' || (l.t === 'race' && !zwfFtp(id) /* F95: Zwift-Rennen senken den FTP nie, maxEvid entscheidet */))) return true;
     const r = [...(S.hist || []), ...(S.man || [])].find(q => q && q.id === id); if (r && typeof maxEvid === 'function' && (maxEvid(r, 'm20') || maxEvid(r, 'm12') || maxEvid(r, 'm7'))) return true; } catch (e) { elog(e); }
   return false;
 }

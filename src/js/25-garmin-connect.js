@@ -115,7 +115,7 @@ async function gmSync(target, quiet){
           else { S.hist.push({...Object.fromEntries(Object.entries(a).filter(([k, v]) => v == null || typeof v !== 'object')), np:a.np || 0, m1:a.m1 || null, m5:a.m5 || null, m20:a.m20 || null, m60:a.m60 || null}); n++; }
         } else {
           S.man = S.man || []; const da = S.man.find(m => m.id === a.id); if (da) { ekNach(da, a); skip++; }
-          else { const hw = hrHist(r, 600); if (hw) a.hrW = hw; S.man.push(a); mfD.push(a.day); const sv = exeShow, st = streamOf(r), hh = hrHist(r); const e0 = exeAuto(a, st, hh), isX = !!(e0 && String(e0.k || '').startsWith('x-')), e = isX ? null : e0 || gmPrevWeek(a, st, hh); if (e) { nPl++; gmNews.push({k:e.k || exeShow, n:e.plan || e.n, s:e.score, pr:!!(e.pr && e.pr.length)}); } else if (isX) { nX++; gmNews.push({x:e0.id, n:e0.n, pr:!!(e0.pr && e0.pr.length)}); } if (quiet || !e) exeShow = sv; n++; }
+          else { const hw = hrHist(r, 600); if (hw) a.hrW = hw; S.man.push(a); mfD.push(a.day); const sv = exeShow, st = streamOf(r), hh = hrHist(r); zwfErkenne(a, st, hh); /* F95 */ const e0 = exeAuto(a, st, hh), isX = !!(e0 && String(e0.k || '').startsWith('x-')), e = isX ? null : e0 || gmPrevWeek(a, st, hh); if (e) { nPl++; gmNews.push({k:e.k || exeShow, n:e.plan || e.n, s:e.score, pr:!!(e.pr && e.pr.length)}); } else if (isX) { nX++; gmNews.push({x:e0.id, n:e0.n, pr:!!(e0.pr && e0.pr.length)}); } if (quiet || !e) exeShow = sv; n++; }
         }
         seen.add(g.id);
       } catch (e) { if (e instanceof GmErr && e.code !== 'tool') throw e; fail++; }
@@ -216,6 +216,7 @@ function gmPrevWeek(a, st, hr){
     const pw = S.prevPlan; if (!S.p || !pw || !pw.plan || pw.w !== S.wk - 1 || !a || !a.day) return null;
     const base = new Date(S.p.start + 'T12:00:00'), k = [0, 1, 2, 3, 4, 5, 6].find(j => { const d = new Date(base); d.setDate(d.getDate() + (pw.w - 1) * 7 + j); return lstr(d) === a.day; });
     const x = k == null ? null : pw.plan[k]; if (!x || !(x.m > 0) || x.t === 'rest') return null;
+    if (zwfExtra(x, a)) return null; /* F95 */
     const key = pw.w + '-' + k, note = 'Die Fahrt gehört zur Vorwoche. Sie ist bewertet und fließt in deine Form ein, am aktuellen Plan ändert sich dadurch nichts.';
     S.p.exe = S.p.exe || {}; let e;
     if (x.parts) {
@@ -224,10 +225,10 @@ function gmPrevWeek(a, st, hr){
       S.p.exeP = S.p.exeP || {}; const na = S.p.exeP[key] = [...(arr.length ? arr : x.parts.map(() => null))]; na[p] = pe; e = exeCombine(pw.w, k); if (e) { e.plan = x.n; e.x = {t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi}; }
     } else {
       if (S.p.exe[key]) return null;
-      e = exeEval(x, a, st, S.p.ftp, hr); e.adj = note; try { vzKeep(e, a); } catch (er) { elog(er); } S.p.exe[key] = e;
+      e = zwfEval(x, a, st, S.p.ftp, hr); e.adj = note; try { vzKeep(e, a); } catch (er) { elog(er); } S.p.exe[key] = e;
     }
     if (!e) return null;
-    pw.done = {...(pw.done || {})}; if (e.dr >= .6 && e.verdict !== 'wrong') pw.done[k] = true;
+    pw.done = {...(pw.done || {})}; if (e.dr >= .6 && e.verdict !== 'wrong' && zwfErl(x, a)) pw.done[k] = true;
     try { if (S.p.wh && S.p.wh[pw.w]) S.p.wh[pw.w] = {...whSum(S.p, pw.w, pw.plan, pw.done, {}), ...(S.p.wh[pw.w].ak ? {ak:wdAk(pw.w, pw.plan, pw.done)} : {})}; } catch (er) { elog(er); }
     e.k = key; return e;
   } catch (er) { elog(er); return null; }

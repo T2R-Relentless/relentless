@@ -314,7 +314,7 @@ function coDaAuMiss(){
     const ex = Object.values(p.exe || {});
     let n7 = 0, n14 = 0;
     for (let k = 1; k <= 14; k++) { const d = iso(-k), a = coAt(d); if (!a || !a.o || !(a.o.m > 0) || a.o.t === 'rest' || a.o.t === 'com') continue;
-      if (a.done || a.blk || ex.some(e => e && e.day === d) || vacOn(p, d) || ill(a.x && a.x.feel) || schon(d)) continue;
+      if (a.done || a.blk || ex.some(e => e && e.day === d) || vacOn(p, d) || ill(a.x && a.x.feel) || schon(d) || zwfErsatzTag(d)) continue;
       n14++; if (k <= 7) n7++; }
     return n7 >= 2 || n14 >= 3 ? {k:'miss', n:n14} : null;
   } catch (e) { elog(e); return null; }

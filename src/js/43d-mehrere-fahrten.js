@@ -134,6 +134,7 @@ function mfScore(u, c){
 }
 /* Erklärtext für die Detailansicht */
 function mfWhy(u, c, sc){
+  if (zwfIst(c.id)) return mfL('Das Rennen zählt für diesen Tag.', 'The race counts for this day.');
   const x = u.x, q = x.iv, p = sc.pt, grp = c.ids.length > 1;
   const zn = q ? (VZ_ZP[mfZi((q.lo + q.hi) / 2)] || [])[3] || '' : '';
   if (p.st != null && p.nIn >= Math.ceil(p.N / 2)) return mfL(`Zugeordnet, weil hier die ${p.N} × ${exeNum(q.work)} Min. ${zn} erkannt wurden${grp ? ' (über beide Abschnitte, ohne die Pause)' : ''}.`, `Assigned because the ${p.N} × ${exeNum(q.work)} min ${zn === 'Schwelle' ? 'threshold' : zn === 'VO2max' ? 'VO2max' : zn === 'Tempo' ? 'tempo' : 'intervals'} were detected here${grp ? ' (across both sections, without the break)' : ''}.`);
@@ -151,7 +152,7 @@ function mfUnits(day){
     return [{key:`${q.w}-${q.i}`, w:q.w, i:q.i, x, n:x.n}]; }
   if (q.w > S.wk) return [];
   const e = (S.p.exe || {})[q.w + '-' + q.i]; if (!e || !e.x || e.parts || !(e.x.m > 0)) return [];
-  return [{key:`${q.w}-${q.i}`, w:q.w, i:q.i, x:e.x, n:e.x.n || e.plan, past:1}];
+  return [{key:`${q.w}-${q.i}`, w:q.w, i:q.i, x:e.zwo || e.x, n:(e.zwo || e.x).n || e.plan, past:1}]; /* F95: zwo = Einheit, an deren Stelle das Rennen steht */
 }
 function mfCur(u){ if (u.p != null) return exePArr(u.w, u.i)[u.p] || null; const e = ((S.p && S.p.exe) || {})[u.key]; return e && !e.parts ? e : null; }
 
@@ -174,12 +175,12 @@ function mfBest(units, cands, fixed){
 }
 function mfCompute(day){
   const m = mfSt(); if (!m) return null; const units = mfUnits(day), rides = mfDayRides(day), cands = mfCands(day, rides);
-  cands.forEach(c => { c.sc = {}; units.forEach(u => { c.sc[u.key] = mfScore(u, c); }); });
+  cands.forEach(c => { c.sc = {}; units.forEach(u => { c.sc[u.key] = mfScore(u, c); if (zwfIst(c.id)) c.sc[u.key].v = zwfExtra(u.x, {id:c.id}) ? -1 : 1; }); }); /* F95: Das Rennen ist die Einheit des Tages oder (Long Ride, Check, Pendeln) nie */
   const fixed = {};
   units.forEach(u => { if (m.none[u.key]) fixed[u.key] = null; });
-  cands.forEach(c => { const r = c.ids.length > 1 ? m.g[c.id] : m.r[c.id]; if (r && r.src === 'user' && r.sid && units.some(u => u.key === r.sid)) fixed[r.sid] = c.id; });
+  cands.forEach(c => { const r = c.ids.length > 1 ? m.g[c.id] : m.r[c.id]; if (r && r.src === 'user' && r.sid && units.some(u => u.key === r.sid) && !(c.sc[r.sid].v < 0)) fixed[r.sid] = c.id; });
   const map = mfBest(units, cands, fixed), ask = [];
-  units.forEach(u => { if (u.key in fixed || cands.length < 2) return; const L = cands.map(c => c.sc[u.key].v).sort((p, q) => q - p);
+  units.forEach(u => { if (u.key in fixed || cands.length < 2) return; const L = cands.map(c => c.sc[u.key].v).filter(v => v >= 0).sort((p, q) => q - p); if (L.length < 2 || cands.some(c => zwfIst(c.id) && c.sc[u.key].v > 0)) return;
     if (L[0] < MF_ASK_LOW || L[0] - L[1] < MF_ASK_GAP) ask.push(u.key); });
   return {day, units, rides, cands, map, fixed, ask};
 }
@@ -194,11 +195,11 @@ function mfEvalStore(u, c, cur, re){
     /* Erste Zuordnung des Tages: wie bisher (exeStore/exePStore, mit Rückmeldung zur Woche) */
     e = u.p != null ? exePStore(u.i, u.p, a, c.P, c.hist) : exeStore(u.i, a, c.P, c.hist);
   } else {
-    e = exeEval(u.x, a, c.P, ftp, c.hist); try { vzKeep(e, a); } catch (er) { elog(er); }
-    e.adj = MF_RE(); e.re = {at:Date.now(), was:cur ? cur.rid : null, wasN:cur ? cur.n : null, wasS:cur ? cur.score : null};
+    e = zwfEval(u.x, a, c.P, ftp, c.hist); try { vzKeep(e, a); } catch (er) { elog(er); }
+    e.adj = zwfSperrt(c.id) ? '' : MF_RE(); e.re = {at:Date.now(), was:cur ? cur.rid : null, wasN:cur ? cur.n : null, wasS:cur ? cur.score : null};
     if (u.p != null) { e.part = u.p; e.lbl = S.plan[u.i].parts[u.p].lbl; S.p.exeP = S.p.exeP || {}; const k = u.w + '-' + u.i, arr = S.p.exeP[k] = [...(S.p.exeP[k] || S.plan[u.i].parts.map(() => null))]; arr[u.p] = e; exeCombine(u.w, u.i); }
     else { S.p.exe = S.p.exe || {}; S.p.exe[u.key] = e;
-      if (!u.past) { const x = S.plan[u.i]; S.done[u.i] = !!(e.dr >= .6 && hasStarted(S.p) && e.verdict !== 'wrong' && !(e.verdict === 'nodata' && x.t === 'test')); }
+      if (!u.past) { const x = S.plan[u.i]; S.done[u.i] = !!(e.dr >= .6 && hasStarted(S.p) && e.verdict !== 'wrong' && !(e.verdict === 'nodata' && x.t === 'test') && zwfErl(x, a)); }
       /* Bewertung jetzt „deutlich unter dem Ziel“: wie beim ersten Hochladen (F42, A-E8): heute/morgen automatisch mit Hinweis
          und Rückgängig, sonst Vorschlag mit Knopf; die Rückmeldung „Neu bewertet …“ bleibt beim Vorschlag stehen */
       if (!u.past && e.verdict === 'under' && exeSoftIdx(u.i) >= 0) aeSoft(e, u.i, 'under', true);
@@ -302,7 +303,7 @@ function mfAfterImport(days){
 const mfDayName = day => { const d = new Date(day + 'T12:00:00'), k = (d.getDay() + 6) % 7; return mfL(DAYS[k], I_WD[SD[k]] || DAYS[k]) + ' ' + fmt(day).slice(0, 6); };
 
 /* ---- Änderungen durch den Nutzer: immer mit Schnappschuss und „Rückgängig“ ---- */
-const MF_SK = ['done', 'plan', 'log', 'lb', 'pb', 'handled', 'cheerSeen', 'pending', 'pendInfo', 'actual'], MF_PK = ['exe', 'exeP', 'extra', 'mf', 'hrK'];
+const MF_SK = ['done', 'plan', 'log', 'lb', 'pb', 'handled', 'cheerSeen', 'pending', 'pendInfo', 'actual'], MF_PK = ['exe', 'exeP', 'extra', 'mf', 'hrK', 'zwf'];
 function mfSnap(why){
   const o = {S:{}, P:{}}; MF_SK.forEach(k => { o.S[k] = S[k] === undefined ? null : JSON.stringify(S[k]); }); MF_PK.forEach(k => { o.P[k] = S.p[k] === undefined ? null : JSON.stringify(S.p[k]); });
   const prev = bkUndo; try { bkPre(why); } catch (e) { elog(e); } bkUndo = prev;
@@ -310,8 +311,8 @@ function mfSnap(why){
 }
 function mfUndoGo(){
   const u = mfUndo; if (!u || !S.p || u.pid !== S.pid) { mfUndo = null; return render(); }
-  MF_SK.forEach(k => { if (u.o.S[k] === null) delete S[k]; else S[k] = JSON.parse(u.o.S[k]); });
-  MF_PK.forEach(k => { if (u.o.P[k] === null) delete S.p[k]; else S.p[k] = JSON.parse(u.o.P[k]); });
+  Object.keys(u.o.S).forEach(k => { if (u.o.S[k] === null) delete S[k]; else S[k] = JSON.parse(u.o.S[k]); });
+  Object.keys(u.o.P).forEach(k => { if (u.o.P[k] === null) delete S.p[k]; else S.p[k] = JSON.parse(u.o.P[k]); });
   mfUndo = null; mfMenu = null; try { ppJaPruef(); } catch (e) { elog(e); } /* F90: zurückgenommene Entlastung gilt nicht weiter als übernommen (46c) */ save(); render();
 }
 function mfUndoBar(){
@@ -401,7 +402,7 @@ function mfStateTxt(s){
 /* Menü „Zuordnung“ für eine Fahrt oder Gruppe */
 function mfMenuUi(id){
   const s = mfState(id), day = mfDayOf(id), units = mfUnits(day), others = mfDayRides(day).filter(a => a.id !== id && !(s.g && s.g.ids.includes(a.id)) && !mfIsCommute(a.id)), cid = s.gid || id, out = [];
-  units.forEach(u => { if (s.key !== u.key || s.role === 'commute') out.push(mfBtn(`mfTrain('${ja(cid)}','${ja(u.key)}')`, units.length > 1 ? mfL(`Als Training werten: ${u.n}`, `Count as training: ${u.n}`) : mfL('Als Training werten', 'Count as training'))); });
+  units.forEach(u => { if ((s.key !== u.key || s.role === 'commute') && !zwfExtra(u.x, {id:cid})) out.push(mfBtn(`mfTrain('${ja(cid)}','${ja(u.key)}')`, units.length > 1 ? mfL(`Als Training werten: ${u.n}`, `Count as training: ${u.n}`) : mfL('Als Training werten', 'Count as training'))); });
   if (s.role !== 'commute') out.push(mfBtn(`mfCommute('${ja(cid)}')`, mfL('Als Anfahrt/Pendeln markieren', 'Mark as commute')));
   others.forEach(a => out.push(mfBtn(`mfJoin('${ja(s.g ? s.g.ids[0] : id)}','${ja(a.id)}')`, mfL(`Zusammenführen mit ${mfClock(a)} (${mm(Math.round(a.sec / 60))})`, `Merge with ${mfClock(a)} (${mm(Math.round(a.sec / 60))})`))));
   if (s.g) out.push(mfBtn(`mfSplit('${ja(s.gid)}')`, mfL('Trennen', 'Split')));

@@ -121,7 +121,7 @@ function vzZones(e){
   if (!(e.zh && e.zh.some(Boolean))) { const q = vzZhLate(e); if (q) e = {...e, ...q}; }
   const useP = !!(e.zp && e.zp.some(Boolean)), arr = useP ? e.zp : e.zh; if (!arr || !arr.some(Boolean)) return '';
   const Z = useP ? VZ_ZP : e.zhk === 'lthr' ? VZ_ZH_L : VZ_ZH_M, tot = arr.reduce((s, v) => s + v, 0), mx = Math.max(...arr);
-  let tz = useP ? vzTargetZone(e) : null; if (!useP && e.x && ['base', 'long', 'rec', 'com'].includes(e.x.t)) tz = e.x.t === 'rec' ? 0 : 1;
+  let tz = useP && !e.zwg /* F95: gefahrenes Rennen ohne Zielzone */ ? vzTargetZone(e) : null; if (!useP && e.x && ['base', 'long', 'rec', 'com'].includes(e.x.t)) tz = e.x.t === 'rec' ? 0 : 1;
   const rows = Z.map((z, k) => { const v = arr[k], pc = tot ? v / tot * 100 : 0, on = k === tz; return `<div class="vz-zr${esc(on ? ' on' : '')}"><span class="vz-zl"><b>${z[2]}</b> ${z[3]}</span><span class="vz-zb"><i style="width:${esc(mx ? Math.max(v ? 1.5 : 0, v / mx * 100) : 0)}%;background:${esc(z[4])}"></i></span><span class="vz-zv">${pc >= 1 ? Math.round(pc) + ' %' : v ? '<1 %' : '–'}</span></div>`; }).join('');
   let sum = '';
   /* Paket C: Pulszonen aus der maximalen Herzfrequenz sind nur grob, darum kein Urteil */

@@ -74,6 +74,7 @@ function perfRides(maxD){ const m = new Map(); [...(S.hist || []), ...(S.man || 
 /* War die Fahrt wahrscheinlich maximal? Hoher Puls, hohes Empfinden oder Test/Rennen */
 function maxEvid(r, k){
   if (r && S.allOut && S.allOut[r.id]) return 'von dir als Vollgas markiert';
+  if (r && zwfFtp(r.id)) return !(S.p.ftp > 0) || r.m20 * .95 >= S.p.ftp ? 'Rennen' : ''; /* F95: Ein Rennen belegt nur einen höheren FTP, es senkt ihn nie */
   const hm = (S.p && S.p.hrMax) || (S.d && S.d.hrMax) || 0, ev = Object.values((S.p && S.p.exe) || {}).find(e => e.rid === r.id), wh = k ? r[k + 'h'] : null;
   if (hm && wh && wh >= .88 * hm) return 'Puls im Schnitt ' + wh + ' (' + Math.round(wh / hm * 100) + ' % HFmax)';
   if (ev && ev.rpe >= 8) return 'Empfinden ' + ev.rpe + '/10';
@@ -104,7 +105,7 @@ function hrFtp(rides){
   const L0 = lthrOf(), le = L0 ? null : lthrEst(), L = L0 || (le && le.v) || 0, lsrc = L0 ? 'set' : le ? le.src : '';
   if (!L) return {ok:false, why:'lthr'};
   const pts = [], used = new Set();
-  rides.forEach(r => { if (!r.pb || r.tAvg >= 25 || r.dec > 8) return; r.pb.split(',').forEach(x => { const [pw, h] = x.split(':').map(Number); if (pw > 30 && h > 80 && h < 230) { pts.push([h, pw]); used.add(r.id); } }); });
+  rides.forEach(r => { if (!r.pb || r.tAvg >= 25 || r.dec > 8 || zwfIst(r.id)) return; r.pb.split(',').forEach(x => { const [pw, h] = x.split(':').map(Number); if (pw > 30 && h > 80 && h < 230) { pts.push([h, pw]); used.add(r.id); } }); });
   const n = pts.length, nr = used.size; if (nr < 5 || n < 8) return {ok:false, why:'n', n, nr, L, lsrc};
   const mx = pts.reduce((q, z) => q + z[0], 0) / n, my = pts.reduce((q, z) => q + z[1], 0) / n; let sxx = 0, sxy = 0, syy = 0;
   pts.forEach(([h, pw]) => { sxx += (h - mx) ** 2; sxy += (h - mx) * (pw - my); syy += (pw - my) ** 2; });

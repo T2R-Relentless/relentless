@@ -227,7 +227,7 @@ function exeEval(x, a, w, ftp, hr){
   const hrk = hasP ? null : exeHrKurz(x, a, hs, hc, hasP, steady);
   const score = verdict === 'nodata' ? null : Math.min(verdict === 'wrong' ? 35 : mis ? 40 : 100, dr < .5 ? 45 : dr < .75 ? 60 : 100, Math.round(100 * (sInt == null ? sDur : .35 * sDur + .65 * sInt)));
   const grade = verdict === 'nodata' ? 'Nicht bewertbar' : verdict === 'wrong' || mis ? 'Anderes Training als geplant' : score >= 85 ? 'Sehr gut umgesetzt' : score >= 70 ? 'Gut umgesetzt' : score >= 50 ? 'Teilweise umgesetzt' : 'Deutlich anders als geplant';
-  const res = {f, ivT:hasP && x.iv && x.iv.lo ? {lo:x.iv.lo, hi:x.iv.hi} : null, n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, ...(avOhne ? {avS:avOhne} : {}), hasP, dr, iv, ...(ivz ? {ivz} : {}), ...(neu0 && neu0.hart ? {ivh:1} : {}), score, grade, verdict, msgs, acts, plan:x.n, pm, at:Date.now(), ftpEst, hr, hrAvg:hs ? hs.avg : 0, hrNeed:!hasP && steady && !!hs && !hrCeil(x, a), ah, rmpT:rmpT ? 1 : 0, hrk, hrc:hc ? {flag:hc.flag, ceil:hc.ceil, dec:a.dec != null ? a.dec : null} : null, a:{n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, m20:a.m20, tAvg:a.tAvg}, rid:a.id, x:{t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi, iv:x.iv || null}};
+  const res = {f, ivT:hasP && x.iv && x.iv.lo ? {lo:x.iv.lo, hi:x.iv.hi} : null, n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, ...(avOhne ? {avS:avOhne} : {}), hasP, dr, iv, ...(ivz ? {ivz} : {}), ...(neu0 && neu0.hart ? {ivh:1} : {}), score, grade, verdict, msgs, acts, plan:x.n, pm, at:Date.now(), ftpEst, hr, hrAvg:hs ? hs.avg : 0, hrNeed:!hasP && steady && !!hs && !hrCeil(x, a), ah, rmpT:rmpT ? 1 : 0, hrk, hrc:hc ? {flag:hc.flag, ceil:hc.ceil, dec:a.dec != null ? a.dec : null} : null, a:{n:a.n, day:a.day, km:a.km, sec:a.sec, tss:a.tss, np:a.np, m20:a.m20, tAvg:a.tAvg}, rid:a.id, x:{t:x.t, n:x.n, m:x.m, lo:x.lo, hi:x.hi, iv:x.iv || null, ...(x.zw ? {zw:{min:x.zw.min, ...(x.zw.gf ? {gf:1} : {})}} : {}) /* F91, F95 */}};
   if (hasP) exeHrApply(res, a);
   return res;
 }
@@ -252,6 +252,7 @@ function exeSoftOf(old){
 }
 function exeSoften(j){ const old = S.plan[j], r = exeSoftOf(old); if (!r) return null; S.plan[j] = {...r.x, adapted:true, orig:old}; flashIdx = j; return old; }
 function exeAdapt(e, i){
+  if (zwfSperrt(e.rid)) { e.adj = ''; return; } /* F95: Rennen oder offene Frage: kein Vorschlag und keine Automatik aus der Bewertung */
   if (e.verdict === 'wrong') { e.adj = e.x && e.x.t === 'test' ? 'Der Fitness-Check steht noch aus. Hol ihn an einem anderen Tag nach, am besten ausgeruht nach einem lockeren Tag.' : 'Die geplante Einheit ist damit nicht erledigt. Der Plan bleibt, wie er ist. Passt es in deine Woche, hol sie an einem anderen Tag nach, sonst lass sie einfach aus.'; return; }
   if (e.verdict === 'under') {
     if (exeSoftIdx(i) >= 0) aeSoft(e, i, 'under');
@@ -279,18 +280,20 @@ async function exeUpload(inp, i, p){
   const w = S.wk, x = S.plan[i]; exeBusy = i; exeErr = null; render();
   try {
     const {a, w:st, hr} = await readRideRaw(f);
-    if (x && x.parts) { if (p == null) p = exePFor(i, a); exePStore(i, p, a, st, hr); } else exeStore(i, a, st, hr);
+    const zd = {...a, day:dstr(i)}; zwfErkenne(zd, st, hr); const zx = zwfExtra(x, zd); /* F95: Rennen am Tag von Long Ride, Fitness-Check oder Pendeln ist eine Zusatzfahrt */
+    if (zx) exeExtra(Object.defineProperties(zd, {vzSec:{value:a.vzSec, enumerable:false}, vzSer:{value:a.vzSer, enumerable:false}}), st, hr);
+    else if (x && x.parts) { if (p == null) p = exePFor(i, a); exePStore(i, p, a, st, hr); } else exeStore(i, a, st, hr);
     S.man = (S.man || []).filter(m => m.id !== a.id); S.man.push({...a, day:dstr(i)}); S.man.sort((p, q) => q.ts.localeCompare(p.ts));
     /* F30: Wer die Fahrt gezielt zu dieser Einheit hochlädt, hat sie zugeordnet. Eine vorher zugeordnete Fahrt wird Zusatzfahrt. */
-    try { const m = mfSt(); m.r[a.id] = {role:'training', src:'user', sid:x && x.parts ? `${w}-${i}-${p}` : `${w}-${i}`}; mfResolve(dstr(i), {force:1, re:1}); } catch (er) { elog(er); }
+    try { const m = mfSt(); if (!zx) m.r[a.id] = {role:'training', src:'user', sid:x && x.parts ? `${w}-${i}-${p}` : `${w}-${i}`}; mfResolve(dstr(i), {force:1, re:1}); } catch (er) { elog(er); }
     if (S.plan) analyze(); track('fahrt-bewertet');
   } catch (er) { exeErr = {i, t:(er && er.message) || 'Die Datei konnte nicht gelesen werden.'}; }
   exeBusy = null; save(); render(); aeAfter(); /* F42 */ ppNach('fahrt'); /* F90 */
 }
 function exeStore(i, a, st, hr){
-  const w = S.wk, x = S.plan[i], e = exeEval(x, a, st, S.p.ftp, hr); try { vzKeep(e, a); } catch (er) { elog(er); }
+  const w = S.wk, x = S.plan[i], e = zwfEval(x, a, st, S.p.ftp, hr); try { vzKeep(e, a); } catch (er) { elog(er); }
   S.p.exe = S.p.exe || {}; S.p.exe[w + '-' + i] = e; exeAdapt(e, i);
-  if (e.dr >= .6 && hasStarted(S.p) && e.verdict !== 'wrong' && !(e.verdict === 'nodata' && x.t === 'test')) S.done[i] = true;
+  if (e.dr >= .6 && hasStarted(S.p) && e.verdict !== 'wrong' && !(e.verdict === 'nodata' && x.t === 'test') && zwfErl(x, a)) S.done[i] = true;
   S.cheerSeen = [...(S.cheerSeen || []), `h|${S.p.start}|${w}|${i}`, `l|${S.p.start}|${w}|${i}`];
   exeShow = w + '-' + i; return e;
 }
@@ -340,12 +343,13 @@ function exeAuto(a, st, hr){
   const i = [0, 1, 2, 3, 4, 5, 6].find(k => dstr(k) === a.day && S.plan[k] && S.plan[k].m > 0 && S.plan[k].t !== 'rest');
   const inWeek = [0, 1, 2, 3, 4, 5, 6].some(k => dstr(k) === a.day);
   if (i == null) return inWeek || !(typeof gmPrevWeekDay === 'function' && gmPrevWeekDay(a)) ? exeExtra(a, st, hr) : null;
+  if (zwfExtra(S.plan[i], a)) return exeExtra(a, st, hr); /* F95 */
   if (S.plan[i].parts) { if (exePNext(i) == null) return exeExtra(a, st, hr); return exePStore(i, exePFor(i, a), a, st, hr); }
   if (exeGet(S.wk, i)) return exeExtra(a, st, hr);
   return exeStore(i, a, st, hr);
 }
 /* Gehört die Fahrt zu einer geplanten Einheit der gespeicherten Vorwoche? Dann bewertet sie gmPrevWeek, keine Zusatzfahrt. */
-function gmPrevWeekDay(a){ try { const pw = S.prevPlan; if (!S.p || !pw || !pw.plan || pw.w !== S.wk - 1) return false; const base = new Date(S.p.start + 'T12:00:00'); return [0, 1, 2, 3, 4, 5, 6].some(j => { const d = new Date(base); d.setDate(d.getDate() + (pw.w - 1) * 7 + j); return lstr(d) === a.day && pw.plan[j] && pw.plan[j].m > 0 && !(S.p.exe || {})[pw.w + '-' + j]; }); } catch (e) { elog(e); return false; } }
+function gmPrevWeekDay(a){ try { const pw = S.prevPlan; if (!S.p || !pw || !pw.plan || pw.w !== S.wk - 1) return false; const base = new Date(S.p.start + 'T12:00:00'); return [0, 1, 2, 3, 4, 5, 6].some(j => { const d = new Date(base); d.setDate(d.getDate() + (pw.w - 1) * 7 + j); return lstr(d) === a.day && pw.plan[j] && pw.plan[j].m > 0 && !zwfExtra(pw.plan[j], a) && !(S.p.exe || {})[pw.w + '-' + j]; }); } catch (e) { elog(e); return false; } }
 const EXE_SPAETER = '<span class="shrink-0 text-xs" style="color:var(--mute)">kommt noch</span>';
 function exeList(){
   if (!S.p || !S.plan) return '';
@@ -372,10 +376,10 @@ function exeSub(e){
 function exeFeel(w, i, k, v){
   const e = exeGet(w, i); if (!e) return; e[k] = v;
   if (k === 'feel') { if (S.pending) { S.pending = false; S.handled = S.handled || []; if (S.pendInfo && S.pendInfo.key) S.handled.push(S.pendInfo.key); S.pendInfo = null; } }
-  const ex = RPEX[(e.x || {}).t] || [3, 6], heavy = e.feel === 'low' || (e.rpe && e.rpe > ex[1] + 1);
+  const ex = RPEX[(e.x || {}).t] || [3, 6], heavy = !zwfSperrt(e.rid) && (e.feel === 'low' || (e.rpe && e.rpe > ex[1] + 1)); /* F95 */
   if (heavy && w === S.wk && !e.soft && !(e.adj || '').startsWith('Deshalb')) { e.soft = 1; if (exeSoftIdx(i) >= 0) aeSoft(e, i, 'feel'); }
   if (e.rpe && e.rpe > ex[1] + 1) e.acts = e.acts.filter(a => !/^FTP auf/.test(a[0]));
-  if (heavy && !e.acts.some(a => a[1] === 'addRecW()')) { const n = Object.values(S.p.exe || {}).filter(v => Date.now() - v.at < 14 * 864e5 && (v.feel === 'low' || v.verdict === 'under' || (v.rpe && v.x && v.rpe > RPEX[v.x.t][1] + 1))).length; if (n >= 2) e.acts.push(['Erholungswoche einlegen', 'addRecW()', 1]); }
+  if (heavy && !e.acts.some(a => a[1] === 'addRecW()')) { const n = Object.values(S.p.exe || {}).filter(v => Date.now() - v.at < 14 * 864e5 && !zwfIst(v.rid) && (v.feel === 'low' || v.verdict === 'under' || (v.rpe && v.x && v.rpe > RPEX[v.x.t][1] + 1))).length; if (n >= 2) e.acts.push(['Erholungswoche einlegen', 'addRecW()', 1]); }
   save(); render();
 }
 function exeHr(w, i, btn){ const el = btn && btn.parentElement.querySelector('input'); exeHrSet(el ? el.value : 0, i); }
@@ -518,7 +522,7 @@ function exeRows(e, w, i){
     const arr = exePArr(w, i); (x.parts || arr).forEach((q, p) => { const pe = arr[p], lbl = (pe && pe.lbl) || (q && q.lbl) || (p ? 'Rückweg' : 'Hinweg');
       r.push(pe ? [pe.score >= 85 ? 'ok' : pe.score >= 50 ? 'mid' : 'warn', lbl, `${pe.score}/100`] : ['info', lbl, 'noch nicht hochgeladen']); });
   } else {
-    const am = Math.round(e.sec / 60); r.push([e.dr >= .9 && e.dr <= 1.3 ? 'ok' : e.tg ? 'info' : e.dr >= .75 ? 'mid' : 'warn', 'Dauer', e.rmpT ? `${mm(am)}, Rampentest` : `${mm(am)} von ${mm(e.pm)}`]);
+    const am = Math.round(e.sec / 60); r.push([e.dr >= .9 && e.dr <= 1.3 ? 'ok' : e.tg ? 'info' : e.dr >= .75 ? 'mid' : 'warn', 'Dauer', e.rmpT ? `${mm(am)}, Rampentest` : e.zwg ? mm(am) : `${mm(am)} von ${mm(e.pm)}`]);
     if (e.iv && e.iv.length) { const n = e.iv.filter(q => q.st === 'in').length, kz = e.iv.filter(q => q.kz).length, z = e.ivz; r.push([e.verdict === 'ok' ? (n === e.iv.length ? 'ok' : 'mid') : z ? 'mid' : 'warn', 'Intervalle', z && z.z ? `${z.x} von ${z.y}\u00a0Min. im Ziel · unterbrochen` : `${n} von ${e.iv.length} im Ziel${e.ivh ? ' · kürzer und härter' : e.verdict === 'over' ? ' · zu hart' : e.verdict === 'under' ? (z ? ' · Zeit fehlte' : ' · zu schwach') : kz ? ` · ${kz} verkürzt` : ''}`]); }
     else if (e.hasP && steady && e.np && ftp) r.push([e.verdict === 'ok' ? 'ok' : 'warn', 'Leistung', `${e.avS ? `${e.avS} W ohne Sprints · ${Math.round(e.avS / ftp * 100)}` : `${e.np} W · ${Math.round(e.np / ftp * 100)}`} % FTP${e.verdict === 'over' ? ' · zu hoch' : ''}`]);
     else if (!e.hasP && x.t !== 'race' && x.t !== 'test') r.push(['info', 'Leistung', 'keine Leistungsdaten']);
@@ -546,7 +550,7 @@ function exeBody(e, w, i, modal, part){
   const ivs = e.iv && !(e.ivz && e.ivz.z) ? `<div class="mt-3"><p class="text-xs font-semibold" style="color:var(--mute)">Deine Intervalle (Ø Watt)</p><div class="mt-1.5 flex flex-wrap gap-1.5">${e.iv.map((f, k) => { const q = ST[exeIvSt(f)] || ST.under, w = f.gw || f.w; return `<span class="px-2 py-1 text-xs font-semibold" style="position:relative;background:${esc(q[2])};color:${esc(q[1])};border:1px solid ${esc(q[1])}33">${k + 1}: ${w ? w + ' W' : '–'} <span aria-hidden="true">${q[0]}</span><span class="sr-only" data-noi18n>${wkL(q[3], q[4])}</span></span>`; }).join('')}</div></div>` : '';
   return `<div class="flex items-center gap-3"><div class="ga-note flex shrink-0 items-center justify-center" style="width:58px;height:58px;border-radius:50%;border:4px solid ${esc(col)};color:${esc(col)}"><span class="hd text-xl font-semibold">${e.score == null ? '–' : e.score}</span></div>
     <div class="min-w-0 ${esc(modal ? 'text-left' : '')}"><p class="hd text-xl font-semibold" style="color:${esc(col)}">${e.grade}</p><p class="text-xs" style="color:var(--mute)"><span data-noi18n>${esc(e.n)}</span> · ${e.hrAvg ? 'Ø ' + e.hrAvg + ' bpm · ' : ''}${e.km > 0 ? e.km.toLocaleString(lang() === 'en' ? 'en-GB' : 'de-DE') + ' km · ' : ''}${mm(Math.round(e.sec / 60))} · TSS ${e.tss}</p></div></div>
-    ${(() => { const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein') || z.startsWith('Die Abschnitte waren kürzer')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
+    ${(() => { const fr = modal ? zwfFrageBew(e) : ''; if (fr) return fr; /* F95: offene Frage zuerst */ const m = e.grade === 'Anderes Training als geplant' ? e.msgs.find(z => z.startsWith('Geplant war') || z.startsWith('In der Fahrt steckt kein') || z.startsWith('Die Abschnitte waren kürzer')) : e.verdict === 'nodata' ? e.msgs.find(z => z.startsWith('Die Datei enthält weder')) : e.rmpT ? e.msgs.find(z => z.startsWith('Als Rampentest erkannt')) : null; return m ? `<p class="mt-3 p-2.5 text-sm ${esc(modal ? 'text-left' : '')}" style="border:1px solid var(--line);border-left:3px solid ${esc(e.verdict === 'nodata' ? 'var(--mute)' : e.rmpT && e.grade !== 'Anderes Training als geplant' ? 'var(--ok)' : '#c0392b')}">${esc(m)}</p>` : ''; })()}
     ${typeof vzPrBadge === 'function' ? vzPrBadge(e) : ''}${exeRowsHtml(exeRows(e, w, i), modal)}${ivs}${typeof vzRide === 'function' ? vzRide(e) : ''}${exeFbHtml(exeFbOf(e, w, i), modal)}
     <details class="mt-3 text-sm ${esc(modal ? 'text-left' : '')}"><summary class="cursor-pointer text-sm font-semibold" style="color:var(--teal)">Details zur Bewertung</summary><ul class="mt-2 space-y-1.5" style="list-style:disc;padding-left:1.1rem">${[...e.msgs, ...(e.hm || [])].map(m => `<li>${esc(m)}</li>`).join('')}</ul>${e.hrc ? exeHrInfo(modal) : ''}</details>
     ${e.hrNeed && !hrCeil(e.x || {}, e.a || {}) ? `<div class="mt-3 flex flex-wrap items-end gap-2 ${esc(modal ? 'text-left' : '')}"><label class="block"><span class="mb-1 block text-xs" style="color:var(--mute)">Maximale Herzfrequenz</span><input type="number" inputmode="numeric" class="inp !w-28 !py-2" placeholder="185"></label><button class="ghost !py-2 text-sm" onclick="exeHr(${ja(w)}, ${ja(i)}, this)">Puls auswerten</button></div>` : ''}

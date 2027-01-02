@@ -187,10 +187,11 @@ function analyze(){
     if (!as.length) { if (i >= 0 && i < t && pl.m > 0 && !S.done[i]) res.miss++; continue; }
     const sec = as.reduce((q, a) => q + a.sec, 0), ts = as.reduce((q, a) => q + a.tss, 0);
     /* F30: Pendelfahrten zählen zur Belastung, aber nicht zur Planerfüllung; „Einheit nicht gefahren“ bleibt offen */
-    const secP = as.filter(a => !mfIsCommute(a.id)).reduce((q, a) => q + a.sec, 0), noneU = !!(S.p.mf && S.p.mf.none && Object.keys(S.p.mf.none).some(k => k === S.wk + '-' + i || k.startsWith(S.wk + '-' + i + '-')));
-    if (i >= 0) { S.actual[i] = {sec, tss:ts, ids:as.map(a => a.id)}; const tl = !!((S.p.exe || {})[S.wk + '-' + i] || {}).teilAus; if (tl && S.done[i]) res.done++; /* F73: den Haken setzt dort nur 13a */ if (!tl && pl.m > 0 && !noneU && (secP >= pl.m * 60 * .6 || (pl.t === 'test' && ((S.p.exe || {})[S.wk + '-' + i] || {}).rmpT)) && !(pl.parts && as.length < pl.parts.length) && !(v0 => v0.verdict === 'wrong' || (v0.verdict === 'nodata' && pl.t === 'test'))((S.p.exe || {})[S.wk + '-' + i] || {})) { S.done[i] = true; res.done++; } }
+    const asZ = pl ? as.filter(a => !zwfExtra(pl, a)) : as; /* F95: Ein Rennen erfüllt Long Ride, Fitness-Check und Pendeln nicht */
+    const secP = asZ.filter(a => !mfIsCommute(a.id)).reduce((q, a) => q + a.sec, 0), noneU = !!(S.p.mf && S.p.mf.none && Object.keys(S.p.mf.none).some(k => k === S.wk + '-' + i || k.startsWith(S.wk + '-' + i + '-')));
+    if (i >= 0) { S.actual[i] = {sec, tss:ts, ids:as.map(a => a.id)}; const tl = !!((S.p.exe || {})[S.wk + '-' + i] || {}).teilAus; if (tl && S.done[i]) res.done++; /* F73: den Haken setzt dort nur 13a */ if (!tl && pl.m > 0 && !noneU && (secP >= pl.m * 60 * .6 || (pl.t === 'test' && ((S.p.exe || {})[S.wk + '-' + i] || {}).rmpT)) && !(pl.parts && asZ.length < pl.parts.length) && !(v0 => v0.verdict === 'wrong' || (v0.verdict === 'nodata' && pl.t === 'test'))((S.p.exe || {})[S.wk + '-' + i] || {})) { S.done[i] = true; res.done++; } }
     const pt = pl && pl.m ? tss(pl) : 0, key = as.map(a => a.id).join('-');
-    if (i >= t - 1 && ts >= 100 && ts >= 1.5 * Math.max(pt, 40) && !S.handled.includes(key)) {
+    if (i >= t - 1 && ts >= 100 && ts >= 1.5 * Math.max(pt, 40) && !S.handled.includes(key) && !as.some(a => zwfSperrt(a.id))) {
       const top = as.reduce((a, b) => b.tss > a.tss ? b : a);
       S.pending = true; S.pendInfo = {key, n:top.n, tss:ts, planned:pt, when:rel(top)}; res.hard = true;
     }
